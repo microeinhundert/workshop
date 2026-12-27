@@ -28,6 +28,11 @@ namespace Perihelion::SvgGrid
 		constexpr int32 MostFound = 2 * 1024 * 1024;
 
 		/**
+		 * The most parts all cells of a grid hold together: with `MostFound` what bounds the memory a drawing keeps.
+		 */
+		constexpr int32 MostEntries = 1024 * 1024;
+
+		/**
 		 * How far past its edges a cell holds every segment, in sides of it.
 		 */
 		constexpr double NearShare = 0.25;
@@ -218,11 +223,19 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * The cells a part's pieces come near, in the order of the cells, the near pieces of each first.
-		 * Unset as soon as a cell would take more than the limits, of which `StepsIn` is what it takes already, or all
-		 * together find more than `Most`.
+		 * How many rounds it takes to put so many things in order.
 		 */
-		TOptional<TArray<FFound>> FoundOf(const FSvgPart& Part, const FSvgRaster& Raster, TArray<int32> StepsIn, const int32 Most)
+		int64 SortingOf(const int32 Count)
+		{
+			return static_cast<int64>(Count) * FMath::CeilLogTwo(FMath::Max(Count, 1));
+		}
+
+		/**
+		 * The cells a part's pieces come near, in the order of the cells, the near pieces of each first.
+		 * Unset as soon as a cell would take more than the limits, of which `StepsIn` is what it takes already, all
+		 * together find more than `Most`, or the work is spent.
+		 */
+		TOptional<TArray<FFound>> FoundOf(const FSvgPart& Part, const FSvgRaster& Raster, TArray<int32> StepsIn, const int32 Most, FSvgWork& Work)
 		{
 			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
 			const double Near = NearShare * Raster.Size;
@@ -242,6 +255,11 @@ namespace Perihelion::SvgGrid
 				for (int32 Row = FirstRow; Row <= LastRow; ++Row)
 				{
 					const auto [FirstColumn, LastColumn] = ColumnsOf(Raster, Row, From, To, Far);
+
+					if (!Work.Take(1 + FMath::Max(LastColumn - FirstColumn + 1, 0)))
+					{
+						return {};
+					}
 
 					for (int32 Column = FirstColumn; Column <= LastColumn; ++Column)
 					{
@@ -263,6 +281,11 @@ namespace Perihelion::SvgGrid
 						}
 					}
 				}
+			}
+
+			if (!Work.Take(SortingOf(Found.Num())))
+			{
+				return {};
 			}
 
 			Found.Sort(IsBefore);
@@ -416,14 +439,16 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits.
+		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits, or the work is
+		 * spent.
 		 */
-		bool Place(FHeld& Held, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, const int32 FirstPiece)
+		bool Place(FHeld& Held, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, const int32 FirstPiece, FSvgWork& Work)
 		{
 			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
-			const TOptional<TArray<FFound>> Finds = FoundOf(Part, Raster, Held.StepsIn, MostFound - Held.Found);
+			const TOptional<TArray<FFound>> Finds = FoundOf(Part, Raster, Held.StepsIn, MostFound - Held.Found, Work);
 
-			if (!Finds.IsSet())
+			// Each cell is looked at, and each piece may wind round the cells of every row.
+			if (!Finds.IsSet() || !Work.Take(Raster.Count() + static_cast<int64>(bIsStroke ? 0 : Part.Pieces.Num()) * Raster.Up))
 			{
 				return false;
 			}
@@ -441,7 +466,7 @@ namespace Perihelion::SvgGrid
 				const int32 NearCount = Run.NearCount;
 				Next += Run.Count;
 				const int32 Winding = bIsStroke ? 0 : Windings[Cell];
-				const bool bIsWithin = !bIsStroke && IsWithin(Part, Winding);
+				const bool bIsWithin = !bIsStroke && IsWithin(Winding, Part.Part.Kind == StageDrawingFillEvenOdd);
 
 				if (Run.Count == 0 && !bIsWithin)
 				{
@@ -469,7 +494,10 @@ namespace Perihelion::SvgGrid
 				Held.FarIn[Cell] += Run.Count - NearCount;
 				Held.StepsIn[Cell] += StepsOf(Part) * NearCount + (NearCount > 0 || bIsWithin ? SvgCost::PartSteps : 0);
 
-				if (Held.StepsIn[Cell] > MostSteps)
+				// Each near edge is held against every place that is tried for the reference.
+				const int32 Tried = bIsStroke ? 0 : (Tries * Tries + ColumnTries) * NearCount;
+
+				if (!Work.Take(Tried) || Held.StepsIn[Cell] > MostSteps || Held.Entries.Num() > MostEntries)
 				{
 					return false;
 				}
@@ -565,6 +593,9 @@ namespace Perihelion::SvgGrid
 				SegmentsIn[Placed.Cell] += Entry.ReachCount;
 			}
 
+			// The desk keeps the drawing for as long as it is stored.
+			Drawing.CellSegments.Shrink();
+
 			Drawing.Whole.GridCorner = TextOf(Raster.Corner);
 			Drawing.Whole.CellsAcross = Raster.Across;
 			Drawing.Whole.CellsUp = Raster.Up;
@@ -575,7 +606,7 @@ namespace Perihelion::SvgGrid
 		}
 	}
 
-	TOptional<int32> Fill(FSvgDrawing& Drawing, const TConstArrayView<FSvgPart> Parts)
+	TOptional<int32> Fill(FSvgDrawing& Drawing, const TConstArrayView<FSvgPart> Parts, FSvgWork& Work)
 	{
 		int32 TooMuch = 0;
 
@@ -594,13 +625,13 @@ namespace Perihelion::SvgGrid
 			int32 Placed = 0;
 			int32 First = 0;
 
-			while (Placed < Parts.Num() && Place(Held, Raster, Parts[Placed], Placed, First))
+			while (Placed < Parts.Num() && Place(Held, Raster, Parts[Placed], Placed, First, Work))
 			{
 				First += Parts[Placed].Pieces.Num();
 				++Placed;
 			}
 
-			if (Placed == Parts.Num())
+			if (Placed == Parts.Num() && Work.Take(SortingOf(Held.Fars.Num()) + Held.Found))
 			{
 				Deal(Held);
 				Take(Drawing, Raster, Held);
@@ -608,7 +639,12 @@ namespace Perihelion::SvgGrid
 				return {};
 			}
 
-			TooMuch = Placed;
+			TooMuch = FMath::Min(Placed, Parts.Num() - 1);
+
+			if (Work.IsSpent())
+			{
+				break;
+			}
 		}
 
 		return TooMuch;

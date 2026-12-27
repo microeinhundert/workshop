@@ -1,5 +1,7 @@
 #include "Svg/SvgLine.h"
 
+#include "Svg/SvgPart.h"
+
 namespace Perihelion
 {
 	namespace
@@ -14,8 +16,8 @@ namespace Perihelion
 		 */
 		double TurnBetween(const FVector2D& First, const FVector2D& Second)
 		{
-			const double Left = First.X * Second.Y - First.Y * Second.X;
-			const double Forward = First.X * Second.X + First.Y * Second.Y;
+			const double Left = LeftOf(First, Second);
+			const double Forward = FVector2D::DotProduct(First, Second);
 
 			return Left == 0.0 && Forward == 0.0 ? 0.0 : FMath::Abs(FMath::Atan2(Left, Forward));
 		}
@@ -60,7 +62,7 @@ namespace Perihelion
 		}
 	}
 
-	TOptional<FSvgLine> LineOf(const FSvgContour& Contour, const FSvgMatrix& Matrix, const FSvgFineness& Fineness, FSvgLineBudget& Left)
+	TOptional<FSvgLine> LineOf(const FSvgContour& Contour, const FSvgMatrix& Matrix, const FSvgFineness& Fineness, const FSvgFineness& Coarsest, FSvgLineBudget& Left)
 	{
 		FSvgLine Line;
 		Line.bIsClosed = Contour.bIsClosed;
@@ -71,7 +73,9 @@ namespace Perihelion
 		for (const FSvgCurve& Curve : Contour.Curves)
 		{
 			const int32 Steps = StepsOf(Start, Curve, Matrix, Fineness);
+			Left.Spare += Steps - StepsOf(Start, Curve, Matrix, Coarsest);
 			Left.Steps -= Steps;
+			Left.Work.Take(Steps);
 
 			if (Left.IsSpent())
 			{

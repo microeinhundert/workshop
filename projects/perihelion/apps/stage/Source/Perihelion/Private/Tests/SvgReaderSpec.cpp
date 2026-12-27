@@ -201,8 +201,10 @@ void FSvgReaderSpec::Define()
 		TestRefused(Around(FString::Printf(TEXT("<path id=\"p\" fill=\"none\" stroke=\"red\" stroke-width=\"900\" d=\"M1 1%s\"/>"), *Curves)), TEXT("line 1, <path> \"p\": the drawing has too many curves and points up to here"));
 		FSvgContour Contour{.Start = FVector2D(0.0, 0.0)};
 		Contour.Curves.Init({.First = FVector2D(0.0, 1.0), .Second = FVector2D(1.0, 1.0), .End = FVector2D(1.0, 0.0), .bIsStraight = false}, 2000);
-		FSvgLineBudget Left;
-		TestFalse(TEXT("a path of 2,000 curves is cut whole"), LineOf(Contour, FSvgMatrix(), {.Tolerance = 1e-9, .MostTurn = 1.0}, Left).IsSet());
+		FSvgWork Work;
+		FSvgLineBudget Left{.Work = Work};
+		TestFalse(TEXT("a path of 2,000 curves is cut whole"), LineOf(Contour, FSvgMatrix(), {.Tolerance = 1e-9, .MostTurn = 1.0}, {.Tolerance = 1e-3, .MostTurn = 1.0}, Left).IsSet());
+		TestTrue(TEXT("a coarser cut would take fewer steps"), Left.Spare > 0);
 		TestEqual(TEXT("points past the limit"), Left.Points, -1);
 	});
 
@@ -227,6 +229,75 @@ void FSvgReaderSpec::Define()
 		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-mask:url(#a)\"/>")), TEXT("line 1, <rect>: mask is not taken"));
 		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-clip-path:circle(1px)\"/>")), TEXT("line 1, <rect>: clip-path is not taken"));
 		TestTaken(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-mask:none;-inkscape-stroke:none\"/>")));
+	});
+
+	It(TEXT("refuses a transform of the whole drawing, whose middle a browser puts elsewhere"), [this]() {
+		const FString Shape = TEXT("<rect width=\"9\" height=\"9\"/></svg>");
+		TestRefused(TEXT("<svg viewBox=\"0 0 9 9\" transform=\"rotate(90)\">") + Shape, TEXT("line 1, <svg>: transform is not taken on the outermost svg; put the shapes into a g and give it the transform."));
+		TestRefused(TEXT("<svg viewBox=\"0 0 9 9\" style=\"transform:rotate(90deg)\">") + Shape, TEXT("line 1, <svg>: transform is taken as an attribute alone; move it out of the style and onto a g."));
+	});
+
+	It(TEXT("takes a comment in a style as the space it is"), [this]() {
+		const auto Picture = SvgReader::PictureOf(Around(TEXT("<path d=\"M1 1H9\" style=\"fill:none;stroke:red;stroke-dasharray:3/**/2/* \n */1\"/>")));
+
+		if (TestTrue(TEXT("it is taken"), Picture.HasValue() && Picture.GetValue().Shapes.Num() == 1))
+		{
+			TestEqual(TEXT("dashes"), Picture.GetValue().Shapes[0].Pen.Dashes, TArray<double>{3.0, 2.0, 1.0});
+		}
+
+		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"fill:#f/**/00\"/>")), TEXT("line 1, <rect>: its fill is \"#f 00\""));
+	});
+
+	It(TEXT("reads every character that a number stands for"), [this]() {
+		const auto Picture = SvgReader::PictureOf(Around(TEXT("<g id=\"&#x1F3A4;&#127908;&#x10FFFF;&#65;\"><rect width=\"9\" height=\"9\"/></g>")));
+
+		if (TestTrue(TEXT("it is taken"), Picture.HasValue() && Picture.GetValue().Names.Num() == 1))
+		{
+			TestEqual(TEXT("the id"), Picture.GetValue().Names[0].Id, FString(TEXT("\xD83C\xDFA4\xD83C\xDFA4\xDBFF\xDFFF")) + TEXT("A"));
+		}
+
+		for (const TCHAR* const None : {TEXT("&#x110000;"), TEXT("&#xD83C;"), TEXT("&#0;"), TEXT("&#xFFFE;"), TEXT("&#;"), TEXT("&#x;"), TEXT("&#9a;")})
+		{
+			TestRefused(Around(FString::Printf(TEXT("<g id=\"%s\"/>"), None)), TEXT("line 1, <g>: the number of a reference stands for no character; write the character itself."));
+		}
+	});
+
+	It(TEXT("keeps its answers short, whatever the text calls its things"), [this]() {
+		const FString Name = Repeated(TEXT("abcdefghij"), 5000);
+		const FString Texts[] = {
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><%s/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><text id=\"%s\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"></%s></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g %s=\"\" %s=\"\"/></svg>"), *Name, *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g %s/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g %s=\"<\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g %s=\""), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g %s=\"\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g style=\"%s:1\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><g style=\"fill:%s\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><style media=\"%s\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><style type=\"%s\"/></svg>"), *Name),
+			FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\"><rect width=\"1\" height=\"1\" fill=\"url(#%s)\"/></svg>"), *Name.Left(200)),
+		};
+
+		for (const FString& Text : Texts)
+		{
+			const FString Answer = AnswerTo(Text);
+			TestTrue(FString::Printf(TEXT("%s is answered in %d characters: %s"), *Text.Left(50), Answer.Len(), *Answer.Left(300)), Answer.StartsWith(TEXT("line 1")) && Answer.Len() < 260);
+		}
+
+		// The advice after the name is still there.
+		TestTrue(TEXT("the way out"), AnswerTo(Texts[7]).EndsWith(TEXT("which is not known here; remove it.")));
+	});
+
+	It(TEXT("says where the drawing stands that paints nothing"), [this]() {
+		TestRefused(TEXT("<?xml version=\"1.0\"?>\n\n<svg id=\"logo\" viewBox=\"0 0 9 9\"><g/></svg>"), TEXT("line 3, <svg> \"logo\": nothing in it is painted"));
+	});
+
+	It(TEXT("refuses a browser's own form of a property that is taken in its plain one"), [this]() {
+		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-opacity:.5\"/>")), TEXT("line 1, <rect>: its style has the property -webkit-opacity, which one browser alone reads; write it without its -webkit-."));
+		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-khtml-opacity:.5\"/>")), TEXT("line 1, <rect>: its style has the property -khtml-opacity"));
+		TestTaken(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-font-kerning:none;-webkit-print-color-adjust:exact\"/>")));
 	});
 
 	It(TEXT("takes a line wider than the view box, not one without end, and stops at the first cell too many of its dashes lie over"), [this]() {

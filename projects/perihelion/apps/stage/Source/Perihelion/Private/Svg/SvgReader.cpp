@@ -466,11 +466,21 @@ namespace Perihelion::SvgReader
 			/**
 			 * Refuses the drawing at an element.
 			 */
-			bool Refuse(const FSvgNode& Node, FString Reason)
+			bool Refuse(const FSvgNode& Node, FSvgReason Reason)
 			{
 				Refusal = Node.Refused(MoveTemp(Reason));
 
 				return false;
+			}
+
+			/**
+			 * Where an element stands in the text.
+			 */
+			static FSvgSource SourceOf(const FSvgNode& Node)
+			{
+				const FSvgRefusal Named = Node.Refused({});
+
+				return {.Element = Named.Element, .Id = Named.Id, .Line = Named.Line};
 			}
 
 			/**
@@ -573,7 +583,7 @@ namespace Perihelion::SvgReader
 						return Refuse(Node, TEXT("a script is not taken; use a phaser on the layer."));
 					}
 
-					return Refuse(Node, FString(TEXT("it has the attribute ")) + Name.Left(48) + TEXT(", which is not known here; remove it."));
+					return Refuse(Node, FSvgReason(TEXT("it has the attribute ")) + Name + TEXT(", which is not known here; remove it."));
 				}
 
 				return true;
@@ -620,15 +630,15 @@ namespace Perihelion::SvgReader
 
 					if (Media && !IsForScreens(*Media))
 					{
-						return Refuse(Node, FString(TEXT("it is for the media \"")) + Media->Left(48) + TEXT("\", not for the screen the panels are; take it out, or give it the media screen."));
+						return Refuse(Node, FSvgReason(TEXT("it is for the media \"")) + *Media + TEXT("\", not for the screen the panels are; take it out, or give it the media screen."));
 					}
 
 					if (Type && !TrimmedOf(*Type).IsEmpty() && !SmallOf(TrimmedOf(*Type)).Equals(TEXT("text/css")))
 					{
-						return Refuse(Node, FString(TEXT("its type is \"")) + Type->Left(48) + TEXT("\"; write it in CSS, whose type is text/css."));
+						return Refuse(Node, FSvgReason(TEXT("its type is \"")) + *Type + TEXT("\"; write it in CSS, whose type is text/css."));
 					}
 
-					TOptional<FString> Wrong = SvgSheet::Add(Sheets, Node.Text);
+					TOptional<FSvgReason> Wrong = SvgSheet::Add(Sheets, Node.Text);
 
 					if (Wrong.IsSet())
 					{
@@ -710,6 +720,7 @@ namespace Perihelion::SvgReader
 				Frame = {.Across = FVector2D(Scale, 0.0), .Along = FVector2D(0.0, -Scale)};
 				Frame.Origin = FVector2D(-Scale * (Numbers[0] + 0.5 * Size.X), Scale * (Numbers[1] + 0.5 * Size.Y));
 				Picture.HalfWidth = Size.X / Size.Y;
+				Picture.Source = SourceOf(Root);
 
 				return true;
 			}
@@ -761,6 +772,12 @@ namespace Perihelion::SvgReader
 				State.Group = Around.Group;
 				State.bIsPainted = Around.bIsPainted && !State.Style.bIsGone && State.Kind != EKind::Defs;
 				const FString* const Transform = Node.Find(TEXT("transform"));
+
+				if (Transform && Index == 0)
+				{
+					// CSS turns the outermost element about the middle of its box, not about the origin of its shapes.
+					return Refuse(Node, TEXT("transform is not taken on the outermost svg; put the shapes into a g and give it the transform."));
+				}
 
 				if (Transform)
 				{
@@ -836,7 +853,7 @@ namespace Perihelion::SvgReader
 
 				if (Own)
 				{
-					TValueOrError<TArray<FSvgDeclaration>, FString> Read = SvgSheet::DeclarationsOf(*Own);
+					TValueOrError<TArray<FSvgDeclaration>, FSvgReason> Read = SvgSheet::DeclarationsOf(*Own);
 
 					if (Read.HasError())
 					{
@@ -848,7 +865,7 @@ namespace Perihelion::SvgReader
 
 				for (const FSvgDeclaration& Declaration : Declarations)
 				{
-					TOptional<FString> Wrong = Style.Take(Declaration, Around, Diagonal);
+					TOptional<FSvgReason> Wrong = Style.Take(Declaration, Around, Diagonal);
 
 					if (Wrong.IsSet())
 					{
@@ -876,7 +893,7 @@ namespace Perihelion::SvgReader
 
 				if (!Length.IsSet() || (!bMayBeNegative && Length.GetValue() < 0.0))
 				{
-					return Refuse(Node, FString(TEXT("its ")) + Name + TEXT(" is no length it can have."));
+					return Refuse(Node, FSvgReason(TEXT("its ")) + Name + TEXT(" is no length it can have."));
 				}
 
 				Into = Length.GetValue();
@@ -1029,13 +1046,15 @@ namespace Perihelion::SvgReader
 				const FState& State = States[Index];
 				const FSvgStyle& Style = State.Style;
 				FSvgShape Shape{.Matrix = State.Matrix, .bIsEvenOdd = Style.bIsEvenOdd, .Pen = Style.Pen, .Group = State.Group};
-				const FSvgRefusal Named = Node.Refused(FString());
-				Shape.Source = {.Element = Named.Element, .Id = Named.Id, .Line = Named.Line};
+				Shape.Source = SourceOf(Node);
+				double PathLength = -1.0;
 
-				if (!ReadForm(Node, Shape.Contours) || !ReadLength(Node, TEXT("pathLength"), 0.0, Shape.Pen.PathLength, false))
+				if (!ReadForm(Node, Shape.Contours) || !ReadLength(Node, TEXT("pathLength"), 0.0, PathLength, false))
 				{
 					return false;
 				}
+
+				Shape.Pen.PathLength = PathLength < 0.0 ? TOptional<double>() : PathLength;
 
 				if (!ReadPaint(Node, Style, Style.Fill, Style.FillOpacity, Shape.Fill) || !ReadPaint(Node, Style, Style.Stroke, Style.StrokeOpacity, Shape.Stroke))
 				{
@@ -1089,7 +1108,7 @@ namespace Perihelion::SvgReader
 
 					if (!Text.bHasFallback)
 					{
-						return Refuse(Node, FString(TEXT("it is painted with #")) + Text.Gradient.Left(64) + TEXT(", which is no gradient of the drawing."));
+						return Refuse(Node, FSvgReason(TEXT("it is painted with #")) + Text.Gradient + TEXT(", which is no gradient of the drawing."));
 					}
 				}
 

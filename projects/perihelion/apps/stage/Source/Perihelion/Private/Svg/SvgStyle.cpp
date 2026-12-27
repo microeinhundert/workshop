@@ -69,7 +69,7 @@ namespace Perihelion
 			{TEXT("vector-effect"), TEXT("none"), TEXT("vector-effect is not taken; give the line the width it should have, or use the layer's outline.")},
 			{TEXT("paint-order"), TEXT("normal"), TEXT("paint-order is not taken; draw the line as a shape of its own beneath the filled one.")},
 			{TEXT("color-interpolation"), TEXT("srgb"), TEXT("color-interpolation is taken only as sRGB; remove it.")},
-			{TEXT("transform"), TEXT("none"), TEXT("transform is taken as an attribute alone; move it out of the style.")},
+			{TEXT("transform"), TEXT("none"), TEXT("transform is taken as an attribute alone; move it out of the style and onto a g.")},
 			{TEXT("animation"), TEXT("none"), TEXT("animation is not taken; use a phaser on the layer.")},
 			{TEXT("transition"), TEXT("none"), TEXT("transition is not taken; use the layer's fade.")},
 		};
@@ -95,7 +95,7 @@ namespace Perihelion
 		 */
 		FStringView PlainOf(const FStringView Property)
 		{
-			for (const TCHAR* const Prefix : {TEXT("-webkit-"), TEXT("-moz-"), TEXT("-ms-"), TEXT("-o-")})
+			for (const TCHAR* const Prefix : {TEXT("-webkit-"), TEXT("-khtml-"), TEXT("-moz-"), TEXT("-ms-"), TEXT("-o-")})
 			{
 				if (Property.StartsWith(Prefix))
 				{
@@ -135,9 +135,9 @@ namespace Perihelion
 		/**
 		 * A property that takes one of its words.
 		 */
-		FString Unknown(const FSvgDeclaration& Declaration, const TCHAR* const Expected)
+		FSvgReason Unknown(const FSvgDeclaration& Declaration, const TCHAR* const Expected)
 		{
-			return FString(TEXT("its ")) + Declaration.Property + TEXT(" is \"") + FString(FStringView(Declaration.Value).Left(32)) + TEXT("\"; it takes ") + Expected + TEXT(".");
+			return FSvgReason(TEXT("its ")) + Declaration.Property + TEXT(" is \"") + Declaration.Value + TEXT("\"; it takes ") + Expected + TEXT(".");
 		}
 
 		/**
@@ -229,7 +229,7 @@ namespace Perihelion
 			{
 				const int32 First = Next;
 
-				while (Next < Text.Len() && Text[Next] != TEXT(',') && Text[Next] != TEXT(' ') && Text[Next] != TEXT('\t') && Text[Next] != TEXT('\n') && Text[Next] != TEXT('\r'))
+				while (Next < Text.Len() && Text[Next] != TEXT(',') && !IsSpace(Text[Next]))
 				{
 					++Next;
 				}
@@ -262,7 +262,7 @@ namespace Perihelion
 		 * Puts what a declaration was read as into a style, or what stands round it where it says `inherit`. Gives what
 		 * is wrong with it.
 		 */
-		template <typename TValue> TOptional<FString> Settle(TValue& Into, const TValue& Around, const TOptional<TValue>& Read, const FSvgDeclaration& Declaration, const TCHAR* const Expected)
+		template <typename TValue> TOptional<FSvgReason> Settle(TValue& Into, const TValue& Around, const TOptional<TValue>& Read, const FSvgDeclaration& Declaration, const TCHAR* const Expected)
 		{
 			const bool bIsInherited = SmallOf(Declaration.Value).Equals(TEXT("inherit"));
 
@@ -339,7 +339,7 @@ namespace Perihelion
 		/**
 		 * Reads a paint into a style. Gives what is wrong with it.
 		 */
-		TOptional<FString> TakePaint(FSvgPaintText& Into, const FSvgPaintText& Around, const FSvgDeclaration& Declaration)
+		TOptional<FSvgReason> TakePaint(FSvgPaintText& Into, const FSvgPaintText& Around, const FSvgDeclaration& Declaration)
 		{
 			return Settle(Into, Around, PaintOf(Declaration.Value), Declaration, TEXT("none, a colour (a name, #rrggbb, rgb() or hsl()) or a gradient of the drawing, url(#id)"));
 		}
@@ -347,7 +347,7 @@ namespace Perihelion
 		/**
 		 * Reads how much of something covers into a style. Gives what is wrong with it.
 		 */
-		TOptional<FString> TakeShare(double& Into, const double Around, const FSvgDeclaration& Declaration)
+		TOptional<FSvgReason> TakeShare(double& Into, const double Around, const FSvgDeclaration& Declaration)
 		{
 			const TOptional<double> Share = ShareOf(Declaration.Value);
 
@@ -357,7 +357,7 @@ namespace Perihelion
 		/**
 		 * Reads a property of the pen into a style. Gives what is wrong with it.
 		 */
-		TOptional<FString> TakePen(FSvgPen& Pen, const FSvgPen& Around, const FSvgDeclaration& Declaration, const double Diagonal)
+		TOptional<FSvgReason> TakePen(FSvgPen& Pen, const FSvgPen& Around, const FSvgDeclaration& Declaration, const double Diagonal)
 		{
 			const FString& Property = Declaration.Property;
 			const FString Value = SmallOf(Declaration.Value);
@@ -394,23 +394,30 @@ namespace Perihelion
 		 * What is wrong with a property that a style does not take, given its value in small letters. Unset for one
 		 * that changes nothing here.
 		 */
-		TOptional<FString> WrongWith(const FString& Property, const FString& Value)
+		TOptional<FSvgReason> WrongWith(const FString& Property, const FString& Value)
 		{
 			if (Holds(Idle, Property))
 			{
 				return {};
 			}
 
-			const FRefused* const Own = RefusalOf(PlainOf(Property));
+			const FString Plain(PlainOf(Property));
+
+			if (Holds(Taken, Plain))
+			{
+				return FSvgReason(TEXT("its style has the property ")) + Property + TEXT(", which one browser alone reads; write it without its ") + Property.Left(Property.Len() - Plain.Len()) + TEXT(".");
+			}
+
+			const FRefused* const Own = RefusalOf(Plain);
 
 			if (Own)
 			{
-				return Value.Equals(Own->Harmless) || Value.Equals(TEXT("auto")) ? TOptional<FString>() : FString(Own->Reason);
+				return Value.Equals(Own->Harmless) || Value.Equals(TEXT("auto")) ? TOptional<FSvgReason>() : FSvgReason(Own->Reason);
 			}
 
 			const bool bIsOfAnEditor = FStringView(Property).StartsWith(TEXT('-'));
 
-			return bIsOfAnEditor ? TOptional<FString>() : FString(TEXT("its style has the property ")) + Property.Left(48) + TEXT(", which is not known here; remove it.");
+			return bIsOfAnEditor ? TOptional<FSvgReason>() : FSvgReason(TEXT("its style has the property ")) + Property + TEXT(", which is not known here; remove it.");
 		}
 	}
 
@@ -426,7 +433,7 @@ namespace Perihelion
 		return Style;
 	}
 
-	TOptional<FString> FSvgStyle::Take(const FSvgDeclaration& Declaration, const FSvgStyle& Around, const double Diagonal)
+	TOptional<FSvgReason> FSvgStyle::Take(const FSvgDeclaration& Declaration, const FSvgStyle& Around, const double Diagonal)
 	{
 		const FString& Property = Declaration.Property;
 		const FString Value = SmallOf(Declaration.Value);
@@ -463,7 +470,7 @@ namespace Perihelion
 
 		if (Property.Equals(TEXT("stop-color")))
 		{
-			const TOptional<FString> Wrong = TakePaint(StopColor, Around.StopColor, Declaration);
+			const TOptional<FSvgReason> Wrong = TakePaint(StopColor, Around.StopColor, Declaration);
 			const bool bIsColor = StopColor.Gradient.IsEmpty() && (StopColor.Color.IsSet() || StopColor.bIsCurrent);
 
 			return Wrong.IsSet() || bIsColor ? Wrong : Unknown(Declaration, TEXT("a colour"));

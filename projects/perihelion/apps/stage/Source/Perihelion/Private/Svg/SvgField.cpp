@@ -205,14 +205,20 @@ namespace Perihelion::SvgField
 		}
 
 		/**
+		 * How many texels of a row are spread in one round of the drawing's work, which adds up several at once.
+		 */
+		constexpr int32 TexelsARound = 16;
+
+		/**
 		 * Spreads the values of a patch over its columns or its rows, by a bell's shares.
 		 */
-		TArray<float> SpreadOver(const FPatch& Patch, const TConstArrayView<float> Values, const TConstArrayView<float> Shares, const bool bIsUp)
+		TArray<float> SpreadOver(const FPatch& Patch, const TConstArrayView<float> Values, const TConstArrayView<float> Shares, const bool bIsUp, FSvgWork& Work)
 		{
 			TArray<float> Spread;
 			Spread.SetNumZeroed(Values.Num());
+			const int64 RoundsARow = (2 * Shares.Num() - 1) * (1 + Patch.Across / TexelsARound);
 
-			for (int32 Row = 0; Row < Patch.Up; ++Row)
+			for (int32 Row = 0; Row < Patch.Up && Work.Take(RoundsARow); ++Row)
 			{
 				for (int32 Away = 1 - Shares.Num(); Away < Shares.Num(); ++Away)
 				{
@@ -257,9 +263,19 @@ namespace Perihelion::SvgField
 		};
 
 		/**
+		 * The rounds of the drawing's work it takes to lay a bit of a line on four texels.
+		 */
+		constexpr int32 RoundsALay = 4;
+
+		/**
+		 * The rounds it takes to look a gradient's colour up.
+		 */
+		constexpr int32 RoundsAColour = 8;
+
+		/**
 		 * Lays a bit of a line on the four texels round it.
 		 */
-		void Lay(FLaid& Laid, const FVector2D& Texel, const float Length, const float4& Colour)
+		void Lay(FPatch& Lines, const FVector2D& Texel, const float Length)
 		{
 			const double Column = FMath::FloorToDouble(Texel.X - 0.5);
 			const double Row = FMath::FloorToDouble(Texel.Y - 0.5);
@@ -268,24 +284,55 @@ namespace Perihelion::SvgField
 			{
 				const int32 Above = Corner / 2;
 				const double Share = (1.0 - FMath::Abs(Texel.X - 0.5 - Column - Corner % 2)) * (1.0 - FMath::Abs(Texel.Y - 0.5 - Row - Above));
-				const double Right = Column + Corner % 2 - Laid.Lines.Left;
-				const double Up = Row + Above - Laid.Lines.Low;
+				const double Right = Column + Corner % 2 - Lines.Left;
+				const double Up = Row + Above - Lines.Low;
 
-				if (Right < 0.0 || Up < 0.0 || Right >= Laid.Lines.Across || Up >= Laid.Lines.Up)
+				if (Right < 0.0 || Up < 0.0 || Right >= Lines.Across || Up >= Lines.Up)
 				{
 					continue;
 				}
 
-				const int32 Place = static_cast<int32>(Up) * Laid.Lines.Across + static_cast<int32>(Right);
-				Laid.Lines.Values[Place] += static_cast<float>(Share) * Length;
+				Lines.Values[static_cast<int32>(Up) * Lines.Across + static_cast<int32>(Right)] += static_cast<float>(Share) * Length;
+			}
+		}
 
-				if (!Laid.Colours[0].IsEmpty())
+		/**
+		 * Lays what of a straight line lies on a patch or half a texel round it, a bit for each texel of its way. The
+		 * line begins at a point and runs a way, both in texels, and gives so much light in all. What lies further out
+		 * leaves nothing on the patch, however long it is.
+		 */
+		void LayLine(FPatch& Lines, const FVector2D& From, const FVector2D& Way, const double Light, FSvgWork& Work)
+		{
+			const FVector2D Low(Lines.Left - 0.5, Lines.Low - 0.5);
+			const FVector2D High = Low + FVector2D(Lines.Across + 1.0, Lines.Up + 1.0);
+			double First = 0.0;
+			double Last = 1.0;
+
+			for (int32 Axis = 0; Axis < 2; ++Axis)
+			{
+				if (Way[Axis] == 0.0)
 				{
-					Laid.Colours[0][Place] += static_cast<float>(Share) * Length * Colour.x;
-					Laid.Colours[1][Place] += static_cast<float>(Share) * Length * Colour.y;
-					Laid.Colours[2][Place] += static_cast<float>(Share) * Length * Colour.z;
-					Laid.Colours[3][Place] += static_cast<float>(Share) * Length * Colour.w;
+					Last = From[Axis] < Low[Axis] || From[Axis] > High[Axis] ? -1.0 : Last;
+					continue;
 				}
+
+				const double AtLow = (Low[Axis] - From[Axis]) / Way[Axis];
+				const double AtHigh = (High[Axis] - From[Axis]) / Way[Axis];
+				First = FMath::Max(First, FMath::Min(AtLow, AtHigh));
+				Last = FMath::Min(Last, FMath::Max(AtLow, AtHigh));
+			}
+
+			const double Share = Last - First;
+			const int32 Steps = Share > 0.0 ? FMath::Max(FMath::CeilToInt32(Share * Way.Size()), 1) : 0;
+
+			if (!Work.Take(1 + static_cast<int64>(Steps) * RoundsALay))
+			{
+				return;
+			}
+
+			for (int32 Step = 0; Step < Steps; ++Step)
+			{
+				Lay(Lines, From + (First + (Step + 0.5) / Steps * Share) * Way, static_cast<float>(Light * Share / Steps));
 			}
 		}
 
@@ -326,14 +373,6 @@ namespace Perihelion::SvgField
 			Laid.Lines.Up = FMath::Min(Row(High.Y + Room) + 1, Raster.Up) - Laid.Lines.Low;
 			Laid.Lines.Values.SetNumZeroed(FMath::Max(Laid.Lines.Across, 0) * FMath::Max(Laid.Lines.Up, 0));
 
-			if (Part.Part.Paint != StageDrawingPaintFlat)
-			{
-				for (TArray<float>& Colour : Laid.Colours)
-				{
-					Colour.SetNumZeroed(Laid.Lines.Values.Num());
-				}
-			}
-
 			return Laid;
 		}
 
@@ -347,9 +386,42 @@ namespace Perihelion::SvgField
 		}
 
 		/**
+		 * Gives what a part of a gradient has laid the gradient's colour in the middle of each texel.
+		 */
+		void GiveColour(FLaid& Laid, const FSvgPart& Part, const FSvgRaster& Raster, FGradientText& Gradient, FSvgWork& Work)
+		{
+			const FPatch& Lines = Laid.Lines;
+
+			for (TArray<float>& Channel : Laid.Colours)
+			{
+				Channel.SetNumZeroed(Lines.Values.Num());
+			}
+
+			for (int32 Place = 0; Place < Lines.Values.Num(); ++Place)
+			{
+				if (Lines.Values[Place] <= 0.0f)
+				{
+					continue;
+				}
+
+				if (!Work.Take(RoundsAColour))
+				{
+					return;
+				}
+
+				const FVector2D Texel(Lines.Left + Place % Lines.Across + 0.5, Lines.Low + Place / Lines.Across + 0.5);
+				const float4 There = Gradient.StageDrawingColourAt(Part.Part, TextOf(Raster.Corner + Raster.Size * Texel));
+				Laid.Colours[0][Place] = Lines.Values[Place] * There.x;
+				Laid.Colours[1][Place] = Lines.Values[Place] * There.y;
+				Laid.Colours[2][Place] = Lines.Values[Place] * There.z;
+				Laid.Colours[3][Place] = Lines.Values[Place] * There.w;
+			}
+		}
+
+		/**
 		 * Lays a part's edges on the field: a surface's edge as a line, a line as its two sides.
 		 */
-		FLaid LaidOf(const FSvgPart& Part, const FSvgRaster& Raster, FGradientText& Gradient)
+		FLaid LaidOf(const FSvgPart& Part, const FSvgRaster& Raster, FGradientText& Gradient, FSvgWork& Work)
 		{
 			FLaid Laid = RoomFor(Part, Raster);
 			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
@@ -368,21 +440,24 @@ namespace Perihelion::SvgField
 				const double Long = Way.Size();
 				// A dot is as bright as the round of its rim.
 				const bool bIsDot = Long < 1e-6;
-				const double Length = (bIsDot ? UE_DOUBLE_PI * Part.Wide : Long) / Raster.Size;
+				const double Light = Weight * (bIsDot ? UE_DOUBLE_PI * Part.Wide : Long) / Raster.Size;
 				const FVector2D Aside = bIsDot || !bIsStroke ? FVector2D(0.0, 0.0) : Part.Wide / Long * FVector2D(-Way.Y, Way.X);
-				const int32 Steps = FMath::Clamp(FMath::CeilToInt32(2.0 * Long / Raster.Size), 1, 4 * (Raster.Across + Raster.Up));
 
-				for (int32 Step = 0; Step < Steps; ++Step)
+				for (int32 Side = 0; Side < (bIsStroke ? 2 : 1); ++Side)
 				{
-					const FVector2D At = From + (Step + 0.5) / Steps * Way;
-					const float4 Colour = Laid.Colours[0].IsEmpty() ? Part.Part.Colour : Gradient.StageDrawingColourAt(Part.Part, TextOf(At));
-
-					for (int32 Side = 0; Side < (bIsStroke ? 2 : 1); ++Side)
-					{
-						const FVector2D Edge = At + (Side == 0 ? 1.0 : -1.0) * Aside - Raster.Corner;
-						Lay(Laid, FVector2D(Edge.X / Raster.Size, Edge.Y / Raster.Size), static_cast<float>(Weight * Length / Steps), Colour);
-					}
+					const FVector2D Edge = From + (Side == 0 ? 1.0 : -1.0) * Aside - Raster.Corner;
+					LayLine(Laid.Lines, 1.0 / Raster.Size * Edge, 1.0 / Raster.Size * Way, Light, Work);
 				}
+
+				if (Work.IsSpent())
+				{
+					return Laid;
+				}
+			}
+
+			if (Part.Part.Paint != StageDrawingPaintFlat)
+			{
+				GiveColour(Laid, Part, Raster, Gradient, Work);
 			}
 
 			return Laid;
@@ -426,15 +501,15 @@ namespace Perihelion::SvgField
 		}
 
 		/**
-		 * Lights the field with a part.
+		 * Lights the field with a part, or leaves it where the drawing's work is spent.
 		 */
-		void Light(TArray<FTexel>& Texels, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, FGradientText& Gradient)
+		void Light(TArray<FTexel>& Texels, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, FGradientText& Gradient, FSvgWork& Work)
 		{
-			const FLaid Laid = LaidOf(Part, Raster, Gradient);
+			const FLaid Laid = LaidOf(Part, Raster, Gradient, Work);
 			const FPatch& Lines = Laid.Lines;
 
-			// Its light does not reach the field.
-			if (Lines.Values.IsEmpty())
+			// Its light may not reach the field.
+			if (Lines.Values.IsEmpty() || !Work.Take(static_cast<int64>(RoundsALay) * Lines.Values.Num()))
 			{
 				return;
 			}
@@ -447,7 +522,7 @@ namespace Perihelion::SvgField
 			for (const FBell& Bell : Bells)
 			{
 				const TArray<float> Shares = SharesOf(Bell, Raster.Size);
-				Widest = SpreadOver(Lines, SpreadOver(Lines, Lines.Values, Shares, false), Shares, true);
+				Widest = SpreadOver(Lines, SpreadOver(Lines, Lines.Values, Shares, false, Work), Shares, true, Work);
 				// So that a long line's light is the bell's strength at the line.
 				const float Strength = static_cast<float>(Bell.Strength / Shares[0]);
 
@@ -458,7 +533,7 @@ namespace Perihelion::SvgField
 
 				for (int32 Channel = 0; Channel < 4 && !Laid.Colours[0].IsEmpty(); ++Channel)
 				{
-					Colours[Channel] = SpreadOver(Lines, SpreadOver(Lines, Laid.Colours[Channel], Shares, false), Shares, true);
+					Colours[Channel] = SpreadOver(Lines, SpreadOver(Lines, Laid.Colours[Channel], Shares, false, Work), Shares, true, Work);
 				}
 			}
 
@@ -517,7 +592,7 @@ namespace Perihelion::SvgField
 		}
 	}
 
-	void Fill(FSvgDrawing& Drawing, const TConstArrayView<FSvgPart> Parts)
+	TOptional<int32> Fill(FSvgDrawing& Drawing, const TConstArrayView<FSvgPart> Parts, FSvgWork& Work)
 	{
 		const FSvgRaster Raster = RasterOf(Drawing.Whole.HalfWidth);
 		FGradientText Gradient{.StageDrawingStops = Drawing.Stops};
@@ -526,7 +601,12 @@ namespace Perihelion::SvgField
 
 		for (int32 Part = 0; Part < Parts.Num(); ++Part)
 		{
-			Light(Texels, Raster, Parts[Part], Part, Gradient);
+			Light(Texels, Raster, Parts[Part], Part, Gradient, Work);
+
+			if (Work.IsSpent())
+			{
+				return Part;
+			}
 		}
 
 		Drawing.Field.Reset(StageDrawingGlowParts * Raster.Count());
@@ -540,5 +620,7 @@ namespace Perihelion::SvgField
 		Drawing.Whole.FieldAcross = Raster.Across;
 		Drawing.Whole.FieldUp = Raster.Up;
 		Drawing.Whole.FieldTexel = static_cast<float>(Raster.Size);
+
+		return {};
 	}
 }

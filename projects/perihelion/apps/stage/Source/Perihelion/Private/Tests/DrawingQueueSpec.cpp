@@ -156,6 +156,29 @@ void FDrawingQueueSpec::Define()
 		TestFalse(TEXT("Not a character more"), Send({TEXT("E")}, TEXT("<")).IsEmpty());
 	});
 
+	It(TEXT("gives up a drawing in the midst of its making as it ends"), [this]() {
+		FString Path = TEXT("M1 1");
+
+		// Edges that lie on each other, which take long to be told apart.
+		for (int32 Index = 0; Index < 8000; ++Index)
+		{
+			Path += TEXT("H9H1");
+		}
+
+		FPerihelionScreenDrawings Command;
+		Command.Drawings.Add({TEXT("A"), FString::Printf(TEXT("<svg viewBox=\"0 0 10 10\"><path d=\"%s\"/></svg>"), *Path)});
+		const std::atomic<bool> bIsGivenUp = false;
+		double Start = FPlatformTime::Seconds();
+		FDrawingQueue::Build(Command, bIsGivenUp);
+		const double Whole = FPlatformTime::Seconds() - Start;
+		Send({TEXT("A")}, Command.Drawings[0].Svg);
+		FPlatformProcess::Sleep(static_cast<float>(0.25 * Whole));
+		Start = FPlatformTime::Seconds();
+		Queue.Reset();
+		const double Waited = FPlatformTime::Seconds() - Start;
+		TestTrue(FString::Printf(TEXT("the stage's end waits %.1f ms for a drawing that takes %.1f ms"), 1000.0 * Waited, 1000.0 * Whole), Waited < 0.25 * Whole);
+	});
+
 	It(TEXT("answers what still waits as it ends, and lands nothing"), [this]() {
 		Send({TEXT("A")});
 		Send({TEXT("B")});

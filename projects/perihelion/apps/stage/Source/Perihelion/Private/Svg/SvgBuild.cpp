@@ -40,11 +40,19 @@ namespace Perihelion::SvgBuild
 		};
 
 		/**
+		 * A refusal of an element.
+		 */
+		FSvgRefusal Refused(const FSvgSource& Source, const TCHAR* const Reason)
+		{
+			return {.Element = Source.Element, .Id = Source.Id, .Line = Source.Line, .Reason = Reason};
+		}
+
+		/**
 		 * A refusal of a shape.
 		 */
 		FSvgRefusal Refused(const FSvgShape& Shape, const TCHAR* const Reason)
 		{
-			return {.Element = Shape.Source.Element, .Id = Shape.Source.Id, .Line = Shape.Source.Line, .Reason = Reason};
+			return Refused(Shape.Source, Reason);
 		}
 
 		/**
@@ -96,26 +104,6 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * How a line ends, as the shaders number it.
-		 */
-		int32 NumberOf(const ESvgCap Cap)
-		{
-			switch (Cap)
-			{
-				case ESvgCap::Butt:
-					return StageDrawingJointButt;
-				case ESvgCap::Round:
-					return StageDrawingJointRound;
-				case ESvgCap::Square:
-					return StageDrawingJointSquare;
-			}
-
-			checkNoEntry();
-
-			return StageDrawingJointButt;
-		}
-
-		/**
 		 * Paints a part. False where the paint leaves nothing to see.
 		 */
 		bool Paint(FStageDrawingPart& Part, const FSvgPaint& Paint, const FSvgShape& Shape, const TConstArrayView<FSvgLine> Lines, TArray<FStageDrawingStop>& Stops)
@@ -141,7 +129,7 @@ namespace Perihelion::SvgBuild
 			const FSvgMatrix Space = Paint.bIsBoxed ? BoxOf(Lines) : FSvgMatrix();
 			const FSvgMatrix Placed = Shape.Matrix.After(Space.After(Paint.Gradient));
 
-			if (Paint.bIsBoxed && !Space.IsUsable())
+			if (Paint.bIsBoxed && Space.Area() == 0.0)
 			{
 				return false;
 			}
@@ -179,13 +167,47 @@ namespace Perihelion::SvgBuild
 		constexpr const TCHAR* TooManyPoints = TEXT("the drawing has too many curves and points up to here; simplify its paths.");
 
 		/**
-		 * The paths of a shape as straight steps. Unset where a point lies too far out, or they take more than is left.
+		 * What is wrong with a drawing that takes longer to be made than one may, at the shape that brings it past that.
 		 */
-		TOptional<TArray<FSvgLine>> LinesOf(const FSvgShape& Shape, const double Tolerance, FSvgLineBudget& Left)
+		constexpr const TCHAR* TooMuchWork = TEXT("the drawing takes too long to be made ready up to here; simplify its paths or merge its shapes.");
+
+		/**
+		 * What is wrong with a drawing at a shape that has asked for too much: that its work is spent, or else what the
+		 * step it was in says.
+		 */
+		const TCHAR* WhyAt(const FSvgWork& Work, const TCHAR* const Otherwise)
+		{
+			return Work.IsSpent() ? TooMuchWork : Otherwise;
+		}
+
+		/**
+		 * How finely the paths of a shape are to be cut for its line and its surface to leave their curves by so much.
+		 */
+		FSvgFineness FinenessOf(const FSvgShape& Shape, const double Tolerance)
 		{
 			// The edge of a wide line leaves its curve by its own turn, not the middle's alone.
 			const double Wide = Shape.Stroke.Kind == ESvgPaint::None ? 0.0 : 0.5 * Shape.Pen.Width * Shape.Matrix.Most();
 			const double MostTurn = Wide > Tolerance ? 2.0 * FMath::Acos(FMath::Max(1.0 - Tolerance / Wide, 0.0)) : UE_DOUBLE_HALF_PI;
+
+			return {.Tolerance = Tolerance, .MostTurn = MostTurn};
+		}
+
+		/**
+		 * Whether a matrix leaves nothing of a surface: it draws it out to a line or a point, but for what the numbers
+		 * are rounded by.
+		 */
+		bool IsFlat(const FSvgMatrix& Matrix)
+		{
+			return FMath::Abs(Matrix.Area()) <= 1e-14 * Matrix.Across.Size() * Matrix.Along.Size();
+		}
+
+		/**
+		 * The paths of a shape as straight steps. Unset where a point lies too far out, or they take more than is left.
+		 */
+		TOptional<TArray<FSvgLine>> LinesOf(const FSvgShape& Shape, const double Tolerance, FSvgLineBudget& Left)
+		{
+			const FSvgFineness Fineness = FinenessOf(Shape, Tolerance);
+			const FSvgFineness Coarsest = FinenessOf(Shape, Tolerances[UE_ARRAY_COUNT(Tolerances) - 1]);
 			TArray<FSvgLine> Lines;
 
 			for (const FSvgContour& Contour : Shape.Contours)
@@ -196,7 +218,7 @@ namespace Perihelion::SvgBuild
 					continue;
 				}
 
-				TOptional<FSvgLine> Line = LineOf(Contour, Shape.Matrix, {.Tolerance = Tolerance, .MostTurn = MostTurn}, Left);
+				TOptional<FSvgLine> Line = LineOf(Contour, Shape.Matrix, Fineness, Coarsest, Left);
 
 				if (!Line.IsSet())
 				{
@@ -230,9 +252,16 @@ namespace Perihelion::SvgBuild
 		{
 			const FSvgShape& Shape = Picture.Shapes[Index];
 
-			if (!Shape.Matrix.IsUsable())
+			if (IsFlat(Shape.Matrix))
 			{
 				return {};
+			}
+
+			if (!Shape.Matrix.IsUsable())
+			{
+				const bool bIsSmall = FMath::Abs(Shape.Matrix.Area()) < 1.0;
+
+				return Refused(Shape, bIsSmall ? TEXT("its transform makes it far too small to be drawn; give it a larger one, or remove the shape.") : TEXT("its transform makes it far too large or takes it far away; give it a smaller one."));
 			}
 
 			if (Shape.Stroke.Kind != ESvgPaint::None && !(0.5 * Shape.Pen.Width * Shape.Matrix.Most() <= SvgLimits::Farthest))
@@ -244,7 +273,7 @@ namespace Perihelion::SvgBuild
 
 			if (!Lines.IsSet())
 			{
-				return Refused(Shape, Left.IsSpent() ? TooManyPoints : TEXT("a point of it lies far outside the view box; cut it off near the view box."));
+				return Refused(Shape, WhyAt(Left.Work, Left.IsSpent() ? TooManyPoints : TEXT("a point of it lies far outside the view box; cut it off near the view box.")));
 			}
 
 			FSvgPart Fill;
@@ -261,7 +290,7 @@ namespace Perihelion::SvgBuild
 
 				if (!Pieces.IsSet())
 				{
-					return Refused(Shape, TEXT("its paths have too many points or cross each other too often; simplify it."));
+					return Refused(Shape, WhyAt(Left.Work, TEXT("its paths have too many points or cross each other too often; simplify it.")));
 				}
 
 				if (!Pieces.GetValue().IsEmpty())
@@ -272,13 +301,13 @@ namespace Perihelion::SvgBuild
 				}
 			}
 
-			if (Shape.Pen.Width > 0.0 && Paint(Stroke.Part, Shape.Stroke, Shape, Lines.GetValue(), Parts.Stops))
+			if (Paint(Stroke.Part, Shape.Stroke, Shape, Lines.GetValue(), Parts.Stops))
 			{
-				TOptional<TArray<FSvgPiece>> Pieces = SvgStroke::PiecesOf(Lines.GetValue(), Shape.Matrix, Shape.Pen, SvgLimits::Segments);
+				TOptional<TArray<FSvgPiece>> Pieces = SvgStroke::PiecesOf(Lines.GetValue(), Shape.Matrix, Shape.Pen, SvgLimits::Segments, Left);
 
 				if (!Pieces.IsSet())
 				{
-					return Refused(Shape, TEXT("its line has too many points or dashes; simplify it or make the dashes longer."));
+					return Refused(Shape, WhyAt(Left.Work, TEXT("its line has too many points or dashes; simplify it or make the dashes longer.")));
 				}
 
 				if (!Pieces.GetValue().IsEmpty())
@@ -289,7 +318,7 @@ namespace Perihelion::SvgBuild
 					Stroke.Part.PenAcross = Perihelion::TextOf(Pen.Across);
 					Stroke.Part.PenUp = Perihelion::TextOf(Pen.Along);
 					Stroke.Part.HalfWidth = static_cast<float>(0.5 * Shape.Pen.Width);
-					Stroke.Part.Cap = NumberOf(Shape.Pen.Cap);
+					Stroke.Part.Cap = SvgStroke::JointOf(Shape.Pen.Cap);
 					Parts.Parts.Add(MoveTemp(Stroke));
 					Parts.Shapes.Add(Index);
 				}
@@ -395,12 +424,12 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Makes a drawing of a picture, its curves cut so finely. Gives why not, where that is too much.
+		 * Makes a drawing of a picture, its curves cut so finely, out of what is left to its paths. Gives why not, where
+		 * that is too much.
 		 */
-		TOptional<FSvgRefusal> Make(FSvgDrawing& Drawing, const FSvgPicture& Picture, const double Tolerance)
+		TOptional<FSvgRefusal> Make(FSvgDrawing& Drawing, const FSvgPicture& Picture, const double Tolerance, FSvgLineBudget& Left)
 		{
 			FParts Parts;
-			FSvgLineBudget Left;
 			int32 Pieces = 0;
 
 			for (int32 Index = 0; Index < Picture.Shapes.Num(); ++Index)
@@ -426,7 +455,7 @@ namespace Perihelion::SvgBuild
 
 			if (Parts.Parts.IsEmpty())
 			{
-				return FSvgRefusal{.Element = TEXT("svg"), .Reason = TEXT("nothing in it is painted; give a shape a fill or a stroke.")};
+				return Refused(Picture.Source, TEXT("nothing in it is painted; give a shape a fill or a stroke."));
 			}
 
 			Follow(Parts);
@@ -460,31 +489,51 @@ namespace Perihelion::SvgBuild
 			Drawing.Stops = MoveTemp(Parts.Stops);
 			Drawing.Names = NamesOf(Picture, Parts.Shapes);
 			Drawing.bHasOneColor = HasOneColor(Drawing.Parts);
-			const TOptional<int32> TooMuch = SvgGrid::Fill(Drawing, Parts.Parts);
+			const TOptional<int32> TooMuch = SvgGrid::Fill(Drawing, Parts.Parts, Left.Work);
 
 			if (TooMuch.IsSet())
 			{
-				return Refused(Picture.Shapes[Parts.Shapes[TooMuch.GetValue()]], TEXT("too many edges or surfaces lie over each other here for the panels to draw; simplify it or merge what lies beneath it."));
+				return Refused(Picture.Shapes[Parts.Shapes[TooMuch.GetValue()]], WhyAt(Left.Work, TEXT("too many edges or surfaces lie over each other here for the panels to draw; simplify it or merge what lies beneath it.")));
 			}
 
-			SvgField::Fill(Drawing, Parts.Parts);
+			const TOptional<int32> TooLong = SvgField::Fill(Drawing, Parts.Parts, Left.Work);
 
-			return {};
+			return TooLong.IsSet() ? Refused(Picture.Shapes[Parts.Shapes[TooLong.GetValue()]], TooMuchWork) : TOptional<FSvgRefusal>();
 		}
 	}
 
 	TValueOrError<FSvgDrawing, FSvgRefusal> DrawingOf(const FSvgPicture& Picture)
+	{
+		FSvgWork Work;
+
+		return DrawingOf(Picture, Work);
+	}
+
+	TValueOrError<FSvgDrawing, FSvgRefusal> DrawingOf(const FSvgPicture& Picture, FSvgWork& Work)
 	{
 		TOptional<FSvgRefusal> Refusal;
 
 		for (const double Tolerance : Tolerances)
 		{
 			FSvgDrawing Drawing;
-			Refusal = Make(Drawing, Picture, Tolerance);
+			FSvgLineBudget Left{.Work = Work};
+			TOptional<FSvgRefusal> Theirs = Make(Drawing, Picture, Tolerance, Left);
 
-			if (!Refusal.IsSet())
+			if (!Theirs.IsSet())
 			{
 				return MakeValue(MoveTemp(Drawing));
+			}
+
+			// A later try that the work does not last for has nothing to say that the first has not.
+			if (!Refusal.IsSet() || !Work.IsSpent())
+			{
+				Refusal = MoveTemp(Theirs);
+			}
+
+			// What a coarser cut leaves as it is would be refused again.
+			if (Left.Spare == 0 || Work.IsSpent())
+			{
+				break;
 			}
 		}
 

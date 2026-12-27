@@ -1,6 +1,7 @@
 #include "Svg/SvgMarkup.h"
 
 #include "Svg/SvgLimits.h"
+#include "Svg/SvgScanner.h"
 
 namespace Perihelion
 {
@@ -24,7 +25,7 @@ namespace Perihelion
 		return Given && !Given->IsEmpty() ? Given : nullptr;
 	}
 
-	FSvgRefusal FSvgNode::Refused(FString Reason) const
+	FSvgRefusal FSvgNode::Refused(FSvgReason Reason) const
 	{
 		const FString* const Own = Id();
 
@@ -36,14 +37,6 @@ namespace Perihelion::SvgMarkup
 {
 	namespace
 	{
-		/**
-		 * Whether a character is white space in XML.
-		 */
-		bool IsSpace(const TCHAR Character)
-		{
-			return Character == TEXT(' ') || Character == TEXT('\t') || Character == TEXT('\n') || Character == TEXT('\r');
-		}
-
 		/**
 		 * Whether a name may begin with a character.
 		 */
@@ -67,6 +60,11 @@ namespace Perihelion::SvgMarkup
 		{
 			return Character >= 0x20 ? Character < 0xFFFE : IsSpace(Character);
 		}
+
+		/**
+		 * The highest number of a character.
+		 */
+		constexpr uint32 MostCode = 0x10FFFF;
 
 		/**
 		 * Reads a text from its start to its end.
@@ -190,13 +188,13 @@ namespace Perihelion::SvgMarkup
 			/**
 			 * A refusal of the place the reader stands at, which names the element round it.
 			 */
-			FSvgRefusal At(FString Reason) const
+			FSvgRefusal At(FSvgReason Reason) const
 			{
 				FSvgRefusal Refused{.Line = Line, .Reason = MoveTemp(Reason)};
 
 				if (!Open.IsEmpty())
 				{
-					const FSvgRefusal Named = Nodes[Open.Last()].Refused(FString());
+					const FSvgRefusal Named = Nodes[Open.Last()].Refused({});
 					Refused.Element = Named.Element;
 					Refused.Id = Named.Id;
 				}
@@ -207,7 +205,7 @@ namespace Perihelion::SvgMarkup
 			/**
 			 * Refuses the text at the place the reader stands at.
 			 */
-			bool Refuse(FString Reason)
+			bool Refuse(FSvgReason Reason)
 			{
 				Refusal = At(MoveTemp(Reason));
 
@@ -217,7 +215,7 @@ namespace Perihelion::SvgMarkup
 			/**
 			 * Refuses the text at an element.
 			 */
-			bool Refuse(const FSvgNode& Node, FString Reason)
+			bool Refuse(const FSvgNode& Node, FSvgReason Reason)
 			{
 				Refusal = Node.Refused(MoveTemp(Reason));
 
@@ -370,9 +368,13 @@ namespace Perihelion::SvgMarkup
 				{
 					Into.AppendChar(TEXT('\''));
 				}
-				else if (!ReadNumbered(Name, Into))
+				else if (!Name.StartsWith(TEXT('#')))
 				{
 					return Refuse(TEXT("an entity of the text's own is not taken; write the characters it stands for."));
+				}
+				else if (!ReadNumbered(Name, Into))
+				{
+					return Refuse(TEXT("the number of a reference stands for no character; write the character itself."));
 				}
 
 				Skip(End + 1);
@@ -381,17 +383,12 @@ namespace Perihelion::SvgMarkup
 			}
 
 			/**
-			 * Adds the character that a reference by number stands for. False for one that is none, and for one that a
-			 * drawing has no use for.
+			 * Adds the character that a reference by number stands for, given from its `#` on. False for a number that
+			 * is none, and for one that stands for nothing XML may hold.
 			 */
 			static bool ReadNumbered(const FStringView Name, FString& Into)
 			{
-				if (Name.Len() < 2 || Name[0] != TEXT('#'))
-				{
-					return false;
-				}
-
-				const bool bIsHex = Name[1] == TEXT('x');
+				const bool bIsHex = Name.Len() > 1 && Name[1] == TEXT('x');
 				const int32 First = bIsHex ? 2 : 1;
 				uint32 Code = 0;
 
@@ -418,12 +415,26 @@ namespace Perihelion::SvgMarkup
 						return false;
 					}
 
-					Code = FMath::Min(Code * (bIsHex ? 16U : 10U) + Value, 0x10000U);
+					Code = FMath::Min(Code * (bIsHex ? 16U : 10U) + Value, MostCode + 1);
+				}
+
+				if (First == Name.Len() || Code > MostCode)
+				{
+					return false;
+				}
+
+				if (Code > 0xFFFF)
+				{
+					// Two halves stand for one that is too large for the text's characters.
+					Into.AppendChar(static_cast<TCHAR>(0xD800 + ((Code - 0x10000) >> 10)));
+					Into.AppendChar(static_cast<TCHAR>(0xDC00 + ((Code - 0x10000) & 0x3FF)));
+
+					return true;
 				}
 
 				const bool bIsHalf = Code >= 0xD800 && Code < 0xE000;
 
-				if (First == Name.Len() || Code > 0xFFFF || bIsHalf || !IsAllowed(static_cast<TCHAR>(Code)))
+				if (bIsHalf || !IsAllowed(static_cast<TCHAR>(Code)))
 				{
 					return false;
 				}
@@ -467,7 +478,7 @@ namespace Perihelion::SvgMarkup
 
 				if (Open.IsEmpty() || !Nodes[Open.Last()].Name.Equals(Name))
 				{
-					return Refuse(FString(TEXT("</")) + Name + TEXT("> ends another element than the one that is open."));
+					return Refuse(FSvgReason(TEXT("</")) + Name + TEXT("> ends another element than the one that is open."));
 				}
 
 				Skip(1);
@@ -552,7 +563,7 @@ namespace Perihelion::SvgMarkup
 
 					if (Node.Find(*Attribute.Name))
 					{
-						return Refuse(Node, FString(TEXT("it has two attributes named ")) + Attribute.Name + TEXT("."));
+						return Refuse(Node, FSvgReason(TEXT("it has two attributes named ")) + Attribute.Name + TEXT("."));
 					}
 
 					if (Node.Attributes.Num() >= SvgLimits::Attributes)
@@ -585,7 +596,7 @@ namespace Perihelion::SvgMarkup
 
 				if (!bIsGiven || Next >= Text.Len() || (Text[Next] != TEXT('"') && Text[Next] != TEXT('\'')))
 				{
-					return Refuse(Node, FString(TEXT("its attribute ")) + Attribute.Name + TEXT(" has no value in quotes."));
+					return Refuse(Node, FSvgReason(TEXT("its attribute ")) + Attribute.Name + TEXT(" has no value in quotes."));
 				}
 
 				const TCHAR Quote = Text[Next];
@@ -595,7 +606,7 @@ namespace Perihelion::SvgMarkup
 				{
 					if (Text[Next] == TEXT('<'))
 					{
-						return Refuse(Node, FString(TEXT("its attribute ")) + Attribute.Name + TEXT(" holds a <; a quote is missing before it, or it is written as &lt;."));
+						return Refuse(Node, FSvgReason(TEXT("its attribute ")) + Attribute.Name + TEXT(" holds a <; a quote is missing before it, or it is written as &lt;."));
 					}
 
 					if (!ReadCharacter(Attribute.Value))
@@ -608,7 +619,7 @@ namespace Perihelion::SvgMarkup
 
 				if (Next >= Text.Len())
 				{
-					return Refuse(Node, FString(TEXT("its attribute ")) + Attribute.Name + TEXT(" has no closing quote; the text is cut off."));
+					return Refuse(Node, FSvgReason(TEXT("its attribute ")) + Attribute.Name + TEXT(" has no closing quote; the text is cut off."));
 				}
 
 				Skip(1);

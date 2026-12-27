@@ -266,9 +266,9 @@ namespace Perihelion
 		double DashOffset = 0.0;
 
 		/**
-		 * How long its path counts as for the dashes, 0 for as long as it is.
+		 * How long its path counts as for the dashes, unset for as long as it is.
 		 */
-		double PathLength = 0.0;
+		TOptional<double> PathLength;
 	};
 
 	/**
@@ -390,6 +390,11 @@ namespace Perihelion
 		 * Half the view box's width.
 		 */
 		double HalfWidth = 1.0;
+
+		/**
+		 * Where in the text it begins.
+		 */
+		FSvgSource Source;
 
 		/**
 		 * Its shapes, in the order they are painted.

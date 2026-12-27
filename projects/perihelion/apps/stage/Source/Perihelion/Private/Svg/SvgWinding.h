@@ -67,9 +67,10 @@ namespace Perihelion
 	int32 TurnBetween(const FVector2D& First, const FVector2D& Second, const FSvgPiece& Piece);
 
 	/**
-	 * Whether what a surface's edge winds round so often is within it.
+	 * Whether what a surface's edge winds round so often is within it: where it winds round at all, or round an odd
+	 * number of times.
 	 */
-	bool IsWithin(const FSvgPart& Part, int32 Winding);
+	bool IsWithin(int32 Winding, bool bIsEvenOdd);
 
 	/**
 	 * How far a point is from a straight line between two others, and where on it the nearest place is, 0 to 1.

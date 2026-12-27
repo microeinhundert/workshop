@@ -59,7 +59,8 @@ namespace Perihelion
 		explicit FDrawingQueue(FLand Land);
 
 		/**
-		 * Gives up what waits, answers it so and waits for the drawing that is being built.
+		 * Gives up what waits, answers it so and waits for the worker to stop, which it does within the drawing it
+		 * builds.
 		 */
 		~FDrawingQueue();
 
@@ -91,8 +92,8 @@ namespace Perihelion
 		void Wait() const;
 
 		/**
-		 * Reads and builds the drawings of a command, all or none; any thread may ask. It stops between two drawings
-		 * once it is told to, and gives what it has then.
+		 * Reads and builds the drawings of a command, all or none; any thread may ask. It stops within a drawing once
+		 * it is told to, and what it gives then is of no use.
 		 */
 		static TValueOrError<TArray<FScreenDrawings::FBuilt>, RemoteControlGuard::FRefusal> Build(const FPerihelionScreenDrawings& Command, const std::atomic<bool>& bIsGivenUp);
 

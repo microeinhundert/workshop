@@ -45,6 +45,11 @@ namespace Perihelion::SvgLimits
 	inline constexpr int32 FarSegmentsInCell = 128;
 
 	/**
+	 * The most rounds it takes to be made (`SvgWork.h`): about a second on one core of an M2 Max.
+	 */
+	inline constexpr int64 Work = 400'000'000;
+
+	/**
 	 * How far from its middle a point of it may lie, in heights of half the view box.
 	 */
 	inline constexpr double Farthest = 4096.0;

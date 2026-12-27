@@ -2,6 +2,7 @@
 
 #include "Svg/SvgLimits.h"
 #include "Svg/SvgPicture.h"
+#include "Svg/SvgWork.h"
 
 namespace Perihelion
 {
@@ -60,6 +61,11 @@ namespace Perihelion
 	struct FSvgLineBudget
 	{
 		/**
+		 * The work of the whole drawing, which theirs is a part of.
+		 */
+		FSvgWork& Work;
+
+		/**
 		 * The points they may have.
 		 */
 		int32 Points = SvgLimits::Segments;
@@ -75,17 +81,27 @@ namespace Perihelion
 		int32 Pairs = 16 * 1024 * 1024;
 
 		/**
+		 * How often their pens may set down or lift to draw dashes, of which those without a length may leave nothing.
+		 */
+		int32 Lifts = 2 * SvgLimits::Segments;
+
+		/**
+		 * How many steps fewer the coarsest cut would have taken for the curves so far.
+		 */
+		int32 Spare = 0;
+
+		/**
 		 * Whether a path has asked for more than was left.
 		 */
 		bool IsSpent() const
 		{
-			return Points < 0 || Steps < 0 || Pairs < 0;
+			return Points < 0 || Steps < 0 || Pairs < 0 || Lifts < 0 || Work.IsSpent();
 		}
 	};
 
 	/**
-	 * Cuts a path into straight steps. What takes its space to the drawing's says how large it is there. Unset as soon
-	 * as it takes more than is left.
+	 * Cuts a path into straight steps, and counts how many fewer they would be at the coarsest. What takes its space to
+	 * the drawing's says how large it is there. Unset as soon as it takes more than is left.
 	 */
-	TOptional<FSvgLine> LineOf(const FSvgContour& Contour, const FSvgMatrix& Matrix, const FSvgFineness& Fineness, FSvgLineBudget& Left);
+	TOptional<FSvgLine> LineOf(const FSvgContour& Contour, const FSvgMatrix& Matrix, const FSvgFineness& Fineness, const FSvgFineness& Coarsest, FSvgLineBudget& Left);
 }

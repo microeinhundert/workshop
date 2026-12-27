@@ -20,13 +20,14 @@ namespace Perihelion
 		}
 
 		/**
-		 * What an SVG draws, or why it is refused.
+		 * What an SVG draws, or why it is refused, as one that is given up in the midst of its making is too.
 		 */
-		TValueOrError<FSvgDrawing, FSvgRefusal> DrawingOf(const FString& Svg)
+		TValueOrError<FSvgDrawing, FSvgRefusal> DrawingOf(const FString& Svg, const std::atomic<bool>& bIsGivenUp)
 		{
 			TValueOrError<FSvgPicture, FSvgRefusal> Picture = SvgReader::PictureOf(Svg);
+			FSvgWork Work(&bIsGivenUp);
 
-			return Picture.HasError() ? MakeError(Picture.StealError()) : SvgBuild::DrawingOf(Picture.GetValue());
+			return Picture.HasError() ? MakeError(Picture.StealError()) : SvgBuild::DrawingOf(Picture.GetValue(), Work);
 		}
 	}
 
@@ -146,7 +147,7 @@ namespace Perihelion
 
 		for (int32 Entry = 0; Entry < Command.Drawings.Num() && !bIsGivenUp; ++Entry)
 		{
-			TValueOrError<FSvgDrawing, FSvgRefusal> Drawing = DrawingOf(Command.Drawings[Entry].Svg);
+			TValueOrError<FSvgDrawing, FSvgRefusal> Drawing = DrawingOf(Command.Drawings[Entry].Svg, bIsGivenUp);
 
 			if (Drawing.HasError())
 			{

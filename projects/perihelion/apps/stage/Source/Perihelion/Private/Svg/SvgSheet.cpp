@@ -17,7 +17,7 @@ namespace Perihelion::SvgSheet
 		constexpr int32 MostDeclarations = 64;
 
 		/**
-		 * A style's text without its comments. Unset where one has no end.
+		 * A style's text with a space for each comment, which parts what stands round it. Unset where one has no end.
 		 */
 		TOptional<FString> PlainOf(const FStringView Text)
 		{
@@ -45,6 +45,7 @@ namespace Perihelion::SvgSheet
 					return {};
 				}
 
+				Plain.AppendChar(TEXT(' '));
 				Next += 2;
 			}
 
@@ -54,7 +55,7 @@ namespace Perihelion::SvgSheet
 		/**
 		 * The declarations of a style's text that holds no comment.
 		 */
-		TValueOrError<TArray<FSvgDeclaration>, FString> PlainDeclarationsOf(const FStringView Text)
+		TValueOrError<TArray<FSvgDeclaration>, FSvgReason> PlainDeclarationsOf(const FStringView Text)
 		{
 			TArray<FSvgDeclaration> Declarations;
 			FSvgScanner Scanner(Text);
@@ -74,7 +75,7 @@ namespace Perihelion::SvgSheet
 
 				if (!Parts.Skip(TEXT(':')))
 				{
-					return MakeError(FString(TEXT("its style holds something that is no property with a value.")));
+					return MakeError(FSvgReason(TEXT("its style holds something that is no property with a value.")));
 				}
 
 				const FString Value(TrimmedOf(Parts.Until(TEXT('\0'))));
@@ -83,13 +84,13 @@ namespace Perihelion::SvgSheet
 				{
 					if (Character == TEXT('!'))
 					{
-						return MakeError(FString(TEXT("!important is not taken; write the value where it is meant.")));
+						return MakeError(FSvgReason(TEXT("!important is not taken; write the value where it is meant.")));
 					}
 				}
 
 				if (Declarations.Num() >= MostDeclarations)
 				{
-					return MakeError(FString(TEXT("its style gives more than 64 properties at once.")));
+					return MakeError(FSvgReason(TEXT("its style gives more than 64 properties at once.")));
 				}
 
 				Declarations.Add({.Property = Property, .Value = Value});
@@ -128,20 +129,20 @@ namespace Perihelion::SvgSheet
 		}
 	}
 
-	TValueOrError<TArray<FSvgDeclaration>, FString> DeclarationsOf(const FStringView Text)
+	TValueOrError<TArray<FSvgDeclaration>, FSvgReason> DeclarationsOf(const FStringView Text)
 	{
 		const TOptional<FString> Plain = PlainOf(Text);
 
-		return Plain.IsSet() ? PlainDeclarationsOf(Plain.GetValue()) : MakeError(FString(TEXT("a comment in its style has no end.")));
+		return Plain.IsSet() ? PlainDeclarationsOf(Plain.GetValue()) : MakeError(FSvgReason(TEXT("a comment in its style has no end.")));
 	}
 
-	TOptional<FString> Add(FSvgSheets& Sheets, const FStringView Text)
+	TOptional<FSvgReason> Add(FSvgSheets& Sheets, const FStringView Text)
 	{
 		const TOptional<FString> Plain = PlainOf(Text);
 
 		if (!Plain.IsSet())
 		{
-			return FString(TEXT("a comment in it has no end."));
+			return FSvgReason(TEXT("a comment in it has no end."));
 		}
 
 		FSvgScanner Scanner(Plain.GetValue());
@@ -151,21 +152,21 @@ namespace Perihelion::SvgSheet
 		{
 			if (Scanner.Peek() == TEXT('@'))
 			{
-				return FString(TEXT("rules that begin with @ (@import, @font-face, @media, @keyframes) are not taken; put the colours into the shapes and move the drawing with the layer."));
+				return FSvgReason(TEXT("rules that begin with @ (@import, @font-face, @media, @keyframes) are not taken; put the colours into the shapes and move the drawing with the layer."));
 			}
 
 			FSvgScanner Selectors(Scanner.Until(TEXT('{')));
 
 			if (!Scanner.Skip(TEXT('{')))
 			{
-				return FString(TEXT("a rule in it has no {."));
+				return FSvgReason(TEXT("a rule in it has no {."));
 			}
 
-			TValueOrError<TArray<FSvgDeclaration>, FString> Declarations = PlainDeclarationsOf(Scanner.Until(TEXT('}')));
+			TValueOrError<TArray<FSvgDeclaration>, FSvgReason> Declarations = PlainDeclarationsOf(Scanner.Until(TEXT('}')));
 
 			if (!Scanner.Skip(TEXT('}')))
 			{
-				return FString(TEXT("a rule in it has no }."));
+				return FSvgReason(TEXT("a rule in it has no }."));
 			}
 
 			if (Declarations.HasError())
@@ -180,12 +181,12 @@ namespace Perihelion::SvgSheet
 
 				if (!Rule.IsSet())
 				{
-					return FString(TEXT("a rule in it picks its elements by more than one name, class or id; give the shapes a class each."));
+					return FSvgReason(TEXT("a rule in it picks its elements by more than one name, class or id; give the shapes a class each."));
 				}
 
 				if (Sheets.Rules.Num() >= MostRules)
 				{
-					return FString(TEXT("the drawing has more than 256 rules; share them between the shapes that look alike."));
+					return FSvgReason(TEXT("the drawing has more than 256 rules; share them between the shapes that look alike."));
 				}
 
 				Rule.GetValue().Block = Sheets.Blocks.Num();
@@ -208,9 +209,7 @@ namespace Perihelion::SvgSheet
 
 		for (int32 Next = 0; Next <= Text.Len(); ++Next)
 		{
-			const bool bIsBetween = Next == Text.Len() || Text[Next] == TEXT(' ') || Text[Next] == TEXT('\t') || Text[Next] == TEXT('\n') || Text[Next] == TEXT('\r');
-
-			if (!bIsBetween)
+			if (Next < Text.Len() && !IsSpace(Text[Next]))
 			{
 				continue;
 			}

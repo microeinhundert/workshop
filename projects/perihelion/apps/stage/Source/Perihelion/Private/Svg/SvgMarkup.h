@@ -65,7 +65,7 @@ namespace Perihelion
 		/**
 		 * A refusal that names it.
 		 */
-		FSvgRefusal Refused(FString Reason) const;
+		FSvgRefusal Refused(FSvgReason Reason) const;
 	};
 
 	namespace SvgMarkup

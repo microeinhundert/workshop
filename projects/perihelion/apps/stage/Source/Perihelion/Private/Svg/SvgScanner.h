@@ -5,6 +5,12 @@
 namespace Perihelion
 {
 	/**
+	 * Whether a character is white space, to XML and to the values and styles within it. CSS and SVG know the form feed
+	 * too, which no XML may hold.
+	 */
+	bool IsSpace(TCHAR Character);
+
+	/**
 	 * Reads the numbers and words of an attribute's value from its start to its end. It never reads past the end, and
 	 * every number it gives is finite.
 	 */

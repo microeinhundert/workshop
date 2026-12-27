@@ -1,5 +1,7 @@
 #include "Svg/SvgFill.h"
 
+#include "Svg/SvgWinding.h"
+
 namespace Perihelion::SvgFill
 {
 	namespace
@@ -187,6 +189,11 @@ namespace Perihelion::SvgFill
 		}
 
 		/**
+		 * The rounds of the drawing's work it takes to find where two edges close to each other meet.
+		 */
+		constexpr int32 RoundsACrossing = 5;
+
+		/**
 		 * Cuts every edge where it meets another. False where more than `Most` pieces come of it, or more pairs have to
 		 * be looked at than are left.
 		 */
@@ -209,6 +216,7 @@ namespace Perihelion::SvgFill
 				{
 					FEdge& Other = Edges[Later];
 					--Left.Pairs;
+					Left.Work.Take(1);
 
 					if (Left.IsSpent())
 					{
@@ -221,6 +229,7 @@ namespace Perihelion::SvgFill
 					}
 
 					const int32 Before = Edge.Cuts.Num() + Other.Cuts.Num();
+					Left.Work.Take(RoundsACrossing);
 					Cross(Edge, Other);
 					Pieces += Edge.Cuts.Num() + Other.Cuts.Num() - Before;
 
@@ -265,14 +274,6 @@ namespace Perihelion::SvgFill
 			}
 
 			return Pieces;
-		}
-
-		/**
-		 * Whether a number of windings is within a surface.
-		 */
-		bool IsInside(const int32 Winding, const bool bIsEvenOdd)
-		{
-			return bIsEvenOdd ? Winding % 2 != 0 : Winding != 0;
 		}
 
 		/**
@@ -435,8 +436,8 @@ namespace Perihelion::SvgFill
 				}
 			}
 
-			const bool bIsRaySideInside = IsInside(Beyond, bIsEvenOdd);
-			const bool bIsOtherSideInside = IsInside(Beyond + Bundle, bIsEvenOdd);
+			const bool bIsRaySideInside = IsWithin(Beyond, bIsEvenOdd);
+			const bool bIsOtherSideInside = IsWithin(Beyond + Bundle, bIsEvenOdd);
 			const bool bIsRaySideLeft = bIsRayUp ? Way.X > 0.0 : Way.Y < 0.0;
 
 			if (bIsRaySideInside == bIsOtherSideInside)
@@ -468,6 +469,7 @@ namespace Perihelion::SvgFill
 			const FEdge& Edge = Parted[Index];
 			const TArray<int32>& Met = (IsRayUp(Edge) ? Columns : Rows).At(0.5 * (Edge.From + Edge.To));
 			Left.Pairs -= Met.Num();
+			Left.Work.Take(Met.Num());
 
 			if (Left.IsSpent())
 			{

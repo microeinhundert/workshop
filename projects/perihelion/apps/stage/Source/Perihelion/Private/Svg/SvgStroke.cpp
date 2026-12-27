@@ -33,24 +33,6 @@ namespace Perihelion::SvgStroke
 		};
 
 		/**
-		 * How a line ends, as the shaders number it.
-		 */
-		int32 JointOf(const ESvgCap Cap)
-		{
-			switch (Cap)
-			{
-				case ESvgCap::Butt:
-					return StageDrawingJointButt;
-				case ESvgCap::Round:
-					return StageDrawingJointRound;
-				case ESvgCap::Square:
-					return StageDrawingJointSquare;
-			}
-
-			return StageDrawingJointButt;
-		}
-
-		/**
 		 * The end of a line.
 		 */
 		FJoint EndOf(const FSvgPen& Pen)
@@ -61,7 +43,7 @@ namespace Perihelion::SvgStroke
 		/**
 		 * How two steps that run in two ways meet.
 		 */
-		FJoint JointOf(const FVector2D& First, const FVector2D& Second, const bool bIsCorner, const FSvgPen& Pen)
+		FJoint TurnOf(const FVector2D& First, const FVector2D& Second, const bool bIsCorner, const FSvgPen& Pen)
 		{
 			const double Left = LeftOf(First, Second);
 			const double Forward = FVector2D::DotProduct(First, Second);
@@ -167,7 +149,7 @@ namespace Perihelion::SvgStroke
 
 				if (Before.Length > 0.0 && After.Length > 0.0)
 				{
-					const FJoint Joint = JointOf(1.0 / Before.Length * (Before.To - Before.From), 1.0 / After.Length * (After.To - After.From), Points[Index].bIsCorner, Pen);
+					const FJoint Joint = TurnOf(1.0 / Before.Length * (Before.To - Before.From), 1.0 / After.Length * (After.To - After.From), Points[Index].bIsCorner, Pen);
 					Before.End = Joint;
 					After.Start = Joint;
 				}
@@ -267,13 +249,28 @@ namespace Perihelion::SvgStroke
 		}
 
 		/**
-		 * The parts of steps that lie in a pen's dashes. Empty where the pen would lift too often for `Most` pieces.
+		 * Whether a pen's dashes leave nothing of any line: each has no length, and it ends where it begins.
 		 */
-		TOptional<TArray<FStep>> DashedOf(const TArray<FStep>& Steps, const FSvgPen& Pen, const bool bIsClosed, const int32 Most)
+		bool IsNeverDown(const FSvgPen& Pen)
+		{
+			bool bHasLength = Pen.Dashes.IsEmpty() || Pen.Cap != ESvgCap::Butt;
+
+			for (int32 Index = 0; Index < 2 * Pen.Dashes.Num(); Index += 2)
+			{
+				bHasLength = bHasLength || Pen.Dashes[Index % Pen.Dashes.Num()] > 0.0;
+			}
+
+			return !bHasLength;
+		}
+
+		/**
+		 * The parts of steps that lie in a pen's dashes. Unset where they are more than `Most`, or the pen lifts more
+		 * often than is left to the drawing's.
+		 */
+		TOptional<TArray<FStep>> DashedOf(const TArray<FStep>& Steps, const FSvgPen& Pen, const bool bIsClosed, const int32 Most, FSvgLineBudget& Left)
 		{
 			TArray<FStep> Parts;
 			FDash Dash = FirstDashOf(Pen);
-			int32 Lifts = 0;
 
 			for (const FStep& Step : Steps)
 			{
@@ -297,10 +294,12 @@ namespace Perihelion::SvgStroke
 					{
 						Dash.Index = (Dash.Index + 1) % (2 * Pen.Dashes.Num());
 						Dash.Left = Pen.Dashes[Dash.Index % Pen.Dashes.Num()];
-						++Lifts;
+						--Left.Lifts;
 					}
 
-					if (Parts.Num() > Most || Lifts > 2 * Most)
+					Left.Work.Take(1);
+
+					if (Left.IsSpent() || Parts.Num() > Most)
 					{
 						return {};
 					}
@@ -322,7 +321,7 @@ namespace Perihelion::SvgStroke
 		{
 			FSvgPen Measured = Pen;
 
-			if (Pen.Dashes.IsEmpty() || Pen.PathLength <= 0.0)
+			if (Pen.Dashes.IsEmpty() || !Pen.PathLength.IsSet())
 			{
 				return Measured;
 			}
@@ -337,16 +336,18 @@ namespace Perihelion::SvgStroke
 				}
 			}
 
-			const double Scale = Whole / Pen.PathLength;
+			const double Counted = Pen.PathLength.GetValue();
 			double Sum = 0.0;
 
 			for (double& Dash : Measured.Dashes)
 			{
-				Dash *= Scale;
+				// Beside no length at all every dash and gap is without end, but for one that has none itself.
+				const double Endless = Dash > 0.0 ? 2.0 * Whole : 0.0;
+				Dash = Counted > 0.0 ? Whole / Counted * Dash : Endless;
 				Sum += Dash;
 			}
 
-			Measured.DashOffset *= Scale;
+			Measured.DashOffset = Counted > 0.0 ? Whole / Counted * Pen.DashOffset : 0.0;
 
 			// Dashes too short or too long to be numbers leave the line whole.
 			if (!(Sum > 0.0) || !FMath::IsFinite(Sum) || !FMath::IsFinite(Measured.DashOffset))
@@ -358,20 +359,38 @@ namespace Perihelion::SvgStroke
 		}
 	}
 
-	TOptional<TArray<FSvgPiece>> PiecesOf(const TConstArrayView<FSvgLine> Lines, const FSvgMatrix& Matrix, const FSvgPen& Given, const int32 Most)
+	int32 JointOf(const ESvgCap Cap)
+	{
+		switch (Cap)
+		{
+			case ESvgCap::Butt:
+				return StageDrawingJointButt;
+			case ESvgCap::Round:
+				return StageDrawingJointRound;
+			case ESvgCap::Square:
+				return StageDrawingJointSquare;
+		}
+
+		checkNoEntry();
+
+		return StageDrawingJointButt;
+	}
+
+	TOptional<TArray<FSvgPiece>> PiecesOf(const TConstArrayView<FSvgLine> Lines, const FSvgMatrix& Matrix, const FSvgPen& Given, const int32 Most, FSvgLineBudget& Left)
 	{
 		TArray<FSvgPiece> Pieces;
 		const FSvgPen Pen = MeasuredOf(Lines, Given);
 		const double Wide = 0.5 * Pen.Width * Matrix.Most();
 
+		if (IsNeverDown(Pen))
+		{
+			return Pieces;
+		}
+
 		for (int32 Contour = 0; Contour < Lines.Num(); ++Contour)
 		{
-			if (Lines[Contour].Points.IsEmpty())
-			{
-				continue;
-			}
-
 			TArray<FStep> Steps = StepsOf(Lines[Contour], Pen);
+			Left.Work.Take(Steps.Num());
 
 			if (Steps.IsEmpty())
 			{
@@ -383,7 +402,7 @@ namespace Perihelion::SvgStroke
 
 			if (!Pen.Dashes.IsEmpty() && Steps.Last().Length > 0.0)
 			{
-				TOptional<TArray<FStep>> Dashed = DashedOf(Steps, Pen, bIsClosed, Most);
+				TOptional<TArray<FStep>> Dashed = DashedOf(Steps, Pen, bIsClosed, Most, Left);
 
 				if (!Dashed.IsSet())
 				{

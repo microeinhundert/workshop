@@ -2,16 +2,13 @@
 
 namespace Perihelion
 {
+	bool IsSpace(const TCHAR Character)
+	{
+		return Character == TEXT(' ') || Character == TEXT('\t') || Character == TEXT('\n') || Character == TEXT('\r');
+	}
+
 	namespace
 	{
-		/**
-		 * Whether a character is white space.
-		 */
-		bool IsSpace(const TCHAR Character)
-		{
-			return Character == TEXT(' ') || Character == TEXT('\t') || Character == TEXT('\n') || Character == TEXT('\r') || Character == TEXT('\f');
-		}
-
 		/**
 		 * Whether a character is a digit.
 		 */

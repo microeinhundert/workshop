@@ -65,13 +65,13 @@ namespace Perihelion
 		/**
 		 * The declarations of a `style` attribute, or what is wrong with it.
 		 */
-		TValueOrError<TArray<FSvgDeclaration>, FString> DeclarationsOf(FStringView Text);
+		TValueOrError<TArray<FSvgDeclaration>, FSvgReason> DeclarationsOf(FStringView Text);
 
 		/**
 		 * Adds the rules of a `style` element to those of the drawing. Gives what is wrong with them: only those that
 		 * pick elements by a name, a class or an `id` alone are taken, and only so many in a drawing.
 		 */
-		TOptional<FString> Add(FSvgSheets& Sheets, FStringView Text);
+		TOptional<FSvgReason> Add(FSvgSheets& Sheets, FStringView Text);
 
 		/**
 		 * The classes of an element.

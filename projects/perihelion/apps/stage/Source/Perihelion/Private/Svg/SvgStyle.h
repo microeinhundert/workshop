@@ -105,7 +105,7 @@ namespace Perihelion
 		 * Takes one property. The style of the element round it answers `inherit`, and lengths in a hundred are of the
 		 * view box's diagonal. Gives what is wrong with it, where a drawing cannot be shown as it asks.
 		 */
-		TOptional<FString> Take(const FSvgDeclaration& Declaration, const FSvgStyle& Around, double Diagonal);
+		TOptional<FSvgReason> Take(const FSvgDeclaration& Declaration, const FSvgStyle& Around, double Diagonal);
 	};
 
 	namespace SvgStyle

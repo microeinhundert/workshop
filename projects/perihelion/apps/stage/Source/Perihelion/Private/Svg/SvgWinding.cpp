@@ -70,9 +70,9 @@ namespace Perihelion
 		return Turn;
 	}
 
-	bool IsWithin(const FSvgPart& Part, const int32 Winding)
+	bool IsWithin(const int32 Winding, const bool bIsEvenOdd)
 	{
-		return Part.Part.Kind == ScreenText::StageDrawingFillEvenOdd ? Winding % 2 != 0 : Winding != 0;
+		return bIsEvenOdd ? Winding % 2 != 0 : Winding != 0;
 	}
 
 	FSvgNearest::FSvgNearest(const FVector2D& Point, const FVector2D& From, const FVector2D& To)
