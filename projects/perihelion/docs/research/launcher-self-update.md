@@ -10,7 +10,7 @@ Read on 27 December 2026. A linked statement is sourced. **[measured]** marks wh
 2. **At the next start**, or at "Restart now", the old build finds the unpacked one before it opens a window. It hands over to a small shell script and quits.
 3. **The script** waits for the old build to quit, moves the old bundle aside and the new one into its place with two plain renames, and opens it with `/usr/bin/open`.
 4. **The new build confirms** once its page is up. If it ends or stays silent before that, the script puts the old bundle back, opens it and leaves a note not to try that version again.
-5. **The whole sequence worked** with two builds of a stand-in Electron app, and so did going back from a build that ends at once and from one that says nothing **[measured]**.
+5. **The whole sequence worked** with two builds of a stand-in Electron app, and so did going back from a build that ends at once and from one that says nothing **[measured]**. It worked the same with the packaged Launcher in `/Applications`, where macOS asked nothing and refused nothing ([the trial](#the-packaged-launcher-in-applications)).
 6. **The atomic swap (`RENAME_SWAP`) is not used:** macOS judged it as one app modifying another and refused it, where plain renames passed **[measured]**. The price is an instant without an app at its path.
 7. **It cannot update** where it is translocated, on a read-only volume or in a folder the person may not write. Each is found by a look at the path and two access checks, and each has a sentence of its own ([section 3](#3-where-the-app-cannot-be-replaced)).
 8. **After each update macOS asks again for the keychain**, and nothing short of a certificate from Apple changes that ([section 5](#5-what-an-ad-hoc-signature-loses-with-each-version)). That is a product decision to take before the API key of [ADR 0041](../adr/0041-a-model-programs-a-score-from-a-measured-grid-and-a-library.md) is built.
@@ -20,7 +20,7 @@ One premise needs a correction: Electron's own updater is out for the signature 
 
 ## Measurements
 
-macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, and nothing carried a quarantine of a real download. macOS 26 and 27 were not tried.
+macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. macOS 26 and 27 were not tried.
 
 | What was tried                                                               | What happened                                                                                             |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -38,6 +38,30 @@ macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under a
 | Checking 254 MB with `codesign --verify --deep --strict` and its `cdhash`    | 2.9 s on a busy Mac; another build and one changed file are both refused                                  |
 | A bundle moved to another folder without write permission on the bundle      | "Permission denied"; renamed within its folder, it moves                                                  |
 | `Contents` swapped inside a bundle whose parent folder is not writable       | Passed, while the whole bundle was refused                                                                |
+
+### The packaged Launcher in `/Applications`
+
+Tried on 27 December 2026 on the same Mac, macOS 15.7.2 (24G325), for #3118. The Launcher was packaged as its `README.md` says, with its fuses, its archive check and its ad hoc signature, as 0.1.0 and 0.1.1. The older one stood in `/Applications` under a name of its own. The staged build and the old one set aside lay in `~/Library/Application Support/Perihelion/launcher/`. The script was that of section 2, with the limit of 60 s.
+
+| The new build                  | What happened                                                                                            | Without a window |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------- |
+| 0.1.1 as packaged              | Its window was up 2.2 s after the renames. The old bundle was deleted, 0.1.1 stayed, seal intact         | 2.2 s            |
+| One that ends at once          | It had ended 1.7 s after the renames. 0.1.0 was put back and opened, seal intact, 0.1.1 noted as refused | 2.2 s            |
+| One that runs without a window | Stopped after the 60 s limit. 0.1.0 was put back and opened, seal intact, 0.1.1 noted as refused         | 60 s             |
+
+- **macOS put no question and refused nothing**, neither to the script nor to the `cp` and `rm` with which Claude Code put the trial app there and took it away. So there are no words of macOS to record. The log holds no request of theirs for `kTCCServiceSystemPolicyAppBundles`, the permission of App Management. It names the Launcher as the program responsible for the script's `open`, as it will be in the real update.
+- **The log shows a protection that ends by itself.** At the first start of each new copy the system wrote "Registered app bundle for protection", and 1.5 to 1.8 s later "Unregistering bundle for protection after scan". No rename fell between the two lines. An app with a developer's team that started in the same minute got the first line and not the second, so the protection may stay only where there is a team **[inference]**. Whether a downloaded copy of the Launcher that was allowed by hand stays protected is not known.
+- **The archive keeps the seal.** 0.1.1 was packed with `tar --no-xattrs --no-mac-metadata -czf` (122 MB) and unpacked with `/usr/bin/tar` in 1.3 s. `codesign --verify --deep --strict` passed in 0.4 s, and the code hash was that of the packaged app. In the trial the running Launcher unpacked it, before it quit.
+- **The two renames took** no more than 7 to 25 ms, with the start of both `mv`.
+- **`open -W` answers 0** also for a build that ended with exit code 1, so the script cannot tell a crash from a quit by it.
+- **A refused build stays known to the system.** After going back, LaunchServices still listed the build in the staging folder, under the Launcher's own identifier. Deleting the refused build once its version is noted leaves the system one Launcher to find **[inference]**.
+
+What stood in for parts that do not exist yet:
+
+- **The confirmation** was a file a watcher outside the app wrote as soon as the new process had a window on the screen, which the Launcher shows once its page is ready to be shown. The page itself confirmed nothing.
+- **"Restart to update"** was a timer added to the old build alone, never committed: it waited for a file, unpacked the archive, started the script and quit the Launcher in its usual way. The seal and code hash were not checked again before the hand-over.
+- **The two bad builds** had their main program replaced by one line each: `process.exit(1)`, and a timer that does nothing.
+- **The older app was copied** into `/Applications` with `cp`, not dragged there in the Finder, and carried no quarantine. The screen was locked throughout, and the windows opened behind the lock.
 
 ## 1. Why Electron's updater is out
 
@@ -240,7 +264,7 @@ Needs a second Mac, or an account that has never opened the Launcher, and a file
 
 1. **The first opening:** the warning, "Open Anyway", the translocated start, and the first update after it.
 2. **`app.moveToApplicationsFolder()`** from a translocated copy and from a disk image, and that the moved copy opens and updates.
-3. **An update in `/Applications`** by the packaged Launcher, with its fuses and its archive check. The stand-in lay in a temporary folder. This is the first thing to try, since App Management may treat an installed app in another way.
+3. **An update of a copy that was downloaded**, allowed by hand and dragged into `/Applications` in the Finder. [The trial there](#the-packaged-launcher-in-applications) passed with a copy that never had a quarantine, and App Management may treat the other in another way.
 4. **macOS 26 and 27.** Only 15.7.2 was at hand.
 5. **A second account:** an administrator who did not install the app, a person without administrator rights, and two people logged in at once.
 6. **A managed Mac.**
