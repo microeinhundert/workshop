@@ -12,8 +12,8 @@ import type { ToolCommand } from '#src/features/project-tool/model/project-tool.
 import type { OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 
 /**
- * A linter with the changed files it takes, and those its result hangs on: the files its globs and its `rerunOn` take,
- * a deleted one too, in one order whatever git lists first.
+ * A linter with the changed files it takes, and those its result hangs on: the changed files its globs and its
+ * `rerunOn` take, a deleted one too, and the files its `rerunOn` names outright, in one order whatever git lists first.
  */
 export interface PlannedLinter {
   readonly files: LintedFiles;
