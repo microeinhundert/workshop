@@ -9,7 +9,7 @@ import { onceCurrent } from '#src/features/plan/model/lane-history.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { closeRejected, historyOf, laneDeployments, markRejected, openOrNewAmong } from '#src/features/steps/lib/lane-deployment.ts';
-import { deleteDrafts } from '#src/features/steps/lib/npm-rejection-sweep.ts';
+import { deleteDrafts } from '#src/features/steps/lib/release-drafts.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { RecordedFile } from '#src/shared/model/github-records.ts';
 

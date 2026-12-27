@@ -1,10 +1,9 @@
-import { Array, Effect, Option, Predicate, Struct } from 'effect';
+import { Array, Effect, Option, Predicate } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { advances, deploymentOf, isFilesDeployment, laneEnvironment, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
-import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment, DeploymentStatus, RecordedFile } from '#src/shared/model/github-records.ts';
@@ -194,42 +193,4 @@ export const closeRejected = Effect.fn('closeRejected')(function* (deployment: D
   const marked = yield* markRejected(deployment);
 
   yield* advance(marked, 'failure', REJECTION_MARKER);
-});
-
-/**
- * The draft GitHub Releases on a tag.
- */
-export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
-  const gitHub = yield* GitHub;
-  const found = yield* gitHub.releases(tag);
-
-  return Array.filter(found, Struct.get('draft'));
-});
-
-/**
- * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it; none where files are
- * released with it, whose gate alone publishes the draft both share. Probe: the drafts on the tag, so a second run
- * publishes nothing.
- */
-export const publishDrafts = Effect.fn('publishDrafts')(function* (release: LaneRelease, makeLatest: boolean) {
-  if (release.withFiles === true) {
-    return;
-  }
-
-  const gitHub = yield* GitHub;
-  const drafts = yield* draftsOn(release.tag);
-
-  yield* Effect.forEach(
-    drafts,
-    (draft) => {
-      return gitHub.publishRelease(draft.id, {
-        makeLatest,
-        prerelease: release.prerelease,
-      });
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
 });

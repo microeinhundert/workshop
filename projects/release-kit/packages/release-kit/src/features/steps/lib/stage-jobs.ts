@@ -11,9 +11,10 @@ import { emptyPlan, type LaneRelease, type PlannedRelease, type ReleasePlan } fr
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
 import { builtFiles, releaseFiles, withoutRefused } from '#src/features/steps/lib/files-release.ts';
 import { failWithFirst, settleFiles } from '#src/features/steps/lib/files-settlement.ts';
+import { deployStep } from '#src/features/steps/lib/npm-approval-step.ts';
 import { moveLanes } from '#src/features/steps/lib/npm-lane-step.ts';
-import { deleteDrafts } from '#src/features/steps/lib/npm-rejection-sweep.ts';
-import { deployStep, followersOf, type ReleasedProject, settleMade, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
+import { deleteDrafts } from '#src/features/steps/lib/release-drafts.ts';
+import { followersOf, type ReleasedProject, settleMade, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
 import { awaitSiteSignOffs, publishSitesWithFiles, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
 import { type Artifact, type BuiltArtifact, requireBuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';

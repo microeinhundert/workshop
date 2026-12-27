@@ -1,8 +1,7 @@
 import { Array, Effect, Option } from 'effect';
 
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { draftsOn } from '#src/features/steps/lib/lane-deployment.ts';
-import { GitHub } from '#src/shared/api/github.ts';
+import { deleteDrafts } from '#src/features/steps/lib/release-drafts.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**
@@ -15,25 +14,6 @@ export const stagingOf = Effect.fn('stagingOf')(function* (release: LaneRelease)
   return Array.findFirst(staged, (candidate) => {
     return candidate.version === release.version;
   });
-});
-
-/**
- * Deletes every draft GitHub Release on a release's tag, keeping the tag and any published release.
- */
-export const deleteDrafts = Effect.fn('deleteDrafts')(function* (release: LaneRelease) {
-  const gitHub = yield* GitHub;
-  const drafts = yield* draftsOn(release.tag);
-
-  yield* Effect.forEach(
-    drafts,
-    (draft) => {
-      return gitHub.deleteRelease(draft.id);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
 });
 
 /**

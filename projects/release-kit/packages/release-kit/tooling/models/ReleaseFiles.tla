@@ -2,7 +2,7 @@
 \* Models: src/features/steps/lib/stage-jobs.ts, src/features/steps/lib/files-release.ts,
 \*   src/features/steps/lib/files-settlement.ts, src/features/steps/lib/files-rejection.ts,
 \*   src/features/steps/lib/github-release-step.ts, src/features/steps/lib/lane-deployment.ts,
-\*   src/features/steps/lib/npm-rejection-sweep.ts, src/features/observe/lib/observe-files.ts,
+\*   src/features/steps/lib/release-drafts.ts, src/features/observe/lib/observe-files.ts,
 \*   src/features/plan/model/files-planner.ts, src/features/plan/model/files-version-plan.ts,
 \*   src/features/plan/model/removed-files.ts, src/features/plan/model/files-target-in-lane.ts,
 \*   src/features/plan/model/files-gate.ts, src/shared/api/github-assets.ts,

@@ -2,13 +2,15 @@ import { Array, Effect, Option } from 'effect';
 
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { newestState, npmHandle } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { closeFilesDeployments } from '#src/features/steps/lib/files-rejection.ts';
-import { advance, historyOf, laneDeployments, markRejected, openOrNewAmong, publishDrafts, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
+import { advance, historyOf, laneDeployments, markRejected, openOrNewAmong, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { sweepRejected } from '#src/features/steps/lib/npm-rejection-sweep.ts';
+import { publishDrafts } from '#src/features/steps/lib/release-drafts.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
@@ -80,6 +82,18 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
   yield* publishDrafts(release, claimsLatest(config, release));
   yield* advance(publishing, 'success', DESCRIPTIONS.success);
 });
+
+/**
+ * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
+ * before this run got here) is finished.
+ */
+export const deployStep = (config: ReleaseConfig, release: LaneRelease, publish: RegisteredOutcome) => {
+  if (publish !== 'published') {
+    return awaitApproval(config, release);
+  }
+
+  return finishApproval(config, release);
+};
 
 /**
  * Why a closed Deployment takes no rejection, as the refusal says it: the version was released where the Deployment

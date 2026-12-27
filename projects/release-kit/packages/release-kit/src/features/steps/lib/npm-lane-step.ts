@@ -5,7 +5,8 @@ import { npmHandle, signOffDescription } from '#src/features/observe/model/deplo
 import { newestDeployment } from '#src/features/plan/model/lane-history.ts';
 import type { Drift, LaneDeploy } from '#src/features/plan/model/npm-lane-moves.ts';
 import type { LaneRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
-import { advance, historyOf, laneDeployments, openOrNewDeployment, publishDrafts } from '#src/features/steps/lib/lane-deployment.ts';
+import { advance, historyOf, laneDeployments, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
+import { publishDrafts } from '#src/features/steps/lib/release-drafts.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 

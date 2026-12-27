@@ -3,7 +3,6 @@ import { Array, Effect, Option, Path, pipe, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm } from '#src/features/kinds/lib/npm-kind.ts';
-import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { otherConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { followers } from '#src/features/plan/model/follow-on.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
@@ -61,18 +60,6 @@ export const buildRelease = Effect.fn('buildRelease')(function* (root: string, t
 
   return yield* buildNpm(release, folder, npmReadme(target));
 });
-
-/**
- * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
- * before this run got here) is finished.
- */
-export const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: RegisteredOutcome) => {
-  if (publish !== 'published') {
-    return awaitApproval(config, release);
-  }
-
-  return finishApproval(config, release);
-};
 
 /**
  * The Project a job releases: its configuration and the file it was loaded from, the repository root and workspaces,
