@@ -48,6 +48,7 @@ const READING_ORDER: readonly string[] = [
   'Pitch',
   // How the Show starts.
   'Artist',
+  'Announcement',
   'bHasOpening',
   // What a channel takes.
   'Values',

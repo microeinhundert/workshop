@@ -255,6 +255,14 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
+		 * A field that holds a SHA-256.
+		 */
+		FDeclared Digest(const FString& Pattern)
+		{
+			return {Pattern, FBound(TInPlaceType<FDigest>())};
+		}
+
+		/**
 		 * A field that names a preset, of which kind and what for.
 		 */
 		FDeclared PresetName(const FString& Pattern, const EPresetKind Kind, const EPresetUse Use)
@@ -509,6 +517,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Effects.ConfettiPieces"), 0.0, MostConfetti),
 
 				FreeText(TEXT("StartShow.Command.Artist"), WallNames::Longest),
+				Digest(TEXT("StartShow.Command.Announcement")),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),

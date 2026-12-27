@@ -138,6 +138,7 @@ const declaredAs = (declared: Declared) => {
   return Match.value(declared).pipe(
     Match.withReturnType<string>(),
     Match.discriminators('kind')({
+      digest: Function.constant('a text'),
       'free-text': ({ longest }) => {
         return textOf(worded(1, longest));
       },

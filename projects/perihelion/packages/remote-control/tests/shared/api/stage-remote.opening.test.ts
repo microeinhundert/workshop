@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Effect, pipe, Schema, String, Struct } from 'effect';
+import { Array, Effect, pipe, Schema, String, Struct } from 'effect';
 
-import { ArtistName, LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
+import { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -70,6 +70,33 @@ describe('Stage remote opening', () => {
 
       assert.deepStrictEqual([result.phase, result.openingSecondsLeft, result.seconds], ['opening', 12.5, 0]);
     });
+  });
+
+  it.effect('starts the Show with the announcement the Opening speaks, by its ID beside the name on the wall', () => {
+    return Effect.gen(function* () {
+      const announcement = AnnouncementId.make('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef');
+
+      const { requests } = yield* againstRemote((stageRemote) => {
+        return stageRemote.startShow({
+          announcement,
+          artist: ArtistName.make('Björk'),
+          hasOpening: true,
+        });
+      }, accepted);
+
+      const expected = yield* readJson('{"Command": {"bHasOpening": true, "Artist": {"Artist": "Björk"}, "Announcement": {"Announcement": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}}');
+
+      deepStrictEqual(bodiesOf(requests), [stageCallOf('StartShow', expected)]);
+    });
+  });
+
+  it('takes an announcement’s ID of 64 small hexadecimal digits, and nothing that is shorter, longer, in capitals or a path', () => {
+    const isId = Schema.is(AnnouncementId);
+    const id = pipe('0123456789abcdef', String.repeat(4));
+    const short = pipe(id, String.slice(1));
+
+    assert.isTrue(isId(id));
+    assert.deepStrictEqual(Array.filter(['', short, `${id}0`, String.toUpperCase(id), `${short}g`, '../voice.wav'], isId), []);
   });
 
   it('takes a name of one character up to the longest the wall holds, and neither none nor one more', () => {

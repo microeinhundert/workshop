@@ -28,6 +28,21 @@ private:
 static constexpr double Beat = 60.0 / 128.0;
 
 /**
+ * The beats from one on, up to another and without it, so many apart.
+ */
+static TArray<double> BeatsFrom(const double First, const double End, const double Apart)
+{
+	TArray<double> Beats;
+
+	for (int32 Place = 0; First + Place * Apart < End; ++Place)
+	{
+		Beats.Add(First + Place * Apart);
+	}
+
+	return Beats;
+}
+
+/**
  * The rig at a beat of the opening.
  */
 static Perihelion::FShowFrame RigAt(const double At)
@@ -112,13 +127,18 @@ void FOpeningSpec::Define()
 		TestFalse(TEXT("Has ended"), Opening::IsPlaying(Opening::StateAt(26.25)));
 	});
 
+	It(TEXT("leaves the greeting three seconds and a half before the welcome, and the welcome six and a half before the dark"), [this]() {
+		TestTrue(TEXT("The greeting's room"), (Opening::WelcomeBeat - Opening::GreetingBeat) * Beat >= 3.5);
+		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
+	});
+
 	It(TEXT("adds one thing at a time: the runners, the wall, the lasers, the name"), [this]() {
 		FScreenState Screens;
 		Screens.OpeningName = WallNames::DrawingOf(TEXT("Ada"));
 
 		TestTrue(TEXT("A runner crosses the dark"), LinesOf(RigAt(4.0)) > 0.0);
 
-		for (double At = 0.0; At < Opening::WallBeat; At += 0.5)
+		for (const double At : BeatsFrom(0.0, Opening::WallBeat, 0.5))
 		{
 			const FShowFrame Frame = RigAt(At);
 			TestEqual(FString::Printf(TEXT("Heads at beat %.1f"), At), HeadsOf(Frame), 0.0, 1e-6);
@@ -172,7 +192,7 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The heads with the hit"), HeadsOf(ShowAt(0.0, true)) > 3.0 * HeadsOf(ShowAt(0.0, false)));
 		TestTrue(TEXT("The lines with the hit"), LinesOf(ShowAt(0.0, true)) > LinesOf(ShowAt(0.0, false)) + 0.3);
 
-		for (double After = 0.5; After <= Opening::RingBeats; After += 0.5)
+		for (const double After : BeatsFrom(0.5, Opening::RingBeats + 0.5, 0.5))
 		{
 			TestTrue(FString::Printf(TEXT("The heads ring out at %.1f beats"), After), HeadsOf(ShowAt(After, true)) <= HeadsOf(ShowAt(0.0, true)) + 1e-6);
 		}
@@ -195,9 +215,9 @@ void FOpeningSpec::Define()
 		FHoistMechanics::FHeights Before = HeightsAt(0.0);
 		double Fastest = 0.0;
 
-		for (double Seconds = Step; Seconds < Opening::LengthSeconds + Opening::RingSeconds; Seconds += Step)
+		for (int32 Place = 1; Place * Step < Opening::LengthSeconds + Opening::RingSeconds; ++Place)
 		{
-			const FHoistMechanics::FHeights Asked = HeightsAt(Seconds);
+			const FHoistMechanics::FHeights Asked = HeightsAt(Place * Step);
 
 			for (int32 Line = 0; Line < Asked.Num(); ++Line)
 			{
@@ -214,7 +234,7 @@ void FOpeningSpec::Define()
 	It(TEXT("keeps every laser over the audience's heads"), [this]() {
 		double Lowest = TNumericLimits<double>::Max();
 
-		for (double At = Opening::LasersBeat; At < Opening::BlackBeat; At += 0.25)
+		for (const double At : BeatsFrom(Opening::LasersBeat, Opening::BlackBeat, 0.25))
 		{
 			const FShowFrame Frame = RigAt(At);
 
@@ -243,7 +263,7 @@ void FOpeningSpec::Define()
 	});
 
 	It(TEXT("asks for no strobe, no flame, no jet and no shot"), [this]() {
-		for (double At = 0.0; At < Opening::Beats; At += 0.5)
+		for (const double At : BeatsFrom(0.0, Opening::Beats, 0.5))
 		{
 			const FShowFrame Frame = RigAt(At);
 
@@ -295,7 +315,7 @@ void FOpeningSpec::DefineName()
 				double Before = OpeningPictures::LetterAt(Opening::NameBeat, Letter, Letters);
 				bool bHasFallen = Before > 0.0;
 
-				for (double At = Opening::NameBeat; At < Opening::Beats; At += 0.05)
+				for (const double At : BeatsFrom(Opening::NameBeat, Opening::Beats, 0.05))
 				{
 					const double Now = OpeningPictures::LetterAt(At, Letter, Letters);
 					bHasFallen |= Now < Before;
@@ -329,7 +349,7 @@ void FOpeningSpec::DefineName()
 
 		TestTrue(TEXT("Is there"), NameAt(Opening::PullBeat) > 0.5);
 
-		for (double At = Opening::PullBeat; At < Opening::Beats; At += 0.25)
+		for (const double At : BeatsFrom(Opening::PullBeat, Opening::Beats, 0.25))
 		{
 			TestEqual(FString::Printf(TEXT("At beat %.2f"), At), NameAt(At), NameAt(Opening::PullBeat), 1e-6);
 		}

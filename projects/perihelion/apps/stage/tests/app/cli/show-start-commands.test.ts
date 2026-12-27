@@ -43,6 +43,19 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('start-show names the announcement by its ID, and refuses a path before it asks the stage anything', () => {
+    return Effect.gen(function* () {
+      const named = yield* againstStage(['start-show', '--announcement', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'], 200, {});
+      const path = yield* againstStage(['start-show', '--announcement', '/Users/ada/voice.wav'], 200, {});
+      const failure = yield* Effect.flip(Effect.fromResult(path.result));
+      const expected = yield* readJson('{"Command": {"bHasOpening": true, "Announcement": {"Announcement": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}}');
+
+      assert.deepStrictEqual(named.bodies, [stageCallOf('StartShow', expected)]);
+      assert.instanceOf(failure, CliError.ShowHelp);
+      assert.deepStrictEqual(path.bodies, []);
+    });
+  });
+
   it.effect('start-show takes a name that starts with a minus joined with =, and refuses it after a space, where the parser reads flags', () => {
     return Effect.gen(function* () {
       const joined = yield* againstStage(['start-show', '--artist=-M-'], 200, {});

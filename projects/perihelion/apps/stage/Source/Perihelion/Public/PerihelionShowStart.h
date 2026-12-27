@@ -26,4 +26,11 @@ struct PERIHELION_API FPerihelionShowStart
 	 */
 	UPROPERTY()
 	TOptional<FString> Artist;
+
+	/**
+	 * The ID of the announcement that goes with the opening, 64 small hexadecimal digits, by which the Launcher serves
+	 * its two sounds. It is never a path or an address.
+	 */
+	UPROPERTY()
+	TOptional<FString> Announcement;
 };

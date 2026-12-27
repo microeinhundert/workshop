@@ -678,5 +678,6 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
         | `NotoSansThai-Regular.ttf`      | Thai                      | 39,128    | SIL Open Font License 1.1, stated in the font. Google 2016                                        |
         | `DroidSansFallback.ttf`         | Chinese, Japanese, Korean | 3,939,852 | Apache 2.0, stated in the font. Google 2006                                                       |
 
+    - **When the voice speaks.** The greeting ("Ladies and gentlemen.") starts on beat 28, with the lasers, and has 3.75 s. The welcome starts on beat 36, a bar before the name, so that the artist is named as the first letters come up, and has 7 s until all but the name is dark. `StartShow` names the announcement by its ID, and `FDesk::Announcement` holds it for as long as the Opening plays.
     - **What a sound keys to.** The beats above stand in `Opening.h`, and the desk's state holds the Opening's own seconds (`FShowState::OpeningSeconds`), which run on without a step into the Show after it.
     - **Held by** `Perihelion.Opening`, `Perihelion.DeskOpening`, `Perihelion.WallNames` and `Perihelion.PerihelionStage`. How it looks is held by no test.

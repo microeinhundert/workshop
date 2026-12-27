@@ -598,6 +598,30 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("StartShow"), TEXT("{\"Command\": {\"Seconds\": 4}}"), TEXT("Command.Seconds is no field of PerihelionShowStart"));
 		});
 
+		It(TEXT("start the show with an announcement by its ID alone, 64 small hexadecimal digits, and by nothing else that could name one"), [this]() {
+			/**
+			 * A start of the show with an announcement.
+			 */
+			const auto With = [](const FString& Announcement) {
+				return FString::Printf(TEXT("{\"Command\": {\"Announcement\": {\"Announcement\": \"%s\"}}}"), *Announcement);
+			};
+
+			const FString Id = TEXT("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
+			TestTaken(TEXT("StartShow"), With(Id));
+			TestTaken(TEXT("StartShow"), TEXT("{\"Command\": {\"Announcement\": {}}}"));
+			TestTaken(TEXT("StartShow"), FString::Printf(TEXT("{\"Command\": {\"Artist\": {\"Artist\": \"Ada\"}, \"Announcement\": {\"Announcement\": \"%s\"}}}"), *Id));
+
+			for (const FString& Other :
+				{FString(), Id.LeftChop(1), Id + TEXT("0"), Id.ToUpper(), Id.LeftChop(1) + TEXT("g"), Id.LeftChop(1) + TEXT("\u0660"), FString(TEXT("../../../../Users/ada/voice.wav")), FString(TEXT("http://127.0.0.1:4000/greeting.wav"))})
+			{
+				TestRefusedField(TEXT("StartShow"), With(Other), TEXT("Command.Announcement"));
+			}
+
+			TestRefused(TEXT("StartShow"), TEXT("{\"Command\": {\"Announcement\": {\"Announcement\": 7}}}"), TEXT("Command.Announcement is a number, not a string."));
+			TestRefused(TEXT("StartShow"), With(TEXT("7")), TEXT("Command.Announcement is no ID: 64 digits, 0 to 9 and a to f."));
+		});
+
 		It(TEXT("write a large number out, so one just past its bound does not read as the bound"), [this]() {
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Effects\": {\"ConfettiPieces\": {\"ConfettiPieces\": 1000001}}}}"), TEXT("Command.Effects.ConfettiPieces is 1000001, outside 0 to 1000000."));
 		});

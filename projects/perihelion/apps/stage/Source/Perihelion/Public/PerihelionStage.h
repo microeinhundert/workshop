@@ -259,9 +259,9 @@ protected:
 private:
 	/**
 	 * Starts the show from a moment of its opening, seconds from the opening's start, with an artist's name on the
-	 * wall, or the stage's own where that is empty.
+	 * wall, or the stage's own where that is empty, and the announcement of an ID, or none where that is.
 	 */
-	void StartOpening(double From, FStringView Artist);
+	void StartOpening(double From, FStringView Artist, const FString& Announcement = FString());
 
 	/**
 	 * Takes up whether the viewer kept softened flashes, and has the show wait for the flash warning in a run that

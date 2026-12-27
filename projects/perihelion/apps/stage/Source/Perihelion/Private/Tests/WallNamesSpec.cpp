@@ -15,7 +15,7 @@ private:
 /**
  * The box round some segments of a drawing.
  */
-static FBox2D BoxOf(const TConstArrayView<Perihelion::ScreenText::FStageDrawingSegment> Segments);
+static FBox2D BoxOf(TConstArrayView<Perihelion::ScreenText::FStageDrawingSegment> Segments);
 
 /**
  * The box round one letter of a drawing.

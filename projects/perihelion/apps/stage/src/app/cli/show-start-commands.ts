@@ -1,4 +1,4 @@
-import { ArtistName, ShowStart } from '@microeinhundert/perihelion-remote-control';
+import { AnnouncementId, ArtistName, ShowStart } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Function, Option, Schema, Tuple } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -10,6 +10,7 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
  * What the flags say about the start of the Show, written as the client's command with only what they name.
  */
 const StartChoice = Schema.Struct({
+  announcement: given(AnnouncementId),
   artist: given(ArtistName),
   hasOpening: Schema.toType(ShowStart.fields.hasOpening),
 });
@@ -53,6 +54,11 @@ const startShow = Effect.fn('startShow')(function* ({ webSocket, ...choice }: Co
 const startShowCommand = Command.make(
   'start-show',
   {
+    announcement: schemaFlag(Primitive.String, 'announcement', AnnouncementId).pipe(
+      Flag.optional,
+      Flag.withMetavar('id'),
+      Flag.withDescription('The announcement that goes with the Opening, by the ID the Launcher gives it, 64 digits from 0 to 9 and a to f; none where none is given, and with --no-opening'),
+    ),
     artist: schemaFlag(Primitive.String, 'artist', ArtistName).pipe(
       Flag.optional,
       Flag.withMetavar('name'),

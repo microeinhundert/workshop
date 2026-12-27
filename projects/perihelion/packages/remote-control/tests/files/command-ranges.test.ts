@@ -20,7 +20,7 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       // a layer's parameters at each of three places (28 channels of numbers, 6 of whole numbers and 6 plain fields),
       // their palettes' 12, their drawings' elements' colours' 12, 8 names, an SVG, a selection's 5, the spread and the
       // crossing's beats. A reading of the C++ that misses some reads fewer.
-      assert.strictEqual(count, 1611);
+      assert.strictEqual(count, 1612);
       assert.deepStrictEqual(differences, []);
     });
   });

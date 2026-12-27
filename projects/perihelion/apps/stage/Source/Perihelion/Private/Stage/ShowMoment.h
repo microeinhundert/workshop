@@ -21,7 +21,7 @@ namespace Perihelion
 		 * How long ago the opening began, seconds, while it plays and for as long as it rings on in the show it led
 		 * into (`Opening::RingSeconds`); none in a show that did not come out of it.
 		 */
-		TOptional<double> OpeningSeconds = {};
+		TOptional<double> OpeningSeconds;
 
 		/**
 		 * Whether the opening plays.

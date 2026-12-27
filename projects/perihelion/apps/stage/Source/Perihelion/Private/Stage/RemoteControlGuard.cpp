@@ -1,6 +1,7 @@
 #include "Stage/RemoteControlGuard.h"
 
 #include "Algo/Accumulate.h"
+#include "Algo/AllOf.h"
 #include "Algo/AnyOf.h"
 #include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
@@ -474,6 +475,35 @@ namespace Perihelion::RemoteControlGuard
 			if (Text.IsEmpty() || Text.Len() > Bound.Longest)
 			{
 				return Refused(Path, FString::Printf(TEXT(" holds %d characters; it takes 1 to %d."), Text.Len(), Bound.Longest));
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a value may not stand for a digest: it is no text, or not one of its small hexadecimal digits alone.
+		 */
+		TOptional<FRefusal> RefusalOfDigest(const FJsonValue& Value, const FString& Path)
+		{
+			using CommandRanges::FDigest;
+
+			FString Text;
+
+			if (Value.Type != EJson::String || !Value.TryGetString(Text))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not a string."), KindOf(Value)));
+			}
+
+			/**
+			 * Whether a character is a digit of it.
+			 */
+			const auto IsDigit = [](const TCHAR Character) {
+				return (Character >= TEXT('0') && Character <= TEXT('9')) || (Character >= TEXT('a') && Character <= TEXT('f'));
+			};
+
+			if (Text.Len() != FDigest::Digits || !Algo::AllOf(FStringView(Text), IsDigit))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is no ID: %d digits, 0 to 9 and a to f."), FDigest::Digits));
 			}
 
 			return {};
@@ -990,6 +1020,11 @@ namespace Perihelion::RemoteControlGuard
 			{
 				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
 				const CommandRanges::FFreeText* const Text = Declared ? Declared->Bound.TryGet<CommandRanges::FFreeText>() : nullptr;
+
+				if (Declared && Declared->Bound.IsType<CommandRanges::FDigest>())
+				{
+					return RefusalOfDigest(Value, Path);
+				}
 
 				return Text ? RefusalOfText(Value, Path, *Text) : RefusalOfName(Value, Path, Pattern, Presets);
 			}

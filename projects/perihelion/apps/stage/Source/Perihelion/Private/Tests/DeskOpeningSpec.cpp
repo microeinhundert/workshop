@@ -148,6 +148,26 @@ void FDeskOpeningSpec::Define()
 			TestOpening(TEXT("Again"), Desk, 26.25);
 		});
 
+		It(TEXT("has the announcement it was given go with that opening alone, and not with the show or the next opening"), [this]() {
+			const FString Id = FString::ChrN(64, TEXT('a'));
+			FDesk Desk;
+			TestTrue(TEXT("None at launch"), Desk.Announcement().IsEmpty());
+
+			Desk.StartShow({.OpeningSeconds = 0.0}, nullptr, Id);
+			TestEqual(TEXT("In the opening"), FString(Desk.Announcement()), Id);
+
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			TestTrue(TEXT("In an opening without one"), Desk.Announcement().IsEmpty());
+
+			Desk.StartShow({.OpeningSeconds = 26.0}, nullptr, Id);
+			Play(Desk, 0.5);
+			TestTrue(TEXT("In the show after it"), Desk.Announcement().IsEmpty());
+
+			Desk.StartShow({.OpeningSeconds = 0.0}, nullptr, Id);
+			Desk.SetTransport({.Seconds = 40.0});
+			TestTrue(TEXT("After a jump into the show"), Desk.Announcement().IsEmpty());
+		});
+
 		It(TEXT("waits at the opening's start until the viewer has been warned of the flashes"), [this]() {
 			FDesk Desk;
 			Desk.SetFlashes(Warned(false));

@@ -63,10 +63,11 @@ namespace Perihelion
 
 		/**
 		 * Plays the show from a moment on, at the rate the transport has: from its first beat, or from a moment of the
-		 * opening before it, which shows a name on the LED wall where it is given one. It is the only way into the
-		 * opening. Until the viewer has been warned of the flashes, it stands there.
+		 * opening before it, which shows a name on the LED wall and has an announcement go with it, by its ID, where it
+		 * is given them. It is the only way into the opening. Until the viewer has been warned of the flashes, it
+		 * stands there.
 		 */
-		void StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name = nullptr);
+		void StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name = nullptr, FString Announcement = FString());
 
 		/**
 		 * Ends an opening that plays: at the breath before the show's first beat, which then comes within a second, or
@@ -222,6 +223,11 @@ namespace Perihelion
 		 * transport's, and while the opening plays the score's last seconds, so that it moves on into the first beat.
 		 */
 		double AmbientSeconds() const;
+
+		/**
+		 * The ID of the announcement that goes with the opening that plays; empty where that has none, and in the show.
+		 */
+		FStringView Announcement() const;
 
 		/**
 		 * The View, with the watcher's turn, tilt and zoom.
@@ -435,6 +441,11 @@ namespace Perihelion
 		 * The name the last opening shows on the LED wall; null where it was given none.
 		 */
 		TSharedPtr<const FSvgDrawing> OpeningName;
+
+		/**
+		 * The ID of the announcement that goes with the last opening; empty where it was given none.
+		 */
+		FString OpeningAnnouncement;
 
 		/**
 		 * Where the heads really are.

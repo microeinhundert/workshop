@@ -340,7 +340,7 @@ void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
 {
 	if (Command.bHasOpening)
 	{
-		StartOpening(0.0, Command.Artist.Get(FString()));
+		StartOpening(0.0, Command.Artist.Get(FString()), Command.Announcement.Get(FString()));
 	}
 	else
 	{
@@ -348,9 +348,9 @@ void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
 	}
 }
 
-void APerihelionStage::StartOpening(const double From, const FStringView Artist)
+void APerihelionStage::StartOpening(const double From, const FStringView Artist, const FString& Announcement)
 {
-	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), WallNames::DrawingOf(Artist));
+	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), WallNames::DrawingOf(Artist), Announcement);
 }
 
 void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)

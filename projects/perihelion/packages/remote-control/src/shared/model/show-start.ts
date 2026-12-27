@@ -23,6 +23,21 @@ export const ArtistName = Schema.String.check(upToLength(LONGEST_ARTIST_NAME)).p
 export type ArtistName = typeof ArtistName.Type;
 
 /**
+ * What an announcement is asked for by: a SHA-256 in 64 small hexadecimal digits. The stage takes the ID and never a
+ * path or an address.
+ */
+export const AnnouncementId = Schema.String.check(
+  Schema.isPattern(/^[\da-f]{64}$/u, {
+    expected: '64 digits, 0 to 9 and a to f',
+  }),
+).pipe(Schema.brand('AnnouncementId'));
+
+/**
+ * What an announcement is asked for by.
+ */
+export type AnnouncementId = typeof AnnouncementId.Type;
+
+/**
  * What the Stage plays: the Show, or the Opening before it.
  */
 export const ShowPhase = Schema.Literals(['opening', 'show']);
@@ -43,10 +58,14 @@ export const OpeningSeconds = Schema.Finite.check(between(0, Duration.toSeconds(
 export type OpeningSeconds = typeof OpeningSeconds.Type;
 
 /**
- * How the Show starts from its beginning (`startShow`): with the Opening before it or on its first beat, and whose name
- * the Opening shows. A field's `default` is what the stage takes where a request leaves the field out.
+ * How the Show starts from its beginning (`startShow`): with the Opening before it or on its first beat, whose name the
+ * Opening shows and which announcement goes with it. A field's `default` is what the stage takes where a request leaves
+ * the field out.
  */
 export const ShowStart = Schema.Struct({
+  announcement: AnnouncementId.annotate({
+    description: 'The ID of the announcement that goes with the Opening, as the Launcher gives it. The Stage takes no path and no address. Left out, there is none.',
+  }).pipe(Schema.optionalKey),
   artist: ArtistName.annotate({
     description: 'Whose name the Opening shows on the LED wall, as it is written there. Left out, the wall shows the Stage’s own name, PERIHELION. A name of white space alone counts as left out.',
   }).pipe(Schema.optionalKey),

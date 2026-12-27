@@ -149,6 +149,10 @@ static FString ApiDescription()
 		{
 			Bound = FString::Printf(TEXT("a text of %d characters at most"), Text->Longest);
 		}
+		else if (Declared.Bound.IsType<Perihelion::CommandRanges::FDigest>())
+		{
+			Bound = FString::Printf(TEXT("%d small hexadecimal digits"), Perihelion::CommandRanges::FDigest::Digits);
+		}
 		else if (const Perihelion::CommandRanges::FRangeOrOff* const OrOff = Declared.Bound.TryGet<Perihelion::CommandRanges::FRangeOrOff>())
 		{
 			Bound = FString::Printf(TEXT("0 or %.17g to %.17g"), OrOff->Range.Lowest, OrOff->Range.Highest);
@@ -230,7 +234,7 @@ static TOptional<FString> ApiFingerprintError()
 		{7, 0x4740C6DBu},
 		{8, 0x2BC77E64u},
 		{9, 0xF17FDC80u},
-		{10, 0x287D2057u},
+		{10, 0xAABA68ECu},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

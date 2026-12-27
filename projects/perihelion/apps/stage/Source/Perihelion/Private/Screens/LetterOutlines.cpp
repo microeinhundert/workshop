@@ -112,7 +112,7 @@ namespace Perihelion
 			 */
 			FVector2D At(const FT_Vector& Point) const
 			{
-				return (FVector2D(Point.x, Point.y) + Place) / Em;
+				return (FVector2D(static_cast<double>(Point.x), static_cast<double>(Point.y)) + Place) / Em;
 			}
 
 			/**
@@ -298,7 +298,7 @@ namespace Perihelion
 		{
 			hb_codepoint_t Glyph = 0;
 
-			if (!ShowsNothing(Character) && !hb_font_get_nominal_glyph(Font->Handle, Character, &Glyph))
+			if (!ShowsNothing(Character) && hb_font_get_nominal_glyph(Font->Handle, Character, &Glyph) == 0)
 			{
 				return false;
 			}

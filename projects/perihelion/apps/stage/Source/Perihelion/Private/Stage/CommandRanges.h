@@ -152,9 +152,20 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
+	 * The bound of a field that holds a SHA-256 in small hexadecimal digits.
+	 */
+	struct FDigest
+	{
+		/**
+		 * How many digits it has, no more and no fewer.
+		 */
+		static constexpr int32 Digits = 64;
+	};
+
+	/**
 	 * What a field may take.
 	 */
-	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName, FFreeText>;
+	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName, FFreeText, FDigest>;
 
 	/**
 	 * What the table declares for a field.

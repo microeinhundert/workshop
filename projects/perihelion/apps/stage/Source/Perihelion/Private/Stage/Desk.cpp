@@ -82,9 +82,10 @@ namespace Perihelion
 		++Changes;
 	}
 
-	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name)
+	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name, FString Announcement)
 	{
 		OpeningName = MoveTemp(Name);
+		OpeningAnnouncement = MoveTemp(Announcement);
 		bIsFrozen = false;
 		Transport.bIsPlaying = bIsWarningGiven;
 		bWaitsToPlay = !bIsWarningGiven;
@@ -517,6 +518,11 @@ namespace Perihelion
 		const FShowMoment Moment = Now();
 
 		return Moment.IsOpening() ? Wrapped(Moment.Position() - Opening::LengthSeconds) : Moment.Seconds;
+	}
+
+	FStringView FDesk::Announcement() const
+	{
+		return Now().IsOpening() ? FStringView(OpeningAnnouncement) : FStringView();
 	}
 
 	FShowMoment FDesk::StepMoment() const

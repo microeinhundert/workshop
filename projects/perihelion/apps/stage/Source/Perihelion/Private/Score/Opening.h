@@ -50,6 +50,17 @@ namespace Perihelion::Opening
 	inline constexpr double BlackBeat = 51.0;
 
 	/**
+	 * The beat the announcement's greeting starts on: the voice comes with the lasers.
+	 */
+	inline constexpr double GreetingBeat = LasersBeat;
+
+	/**
+	 * The beat its welcome starts on: a bar before the name, so the artist is named as the first letters come up, and
+	 * the longest welcome ends before the dark.
+	 */
+	inline constexpr double WelcomeBeat = NameBeat - Score::BeatsPerBar;
+
+	/**
 	 * The blue of the night, sRGB: the shafts that stand in the dark.
 	 */
 	inline constexpr uint32 Night = 0x2450ff;
