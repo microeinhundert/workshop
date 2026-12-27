@@ -59,8 +59,12 @@ namespace Perihelion::Mirrors
 						  IsSame(EPerihelionScreenGenerator::Vortex, EScreenGenerator::Vortex) && IsSame(EPerihelionScreenGenerator::Scanner, EScreenGenerator::Scanner) && IsSame(EPerihelionScreenGenerator::Barcode, EScreenGenerator::Barcode) &&
 						  IsSame(EPerihelionScreenGenerator::Static, EScreenGenerator::Static) && IsSame(EPerihelionScreenGenerator::Flash, EScreenGenerator::Flash) && IsSame(EPerihelionScreenGenerator::PanelChase, EScreenGenerator::PanelChase) &&
 						  IsSame(EPerihelionScreenGenerator::Blinders, EScreenGenerator::Blinders) && IsSame(EPerihelionScreenGenerator::Waveform, EScreenGenerator::Waveform) && IsSame(EPerihelionScreenGenerator::Beams, EScreenGenerator::Beams) &&
-						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon),
+						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon) && IsSame(EPerihelionScreenGenerator::Drawing, EScreenGenerator::Drawing),
 			"EPerihelionScreenGenerator mirrors EScreenGenerator.");
+		static_assert(IsSame(EPerihelionScreenDrawingPaint::Own, EScreenDrawingPaint::Own) && IsSame(EPerihelionScreenDrawingPaint::Palette, EScreenDrawingPaint::Palette) && IsSame(EPerihelionScreenDrawingPaint::Luminance, EScreenDrawingPaint::Luminance),
+			"EPerihelionScreenDrawingPaint mirrors EScreenDrawingPaint.");
+		static_assert(IsSame(EPerihelionScreenDrawOrder::Together, EScreenDrawOrder::Together) && IsSame(EPerihelionScreenDrawOrder::InTurn, EScreenDrawOrder::InTurn), "EPerihelionScreenDrawOrder mirrors EScreenDrawOrder.");
+		static_assert(IsSame(EPerihelionScreenReveal::Across, EScreenReveal::Across) && IsSame(EPerihelionScreenReveal::FromCentre, EScreenReveal::FromCentre), "EPerihelionScreenReveal mirrors EScreenReveal.");
 		static_assert(IsSame(EPerihelionScreenBlend::Add, EScreenBlend::Add) && IsSame(EPerihelionScreenBlend::Normal, EScreenBlend::Normal) && IsSame(EPerihelionScreenBlend::Max, EScreenBlend::Max) &&
 						  IsSame(EPerihelionScreenBlend::Subtract, EScreenBlend::Subtract) && IsSame(EPerihelionScreenBlend::Multiply, EScreenBlend::Multiply) && IsSame(EPerihelionScreenBlend::Screen, EScreenBlend::Screen) &&
 						  IsSame(EPerihelionScreenBlend::Mask, EScreenBlend::Mask),

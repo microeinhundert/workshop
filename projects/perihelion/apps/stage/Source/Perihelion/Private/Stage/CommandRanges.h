@@ -88,6 +88,11 @@ namespace Perihelion::CommandRanges
 		 * A stack of layers for the screens.
 		 */
 		Screen,
+
+		/**
+		 * A drawing for the screens.
+		 */
+		Drawing,
 	};
 
 	/**
@@ -135,9 +140,21 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
+	 * The bound of a field that holds a text of the Director's own making, which is not held to the form of a name: an
+	 * SVG, or the `id` of one of its elements.
+	 */
+	struct FFreeText
+	{
+		/**
+		 * The most characters it takes; it takes one at least.
+		 */
+		int32 Longest = 0;
+	};
+
+	/**
 	 * What a field may take.
 	 */
-	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName>;
+	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName, FFreeText>;
 
 	/**
 	 * What the table declares for a field.

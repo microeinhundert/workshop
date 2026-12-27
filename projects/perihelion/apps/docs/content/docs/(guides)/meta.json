@@ -23,6 +23,7 @@
     "---Program the visuals---",
     "visuals/screens",
     "visuals/pictures",
+    "visuals/drawings",
     "---Remote Control---",
     "remote-control/requests",
     "remote-control/refusals",

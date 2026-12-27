@@ -1,5 +1,5 @@
 import { spanning } from '#src/shared/model/channel-measures.ts';
-import { CycleDegrees, LightPower, NoiseBend, PictureScale, PictureStretch, PictureTurn, PictureUnits } from '#src/shared/model/screen-measures.ts';
+import { CycleDegrees, LightPower, NoiseBend, OutlineWidth, PictureScale, PictureStretch, PictureTurn, PictureUnits, RevealDegrees } from '#src/shared/model/screen-measures.ts';
 
 /**
  * How far ahead a layer is in its cycle.
@@ -35,3 +35,13 @@ export const STRETCH = spanning(PictureStretch, 9.9);
  * How far a layer is turned.
  */
 export const ROTATION = spanning(PictureTurn, 7200);
+
+/**
+ * How wide the edge of a drawing's surfaces is drawn.
+ */
+export const OUTLINE = spanning(OutlineWidth, 20);
+
+/**
+ * Where the edge that uncovers a drawing moves.
+ */
+export const REVEAL_ANGLE = spanning(RevealDegrees, 720);

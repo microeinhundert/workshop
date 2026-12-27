@@ -22,7 +22,7 @@
     "ScreensSource": "Playback",
     "MostFlashesASecond": 3,
     "MostFlashesInFiveSeconds": 5,
-    "FlashesHeldBack": 2,
+    "FlashesHeldBack": 10,
     "FlashForecast": "NoneHeldBack",
     "bAreFlashesSoftened": false,
     "bIsFlashWarningGiven": true,
@@ -63,8 +63,9 @@
         ]
       }
     ],
+    "ScreenDrawings": [],
     "Screens": [],
-    "bAreScreensHeldBack": false,
+    "bAreScreensHeldBack": true,
     "HeadsWithoutImage": 0
   }
 }

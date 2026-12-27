@@ -8,6 +8,7 @@ import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
 import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { screenDrawingCommands } from '#src/app/cli/screen-drawing-commands.ts';
 import { screenPresetCommands } from '#src/app/cli/screen-preset-commands.ts';
 import { screensCommand } from '#src/app/cli/screens-command.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
@@ -64,7 +65,11 @@ const getStateCommand = Command.make(
     webSocket: webSocketFlag,
   },
   getState,
-).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets and what the LED panels show, and how it has the flashes'));
+).pipe(
+  Command.withDescription(
+    'Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
+  ),
+);
 
 /**
  * Writes what the stage's API is as one line of JSON.
@@ -233,6 +238,7 @@ export const remoteCommand = Command.make('remote').pipe(
     screensCommand,
     ...colourPresetCommands,
     ...screenPresetCommands,
+    ...screenDrawingCommands,
     flashesCommand,
     releaseCommand,
     getPropertyCommand,

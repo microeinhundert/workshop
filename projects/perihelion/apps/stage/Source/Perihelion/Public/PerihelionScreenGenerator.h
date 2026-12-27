@@ -194,4 +194,9 @@ enum class EPerihelionScreenGenerator : uint8
 	 * One dim band of wisps on black.
 	 */
 	Horizon,
+
+	/**
+	 * An SVG the Director stored: a logo, a wordmark, line art.
+	 */
+	Drawing,
 };

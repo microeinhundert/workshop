@@ -201,15 +201,62 @@ const colourText = (mayFollowPreset: boolean) => {
 };
 
 /**
- * What a text takes, from the pattern it has to match.
+ * What a field that takes a text takes.
  */
-const textText = (pattern: Option.Option<string>) => {
-  return Option.match(pattern, {
-    onNone: Function.constant('text'),
-    onSome: (form) => {
-      return `text that matches ${inlineCode(form)}`;
-    },
+type TextValue = Extract<
+  StageValue,
+  {
+    readonly _tag: 'Text';
+  }
+>;
+
+/**
+ * Writes a count of characters with its thousands apart: `262,144`.
+ */
+const characterCount = new Intl.NumberFormat('en-US');
+
+/**
+ * How many characters a text has in words, none for one of any number of them.
+ */
+const lengthText = ({ least, most }: Pick<TextValue, 'least' | 'most'>) => {
+  const shortest = Option.map(least, (count) => {
+    return characterCount.format(count);
   });
+
+  const longest = Option.map(most, (count) => {
+    return characterCount.format(count);
+  });
+
+  return pipe(
+    Option.zipWith(shortest, longest, (from, to) => {
+      return `${from} to ${to}`;
+    }),
+    Option.orElse(() => {
+      return Option.map(longest, (to) => {
+        return `at most ${to}`;
+      });
+    }),
+    Option.orElse(() => {
+      return Option.map(shortest, (from) => {
+        return `at least ${from}`;
+      });
+    }),
+  );
+};
+
+/**
+ * What a text takes, from how long it may be and the pattern it has to match.
+ */
+const textText = ({ pattern, ...bounds }: TextValue) => {
+  const length = Option.map(lengthText(bounds), (count) => {
+    return ` of ${count} characters`;
+  });
+
+  const form = Option.map(pattern, (expression) => {
+    return ` that matches ${inlineCode(expression)}`;
+  });
+
+  return Array.join(['text', ...Option.toArray(length), ...Option.toArray(form)], '');
 };
 
 /**
@@ -241,9 +288,7 @@ export const takesText = (value: StageValue, wireName: string): string => {
     },
     Number: numberText,
     Switch: Function.constant('`true` or `false`'),
-    Text: ({ pattern }) => {
-      return textText(pattern);
-    },
+    Text: textText,
     Words: ({ words }) => {
       return wordsText(words, wireName);
     },

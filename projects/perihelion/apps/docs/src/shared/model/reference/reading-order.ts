@@ -6,10 +6,12 @@ import { Array, Option, Order } from 'effect';
  * is about first, then what it changes. The client keeps its fields by the alphabet.
  */
 const READING_ORDER: readonly string[] = [
-  // The presets.
+  // The presets and the drawings.
   'Presets',
+  'Drawings',
   'Names',
   'Name',
+  'Svg',
   // What an entry names.
   'Id',
   'Group',
@@ -30,6 +32,7 @@ const READING_ORDER: readonly string[] = [
   'Angle',
   'Size',
   'Generator',
+  'Drawing',
   'Count',
   // A strobe's light.
   'Mode',
@@ -128,6 +131,12 @@ const READING_ORDER: readonly string[] = [
   'SpreadAlong',
   'SpreadAcross',
   'Density',
+  // How a layer shows its drawing, before what its surfaces share with a head.
+  'Paint',
+  'Draw',
+  'DrawOrder',
+  'Trace',
+  'Outline',
   // A head's channels.
   'Pan',
   'Tilt',
@@ -146,6 +155,11 @@ const READING_ORDER: readonly string[] = [
   'Color',
   'SecondColor',
   'Level',
+  // How a drawing is uncovered, and what changes on its elements.
+  'Reveal',
+  'RevealKind',
+  'RevealAngle',
+  'Elements',
   // The rest of a layer: its forms, its light and its place.
   'Softness',
   'Distortion',
@@ -195,7 +209,7 @@ const READING_ORDER: readonly string[] = [
   'Insertion',
   'Angle',
   'FramingRotation',
-  // Where the values come from, and the presets the Desk holds.
+  // Where the values come from, and the presets and drawings the Desk holds.
   'Channels',
   'ControlSource',
   'ShowSource',
@@ -207,6 +221,7 @@ const READING_ORDER: readonly string[] = [
   'ScreensSource',
   'ColorPresets',
   'ScreenPresets',
+  'ScreenDrawings',
   // The Show's groups; a layer's palette and effects; what the state says of the screens.
   'Clock',
   'Palette',

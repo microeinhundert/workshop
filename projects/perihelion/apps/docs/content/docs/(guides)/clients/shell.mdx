@@ -45,6 +45,8 @@ The channels of `set-fixtures` and `set-lasers` take three forms:
 
 A layer of a picture has too many fields for flags, so `--layer` of `set-screens` takes it whole, as JSON with the client's names. A channel in it takes one value or a phaser. [Make your own pictures](/docs/visuals/pictures) has one to copy.
 
+`set-screen-drawings` reads [a drawing](/docs/visuals/drawings) from the file you name with `--svg`. Give the path from the Stage's folder, or the whole path.
+
 ## Read the state into a script
 
 `get-state` prints one line of JSON, with the client's names:
@@ -57,7 +59,7 @@ npm run --silent unreal:remote -- get-state | jq .act
 
 ## What it does not do
 
-- A command programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
+- A command programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens, or stores one drawing. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
 - `set-show` has flags for the fields a person sets by hand. The Cue, the bar and the Phrase have none.
 
 ## Related

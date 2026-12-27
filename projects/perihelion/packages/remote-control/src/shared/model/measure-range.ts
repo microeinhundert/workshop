@@ -18,6 +18,16 @@ export const between = (minimum: number, maximum: number) => {
 };
 
 /**
+ * The check of a text that is not empty and has at most `maximum` characters, which the stage counts as JavaScript
+ * does (UTF-16 code units). A refusal words it as `Expected 1 to 128 characters`.
+ */
+export const upToLength = (maximum: number) => {
+  return Schema.isBetweenLength(1, maximum, {
+    expected: `1 to ${maximum} characters`,
+  });
+};
+
+/**
  * A number that takes `minimum` to `maximum`, both ends included, or 0, which turns off what it sets. A refusal words
  * it as `Expected 0, or 2 to 24`.
  */

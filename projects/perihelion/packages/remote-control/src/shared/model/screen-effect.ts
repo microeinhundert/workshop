@@ -129,7 +129,8 @@ export const EchoEffect = Schema.Struct({
   size: pictureNumbersOf(LEVEL)
     .annotate({
       default: Level.make(0.1),
-      description: 'How far each one is behind the one before it, a share of the layer’s cycle.',
+      description:
+        'How far each one is behind the one before it, a share of the layer’s cycle. A drawing shows as it was then: where it stood, how far it was drawn, filled and uncovered, and how strongly its elements showed. Its colours, `Glow` and `Level` are those of now.',
     })
     .pipe(Schema.optionalKey),
   wet: effectWet,

@@ -117,9 +117,18 @@ const macroConstant = ({ conditions }: ShaderSet) => {
 };
 
 /**
+ * The first word of a buffer's type. A buffer can be no constant, and the pass that binds it sets it.
+ */
+const BUFFER = /^(?:RW)?(?:StructuredBuffer|ByteAddressBuffer|Buffer)$/u;
+
+/**
  * A constant that is not declared as one.
  */
-const looseConstant = ({ qualifiers, role, token }: DeclaredName): Option.Option<ShaderFault> => {
+const looseConstant = ({ qualifiers, role, token, type }: DeclaredName): Option.Option<ShaderFault> => {
+  if (BUFFER.test(type)) {
+    return Option.none();
+  }
+
   const isLoose = pipe(
     ['static', 'const'],
     Array.every((word) => {

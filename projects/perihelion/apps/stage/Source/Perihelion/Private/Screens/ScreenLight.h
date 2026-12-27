@@ -12,7 +12,7 @@ namespace Perihelion::ScreenLight
 	 * The colour of a stack of layers at a place of a face, across and up from its centre, each -1 to 1; linear, 1 for
 	 * a panel's full white, and not yet held to it.
 	 */
-	FLinearColor ColorAt(TConstArrayView<ScreenText::FStageScreenLayer> Layers, const ScreenText::FStageFaceMap& Face, const FVector2D& Within);
+	FLinearColor ColorAt(TConstArrayView<FScreenLayerDrawing> Layers, const ScreenText::FStageFaceMap& Face, const FVector2D& Within);
 
 	/**
 	 * The colour of such a place once a use's picture has come in, as far as it has, over the colour beneath, neither
