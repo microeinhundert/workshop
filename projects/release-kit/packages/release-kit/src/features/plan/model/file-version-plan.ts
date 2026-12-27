@@ -32,7 +32,7 @@ const publishedInLane = ({ config, lane, target }: FilesInLane) => {
 /**
  * The newest version the lane has, where it is newer than a version, which then takes neither its place nor the latest
  * badge: the lane's intended release, one published and still to be recorded ({@link publishedInLane}), or one released
- * without files since the target was removed.
+ * without files.
  */
 const newerReleased = (version: FilesInLane) => {
   const intended = Option.toArray(intendedFiles(version.target.deployments, historyOf(version)));

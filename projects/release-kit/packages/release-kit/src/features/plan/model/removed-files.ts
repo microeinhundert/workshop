@@ -1,4 +1,4 @@
-import { Array, Function, Option, Predicate, Result, Struct } from 'effect';
+import { Array, Function, Option, Predicate, Struct } from 'effect';
 
 import type { NamedVersion } from '#src/features/config/model/person-files.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
@@ -8,7 +8,8 @@ import { type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/fi
 import type { FilesInLane } from '#src/features/plan/model/files-in-lane.ts';
 import { deployedLane } from '#src/features/plan/model/files-lane.ts';
 import { lackedFiles } from '#src/features/plan/model/lacked-files.ts';
-import { releasesFiles, requireObservedLane } from '#src/features/plan/model/release-lanes.ts';
+import { targetInLane } from '#src/features/plan/model/npm-only-versions.ts';
+import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 
 /**
  * What a release says of the files released with it.
@@ -52,46 +53,6 @@ export const filesFact = (config: ReleaseConfig, { removedFiles = [] }: Pick<Obs
 export const isTargeted = ({ targets }: ReleaseConfig, workspace: string) => {
   return Array.some(targets, (target) => {
     return target.workspace === workspace;
-  });
-};
-
-/**
- * The versions npm has published of a workspace without files: those a version whose files arrive late does not take
- * the latest badge from.
- */
-const publishedWithoutFiles = ({ targets }: ObservedState, removed: RemovedFiles) => {
-  const published = Array.flatMap(targets, (target) => {
-    if (target.workspace !== removed.workspace) {
-      return [];
-    }
-
-    return target.published;
-  });
-
-  return Array.difference(published, recordedVersions(removed));
-};
-
-/**
- * A lane a workspace is released into.
- */
-interface LaneOfWorkspace {
-  readonly lane: string;
-  readonly workspace: string;
-}
-
-/**
- * Those of a workspace's versions on npm that are released into a lane.
- */
-const releasedInto = (config: ReleaseConfig, { lane, workspace }: LaneOfWorkspace, versions: readonly string[]) => {
-  return Array.filter(versions, (version) => {
-    const found = requireObservedLane(config, {
-      version,
-      workspace,
-    });
-
-    return Option.exists(Result.getSuccess(found), (staging) => {
-      return staging.lane === lane;
-    });
   });
 };
 
@@ -147,17 +108,7 @@ export const planRemovedVersion = (config: ReleaseConfig, state: ObservedState, 
         config,
         lane,
         observed,
-        target: {
-          ...Struct.pick(removed, ['deployments', 'versions', 'workspace']),
-          releasedWithoutFiles: releasedInto(
-            config,
-            {
-              lane,
-              workspace: removed.workspace,
-            },
-            publishedWithoutFiles(state, removed),
-          ),
-        },
+        target: targetInLane(config, state, Struct.pick(removed, ['deployments', 'versions', 'workspace']))(lane),
       };
 
       if (!isTargeted(config, removed.workspace)) {

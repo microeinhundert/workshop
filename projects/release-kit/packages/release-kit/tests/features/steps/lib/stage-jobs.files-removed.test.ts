@@ -131,6 +131,59 @@ layer(SCENARIO_SERVICES)('A version whose `files` target is removed beside npm w
     });
   });
 
+  it.effect('leaves it there where the target is put back after that release', () => {
+    return Effect.gen(function* () {
+      const place = yield* waitingVersion;
+      yield* approveStep(place);
+      const changed = yield* reconfigured(place, NPM_LEFT);
+
+      const next: SharedPlace = {
+        ...changed,
+        version: '1.4.0',
+      };
+
+      yield* checkoutNext(place.world, changed.configFile);
+      yield* runStep('run-2')(next);
+      yield* approveStep(next);
+      yield* runStep('run-3')(next);
+      yield* checkoutFirst(place.world, place.configFile);
+      yield* attachStep(place);
+      const restored = yield* reconfigured(next, NPM_AND_PERSON);
+
+      yield* runStep('run-4')(restored);
+
+      const shown = yield* shownShared(restored);
+      assert.strictEqual(shown.latest, 'widgets@1.4.0');
+      assert.sameMembers([...shown.releases], [WHOLE, 'widgets@1.4.0 published with acme-widgets-1.4.0.tgz']);
+    });
+  });
+
+  it.effect('leaves it there where the run that tagged the older version is run again', () => {
+    return Effect.gen(function* () {
+      const place = yield* waitingVersion;
+      yield* approveStep(place);
+      const changed = yield* reconfigured(place, NPM_LEFT);
+
+      const next: SharedPlace = {
+        ...changed,
+        version: '1.4.0',
+      };
+
+      yield* checkoutNext(place.world, changed.configFile);
+      yield* runStep('run-2')(next);
+      yield* approveStep(next);
+      yield* runStep('run-3')(next);
+      yield* checkoutFirst(place.world, place.configFile);
+      yield* attachStep(place);
+
+      yield* runStep('run-1')(place);
+
+      const shown = yield* shownShared(place);
+      assert.strictEqual(shown.latest, 'widgets@1.4.0');
+      assert.sameMembers([...shown.releases], [WHOLE, 'widgets@1.4.0 published with acme-widgets-1.4.0.tgz']);
+    });
+  });
+
   it.effect('is given up with npm’s version, both Deployments closed', () => {
     return Effect.gen(function* () {
       const place = yield* waitingVersion;

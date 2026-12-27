@@ -5,8 +5,8 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import type { ObservedFiles, ObservedFilesVersion, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { planCurrent, planEarlier } from '#src/features/plan/model/file-version-plan.ts';
 import { combined, type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
-import type { FilesInLane } from '#src/features/plan/model/files-in-lane.ts';
 import { deployedLane, requireVersionLane } from '#src/features/plan/model/files-lane.ts';
+import { targetInLane } from '#src/features/plan/model/npm-only-versions.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions } from '#src/features/plan/model/release-lanes.ts';
 import { planRemovedVersion } from '#src/features/plan/model/removed-files.ts';
@@ -15,12 +15,11 @@ import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 /**
  * A `files` target as the plan of each of its versions sees it: every version observed of it, its manifest's first.
  */
-const withVersions = (target: ObservedFiles): FilesInLane['target'] => {
-  return {
+const withVersions = (config: ReleaseConfig, state: ObservedState, target: ObservedFiles) => {
+  return targetInLane(config, state, {
     ...Struct.pick(target, ['deployments', 'workspace']),
-    releasedWithoutFiles: [],
     versions: [target, ...target.earlier],
-  };
+  });
 };
 
 /**
@@ -39,7 +38,7 @@ const planManifestVersion = (config: ReleaseConfig, state: ObservedState, target
           config,
           lane: found,
           observed: target,
-          target: withVersions(target),
+          target: withVersions(config, state, target)(found),
         },
         state.bumped,
       );
@@ -114,7 +113,7 @@ const planTarget = (config: ReleaseConfig, state: ObservedState) => {
             config,
             lane,
             observed,
-            target: withVersions(target),
+            target: withVersions(config, state, target)(lane),
           });
         },
       });

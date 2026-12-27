@@ -31,6 +31,14 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
       configuration: 'ReleaseFilesNpmCut.cfg',
       title: 'beside an npm target, with one version, two cuts and a deleted file',
     },
+    {
+      configuration: 'ReleaseFilesRemoved.cfg',
+      title: 'where the files target is removed beside npm, with one version',
+    },
+    {
+      configuration: 'ReleaseFilesRemovedLater.cfg',
+      title: 'where it is removed beside npm, with two versions (promises alone)',
+    },
   ])(
     'every reachable state of the design keeps its promises, and every version settles, $title ($configuration)',
     ({ configuration }) => {
@@ -128,6 +136,18 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
       exitCode: 12,
       report: 'Invariant NoneForgotten is violated',
       title: 'beside npm, a deploy job that does not read again leaves a version approved and completed meanwhile to nobody',
+    },
+    {
+      configuration: 'ReleaseFilesRemovedUnasked.cfg',
+      exitCode: 12,
+      report: 'Invariant RecordedWhole is violated',
+      title: 'a run that asks only its configuration publishes a version drafted for files without them once their target is removed',
+    },
+    {
+      configuration: 'ReleaseFilesRemovedBadge.cfg',
+      exitCode: 12,
+      report: 'Invariant BadgeIsNewest is violated',
+      title: 'a run that does not count what npm alone released gives an older version with files the latest badge',
     },
     {
       configuration: 'ReleaseFilesPublishGap.cfg',
