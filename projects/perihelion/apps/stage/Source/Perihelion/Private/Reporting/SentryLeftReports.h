@@ -15,9 +15,19 @@ namespace Perihelion
 namespace Perihelion::SentryLeftReports
 {
 	/**
-	 * The folder of this checkout or this Mac in which a run keeps its reports until they are sent.
+	 * The folder of this checkout or this Mac in which runs keep their reports until they are sent, those of each yes
+	 * in a folder of its own.
 	 */
 	FString Folder();
+
+	/**
+	 * Throws away what lies in the folder of all reports but for those of one yes, named by its id, and gives that
+	 * one's own folder. A yes without an id, as that of a run started by hand, has a folder too, always the same.
+	 *
+	 * A report of an earlier yes that comes to lie there later, as from a run that crashes after a no, lies in that
+	 * yes's folder, so no run of a later one ever finds it.
+	 */
+	FString Claim(const FString& Folder, const FString& Consent);
 
 	/**
 	 * Throws away everything earlier runs left in a folder of reports, the folder with it.

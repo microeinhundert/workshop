@@ -2,11 +2,13 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Cause, Effect, ErrorReporter, Layer, Option, type Redacted } from 'effect';
+import { Cause, Effect, ErrorReporter, Layer, Option, type Redacted, Schema } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
+import { ConsentIdSchema } from '#src/features/reports/model/reports-standing.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { countIn, recordedSentry, SENTRY_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
@@ -46,7 +48,7 @@ const startedWith = Effect.fnUntraced(function* (address: Option.Option<Redacted
       span: `${span.traceId}-${span.spanId}-1`,
       variables,
     };
-  }).pipe(provideBuilt(Layer.provide(reportsLayer, [clientLayer, Layer.succeed(LauncherFolder, folder)])));
+  }).pipe(provideBuilt(Layer.provide(reportsLayer, [clientLayer, Layer.succeed(LauncherFolder, folder), SecureRandom.layerWebCrypto])));
 });
 
 /**
@@ -62,8 +64,10 @@ const sentByNamesake = Effect.gen(function* () {
       address: SENTRY_ADDRESS,
       environment: 'production',
       names: Effect.succeed({
+        computer: 'production',
         home: '/Users/launcher',
         machine: 'production.local',
+        person: 'Perihelion Launcher',
         user: 'launcher',
       }),
       version: '0.1.0',
@@ -77,7 +81,7 @@ const sentByNamesake = Effect.gen(function* () {
     yield* ErrorReporter.report(Cause.die(new Error('no lamp in /Users/launcher/hall of launcher')));
     yield* Effect.logWarning('lamp_burst').pipe(Effect.annotateLogs('owner', 'launcher'));
     yield* Effect.void.pipe(Effect.withSpan('install'));
-  }).pipe(provideBuilt(Layer.provide(reportsLayer, [clientLayer, Layer.succeed(LauncherFolder, folder)])));
+  }).pipe(provideBuilt(Layer.provide(reportsLayer, [clientLayer, Layer.succeed(LauncherFolder, folder), SecureRandom.layerWebCrypto])));
 
   return yield* sent;
 });
@@ -99,11 +103,11 @@ layer(NodeServices.layer)('the reports to Sentry', (it) => {
     });
   });
 
-  it.effect('start a Stage with their address, release and trace after a yes', () => {
+  it.effect('start a Stage with their address, release and trace, and the id of the yes, after one', () => {
     return Effect.gen(function* () {
       const { span, variables } = yield* startedWith(SENTRY_ADDRESS, [true]);
 
-      const { SENTRY_BAGGAGE, ...rest } = variables;
+      const { SENTRY_BAGGAGE, SENTRY_CONSENT, ...rest } = variables;
 
       assert.deepStrictEqual(rest, {
         SENTRY_DSN: 'https://perihelion@sentry.test/1',
@@ -113,6 +117,7 @@ layer(NodeServices.layer)('the reports to Sentry', (it) => {
         SENTRY_TRACES_SAMPLE_RATE: '1',
       });
       assert.include(SENTRY_BAGGAGE, 'sentry-release=perihelion-launcher%400.1.0');
+      assert.isTrue(Schema.is(ConsentIdSchema)(SENTRY_CONSENT));
     });
   });
 

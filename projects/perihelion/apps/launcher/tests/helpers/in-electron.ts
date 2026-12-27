@@ -55,14 +55,52 @@ export const seekInPage = (timeline: Element, { end, start }: { readonly end: nu
 };
 
 /**
+ * Presses the button of a page whose command is refused once more: gives how the note beside it speaks from then on,
+ * until it says so. It runs in the page.
+ */
+export const refuseAgainInPage = (button: HTMLElement | SVGElement) => {
+  return new Promise<readonly string[]>((resolve, reject) => {
+    const note = document.querySelector('.note[data-tone="alert"]');
+
+    if (!(note instanceof HTMLElement)) {
+      reject(new Error('Nothing was refused before.'));
+
+      return;
+    }
+
+    let tones: readonly string[] = [];
+
+    const watcher = new MutationObserver(() => {
+      const { tone = '' } = note.dataset;
+
+      tones = [...tones, tone];
+
+      if (tone === 'alert') {
+        watcher.disconnect();
+        resolve(tones);
+      }
+    });
+
+    watcher.observe(note, {
+      attributeFilter: ['data-tone'],
+    });
+    button.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+      }),
+    );
+  });
+};
+
+/**
  * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. No style of the knob can
  * be read, so its width is what the timeline is wider by than the name. It runs in the page.
  */
 export const knobFromLight = (timeline: Element) => {
-  const name = timeline.parentElement;
-  const shade = timeline.previousElementSibling;
+  const name = document.querySelector('.name');
+  const beyond = document.querySelector('.name-beyond');
 
-  if (!(timeline instanceof HTMLInputElement) || name === null || shade === null) {
+  if (!(timeline instanceof HTMLInputElement) || name === null || beyond === null) {
     return Number.NaN;
   }
 
@@ -70,54 +108,147 @@ export const knobFromLight = (timeline: Element) => {
   const knob = width - name.getBoundingClientRect().width;
   const middle = left + knob / 2 + (timeline.valueAsNumber / Number(timeline.max)) * (width - knob);
 
-  return Math.abs(middle - shade.getBoundingClientRect().left);
+  return Math.abs(middle - beyond.getBoundingClientRect().left);
 };
 
 /**
- * The words and buttons of the screen that stand out of the window, or in the strip at its upper edge where the
- * window's own buttons are. It runs in the page.
+ * Where a line of a text or a frame stands in the window, in pixels, and what it says.
  */
-export const outOfWindow = (strip: number) => {
-  return [...document.querySelectorAll('.panel h1, .panel p, .panel button')].flatMap((part) => {
-    const { bottom, left, right, top } = part.getBoundingClientRect();
+export interface BoxInPage {
+  /**
+   * The place among the page's elements of the text it is part of.
+   */
+  readonly block: number;
+  readonly bottom: number;
+  /**
+   * The place among the page's elements of the group it is in, -1 where it is in none.
+   */
+  readonly group: number;
+  readonly isUpper: boolean;
+  readonly left: number;
+  readonly right: number;
+  readonly text: string;
+  readonly top: number;
+}
 
-    if (left >= 0 && top >= strip && right <= innerWidth && bottom <= innerHeight) {
-      return [];
-    }
+/**
+ * The selectors of what one text is, and of what one group is.
+ */
+interface PartsInPage {
+  readonly blocks: string;
+  readonly groups: string;
+}
 
-    return [part.textContent];
+/**
+ * The selectors of the frames to find, beside those of the parts they are in.
+ */
+interface FramesInPage extends PartsInPage {
+  readonly frames: string;
+}
+
+/**
+ * Every line of every text that can be read. It runs in the page.
+ */
+export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage[] => {
+  const all: readonly (Element | null)[] = [...document.querySelectorAll('.window *')];
+  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *)')];
+
+  return read.flatMap((element) => {
+    const block = all.indexOf(element.closest(blocks) ?? element);
+    const group = all.indexOf(element.closest(groups));
+    const isUpper = getComputedStyle(element).textTransform === 'uppercase';
+
+    return [...element.childNodes].flatMap((node) => {
+      const text = node.textContent ?? '';
+
+      if (!(node instanceof Text) || text.trim() === '') {
+        return [];
+      }
+
+      const range = document.createRange();
+
+      range.selectNodeContents(node);
+
+      return [...range.getClientRects()].map(({ bottom, left, right, top }) => {
+        return {
+          block,
+          bottom,
+          group,
+          isUpper,
+          left,
+          right,
+          text,
+          top,
+        };
+      });
+    });
   });
 };
 
 /**
- * The words and buttons of the reports and of the screen that stand out of the window or on one another. It runs in the
+ * The box of every such frame that is not on its way out. It runs in the page.
+ */
+export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly BoxInPage[] => {
+  const all = [...document.querySelectorAll('.window *')];
+
+  return [...document.querySelectorAll(frames)].flatMap((element) => {
+    const { bottom, left, right, top } = element.getBoundingClientRect();
+    const block = element.closest(blocks) ?? element;
+    const group = element.closest(groups) ?? element;
+
+    if (element.closest('[inert]') !== null) {
+      return [];
+    }
+
+    return [
+      {
+        block: all.indexOf(block),
+        bottom,
+        group: all.indexOf(group),
+        isUpper: false,
+        left,
+        right,
+        text: element.textContent,
+        top,
+      },
+    ];
+  });
+};
+
+/**
+ * How far from the end of its column the name ends, in pixels, as one sentence or none where no eye sees it. The face
+ * keeps about as much room beside the last letter as beside the first, by which the word is moved out. It runs in the
  * page.
  */
-export const reportsOutOfPlace = () => {
-  // Each text by itself: one that needs more room than there is runs out of the box that holds them.
-  const parts = [...document.querySelectorAll('.reports > :not(.reports-words), .reports-words > *, .panel:not(.panel-refusal) > *')].map((part) => {
-    const { bottom, left, right, top } = part.getBoundingClientRect();
+export const nameInPage = (): readonly string[] => {
+  const [letters] = document.querySelectorAll('.name[data-place="whole"] > .name-letters-high, .name[data-place="cropped"] > .name-letters-low');
+  const word = letters?.getBoundingClientRect();
+  const column = letters?.parentElement?.getBoundingClientRect();
 
-    return {
-      bottom,
-      left,
-      right,
-      text: part.textContent,
-      top,
-    };
-  });
+  if (word === undefined || column === undefined) {
+    return ['there is no name'];
+  }
 
-  return parts.flatMap(({ bottom, left, right, text, top }, index) => {
-    const isCovered = parts.slice(index + 1).some((other) => {
-      return left < other.right && other.left < right && top < other.bottom && other.top < bottom;
-    });
+  const off = word.left + word.right - column.left - column.right;
 
-    if (!isCovered && left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight) {
-      return [];
-    }
+  if (Math.abs(off) <= 2) {
+    return [];
+  }
 
-    return [text];
-  });
+  return [`the name ends ${off.toFixed(1)} off its column`];
+};
+
+/**
+ * Whether the window scrolls, as one sentence or none. It runs in the page.
+ */
+export const scrollInPage = (): readonly string[] => {
+  const { clientHeight, clientWidth, scrollHeight, scrollWidth } = document.documentElement;
+
+  if (scrollHeight <= clientHeight && scrollWidth <= clientWidth) {
+    return [];
+  }
+
+  return ['the window scrolls'];
 };
 
 /**
@@ -145,26 +276,24 @@ export const holdStopInPage = () => {
 };
 
 /**
- * What the screen offers and where the words that explain it stand. It runs in the page.
+ * What the poster offers, and the words over its title. It runs in the page.
  */
-export const screenInPage = () => {
-  const words = [...document.querySelectorAll('.panel:not(.panel-leaving) > .panel-text')].filter((part) => {
-    return part.checkVisibility({
-      visibilityProperty: true,
-    });
-  });
-
-  const name = document.querySelector('.name-word');
-
+export const posterInPage = () => {
   return {
-    controls: document.querySelectorAll('main > .panel:not(.panel-leaving) :is(button, input)').length,
-    isNameCovered: words.some((part) => {
-      return name !== null && part.getBoundingClientRect().top < name.getBoundingClientRect().bottom;
-    }),
-    words: words.map((part) => {
-      return part.textContent;
+    controls: document.querySelectorAll('.window-screen :is(button, input)').length,
+    words: [...document.querySelectorAll('.window-screen .poster-band .line')].map((line) => {
+      return line.textContent;
     }),
   };
+};
+
+/**
+ * Makes the page of the window as large as this. It runs in Electron's main process.
+ */
+export const resizeInElectron = (electron: { readonly BrowserWindow: typeof BrowserWindow }, [width, height]: readonly [number, number]) => {
+  const [window] = electron.BrowserWindow.getAllWindows();
+
+  window?.setContentSize(width, height);
 };
 
 /**

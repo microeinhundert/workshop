@@ -1,0 +1,65 @@
+/**
+ * Clipped and not hidden: the focus on a title would scroll the window by what stands out of it.
+ */
+.window {
+  -webkit-app-region: drag;
+  block-size: 100dvh;
+  isolation: isolate;
+  overflow: clip;
+  position: relative;
+}
+
+/**
+ * The header stays above whatever comes and goes.
+ */
+.window > .header {
+  z-index: 1;
+}
+
+.window-screen {
+  animation: window-arrive var(--time-arrive) var(--wait-arrive) var(--ease-soft) backwards;
+  inset: 0;
+  position: absolute;
+  transition: opacity var(--time-arrive) var(--ease-soft);
+}
+
+.window-screen[data-entrance='travel'] {
+  animation-delay: var(--wait-arrive-after-travel);
+}
+
+/**
+ * What stood there before is gone before the next words are there, so the two are never read through each other.
+ */
+.window-leaving {
+  animation: window-leave var(--time-leave) var(--ease-soft) forwards;
+  inset: 0;
+  position: absolute;
+}
+
+/**
+ * What the window shows may be out of date: said only where that lasts, since the page asks again after a second.
+ * Dimmer than this, the words would no longer be read with ease.
+ */
+.window-screen[data-currency='outdated'] {
+  opacity: var(--dim-outdated);
+  transition-delay: var(--wait-out-of-date);
+}
+
+@keyframes window-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes window-leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-leaving {
+    display: none;
+  }
+}

@@ -9,13 +9,14 @@ namespace Perihelion
 	/**
 	 * Takes out of a text what tells whose Mac it was written on: the folders the run knows become names of their own,
 	 * every other home folder `~`, the names of the person and of the machine `<name>`, and an address of a network
-	 * `<address>`, but for the Mac's own loopback one.
+	 * `<address>`, but for the Mac's own loopback one. The address of a page loses what follows its `?` or `#`, and a
+	 * name and a password before its host.
 	 */
 	class FTextCleaner
 	{
 	public:
 		/**
-		 * A folder, and what a text calls it once clean.
+		 * A folder, or another text that is told letter by letter, and what stands in its place once a text is clean.
 		 */
 		struct FPlace
 		{
@@ -37,14 +38,15 @@ namespace Perihelion
 		 * A name with a letter outside ASCII is found wherever it stands, since many scripts put no space between
 		 * words, and also without its accents. Any other is found as a word, with an s behind it, as in the genitive,
 		 * or a number. One of two letters is found only in capitals and small letters as it is given, since it is a
-		 * word of its own too often, and one of a single letter is left.
+		 * word of its own too often, and one of a single letter, or of signs alone, is left.
 		 */
 		FTextCleaner(TArray<FPlace> Places, const TArray<FString>& Names);
 
 		/**
-		 * A cleaner that knows this run's folders and whose Mac it runs on.
+		 * A cleaner that knows this run's folders, whose Mac it runs on, and the id of the yes it reports under, which
+		 * becomes `<consent>` and is empty where there is none.
 		 */
-		static FTextCleaner OfThisMac();
+		static FTextCleaner OfThisMac(const FString& Consent);
 
 		/**
 		 * The text without any of it.

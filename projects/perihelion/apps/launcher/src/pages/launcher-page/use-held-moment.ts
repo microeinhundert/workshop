@@ -28,6 +28,10 @@ export interface ShowMover {
    */
   readonly isRefused: boolean;
   /**
+   * Whether there is a Show to move. One that begins is not where the one before it was held.
+   */
+  readonly isThere: boolean;
+  /**
    * Asks the Stage to go to a moment, and settles once it has answered or another command took the place of this one.
    */
   readonly move: (transport: Transport) => Promise<void>;
@@ -152,17 +156,25 @@ const useLastSaid = (transport: Transport) => {
 };
 
 /**
+ * Lets go of the moment the timeline is kept at, as soon as this is so.
+ */
+const useLetGo = (isDue: boolean, setHeld: (held: Option.Option<HeldMoment>) => void) => {
+  useEffect(() => {
+    if (isDue) {
+      setHeld(Option.none());
+    }
+  }, [isDue, setHeld]);
+};
+
+/**
  * Keeps the timeline at a moment of the person's until the Stage is there.
  */
-export const useHeldMoment = (transport: Transport, { isRefused, move }: ShowMover): HeldTimeline => {
+export const useHeldMoment = (transport: Transport, { isRefused, isThere, move }: ShowMover): HeldTimeline => {
   const lastSaid = useLastSaid(transport);
   const [held, setHeld] = useState(Option.none<HeldMoment>());
 
-  useEffect(() => {
-    if (isRefused) {
-      setHeld(Option.none());
-    }
-  }, [isRefused]);
+  useLetGo(isRefused, setHeld);
+  useLetGo(!isThere, setHeld);
 
   return {
     held: Option.filter(held, isShown(transport)),

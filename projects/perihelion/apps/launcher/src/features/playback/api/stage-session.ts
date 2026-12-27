@@ -152,10 +152,10 @@ export const runStage = Effect.fnUntraced(
       return Effect.logWarning('stage_ended').pipe(Effect.as(StageRun.cases.Lost.make({})));
     },
     StagePortTaken: () => {
-      return Effect.succeed(StageRun.cases.PortTaken.make({}));
+      return Effect.logWarning('stage_port_taken').pipe(Effect.as(StageRun.cases.PortTaken.make({})));
     },
     StageVersionUnsupported: () => {
-      return Effect.succeed(StageRun.cases.VersionMismatch.make({}));
+      return Effect.logWarning('stage_version_unsupported').pipe(Effect.as(StageRun.cases.VersionMismatch.make({})));
     },
   }),
   Effect.scoped,

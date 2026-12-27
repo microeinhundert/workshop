@@ -1,11 +1,12 @@
 import { captureCause, captureEvent, layerSwitch, type SentryOptions, SentrySwitch, stackFramesOf, traceHeaders } from '@microeinhundert/sentry';
 import { Effect, Function, Layer, Option, Redacted } from 'effect';
 import type { HttpClient } from 'effect/http';
+import type { ChildProcessSpawner } from 'effect/process';
 
 import { textCleaner } from '#src/features/reports/lib/clean-text.ts';
 import type { PageFault } from '#src/features/reports/model/page-fault.ts';
 import type { PrivateNames } from '#src/features/reports/model/private-names.ts';
-import { type EnvironmentVariables, ReportService } from '#src/features/reports/model/report-service.ts';
+import { type EnvironmentVariables, type ReportingStage, ReportService } from '#src/features/reports/model/report-service.ts';
 
 /**
  * The share of traces that is sent: every one. Only what the person does begins a trace, a few times an hour, and a
@@ -36,7 +37,7 @@ interface SentryReportOptions {
   /**
    * What says whose machine this is, which no report holds.
    */
-  readonly names: Effect.Effect<PrivateNames>;
+  readonly names: Effect.Effect<PrivateNames, never, ChildProcessSpawner.ChildProcessSpawner>;
   /**
    * The version of the Launcher.
    */
@@ -106,7 +107,7 @@ const traceVariables = Effect.map(traceHeaders, (headers): EnvironmentVariables 
  * What a Stage reports with, nothing where the build has no address.
  */
 const stageVariablesOf = ({ address, environment }: SentryReportOptions) => {
-  return Effect.fnUntraced(function* (version: string) {
+  return Effect.fnUntraced(function* ({ consentId, version }: ReportingStage) {
     const trace = yield* traceVariables;
 
     return Option.match(address, {
@@ -114,6 +115,7 @@ const stageVariablesOf = ({ address, environment }: SentryReportOptions) => {
       onSome: (dsn): EnvironmentVariables => {
         return {
           ...trace,
+          SENTRY_CONSENT: consentId,
           SENTRY_DSN: Redacted.value(dsn),
           SENTRY_ENVIRONMENT: environment,
           SENTRY_RELEASE: `perihelion-stage@${version}`,
@@ -150,7 +152,7 @@ const capturePageFault = ({ message, name, stack }: PageFault) => {
 /**
  * Reports the Launcher and the Stage to Sentry, where the build has an address.
  */
-export const sentryReportServiceLayer = (options: SentryReportOptions): Layer.Layer<ReportService, never, HttpClient.HttpClient> => {
+export const sentryReportServiceLayer = (options: SentryReportOptions): Layer.Layer<ReportService, never, ChildProcessSpawner.ChildProcessSpawner | HttpClient.HttpClient> => {
   const serviceLayer = Layer.effect(
     ReportService,
     Effect.map(SentrySwitch, ({ turnOff, turnOn }) => {

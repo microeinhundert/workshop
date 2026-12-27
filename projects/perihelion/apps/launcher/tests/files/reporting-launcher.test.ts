@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Option, Schedule, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Option, Schedule, Schema, String } from 'effect';
 import type { Page } from 'playwright';
 
 import manifest from '#package.json' with { type: 'json' };
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
+import { ConsentIdSchema } from '#src/features/reports/model/reports-standing.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { breakInPage, crashPageInElectron, sendInPage } from '#tests/helpers/in-electron.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-runs.ts';
@@ -26,6 +27,17 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(3));
  * How long the reports may take to arrive: logs wait a few seconds for company.
  */
 const ARRIVAL = Duration.seconds(30);
+
+/**
+ * Reads the id of the yes that was kept.
+ */
+const decodeConsent = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      consentId: ConsentIdSchema,
+    }),
+  ),
+);
 
 /**
  * Waits until a text that grows holds each of the words.
@@ -77,6 +89,7 @@ const reporting = Effect.gen(function* () {
   return {
     ...stage,
     address,
+    consent: Effect.flatMap(fileSystem.readFileString(`${folder}/reports.json`), decodeConsent),
     envelopes,
     folder,
     log: fileSystem.readFileString(`${folder}/launcher.log`),
@@ -97,10 +110,10 @@ layer(INSTALL_PLATFORM, {
     'are sent from a yes to a no alone, and name neither this machine nor its person',
     () => {
       return Effect.gen(function* () {
-        const { address, envelopes, log, names, open, pid, reportVariables } = yield* reporting;
+        const { address, consent, envelopes, log, names, open, pid, reportVariables } = yield* reporting;
         const { application, page } = yield* open;
 
-        yield* screenShown(page, 'The Stage is ready');
+        yield* screenShown(page, 'Tell us what goes wrong?');
 
         const crashed = yield* sent(page, '/install/retry');
 
@@ -126,6 +139,7 @@ layer(INSTALL_PLATFORM, {
         const reported = yield* holdsAll(envelopes, ['no lamp in', 'a lamp after the yes', '"transaction":"stage.start"', '"body":"launcher_page_failed"']);
         const stagePid = yield* pid;
         const variables = yield* reportVariables;
+        const { consentId } = yield* consent;
 
         assert.isAbove(stagePid, 0);
         assert.strictEqual(countIn(reported, '"type":"event"'), 2);
@@ -139,6 +153,8 @@ layer(INSTALL_PLATFORM, {
         assert.include(variables, `SENTRY_DSN=${address}`);
         assert.include(variables, 'SENTRY_ENVIRONMENT=development');
         assert.include(variables, 'SENTRY_RELEASE=perihelion-stage@1.0.0');
+        assert.include(variables, `SENTRY_CONSENT=${consentId}`);
+        assert.notInclude(reported, consentId);
 
         yield* sent(page, '/reports/choice', {
           areSent: 'false',

@@ -1,0 +1,15 @@
+.status {
+  align-items: center;
+  color: var(--color-quiet);
+  display: flex;
+  font: var(--control-small-font);
+  font-stretch: var(--control-width);
+  gap: var(--space-word);
+  letter-spacing: var(--control-small-spacing);
+  margin: 0;
+  white-space: nowrap;
+
+  & > span {
+    text-box: trim-both cap alphabetic;
+  }
+}

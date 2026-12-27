@@ -1,0 +1,301 @@
+/**
+ * Registered, so the light moves from one amount to the next.
+ */
+@property --lit {
+  inherits: false;
+  initial-value: 1;
+  syntax: '<number>';
+}
+
+/**
+ * How far the name has sunk to the lower edge of the window, from 0 to 1. Registered and moved in place of the distance
+ * itself, which would lag behind a window that is resized.
+ */
+@property --sunk {
+  inherits: true;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+/**
+ * The name is moved between its two places and made lower on the way, which lays nothing out anew. `--low` is how high
+ * its letters are at the lower edge, in parts of their height on a poster.
+ */
+.name {
+  --low: calc(var(--name-low-cap) / var(--name-cap));
+  --sunk: 0;
+  block-size: var(--name-cap);
+  inset-block-start: var(--name-top);
+  inset-inline: var(--margin);
+  pointer-events: none;
+  position: absolute;
+  scale: 1 calc(1 + var(--sunk) * (var(--low) - 1));
+  transform-origin: 0 0;
+  transition: --sunk var(--time-travel) var(--wait-travel) var(--ease-lights);
+  translate: 0 calc(var(--sunk) * (100vh - var(--name-top) - var(--name-low-shown)));
+  will-change: scale, translate;
+}
+
+.name[data-place='cropped'] {
+  --sunk: 1;
+}
+
+/**
+ * The letters. `--wide` is how wide the word has to be from its first stem to its last, in its own size, and
+ * `--stretch` the width of the face that makes it so, in percent, measured from the face from 30 to 150 %, whose slope
+ * changes at 59.3 and 100 %. The browser takes that width in quarters of a percent, a few pixels of the word each, so
+ * what the drawn word (`--drawn`) lacks goes between its letters. The face leaves room beside the first and the last
+ * letter (`--bearing`), more the wider it is, which the margins take back, so the stems stand on the margin.
+ */
+.name-letters {
+  --cap: var(--name-cap);
+  --size: calc(var(--cap) / 0.7045);
+  --wide: calc(var(--measure) / var(--size));
+  --stretch: round(down, 30 + clamp(0, (var(--wide) - 2.3165) / 0.06345, 29.3) + clamp(0, (var(--wide) - 4.1756) / 0.03394, 40.7) + clamp(0, (var(--wide) - 5.5567) / 0.04587, 50), 0.25);
+  --drawn: calc(2.3165 + 0.06345 * clamp(0, var(--stretch) - 30, 29.3) + 0.03394 * clamp(0, var(--stretch) - 59.3, 40.7) + 0.04587 * clamp(0, var(--stretch) - 100, 50));
+  --bearing: calc(0.0115 + 0.0013 * clamp(0, var(--stretch) - 30, 24) + 0.00042 * clamp(0, var(--stretch) - 62, 38));
+  color: var(--color-unlit);
+  font: 700 var(--size) / 1 var(--face-display);
+  font-stretch: calc(var(--stretch) * 1%);
+  inset-block-start: -0.02em;
+  inset-inline-start: calc(var(--bearing) * -1em);
+  letter-spacing: calc((var(--wide) - var(--drawn)) / 9 * 1em);
+  padding-block: 0.02em;
+  position: absolute;
+  text-box: trim-both cap alphabetic;
+  text-transform: uppercase;
+  transition: filter var(--time-light) var(--ease-soft);
+  white-space: nowrap;
+}
+
+/**
+ * The picture in the letters, as far as the light reaches: the same word once more over the plain one. Beyond the light
+ * there is no picture at all, or its colours would show as a hairline round the dark letters.
+ */
+.name-letters::after {
+  --lit: 1;
+  --reach: calc(var(--bearing) * 1em + var(--lit) * (100% - 2 * var(--bearing) * 1em));
+  background: url('#src/shared/ui/stage-light.webp') 50% 46% / cover;
+  background-clip: text;
+  color: transparent;
+  content: attr(data-word) / '';
+  inset: 0;
+  mask-image: linear-gradient(90deg, var(--color-ground) var(--reach), transparent var(--reach));
+  padding-block: inherit;
+  position: absolute;
+  text-box: inherit;
+  transition: --lit var(--time-light) var(--ease-lights);
+}
+
+/**
+ * The letters twice: narrow and high for a poster, wide and low for a page, each drawn by the face itself, so that no
+ * stroke is squeezed. On the way both have the same height and width, and one is there before the other goes.
+ */
+.name-letters-high {
+  opacity: clamp(0, 2 - 2 * var(--sunk), 1);
+}
+
+.name-letters-low {
+  --cap: var(--name-low-cap);
+  opacity: clamp(0, 2 * var(--sunk), 1);
+  scale: 1 calc(1 / var(--low));
+  transform-origin: 0 0.02em;
+}
+
+.name[data-light='fill'] > .name-letters::after,
+.name[data-light='absent'] > .name-letters::after {
+  --lit: attr(data-part type(<number>), 1);
+}
+
+.name[data-light='unlit'] > .name-letters::after {
+  --lit: 0;
+}
+
+.name[data-light='packed'] > .name-letters {
+  filter: grayscale(1) contrast(0.9) brightness(0.8);
+}
+
+/**
+ * Something failed: the light is out, and the letters are the bare outline of a sign.
+ */
+.name[data-light='outline'] > .name-letters {
+  -webkit-text-fill-color: var(--color-ground);
+  -webkit-text-stroke: var(--stroke-outline) var(--color-outline);
+  paint-order: stroke fill;
+
+  &::after {
+    display: none;
+  }
+}
+
+/**
+ * The dark over the name, in the colour of the ground, so that it shows on the letters alone.
+ */
+.name-shade {
+  --at: attr(data-part type(<number>), 1);
+  inset: calc(-1 * var(--name-reach));
+  overflow: hidden;
+  position: absolute;
+}
+
+.name-shade::before {
+  background: var(--color-ground);
+  content: '';
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+  transition: opacity var(--time-light) var(--ease-soft);
+}
+
+.name[data-light='low'] > .name-shade::before,
+.name[data-light='line-low'] > .name-shade::before {
+  opacity: var(--dim-rest);
+}
+
+/**
+ * Below a page the light must not pull the eye from what is read. What it has not reached is dark enough.
+ */
+.name[data-place='cropped']:where([data-light='lit'], [data-light='fill'], [data-light='line']) > .name-shade::before {
+  opacity: var(--dim-page);
+}
+
+.name[data-place='cropped']:where([data-light='fill'], [data-light='line']) > .name-shade::before {
+  background: linear-gradient(90deg, var(--color-ground) calc(var(--name-reach) + var(--at) * (100% - 2 * var(--name-reach))), transparent 0);
+}
+
+/**
+ * Work of unknown length: a dim light that passes slowly along the letters. Only the dark round it moves, so nothing is
+ * ever brighter than the letters are by themselves.
+ */
+.name[data-light='absent'] > .name-shade::before,
+.name[data-light='packed'] > .name-shade::before {
+  animation: name-pass var(--time-pass) linear infinite;
+  background: linear-gradient(90deg, var(--color-ground) 40%, transparent 50%, var(--color-ground) 60%);
+  inset-inline: -100%;
+  opacity: var(--dim-pass);
+}
+
+/**
+ * Something that starts: its light opens from the middle, slowly, as long as a start usually takes.
+ */
+.name[data-light='rising'] > .name-shade::before {
+  animation: name-rise var(--time-rise) var(--ease-slow) both;
+  background: radial-gradient(closest-side, transparent 15%, var(--color-ground) 100%);
+  /**
+   * The dark beyond the opening, however narrow that is.
+   */
+  box-shadow: 0 0 0 100vw var(--color-ground);
+  inset: -60% -150%;
+  opacity: var(--dim-start);
+}
+
+/**
+ * Something that is asked to close: its light goes down before it is gone. It begins about as dark as what is beyond
+ * the line, so no letter is brighter on the way than it was.
+ */
+.name[data-light='falling'] > .name-shade::before {
+  animation: name-fall var(--time-close) var(--ease-soft);
+  opacity: var(--dim-close);
+}
+
+/**
+ * What is beyond the line, still to come.
+ */
+.name-beyond {
+  --at: attr(data-part type(<number>), 1);
+  background: var(--color-ground);
+  inset: calc(-1 * var(--name-reach));
+  inset-inline-start: calc(var(--at) * 100%);
+  opacity: 0;
+  position: absolute;
+}
+
+.name[data-light='line'] > .name-beyond,
+.name[data-light='line-low'] > .name-beyond {
+  opacity: var(--dim-ahead);
+}
+
+/**
+ * The edge of the light, between two hairs of the ground, so that it stands out from the brightest picture.
+ */
+.name-edge {
+  --lit: attr(data-part type(<number>), 1);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 var(--stroke-line) var(--color-ground);
+  inline-size: var(--stroke-edge);
+  inset-block: 0 calc(-1 * var(--name-edge-end));
+  inset-inline-start: calc(var(--lit) * 100% - var(--stroke-edge) / 2);
+  opacity: 0;
+  position: absolute;
+}
+
+.name[data-light='fill'] > .name-edge {
+  opacity: 1;
+  transition: --lit var(--time-light) var(--ease-lights);
+}
+
+.name[data-light='line'] > .name-edge,
+.name[data-light='line-low'] > .name-edge {
+  opacity: 1;
+}
+
+@keyframes name-pass {
+  from {
+    translate: -34% 0;
+  }
+
+  to {
+    translate: 34% 0;
+  }
+}
+
+@keyframes name-rise {
+  from {
+    scale: 0.16 1;
+  }
+}
+
+@keyframes name-fall {
+  from {
+    opacity: var(--dim-close-from);
+  }
+}
+
+/**
+ * What passes, rises or falls stands still.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .name[data-light] > .name-shade::before {
+    animation: none;
+  }
+}
+
+/**
+ * In colours of the person's own the name is a plain word, and its edge says how far it is. Below a page it is a bare
+ * outline, so that it does not stand before what is read.
+ */
+@media (forced-colors: active) {
+  .name[data-light] > .name-letters {
+    -webkit-text-fill-color: CanvasText;
+    -webkit-text-stroke: 0;
+    filter: none;
+  }
+
+  .name[data-place='cropped'][data-light] > .name-letters {
+    -webkit-text-fill-color: Canvas;
+    -webkit-text-stroke: var(--stroke-outline) CanvasText;
+    paint-order: stroke fill;
+  }
+
+  .name > .name-letters::after,
+  .name > .name-shade,
+  .name > .name-beyond {
+    display: none;
+  }
+
+  .name > .name-edge {
+    background: Highlight;
+    box-shadow: 0 0 0 var(--stroke-line) Canvas;
+    forced-color-adjust: none;
+  }
+}

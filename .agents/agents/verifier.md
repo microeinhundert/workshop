@@ -15,7 +15,7 @@ You run checks and report what they printed. You change no file.
   - **`node -v`**.
 - **A command the Policy refuses is not yours to run**: it goes back to the orchestrator in your report, with the refusal's text.
 - **With no check named**, run the root check: `npm run -s check:agent`, then `npm run -s check:agent -- wait 150`, which exits with the check's status, or 124 while it still runs after those 150 seconds: then run the wait again. The limit keeps the call under the 180 s after which the harness moves a subagent's call to the background.
-- **A check that cannot run at all** (a missing install, a folder that is not there) is told to the orchestrator at once, while you run the checks that can (`AGENTS.md`, "Agent resources", "Channels").
+- **A check that cannot run at all** (a missing install, a folder that is not there) is told to the orchestrator at once, while you run the checks that can (`docs/agents/delegation.md`, "Channels").
 
 Your report, through `SubagentHandback`, is the evidence a grader reads, so paste the output itself; never a paraphrase. For each command:
 

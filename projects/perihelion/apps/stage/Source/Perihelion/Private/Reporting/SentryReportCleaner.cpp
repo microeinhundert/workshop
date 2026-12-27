@@ -63,6 +63,53 @@ namespace Perihelion
 		}
 
 		/**
+		 * Keeps fields of an object as they are while it lives: they are out of the object until then, so that nothing
+		 * in between cleans them. An object that is not there has none.
+		 */
+		class FKeptFields
+		{
+		public:
+			/**
+			 * Takes the fields out of the object, those of them it has.
+			 */
+			FKeptFields(const TSharedPtr<FJsonObject>& Object, const TConstArrayView<const TCHAR*> Fields) : Object(Object)
+			{
+				for (const TCHAR* const Field : Fields)
+				{
+					if (const TSharedPtr<FJsonValue> Value = Object.IsValid() ? Object->TryGetField(Field) : nullptr)
+					{
+						Values.Emplace(Field, Value);
+						Object->RemoveField(Field);
+					}
+				}
+			}
+
+			UE_NONCOPYABLE(FKeptFields);
+
+			/**
+			 * Puts them back.
+			 */
+			~FKeptFields()
+			{
+				for (const auto& [Field, Value] : Values)
+				{
+					Object->SetField(Field, Value);
+				}
+			}
+
+		private:
+			/**
+			 * The object.
+			 */
+			TSharedPtr<FJsonObject> Object;
+
+			/**
+			 * The fields it had, each with its value.
+			 */
+			TArray<TPair<FString, TSharedPtr<FJsonValue>>> Values;
+		};
+
+		/**
 		 * The object a line of JSON holds, its numbers kept digit by digit; null where it holds none.
 		 */
 		TSharedPtr<FJsonObject> Read(const FString& Json)
@@ -249,7 +296,11 @@ namespace Perihelion
 			return {};
 		}
 
-		CleanObject(*Event);
+		{
+			const FKeptFields Kept(Event, {TEXT("release"), TEXT("environment")});
+			CleanObject(*Event);
+		}
+
 		ObjectIn(*Event, TEXT("tags"))->SetStringField(AppField, AppName);
 
 		if (FString Type; !Event->TryGetStringField(TEXT("type"), Type) || Type != TEXT("transaction"))
@@ -277,18 +328,45 @@ namespace Perihelion
 			return {};
 		}
 
-		CleanObject(*Line);
-		const TSharedRef<FJsonObject> App = ObjectIn(*ObjectIn(*Line, TEXT("attributes")), AppField);
+		const TSharedRef<FJsonObject> Attributes = ObjectIn(*Line, TEXT("attributes"));
+
+		{
+			const FKeptFields Kept(Attributes, {TEXT("sentry.release"), TEXT("sentry.environment")});
+			CleanObject(*Line);
+		}
+
+		const TSharedRef<FJsonObject> App = ObjectIn(*Attributes, AppField);
 		App->SetStringField(TEXT("type"), TEXT("string"));
 		App->SetStringField(TEXT("value"), AppName);
 
 		return Write(Line.ToSharedRef());
 	}
 
+	TOptional<FString> FSentryReportCleaner::CleanHeader(const FString& Json) const
+	{
+		const TSharedPtr<FJsonObject> Header = Read(Json);
+
+		if (!Header.IsValid())
+		{
+			return {};
+		}
+
+		const TSharedPtr<FJsonObject>* Trace = nullptr;
+		Header->TryGetObjectField(TEXT("trace"), Trace);
+
+		{
+			const FKeptFields Kept(Header, {TEXT("dsn")});
+			const FKeptFields KeptOfTrace(Trace ? *Trace : nullptr, {TEXT("public_key"), TEXT("release"), TEXT("environment")});
+			CleanObject(*Header);
+		}
+
+		return Write(Header.ToSharedRef());
+	}
+
 	TOptional<TArray<uint8>> FSentryReportCleaner::CleanEnvelope(const TArray<uint8>& Envelope) const
 	{
 		FEnvelopeReader Reader(Envelope);
-		const TOptional<FString> Header = Clean(TextOf(Reader.Line()));
+		const TOptional<FString> Header = CleanHeader(TextOf(Reader.Line()));
 
 		while (Header.IsSet() && !Reader.IsAtEnd())
 		{

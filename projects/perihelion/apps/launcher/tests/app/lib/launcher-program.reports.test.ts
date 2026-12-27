@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
@@ -39,7 +40,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
         names: thisMachine,
         version: '0.1.0',
       }),
-    ).pipe(Layer.provide(clientLayer)),
+    ).pipe(Layer.provide([clientLayer, SecureRandom.layerWebCrypto])),
     services: Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), addedLayer),
   });
 

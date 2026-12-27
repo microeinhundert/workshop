@@ -15,7 +15,6 @@ const screenOf = (run: StageRun, isStopAsked: boolean) => {
       install: InstallState.cases.Installed.make({
         version: StageVersion.make('1.4.0'),
       }),
-      reports: 'declined',
       run,
     },
     {
@@ -50,9 +49,11 @@ describe('launcherScreen of a Stage that was asked to close', () => {
     const screen = screenOf(run, true);
 
     assert.strictEqual(titleOf(screen), 'Closing the Stage');
-    assert.strictEqual(screen.light, 'falling');
+    assert.deepStrictEqual(screen.light, {
+      kind: 'falling',
+    });
     assert.deepStrictEqual(screen.actions, []);
-    assert.deepStrictEqual(screen.progress, ScreenProgress.cases.Work.make({}));
+    assert.deepNestedPropertyVal(screen, 'progress', ScreenProgress.cases.Work.make({}));
   });
 
   it.each([
