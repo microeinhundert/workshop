@@ -36,7 +36,7 @@ const AWK_ASSIGNMENT = /^[A-Z_a-z]\w*=/u;
  */
 const AWK: StreamEditor = {
   filters: Function.constTrue,
-  grammar: argumentGrammar(['-F', '-e', '-f', '-i', '-l', '-v', '--assign', '--field-separator', '--file', '--include', '--load', '--source'], {
+  grammar: argumentGrammar(['-E', '-F', '-e', '-f', '-i', '-l', '-v', '--assign', '--exec', '--field-separator', '--file', '--include', '--load', '--source'], {
     attached: true,
     clusters: true,
     stopsAtOperand: true,
@@ -52,7 +52,7 @@ const AWK: StreamEditor = {
   namesFile: (operand) => {
     return !AWK_ASSIGNMENT.test(operand);
   },
-  programOptions: ['-e', '-f', '--file', '--source'],
+  programOptions: ['-E', '-e', '-f', '--exec', '--file', '--source'],
 };
 
 /**

@@ -159,21 +159,36 @@ const fieldsWithDefaults = (struct: SchemaAST.Objects, fields: SchemaKeywords, i
 };
 
 /**
- * The keywords of a JSON Schema that hold others, with the defaults inside them, as its type has them: a struct's
- * fields, a list's entries, and each way of writing a value that has several. A union whose JSON Schema lists other
- * alternatives than its type is left as it is, since neither says which belongs to which.
+ * The keywords of a list's JSON Schema that hold those of its entries, with the defaults inside them: `prefixItems` for
+ * the entries it must have, such as the first of a non-empty list, and `items` for the others.
  */
-const keywordsWithDefaults = (type: SchemaAST.AST, { anyOf, items, properties }: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
+const entriesWithDefaults = (list: SchemaAST.Arrays, { items, prefixItems }: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
+  return Record.getSomes({
+    items: Option.zipWith(Array.head(list.rest), Option.fromUndefinedOr(items), inside),
+    prefixItems: Option.map(Option.liftPredicate(prefixItems, isJsonList), (entries) => {
+      return Array.zipWith(list.elements, entries, inside);
+    }),
+  });
+};
+
+/**
+ * The keywords of a JSON Schema that hold others, with the defaults inside them, as its type has them: a struct's
+ * fields, a list's entries, and each way of writing a value that has several (`anyOf`). A union whose JSON Schema lists
+ * other alternatives than its type is left as it is, since neither says which belongs to which. The values of a record,
+ * a union of exactly one alternative (`oneOf`) and a definition a `$ref` names are left as they are too: no option has
+ * a default in one.
+ */
+const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
+  const { anyOf, properties } = keywords;
+
   if (SchemaAST.isObjects(type) && isKeywords(properties)) {
     return {
       properties: fieldsWithDefaults(type, properties, inside),
     };
   }
 
-  if (SchemaAST.isArrays(type) && Predicate.isNotUndefined(items) && Array.isReadonlyArrayNonEmpty(type.rest)) {
-    return {
-      items: inside(Array.headNonEmpty(type.rest), items),
-    };
+  if (SchemaAST.isArrays(type)) {
+    return entriesWithDefaults(type, keywords, inside);
   }
 
   if (SchemaAST.isUnion(type) && isJsonList(anyOf) && anyOf.length === type.types.length) {
@@ -186,7 +201,8 @@ const keywordsWithDefaults = (type: SchemaAST.AST, { anyOf, items, properties }:
 };
 
 /**
- * A JSON Schema with the default of every field inside it, found by walking it beside the type it was generated from.
+ * A JSON Schema with the defaults of the fields inside it, found by walking it beside the type it was generated from
+ * ({@link keywordsWithDefaults} says where to).
  */
 const withDefaults: AddDefaults = (type, schema) => {
   if (!isKeywords(schema)) {
