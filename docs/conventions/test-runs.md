@@ -14,7 +14,7 @@
 
 ## Timeouts under load
 
-- A test that passes alone and fails in a wide run has usually gone over Vitest's 5 s default timeout under CPU load. Reproduce it by running the file beside busy-loop spinners, one per core (`for i in $(seq 8); do (timeout 40 sh -c 'while :; do :; done' &); done; npx vp test run <file>`); a timeout error names the case. Cut the case's work first, and give a CPU-bound case or suite a named timeout (`RENDER_TIMEOUT` in `apps/docs/tests/helpers/route-response.ts`, for the routes that compile every page; the last argument of a case, or `describe(name, { timeout }, () => {})`) only for what stays heavy; never retry.
+- A test that passes alone and fails in a wide run has usually gone over Vitest's 5 s default timeout under CPU load. Reproduce it by running the file beside busy-loop spinners, one per core, each of which ends by itself after 40 s (`for i in $(seq $(getconf _NPROCESSORS_ONLN)); do node --input-type=module -e 'const end = Date.now() + 40_000; while (Date.now() < end);' & done; npx vp test run <file>`); a timeout error names the case. Cut the case's work first, and give a CPU-bound case or suite a named timeout (`RENDER_TIMEOUT` in `apps/docs/tests/helpers/route-response.ts`, for the routes that compile every page; the last argument of a case, or `describe(name, { timeout }, () => {})`) only for what stays heavy; never retry.
 
 ## What holds for a whole run
 
