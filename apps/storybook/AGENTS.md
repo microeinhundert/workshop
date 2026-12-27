@@ -35,6 +35,12 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 - **A new check gets a faulty story** in `tests/fixtures/faulty/`, whose failure `tests/app/accessibility-setup.test.ts` holds word for word.
 - **A changed file in `tests/accessibility/`** is what a screen reader is told from now on: read the difference before `--update`.
 
+## The review of a change of look
+
+- **When.** After a change of how a part or a screen looks, before the owner merges it: run `npm run storybook:review` at the root in the background, open the address it prints and look through it yourself first, then give the address to the owner with the files it names as shown by no story.
+- **A page of now.** It shows no "before", so say in the report what looked different. A file no story shows needs a story or a picture of its own; a change of this shell always needs pictures, light and dark.
+- **End it.** The address lives as long as the command. Stop the command once the owner has looked, or where nobody will: at the latest before you report the work as done.
+
 ## The server for agents
 
 - **One port, for the main checkout.** `dev` asks for port 8112, which `.mcp.json` and `.codex/config.toml` name, only where `.git` is a folder. In a worktree, where it is a file, Storybook takes any free port, so the address never answers for another checkout.

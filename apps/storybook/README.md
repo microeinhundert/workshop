@@ -9,6 +9,7 @@ At the repository's root:
 ```sh
 npm run storybook         # open every project's stories, redrawn as you edit a part, a story or a stylesheet
 npm run storybook:build   # build them as static pages, into apps/storybook/dist/pages/
+npm run storybook:review  # show the stories of what your branch changed, until you end it
 ```
 
 A workspace takes part with a development dependency on `@microeinhundert/storybook` and on `storybook` in the version of this package, and these files. Nothing changes here.
@@ -150,6 +151,15 @@ Nothing: no usage data, crash reports, version checks or news, and no fonts or p
 ### What agents ask
 
 In the main checkout `npm run storybook` runs at `http://127.0.0.1:8112/`, and agents ask it there, at `/mcp`, for the parts, their props and their stories. It answers this machine alone and no web page. In a worktree it takes any free port. The built Storybook has no such server.
+
+### The review of a change
+
+`npm run storybook:review` compares the working copy with where the branch left `origin/main`, commits and open changes alike, and prints the address of a page with every story those files are part of. `-- --since <branch, tag or commit>` compares with another point. The page is on this machine alone and is gone when you end the command (Ctrl+C).
+
+- The stories are live and as they are now; how they were before is not on the page. The comparison of pictures shows both.
+- A changed stylesheet, component, picture or typeface that no story shows is named in the terminal and at the head of the page. A change of this package, such as its theme, is named the same way: it changes the window round the stories, which a review cannot show.
+- A change of a workspace's own `.storybook/preview.ts` brings in all its stories. A change of its `main.ts` is not looked at, and neither is a file that is gone.
+- If no story shows any of the change, the command says so and starts nothing.
 
 ### Entries
 
