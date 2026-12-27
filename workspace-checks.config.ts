@@ -159,8 +159,8 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/release.config.ts',
-        projects: ['harness-kit', 'release-kit'],
-        reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names.",
+        projects: ['harness-kit', 'perihelion', 'release-kit'],
+        reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents and bundles the workspaces whose stories the site shows, by their package names.",
       },
       {
         file: 'docs/adr/',

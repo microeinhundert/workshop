@@ -1,6 +1,7 @@
 import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
 import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
+import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/vite';
 import { Array, Struct } from 'effect';
 import { defineConfig } from 'vite-plus';
 
@@ -19,6 +20,7 @@ const restrictedGlobalsBut = (allowed: string) => {
  * Where a house rule does not apply in this package, with its reason.
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
+  ...STORIES_EXEMPTIONS,
   {
     // An archive of gigabytes is hashed piece by piece, where Effect's `Digest` takes all of its input at once.
     files: ['src/shared/api/file-digest.ts'],
@@ -150,6 +152,20 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // The router of a story and its steps take promises, outside any runtime.
+    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx'],
+    rules: {
+      'house/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // What a token is worth, and how large something is and where, only the page itself can say.
+    files: ['.storybook/place-of-words.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // A part of the design system brings its own styles, which have nothing to name: whoever renders it has them, on a
     // page and alone.
     files: ['src/shared/ui/*.tsx'],
@@ -225,6 +241,15 @@ const CHECKS = packageConfig({
     },
     // The test that opens the Launcher asks for Electron's program, once, before the files load.
     globalSetup: ['tests/helpers/electron-probe.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'launcher',
+        },
+      },
+      storiesProject(import.meta.dirname),
+    ],
   },
 });
 

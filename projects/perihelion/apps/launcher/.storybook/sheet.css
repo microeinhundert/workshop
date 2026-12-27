@@ -1,0 +1,220 @@
+/**
+ * A page about the design system: the Launcher's own type, columns and spaces, and more of it than a window holds.
+ */
+body:has(> * .sheet) {
+  overflow: visible;
+  user-select: text;
+}
+
+.sheet {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--space-between);
+  padding: var(--page-top) var(--margin) var(--space-name);
+}
+
+.sheet-head,
+.sheet-part {
+  column-gap: var(--space-columns);
+  display: grid;
+  grid-template-columns: calc(var(--at-h) - var(--space-columns)) minmax(0, 1fr);
+}
+
+/**
+ * A part stands clearly further from the next one than its words from what they are about.
+ */
+.sheet-part {
+  align-content: start;
+  margin-block-end: var(--space-between);
+  row-gap: var(--space-within);
+}
+
+.sheet-part[data-place='beside'] {
+  grid-template-rows: auto 1fr;
+
+  & > .sheet-shown {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+
+.sheet-part[data-place='below'] > .sheet-shown {
+  grid-column: 1 / -1;
+}
+
+.sheet-name {
+  font: var(--lead-font);
+  font-stretch: var(--lead-width);
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+.sheet-explanation {
+  align-content: start;
+  color: var(--color-quiet);
+  display: grid;
+  font: var(--text-font);
+  gap: var(--space-within);
+  max-inline-size: 36rem;
+
+  & > p {
+    margin: 0;
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+.sheet-shown {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--space-between);
+}
+
+/**
+ * What shows a token stands below its name, nearer to it than to the next token.
+ */
+.sheet-tokens {
+  align-content: start;
+  display: grid;
+  gap: var(--space-within);
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sheet-token {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--space-word);
+}
+
+.sheet-token-words {
+  align-items: baseline;
+  column-gap: var(--space-columns);
+  display: flex;
+  flex-wrap: wrap;
+  font: var(--text-font);
+}
+
+.sheet-token-name,
+.sheet-token-value {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.sheet-token-name {
+  font-weight: 600;
+}
+
+.sheet-token-value,
+.sheet-measured {
+  color: var(--color-quiet);
+}
+
+.sheet-measured {
+  font: var(--text-font);
+  margin: 0;
+}
+
+/**
+ * Colours.
+ */
+.sheet-swatch {
+  align-items: center;
+  block-size: 4.5rem;
+  border: var(--stroke-rule) solid var(--color-rule);
+  display: flex;
+  font: var(--voice-font);
+  padding-inline: var(--space-buttons);
+}
+
+.sheet-light {
+  background: linear-gradient(90deg, var(--colors-light));
+}
+
+.sheet-dim {
+  background: var(--color-ground);
+  block-size: 100%;
+  inline-size: 50%;
+  margin-inline: auto calc(-1 * var(--space-buttons));
+}
+
+/**
+ * Lengths, strokes and times.
+ */
+.sheet-bar {
+  background: var(--color-paper);
+  block-size: 0.5rem;
+}
+
+.sheet-stroke {
+  background: var(--color-paper);
+}
+
+.sheet-times {
+  display: grid;
+  gap: var(--space-within);
+}
+
+.sheet-track {
+  background: var(--color-ground-hover);
+  block-size: 0.5rem;
+}
+
+.sheet-run {
+  animation: sheet-run linear both;
+  background: var(--color-paper);
+  block-size: 100%;
+  transform-origin: 0 0;
+}
+
+.sheet-curve {
+  block-size: 8rem;
+  fill: none;
+  inline-size: 8rem;
+  margin-block: var(--space-word);
+  overflow: visible;
+  stroke: var(--color-paper);
+  stroke-width: var(--stroke-line);
+}
+
+/**
+ * Pictures of what a token does belong to it, and are no part of its value.
+ */
+.sheet-token > .sheet-figures {
+  margin-block-start: var(--space-within);
+}
+
+/**
+ * Two or more pictures beside each other, each with its words over it, in lines of their own, so that pictures beside
+ * each other begin at the same height.
+ */
+.sheet-figures {
+  display: grid;
+  gap: var(--space-between) var(--space-columns);
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}
+
+.sheet-figure {
+  display: grid;
+  gap: var(--space-buttons);
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  margin: 0;
+
+  & > figcaption {
+    font: var(--text-font);
+  }
+}
+
+.sheet-verdict {
+  font-weight: 600;
+}
+
+@keyframes sheet-run {
+  from {
+    scale: 0 1;
+  }
+}

@@ -47,4 +47,5 @@ Each topic has one file, which holds its rules in full. Read it before the first
 - **What a setting costs, or any claim about how fast the stage runs**: [GPU times](docs/agents/gpu-times.md).
 - **Driving a running stage, or a change to its commands or the guard**: [Remote Control](docs/agents/remote-control.md).
 - **Looking into the open editor**: [The editor and its MCP server](docs/agents/editor-and-mcp.md).
+- **The Launcher's parts, their look or their stories, and any change to the Launcher outside its tests**: [The Launcher's design system](docs/agents/launcher-design-system.md).
 - **Before a commit, a push or a report on a change to the stage**: [Gates](docs/agents/gates.md), a ticket's checks, the batch gate, the comments, the HLSL and the C++ lint.

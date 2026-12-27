@@ -14,9 +14,10 @@ const GIT_SHUTDOWN_GRACE = Duration.seconds(2);
 
 /**
  * The folders whose stylesheets this package's `turbo.json` adds to the inputs of its `test` task, so a change to one
- * of them reruns this check: the `src/` and the `tests/fixtures/` of every package, shared or of a project.
+ * of them reruns this check: the `.storybook/`, the `src/` and
+ * the `tests/fixtures/` of every package, shared or of a project.
  */
-const HASHED_STYLESHEET = /^(?:projects\/[^/]+\/)?(?:apps|packages)\/[^/]+\/(?:src|tests\/fixtures)\//u;
+const HASHED_STYLESHEET = /^(?:projects\/[^/]+\/)?(?:apps|packages)\/[^/]+\/(?:\.storybook|src|tests\/fixtures)\//u;
 
 /**
  * The paths of every stylesheet git tracks, from the repository root.

@@ -1,0 +1,9 @@
+{
+  "name": "@fixture/clipped",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#.storybook/*": "./.storybook/*",
+    "#src/*": "./src/*"
+  }
+}
