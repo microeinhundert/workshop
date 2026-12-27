@@ -190,7 +190,8 @@ void FSvgReaderSpec::Define()
 
 		for (int32 Index = 0; Index < 200; ++Index)
 		{
-			Shapes += FString::Printf(TEXT("<rect x=\"%g\" y=\"%g\" width=\".1\" height=\".1\" fill=\"url(#g)\"/>"), 0.6 * (Index % 16), 0.6 * (Index / 16));
+			const int32 Row = Index / 16;
+			Shapes += FString::Printf(TEXT("<rect x=\"%g\" y=\"%g\" width=\".1\" height=\".1\" fill=\"url(#g)\"/>"), 0.6 * (Index % 16), 0.6 * Row);
 		}
 
 		TestTaken(Around(FString::Printf(TEXT("<style>stop%s{%s}</style><linearGradient id=\"g\">%s</linearGradient>"), *Repeated(TEXT(",stop"), 15), *Repeated(TEXT("-:;"), 64), *Repeated(TEXT("<stop/>"), 16)) + Shapes));

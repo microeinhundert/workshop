@@ -14,6 +14,7 @@
  */
 BEGIN_DEFINE_SPEC(FScreenStackCostSpec, "Perihelion.ScreenStackCost", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * A drawing of so many lines that lie close to one another, which costs more the more they are.
  */

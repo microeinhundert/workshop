@@ -9,6 +9,7 @@
  */
 BEGIN_DEFINE_SPEC(FDrawingQueueSpec, "Perihelion.ScreenDrawingQueue", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+private:
 /**
  * An SVG of one line.
  */

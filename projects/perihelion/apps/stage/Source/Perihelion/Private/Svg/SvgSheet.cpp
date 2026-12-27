@@ -236,7 +236,7 @@ namespace Perihelion::SvgSheet
 		{
 			const FString* const Id = Node.Id();
 
-			return Id && Rule.Name.Equals(*Id);
+			return Id != nullptr && Rule.Name.Equals(*Id);
 		}
 
 		for (const FStringView Class : Classes)

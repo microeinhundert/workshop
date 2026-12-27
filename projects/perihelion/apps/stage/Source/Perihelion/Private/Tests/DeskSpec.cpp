@@ -261,7 +261,7 @@ namespace
 				break;
 			}
 
-			auto Taken = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
+			const auto Taken = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
 
 			// The one with the most lines need not be the dearest: its grid may be another.
 			if (!Dearest.IsValid() || Perihelion::SvgCost::PicturesAt(*Taken, {}) >= Perihelion::SvgCost::PicturesAt(*Dearest, {}))
@@ -293,7 +293,7 @@ namespace
 	 * A layer that shows the drawing named Logo with a light running along its lines: one that stands still would be
 	 * worked out once and never again.
 	 */
-	static FPerihelionScreenLayer RunningLogo()
+	FPerihelionScreenLayer RunningLogo()
 	{
 		FPerihelionScreenLayer Layer;
 		Layer.Generator = EPerihelionScreenGenerator::Drawing;

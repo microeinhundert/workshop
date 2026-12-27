@@ -1848,7 +1848,7 @@ namespace Perihelion::RemoteControlGuard
 		 * Whether the project's list lets a client call a function of the stage (`Config/DefaultRemoteControl.ini`), as
 		 * the engine checks it for every call it makes itself.
 		 */
-		bool IsListed(const APerihelionStage& Stage, UFunction& Function)
+		bool IsListed(const APerihelionStage& Stage, const UFunction& Function)
 		{
 			const UE::RemoteControl::FRCRemoteFunctionCallParams Call = UE::RemoteControl::MakeRemoteFunctionCallParams(&Stage, &Function);
 
@@ -1886,7 +1886,7 @@ namespace Perihelion::RemoteControlGuard
 			Request.TryGetStringField(TEXT("objectPath"), ObjectPath);
 			Request.TryGetStringField(TEXT("functionName"), FunctionName);
 			UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
-			UFunction* const Function = Object && Object->IsA<APerihelionStage>() ? Object->FindFunction(FName(FunctionName)) : nullptr;
+			const UFunction* const Function = Object && Object->IsA<APerihelionStage>() ? Object->FindFunction(FName(FunctionName)) : nullptr;
 
 			if (!Function || Function->GetOuterUClass() != APerihelionStage::StaticClass())
 			{

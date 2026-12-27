@@ -37,6 +37,7 @@ namespace Perihelion
 		/**
 		 * One in the stage's own words.
 		 */
+		// NOLINTNEXTLINE(misc-explicit-constructor): the stage's own words are a reason as they stand; what the text says never becomes one unquoted, since it is no such pointer.
 		FSvgReason(const TCHAR* const Own) : Text(Own)
 		{
 		}

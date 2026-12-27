@@ -115,7 +115,7 @@ namespace Perihelion
 		return Names;
 	}
 
-	void FDrawingQueue::LetLand(const TFunctionRef<void(TConstArrayView<FString> Names)> Drop)
+	void FDrawingQueue::LetLand(const TFunctionRef<void(TConstArrayView<FString> Names)>& Drop)
 	{
 		while (!Waiting.IsEmpty() && Waiting[0]->Task.IsCompleted())
 		{

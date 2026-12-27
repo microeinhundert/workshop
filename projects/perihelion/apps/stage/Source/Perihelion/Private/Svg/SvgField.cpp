@@ -409,7 +409,8 @@ namespace Perihelion::SvgField
 					return;
 				}
 
-				const FVector2D Texel(Lines.Left + Place % Lines.Across + 0.5, Lines.Low + Place / Lines.Across + 0.5);
+				const int32 Row = Place / Lines.Across;
+				const FVector2D Texel(Lines.Left + Place % Lines.Across + 0.5, Lines.Low + Row + 0.5);
 				const float4 There = Gradient.StageDrawingColourAt(Part.Part, TextOf(Raster.Corner + Raster.Size * Texel));
 				Laid.Colours[0][Place] = Lines.Values[Place] * There.x;
 				Laid.Colours[1][Place] = Lines.Values[Place] * There.y;

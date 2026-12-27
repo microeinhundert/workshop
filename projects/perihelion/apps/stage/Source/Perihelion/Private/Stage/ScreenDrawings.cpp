@@ -56,7 +56,7 @@ namespace Perihelion
 		return Names;
 	}
 
-	void FScreenDrawings::LetGo(const TFunctionRef<bool(const FString& Name)> IsNamed)
+	void FScreenDrawings::LetGo(const TFunctionRef<bool(const FString& Name)>& IsNamed)
 	{
 		Drawings.RemoveAll([&IsNamed](const FNamed& Held) {
 			return Held.bIsRemoved && !IsNamed(Held.Name);
@@ -74,14 +74,14 @@ namespace Perihelion
 	{
 		const FNamed* const Held = Drawings.FindByKey(Name);
 
-		return Held && !Held->bIsRemoved;
+		return Held != nullptr && !Held->bIsRemoved;
 	}
 
 	int32 FScreenDrawings::Num() const
 	{
-		return Algo::CountIf(Drawings, [](const FNamed& Held) {
+		return static_cast<int32>(Algo::CountIf(Drawings, [](const FNamed& Held) {
 			return !Held.bIsRemoved;
-		});
+		}));
 	}
 
 	TArray<FPerihelionScreenDrawingState> FScreenDrawings::States() const

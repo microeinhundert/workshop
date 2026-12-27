@@ -64,7 +64,7 @@ namespace Perihelion
 		/**
 		 * Lets go of the removed drawings that nothing names any more.
 		 */
-		void LetGo(TFunctionRef<bool(const FString& Name)> IsNamed);
+		void LetGo(const TFunctionRef<bool(const FString& Name)>& IsNamed);
 
 		/**
 		 * The drawing under a name, stored or kept; none where there is none.

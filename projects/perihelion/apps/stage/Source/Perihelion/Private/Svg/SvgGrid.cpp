@@ -231,13 +231,40 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
+		 * How far from a cell a piece is still held by it.
+		 */
+		struct FReaches
+		{
+			/**
+			 * By every point of it.
+			 */
+			double Near = 0.0;
+
+			/**
+			 * At all.
+			 */
+			double Far = 0.0;
+		};
+
+		/**
+		 * How far from a cell a piece of a part is still held by it, where a texel sees so far past the cell's edges.
+		 */
+		FReaches ReachesOf(const FSvgPart& Part, const FSvgPiece& Piece, const double Near)
+		{
+			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
+			// A line is drawn at least a texel wide, which is less than twice as far as a texel sees.
+			const double NearReach = bIsStroke ? Piece.Reach + 2.0 * Near : Near;
+
+			return {.Near = NearReach, .Far = FMath::Max(NearReach, (bIsStroke ? Part.Wide : 0.0) + Reach)};
+		}
+
+		/**
 		 * The cells a part's pieces come near, in the order of the cells, the near pieces of each first.
 		 * Unset as soon as a cell would take more than the limits, of which `StepsIn` is what it takes already, all
 		 * together find more than `Most`, or the work is spent.
 		 */
 		TOptional<TArray<FFound>> FoundOf(const FSvgPart& Part, const FSvgRaster& Raster, TArray<int32> StepsIn, const int32 Most, FSvgWork& Work)
 		{
-			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
 			const double Near = NearShare * Raster.Size;
 			const int32 MostSteps = SvgCost::MostIn(Near);
 			TArray<FFound> Found;
@@ -246,9 +273,7 @@ namespace Perihelion::SvgGrid
 			{
 				const FVector2D From = PointOf(Part.Pieces[Index].Segment.From);
 				const FVector2D To = PointOf(Part.Pieces[Index].Segment.To);
-				// A line is drawn at least a texel wide, which is less than twice as far as a texel sees.
-				const double NearReach = bIsStroke ? Part.Pieces[Index].Reach + 2.0 * Near : Near;
-				const double Far = FMath::Max(NearReach, (bIsStroke ? Part.Wide : 0.0) + Reach);
+				const auto [NearReach, Far] = ReachesOf(Part, Part.Pieces[Index], Near);
 				const int32 FirstRow = FMath::Max(CellAt((FMath::Min(From.Y, To.Y) - Far - Raster.Corner.Y) / Raster.Size, Raster.Up), 0);
 				const int32 LastRow = FMath::Min(CellAt((FMath::Max(From.Y, To.Y) + Far - Raster.Corner.Y) / Raster.Size, Raster.Up), Raster.Up - 1);
 
@@ -439,6 +464,25 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
+		 * Gives the part that is placed next the segments one cell found of it, those far off with what an outline and
+		 * the glow choose among them by.
+		 */
+		void Hold(FHeld& Held, const FSvgPart& Part, const int32 FirstPiece, const TConstArrayView<FFound> Finds)
+		{
+			const double Wide = Part.Part.Kind == StageDrawingStroke ? Part.Wide : 0.0;
+
+			for (const FFound& Found : Finds)
+			{
+				Held.Segments.Add(FirstPiece + Found.Piece);
+
+				if (!Found.bIsNear)
+				{
+					Held.Fars.Add({.Cell = Found.Cell, .Placed = Held.Entries.Num(), .Distance = Found.Distance - Wide});
+				}
+			}
+		}
+
+		/**
 		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits, or the work is
 		 * spent.
 		 */
@@ -480,16 +524,7 @@ namespace Perihelion::SvgGrid
 					Refer(Placed.Entry, Raster.LowOf(Cell), Raster.MiddleOf(Cell), Raster.Size, Part, TConstArrayView<FFound>(Found).Mid(First, NearCount));
 				}
 
-				for (int32 Place = First; Place < Next; ++Place)
-				{
-					Held.Segments.Add(FirstPiece + Found[Place].Piece);
-
-					if (!Found[Place].bIsNear)
-					{
-						Held.Fars.Add({.Cell = Cell, .Placed = Held.Entries.Num(), .Distance = Found[Place].Distance - (bIsStroke ? Part.Wide : 0.0)});
-					}
-				}
-
+				Hold(Held, Part, FirstPiece, TConstArrayView<FFound>(Found).Mid(First, Run.Count));
 				Held.Entries.Add(Placed);
 				Held.FarIn[Cell] += Run.Count - NearCount;
 				Held.StepsIn[Cell] += StepsOf(Part) * NearCount + (NearCount > 0 || bIsWithin ? SvgCost::PartSteps : 0);

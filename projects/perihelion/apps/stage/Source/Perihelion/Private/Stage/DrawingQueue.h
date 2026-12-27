@@ -84,7 +84,7 @@ namespace Perihelion
 		 * Lets the commands land that are built, in the order they came, and answers them. The names to remove again
 		 * are given as each has landed.
 		 */
-		void LetLand(TFunctionRef<void(TConstArrayView<FString> Names)> Drop);
+		void LetLand(const TFunctionRef<void(TConstArrayView<FString> Names)>& Drop);
 
 		/**
 		 * Waits until all of them are built.

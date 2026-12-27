@@ -271,7 +271,7 @@ void FSvgBuildSpec::Define()
 		for (int32 Column = 0; Column < Drawing.Whole.FieldAcross; ++Column)
 		{
 			// Past the view box the field ends, and with it what lights its last texels.
-			if (FMath::Abs(Drawing.Whole.FieldCorner.x + (Column + 0.5f) * Drawing.Whole.FieldTexel) > 1.0f)
+			if (FMath::Abs(Drawing.Whole.FieldCorner.x + (static_cast<float>(Column) + 0.5f) * Drawing.Whole.FieldTexel) > 1.0f)
 			{
 				continue;
 			}

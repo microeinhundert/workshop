@@ -22,6 +22,7 @@
  */
 BEGIN_DEFINE_SPEC(FDrawingCallsSpec, "Perihelion.ScreenDrawingCalls", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+private:
 /**
  * An answer: its status and its body.
  */
