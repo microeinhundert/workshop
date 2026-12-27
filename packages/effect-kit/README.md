@@ -1,6 +1,6 @@
 # @microeinhundert/effect-kit
 
-Primitives built from Effect's own parts where Effect has no single one: a table read by any string, child-process helpers, a failure `cause` that never reaches a client, template indentation and a few smaller helpers. The package is private, and its only runtime dependency is `effect`.
+Primitives built from Effect's own parts where Effect has no single one: a table read by any string, child-process helpers, a failure `cause` that never reaches a client, template indentation, the parts of a command line that any program can use and a few smaller helpers. What belongs to a configurable kit, with its configuration file and its bin, is [`@microeinhundert/kit-foundation`](../kit-foundation/README.md)'s. The package is private, and its only runtime dependency is `effect`.
 
 ## Usage
 
@@ -210,6 +210,10 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 ### thrownText
 
 `thrownText(thrown)`: what a thrown value says, for the message of the failure a `catch` or a handler of defects makes of it. An error gives its name and message (`TypeError: no such field`), a text stays as it is, and any other value reads as `Formatter.format` of `effect` writes it (`{"code":"ENOENT"}`). It never throws, where the global `String` does on an object without a prototype. An error's `cause` is left out: keep the thrown value itself in the failure's `cause` field (`ServerOnlyCause`), which `house/no-discarded-failure-cause` asks of a `catch`. `house/no-stringified-thrown-value` reports `String(cause)` in such a handler. It is in both entries.
+
+### causeProblem
+
+`causeProblem(cause)`: what went wrong in a few words, for the `problem` of a log line or the sentence of a message, from the failure or defect behind it. An error gives its name and message, then in parentheses what its message does not say: what it holds as `cause=` (the defects of an Effect `Cause`, five at most, a Schema's issue, or the system's error behind a `PlatformError`) and its own fields (`CallRefused: the token has expired (kind=auth)`). Any other value reads as `Formatter.format` writes it, cut at 300 characters. It never throws, whatever foreign code threw. `thrownText` leaves all but the name and message out, for a failure that keeps the thrown value in its own `cause`. It is in both entries.
 
 ## Development
 

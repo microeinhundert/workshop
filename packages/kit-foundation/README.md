@@ -1,6 +1,6 @@
 # @microeinhundert/kit-foundation
 
-The configuration and command-line machinery of a configurable command-line tool. Such a tool has a `<tool>.config.ts` or `.json` at the repository root, entries that name a constructor by `use`, an `extend` chain that may only tighten, the same four configuration failures with a `Fix:` line (a loading that dies or does not finish within 5 s is unloadable), the `--config` and `--root` flags, and a bin that checks its environment before it loads its bundle. This package holds the parts of that which are the same in every such tool. A tool describes itself once as a `KitTool`, and the package uses it for names and wording.
+The configuration and command-line machinery of a configurable command-line tool. Such a tool has a `<tool>.config.ts` or `.json` at the repository root, entries that name a constructor by `use`, an `extend` chain that may only tighten, the same four configuration failures with a `Fix:` line (a loading that dies or does not finish within 5 s is unloadable), the `--config` and `--root` flags, and a bin that checks its environment before it loads its bundle. This package holds the parts of that which are the same in every such tool. A tool describes itself once as a `KitTool`, and the package uses it for names and wording. What any program can use without a configuration file or a kit's bin, such as an answer that fails closed or the words of a failure's cause, is [`@microeinhundert/effect-kit`](../effect-kit/README.md)'s.
 
 The package is private and never a runtime dependency. A tool lists it as a devDependency and bundles it into its `dist/`, code and declarations.
 
@@ -45,7 +45,7 @@ program.pipe(
 The main entry holds:
 
 - `KitTool`, the tool's names and wording, and `configFileNames`.
-- `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid` and `ConfigLoosened`, each `{ files, fix, message }`; `invalidConfig` and `loosenedConfig` build the failures of one `ConfigFile`, worded from the tool; `withFixLine` words `<message>\nFix: <fix>`; `causeProblem` words a failure or defect as a problem.
+- `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid` and `ConfigLoosened`, each `{ files, fix, message }`; `invalidConfig` and `loosenedConfig` build the failures of one `ConfigFile`, worded from the tool; `withFixLine` words `<message>\nFix: <fix>`.
 - `configPathIn`: the `--config` file, or the one of the two names in a folder; both or neither fail.
 - `configModule`: loads a TypeScript module's default export or a JSON file and decodes it, refusing unknown keys.
 - `loadChain`: follows `extend` relative to each file and refuses a loop. Reading, rooting, extending and owning a file stay with the caller.

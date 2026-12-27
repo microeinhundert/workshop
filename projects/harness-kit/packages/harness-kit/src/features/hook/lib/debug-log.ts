@@ -1,4 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Array, Clock, Effect, Logger, LogLevel, MutableRef, Random, References } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

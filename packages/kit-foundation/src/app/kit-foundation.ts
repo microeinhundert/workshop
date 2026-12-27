@@ -37,8 +37,6 @@ export { bracedPlaceholders, filledPlaceholders, mentionsPlaceholder, type Place
 
 export { type ConfigCandidates, configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
-export { causeProblem } from '#src/shared/model/cause-problem.ts';
-
 export { manifestEnvironmentDrift } from '#src/shared/model/environment-drift.ts';
 
 export { type FixableFailure, withFixLine } from '#src/shared/model/fix-line.ts';

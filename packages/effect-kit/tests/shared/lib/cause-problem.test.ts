@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Cause, Effect, pipe, PlatformError, Result, Schema, SchemaParser, String } from 'effect';
 
-import { causeProblem } from '#src/shared/model/cause-problem.ts';
+import { causeProblem } from '#src/shared/lib/cause-problem.ts';
 import { CallRefused, CallStopped, ServiceRefused, StepFailed } from '#tests/helpers/stand-in-failures.ts';
 
 /**

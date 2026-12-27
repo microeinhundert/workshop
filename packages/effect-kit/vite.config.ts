@@ -34,6 +34,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'house/no-predicate-is-error': 'off',
     },
   },
+  {
+    // `causeProblem` reads more of an error than `thrownError` gives, its cause and its own fields, and guards every
+    // look at it itself (`Option.liftThrowable`), so it answers for any value too.
+    files: ['src/shared/lib/cause-problem.ts'],
+    rules: {
+      'house/no-predicate-is-error': 'off',
+    },
+  },
 ];
 
 export default defineConfig(

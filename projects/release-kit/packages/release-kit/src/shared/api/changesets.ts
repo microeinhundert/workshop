@@ -4,7 +4,7 @@ import { readConfig } from '@changesets/config';
 import { readChangesets } from '@changesets/read';
 import type { ComprehensiveRelease, Config, NewChangeset, Package, Packages, PreState } from '@changesets/types';
 import { getPackages } from '@manypkg/get-packages';
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 

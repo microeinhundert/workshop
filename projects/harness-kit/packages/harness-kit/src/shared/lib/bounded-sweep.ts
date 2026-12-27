@@ -1,4 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Option } from 'effect';
 
 /**

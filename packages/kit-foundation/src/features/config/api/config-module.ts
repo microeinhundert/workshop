@@ -1,10 +1,10 @@
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Match, Option, Path, Schema } from 'effect';
 
 import type { ConfigFile } from '#src/features/config/model/config-file.ts';
 import { invalidConfig, outdatedImportConfig, swappedBundleConfig, unloadableBy, unloadableConfig } from '#src/features/config/model/config-refusals.ts';
 import { missingExport, swappedBundle } from '#src/features/config/model/failed-import.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
-import { causeProblem } from '#src/shared/model/cause-problem.ts';
 
 /**
  * Parses JSON text into a value for the configuration's Schema to decode.

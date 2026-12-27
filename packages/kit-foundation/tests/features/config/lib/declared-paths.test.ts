@@ -76,6 +76,26 @@ layer(NodeServices.layer)('Declared paths', (it) => {
     assert.deepStrictEqual(loosenings, ['reads ./list.txt from its own folder, not from the folder of the configuration it extends; write the path absolute, or leave the entry to the extended configuration']);
   });
 
+  it('passes over the numbers, flags and nulls both entries repeat, which name no file', () => {
+    const options = {
+      limit: 3,
+      nested: [true, null],
+    };
+
+    const loosenings = relativeFileLoosenings(
+      {
+        central: options,
+        local: options,
+      },
+      {
+        central: Option.some('/central'),
+        local: Option.some('/repository'),
+      },
+    );
+
+    assert.deepStrictEqual(loosenings, []);
+  });
+
   it('finds no loosening when both entries are declared in the same folder, or a folder is unknown', () => {
     const options = {
       central: {

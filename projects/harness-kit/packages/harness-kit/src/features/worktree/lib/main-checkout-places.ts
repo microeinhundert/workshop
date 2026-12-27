@@ -1,5 +1,5 @@
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { type Meter, spend } from '@microeinhundert/harness-kit-shell-syntax';
-import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Option, Path, type PlatformError, Ref } from 'effect';
 
 import { type Checkouts, inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
