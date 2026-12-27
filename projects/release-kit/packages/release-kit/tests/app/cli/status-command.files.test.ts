@@ -6,6 +6,7 @@ import { TestConsole } from 'effect/testing';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';
+import { waitingProject } from '#tests/helpers/attach-scenario.ts';
 import type { FakeWorld, World } from '#tests/helpers/fake-world.ts';
 import { changeRelease, checkoutNext, cutOffProject, deleteSchema, FILES_ATTACHED, filesProject, RELEASE_WRITES } from '#tests/helpers/files-run.ts';
 import { cutOffAfter, onMaintainersMachine, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
@@ -105,6 +106,18 @@ layer(SCENARIO_SERVICES, {
       const printed = yield* filesStatus(world, configFile);
 
       assert.deepStrictEqual(printed, ['- `prod`: released 1.3.0', '- 1.4.0 is not released: its draft GitHub Release lacks `schema.json` (from the workflow), `widgets-1.4.0.tar.gz` (from the workflow).']);
+    });
+  });
+
+  it.effect('names the file a version waits for a person to build, with the command that attaches it and the way to give it up', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* waitingProject();
+      const printed = yield* filesStatus(world, configFile);
+
+      assert.deepStrictEqual(printed, [
+        '- `prod`: released none',
+        `- 1.3.0 is not released: its draft GitHub Release lacks \`widgets-1.3.0.tar.gz\` (from a person). In a checkout of widgets@1.3.0, attach with \`npx release-kit attach @acme/widgets@1.3.0 --config ${configFile}\`, or give the version up with a manual run of the release workflow whose \`reject\` input is \`@acme/widgets@1.3.0\`.`,
+      ]);
     });
   });
 

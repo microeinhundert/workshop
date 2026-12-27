@@ -1,22 +1,7 @@
 import { Array, Predicate } from 'effect';
 
+import { attachCommand, type NamedVersion } from '#src/features/config/model/person-files.ts';
 import type { WaitingFiles } from '#src/features/plan/model/file-work.ts';
-
-/**
- * A version of a target, by its workspace's package name.
- */
-interface NamedVersion {
-  readonly version: string;
-  readonly workspace: string;
-}
-
-/**
- * The command that attaches a version's files a person builds, as release-kit shows it wherever such a file is awaited:
- * with the Project's configuration file, as its commands were given it.
- */
-const attachCommand = (configFile: string, { version, workspace }: NamedVersion) => {
-  return `npx release-kit attach ${workspace}@${version} --config ${configFile}`;
-};
 
 /**
  * How a person gives up a version that waits for their files: by the input of a manual run, since no command does it.

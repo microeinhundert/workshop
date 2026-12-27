@@ -119,6 +119,19 @@ export const handmadeDeployment = (version: string): Deployment => {
 };
 
 /**
+ * What the world shows of `@acme/widgets` 1.3.0 while its draft, with the given files, waits for the archive.
+ */
+export const waitingFiles = (...attached: readonly string[]) => {
+  return {
+    deployments: ['1.3.0: pending'],
+    latest: null,
+    releases: {
+      'widgets@1.3.0': `draft with ${Array.join(attached, ', ')}`,
+    },
+  };
+};
+
+/**
  * A version in `prod` that waits for the archive a person builds.
  */
 export const waitingArchive = (version: string): WaitingFiles => {

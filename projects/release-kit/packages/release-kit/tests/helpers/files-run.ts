@@ -1,4 +1,4 @@
-import { Array, Effect, Option, pipe, Record, Ref, Struct } from 'effect';
+import { Array, Effect, Filter, Option, pipe, Record, Ref, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
@@ -97,24 +97,27 @@ export const deployAlone = (world: FakeWorld, configFile: string, overrides: Por
 };
 
 /**
- * A GitHub whose first answer about the repository's releases is the given one, and every later one the world's: what
- * a job sees when somebody changes a release after the job planned.
+ * A GitHub whose first answer about each tag of the given releases is those of them on it, and every other one the
+ * world's: what a job sees when somebody changes a release after the job planned.
  */
 export const changedAfterPlanning = Effect.fnUntraced(function* (world: FakeWorld, planned: readonly GitHubRelease[]) {
-  const answers = yield* Ref.make(Option.some(planned));
+  const unanswered = yield* Ref.make(planned);
 
   const overrides: PortOverrides = {
     github: {
-      releases: (tag) => {
-        return Effect.flatMap(Ref.getAndSet(answers, Option.none()), (answer) => {
-          return Option.match(answer, {
-            onNone: () => {
-              return fakeGitHub(world).releases(tag);
-            },
-            onSome: Effect.succeed,
-          });
+      releases: Effect.fnUntraced(function* (tag: string) {
+        const isOnTag = Filter.fromPredicate((release: GitHubRelease) => {
+          return release.tag === tag;
         });
-      },
+
+        const answer = yield* Ref.modify(unanswered, Array.partition(isOnTag));
+
+        if (Array.isReadonlyArrayNonEmpty(answer)) {
+          return answer;
+        }
+
+        return yield* fakeGitHub(world).releases(tag);
+      }),
     },
   };
 

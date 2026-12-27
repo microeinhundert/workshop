@@ -3,6 +3,7 @@ import { Array, Effect, Exit, Option, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import type { Deployment } from '#src/shared/model/github-records.ts';
+import { handmadeProject } from '#tests/helpers/attach-scenario.ts';
 import type { World, WorldSettings } from '#tests/helpers/fake-world.ts';
 import { filesProject } from '#tests/helpers/files-run.ts';
 import { releasedWorld } from '#tests/helpers/lane-scenario.ts';
@@ -132,6 +133,21 @@ layer(SCENARIO_SERVICES, {
       assert.isTrue(Exit.isSuccess(exit));
       // The first line is the workflow's copy, which the repository lacks.
       assert.deepStrictEqual(Array.drop(lines, 1), ['Set up the environment `widgets/prod`: it accepts branch main, tag widgets@*, with no required reviewers.', 'Turned on immutable releases.']);
+    });
+  });
+
+  it.effect('names the files a person attaches to every release, also where there is nothing left to set up', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* handmadeProject();
+      yield* setup(world, configFile);
+      const first = yield* TestConsole.logLines;
+
+      yield* setup(world, configFile);
+
+      const lines = yield* TestConsole.logLines;
+      const line = `Every release of \`@acme/widgets\` waits for a person to build and attach \`widgets-{version}.tar.gz\`: in a checkout of its tag, with \`npx release-kit attach @acme/widgets@<version> --config ${configFile}\`.`;
+      assert.deepStrictEqual(Array.last(first), Option.some(line));
+      assert.deepStrictEqual(Array.drop(lines, first.length), ["The repository's settings are already what `release-kit setup` makes.", line]);
     });
   });
 

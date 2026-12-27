@@ -18,7 +18,7 @@ interface UnreleasableRow {
 describe('Files this version cannot release', () => {
   it.effect.each<UnreleasableRow>([
     {
-      problems: ['`targets[0].files[1].builder` is `person`, which this version of release-kit checks but cannot wait for yet: let the workflow build the file, or attach it by hand to a release release-kit does not make'],
+      problems: [],
       targets: [
         {
           files: [
@@ -36,7 +36,7 @@ describe('Files this version cannot release', () => {
           workspace: '@acme/widgets',
         },
       ],
-      title: 'refuses a file a person builds',
+      title: 'takes a file a person builds',
     },
     {
       problems: [],
