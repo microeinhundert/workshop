@@ -1,7 +1,7 @@
 import { alternativesOf, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/generators';
 import { Array, Function, Match, Option, pipe, Predicate, Record, type Schema } from 'effect';
 
-import { isJsonArray, isJsonObject, isNever, isRecordSchema, typesOf } from '#src/shared/model/reference/schema-example.ts';
+import { isJsonArray, isJsonObject, isNever, isRecordSchema, typesOf } from '#src/shared/model/reference/schema-keywords.ts';
 
 /**
  * The key an example of a record (an object whose keys are not listed) is written with when its key Schema names

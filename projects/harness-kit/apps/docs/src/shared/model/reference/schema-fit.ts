@@ -1,7 +1,7 @@
 import { alternativesOf, type JsonRecord, type Keywords, resolve, type SchemaDocument } from '@microeinhundert/docs/generators';
 import { Array, Function, Match, Option, pipe, Predicate, Record, type Schema } from 'effect';
 
-import { descriptionOf, isJsonArray, isJsonObject, typesOf } from '#src/shared/model/reference/schema-example.ts';
+import { descriptionOf, isJsonArray, isJsonObject, typesOf } from '#src/shared/model/reference/schema-keywords.ts';
 
 /**
  * No keywords: the JSON Schema `{}`, which takes any value.

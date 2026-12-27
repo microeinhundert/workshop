@@ -1,18 +1,10 @@
 import { Array, Effect, Number, Option, pipe, Schema, String } from 'effect';
 
-import { ghApi, ghReader, type GitHubConnection, invalidInput, repositoryFields } from '#src/features/github/api/gh-run.ts';
+import { ghApi, ghReader, invalidInput, repositoryFields } from '#src/features/github/api/gh-run.ts';
+import type { GitHubConnection, GitHubIssuesConfig } from '#src/features/github/model/github-config.ts';
 import { type GitHubIssueStatus, issueNumber, statusOf } from '#src/features/github/model/github-issue-status.ts';
 import type { SEARCH_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import { AccountIdSchema, type IssueComment, type IssueDetails, type IssueLink, LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
-
-/**
- * Where a GitHub Issues tracker works, with the statuses it reads from issue states and labels and the MCP tools that
- * count as writes to it.
- */
-export interface GitHubIssuesConfig extends GitHubConnection {
-  readonly mcpWriteTools: readonly string[];
-  readonly statuses: readonly GitHubIssueStatus[];
-}
 
 /**
  * The most results GitHub's search returns for one query, over every page.

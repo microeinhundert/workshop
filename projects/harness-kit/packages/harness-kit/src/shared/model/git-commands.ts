@@ -1,18 +1,10 @@
-import { type Location, normalizePath, programName } from '@microeinhundert/harness-kit-shell-syntax';
+import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
+import type { GitLocation } from '#src/shared/model/git-location.ts';
+import { resolvedPath } from '#src/shared/model/resolved-path.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
-
-/**
- * Where a git command works: the folder it runs in (after `-C`), and the git dir and work tree it was pointed at
- * (`--git-dir`, `--work-tree`, `GIT_DIR`, `GIT_WORK_TREE`), all absolute.
- */
-export interface GitLocation {
-  readonly folder: string;
-  readonly gitDir: Option.Option<string>;
-  readonly workTree: Option.Option<string>;
-}
 
 /**
  * A git command of a screened command line: the command, its invocation read past git's global options, and where it
@@ -23,17 +15,6 @@ interface GitCommand {
   readonly invocation: GitInvocation;
   readonly location: Option.Option<GitLocation>;
 }
-
-/**
- * A path made absolute against a folder and normalised: `.` and empty segments dropped, `..` climbing one folder.
- */
-export const resolvedPath = (folder: string, path: string) => {
-  if (pipe(path, String.startsWith('/'))) {
-    return normalizePath(path);
-  }
-
-  return normalizePath(`${folder}/${path}`);
-};
 
 /**
  * The values given to one of git's global options, in the order written.

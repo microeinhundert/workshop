@@ -8,7 +8,7 @@ import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts'
 import { touchedBranch } from '#tests/helpers/hostile-branches.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
-import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withoutCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
+import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withoutCount, withUnreadCount } from '#tests/helpers/unread-git-counts.ts';
 import { stopOutside, touchedFeatureBranch, workSavedAnswer } from '#tests/helpers/work-saved-world.ts';
 
 layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed commits', (it) => {

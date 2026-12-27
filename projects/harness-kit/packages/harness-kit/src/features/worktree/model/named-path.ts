@@ -1,6 +1,6 @@
 import { Array, Option, pipe, String } from 'effect';
 
-import { resolvedPath } from '#src/shared/model/git-commands.ts';
+import { resolvedPath } from '#src/shared/model/resolved-path.ts';
 
 /**
  * A path a word of a command names: the path, absolute and normalised, and what the word holds before it (`--out=` of

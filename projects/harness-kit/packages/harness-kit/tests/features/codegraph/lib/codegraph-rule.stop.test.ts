@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, Layer, Path, Schema } from 
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
+import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';

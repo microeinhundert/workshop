@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predica
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { ALLOW_FILE_CONFIG_DIR_PREFIX, ALLOW_FILE_HOME_PREFIX, type Policy, type PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { claudeConfigFolder } from '#src/shared/lib/claude-config-folder.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
@@ -65,7 +66,7 @@ export const allowFilePath = Effect.fnUntraced(function* (file: string) {
   const home = yield* Effect.map(sessionVariable('HOME'), Option.getOrElse(Function.constant('/')));
 
   if (pipe(file, String.startsWith(ALLOW_FILE_CONFIG_DIR_PREFIX))) {
-    const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
+    const configured = yield* claudeConfigFolder();
     const folder = Option.getOrElse(configured, Function.constant(path.join(home, '.claude')));
 
     return path.join(folder, pipe(file, String.slice(ALLOW_FILE_CONFIG_DIR_PREFIX.length)));

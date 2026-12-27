@@ -3,7 +3,8 @@ import { Effect, Option } from 'effect';
 
 import type { LineScope } from '#src/features/worktree/lib/main-checkout-reaching.ts';
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
-import type { Checkouts, MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
+import type { Checkouts } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { type LineReading, screenedReadings } from '#src/shared/model/screened-commands.ts';
 import { denial } from '#tests/helpers/main-checkout-world.ts';
 

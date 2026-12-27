@@ -2,7 +2,8 @@ import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhunder
 import { Effect, Match, Option, Record } from 'effect';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import { CODEGRAPH_EXPLORE_TOOL, type CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
+import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
+import { CODEGRAPH_EXPLORE_TOOL } from '#src/features/codegraph/model/codegraph-refusals.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import { fakeCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';

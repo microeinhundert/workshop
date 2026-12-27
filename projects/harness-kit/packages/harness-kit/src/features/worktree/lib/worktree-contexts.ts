@@ -2,9 +2,10 @@ import { Array, ByteSize, Effect, Function, Option } from 'effect';
 
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
-import { missingPackages } from '#src/features/worktree/api/locked-packages.ts';
+import { missingPackages } from '#src/features/worktree/api/npm-locked-packages.ts';
 import { freeSpace, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
-import { halfInstalledContext, lowDiskContext, staleBaseContext, type WorktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
+import type { WorktreeHealthSettings } from '#src/features/worktree/model/worktree-health-options.ts';
+import { halfInstalledContext, lowDiskContext, staleBaseContext } from '#src/features/worktree/model/worktree-health.ts';
 
 /**
  * The context when the disk holding `root` has less than the low-disk limit free: none while it has enough. The

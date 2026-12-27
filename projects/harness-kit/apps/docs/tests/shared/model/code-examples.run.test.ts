@@ -5,7 +5,7 @@ import { checkoutAt, hookInputOf, inMemorySessionState, preToolUse, runHook } fr
 import { Array, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 import { CASE_TIMEOUT } from '#tests/helpers/repository-messages.ts';
 
 /**

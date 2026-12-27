@@ -2,6 +2,7 @@ import { Array, Boolean, DateTime, Function, Option, pipe, Record, Result, Strin
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
 import { type GitReadFailed, printedReadFailure } from '#src/features/git/model/git-failures.ts';
+import { bodyUpload, draftRelease } from '#src/features/github/model/gh-pull-request.ts';
 import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import { requestPush } from '#src/features/pull-request/model/request-push.ts';
 import { codeSpan, isPrintableName, shownName } from '#src/shared/model/printed-text.ts';
@@ -321,11 +322,11 @@ const threadsSection = (owed: OwedCurrency) => {
 const currencySections = (owed: OwedCurrency, remote: string): readonly string[] => {
   const { number } = owed.request.pullRequest;
 
-  const body = Option.liftPredicate(`The body of #${number} predates its newest commit: bring it up to date with gh pr edit ${number} --body-file <file>.`, () => {
+  const body = Option.liftPredicate(`The body of #${number} predates its newest commit: bring it up to date with ${bodyUpload(number, '<file>')}.`, () => {
     return owed.staleBody;
   });
 
-  const ready = Option.liftPredicate(`#${number} is finished but still a draft: gh pr ready ${number}, then move its issue to first review.`, () => {
+  const ready = Option.liftPredicate(`#${number} is finished but still a draft: ${draftRelease(number)}, then move its issue to first review.`, () => {
     return owed.unready;
   });
 

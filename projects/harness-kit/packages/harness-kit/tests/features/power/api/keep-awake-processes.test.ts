@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Function, Layer, Option, pipe, String } from 'effect';
 
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
-import type { KeepAwakeCommand } from '#src/features/power/model/keep-awake.ts';
+import type { KeepAwakeCommand } from '#src/features/power/model/keep-awake-options.ts';
 
 /**
  * A harmless stand-in for a keep-awake command: it holds nothing awake and ends by itself.

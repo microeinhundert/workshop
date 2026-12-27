@@ -1,7 +1,8 @@
 import { Array, Effect, Function, Option, Schema } from 'effect';
 
-import type { ChangedFile, ForgeCommit } from '#src/features/forge/model/forge-comparison-records.ts';
-import { ghApi, type GhEndpoint, ghReader, type GitHubConnection } from '#src/features/github/api/gh-run.ts';
+import type { ChangedFile, ForgeCommit } from '#src/features/forge/model/forge-change-records.ts';
+import { ghApi, type GhEndpoint, ghReader } from '#src/features/github/api/gh-run.ts';
+import type { GitHubConnection } from '#src/features/github/model/github-config.ts';
 import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 
 /**

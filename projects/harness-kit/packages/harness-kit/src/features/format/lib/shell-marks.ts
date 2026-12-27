@@ -1,7 +1,7 @@
 import { Clock, Effect, Option, pipe } from 'effect';
 
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
-import { takeMark } from '#src/features/format/api/shell-writes.ts';
+import { takeMark } from '#src/features/format/api/shell-mark-store.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { callCheckout } from '#src/features/project/lib/call-checkout.ts';

@@ -2,9 +2,9 @@ import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
-import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { defaultBranch, sharedBranches } from '#src/features/git/lib/git-facts.ts';
 import { gitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { folderLocation } from '#src/shared/model/git-location.ts';
 
 /**
  * The output of a git read in a working copy; none when git refused it (an unknown revision, a ref that is missing).

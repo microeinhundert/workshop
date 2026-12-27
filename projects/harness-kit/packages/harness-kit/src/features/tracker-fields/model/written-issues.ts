@@ -1,6 +1,7 @@
 import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, Order, pipe, Record, Schema, String } from 'effect';
 
+import { ATLASSIAN_ISSUE_KEY_FIELD } from '#src/features/jira/model/atlassian-mcp.ts';
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
@@ -42,12 +43,6 @@ const decodeAnsweredIssue = Schema.decodeUnknownOption(
 );
 
 /**
- * The field of an MCP tool's input that names the issue it wrote when no entry of `issueKeyFields` names the tool:
- * Atlassian's.
- */
-const DEFAULT_ISSUE_KEY_FIELD = 'issueIdOrKey';
-
-/**
  * Entries of `issueKeyFields`, the most specific first: a whole tool name before any wildcard name, a longer wildcard
  * name before a shorter.
  */
@@ -79,7 +74,8 @@ const decodeIssueField = Schema.decodeUnknownOption(Schema.String);
 
 /**
  * The issue an MCP tool's input names: the text of the field the most specific entry of `issueKeyFields` gives the
- * tool, or of `issueIdOrKey`, Atlassian's, when none names it; none when the field is missing or not text.
+ * tool, or of Atlassian's ({@link ATLASSIAN_ISSUE_KEY_FIELD}) when none names it; none when the field is missing or not
+ * text.
  */
 export const mcpInputIssue = (tool: string, input: { readonly [Field in string]: Schema.Json }, issueKeyFields: { readonly [Tool in string]: string }) => {
   const field = pipe(
@@ -90,7 +86,7 @@ export const mcpInputIssue = (tool: string, input: { readonly [Field in string]:
     Array.sort(MOST_SPECIFIC_FIRST),
     Array.head,
     Option.match({
-      onNone: Function.constant(DEFAULT_ISSUE_KEY_FIELD),
+      onNone: Function.constant(ATLASSIAN_ISSUE_KEY_FIELD),
       onSome: ([, name]) => {
         return name;
       },
