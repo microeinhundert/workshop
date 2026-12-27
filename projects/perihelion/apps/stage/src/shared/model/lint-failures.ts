@@ -61,6 +61,47 @@ export class IncludesUnreadable extends Schema.TaggedError<
 }
 
 /**
+ * A lint is asked to apply fixes with a flag of a lint that runs unasked and only checks.
+ */
+export class LintFlagsRefused extends Schema.TaggedError<
+  LintFlagsRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('LintFlagsRefused', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flags and what to write instead.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A lint is about to check more translation units than it may, and has checked none.
+ */
+export class LintLimitExceeded extends Schema.TaggedError<
+  LintLimitExceeded,
+  {
+    readonly brand: unique symbol;
+  }
+>()('LintLimitExceeded', {
+  limit: Schema.Int,
+  message: Schema.String,
+  units: Schema.Int,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which counts the units, says why those and gives the
+   * command that checks them all.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A message, and below it the last lines clang-tidy printed, where it printed any.
  */
 const withPrinted = (message: string, output: string) => {
