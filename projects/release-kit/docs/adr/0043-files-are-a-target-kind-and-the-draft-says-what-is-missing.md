@@ -62,7 +62,7 @@ New terms: **release file** (above), **builder** (above), **waiting for files** 
 
 - A `files` target carries `release` lanes without `after`. A published file has a fixed address and no pointer to move, so there is nothing to promote, roll back or preview: `declinedBy` declines `push`, `pull_request` and `dispatch` lanes and chained ones.
 - A stable version goes to `prod` where the target carries it, else to its only release lane; a prerelease to the lane of its pre tag (ADR 0027), its GitHub Release marked as one. No version needs to be stable first.
-- The targets of a workspace have the same `tag`, and a `files` target the same first lanes as the target beside it; the configuration check says so where they differ. A configuration without a `release` lane that starts a chain has nowhere to release files into and is refused.
+- Beside a `files` target, every target of the workspace has its `tag` and its first lanes; the configuration check says so where they differ. An npm and a Pages target without one keep the tags they have. A configuration without a `release` lane that starts a chain has nowhere to release files into and is refused.
 - **One gate publishes the release**: every release file is there with GitHub's state `uploaded`, no rejection is recorded, and an npm sibling's version is published on the registry. The deploy job of the target × lane passes it and publishes. Where a site is the sibling, the release job does, since the `pages` job needs a published release. npm's own Deployment succeeds on approval as before, whatever the files do: npm serves the version, and holding it open would make drift correction move the dist-tag back.
 - **Approval.** Beside an npm target, npm's approval is the lane's. Any other `files` target in a lane with `approval: true` is refused at load in the first version. The design for later is the Pages sign-off: a manual run with `target`, `version` and `lane`, before which the draft is not published.
 - **The latest badge** goes to a release only where the Project claims it and no newer version is the lane's intended release, so a file attached late to an older version never takes it.
@@ -177,7 +177,7 @@ An entry of `pack` may later be an object (`{ path, as }`) beside the string.
 - **Documents**: the glossary, a docs page "Files", the workflow's and approval's pages, the `releasing` skill, a `minor` changeset.
 - **Tests**: planner tables; scenarios through the shipped workflow with a cut after every write; the live upload over a real local server, with its length, a stall and a peak of memory; a packed app-like folder with links, modes and attributes.
 
-For npm and Pages without a `files` sibling nothing changes: tags, asset names, steps, jobs, approval, dist-tags and the Deployment payloads stay as they are, and their scenarios pass unedited. Two exceptions are meant: a half-uploaded tarball or site no longer counts as attached, and an npm and a Pages target of one workspace with tags of their own, which made two releases per version, are refused at load until they have the same `tag`.
+For npm and Pages without a `files` sibling nothing changes: tags, asset names, steps, jobs, approval, dist-tags and the Deployment payloads stay as they are, and their scenarios pass unedited. The one exception is meant: a half-uploaded tarball or site no longer counts as attached.
 
 ## Considered options
 

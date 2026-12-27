@@ -52,8 +52,17 @@ describe('Config references of Pages targets', () => {
       problem: '`targets[1]` is a second Pages target, but GitHub Pages serves one site per repository: release one site per repository, and remove the other',
       title: 'two Pages targets',
     },
-    {
-      fields: {
+  ])('finds $title', ({ fields, problem }) => {
+    return Effect.gen(function* () {
+      const problems = yield* problemsWith(fields);
+
+      assert.deepStrictEqual(problems, [problem]);
+    });
+  });
+
+  it.effect('takes a site and a package of one workspace with tags of their own, which release apart', () => {
+    return Effect.gen(function* () {
+      const problems = yield* problemsWith({
         targets: [
           {
             kind: 'npm',
@@ -67,15 +76,9 @@ describe('Config references of Pages targets', () => {
             workspace: '@acme/widgets',
           },
         ],
-      },
-      problem: '`targets[1]` is tagged `@acme/widgets@{version}`, but `targets[0]`, which ships the same workspace, `widgets@{version}`: the targets of a workspace share one tag and one GitHub Release per version; give them the same `tag`',
-      title: 'a site and a package of one workspace with tags of their own',
-    },
-  ])('finds $title', ({ fields, problem }) => {
-    return Effect.gen(function* () {
-      const problems = yield* problemsWith(fields);
+      });
 
-      assert.deepStrictEqual(problems, [problem]);
+      assert.deepStrictEqual(problems, []);
     });
   });
 });

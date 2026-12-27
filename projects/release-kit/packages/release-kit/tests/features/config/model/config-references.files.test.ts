@@ -111,7 +111,7 @@ describe('Config references of files targets', () => {
           },
         ],
       },
-      problem: '`targets[1]` is tagged `widgets@{version}`, but `targets[0]`, which ships the same workspace, `@acme/widgets@{version}`: the targets of a workspace share one tag and one GitHub Release per version; give them the same `tag`',
+      problem: '`targets[1]` is tagged `widgets@{version}`, but `targets[0]`, which ships the same workspace, `@acme/widgets@{version}`: the files of a workspace are attached to the one GitHub Release its targets share; give them the same `tag`',
       title: 'a tag of its own beside an npm target',
     },
   ])('reports $title', ({ fields, problem }) => {
