@@ -219,9 +219,10 @@ The game can report what goes wrong to Sentry, where whoever starts it asks for 
 | `SENTRY_TRACES_SAMPLE_RATE`      | The share of starts that send a trace, from 0 to 1; none where it is not set or no such number.                                          |
 | `SENTRY_TRACE`, `SENTRY_BAGGAGE` | The trace the start goes on with, as Sentry's headers of the same names write it. Without a well-formed one the start has its own trace. |
 
-- **What is sent**: crashes, failed checks and ensures and hangs of more than 5 seconds, with their stacks; the warnings and errors of the log, as lines of their own and beside each fault; and one trace of the start, with a part for each step of it. Each says the version of the API, the **Act**, the **View** and the second of the **Show** it happened in.
-- **What is not sent**: names, the home folder, the machine's name, IP addresses, screenshots, the log's file, dumps of memory, the command line and the state of the game. Every text is cleaned of the first four before it leaves.
+- **What is sent**: crashes, failed checks and ensures, and hangs of more than 5 seconds after the first frame, with their stacks; the warnings and errors of the log, as lines of their own and beside each fault; and one trace of the start, with a part for each step of it. Each says the version of the API, the **Act**, the **View** and the second of the **Show** it happened in.
+- **What is not sent**: names, the home folder, the machine's name, IP addresses, screenshots, the log's file, dumps of memory, the command line and the state of the game. Every text is cleaned of the names of the account and the machine, the home folder and the addresses before it leaves. A name in a form the Mac does not know may stay, such as a nickname, a single initial or a name grown together with other words ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md) lists them).
 - **A crash is sent by the next start**, which cleans it first. Until then it lies in `Saved/Sentry`.
+- **A Stage that hangs before its first frame** reports nothing itself. The Launcher ends it after three minutes and reports that it never answered.
 - **The log is bounded**: ten lines of a category at once and then one a minute, and none of the categories the engine fills on every start (`LogSieve.cpp` names each with its reason).
 
 ## Limits

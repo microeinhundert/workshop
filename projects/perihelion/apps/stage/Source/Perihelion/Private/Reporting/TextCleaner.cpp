@@ -1,11 +1,16 @@
 #include "Reporting/TextCleaner.h"
 
 #include "HAL/PlatformProcess.h"
-#include "Internationalization/Regex.h"
+#include "Misc/CString.h"
+#include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Templates/Function.h"
 
 #if PLATFORM_MAC
+#include "Apple/ScopeAutoreleasePool.h"
+#include "Mac/MacSystemIncludes.h"
+
+#include <SystemConfiguration/SystemConfiguration.h>
 #include <pwd.h>
 #include <unistd.h>
 #endif
@@ -15,9 +20,9 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * The fewest letters of a name that is looked for.
+		 * The fewest letters of a name in ASCII that is looked for.
 		 */
-		constexpr int32 FewestLetters = 3;
+		constexpr int32 FewestLetters = 2;
 
 		/**
 		 * The Mac's own address, which tells nothing of whose Mac it is.
@@ -55,40 +60,166 @@ namespace Perihelion
 		}
 
 		/**
-		 * The text with a name replaced wherever it stands as a word of its own.
+		 * The words of a text, without what stands between them.
 		 */
-		FString WithoutName(const FString& Text, const FString& Name)
+		TArray<FString> WordsOf(const FString& Text)
 		{
-			FString Result;
-			int32 End = 0;
-			int32 From = 0;
+			static const FRegexPattern Word(TEXT("[\\p{L}\\p{M}\\p{N}]+"));
+			FRegexMatcher Matcher(Word, Text);
+			TArray<FString> Words;
 
-			while (true)
+			while (Matcher.FindNext())
 			{
-				const int32 Found = Text.Find(Name, ESearchCase::IgnoreCase, ESearchDir::FromStart, From);
-
-				if (Found == INDEX_NONE)
-				{
-					break;
-				}
-
-				const int32 After = Found + Name.Len();
-				const bool bIsWord = (Found == 0 || !FChar::IsAlnum(Text[Found - 1])) && (After == Text.Len() || !FChar::IsAlnum(Text[After]));
-
-				if (bIsWord)
-				{
-					Result += Text.Mid(End, Found - End) + TEXT("<name>");
-					End = After;
-				}
-
-				From = bIsWord ? After : Found + 1;
+				Words.Add(Matcher.GetCaptureGroup(0));
 			}
 
-			return End == 0 ? Text : Result + Text.Mid(End);
+			return Words;
 		}
 
 		/**
-		 * The names of the person whose Mac it is, as the account holds them, each word of them, and the machine's.
+		 * A name in every form the Mac writes it in: its accents as part of their letters and behind them, both of
+		 * which paths and names use, none, as in the name of a machine or an account, and `ue` for `ü`.
+		 */
+		TArray<FString> FormsOf(const FString& Name)
+		{
+			TArray<FString> Forms{Name};
+
+#if PLATFORM_MAC
+			if (!FCString::IsPureAnsi(*Name))
+			{
+				SCOPED_AUTORELEASE_POOL;
+				const FString Apart([Name.GetNSString() decomposedStringWithCanonicalMapping]);
+				FString Bare;
+				FString Spelled;
+
+				for (const TCHAR Letter : Apart)
+				{
+					const bool bIsAccent = Letter >= 0x0300 && Letter <= 0x036F;
+
+					if (!bIsAccent)
+					{
+						Bare += Letter;
+						Spelled += Letter;
+					}
+					else if (Letter == 0x0308)
+					{
+						Spelled += TEXT('e');
+					}
+				}
+
+				Spelled.ReplaceInline(TEXT("ß"), TEXT("ss"));
+				Forms.Append({FString([Name.GetNSString() precomposedStringWithCanonicalMapping]), Apart, Bare, Spelled});
+			}
+#endif
+
+			return Forms;
+		}
+
+		/**
+		 * Whether two characters or more tell a name from any other word, or it stands in a script in which one does.
+		 */
+		bool IsLookedFor(const FString& Name)
+		{
+			return !Name.IsEmpty() && (Name.Len() >= FewestLetters || !FCString::IsPureAnsi(*Name));
+		}
+
+		/**
+		 * A text as a pattern that finds nothing but it.
+		 */
+		FString Literally(const FString& Text)
+		{
+			FString Pattern;
+
+			for (const TCHAR Letter : Text)
+			{
+				if (Letter < 0x80 && !FChar::IsAlnum(Letter))
+				{
+					Pattern += TEXT('\\');
+				}
+
+				Pattern += Letter;
+			}
+
+			return Pattern;
+		}
+
+		/**
+		 * What finds the names in a text.
+		 */
+		FRegexPattern PatternOf(const TArray<FString>& Names)
+		{
+			TArray<FString> Looked;
+
+			for (const FString& Name : Names)
+			{
+				for (const FString& Form : FormsOf(Name))
+				{
+					if (IsLookedFor(Form))
+					{
+						Looked.AddUnique(Form);
+					}
+				}
+			}
+
+			// The longest first, so that a name within another is found after it.
+			Looked.StableSort([](const FString& First, const FString& Second) {
+				return First.Len() > Second.Len();
+			});
+
+			TArray<FString> Anywhere;
+			TArray<FString> AsWords;
+
+			for (const FString& Name : Looked)
+			{
+				if (!FCString::IsPureAnsi(*Name))
+				{
+					Anywhere.Add(Literally(Name));
+				}
+				else
+				{
+					AsWords.Add(FString::Printf(TEXT("(?%s:%s)"), Name.Len() == FewestLetters ? TEXT("-i") : TEXT(""), *Literally(Name)));
+				}
+			}
+
+			TArray<FString> Parts;
+
+			if (!Anywhere.IsEmpty())
+			{
+				Parts.Add(FString::Join(Anywhere, TEXT("|")));
+			}
+
+			if (!AsWords.IsEmpty())
+			{
+				// A space in an address of a file is `%20`, whose digits are no part of the word behind it.
+				Parts.Add(FString::Printf(TEXT("(?:(?<![\\p{L}\\p{N}])|(?<=%%[0-9a-f]{2}))(?:%s)s?\\d*(?![\\p{L}\\p{N}])"), *FString::Join(AsWords, TEXT("|"))));
+			}
+
+			// Without a name, a pattern that finds nothing.
+			return FRegexPattern(Parts.IsEmpty() ? FString(TEXT("(?!)")) : FString::Join(Parts, TEXT("|")), ERegexPatternFlags::CaseInsensitive);
+		}
+
+		/**
+		 * A person's whole name, each word of it, and the words joined, as in the name of an account.
+		 */
+		TArray<FString> NamesOfPerson(const FString& WholeName)
+		{
+			TArray<FString> Parts;
+			WholeName.ParseIntoArrayWS(Parts);
+			TArray<FString> Names{WholeName, FString::Join(WordsOf(WholeName), TEXT(""))};
+
+			for (const FString& Part : Parts)
+			{
+				const TArray<FString> Words = WordsOf(Part);
+				Names.Append({Part, FString::Join(Words, TEXT(""))});
+				Names.Append(Words);
+			}
+
+			return Names;
+		}
+
+		/**
+		 * The names of the person whose Mac it is, as the account holds them, and the machine's, as the network and as
+		 * its owner write it.
 		 */
 		TArray<FString> NamesOfThisMac()
 		{
@@ -105,10 +236,14 @@ namespace Perihelion
 #if PLATFORM_MAC
 			if (const passwd* const Account = getpwuid(getuid()))
 			{
-				TArray<FString> Words;
-				FString(UTF8_TO_TCHAR(Account->pw_gecos)).ParseIntoArrayWS(Words);
 				Names.Add(UTF8_TO_TCHAR(Account->pw_name));
-				Names.Append(Words);
+				Names.Append(NamesOfPerson(UTF8_TO_TCHAR(Account->pw_gecos)));
+			}
+
+			if (const CFStringRef Shown = SCDynamicStoreCopyComputerName(nullptr, nullptr))
+			{
+				Names.Add(FString(Shown));
+				CFRelease(Shown);
 			}
 #endif
 
@@ -127,24 +262,13 @@ namespace Perihelion
 		}
 	}
 
-	FTextCleaner::FTextCleaner(TArray<FPlace> Places, const TArray<FString>& Names) : Places(MoveTemp(Places))
+	FTextCleaner::FTextCleaner(TArray<FPlace> Places, const TArray<FString>& Names) : Places(MoveTemp(Places)), Names(PatternOf(Names))
 	{
-		for (const FString& Name : Names)
-		{
-			if (Name.Len() >= FewestLetters)
-			{
-				this->Names.AddUnique(Name);
-			}
-		}
-
 		this->Places.RemoveAll([](const FPlace& Place) {
 			return Place.Folder.IsEmpty();
 		});
 		this->Places.StableSort([](const FPlace& First, const FPlace& Second) {
 			return First.Folder.Len() > Second.Folder.Len();
-		});
-		this->Names.StableSort([](const FString& First, const FString& Second) {
-			return First.Len() > Second.Len();
 		});
 	}
 
@@ -161,6 +285,15 @@ namespace Perihelion
 		static const FRegexPattern Address(TEXT("(?<![0-9.])(\\d{1,3}\\.){3}\\d{1,3}(?![0-9.])"));
 		static const FRegexPattern LongAddress(TEXT("(?<![0-9a-zA-Z:])([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![0-9a-zA-Z:])|(?<![0-9a-zA-Z:])([23]\\d[0-9a-fA-F]{2}|[fF][c-eC-E][0-9a-fA-F]{2}):(?=[0-9a-fA-F:]*:)[0-9a-fA-F:]+"));
 
+		FGuid Identifier;
+
+		// A group of an identifier's digits may read as a name, and a stack is not read without its modules'
+		// identifiers.
+		if (FGuid::ParseExact(Text, EGuidFormats::DigitsWithHyphens, Identifier))
+		{
+			return Text;
+		}
+
 		FString Result = Text;
 
 		for (const FPlace& Place : Places)
@@ -176,11 +309,6 @@ namespace Perihelion
 		});
 		Result = Replaced(Result, LongAddress, TEXT("<address>"));
 
-		for (const FString& Name : Names)
-		{
-			Result = WithoutName(Result, Name);
-		}
-
-		return Result;
+		return Replaced(Result, Names, TEXT("<name>"));
 	}
 }

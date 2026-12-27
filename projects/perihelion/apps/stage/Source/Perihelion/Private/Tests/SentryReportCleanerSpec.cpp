@@ -92,6 +92,13 @@ void FSentryReportCleanerSpec::Define()
 		TestFalse(TEXT("No event"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"session\"}\n{}\n"))).IsSet());
 		TestFalse(TEXT("A cut event"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"event\",\"length\":900}\n{\"message\":\"at /Users"))).IsSet());
 	});
+
+	It(TEXT("refuses the file of a crash that ends behind a header, with no end of the line"), [this]() {
+		TestFalse(TEXT("The report's header"), Cleaner().CleanEnvelope(Bytes(TEXT("{}"))).IsSet());
+		TestFalse(TEXT("An event's with a length"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"event\",\"length\":900}"))).IsSet());
+		TestFalse(TEXT("An event's without one"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"event\"}"))).IsSet());
+		TestFalse(TEXT("An attachment's"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"attachment\",\"length\":0}"))).IsSet());
+	});
 }
 
 #endif

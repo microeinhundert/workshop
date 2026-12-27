@@ -60,8 +60,52 @@ void FTextCleanerSpec::Define()
 						  {TEXT("Hello Ada, on ADAS-MAC."), TEXT("Hello <name>, on <name>.")},
 						  {TEXT("owner=lovelace"), TEXT("owner=<name>")},
 						  {TEXT("adapter of the Canada stage"), TEXT("adapter of the Canada stage")},
-						  {TEXT("Al dente"), TEXT("Al dente")},
+						  {TEXT("file:Ada%20Lovelace"), TEXT("file:<name>%20<name>")},
 					  });
+	});
+
+	It(TEXT("takes out a name with the s of the genitive or a number behind it"), [this, Known]() {
+		Hold(Known(), {
+						  {TEXT("Adas AirPods, LOVELACES Disk"), TEXT("<name> AirPods, <name> Disk")},
+						  {TEXT("Ada's and Ada’s Mac"), TEXT("<name>'s and <name>’s Mac")},
+						  {TEXT("ada2 on Adas-Mac-3"), TEXT("<name> on <name>-3")},
+						  {TEXT("adastra, Adasse"), TEXT("adastra, Adasse")},
+					  });
+	});
+
+	It(TEXT("takes out a name of two letters as it is written, and leaves one letter"), [this]() {
+		Hold(FTextCleaner({}, {TEXT("Al"), TEXT("E")}), {
+															{TEXT("Al, Als Mac"), TEXT("<name>, <name> Mac")},
+															{TEXT("al dente, AL, Alto"), TEXT("al dente, AL, Alto")},
+															{TEXT("E = 1"), TEXT("E = 1")},
+														});
+	});
+
+	It(TEXT("takes out a name with a letter outside ASCII at any length and within other letters"), [this]() {
+		Hold(FTextCleaner({}, {TEXT("王小明"), TEXT("王"), TEXT("민수"), TEXT("太郎"), TEXT("Иван")}), {
+																										   {TEXT("请王小明来"), TEXT("请<name>来")},
+																										   {TEXT("老王的Mac"), TEXT("老<name>的Mac")},
+																										   {TEXT("민수가"), TEXT("<name>가")},
+																										   {TEXT("太郎さん"), TEXT("<name>さん")},
+																										   {TEXT("Ивана, ИВАН"), TEXT("<name>а, <name>")},
+																									   });
+	});
+
+	It(TEXT("takes out a name with accents however the Mac writes them"), [this]() {
+		Hold(FTextCleaner({}, {TEXT("Jörg"), TEXT("Zoë")}), {
+																{TEXT("JÖRG, Jo\u0308rg"), TEXT("<name>, <name>")},
+																{TEXT("jorg on Joergs-Mac"), TEXT("<name> on <name>-Mac")},
+																{TEXT("Zoës iPhone, zoe"), TEXT("<name>s iPhone, <name>")},
+															});
+	});
+
+	It(TEXT("finds a name with signs a pattern reads as its own, and nothing without a name"), [this]() {
+		Hold(FTextCleaner({}, {TEXT("Ada (Lab.1)")}), {{TEXT("on Ada (Lab.1)"), TEXT("on <name>")}, {TEXT("on Ada (Labs1)"), TEXT("on Ada (Labs1)")}});
+		Hold(FTextCleaner({}, {TEXT("")}), {{TEXT("on Ada"), TEXT("on Ada")}});
+	});
+
+	It(TEXT("leaves an identifier, whose digits may read as a name"), [this, Known]() {
+		Hold(Known(), {{TEXT("2d02e9cd-07d0-3d54-ada1-9350f8ded351"), TEXT("2d02e9cd-07d0-3d54-ada1-9350f8ded351")}});
 	});
 
 	It(TEXT("takes out addresses of a network, and leaves the Mac's own, a version, a time and a C++ name"), [this, Known]() {

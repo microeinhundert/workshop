@@ -2,6 +2,7 @@
 
 #include "Containers/Array.h"
 #include "Containers/UnrealString.h"
+#include "Internationalization/Regex.h"
 
 namespace Perihelion
 {
@@ -31,7 +32,12 @@ namespace Perihelion
 
 		/**
 		 * A cleaner that knows the given folders, of which one may lie inside another, and the names of the person and
-		 * the machine. A name of fewer than three letters is left, since it would be found in every other word.
+		 * the machine.
+		 *
+		 * A name with a letter outside ASCII is found wherever it stands, since many scripts put no space between
+		 * words, and also without its accents. Any other is found as a word, with an s behind it, as in the genitive,
+		 * or a number. One of two letters is found only in capitals and small letters as it is given, since it is a
+		 * word of its own too often, and one of a single letter is left.
 		 */
 		FTextCleaner(TArray<FPlace> Places, const TArray<FString>& Names);
 
@@ -52,8 +58,8 @@ namespace Perihelion
 		TArray<FPlace> Places;
 
 		/**
-		 * The names, the longest first.
+		 * What finds the names.
 		 */
-		TArray<FString> Names;
+		FRegexPattern Names;
 	};
 }

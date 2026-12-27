@@ -78,6 +78,15 @@ void FSentryLeftReportsSpec::Define()
 		TestFalse(TEXT("It is gone"), IFileManager::Get().DirectoryExists(*(Folder / TEXT("external"))));
 	});
 
+	It(TEXT("throws away a crash whose file ends behind a header, and still takes the one after it"), [this, Cleaner]() {
+		FFileHelper::SaveStringToFile(TEXT("{}\n{\"type\":\"event\",\"length\":900}"), *(Folder / TEXT("external/1.envelope")));
+		FFileHelper::SaveStringToFile(TEXT("{}\n{\"type\":\"event\"}"), *(Folder / TEXT("external/2.envelope")));
+		FFileHelper::SaveStringToFile(TEXT("{}\n{\"type\":\"event\"}\n{}\n"), *(Folder / TEXT("external/3.envelope")));
+		TestEqual(TEXT("Crashes"), SentryLeftReports::Queue(Folder, Cleaner()), 1);
+		TestEqual(TEXT("Waiting"), FilesIn(TEXT("cache")).Num(), 1);
+		TestFalse(TEXT("All are gone"), IFileManager::Get().DirectoryExists(*(Folder / TEXT("external"))));
+	});
+
 	It(TEXT("throws away everything where a run may report nothing"), [this]() {
 		FFileHelper::SaveStringToFile(TEXT("{}"), *(Folder / TEXT("external/0f2c.envelope")));
 		FFileHelper::SaveStringToFile(TEXT("{}"), *(Folder / TEXT("cache/1.envelope")));

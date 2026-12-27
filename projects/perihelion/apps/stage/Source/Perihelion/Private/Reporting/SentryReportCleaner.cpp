@@ -116,12 +116,12 @@ namespace Perihelion
 
 		private:
 			/**
-			 * The next bytes, passing over the line's end behind them.
+			 * The next bytes, passing over the line's end behind them, which a report cut there has none of.
 			 */
 			TConstArrayView<uint8> Take(const int32 Count)
 			{
 				const TConstArrayView<uint8> Taken = TConstArrayView<uint8>(Envelope).Slice(At, Count);
-				At += Count + 1;
+				At = FMath::Min(At + Count + 1, Envelope.Num());
 
 				return Taken;
 			}
