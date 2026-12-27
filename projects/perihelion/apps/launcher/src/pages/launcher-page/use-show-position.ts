@@ -7,7 +7,7 @@ import { type ShowMover, useHeldMoment } from '#src/pages/launcher-page/use-held
 /**
  * The moment the timeline shows, and what moves it.
  */
-interface ShowPosition {
+export interface ShowPosition {
   /**
    * Moves the timeline while the person holds it.
    */

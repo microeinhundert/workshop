@@ -100,7 +100,7 @@ layer(INSTALL_PLATFORM, {
         const { address, envelopes, log, names, open, pid, reportVariables } = yield* reporting;
         const { application, page } = yield* open;
 
-        yield* screenShown(page, 'The Stage is ready');
+        yield* screenShown(page, 'Tell us what goes wrong?');
 
         const crashed = yield* sent(page, '/install/retry');
 

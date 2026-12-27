@@ -1,0 +1,54 @@
+/**
+ * The timeline lies over the name and the room below it, where its rail is. It is wider than the name by the half of its
+ * knob on both sides, so the knob's middle is where the light ends.
+ */
+.timeline {
+  --at: calc(attr(data-part type(<number>), 0) * 100%);
+  -webkit-app-region: no-drag;
+  appearance: none;
+  background: none;
+  block-size: calc(var(--name-cap) + var(--timeline-room));
+  inline-size: calc(var(--measure) + var(--stroke-edge));
+  inset-block-start: var(--name-top);
+  inset-inline-start: calc(var(--margin) - var(--stroke-edge) / 2);
+  margin: 0;
+  outline: none;
+  position: absolute;
+
+  &::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, var(--color-paper) var(--at), var(--color-ahead) var(--at)) 0 calc(100% - var(--timeline-rail)) / 100% var(--stroke-line) no-repeat;
+    block-size: 100%;
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    background: var(--color-paper);
+    block-size: 100%;
+    box-shadow: 0 0 0 var(--stroke-line) var(--color-ground);
+    inline-size: var(--stroke-edge);
+  }
+
+  &:focus-visible::-webkit-slider-thumb {
+    outline: var(--stroke-focus) solid var(--color-paper);
+    outline-offset: var(--stroke-focus);
+  }
+}
+
+@media (forced-colors: active) {
+  .timeline {
+    forced-color-adjust: none;
+
+    &::-webkit-slider-runnable-track {
+      background-image: linear-gradient(90deg, Highlight var(--at), CanvasText var(--at));
+    }
+
+    &::-webkit-slider-thumb {
+      background: Highlight;
+      box-shadow: 0 0 0 var(--stroke-line) Canvas;
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+      outline-color: CanvasText;
+    }
+  }
+}

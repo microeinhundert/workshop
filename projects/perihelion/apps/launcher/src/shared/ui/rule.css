@@ -1,0 +1,6 @@
+.rule {
+  border: 0;
+  border-block-start: var(--stroke-rule) solid var(--color-rule);
+  inline-size: 100%;
+  margin: 0;
+}
