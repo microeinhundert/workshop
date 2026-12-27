@@ -1,7 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { expectInterface, repeated } from '#tests/helpers/interface-check.ts';
+import { expectInterface, repeated } from '#tests/helpers/chatgpt-interface.ts';
 
 describe('Listing', () => {
   describe('listing texts', () => {

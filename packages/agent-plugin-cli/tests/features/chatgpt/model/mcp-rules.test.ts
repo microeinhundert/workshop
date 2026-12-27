@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { checkMcpServers } from '#src/features/chatgpt/model/mcp-rules.ts';
+import { checkContent, checkServer, URL_OK, withAuth } from '#tests/helpers/chatgpt-mcp.ts';
 import { codesOf, messagesOf } from '#tests/helpers/check-snapshot.ts';
-import { checkContent, checkServer, URL_OK, withAuth } from '#tests/helpers/mcp-check.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 
 describe('checkMcpServers', () => {

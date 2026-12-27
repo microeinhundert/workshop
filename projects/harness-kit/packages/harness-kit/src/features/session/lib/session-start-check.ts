@@ -1,5 +1,4 @@
-import type { ProcessSignalled } from '@microeinhundert/effect-kit';
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem, type ProcessSignalled } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, Option, type PlatformError, Result, String } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

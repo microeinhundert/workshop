@@ -1,7 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { expectInterface, repeated } from '#tests/helpers/interface-check.ts';
+import { expectInterface, repeated } from '#tests/helpers/chatgpt-interface.ts';
 
 describe('default prompts', () => {
   it.effect('accepts no prompt, one string and a short list', () => {

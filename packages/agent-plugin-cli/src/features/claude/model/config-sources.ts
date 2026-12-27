@@ -1,11 +1,11 @@
 import { Array, Option, pipe, Result, type Schema, String } from 'effect';
 
-import { objectOf } from '#src/features/claude/model/claude-json.ts';
 import { MANIFEST_FILE } from '#src/features/claude/model/claude-manifest.ts';
 import { type DeclaredPath, declaredPaths } from '#src/features/claude/model/component-paths.ts';
-import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
+import { objectOf } from '#src/shared/model/json-value.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**

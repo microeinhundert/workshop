@@ -4,7 +4,8 @@ import { Clock, ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Opt
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 
-import { encodeOwner, GUARD_FOLDER, hostId, LOCK_FOLDER, type Owner, OWNER_FILE } from '#src/shared/lib/build-lock-owner.ts';
+import { encodeOwner, GUARD_FOLDER, LOCK_FOLDER, type Owner, OWNER_FILE } from '#src/shared/lib/build-lock-owner.ts';
+import { hostId } from '#src/shared/lib/process-liveness.ts';
 
 /**
  * Where a record names a process id that means nothing here: another host, boot and process id namespace.

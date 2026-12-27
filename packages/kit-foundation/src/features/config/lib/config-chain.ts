@@ -1,7 +1,8 @@
 import { Array, Effect, type FileSystem, Option, Path } from 'effect';
 
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
-import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
+import type { ConfigFile } from '#src/features/config/model/config-file.ts';
+import { invalidConfig } from '#src/features/config/model/config-refusals.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
 
 /**

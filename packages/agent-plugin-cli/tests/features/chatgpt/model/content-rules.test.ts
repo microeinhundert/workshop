@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { codexPlugin, SKILL_FILES } from '#tests/helpers/chatgpt-content.ts';
 import { checkSnapshot, codesOf, namesOf } from '#tests/helpers/check-snapshot.ts';
-import { codexPlugin, SKILL_FILES } from '#tests/helpers/content-fixture.ts';
 import { MCP_PLUGIN_FILES, PLUGIN_FILES } from '#tests/helpers/plugin-fixture.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 

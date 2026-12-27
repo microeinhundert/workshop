@@ -3,10 +3,10 @@ import { Array, ByteSize, Effect, String, Struct } from 'effect';
 
 import { submissionDiagnostics } from '#src/features/claude/model/submission-rules.ts';
 import { briefOf, CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
+import { ICON, README, submit } from '#tests/helpers/claude-submission.ts';
 import { pngBytes, svgBytes } from '#tests/helpers/image-bytes.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 import { jpegBytes } from '#tests/helpers/raster-bytes.ts';
-import { ICON, README, submit } from '#tests/helpers/submission-rules.ts';
 
 /**
  * The bytes of a PNG header padded to the given size.

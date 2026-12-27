@@ -1,10 +1,10 @@
 import { Array, ByteSize, Match, Number, Option, pipe, Result, type Schema, String } from 'effect';
 
-import { stringOf } from '#src/features/claude/model/claude-json.ts';
 import { MANIFEST_FILE } from '#src/features/claude/model/claude-manifest.ts';
 import { fileAt, type FileEntry, type PluginSnapshot, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import type { ImageFormat } from '#src/shared/model/image-info.ts';
+import { stringOf } from '#src/shared/model/json-value.ts';
 import { resolvePath } from '#src/shared/model/package-path.ts';
 import { requireRasterImage } from '#src/shared/model/raster-image.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';

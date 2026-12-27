@@ -1,4 +1,5 @@
-import { causeProblem, isUnreportedFailure, writeUnreportedCause } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
+import { isUnreportedFailure, writeUnreportedCause } from '@microeinhundert/kit-foundation';
 import { Cause, Console, Effect, Option, pipe, Predicate, References } from 'effect';
 import { CliError } from 'effect/cli';
 

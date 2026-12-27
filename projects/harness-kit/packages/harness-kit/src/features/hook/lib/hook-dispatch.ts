@@ -1,4 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Match, MutableHashMap, MutableHashSet, Option, PlatformError, Predicate } from 'effect';
 
 import { CallTranscripts } from '#src/features/hook/model/call-transcripts.ts';

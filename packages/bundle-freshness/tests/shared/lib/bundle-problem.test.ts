@@ -5,8 +5,8 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Layer, Option, Path, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
 import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
-import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 
 /**

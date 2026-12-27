@@ -4,9 +4,15 @@ export { writeChangedPages } from '#src/shared/lib/generated-pages.ts';
 
 export { infoLanguage, isKnownLanguage } from '#src/shared/model/code-languages.ts';
 
+export { codeTexts } from '#src/shared/model/code-texts.ts';
+
 export { flagForms, ReferenceFlagSchema } from '#src/shared/model/command-line-flag.ts';
 
-export { codeTexts, commandLinePage, commandLineProblems, ReferenceCommandSchema } from '#src/shared/model/command-line-reference.ts';
+export { commandLinePage } from '#src/shared/model/command-line-page.ts';
+
+export { commandLineProblems } from '#src/shared/model/command-line-problems.ts';
+
+export { ReferenceCommandSchema } from '#src/shared/model/command-line-reference.ts';
 
 export { configurationKeyProblems } from '#src/shared/model/configuration-keys.ts';
 

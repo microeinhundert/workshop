@@ -4,7 +4,7 @@ import { ConfigProvider, Effect, FileSystem, Layer, Path, String } from 'effect'
 import { TestConsole } from 'effect/testing';
 
 import { buildIfStale } from '#src/shared/lib/build-if-stale.ts';
-import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
 import { ENSURE_BUILT_SERVICES, STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 
 /**

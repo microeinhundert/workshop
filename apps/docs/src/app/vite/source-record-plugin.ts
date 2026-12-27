@@ -3,7 +3,7 @@ import { Effect, FileSystem, MutableRef, Path } from 'effect';
 import type { Plugin } from 'vite-plus';
 
 import { SourcesNotRecorded } from '#src/app/vite/source-record-failures.ts';
-import { siteHashes, writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { siteHashes, writeSourceHashes } from '#src/shared/lib/site-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**

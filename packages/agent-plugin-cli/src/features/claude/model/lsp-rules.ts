@@ -1,9 +1,9 @@
 import { Array, Option, pipe, Result, type Schema } from 'effect';
 
-import { entriesOf, objectOf, stringOf, typeName } from '#src/features/claude/model/claude-json.ts';
 import { type ConfigSource, configSources } from '#src/features/claude/model/config-sources.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, warning } from '#src/shared/model/diagnostic.ts';
+import { entriesOf, objectOf, stringOf, typeName } from '#src/shared/model/json-value.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**

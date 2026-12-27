@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Effect, Function, Schema } from 'effect';
 
-import { startedDialog } from '#src/features/views/lib/kit-dialogs.ts';
+import { startedDialog } from '#src/features/views/lib/started-dialog.ts';
 
 /**
  * A view drawn on the parts of an open dialog of Effect UI kit, such as a modal's head: its title, its close button.
