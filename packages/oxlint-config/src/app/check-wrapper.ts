@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 
-import { rootLintRefusal, wrapperMissing } from '../shared/lib/effect-tsgo-wrapper.ts';
-import { rootFormatRefusal } from '../shared/lib/root-format.ts';
+import { wrapperMissing } from '../features/lint-runs/lib/effect-tsgo-wrapper.ts';
+import { rootFormatRefusal, rootLintRefusal } from '../features/lint-runs/lib/root-runs.ts';
 
 /**
  * Stops a lint run that did not start through the `effect-tsgo` wrapper, with a message naming the commands that do. A

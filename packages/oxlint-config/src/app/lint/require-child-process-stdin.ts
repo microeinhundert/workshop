@@ -1,6 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isPipeDestination, lacksMakeOption, MAKE } from '../../shared/lib/child-process-options.ts';
+import { isPipeDestination, lacksMakeOption, MAKE } from '../../shared/lib/effect/child-process-options.ts';
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**

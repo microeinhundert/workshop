@@ -2,8 +2,8 @@ import { Array, MutableRef } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { noChaiFailureComparison } from '#src/app/lint/no-chai-failure-comparison.ts';
-import { failureReferences } from '#src/shared/lib/failure-constructions.ts';
-import { holdsFailure } from '#src/shared/lib/held-failures.ts';
+import { failureReferences } from '#src/shared/lib/effect/failure-constructions.ts';
+import { holdsFailure } from '#src/shared/lib/effect/held-failures.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**

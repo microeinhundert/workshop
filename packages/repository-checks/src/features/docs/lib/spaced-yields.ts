@@ -1,42 +1,10 @@
-import { Array, Function, Option, pipe, Record, Schema, String } from 'effect';
+import { Array, String } from 'effect';
 
 /**
  * A `yield*` the formatter rewrote as a multiplication: outside a generator `yield` is an identifier, so oxfmt prints
  * a top-level `yield* x` of a Markdown code block as `yield * x`.
  */
 const SPACED_YIELD = /\byield \* /u;
-
-/**
- * The part of `skills-lock.json` that names the vendored skills: its `skills` map, by the skill's folder name.
- */
-const SkillsLockSchema = Schema.fromJsonString(
-  Schema.Struct({
-    skills: Schema.Record(Schema.String, Schema.Unknown),
-  }),
-);
-
-/**
- * Decodes the text of `skills-lock.json` to its skills, none where it does not hold a `skills` map.
- */
-const decodeSkillsLock = Schema.decodeOption(SkillsLockSchema);
-
-/**
- * The folders of the vendored skills that a `skills-lock.json` names (`.agents/skills/<name>/`), each with its
- * trailing slash; none for a lock that does not decode.
- */
-export const vendoredSkillFolders = (lock: string): readonly string[] => {
-  return pipe(
-    decodeSkillsLock(lock),
-    Option.match({
-      onNone: Function.constant<readonly string[]>([]),
-      onSome: ({ skills }) => {
-        return Array.map(Record.keys(skills), (name) => {
-          return `.agents/skills/${name}/`;
-        });
-      },
-    }),
-  );
-};
 
 /**
  * The start of a code fence, which opens or closes a code block.

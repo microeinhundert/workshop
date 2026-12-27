@@ -1,7 +1,7 @@
 import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**

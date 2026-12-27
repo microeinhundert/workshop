@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
+import type { FunctionLike } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 

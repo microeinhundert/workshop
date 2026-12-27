@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, HashSet, Match, Option, pipe, RegExp, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from './identifier-named.ts';
+import { isIdentifierNamed } from './identifier-name.ts';
 import { bindsTypeParameter } from './lexical-type-parameters.ts';
 import { isReferenceTo, packageReferences, typeReferences } from './references.ts';
 import { createTypeAliasEnvironment, hasVisibleTypeBinding } from './type-alias-resolution.ts';

@@ -1,10 +1,11 @@
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { identifierName } from '../../shared/lib/effect-source-scope.ts';
+import { identifierName } from '../../shared/lib/identifier-name.ts';
 import { type IdentifierNode, isNodeOfType } from '../../shared/lib/node-types.ts';
-import { returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
+import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
+import { soleParameter } from '../../shared/lib/sole-parameters.ts';
 
 /**
  * The global constructors that convert the one value they are called with.

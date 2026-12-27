@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { lacksMakeOption, MAKE, type MakeScope, mayHoldOption, optionsArgument } from '../../shared/lib/child-process-options.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { lacksMakeOption, MAKE, type MakeScope, mayHoldOption, optionsArgument } from '../../shared/lib/effect/child-process-options.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 

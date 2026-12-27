@@ -6,8 +6,8 @@ import { memberName } from '../../shared/lib/member-name.ts';
 import { listContainsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-import { TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest-scoped-tests.ts';
-import { isVitestIt } from '../../shared/lib/vitest-testers.ts';
+import { TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest/vitest-scoped-tests.ts';
+import { isVitestIt } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The modifiers of a plain tester that register a test with the callback it is given: `it.only`, `it.skip`,
