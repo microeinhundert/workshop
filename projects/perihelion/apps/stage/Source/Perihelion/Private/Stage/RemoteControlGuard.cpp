@@ -1,6 +1,7 @@
 #include "Stage/RemoteControlGuard.h"
 
 #include "Algo/Accumulate.h"
+#include "Algo/AnyOf.h"
 #include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
@@ -37,6 +38,7 @@
 #include "Stage/RigOrder.h"
 #include "Stage/ScreenEffectFields.h"
 #include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackAdvice.h"
 #include "Stage/ScreenStackCost.h"
 #include "Stage/Selections.h"
 #include "Stage/SpreadLimits.h"
@@ -1491,37 +1493,6 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * What can be taken out of a layer that shows a drawing so that it draws less, as an answer says it.
-		 */
-		FString WaysToLess(const FPerihelionScreenLayer& Layer, const FPerihelionScreenUse& Use)
-		{
-			const FPerihelionScreenOverride* const Override = Use.Overrides.FindByPredicate([&Layer](const FPerihelionScreenOverride& Other) {
-				return Other.Name.Equals(Layer.Name, ESearchCase::IgnoreCase);
-			});
-			TArray<FString> Ways;
-
-			for (const FPerihelionScreenEffect& Effect : Override && !Override->Effects.IsEmpty() ? Override->Effects : Layer.Effects)
-			{
-				switch (Effect.Kind)
-				{
-					case EPerihelionScreenEffectKind::Warp:
-					case EPerihelionScreenEffectKind::Twirl:
-					case EPerihelionScreenEffectKind::Echo:
-					case EPerihelionScreenEffectKind::Split:
-					case EPerihelionScreenEffectKind::Glitch:
-						Ways.AddUnique(TEXT("its ") + StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Effect.Kind)));
-						break;
-					default:
-						break;
-				}
-			}
-
-			const FString Taken = Ways.IsEmpty() ? FString(TEXT("a layer")) : FString::Join(Ways, TEXT(", ")) + TEXT(" or a layer");
-
-			return FString::Printf(TEXT("Take out %s%s, or have it show a simpler drawing."), *Taken, Use.Frame == EPerihelionScreenFrame::Panel ? TEXT(", lay the use out on the Canvas") : TEXT(""));
-		}
-
-		/**
 		 * Why a stack may not be drawn as a use shows it and as a command's field has it: it draws more pictures than
 		 * the stage has time for. `Where` says what draws it so, after the count. The use has the overrides and the
 		 * panels, and not always the stack.
@@ -1536,12 +1507,20 @@ namespace Perihelion::RemoteControlGuard
 				return {};
 			}
 
-			const int32 Dearest = Each.IndexOfByKey(FMath::Max(Each));
+			/**
+			 * Whether a layer shows a drawing, which costs more than the picture any other counts for.
+			 */
+			const auto ShowsDrawing = [](const FPerihelionScreenLayer& Layer) {
+				return Layer.Generator == EPerihelionScreenGenerator::Drawing;
+			};
 
-			if (Stack[Dearest].Generator == EPerihelionScreenGenerator::Drawing)
+			if (Algo::AnyOf(Stack, ShowsDrawing))
 			{
-				return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s, %d of them in the layer %s, which shows a drawing; a stack draws %d at most. %s"), Pictures, *Where, Each[Dearest], *Stack[Dearest].Name, ScreenLimits::MostPictures,
-										 *WaysToLess(Stack[Dearest], Use)));
+				const int32 Dearest = Each.IndexOfByKey(FMath::Max(Each));
+				const FPerihelionScreenLayer& Layer = Stack[Dearest];
+
+				return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s, %d of them in the layer %s%s; a stack draws %d at most. %s"), Pictures, *Where, Each[Dearest], *Layer.Name,
+										 ShowsDrawing(Layer) ? TEXT(", which shows a drawing") : TEXT(""), ScreenLimits::MostPictures, *ScreenStackAdvice::WaysToLess(Stack, Use, Drawings)));
 			}
 
 			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a Glitch."),

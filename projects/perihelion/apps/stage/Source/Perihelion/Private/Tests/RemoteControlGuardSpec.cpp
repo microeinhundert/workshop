@@ -1199,7 +1199,11 @@ void FRemoteControlGuardSpec::Define()
 			const FString Echo = TEXT("\"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [4]}}]");
 			TestTaken(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Few\", ") + Echo));
 			TestRefused(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Many\", ") + Echo),
-				TEXT("Command.Uses[0].Layers draws 28 pictures a texel with its overrides, 28 of them in the layer Mark, which shows a drawing; a stack draws 24 at most. Take out its Echo or a layer, or have it show a simpler drawing."));
+				TEXT("Command.Uses[0].Layers draws 28 pictures a texel with its overrides, 28 of them in the layer Mark, which shows a drawing; a stack draws 24 at most. Take out the Echo of Mark, or have Mark show a simpler drawing."));
+			TestRefused(TEXT("SetScreens"),
+				Showing(TEXT("\"Layers\": [{\"Name\": \"Mark\", \"Generator\": \"Drawing\", \"Drawing\": \"Few\"}, {\"Name\": \"Haze\", \"Generator\": \"Smoke\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": "
+							 "\"Glitch\"}]}]")),
+				TEXT("Command.Uses[0].Layers draws 26 pictures a texel with its overrides, 24 of them in the layer Haze; a stack draws 24 at most. Take out the Glitch or the Echo of Haze or a layer, or have Mark show a simpler drawing."));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Mark\", \"Generator\": \"Drawing\", \"Drawing\": \"Few\", %s}], \"Overrides\": [{\"Name\": \"mark\", \"Drawing\": \"Many\"}]"), *Echo)),
 				TEXT("Command.Uses[0].Layers"));
 		});
