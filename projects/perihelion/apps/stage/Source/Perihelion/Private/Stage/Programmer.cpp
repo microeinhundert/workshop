@@ -4,8 +4,10 @@
 
 #include "PixelLines.h"
 #include "RigLayout.h"
+#include "RigLights.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
+#include "Score/Wheels.h"
 #include "Screens/ScreenUses.h"
 #include "Stage/Mirrors.h"
 #include "Stage/NamedPlaces.h"
@@ -77,11 +79,16 @@ namespace Perihelion
 		Mirrors::Hold(Show, Command);
 	}
 
-	void FProgrammer::Program(const FPerihelionFixtures& Command)
+	void FProgrammer::Program(const FPerihelionFixtures& Command, const double Beat)
 	{
 		for (const FPerihelionFixture& Entry : Command.Fixtures)
 		{
 			FHeldHead::Hold(Fixtures, Entry.Parameters, Entry.Selection, Selections::Of(NamedPlaces::HeadsOf(Entry), Entry.Selection));
+		}
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Fixtures[Id].KeepGobo(Score::WheelsAt(Beat, RigLayout::Fixtures()[Id]).Gobo);
 		}
 	}
 
@@ -319,12 +326,14 @@ namespace Perihelion
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
 			const FRigFixture& Fixture = RigFixtures[Id];
-			const bool bIsOnRail = Fixture.Carrier == ECarrier::Rail;
-			const bool bIsOnBatten = Fixture.Carrier == ECarrier::FlownBatten;
+			const bool bIsOnHeldRail = Fixture.Carrier == ECarrier::Rail && Mirrors::IsHeld(Rails[Fixture.CarrierIndex]);
+			const bool bIsOnHeldBatten = Fixture.Carrier == ECarrier::FlownBatten && Mirrors::IsHeld(Flown[Fixture.CarrierIndex]);
+			const TOptional<int32> WaitingGobo = Fixtures[Id].WaitingGobo();
+			const bool bIsWaiting = WaitingGobo && *WaitingGobo != Frame.Fixtures[Id].RotatingGobo;
 
-			if ((bIsOnRail && Mirrors::IsHeld(Rails[Fixture.CarrierIndex])) || (bIsOnBatten && Mirrors::IsHeld(Flown[Fixture.CarrierIndex])))
+			if (bIsOnHeldRail || bIsOnHeldBatten || bIsWaiting)
 			{
-				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, bIsOnRail ? &Frame.Rails[Fixture.CarrierIndex] : &Frame.Flown[Fixture.CarrierIndex]);
+				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, RigLights::CarrierState(Frame, Fixture), WaitingGobo);
 			}
 		}
 

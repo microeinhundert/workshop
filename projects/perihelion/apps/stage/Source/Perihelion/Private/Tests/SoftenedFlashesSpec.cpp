@@ -105,6 +105,20 @@ static FPerihelionFixtures AllHeads(const double Dimmer, const EPerihelionShutte
 }
 
 /**
+ * A command that shows one colour at a level on every pixel line.
+ */
+static FPerihelionPixelLines AllLines(const FLinearColor& Color, const double Level)
+{
+	FPerihelionPixelLines Command;
+	FPerihelionPixelLine& Entry = Command.Lines.AddDefaulted_GetRef();
+	Entry.Parameters.Source = EPerihelionPixelLineSource::Plain;
+	Entry.Parameters.Color = FPerihelionColor::Hard(Color);
+	Entry.Parameters.Level = Level;
+
+	return Command;
+}
+
+/**
  * The light a strobe shows, a share of its bar's at full.
  */
 static double LightOf(const Perihelion::FStrobeState& Strobe)
@@ -439,6 +453,42 @@ void FSoftenedFlashesSpec::Define()
 			Desk.SetFixtures(AllHeads(0.0));
 			Desk.Advance(0.05);
 			TestEqual(TEXT("Switched off"), BrightestHead(Desk.Frame()), 0.0);
+		});
+
+		It(TEXT("that switches the pixel lines on in a dim colour sees the light of a bright one dimmed as far, a faint one at once and a stronger one as it swells"), [this]() {
+			for (const double Dim : {0.05, 0.5})
+			{
+				FDesk ByColour;
+				FDesk ByLevel;
+
+				for (FDesk* const Desk : {&ByColour, &ByLevel})
+				{
+					Desk->SetFlashes(Softened());
+					Desk->SetTransport(At(QuietSeconds, false));
+					Desk->SetPixelLines(AllLines(FLinearColor::White, 0.0));
+					Desk->Advance(0.5);
+				}
+
+				ByColour.SetPixelLines(AllLines(FLinearColor::White * static_cast<float>(Dim), 1.0));
+				ByLevel.SetPixelLines(AllLines(FLinearColor::White, Dim));
+
+				for (int32 Step = 0; Step < 180; ++Step)
+				{
+					ByColour.Advance(Frame);
+					ByLevel.Advance(Frame);
+
+					if (!FMath::IsNearlyEqual(PixelLines::ShareOf(ByColour.Frame(), 0), PixelLines::ShareOf(ByLevel.Frame(), 0), Close))
+					{
+						AddError(FString::Printf(TEXT("Frame %d of a line at %.2f: %f by its colour, %f by its level"), Step, Dim, PixelLines::ShareOf(ByColour.Frame(), 0), PixelLines::ShareOf(ByLevel.Frame(), 0)));
+						break;
+					}
+
+					if (Step == 1)
+					{
+						TestEqual(FString::Printf(TEXT("Whether a line at %.2f is all there at once"), Dim), ByColour.Frame().PixelTubes[0].Passed >= 1.0 - Close, Dim < 0.1);
+					}
+				}
+			}
 		});
 
 		It(TEXT("that softens the flashes in the middle of one sees it held to the glow at once, and flashes again once it lets them"), [this]() {

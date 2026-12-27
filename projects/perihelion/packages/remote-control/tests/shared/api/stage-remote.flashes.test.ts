@@ -46,7 +46,7 @@ describe('Stage remote flash commands', () => {
   it.effect('reads from the state a viewer who chose softened flashes and has yet to be warned', () => {
     return Effect.gen(function* () {
       const awaiting = yield* readJson(
-        '{"ReturnValue": {"Seconds": 2.8, "bIsPlaying": false, "Rate": 1, "Tempo": 128, "Beat": 5.97, "Act": 0, "View": "Floor", "Yaw": 0, "Pitch": 0, "Zoom": 1, "ControlSource": "Playback", "ShowSource": "Playback", "FixturesSource": "Playback", "TrussesSource": "Playback", "LasersSource": "Playback", "StrobesSource": "Playback", "PixelLinesSource": "Playback", "ScreensSource": "Playback", "ColorPresets": [], "ScreenPresets": [], "Screens": [], "bAreScreensHeldBack": false, "MostFlashesASecond": 3, "MostFlashesInFiveSeconds": 5, "FlashesHeldBack": 0, "FlashForecast": "NoneHeldBack", "bAreFlashesSoftened": true, "bIsFlashWarningGiven": false}}',
+        '{"ReturnValue": {"Seconds": 2.8, "bIsPlaying": false, "Rate": 1, "Tempo": 128, "Beat": 5.97, "Act": 0, "View": "Floor", "Yaw": 0, "Pitch": 0, "Zoom": 1, "ControlSource": "Playback", "ShowSource": "Playback", "FixturesSource": "Playback", "TrussesSource": "Playback", "LasersSource": "Playback", "StrobesSource": "Playback", "PixelLinesSource": "Playback", "ScreensSource": "Playback", "ColorPresets": [], "ScreenPresets": [], "Screens": [], "bAreScreensHeldBack": false, "MostFlashesASecond": 3, "MostFlashesInFiveSeconds": 5, "FlashesHeldBack": 0, "FlashForecast": "NoneHeldBack", "bAreFlashesSoftened": true, "bIsFlashWarningGiven": false, "HeadsWithoutImage": 0}}',
       );
 
       const { result } = yield* againstRemote(

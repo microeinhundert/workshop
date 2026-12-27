@@ -1615,36 +1615,34 @@ namespace Perihelion::RemoteControlGuard
 			return Settings.AllowedOrigin == TEXT("*") || FWildcardString(SimplifiedOrigin(Settings.AllowedOrigin)).IsMatch(SimplifiedOrigin(Origin));
 		}
 
-		/**
-		 * Answers a request the guard refuses, and lets every other one go on to the engine.
-		 */
-		bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
+	}
+
+	bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
+	{
+		TOptional<FRefusal> Refusal;
+
+		// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every other
+		// request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
+		if (Request.Headers.Contains(WrappedRequestHeader))
 		{
-			TOptional<FRefusal> Refusal;
-
-			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every
-			// other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
-			if (Request.Headers.Contains(WrappedRequestHeader))
-			{
-				const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / static_cast<int32>(sizeof(TCHAR)));
-				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, Body);
-			}
-			else
-			{
-				const FUTF8ToTCHAR Body(reinterpret_cast<const UTF8CHAR*>(Request.Body.GetData()), Request.Body.Num());
-				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(Body.Get(), Body.Length()));
-			}
-
-			if (!Refusal.IsSet())
-			{
-				return false;
-			}
-
-			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
-			OnComplete(AnswerOf(*Refusal, Request));
-
-			return true;
+			const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / static_cast<int32>(sizeof(TCHAR)));
+			Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, Body);
 		}
+		else
+		{
+			const FUTF8ToTCHAR Body(reinterpret_cast<const UTF8CHAR*>(Request.Body.GetData()), Request.Body.Num());
+			Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(Body.Get(), Body.Length()));
+		}
+
+		if (!Refusal.IsSet())
+		{
+			return false;
+		}
+
+		UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
+		OnComplete(AnswerOf(*Refusal, Request));
+
+		return true;
 	}
 
 	FString BodyOf(const FRefusal& Refusal)

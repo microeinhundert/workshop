@@ -102,7 +102,8 @@ namespace Perihelion
 
 	EPerihelionFlashForecast FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
-		Programmer.Program(Command);
+		// The beat of the step the wheels last heard of the show at, so taking hold turns none.
+		Programmer.Program(Command, ShowStateAt(StepSeconds()).Clock.Beat);
 		Retarget();
 		++Changes;
 
@@ -294,7 +295,7 @@ namespace Perihelion
 			SinceStep -= MechanicsStepSeconds;
 			const double DeviceSeconds = Heads.ClockAt(0.0);
 			StoodSince = bIsShowMoving ? DeviceSeconds : StoodSince;
-			TargetAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds, DeviceSeconds);
+			TargetAt(StepSeconds(), DeviceSeconds);
 			PlayLights(DeviceSeconds);
 			// The hoists hang where they are asked to at the step's end, so the score's trusses keep up with it.
 			const bool bAreHoistsMoving = Hoists.Run(HoistHeights, MechanicsStepSeconds);
@@ -421,6 +422,11 @@ namespace Perihelion
 	double FDesk::BeatNow() const
 	{
 		return ShowStateAt(Transport.Seconds).Clock.Beat;
+	}
+
+	double FDesk::StepSeconds() const
+	{
+		return IsShowMoving() ? Wrapped(MomentOf(ShowSteps::Nearest(Transport.Seconds - SinceStep))) : Transport.Seconds;
 	}
 
 	FShowState FDesk::ShowStateAt(const double Seconds) const

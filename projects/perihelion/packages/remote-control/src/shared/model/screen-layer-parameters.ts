@@ -22,7 +22,7 @@ export const ScreenLayerParameters = Schema.Struct({
   }).pipe(Schema.optionalKey),
   contrast: pictureNumbersOf(CONTRAST)
     .annotate({
-      description: 'The power its light is raised to: above 1 only the brightest parts stay, under 1 the dark parts lift.',
+      description: 'The power its light is raised to, up to full: above 1 only the brightest parts stay, under 1 the dark parts lift.',
     })
     .pipe(Schema.optionalKey),
   count: pictureCountsOf(FormCount)

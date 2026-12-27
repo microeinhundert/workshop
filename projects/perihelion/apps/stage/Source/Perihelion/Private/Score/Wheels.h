@@ -63,4 +63,13 @@ namespace Perihelion::Score
 	 * What stands in a head's beam at a beat of the score.
 	 */
 	FWheels WheelsAt(double Beat, const FRigFixture& Fixture);
+
+	/**
+	 * What stands in the beam of a head whose gobo wheel waits at a slot, or follows the score where it waits at none
+	 * (`FHeldHead::WaitingGobo`). While the score asks for that slot too, all of it is the score's. Otherwise the head
+	 * shows the slot as the score would, so no half of another look stays in the beam: a breakup turns on, with the
+	 * dimmer's gain and the least zoom that belong to it, and an open wheel has neither; the score's prism, whose own
+	 * gain and open wheel it is not shown with, stays out; and the frost, which slides in the light, goes on.
+	 */
+	FWheels WheelsAt(double Beat, const FRigFixture& Fixture, TOptional<int32> WaitingGobo);
 }

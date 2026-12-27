@@ -3,6 +3,7 @@
 #include "Containers/ArrayView.h"
 #include "Containers/StringView.h"
 #include "Containers/UnrealString.h"
+#include "HttpResultCallback.h"
 #include "HttpServerRequest.h"
 #include "Misc/Optional.h"
 #include "Templates/UniquePtr.h"
@@ -86,6 +87,12 @@ namespace Perihelion::RemoteControlGuard
 	 * page of the allowed origin reads why it was refused and a page of another origin reads nothing.
 	 */
 	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request);
+
+	/**
+	 * Answers a request the guard refuses, and lets every other one go on to the engine: whether it answered. Remote
+	 * Control asks it before it reads a request, so nothing of a refused command reaches the stage.
+	 */
+	bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete);
 
 	/**
 	 * Starts guarding Remote Control, where its web module serves.
