@@ -39,14 +39,10 @@ const awaited = <Value>(promise: () => Promise<Value>) => {
 };
 
 /**
- * Makes the browser of a story's test report the features, to the story's stylesheets and its scripts alike; does
- * nothing where a reader looks at it, in a browser of their own.
+ * Makes the browser of a story's test report the features, to the story's stylesheets and its scripts alike. Only
+ * such a browser can: a reader's is their own.
  */
 export const emulateInBrowser = Effect.fn('emulateInBrowser')(function* (features: MediaFeatures) {
-  if (!inTestBrowser()) {
-    return;
-  }
-
   const { commands } = yield* awaited(() => {
     return import('vitest/browser');
   });

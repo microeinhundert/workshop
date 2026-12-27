@@ -81,7 +81,9 @@ const builtTexts = Effect.fn('builtTexts')(function* (pages: string) {
   );
 });
 
+// The live clock, so that the limits of the server and of the page waits run out.
 layer(fixtureStorybookLayer, {
+  excludeTestServices: true,
   timeout: BROWSER_CASE_TIMEOUT,
 })('The Storybook of a repository', (it) => {
   it.effect('shows every contributor it finds, under the names of its folders', () => {

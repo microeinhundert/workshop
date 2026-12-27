@@ -157,9 +157,12 @@ export const definePreview = (contributor: ContributorPreview) => {
     addons: [addonA11y(), addonDocs()],
     beforeEach: ({ globals }) => {
       return Effect.gen(function* () {
-        const features = yield* decodeFeatures(globals);
+        if (inTestBrowser()) {
+          // A global misspelt in a story fails its test; one in a reader's address counts for nothing.
+          const features = yield* decodeFeatures(globals);
 
-        yield* emulateInBrowser(features);
+          yield* emulateInBrowser(features);
+        }
 
         return mountedStyles(contributor.styles);
       }).pipe(Effect.runPromise);

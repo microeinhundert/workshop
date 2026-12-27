@@ -19,6 +19,8 @@ const failedBuild = Effect.fn('failedBuild')(function* (answer: ProcessAnswer) {
   const host = path.join(root, 'apps', 'host');
 
   yield* writeFiles(root, {
+    // What an earlier build left behind.
+    'apps/host/dist/sources.json': '{ "folders": [], "hashes": "" }',
     'apps/host/package.json': '{ "name": "host" }',
     'apps/host/src/app.ts': '',
     'package.json': '{ "workspaces": ["apps/*"] }',
@@ -52,7 +54,7 @@ layer(NodeServices.layer)('A build Storybook does not finish', (it) => {
     {
       answer: failing(''),
       message: 'storybook build ended with exit code 1; its error is above.',
-      title: 'fails with its exit code and leaves no record',
+      title: 'fails with its exit code and leaves no record, nor that of an earlier build',
     },
     {
       answer: signalled('SIGKILL'),

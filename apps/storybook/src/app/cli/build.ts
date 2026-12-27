@@ -87,11 +87,14 @@ const runStorybook = Effect.fn('runStorybook')(function* ({ host, pages }: Story
 
 /**
  * Builds the Storybook of every contributor as static pages, and writes beside them what they were built from, read
- * before the build: a file edited while it runs then counts as changed.
+ * before the build: a file edited while it runs then counts as changed. The record of an earlier build goes first,
+ * since Storybook empties the folder of the pages as it starts, and a build that fails would leave none a record
+ * vouches for.
  */
 export const buildStorybook = Effect.fn('buildStorybook')(function* (build: StorybookBuild) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const recordFile = path.join(path.dirname(build.pages), BUILD_RECORD_FILE);
   const folders = yield* sourceFolders(build);
 
   const hashes = yield* provideBuilt(Digest.layerWebCrypto)(
@@ -105,6 +108,9 @@ export const buildStorybook = Effect.fn('buildStorybook')(function* (build: Stor
     ),
   );
 
+  yield* fileSystem.remove(recordFile, {
+    force: true,
+  });
   yield* runStorybook(build);
   yield* fileSystem.remove(path.join(build.pages, DEVELOPMENT_PAGE), {
     force: true,
@@ -115,5 +121,5 @@ export const buildStorybook = Effect.fn('buildStorybook')(function* (build: Stor
     hashes,
   });
 
-  yield* fileSystem.writeFileString(path.join(path.dirname(build.pages), BUILD_RECORD_FILE), record);
+  yield* fileSystem.writeFileString(recordFile, record);
 });
