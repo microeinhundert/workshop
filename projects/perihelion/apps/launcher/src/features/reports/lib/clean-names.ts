@@ -39,7 +39,7 @@ const wordsOf = (text: string): readonly string[] => {
 /**
  * Whether a part of a name says anything of whose it is: a number or a sign stands in too many other texts.
  */
-const hasLetter: Predicate.Predicate<string> = (text) => {
+export const hasLetter: Predicate.Predicate<string> = (text) => {
   return /\p{L}/u.test(text);
 };
 

@@ -201,8 +201,18 @@ namespace Perihelion
 		}
 
 		/**
+		 * Whether a part of a name says anything of whose it is: a number stands in too many other texts.
+		 */
+		bool HasLetter(const FString& Name)
+		{
+			static const FRegexPattern Letter(TEXT("\\p{L}"));
+
+			return FRegexMatcher(Letter, Name).FindNext();
+		}
+
+		/**
 		 * A person's whole name, each word of it, and the words joined, as in the name of an account; no part without a
-		 * letter, since a number stands in too many other texts.
+		 * letter.
 		 */
 		TArray<FString> NamesOfPerson(const FString& WholeName)
 		{
@@ -217,9 +227,8 @@ namespace Perihelion
 				Names.Append(Words);
 			}
 
-			static const FRegexPattern Letter(TEXT("\\p{L}"));
 			Names.RemoveAll([](const FString& Name) {
-				return !FRegexMatcher(Letter, Name).FindNext();
+				return !HasLetter(Name);
 			});
 
 			return Names;
@@ -236,7 +245,8 @@ namespace Perihelion
 			FString Host;
 			FString Domain;
 
-			if (Machine.Split(TEXT("."), &Host, &Domain))
+			// A machine called by its address has a number there.
+			if (Machine.Split(TEXT("."), &Host, &Domain) && HasLetter(Host))
 			{
 				Names.Add(Host);
 			}

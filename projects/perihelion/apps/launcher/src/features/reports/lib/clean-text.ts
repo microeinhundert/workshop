@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, RegExp, String } from 'effect';
 
-import { NAME_END, namesOfPerson, namesPattern } from '#src/features/reports/lib/clean-names.ts';
+import { hasLetter, NAME_END, namesOfPerson, namesPattern } from '#src/features/reports/lib/clean-names.ts';
 import { ESCAPE_END, looselyWritten, SLASH } from '#src/features/reports/lib/loose-text.ts';
 import type { PrivateNames } from '#src/features/reports/model/private-names.ts';
 
@@ -84,7 +84,8 @@ const namesReplaced = (names: readonly string[], sign: string): Clean => {
  * may be secret.
  */
 export const textCleaner = ({ computer, home, machine, person, user }: PrivateNames): Clean => {
-  const label = pipe(String.split(machine, '.'), Array.headNonEmpty);
+  // A machine called by its address has a number there.
+  const labels = pipe(String.split(machine, '.'), Array.take(1), Array.filter(hasLetter));
 
   return Function.flow(
     String.replaceAll(ADDRESS, '$1$2'),
@@ -97,7 +98,7 @@ export const textCleaner = ({ computer, home, machine, person, user }: PrivateNa
     String.replaceAll(IPV4, '[address]'),
     String.replaceAll(IPV6, '[address]'),
     // Before the names of the person, one of which that of the machine often holds.
-    namesReplaced([machine, label, computer], '[machine]'),
+    namesReplaced([machine, ...labels, computer], '[machine]'),
     namesReplaced([user, ...namesOfPerson(person)], '[user]'),
   );
 };

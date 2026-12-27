@@ -120,6 +120,15 @@ describe('textCleaner, of the names a Mac knows', () => {
     assert.strictEqual(cleanNumbered('192.168.1.5 and 192.168.1.23'), '[address] and [address]');
   });
 
+  it('leaves the numbers a machine that is called by its address begins with', () => {
+    const cleanAddressed = textCleaner({
+      ...NAMELESS,
+      machine: '192.168.1.23',
+    });
+
+    assert.strictEqual(cleanAddressed('width 1920'), 'width 1920');
+  });
+
   it('calls a machine that has the name of its person a machine', () => {
     const cleanNamesake = textCleaner({
       ...NAMELESS,

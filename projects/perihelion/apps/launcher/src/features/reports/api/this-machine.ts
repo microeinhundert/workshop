@@ -13,8 +13,8 @@ import type { PrivateNames } from '#src/features/reports/model/private-names.ts'
 const ANSWER_LIMIT = Duration.seconds(1);
 
 /**
- * The name a program of the Mac prints. Where there is none, as on another system, or it does not answer in time, the
- * name is not known, and the log says so, since a report may then hold it.
+ * The name a program of the Mac prints. Where there is none, the name is empty. Where the program cannot be run, as
+ * on another system, or does not answer in time, it is too, and the log says so, since a report may then hold it.
  */
 const printedName = Effect.fnUntraced(
   function* (program: string, options: readonly string[]) {
