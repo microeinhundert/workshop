@@ -1,4 +1,6 @@
-# The model of release-kit's step protocol
+# The models of release-kit's step protocol
+
+Two TLA+ models: `ReleaseSteps.tla`, how release-kit's runs release an npm target, and `ReleaseFiles.tla`, how they release a `files` target ([below](#the-model-of-files-and-their-gate)). They share no state, since no release has both an npm version and files yet.
 
 `ReleaseSteps.tla` is a TLA+ model of how release-kit's runs release an npm target through check-then-act steps. Its header names the source files it models (`Models:`); a change to how those probe, write, retry or take a concurrency group changes the model with it. `npm run test:models` in the package checks every configuration below with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each one's result (`tests/features/steps/lib/stage-jobs.model.test.ts`); CI runs it as the turbo task `test:models`.
 
@@ -88,3 +90,49 @@ A mutation of the spec itself, which its first draft had: a `supersede` that set
 - Transient failures retried inside a step, permissions, and the registry's eventual consistency (a stale dist-tag read).
 
 Bounds: two runs, two versions, two crashes.
+
+## The model of files and their gate
+
+`ReleaseFiles.tla` models one `files` target in one lane without approval: two runs, each a push, a manual run or a rerun on the commit of any merged version, whose release job is in the Project's release group and whose deploy job is in the target × lane group, so one run's upload and another's publication may run side by side. `npm run test:models` checks it too (`tests/features/steps/lib/file-gate.model.test.ts`). `ReleaseFiles.cfg` passes (exit 0, 1,773,130 distinct states, about half a minute):
+
+```sh
+npx everystate -workers auto projects/release-kit/packages/release-kit/tooling/models/ReleaseFiles.tla
+```
+
+| Action                                  | Stands for                                                                                                                                                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Start`, `Merge`, `Crash`               | a run on a version's commit, a merged release pull request, a run cut off before any step                                                                                                                        |
+| `RelRead`, `RelCreate`                  | the release job enters its group, plans afresh, tags the version and probes for its draft, then makes it where there is none                                                                                     |
+| `RelAttach`, `RelUploaded`              | one file's upload starts, a half-uploaded one of its name deleted first, and ends; a run cut off between the two leaves half a file                                                                              |
+| `DepPlan`, `DepNext`                    | the deploy job enters the lane group, plans afresh, deletes the drafts of rejected versions and takes the oldest version whose gate is open; its own version, where it lacks a file, gets a `pending` Deployment |
+| `DepEnsure`, `DepGate`                  | the version's Deployment made or gone on with, then the draft read once more (`completeRelease`)                                                                                                                 |
+| `DepProgress`, `DepPublish`, `DepClose` | `in_progress`, the draft published with or without the latest badge, then `success`, or `inactive` for a version older than one published in the lane                                                            |
+| `DeleteFile`                            | a person deletes a file from a draft, at most `MaxDeletes` times                                                                                                                                                 |
+| `RejectRead`, `RejectMark`              | a manual run's `reject` input: the version is tagged and not published, then its rejection is recorded                                                                                                           |
+
+It checks that a published release carries every file whole (`PublishedWhole`), that no rejected version is published (`RejectedNeverPublished`), that a tag has one GitHub Release (`OneReleasePerTag`), that a published version has a Deployment (`PublishedIsKnown`), that a released version never loses the latest badge to an older one (`LatestIsNewest`), and that every version ends released, or rejected with no draft left (`FilesConverge`). Convergence assumes that every version's run is run again: a version cut off before its Deployment is known to no other run.
+
+Each of these configurations turns one choice off and fails:
+
+| Configuration                     | Choice turned off                                                               | Result                                                                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReleaseFilesByName.cfg`          | `CountsWhole`: the gate counts a file only once it is uploaded whole            | `PublishedWhole` (exit 12): a run is cut off in its last upload; its rerun finds every name on the draft and publishes half a file                                         |
+| `ReleaseFilesNoReread.cfg`        | `RereadsGate`: the deploy job reads the draft again before it publishes it      | `PublishedWhole` (exit 12): a person deletes a file after the deploy job planned                                                                                           |
+| `ReleaseFilesRejectOutside.cfg`   | `RejectsInGroup`: a rejection is recorded inside the lane group                 | `RejectedNeverPublished` (exit 12): the version is found unpublished, a deploy job publishes it, then the rejection is recorded                                            |
+| `ReleaseFilesLateDeployment.cfg`  | `DeploymentFirst`: the Deployment is made before the publication                | `PublishedIsKnown` (exit 12): between the two, no later run knows the published version                                                                                    |
+| `ReleaseFilesLatestBySuccess.cfg` | `SeesPublished`: a newer version keeps the latest badge from its publication on | `LatestIsNewest` (exit 12): v2's run is cut off after it published v2; v1's run finds no newer success and takes the badge, and v2, published already, never takes it back |
+| `ReleaseFilesUnserialized.cfg`    | `Serialized`: the release job runs in the Project's release group               | `OneReleasePerTag` (exit 12): two runs of v1 both find no draft and each make one                                                                                          |
+| `ReleaseFilesHalfKept.cfg`        | `ReplacesHalf`: a half-uploaded file is deleted and uploaded again              | `FilesConverge` (exit 13): GitHub refuses a second file of the name for ever                                                                                               |
+
+`ReleaseFilesPublishGap.cfg` drops the assumption `HandsOffAtPublish`, that nobody deletes a file between the deploy job's last read of the draft and its publication, and fails `PublishedWhole` (exit 12). GitHub publishes a draft whatever it holds, so no read can close that gap: a residual the code keeps.
+
+The first draft of this model had the code's rule of the time, `SeesPublished` = FALSE, and found that defect in it.
+
+It leaves out:
+
+- The build job, a file's content and two uploads of one file: a whole file is never replaced, and only the release group attaches any.
+- A person who publishes a draft by hand, attaches a file, makes a second release on a tag or deletes a tag, and a configuration that changes while a version waits. The planner's tables and the scenarios hold what the code does there; an audit, not this model, found two defects among them.
+- A failed Deployment, which is tried again as an open one, a second Deployment of a version, and drafts a token does not see.
+- npm and Pages siblings, approval, files a person or another runner builds, several lanes, prerelease trains, transient failures and permissions.
+
+Bounds: two runs, two versions, two files, two crashes, one deleted file.
