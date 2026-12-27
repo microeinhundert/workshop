@@ -31,6 +31,8 @@ const UNPLACED: StageField = {
   isRepeated: false,
   name: 'unplaced',
   value: StageValue.Text({
+    least: Option.none(),
+    most: Option.none(),
     pattern: Option.none(),
   }),
   wireName: 'Unplaced',

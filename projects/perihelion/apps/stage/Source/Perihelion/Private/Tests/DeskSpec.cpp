@@ -9,7 +9,13 @@
 #include "Score/ScoreSteps.h"
 #include "Screens/ScreenPictures.h"
 #include "Stage/Desk.h"
+#include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackCost.h"
 #include "StrobeField.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgCost.h"
+#include "Svg/SvgLimits.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -19,6 +25,11 @@ namespace
 	 * A millisecond: how close a moment must be.
 	 */
 	constexpr double Millisecond = 0.001;
+
+	/**
+	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
+	 */
+	constexpr double Moment = 16.25;
 
 	/**
 	 * A transport held at a moment.
@@ -217,6 +228,138 @@ namespace
 	}
 
 	/**
+	 * An SVG ready to be drawn.
+	 */
+	Perihelion::FScreenDrawings::FShared DrawingOf(const FString& Svg)
+	{
+		const auto Picture = Perihelion::SvgReader::PictureOf(Svg);
+
+		return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+	}
+
+	/**
+	 * The dearest drawing full of lines that is still taken. None where the first is refused.
+	 */
+	Perihelion::FScreenDrawings::FShared DearestLogo()
+	{
+		Perihelion::FScreenDrawings::FShared Dearest;
+
+		for (int32 Count = 20; Count <= Perihelion::SvgLimits::Shapes; ++Count)
+		{
+			FString Lines;
+
+			for (int32 Line = 1; Line <= Count; ++Line)
+			{
+				Lines += FString::Printf(TEXT("<path fill='none' stroke='#fff' stroke-width='.05' d='M0 %.4fH20'/>"), 10.0 * Line / (Count + 1));
+			}
+
+			const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox='0 0 20 10'>%s</svg>"), *Lines));
+			auto Drawing = Perihelion::SvgBuild::DrawingOf(Picture.GetValue());
+
+			if (Drawing.HasError())
+			{
+				break;
+			}
+
+			const auto Taken = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
+
+			// The one with the most lines need not be the dearest: its grid may be another.
+			if (!Dearest.IsValid() || Perihelion::SvgCost::PicturesAt(*Taken, {}) >= Perihelion::SvgCost::PicturesAt(*Dearest, {}))
+			{
+				Dearest = Taken;
+			}
+		}
+
+		return Dearest;
+	}
+
+	/**
+	 * What a picture takes a desk, milliseconds.
+	 */
+	struct FTimes
+	{
+		/**
+		 * One step of the show, by the shorter of two rounds: another program's work makes one longer, never shorter.
+		 */
+		double Step = 0.0;
+
+		/**
+		 * The look ahead at its flashes, beside the game.
+		 */
+		double LookAhead = 0.0;
+	};
+
+	/**
+	 * A layer that shows the drawing named Logo with a light running along its lines: one that stands still would be
+	 * worked out once and never again.
+	 */
+	FPerihelionScreenLayer RunningLogo()
+	{
+		FPerihelionScreenLayer Layer;
+		Layer.Generator = EPerihelionScreenGenerator::Drawing;
+		Layer.Drawing = TEXT("Logo");
+		Layer.Trace.Values = {0.5};
+		Layer.Glow.Values = {0.0};
+
+		return Layer;
+	}
+
+	/**
+	 * What the drawing named Logo takes a desk while a layer shows it on every panel, in as many copies as a stack may
+	 * have of it. None where the panels do not show it.
+	 */
+	TOptional<FTimes> TimesOfLogo(const Perihelion::FScreenDrawings::FShared& Logo, const EPerihelionScreenFrame Frame, FPerihelionScreenLayer Layer)
+	{
+		using namespace Perihelion;
+
+		FPerihelionScreenUse Use;
+		Use.Frame = Frame;
+		FDesk Desk;
+		Desk.SetTransport(PlayingAt(Moment));
+		Desk.StoreScreenDrawings({{TEXT("Logo"), Logo}});
+		const int32 Pictures = ScreenStackCost::PicturesOf({Layer}, Use, Desk.ScreenDrawings())[0];
+		const int32 Layers = FMath::Clamp(ScreenLimits::MostPictures / Pictures, 1, ScreenLimits::MostLayers);
+
+		for (int32 Place = 0; Place < Layers; ++Place)
+		{
+			Layer.Name = FString::Printf(TEXT("Logo %d"), Place);
+			Use.Layers.Add(Layer);
+		}
+
+		/**
+		 * How long some steps of the show take, seconds.
+		 */
+		const auto SecondsOf = [&Desk](const int32 Steps) {
+			const double Start = FPlatformTime::Seconds();
+
+			for (int32 Step = 0; Step < Steps; ++Step)
+			{
+				Desk.Advance(1.0 / 60.0);
+				Desk.Frame();
+			}
+
+			return FPlatformTime::Seconds() - Start;
+		};
+		constexpr int32 Steps = 60;
+		const double Asked = FPlatformTime::Seconds();
+		Desk.SetScreens({{Use}});
+		Desk.AwaitForecast();
+		FTimes Times{.LookAhead = (FPlatformTime::Seconds() - Asked) * 1000.0};
+
+		// It comes in with a beat.
+		SecondsOf(Steps);
+
+		if (Desk.Targets().ScreenUses.Num() != 1)
+		{
+			return {};
+		}
+
+		Times.Step = FMath::Min(SecondsOf(Steps), SecondsOf(Steps)) * 1000.0 / Steps;
+
+		return Times;
+	}
+
+	/**
 	 * A layer without effects as a command asks for it, every parameter given.
 	 */
 	FPerihelionScreenLayer AskedFor(const Perihelion::FScreenLayer& Layer)
@@ -287,11 +430,6 @@ namespace
 
 		return One.Picture == Other.Picture && One.OpenStops == Other.OpenStops && One.Fixtures == Other.Fixtures && Left.State().FlashesHeldBack == Right.State().FlashesHeldBack && Left.State().bAreScreensHeldBack == Right.State().bAreScreensHeldBack;
 	}
-
-	/**
-	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
-	 */
-	constexpr double Moment = 16.25;
 }
 
 /**
@@ -1004,6 +1142,136 @@ void FDeskSpec::DefineScreens()
 			TestEqual(TEXT("None left"), Desk.Targets().ScreenUses.Num(), 0);
 			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Mean().Equals(Before));
 			TestEqual(TEXT("Still stored"), Desk.State().ScreenPresets.Num(), 1);
+		});
+
+		It(TEXT("shows a stored drawing through its removal, tells only of what is stored and lets go of it once nothing shows it"), [this]() {
+			const FScreenDrawings::FShared Mark = DrawingOf(TEXT("<svg viewBox='0 0 8 8'><path id='mark' stroke='red' d='M1 1H7'/></svg>"));
+			FPerihelionScreenPresets Sign = DarkLook();
+			Sign.Presets[0].Name = TEXT("Sign");
+			Sign.Presets[0].Layers[0].Generator = EPerihelionScreenGenerator::Drawing;
+			Sign.Presets[0].Layers[0].Drawing = TEXT("logo");
+			Sign.Presets[0].Layers[0].Level = {};
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.StoreScreenDrawings({{TEXT("Logo"), Mark}});
+			Desk.SetScreenPresets(Sign);
+			Desk.SetScreens(OnEveryPanel(TEXT("Sign")));
+
+			/**
+			 * Whether the panels show the drawing.
+			 */
+			const auto IsShown = [&Desk, &Mark]() {
+				const TArray<FScreenUse> Uses = Desk.Targets().ScreenUses;
+
+				return Uses.Num() == 1 && Uses[0].Layers.Num() == 1 && Uses[0].Layers[0].Drawing == Mark;
+			};
+
+			TestTrue(TEXT("It is shown"), IsShown());
+			const TArray<FPerihelionScreenDrawingState> Told = Desk.State().ScreenDrawings;
+			TestTrue(TEXT("It is told of with its elements"), Told.Num() == 1 && Told[0].Name == TEXT("Logo") && Told[0].Elements == TArray<FString>{TEXT("mark")});
+
+			FPerihelionScreenDrawingRemoval Removal;
+			Removal.Names = {TEXT("LOGO")};
+			Desk.RemoveScreenDrawings(Removal);
+			TestTrue(TEXT("It is still shown"), IsShown());
+			TestEqual(TEXT("It is no longer told of"), Desk.State().ScreenDrawings.Num(), 0);
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+			TestTrue(TEXT("The stored preset keeps it"), Desk.ScreenDrawings().Find(TEXT("Logo")) == Mark);
+			Desk.RemoveScreenPresets({{TEXT("Sign")}});
+			TestFalse(TEXT("Nothing does then"), Desk.ScreenDrawings().Find(TEXT("Logo")).IsValid());
+		});
+
+		It(TEXT("holds back the flashes of a drawing, as it tells beforehand"), [this]() {
+			for (const double Beats : {0.25, 8.0})
+			{
+				FPerihelionScreens Command = Flashing(Beats);
+				Command.Uses[0].Frame = EPerihelionScreenFrame::Panel;
+				Command.Uses[0].Layers[0].Generator = EPerihelionScreenGenerator::Drawing;
+				Command.Uses[0].Layers[0].Drawing = TEXT("Sheet");
+				FDesk Desk;
+				Desk.SetTransport(PlayingAt(Moment));
+				Desk.StoreScreenDrawings({{TEXT("Sheet"), DrawingOf(TEXT("<svg viewBox='0 0 8 8'><rect fill='#fff' width='8' height='8'/></svg>"))}});
+				Desk.SetScreens(Command);
+				Desk.AwaitForecast();
+				const bool bIsHeldBack = Beats < 2.0;
+				TestTrue(FString::Printf(TEXT("Told every %.2f beats"), Beats), Desk.State().FlashForecast == (bIsHeldBack ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+
+				for (int32 Step = 0; Step < 440; ++Step)
+				{
+					Desk.Advance(1.0 / 88.0);
+				}
+
+				TestEqual(FString::Printf(TEXT("Held back every %.2f beats"), Beats), Desk.State().FlashesHeldBack > 0, bIsHeldBack);
+			}
+		});
+
+		It(TEXT("costs the game thread little under the dearest drawings a stack may have"), [this]() {
+			const FScreenDrawings::FShared Logo = DearestLogo();
+
+			if (!TestTrue(TEXT("One is dear"), Logo.IsValid()) || !TestEqual(TEXT("The pictures the dearest costs"), SvgCost::PicturesAt(*Logo, {}), FMath::RoundToInt32(SvgCost::MostPictures)))
+			{
+				return;
+			}
+
+			for (const EPerihelionScreenFrame Frame : {EPerihelionScreenFrame::Canvas, EPerihelionScreenFrame::Panel})
+			{
+				for (const bool bIsLit : {false, true})
+				{
+					FPerihelionScreenLayer Layer = RunningLogo();
+					Layer.Outline.Values = {bIsLit ? 1.0 : 0.0};
+					Layer.Glow.Values = {bIsLit ? 1.0 : 0.0};
+					const TOptional<FTimes> Times = TimesOfLogo(Logo, Frame, Layer);
+					const FString Way = FString::Printf(TEXT("%s, %s"), Frame == EPerihelionScreenFrame::Canvas ? TEXT("One picture for all") : TEXT("Panel by panel"), bIsLit ? TEXT("outlined and glowing") : TEXT("as the file has it"));
+
+					if (TestTrue(Way + TEXT(" is shown"), Times.IsSet()))
+					{
+						AddInfo(FString::Printf(TEXT("%s: %.3f ms a step, %.0f ms to look ahead"), *Way, Times->Step, Times->LookAhead));
+						TestTrue(FString::Printf(TEXT("%s: %.3f ms a step"), *Way, Times->Step), Times->Step < 3.0);
+					}
+				}
+			}
+		});
+
+		It(TEXT("costs the game thread little under the longest echoes of a drawing whose every element moves"), [this]() {
+			FString Groups;
+			FPerihelionScreenLayer Layer = RunningLogo();
+			FPerihelionNumbers Moving;
+			Moving.Phaser.Beats = 2.0;
+			Moving.Phaser.Steps.SetNum(2);
+			Moving.Phaser.Steps[0].Value = 1.0;
+			Moving.Phaser.Steps[1].Value = 0.0;
+			constexpr int32 PartsEach = SvgLimits::Shapes / ScreenLimits::MostElements;
+
+			for (int32 Element = 0; Element < ScreenLimits::MostElements; ++Element)
+			{
+				Groups += FString::Printf(TEXT("<g id='e%d'>"), Element);
+
+				for (int32 Part = 0; Part < PartsEach; ++Part)
+				{
+					Groups += FString::Printf(TEXT("<path fill='none' stroke='#fff' stroke-width='.2' d='M%d %dh.6'/>"), Element, Part);
+				}
+
+				Groups += TEXT("</g>");
+				FPerihelionScreenDrawingElement& Asked = Layer.Elements.AddDefaulted_GetRef();
+				Asked.Id = FString::Printf(TEXT("e%d"), Element);
+				Asked.Level = Moving;
+				Asked.Draw = Moving;
+			}
+
+			const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox='0 -.5 32 8'>%s</svg>"), *Groups));
+			const FScreenDrawings::FShared Logo = MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+			TestEqual(TEXT("Its parts"), Logo->Parts.Num(), SvgLimits::Shapes);
+			FPerihelionScreenEffect& Echo = Layer.Effects.AddDefaulted_GetRef();
+			Echo.Kind = EPerihelionScreenEffectKind::Echo;
+			Echo.Count.Values = {8};
+			const TOptional<FTimes> Times = TimesOfLogo(Logo, EPerihelionScreenFrame::Panel, Layer);
+
+			if (TestTrue(TEXT("It is shown"), Times.IsSet()))
+			{
+				AddInfo(FString::Printf(TEXT("Echoes of moving elements: %.3f ms a step, %.0f ms to look ahead"), Times->Step, Times->LookAhead));
+				TestTrue(FString::Printf(TEXT("%.3f ms a step"), Times->Step), Times->Step < 3.0);
+			}
 		});
 
 		It(TEXT("leaves the light as it is where a use shows what the show does there"), [this]() {

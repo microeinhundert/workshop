@@ -356,14 +356,36 @@ template <typename ValueType> static TFunction<double(const Perihelion::FScreenL
 }
 
 /**
- * The channels of a layer of the screens' content.
+ * The state's field of what a layer does with its drawing.
+ */
+static TFunction<double(const Perihelion::FScreenLayer&)> Read(double Perihelion::FScreenDrawingLook::* const Field)
+{
+	return [Field](const Perihelion::FScreenLayer& Layer) {
+		return Layer.DrawingLook.*Field;
+	};
+}
+
+/**
+ * The channels of a layer of the screens' content, those of the first element of its drawing among them.
  */
 static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLayer& Asked)
 {
 	using namespace Perihelion;
 
+	const FString Layers = TEXT("SetScreens.Command.Uses[].Layers[].");
 	TArray<TChannel<FScreenLayer>> Channels;
-	Collect<FScreenLayer>(Channels, TEXT("SetScreens.Command.Uses[].Layers[]."), *FPerihelionScreenLayer::StaticStruct(), &Asked,
+	Collect<FScreenLayer>(Channels, Layers + TEXT("Elements[]."), *FPerihelionScreenDrawingElement::StaticStruct(), &Asked.Elements[0],
+		{
+			{TEXT("Level"),
+				[](const FScreenLayer& Layer) {
+		return Layer.DrawingLook.Elements[0].Level;
+	}},
+			{TEXT("Draw"),
+				[](const FScreenLayer& Layer) {
+		return Layer.DrawingLook.Elements[0].Draw.Get(-1.0);
+	}},
+		});
+	Collect<FScreenLayer>(Channels, Layers, *FPerihelionScreenLayer::StaticStruct(), &Asked,
 		{
 			{TEXT("PaletteShift"), Read(&FScreenLayer::PaletteShift)},
 			{TEXT("Phase"), Read(&FScreenLayer::Phase)},
@@ -392,6 +414,12 @@ static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLa
 			{TEXT("RepeatUp"), Read(&FScreenLayer::RepeatUp)},
 			{TEXT("Segments"), Read(&FScreenLayer::Segments)},
 			{TEXT("Level"), Read(&FScreenLayer::Level)},
+			{TEXT("Draw"), Read(&FScreenDrawingLook::Draw)},
+			{TEXT("Trace"), Read(&FScreenDrawingLook::Trace)},
+			{TEXT("Outline"), Read(&FScreenDrawingLook::Outline)},
+			{TEXT("Fill"), Read(&FScreenDrawingLook::Fill)},
+			{TEXT("Reveal"), Read(&FScreenDrawingLook::Reveal)},
+			{TEXT("RevealAngle"), Read(&FScreenDrawingLook::RevealAngle)},
 		});
 
 	return Channels;
@@ -526,10 +554,14 @@ void FPhasedChannelsSpec::Define()
 	Describe(TEXT("every channel of the screens"), [this]() {
 		It(TEXT("goes through its phaser's steps in a layer, and stays in its range under a swing"), [this]() {
 			const FColorPresets Presets;
+			const FScreenDrawings Drawings;
 			FPerihelionScreenLayer Asked;
 			Asked.Name = TEXT("Base");
-			TestScreens<FScreenLayer, FPerihelionScreenLayer>(Asked, [&Presets](const FPerihelionScreenLayer& Layer, const double Beat) {
-				return FHeldScreenLayer(Layer, {}).At({.Presets = Presets, .Palette = {}, .Beat = Beat}, {FLinearColor::White});
+			// A drawing has every channel of the other generators and its own.
+			Asked.Generator = EPerihelionScreenGenerator::Drawing;
+			Asked.Elements.AddDefaulted_GetRef().Id = TEXT("mark");
+			TestScreens<FScreenLayer, FPerihelionScreenLayer>(Asked, [&Presets, &Drawings](const FPerihelionScreenLayer& Layer, const double Beat) {
+				return FHeldScreenLayer(Layer, {}).At({.Presets = Presets, .Palette = {}, .Beat = Beat}, {FLinearColor::White}, Drawings);
 			});
 		});
 

@@ -191,6 +191,11 @@ static const int StageGeneratorBeams = 35;
 static const int StageGeneratorHorizon = 36;
 
 /**
- * How many there are.
+ * How many there are that draw by themselves.
  */
 static const int StageGeneratorCount = 37;
+
+/**
+ * An SVG, which `StageDrawing.ush` draws from the arrays it is kept in.
+ */
+static const int StageGeneratorDrawing = 37;

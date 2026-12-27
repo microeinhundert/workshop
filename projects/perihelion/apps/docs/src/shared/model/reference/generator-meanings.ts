@@ -64,6 +64,9 @@ const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
     draws: 'A field of dots whose sizes carry a wave out from the centre. `Count` is how many stand between the centre and a side edge, `Width` how large they grow, `Density` how many are lit.',
     first: 'How many waves lie between the centre and a side edge: one at 0, four at 1.',
   },
+  drawing: {
+    draws: 'The SVG that `Drawing` names, as tall as the frame. `Glow` is how strongly it lights what lies round it, `Softness` how soft the edge is that uncovers it.',
+  },
   embers: {
     draws: 'Glowing motes that rise and waver. `Count` is how many rise side by side, `Distortion` how far the draught carries them.',
     first: 'How high they climb: a low bed at 0, past the top of the picture at 1.',

@@ -40,6 +40,14 @@ const PICTURES_GUIDE: Guide = {
 };
 
 /**
+ * The guide that stores, shows and removes the drawings of the screens.
+ */
+const DRAWINGS_GUIDE: Guide = {
+  page: 'visuals/drawings',
+  says: 'Show your own drawing',
+};
+
+/**
  * The guide that teaches each function, so a function the client adds fails the type check until it has one.
  */
 const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
@@ -57,6 +65,7 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     says: 'Playback and the Programmer',
   },
   RemoveColorPresets: PRESETS_GUIDE,
+  RemoveScreenDrawings: DRAWINGS_GUIDE,
   RemoveScreenPresets: PICTURES_GUIDE,
   SetColorPresets: PRESETS_GUIDE,
   SetFixtures: {
@@ -75,6 +84,7 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/pixel-lines',
     says: 'Draw with the pixel lines',
   },
+  SetScreenDrawings: DRAWINGS_GUIDE,
   SetScreenPresets: PICTURES_GUIDE,
   SetScreens: PICTURES_GUIDE,
   SetShow: {
@@ -175,9 +185,9 @@ const REFUSAL = 'A command with anything in it that the Stage does not take answ
 
 /**
  * What a command takes and answers, as the blocks of its page: its fields, the values their words may be, and what
- * comes back.
+ * comes back, unless the answer leaves the command out.
  */
-const commandBlocks = (fields: readonly StageField[]) => {
+const commandBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) => {
   if (Array.isReadonlyArrayEmpty(fields)) {
     return ['The `Command` is empty.', '## Answer', 'It answers 200 with the empty `Command`.'];
   }
@@ -192,8 +202,9 @@ const commandBlocks = (fields: readonly StageField[]) => {
   });
 
   const echo = Option.isSome(note) ? leftOut.echo : PLAIN_ECHO;
+  const answer = isAnswerAlone ? [REFUSAL] : [echo, REFUSAL];
 
-  return ['## What Command takes', ...Option.toArray(note), ...fieldBlocks(fields, true), ...channels, ...valueBlocks(fields), '## Answer', echo, REFUSAL];
+  return ['## What Command takes', ...Option.toArray(note), ...fieldBlocks(fields, true), ...channels, ...valueBlocks(fields), '## Answer', ...answer];
 };
 
 /**
@@ -205,23 +216,27 @@ const answerBlocks = (slug: string, fields: readonly StageField[]) => {
 };
 
 /**
- * What a command answers beside the `Command` it read, as the blocks of its page: its fields and the values their
- * words may be.
+ * What a command answers beside the `Command` it read, or in its place, as the blocks of its page: its fields and the
+ * values their words may be.
  */
-const verdictBlocks = (fields: readonly StageField[]) => {
-  return ['Beside the `Command` it answers a `ReturnValue`:', ...fieldBlocks(fields, false), ...valueBlocks(fields)];
+const verdictBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) => {
+  const introduction = isAnswerAlone ? 'It answers 200 with a `ReturnValue` and without the `Command`:' : 'Beside the `Command` it answers a `ReturnValue`:';
+
+  return [introduction, ...fieldBlocks(fields, false), ...valueBlocks(fields)];
 };
 
 /**
  * What a function takes and what it answers, as the blocks of its page.
  */
-const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => {
+const requireBodyBlocks = ({ answers, isAnswerAlone = false, name, takes }: StageFunctionReference) => {
   const taken = Option.match(takes, {
     onNone: () => {
       return Result.succeed(['It takes no parameters.', '## Answer']);
     },
     onSome: (struct) => {
-      return Result.map(requireStageFields(struct), commandBlocks);
+      return Result.map(requireStageFields(struct), (fields) => {
+        return commandBlocks(fields, isAnswerAlone);
+      });
     },
   });
 
@@ -232,7 +247,7 @@ const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => 
     onSome: (struct) => {
       return Result.map(requireStageFields(struct), (fields) => {
         if (Option.isSome(takes)) {
-          return verdictBlocks(fields);
+          return verdictBlocks(fields, isAnswerAlone);
         }
 
         return answerBlocks(functionSlug(name), fields);

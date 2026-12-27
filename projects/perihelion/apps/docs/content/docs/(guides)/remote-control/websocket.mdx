@@ -33,12 +33,15 @@ The answers come back one by one, each with its own `RequestId`. A refused messa
 
 ## Messages the Stage takes
 
-| Message             | What it does                  |
-| ------------------- | ----------------------------- |
-| `http`              | Sends one request             |
-| `batch`             | Sends several messages in one |
-| `stage.subscribe`   | Starts the push of the state  |
-| `stage.unsubscribe` | Ends it                       |
+| Message                   | What it does                                     |
+| ------------------------- | ------------------------------------------------ |
+| `http`                    | Sends one request                                |
+| `batch`                   | Sends several messages in one                    |
+| `stage.subscribe`         | Starts the push of the state                     |
+| `stage.unsubscribe`       | Ends it                                          |
+| `stage.setScreenDrawings` | Sends one request that calls `SetScreenDrawings` |
+
+[`SetScreenDrawings`](/docs/visuals/drawings) has a message of its own because it answers only once it has read your files. Send it as you would send an `http` message, with the same `Parameters`, and write `stage.setScreenDrawings` as the `MessageName`. The answer has the same form too. In an `http` message the Stage refuses it.
 
 A message whose name or form the Stage does not know gets no answer at all, not even a refusal. If your program waits forever, check the message first.
 

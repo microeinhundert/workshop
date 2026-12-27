@@ -6,6 +6,7 @@
 #include "PerihelionColorPreset.h"
 #include "PerihelionControlSource.h"
 #include "PerihelionFlashForecast.h"
+#include "PerihelionScreenDrawingState.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUseState.h"
 #include "Views.h"
@@ -181,6 +182,12 @@ struct PERIHELION_API FPerihelionStageState
 	 */
 	UPROPERTY()
 	TArray<FPerihelionScreenPreset> ScreenPresets;
+
+	/**
+	 * Every drawing the Director stored, in the order they were first stored.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionScreenDrawingState> ScreenDrawings;
 
 	/**
 	 * What the programmer holds on the LED panels, a later use over an earlier where they cover the same panel.

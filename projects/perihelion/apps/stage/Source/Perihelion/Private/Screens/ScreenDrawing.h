@@ -2,9 +2,39 @@
 
 #include "Screens/ScreenHeldFace.h"
 #include "Screens/ScreenText.h"
+#include "Svg/SvgText.h"
 
 namespace Perihelion
 {
+	struct FSvgDrawing;
+
+	/**
+	 * A layer at one moment, with the SVG it shows where its generator is `StageGeneratorDrawing`.
+	 */
+	struct FScreenLayerDrawing : ScreenText::FStageScreenLayer
+	{
+		/**
+		 * The SVG, which every layer and moment that shows it shares.
+		 */
+		TSharedPtr<const FSvgDrawing> Drawing;
+
+		/**
+		 * How it shows: now, then at each picture before that its echo lays over it, where it has changed.
+		 */
+		TArray<ScreenText::FStageDrawingLook> Looks;
+
+		/**
+		 * What the layer changes on each of its parts, look by look, empty where it changes none.
+		 */
+		TArray<ScreenText::FStageDrawingChange> Changes;
+
+		/**
+		 * What fades as one, look by look, empty where the layer fades no element of several parts: such elements and
+		 * the SVG's own groups.
+		 */
+		TArray<ScreenText::FStageDrawingGroup> Fades;
+	};
+
 	/**
 	 * One picture on some of the LED faces at one moment, as the shaders draw it.
 	 */
@@ -18,7 +48,7 @@ namespace Perihelion
 		/**
 		 * Its layers, the lowest first.
 		 */
-		TArray<ScreenText::FStageScreenLayer> Layers;
+		TArray<FScreenLayerDrawing> Layers;
 
 		/**
 		 * How it comes in over the pictures before it, one of `StageScreenTypes.ush`'s ways.

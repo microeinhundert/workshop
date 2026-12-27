@@ -46,9 +46,10 @@ namespace Perihelion::ScreenDefaults
 			{.Generator = EScreenGenerator::Waveform, .Beats = 4.0, .Count = 3, .Width = 0.5, .Softness = 0.4, .Glow = 0.5, .First = 0.7, .Second = 0.3},
 			{.Generator = EScreenGenerator::Beams, .Beats = 8.0, .Count = 12, .Width = 0.2, .First = 0.6},
 			{.Generator = EScreenGenerator::Horizon, .Beats = 16.0, .Detail = 4, .Distortion = 0.5, .First = 0.5},
+			{.Generator = EScreenGenerator::Drawing, .Beats = 4.0, .Softness = 0.0, .Glow = 0.0},
 		};
 
-		static_assert(UE_ARRAY_COUNT(Layers) == static_cast<int32>(EScreenGenerator::Horizon) + 1, "Every generator has its defaults.");
+		static_assert(UE_ARRAY_COUNT(Layers) == static_cast<int32>(EScreenGenerator::Drawing) + 1, "Every generator has its defaults.");
 
 		/**
 		 * The effects, in the order of `EScreenEffect`. What an entry does not name its kind does not read.

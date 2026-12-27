@@ -88,7 +88,7 @@ describe('The state’s pictures', () => {
         },
       );
 
-      assert.strictEqual(result.flashForecast, 'some-held-back');
+      assert.strictEqual(result.flashForecast, 'none-held-back');
       assert.deepStrictEqual(
         Array.map(result.screens, ({ use }) => {
           return use.layers;

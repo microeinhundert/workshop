@@ -2,13 +2,14 @@ import { Array, Function, Match, Option, Order, pipe, Predicate, Record, Result,
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
 import { COUNTS } from '#tests/helpers/client-counts.ts';
-import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
+import { requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireCommandNumbers } from '#tests/helpers/cpp-fields.ts';
 import { type Dictionary, requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { mergedFields } from '#tests/helpers/merged-fields.ts';
+import type { Declared } from '#tests/helpers/range-declarations.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
-import { isWireText, wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
+import { wireFields, wireNames, wireNumbers, wireText, wireUnreadable } from '#tests/helpers/wire-fields.ts';
 import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
 
 /**
@@ -83,6 +84,31 @@ const listed = (values: readonly (number | string)[]) => {
 const NUMBERS = wireNumbers(WIRE);
 
 /**
+ * A text of so many characters as the check words it.
+ */
+const textOf = (range: string) => {
+  return `a text of ${range} characters`;
+};
+
+/**
+ * What the client writes at a path that holds no number: a text, of so many characters where its checks bound it, or
+ * no field.
+ */
+const textWrittenAt = (path: string) => {
+  return Option.match(wireText(WIRE, path), {
+    onNone: Function.constant('no field'),
+    onSome: ({ length }) => {
+      return Option.match(length, {
+        onNone: Function.constant('a text'),
+        onSome: () => {
+          return textOf(rangeWorded(length));
+        },
+      });
+    },
+  });
+};
+
+/**
  * What the client writes at a path: a range, any number, a text, or no field.
  */
 const writtenAt = (path: string) => {
@@ -92,11 +118,7 @@ const writtenAt = (path: string) => {
 
   return Option.match(field, {
     onNone: () => {
-      if (isWireText(WIRE, path)) {
-        return 'a text';
-      }
-
-      return 'no field';
+      return textWrittenAt(path);
     },
     onSome: ({ mayBeOff, range }) => {
       if (mayBeOff) {
@@ -116,6 +138,9 @@ const declaredAs = (declared: Declared) => {
   return Match.value(declared).pipe(
     Match.withReturnType<string>(),
     Match.discriminators('kind')({
+      'free-text': ({ longest }) => {
+        return textOf(worded(1, longest));
+      },
       'group-index': () => {
         return worded(0, Number.POSITIVE_INFINITY);
       },

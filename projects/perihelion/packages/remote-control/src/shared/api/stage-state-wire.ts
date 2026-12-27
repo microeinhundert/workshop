@@ -1,5 +1,6 @@
 import { Function, Schema, Struct } from 'effect';
 
+import { WireStoredDrawing } from '#src/shared/api/screen-drawings-wire.ts';
 import { reported } from '#src/shared/api/screens-echo.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
 import { WireColourPreset, WireControlSource, WireFlashForecast } from '#src/shared/api/stage-wire.ts';
@@ -39,6 +40,7 @@ const STATE_NAMES = {
   pitch: 'Pitch',
   pixelLinesSource: 'PixelLinesSource',
   rate: 'Rate',
+  screenDrawings: 'ScreenDrawings',
   screenPresets: 'ScreenPresets',
   screens: 'Screens',
   screensSource: 'ScreensSource',
@@ -62,6 +64,7 @@ const STATE_FIELDS = {
   flashForecast: Function.constant(WireFlashForecast),
   lasersSource: Function.constant(WireControlSource),
   pixelLinesSource: Function.constant(WireControlSource),
+  screenDrawings: Function.constant(Schema.Array(WireStoredDrawing)),
   screensSource: Function.constant(WireControlSource),
   showSource: Function.constant(WireControlSource),
   strobesSource: Function.constant(WireControlSource),

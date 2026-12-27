@@ -1,0 +1,6 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "RemoveScreenDrawings",
+  "parameters": { "Command": { "Names": ["Lamp"] } },
+  "generateTransaction": false
+}

@@ -86,7 +86,7 @@ static FVector2D WithinAt(const int32 Place)
  */
 static TArray<FLinearColor> Picture(const TConstArrayView<Perihelion::FScreenLayer> Layers, const double Beat)
 {
-	TArray<Perihelion::ScreenText::FStageScreenLayer> Drawn;
+	TArray<Perihelion::FScreenLayerDrawing> Drawn;
 
 	for (const Perihelion::FScreenLayer& Layer : Layers)
 	{
@@ -272,7 +272,7 @@ void FScreenLightSpec::Define()
 
 					for (int32 Place = 0; Place < Places * Places; ++Place)
 					{
-						const ScreenText::FStageScreenLayer Drawn = ScreenMoment::LayerAt(Layer, Beat);
+						const FScreenLayerDrawing Drawn = ScreenMoment::LayerAt(Layer, Beat);
 						Shown.Add(ScreenLight::ColorAt({FScreenUseDrawing{.Layers = {Drawn, Drawn}, .Crossing = ScreenText::StageCrossingCut, .Crossed = 1.0f}}, Face(), WithinAt(Place)));
 					}
 
@@ -354,8 +354,8 @@ void FScreenLightSpec::Define()
 				for (int32 Slot = 1; Slot < Panel.PanelCount; ++Slot)
 				{
 					const double Moment = Chase.Beats * (Turn + static_cast<double>(Slot) / Panel.PanelCount);
-					const TArray<ScreenText::FStageScreenLayer> Before = {ScreenMoment::LayerAt(Chase, Moment - 0.001)};
-					const TArray<ScreenText::FStageScreenLayer> After = {ScreenMoment::LayerAt(Chase, Moment + 0.001)};
+					const TArray<FScreenLayerDrawing> Before = {ScreenMoment::LayerAt(Chase, Moment - 0.001)};
+					const TArray<FScreenLayerDrawing> After = {ScreenMoment::LayerAt(Chase, Moment + 0.001)};
 					int32 Lit = 0;
 
 					for (Panel.Panel = 0; Panel.Panel < Panel.PanelCount; ++Panel.Panel)
@@ -584,12 +584,12 @@ void FScreenLightSpec::Define()
 		constexpr double Apart = 0.3;
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
 		Layer.Beats = 0.0;
-		const TArray<ScreenText::FStageScreenLayer> Whole = {ScreenMoment::LayerAt(Layer, 1.0)};
+		const TArray<FScreenLayerDrawing> Whole = {ScreenMoment::LayerAt(Layer, 1.0)};
 
 		for (const double Angle : {0.0, 45.0, 90.0, -135.0})
 		{
 			Layer.Effects = {{.Kind = EScreenEffect::Split, .Wet = 1.0, .Angle = Angle, .Size = Apart}};
-			const TArray<ScreenText::FStageScreenLayer> Pulled = {ScreenMoment::LayerAt(Layer, 1.0)};
+			const TArray<FScreenLayerDrawing> Pulled = {ScreenMoment::LayerAt(Layer, 1.0)};
 			// A unit of the picture is half the face across, which is twice its height.
 			const FVector2D Away = Apart * FVector2D(0.5 * FMath::Cos(FMath::DegreesToRadians(Angle)), FMath::Sin(FMath::DegreesToRadians(Angle)));
 			double Most = 0.0;
