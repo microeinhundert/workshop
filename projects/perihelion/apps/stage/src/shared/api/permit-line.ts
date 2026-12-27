@@ -3,12 +3,12 @@ import { Array, Context, type Duration, Effect, Number, Option, Predicate, Ref }
 import { leaveLine, type OtherRequest, otherRequests, type Place, placeOf, raisePermit, type RequestLine, withdrawPermit, writeTicket } from '#src/shared/api/permit-requests.ts';
 
 /**
- * A fair permit line across the processes of one host (docs/conventions.md): a folder in which every request has files
- * of its own, a ticket from its arrival on and a permit while it runs, named so that they sort in order of arrival and
- * no two requests share a name; how often a waiting request looks at the line, how long it waits at most, and how many
- * run at once. A request stays on the line while its process lives, and after it while its work still runs, so the
- * files of one that is gone are passed over and removed, and a host that slept keeps its line as it was, which a time
- * its holders last wrote could not.
+ * A fair permit line across the processes of one host (docs/conventions/effect.md#limits-that-requests-share): a folder
+ * in which every request has files of its own, a ticket from its arrival on and a permit while it runs, named so that
+ * they sort in order of arrival and no two requests share a name; how often a waiting request looks at the line, how
+ * long it waits at most, and how many run at once. A request stays on the line while its process lives, and after it
+ * while its work still runs, so the files of one that is gone are passed over and removed, and a host that slept keeps
+ * its line as it was, which a time its holders last wrote could not.
  *
  * `tooling/models/PermitLine.tla` is a model of its protocol, and names what it leaves out.
  */
