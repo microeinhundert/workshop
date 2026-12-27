@@ -54,6 +54,6 @@ A new folder is a scope at once, and a refusal lists them all.
 ## Where it is checked
 
 - **A commit**: by the `commit-msg` hook, in every worktree ([The commit hook](../agents/git-workflow.md#the-commit-hook)). It passes the subjects git writes itself: `Merge …`, `Revert "…"`, `Reapply "…"`, `fixup!`, `squash!` and `amend!`.
-- **A title**: by CI, which refuses those forms. Give a pull request that takes a change back a title of type `revert`.
+- **A title**: by the job `Title` of [`pull-request-title.yml`](../../.github/workflows/pull-request-title.yml), which refuses those forms. Give a pull request that takes a change back a title of type `revert`.
 
 To check a title before you open the pull request, at the repository's root: `printf '%s' '<title>' | node packages/repository-checks/src/app/cli.ts --title`.

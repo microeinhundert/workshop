@@ -19,7 +19,7 @@ The four steps are the session's, which for handed-off work is the orchestrator 
    - Its title has [the form of a commit's subject](../conventions/commits.md), since a squash merge makes it the subject on `main`.
    - Its body ends with `Closes #<n>` for every issue it completes (the PR body follows the `pr` skill where the session has it).
    - Comment on each touched issue with what was built, the tests that cover it and a link to the pull request.
-   - CI checks every pull request, and the `main` ruleset requires its `Tasks`, `Coverage` and `Workflows` jobs to pass and every change to `main` to arrive by a pull request.
+   - CI checks every pull request, and the `main` ruleset requires its `Tasks`, `Coverage` and `Workflows` jobs to pass and every change to `main` to arrive by a pull request. A workflow of its own checks the title in its job `Title`, on every push and every edit. Correct a wrong title by editing it: the same run started again reads the old one.
    - The owner merges into `main`; an agent may merge a pull request into any other branch ([Commands and permissions](commands-and-permissions.md)).
    - Done when the pull request is open and every issue links to it.
 
