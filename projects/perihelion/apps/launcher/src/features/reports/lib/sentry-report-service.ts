@@ -5,7 +5,7 @@ import type { HttpClient } from 'effect/http';
 import { textCleaner } from '#src/features/reports/lib/clean-text.ts';
 import type { PageFault } from '#src/features/reports/model/page-fault.ts';
 import type { PrivateNames } from '#src/features/reports/model/private-names.ts';
-import { type EnvironmentVariables, ReportService } from '#src/features/reports/model/report-service.ts';
+import { type EnvironmentVariables, type ReportingStage, ReportService } from '#src/features/reports/model/report-service.ts';
 
 /**
  * The share of traces that is sent: every one. Only what the person does begins a trace, a few times an hour, and a
@@ -106,7 +106,7 @@ const traceVariables = Effect.map(traceHeaders, (headers): EnvironmentVariables 
  * What a Stage reports with, nothing where the build has no address.
  */
 const stageVariablesOf = ({ address, environment }: SentryReportOptions) => {
-  return Effect.fnUntraced(function* (version: string) {
+  return Effect.fnUntraced(function* ({ consentId, version }: ReportingStage) {
     const trace = yield* traceVariables;
 
     return Option.match(address, {
@@ -114,6 +114,7 @@ const stageVariablesOf = ({ address, environment }: SentryReportOptions) => {
       onSome: (dsn): EnvironmentVariables => {
         return {
           ...trace,
+          SENTRY_CONSENT: consentId,
           SENTRY_DSN: Redacted.value(dsn),
           SENTRY_ENVIRONMENT: environment,
           SENTRY_RELEASE: `perihelion-stage@${version}`,

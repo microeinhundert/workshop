@@ -1,55 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Cause, Effect, ErrorReporter, FileSystem, Layer, Option, type Redacted, Stream, String } from 'effect';
+import { Array, Cause, Effect, ErrorReporter, FileSystem, Option, String } from 'effect';
 
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
-import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
-import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { MOST_PAGE_FAULTS } from '#src/features/reports/model/page-fault.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
-import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
-import { countIn, recordedSentry, SENTRY_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
-
-/**
- * Lets a Launcher do something that reports in the folder, and closes it: gives what it did, and what was sent.
- */
-const reportedIn = Effect.fnUntraced(function* <Value, Failure>(folder: string, effect: Effect.Effect<Value, Failure, Reports>, address: Option.Option<Redacted.Redacted> = SENTRY_ADDRESS) {
-  const { clientLayer, sent } = yield* recordedSentry;
-
-  const reportsLayer = consentedReportsLayer(
-    sentryReportServiceLayer({
-      address,
-      environment: 'production',
-      names: thisMachine,
-      version: '0.1.0',
-    }),
-  );
-
-  const value = yield* effect.pipe(provideBuilt(Layer.provide(reportsLayer, [clientLayer, Layer.succeed(LauncherFolder, folder)])));
-
-  return {
-    sent: yield* sent,
-    value,
-  };
-});
-
-/**
- * What the Launcher knows of the person's choice.
- */
-const chosen = Reports.use(({ changes }) => {
-  return Effect.flatMap(Stream.runHead(changes), Effect.fromOption);
-});
-
-/**
- * Chooses whether reports are sent.
- */
-const choose = (areSent: boolean) => {
-  return Reports.use((reports) => {
-    return reports.choose(areSent);
-  });
-};
+import { countIn } from '#tests/helpers/recorded-sentry.ts';
+import { choose, chosen, reportedIn } from '#tests/helpers/reporting-reports.ts';
 
 /**
  * Goes wrong in every way a Launcher does: a crash, a log and a trace, each with the word.
