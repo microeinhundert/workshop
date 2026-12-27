@@ -1,6 +1,7 @@
 import { captureCause, captureEvent, layerSwitch, type SentryOptions, SentrySwitch, stackFramesOf, traceHeaders } from '@microeinhundert/sentry';
 import { Effect, Function, Layer, Option, Redacted } from 'effect';
 import type { HttpClient } from 'effect/http';
+import type { ChildProcessSpawner } from 'effect/process';
 
 import { textCleaner } from '#src/features/reports/lib/clean-text.ts';
 import type { PageFault } from '#src/features/reports/model/page-fault.ts';
@@ -36,7 +37,7 @@ interface SentryReportOptions {
   /**
    * What says whose machine this is, which no report holds.
    */
-  readonly names: Effect.Effect<PrivateNames>;
+  readonly names: Effect.Effect<PrivateNames, never, ChildProcessSpawner.ChildProcessSpawner>;
   /**
    * The version of the Launcher.
    */
@@ -151,7 +152,7 @@ const capturePageFault = ({ message, name, stack }: PageFault) => {
 /**
  * Reports the Launcher and the Stage to Sentry, where the build has an address.
  */
-export const sentryReportServiceLayer = (options: SentryReportOptions): Layer.Layer<ReportService, never, HttpClient.HttpClient> => {
+export const sentryReportServiceLayer = (options: SentryReportOptions): Layer.Layer<ReportService, never, ChildProcessSpawner.ChildProcessSpawner | HttpClient.HttpClient> => {
   const serviceLayer = Layer.effect(
     ReportService,
     Effect.map(SentrySwitch, ({ turnOff, turnOn }) => {

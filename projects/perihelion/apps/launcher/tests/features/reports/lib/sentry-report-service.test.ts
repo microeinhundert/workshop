@@ -64,8 +64,10 @@ const sentByNamesake = Effect.gen(function* () {
       address: SENTRY_ADDRESS,
       environment: 'production',
       names: Effect.succeed({
+        computer: 'production',
         home: '/Users/launcher',
         machine: 'production.local',
+        person: 'Perihelion Launcher',
         user: 'launcher',
       }),
       version: '0.1.0',
