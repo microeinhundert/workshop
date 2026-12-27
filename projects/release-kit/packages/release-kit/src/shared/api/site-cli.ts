@@ -1,13 +1,15 @@
-import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
+import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type BoundedCommand, exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
+import { BUILD_TIMED_OUT_FIX, buildTimeLeft } from '#src/shared/api/build-deadline.ts';
 import type { SiteBuild } from '#src/shared/api/site.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
- * How long a site's build may take before it is stopped: a docs site with its tests builds in minutes.
+ * How long a site's build may take before it is stopped, outside the workflow's build job, whose own limit says it
+ * there ({@link buildTimeLeft}): a docs site with its tests builds in minutes.
  */
 const BUILD_TIMEOUT = Duration.minutes(30);
 
@@ -27,6 +29,10 @@ const BASE_PATH_VARIABLE = 'PAGES_BASE_PATH';
  */
 interface SiteCommand extends BoundedCommand {
   readonly fix: string;
+  /**
+   * The fix where the command is stopped at its limit; a rerun where it is left out.
+   */
+  readonly timedOut?: string;
 }
 
 /**
@@ -36,6 +42,7 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
   const run = yield* Effect.mapError(runBoundedCommand(spawner, command), (error) => {
     return SiteCommandFailed.make(
       unfinishedWords({
+        ...Struct.pick(command, ['timedOut']),
         line: Array.join(command.line, ' '),
         tool: 'the command',
       })(error),
@@ -53,24 +60,34 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
 });
 
 /**
+ * Where a site's build runs, and its environment.
+ */
+const buildOptions = ({ basePath, root }: SiteBuild): BoundedCommand['options'] => {
+  return {
+    cwd: root,
+    env: {
+      [BASE_PATH_VARIABLE]: basePath,
+      // The build runs the target's own code, which has no use for the workflow's token: it is removed.
+      GITHUB_TOKEN: undefined,
+    },
+    extendEnv: true,
+  };
+};
+
+/**
  * Builds a site: the turbo task of its workspace (with the tasks it depends on) in the repository's root, the base
  * path in {@link BASE_PATH_VARIABLE}; the folder it was to write must be there afterwards.
  */
 const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return Effect.fn('Site.build')(function* (site: SiteBuild) {
+    const timeout = yield* buildTimeLeft(BUILD_TIMEOUT);
+
     yield* runSiteCommand(spawner, {
       fix: `Run \`npx turbo run ${site.task} --filter=${site.workspace}\` and correct what it reports, then rerun the job.`,
       line: ['npx', '--no-install', 'turbo', 'run', site.task, `--filter=${site.workspace}`],
-      options: {
-        cwd: site.root,
-        env: {
-          [BASE_PATH_VARIABLE]: site.basePath,
-          // The build runs the target's own code, which has no use for the workflow's token: it is removed.
-          GITHUB_TOKEN: undefined,
-        },
-        extendEnv: true,
-      },
-      timeout: BUILD_TIMEOUT,
+      options: buildOptions(site),
+      timedOut: BUILD_TIMED_OUT_FIX,
+      timeout,
     });
 
     const written = yield* Effect.mapError(fileSystem.exists(site.output), (error) => {
