@@ -1,6 +1,6 @@
 # @microeinhundert/repository-checks
 
-This repository's own Checks: the ones that encode its own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options. The package is private and never published.
+This repository's own Checks: the ones that encode its own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options. The package is private and never published. It also holds the root's `npm run issues:stale`, which is no Check: it reads GitHub, and a stale issue fails nothing.
 
 ## Usage
 
@@ -11,6 +11,8 @@ import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 
 export default { checks: [...REPOSITORY_CHECKS] };
 ```
+
+`npm run -s issues:stale` at the root lists the open issues of the repository `origin` names that look finished or left behind, each with its reasons ([Issue tracker](../../docs/agents/issue-tracker.md#conventions) says which). It asks GitHub through `gh`, on REST paths alone, and only reads. It exits with 0 once it has read everything, whatever it found, and with 2 where it could not, with no list.
 
 ## Reference
 
