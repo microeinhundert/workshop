@@ -1,8 +1,9 @@
-import { Duration, Effect, Layer, Number, Option, Predicate, String } from 'effect';
+import { Duration, Effect, Function, Layer, Number, Option, Predicate, String } from 'effect';
 import { FetchHttpClient, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
 import { answerBody } from '#src/shared/api/remote-answer.ts';
 import { unreachableAt } from '#src/shared/api/remote-unreachable.ts';
+import { HTTP_SPAN, withOutcome } from '#src/shared/api/stage-spans.ts';
 import { RemoteCallRefused } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControl, type RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint } from '#src/shared/model/remote-endpoint.ts';
@@ -92,16 +93,18 @@ const httpRequest = (origin: string, request: RemoteRequest) => {
 /**
  * Sends a request through the HTTP client to the origin and reads its answer, failing with `RemoteControlUnreachable`
  * where the server is out of reach or answers nothing in time, and with the client's own `RemoteCallRefused` where it
- * redirects.
+ * redirects. The request is this span alone, not one of the HTTP client too, and so carries no header of the trace: a
+ * browser would ask the stage first whether it may send one, which Remote Control does not answer with a yes, and the
+ * stage reads none.
  */
 const sendThrough = (httpClient: HttpClient.HttpClient.With<HttpClientError.HttpClientError | RemoteCallRefused>, endpoint: RemoteEndpoint) => {
   const unreachable = unreachableAt(endpoint.host, endpoint.httpPort);
   const origin = `http://${endpoint.host}:${endpoint.httpPort}`;
 
-  return Effect.fn('HttpRemoteControl.send')(
+  return Effect.fn('HttpRemoteControl.send', HTTP_SPAN)(
     function* (request: RemoteRequest) {
       const outgoing = yield* httpRequest(origin, request);
-      const response = yield* httpClient.execute(outgoing);
+      const response = yield* Effect.provideService(httpClient.execute(outgoing), HttpClient.TracerDisabledWhen, Function.constTrue);
       const text = yield* response.text;
       const body = yield* answerBody(text);
 
@@ -119,6 +122,7 @@ const sendThrough = (httpClient: HttpClient.HttpClient.With<HttpClientError.Http
         return Effect.fail(unreachable(`gave no answer within ${Duration.format(REMOTE_ANSWER_DEADLINE)}`));
       },
     }),
+    withOutcome,
   );
 };
 
