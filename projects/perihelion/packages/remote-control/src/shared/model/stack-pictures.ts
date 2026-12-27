@@ -69,7 +69,8 @@ const shownEffects = ({ effects = [], name }: ScreenLayer, overrides: readonly S
 /**
  * Whether the layers of a picture draw no more than the stage has time for, a use's overrides laid over them, or why
  * not. A layer draws one picture, times its echoes, times three where a split or a glitch parts its colours, whether
- * the effect shows (`wet`) or not.
+ * the effect shows (`wet`) or not. A drawing takes as many pictures as its lines and surfaces need, which only the
+ * stage knows, so it counts as the one it takes at least and the stage may refuse what the client lets through.
  */
 export const picturesRefusal = (layers: readonly ScreenLayer[], overrides: readonly ScreenOverride[] = []) => {
   const pictures = Number.sumAll(
@@ -83,7 +84,7 @@ export const picturesRefusal = (layers: readonly ScreenLayer[], overrides: reado
   }
 
   return {
-    issue: `the layers draw ${pictures} pictures, and may draw ${MOST_PICTURES}: one for each layer, times its echoes, times three where a split or a glitch parts its colours. Take out a layer, an echo, a split or a glitch`,
+    issue: `the layers draw ${pictures} pictures, and may draw ${MOST_PICTURES}: one for each layer, more for a drawing, times its echoes, times three where a split or a glitch parts its colours. Take out a layer, an echo, a split or a glitch`,
     path: ['layers'],
   };
 };

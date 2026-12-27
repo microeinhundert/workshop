@@ -4,6 +4,7 @@ import { ColourPreset } from '#src/shared/model/colour-preset.ts';
 import { Degrees, FlashCount, HeadCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
+import { StoredDrawing } from '#src/shared/model/screen-drawing.ts';
 import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
 import { ActIndex, Beat, Rate, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
@@ -12,10 +13,10 @@ import { StageView } from '#src/shared/model/stage-view.ts';
 /**
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
  * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
- * values come from, overall and per channel; the colour and screen presets; what is programmed on the LED panels and
- * whether their light is held back; how many heads go without the image they were asked for; the limit on flicker, how
- * many flashes it has left out and whether it will leave out more; and what the viewer chose about the flashes, with
- * whether the viewer has been warned of them.
+ * values come from, overall and per channel; the colour and screen presets and the drawings; what is programmed on the
+ * LED panels and whether their light is held back; how many heads go without the image they were asked for; the limit
+ * on flicker, how many flashes it has left out and whether it will leave out more; and what the viewer chose about the
+ * flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -71,6 +72,9 @@ export const StageState = Schema.Struct({
   }),
   rate: Rate.annotate({
     description: 'How fast the transport plays, a multiple of real time.',
+  }),
+  screenDrawings: Schema.Array(StoredDrawing).annotate({
+    description: 'Every drawing the Desk stored, in the order they were first stored.',
   }),
   screenPresets: Schema.Array(ScreenPreset).annotate({
     description: 'Every screen preset the Desk stored, in the order they were first stored.',

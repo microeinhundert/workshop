@@ -2,12 +2,14 @@
 
 #include "PerihelionScreenUse.h"
 #include "Stage/ColorPresets.h"
+#include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenPresets.h"
 
 namespace Perihelion
 {
 	/**
-	 * Every preset the desk holds, by which the guard knows the names a command may use, and who shows them.
+	 * Every preset and drawing the desk holds, by which the guard knows the names a command may use, and who shows
+	 * them.
 	 */
 	struct FStoredPresets
 	{
@@ -25,5 +27,15 @@ namespace Perihelion
 		 * The uses held on the LED panels, which a stored preset changes where they name it.
 		 */
 		TArray<FPerihelionScreenUse> ScreenUses;
+
+		/**
+		 * The drawings a layer of the screens may show.
+		 */
+		const FScreenDrawings& Drawings;
+
+		/**
+		 * The names of the drawings that are still being built, which a command may remove already.
+		 */
+		TArray<FString> DrawingsToCome;
 	};
 }

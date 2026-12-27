@@ -55,11 +55,13 @@ const each = (names: readonly string[], value: Schema.Json) => {
  * The parameters of a layer whose command gives none, as the engine writes `FPerihelionScreenLayerParameters`.
  */
 export const NO_PARAMETERS: Schema.JsonObject = {
-  ...each(['Beats', 'bIsMirroredAcross', 'bIsMirroredUp', 'Blend', 'Curve', 'Direction', 'Seed'], {}),
+  ...each(['Beats', 'bIsMirroredAcross', 'bIsMirroredUp', 'Blend', 'Curve', 'Direction', 'DrawOrder', 'Paint', 'RevealKind', 'Seed'], {}),
   ...each(['Contrast', 'Density', 'Distortion', 'First', 'Glow', 'Level', 'PaletteShift', 'Phase'], NO_NUMBERS),
   ...each(['PositionAcross', 'PositionUp', 'Rotation', 'Scale', 'Second', 'Softness', 'Stretch', 'Width'], NO_NUMBERS),
+  ...each(['Draw', 'Fill', 'Outline', 'Reveal', 'RevealAngle', 'Trace'], NO_NUMBERS),
   ...each(['Count', 'Detail', 'RepeatAcross', 'RepeatUp', 'Segments'], NO_COUNTS),
-  ...each(['Effects', 'Palette'], []),
+  ...each(['Effects', 'Elements', 'Palette'], []),
+  Drawing: '',
 };
 
 /**

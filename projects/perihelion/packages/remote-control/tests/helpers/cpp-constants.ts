@@ -24,6 +24,8 @@ export interface StageSources {
   readonly score: string;
   readonly screenContent: string;
   readonly screenDefaults: string;
+  readonly screenDrawingLook: string;
+  readonly screenDrawings: string;
   readonly screenEffectFields: string;
   readonly screenLimits: string;
   readonly screenPanels: string;
@@ -31,6 +33,7 @@ export interface StageSources {
   readonly showFrame: string;
   readonly spreadLimits: string;
   readonly stageActor: string;
+  readonly svgLimits: string;
 }
 
 /**
@@ -62,6 +65,8 @@ interface SourceFile {
  * The files the check reads constants from, a later one winning on a shared name.
  */
 const SOURCE_FILES: readonly SourceFile[] = [
+  { file: 'SvgLimits.h', source: 'svgLimits' },
+  { file: 'ScreenDrawings.h', source: 'screenDrawings' },
   { file: 'Score.h', source: 'score' },
   { file: 'Backdrop.h', source: 'backdrop' },
   { file: 'ShowFrame.h', source: 'showFrame' },

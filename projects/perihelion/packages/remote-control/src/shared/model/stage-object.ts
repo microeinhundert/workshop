@@ -25,12 +25,14 @@ export type StageFunction =
   | 'NextAct'
   | 'Release'
   | 'RemoveColorPresets'
+  | 'RemoveScreenDrawings'
   | 'RemoveScreenPresets'
   | 'SetColorPresets'
   | 'SetFixtures'
   | 'SetFlashes'
   | 'SetLasers'
   | 'SetPixelLines'
+  | 'SetScreenDrawings'
   | 'SetScreenPresets'
   | 'SetScreens'
   | 'SetShow'
@@ -59,6 +61,13 @@ export const SUBSCRIBE_MESSAGE = 'stage.subscribe';
  * The WebSocket message of the stage's own route that ends the push of its state to the connection.
  */
 export const UNSUBSCRIBE_MESSAGE = 'stage.unsubscribe';
+
+/**
+ * The WebSocket message of the stage's own route that carries a call of `SetScreenDrawings`, with the parameters of an
+ * `http` message. Remote Control answers an `http` message at once, and the stage has the drawings to build first, so
+ * it refuses the call in one.
+ */
+export const STORE_DRAWINGS_MESSAGE = 'stage.setScreenDrawings';
 
 /**
  * The `Type` of the message the stage pushes its state in: `{"Type": "StageStateChanged", "Extent": "Whole", "State":

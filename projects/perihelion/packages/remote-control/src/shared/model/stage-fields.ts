@@ -85,6 +85,8 @@ const requireText = (nodes: NamedNodes): ValueRead => {
   return Result.map(requireWords(nodes), (words) => {
     if (Array.isReadonlyArrayEmpty(words)) {
       return StageValue.Text({
+        least: Option.fromUndefinedOr(nodes.client.minLength),
+        most: Option.fromUndefinedOr(nodes.client.maxLength),
         pattern: Option.fromUndefinedOr(nodes.client.pattern),
       });
     }
@@ -252,14 +254,15 @@ const requireStageValue: ReadValue = (nodes) => {
  * The fields of a command or an answer of the stage, as its reference tells them: each with its name in the client and
  * in a request, what it is, what it takes and what the stage takes without it. They are read from the schemas the
  * client writes and reads with, so a reference made of them says what the client does: a number's range, steps and
- * whether it is whole, a list's least and most elements, and a field's words, default and description. Fails with
- * `StageFieldUnnamed` where the wire has no field of a client's field's name, and with `StageFieldUnread` where a
- * schema says something else, or is of a kind the reader does not name, rather than leave it out: a check the document
- * has (a text's length, a union that is no set of words, colour, channel, choice of structs or number that may be 0
- * beside its range), one it cannot have (a field's own `Schema.makeFilter`, a pattern's flags), a record, a value of
- * any kind, a value written in another form, a kind added by a later version of Effect, or a command that is no object.
- * Two things alone pass: a check of a whole struct (an index beside a bank), which the fields' descriptions tell, and a
- * check whose `toJsonSchema` annotation answers a bare `{}`, which says that it constrains nothing.
+ * whether it is whole, a list's least and most elements, a text's least and most characters, and a field's words,
+ * default and description. Fails with `StageFieldUnnamed` where the wire has no field of a client's field's name, and
+ * with `StageFieldUnread` where a schema says something else, or is of a kind the reader does not name, rather than
+ * leave it out: a check the document has (a list whose elements differ, a union that is no set of words, colour,
+ * channel, choice of structs or number that may be 0 beside its range), one it cannot have (a field's own
+ * `Schema.makeFilter`, a pattern's flags), a record, a value of any kind, a value written in another form, a kind added
+ * by a later version of Effect, or a command that is no object. Two things alone pass: a check of a whole struct (an
+ * index beside a bank), which the fields' descriptions tell, and a check whose `toJsonSchema` annotation answers a bare
+ * `{}`, which says that it constrains nothing.
  */
 export const requireStageFields = ({ client, wire }: StageStruct) => {
   return Result.gen(function* () {

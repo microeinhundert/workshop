@@ -131,10 +131,10 @@ namespace Perihelion::ScreenPictures
 		 * A look at a beat, sunk to the backdrop's level where a cue's graphic stands over it, and that graphic at the
 		 * phrase's beat.
 		 */
-		TArray<FStageScreenLayer> StackOf(const FScreenState& Screens, const EScreenLook Look, const double Beat, const double PhraseBeat)
+		TArray<FScreenLayerDrawing> StackOf(const FScreenState& Screens, const EScreenLook Look, const double Beat, const double PhraseBeat)
 		{
 			const double Level = FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel);
-			TArray<FStageScreenLayer> Stack;
+			TArray<FScreenLayerDrawing> Stack;
 
 			for (FScreenLayer& Layer : LookOf(Look, Screens, Level))
 			{

@@ -56,6 +56,11 @@ namespace Perihelion
 		TArray<FPerihelionScreenUse> Uses() const;
 
 		/**
+		 * Whether a use's own layers or its overrides name a drawing.
+		 */
+		bool Shows(const FString& Drawing) const;
+
+		/**
 		 * The panels, by their places in `ScreenPanels::All()`, whose picture changes from a beat of the show on: under
 		 * a use that runs with it, is on its way in or waits to come.
 		 */
@@ -68,9 +73,9 @@ namespace Perihelion
 
 		/**
 		 * The pictures at a moment, in their order, where the screens' own colours are the palette of a layer that has
-		 * none.
+		 * none, and a layer that shows a drawing finds it by its name.
 		 */
-		TArray<FScreenUse> At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors) const;
+		TArray<FScreenUse> At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors, const FScreenDrawings& Drawings) const;
 
 	private:
 		/**

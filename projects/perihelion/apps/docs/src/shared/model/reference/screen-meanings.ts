@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenEffect, ScreenFit, ScreenFrame, ScreenSurfaces } from '@microeinhundert/perihelion-remote-control';
+import type { DrawingOrder, DrawingPaint, DrawingReveal, ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenEffect, ScreenFit, ScreenFrame, ScreenSurfaces } from '@microeinhundert/perihelion-remote-control';
 
 /**
  * Which LED panels a group holds. This table and the ones below hold what each value of a set of words of the screens
@@ -44,6 +44,31 @@ const CURVES = LookupTable.make<ScreenCurve, string>({
   sine: 'Slow at both ends.',
   snap: 'Fast from the start, then it settles.',
   swing: 'Past its end and back.',
+});
+
+/**
+ * Which colours a drawing has.
+ */
+const PAINTS = LookupTable.make<DrawingPaint, string>({
+  luminance: 'The layer’s palette by how light each colour of the file is: its first colour where the file is black, its last where the file is white.',
+  own: 'Those of the file.',
+  palette: 'The layer’s palette by the order of the shapes: the first shape of the file has its first colour, the last shape its last.',
+});
+
+/**
+ * In which order the lines of a drawing are drawn.
+ */
+const DRAW_ORDERS = LookupTable.make<DrawingOrder, string>({
+  'in-turn': 'One after the other, as the file has them.',
+  together: 'All at once.',
+});
+
+/**
+ * How a drawing is uncovered.
+ */
+const REVEALS = LookupTable.make<DrawingReveal, string>({
+  across: 'An edge moves across it, the way `RevealAngle` says.',
+  'from-centre': 'A circle grows from its centre. It takes no `RevealAngle`.',
 });
 
 /**
@@ -107,7 +132,7 @@ const EFFECTS = LookupTable.make<ScreenEffect['kind'], string>({
 /**
  * The set of meanings of every set of words of the screens but the generators, which have tables of their own.
  */
-export const SCREEN_MEANINGS = [SURFACES.lookup, BLENDS.lookup, DIRECTIONS.lookup, CURVES.lookup, FRAMES.lookup, FITS.lookup, CROSSINGS.lookup, STARTS.lookup, EFFECTS.lookup];
+export const SCREEN_MEANINGS = [SURFACES.lookup, BLENDS.lookup, DIRECTIONS.lookup, CURVES.lookup, PAINTS.lookup, DRAW_ORDERS.lookup, REVEALS.lookup, FRAMES.lookup, FITS.lookup, CROSSINGS.lookup, STARTS.lookup, EFFECTS.lookup];
 
 /**
  * What the tables of the words of the two fields named `Kind` are named after, a crossing's and an effect's.

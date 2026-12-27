@@ -74,8 +74,12 @@ describe('requireStageFields on the checks of a field', () => {
       what: 'a list whose elements must differ',
     },
     {
+      schema: Schema.String.check(Schema.isBetweenLength(4, 8)),
+      what: 'a text of four characters or more, which the document writes as two',
+    },
+    {
       schema: Schema.String.check(Schema.isMaxLength(8)),
-      what: 'a text with a most length',
+      what: 'a text that may be empty, whose length the document counts otherwise than the check',
     },
     {
       schema: Schema.Record(Schema.String, Schema.Finite),

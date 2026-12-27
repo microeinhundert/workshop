@@ -33,6 +33,17 @@ namespace Perihelion
 		void Harden(const FPerihelionColorPreset& Removed);
 
 		/**
+		 * Gives the colours of a layer or an override that follow it that: its palette's, and those of its drawing's
+		 * elements.
+		 */
+		static void Harden(FPerihelionScreenLayerParameters& Layer, const FPerihelionColorPreset& Removed);
+
+		/**
+		 * Whether a layer of a stored preset names a drawing.
+		 */
+		bool Shows(const FString& Drawing) const;
+
+		/**
 		 * The preset stored under a name; none where there is none.
 		 */
 		const FPerihelionScreenPreset* Find(FStringView Name) const;

@@ -1,5 +1,7 @@
 #include "Stage/RemoteControlGuard.h"
 
+#include "Algo/Accumulate.h"
+#include "Algo/AnyOf.h"
 #include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
@@ -10,6 +12,8 @@
 #include "Misc/WildcardString.h"
 #include "Modules/ModuleManager.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
+#include "RCAllowedRemoteFunctionCall.h"
+#include "RCAllowedRemoteFunctionCallUtilities.h"
 #include "RemoteControlSettings.h"
 #include "RemoteControlWebsocketRoute.h"
 #include "Serialization/JsonReader.h"
@@ -27,11 +31,14 @@
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
+#include "Stage/DrawingMessage.h"
+#include "Stage/DrawingQueue.h"
 #include "Stage/NamedPlaces.h"
 #include "Stage/Names.h"
 #include "Stage/RigOrder.h"
 #include "Stage/ScreenEffectFields.h"
 #include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackAdvice.h"
 #include "Stage/ScreenStackCost.h"
 #include "Stage/Selections.h"
 #include "Stage/SpreadLimits.h"
@@ -407,8 +414,30 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a name may not name a preset for what its field does with it: the palette's own is stored or removed, or
-		 * the desk holds none of that name.
+		 * Whether the desk holds what a name names. A drawing that is still being built can be removed already.
+		 */
+		bool IsHeld(const FString& Name, const CommandRanges::FPresetName& Bound, const FStoredPresets& Presets)
+		{
+			switch (Bound.Kind)
+			{
+				case CommandRanges::EPresetKind::Color:
+					return Presets.Colors.IsStored(Name);
+				case CommandRanges::EPresetKind::Screen:
+					return Presets.Screens.IsStored(Name);
+				case CommandRanges::EPresetKind::Drawing:
+					return Presets.Drawings.IsStored(Name) || (Bound.Use == CommandRanges::EPresetUse::Removes && Presets.DrawingsToCome.ContainsByPredicate([&Name](const FString& Other) {
+						return Other.Equals(Name, ESearchCase::IgnoreCase);
+					}));
+			}
+
+			checkNoEntry();
+
+			return false;
+		}
+
+		/**
+		 * Why a name may not name a preset or a drawing for what its field does with it: the palette's own is stored or
+		 * removed, or the desk holds none of that name.
 		 */
 		TOptional<FRefusal> RefusalOfPresetName(const FString& Name, const CommandRanges::FPresetName& Bound, const FString& Path, const FStoredPresets& Presets)
 		{
@@ -420,11 +449,31 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Path, FString::Printf(TEXT(" is %s, which follows the palette: SetShow programs it."), *Name));
 			}
 
-			const bool bIsStored = bIsColor ? Presets.Colors.IsStored(Name) : Presets.Screens.IsStored(Name);
-
-			if (Bound.Use != CommandRanges::EPresetUse::Stores && !bIsPalette && !bIsStored)
+			if (Bound.Use != CommandRanges::EPresetUse::Stores && !bIsPalette && !IsHeld(Name, Bound, Presets))
 			{
-				return Refused(Path, FString::Printf(TEXT(" is %s, and the desk holds no preset of that name."), *Name));
+				const TCHAR* const Kind = Bound.Kind == CommandRanges::EPresetKind::Drawing ? TEXT("drawing") : TEXT("preset");
+
+				return Refused(Path, FString::Printf(TEXT(" is %s, and the desk holds no %s of that name."), *Name, Kind));
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a value may not stand for a text that is held to no form: it is none, empty or too long.
+		 */
+		TOptional<FRefusal> RefusalOfText(const FJsonValue& Value, const FString& Path, const CommandRanges::FFreeText& Bound)
+		{
+			FString Text;
+
+			if (Value.Type != EJson::String || !Value.TryGetString(Text))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not a string."), KindOf(Value)));
+			}
+
+			if (Text.IsEmpty() || Text.Len() > Bound.Longest)
+			{
+				return Refused(Path, FString::Printf(TEXT(" holds %d characters; it takes 1 to %d."), Text.Len(), Bound.Longest));
 			}
 
 			return {};
@@ -630,8 +679,80 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * Why what a layer or an override does with a drawing may not be taken, though its fields are each well formed:
+		 * a layer of the generator `Drawing` names none, one of another generator names one, or too many elements are
+		 * changed or one of them twice.
+		 */
+		TOptional<FRefusal> RefusalOfDrawingUse(const FJsonObject& Layer, const FString& Path)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Elements = nullptr;
+			FString Generator;
+
+			// An override gives no generator, and works on the layer of its name whatever that has.
+			if (Layer.TryGetStringField(TEXT("Generator"), Generator))
+			{
+				const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
+				const bool bIsDrawing = Generators->GetValueByNameString(Generator) == static_cast<int64>(EPerihelionScreenGenerator::Drawing);
+
+				if (bIsDrawing && !Layer.HasField(TEXT("Drawing")))
+				{
+					return Refused(Path, TEXT(" gives no Drawing to show: it names one that SetScreenDrawings stored."));
+				}
+
+				if (!bIsDrawing && Layer.HasField(TEXT("Drawing")))
+				{
+					return Refused(Path + TEXT(".Drawing"), FString::Printf(TEXT(" is not read by the generator %s; a layer shows a drawing with the generator Drawing."), *Generator));
+				}
+			}
+
+			if (!Layer.TryGetArrayField(TEXT("Elements"), Elements))
+			{
+				return {};
+			}
+
+			if (Elements->Num() > ScreenLimits::MostElements)
+			{
+				return Refused(Path + TEXT(".Elements"), FString::Printf(TEXT(" lists %d elements; a layer changes %d at most."), Elements->Num(), ScreenLimits::MostElements));
+			}
+
+			TArray<FString> Known;
+
+			for (int32 Element = 0; Element < Elements->Num(); ++Element)
+			{
+				const FString Id = (*Elements)[Element]->AsObject()->GetStringField(TEXT("Id"));
+
+				// An SVG's ids differ in their capitals too.
+				if (Known.ContainsByPredicate([&Id](const FString& Other) {
+					return Other.Equals(Id, ESearchCase::CaseSensitive);
+				}))
+				{
+					return Refused(FString::Printf(TEXT("%s.Elements[%d].Id"), *Path, Element), FString::Printf(TEXT(" is %s, which an entry before it has."), *Id));
+				}
+
+				Known.Add(Id);
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why what a layer changes on an element of its drawing may not be taken, though its fields are each well
+		 * formed: it names no element, or a channel is spread.
+		 */
+		TOptional<FRefusal> RefusalOfElement(const FJsonObject& Element, const FString& Path)
+		{
+			if (!Element.HasField(TEXT("Id")))
+			{
+				return Refused(Path, TEXT(" gives no Id of an element."));
+			}
+
+			return RefusalOfScreenSpreads(*FPerihelionScreenDrawingElement::StaticStruct(), Element, Path);
+		}
+
+		/**
 		 * Why a layer of the screens' content or an override may not be taken, though its fields are each well formed:
-		 * it has no name, a layer has no generator, it has too many colours or effects, or a channel is spread.
+		 * it has no name, a layer has no generator, it has too many colours or effects, what it does with a drawing is
+		 * refused, or a channel is spread.
 		 */
 		TOptional<FRefusal> RefusalOfScreenLayer(const UScriptStruct& Struct, const FJsonObject& Layer, const FString& Path)
 		{
@@ -655,7 +776,9 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Path + TEXT(".Effects"), FString::Printf(TEXT(" lists %d effects; a layer has %d at most."), Effects, ScreenLimits::MostEffects));
 			}
 
-			return RefusalOfScreenSpreads(Struct, Layer, Path);
+			const TOptional<FRefusal> Refusal = RefusalOfDrawingUse(Layer, Path);
+
+			return Refusal ? Refusal : RefusalOfScreenSpreads(Struct, Layer, Path);
 		}
 
 		/**
@@ -804,6 +927,11 @@ namespace Perihelion::RemoteControlGuard
 				return RefusalOfScreenEffect(**Object, Path);
 			}
 
+			if (Field.Struct == FPerihelionScreenDrawingElement::StaticStruct())
+			{
+				return RefusalOfElement(**Object, Path);
+			}
+
 			return Field.Struct->IsChildOf(FPerihelionScreenLayerParameters::StaticStruct()) ? RefusalOfScreenLayer(*Field.Struct, **Object, Path) : TOptional<FRefusal>();
 		}
 
@@ -860,7 +988,10 @@ namespace Perihelion::RemoteControlGuard
 
 			if (Field.IsA<FStrProperty>())
 			{
-				return RefusalOfName(Value, Path, Pattern, Presets);
+				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
+				const CommandRanges::FFreeText* const Text = Declared ? Declared->Bound.TryGet<CommandRanges::FFreeText>() : nullptr;
+
+				return Text ? RefusalOfText(Value, Path, *Text) : RefusalOfName(Value, Path, Pattern, Presets);
 			}
 
 			return Refused(Path, TEXT(" is a field the stage takes no value for."));
@@ -1362,16 +1493,34 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a stack may not be drawn as a command's field has it: it draws more pictures than the stage has time
-		 * for. `Where` says what draws it so, after the count.
+		 * Why a stack may not be drawn as a use shows it and as a command's field has it: it draws more pictures than
+		 * the stage has time for. `Where` says what draws it so, after the count. The use has the overrides and the
+		 * panels, and not always the stack.
 		 */
-		TOptional<FRefusal> RefusalOfPictures(const TConstArrayView<FPerihelionScreenLayer> Stack, const TConstArrayView<FPerihelionScreenOverride> Overrides, const FString& Path, const FString& Where)
+		TOptional<FRefusal> RefusalOfPictures(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings, const FString& Path, const FString& Where)
 		{
-			const int32 Pictures = ScreenStackCost::PicturesOf(Stack, Overrides);
+			const TArray<int32> Each = ScreenStackCost::PicturesOf(Stack, Use, Drawings);
+			const int32 Pictures = Algo::Accumulate(Each, 0);
 
 			if (Pictures <= ScreenLimits::MostPictures)
 			{
 				return {};
+			}
+
+			/**
+			 * Whether a layer shows a drawing, which costs more than the picture any other counts for.
+			 */
+			const auto ShowsDrawing = [](const FPerihelionScreenLayer& Layer) {
+				return Layer.Generator == EPerihelionScreenGenerator::Drawing;
+			};
+
+			if (Algo::AnyOf(Stack, ShowsDrawing))
+			{
+				const int32 Dearest = Each.IndexOfByKey(FMath::Max(Each));
+				const FPerihelionScreenLayer& Layer = Stack[Dearest];
+
+				return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s, %d of them in the layer %s%s; a stack draws %d at most. %s"), Pictures, *Where, Each[Dearest], *Layer.Name,
+										 ShowsDrawing(Layer) ? TEXT(", which shows a drawing") : TEXT(""), ScreenLimits::MostPictures, *ScreenStackAdvice::WaysToLess(Stack, Use, Drawings)));
 			}
 
 			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a Glitch."),
@@ -1379,13 +1528,19 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * The name of the surfaces a use is on.
+		 */
+		FString SurfacesOf(const FPerihelionScreenUse& Use)
+		{
+			return StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
+		}
+
+		/**
 		 * Why the stack of a preset may not be drawn, by itself or in a held use that shows the preset.
 		 */
-		TOptional<FRefusal> RefusalOfPresetPictures(const FPerihelionScreenPreset& Preset, const FString& EntryPath, const TConstArrayView<FPerihelionScreenUse> Uses)
+		TOptional<FRefusal> RefusalOfPresetPictures(const FPerihelionScreenPreset& Preset, const FString& Path, const TConstArrayView<FPerihelionScreenUse> Uses, const FScreenDrawings& Drawings)
 		{
-			const FString Path = EntryPath + TEXT(".Layers");
-
-			if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, {}, Path, FString::Printf(TEXT(" as %s"), *Preset.Name)))
+			if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, {}, Drawings, Path, FString::Printf(TEXT(" as %s"), *Preset.Name)))
 			{
 				return Refusal;
 			}
@@ -1397,9 +1552,7 @@ namespace Perihelion::RemoteControlGuard
 					continue;
 				}
 
-				const FString Surfaces = StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, Use.Overrides, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *Surfaces)))
+				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, Use, Drawings, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *SurfacesOf(Use))))
 				{
 					return Refusal;
 				}
@@ -1430,7 +1583,143 @@ namespace Perihelion::RemoteControlGuard
 					return Refusal;
 				}
 
-				if (TOptional<FRefusal> Refusal = RefusalOfPresetPictures(Read<FPerihelionScreenPreset>(Preset), EntryPath, Presets.ScreenUses))
+				if (TOptional<FRefusal> Refusal = RefusalOfPresetPictures(Read<FPerihelionScreenPreset>(Preset), EntryPath + TEXT(".Layers"), Presets.ScreenUses, Presets.Drawings))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Which stored preset or, where none does, which held use still shows a drawing.
+		 */
+		FString HolderOf(const FString& Drawing, const FStoredPresets& Presets)
+		{
+			const FPerihelionScreenPreset* const Preset = Presets.Screens.All().FindByPredicate([&Drawing](const FPerihelionScreenPreset& Each) {
+				return FScreenDrawings::IsNamedIn(Each.Layers, {}, Drawing);
+			});
+
+			if (Preset)
+			{
+				return FString::Printf(TEXT("%s in the preset %s"), *Drawing, *Preset->Name);
+			}
+
+			const FPerihelionScreenUse* const Use = Presets.ScreenUses.FindByPredicate([&Drawing](const FPerihelionScreenUse& Each) {
+				return FScreenDrawings::IsNamedIn(Each.Layers, Each.Overrides, Drawing);
+			});
+
+			return Use ? FString::Printf(TEXT("%s in the held use on %s"), *Drawing, *SurfacesOf(*Use)) : Drawing;
+		}
+
+		/**
+		 * Why the desk has no room for drawings, by their names in the order a command lists them. A removed one that is
+		 * still shown takes as much room as a stored one.
+		 */
+		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FStoredPresets& Presets)
+		{
+			const TArray<FString> Kept = Presets.Drawings.Kept();
+			int32 Held = Presets.Drawings.Num() + Kept.Num();
+
+			for (int32 Entry = 0; Entry < Names.Num(); ++Entry)
+			{
+				Held += Presets.Drawings.Find(Names[Entry]).IsValid() ? 0 : 1;
+
+				if (Held <= FScreenDrawings::MostStored)
+				{
+					continue;
+				}
+
+				FString Reason = FString::Printf(TEXT(" is one drawing more than the desk holds, %d: remove one first."), FScreenDrawings::MostStored);
+
+				if (!Kept.IsEmpty())
+				{
+					Reason += TEXT(" A removed one counts for as long as something shows it: ");
+					Reason += FString::JoinBy(Kept, TEXT(", "), [&Presets](const FString& Drawing) {
+						return HolderOf(Drawing, Presets);
+					});
+					Reason += TEXT(".");
+				}
+
+				return Refused(FString::Printf(TEXT("Command.Drawings[%d]"), Entry), Reason);
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a `SetScreenDrawings` command may not be built, checked after the field checks: it lists no drawing or
+		 * too many, an entry lacks its name or its text, two have one name, or the desk has no room for them.
+		 */
+		TOptional<FRefusal> RefusalOfScreenDrawings(const FJsonObject& Parameters, const FStoredPresets& Presets)
+		{
+			const TConstArrayView<TSharedPtr<FJsonValue>> Entries = EntriesOf(Parameters, TEXT("Drawings"));
+			TArray<FString> Names;
+
+			if (Entries.IsEmpty() || Entries.Num() > ScreenLimits::MostDrawings)
+			{
+				return Refused(TEXT("Command.Drawings"), FString::Printf(TEXT(" lists %d drawings; a command stores 1 to %d."), Entries.Num(), ScreenLimits::MostDrawings));
+			}
+
+			for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
+			{
+				const FJsonObject& Drawing = *Entries[Entry]->AsObject();
+				const FString EntryPath = FString::Printf(TEXT("Command.Drawings[%d]"), Entry);
+				FString Name;
+
+				if (!Drawing.TryGetStringField(TEXT("Name"), Name))
+				{
+					return Refused(EntryPath, TEXT(" gives no Name to store it under."));
+				}
+
+				if (!Drawing.HasField(TEXT("Svg")))
+				{
+					return Refused(EntryPath, FString::Printf(TEXT(" gives no Svg to store under %s."), *Name));
+				}
+
+				// An array of strings compares them without regard to case, as the desk compares names.
+				if (Names.Contains(Name))
+				{
+					return Refused(EntryPath + TEXT(".Name"), FString::Printf(TEXT(" is %s, which an entry before it has."), *Name));
+				}
+
+				Names.Add(Name);
+			}
+
+			return RefusalOfRoom(Names, Presets);
+		}
+
+		/**
+		 * Why a drawing may not be stored, though it can be drawn: a stored preset or a held use that shows it would
+		 * draw more with it than the stage has time for. The drawings hold it already.
+		 */
+		TOptional<FRefusal> RefusalOfDrawingPictures(const FString& Name, const FString& Path, const FScreenDrawings& Drawings, const FStoredPresets& Presets)
+		{
+			for (const FPerihelionScreenPreset& Preset : Presets.Screens.All())
+			{
+				if (!FScreenDrawings::IsNamedIn(Preset.Layers, {}, Name))
+				{
+					continue;
+				}
+
+				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, {}, Drawings, Path, FString::Printf(TEXT(" with the preset %s"), *Preset.Name)))
+				{
+					return Refusal;
+				}
+			}
+
+			for (const FPerihelionScreenUse& Use : Presets.ScreenUses)
+			{
+				const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Presets.Screens.Find(Use.Preset);
+				const TArray<FPerihelionScreenLayer>& Stack = Preset ? Preset->Layers : Use.Layers;
+
+				if (!FScreenDrawings::IsNamedIn(Stack, Use.Overrides, Name))
+				{
+					continue;
+				}
+
+				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Stack, Use, Drawings, Path, FString::Printf(TEXT(" with the held use on %s"), *SurfacesOf(Use))))
 				{
 					return Refusal;
 				}
@@ -1473,7 +1762,7 @@ namespace Perihelion::RemoteControlGuard
 		 * of its own or neither, its layers make no stack, it overrides one layer twice or too many, its stack draws
 		 * too much, or its selection picks no panel.
 		 */
-		TOptional<FRefusal> RefusalOfScreenUse(const FJsonObject& Use, const FString& UsePath, const FScreenPresets& Presets)
+		TOptional<FRefusal> RefusalOfScreenUse(const FJsonObject& Use, const FString& UsePath, const FStoredPresets& Presets)
 		{
 			const bool bHasPreset = Use.HasField(TEXT("Preset"));
 			const bool bHasLayers = Use.HasField(TEXT("Layers"));
@@ -1505,8 +1794,8 @@ namespace Perihelion::RemoteControlGuard
 
 			const FPerihelionScreenUse Given = Read<FPerihelionScreenUse>(Use);
 			// The field checks took the name, so the desk holds the preset.
-			const TOptional<FRefusal> Refusal = bHasLayers ? RefusalOfPictures(Given.Layers, Given.Overrides, UsePath + TEXT(".Layers"), TEXT(" with its overrides"))
-														   : RefusalOfPictures(Presets.Find(Given.Preset)->Layers, Given.Overrides, UsePath + TEXT(".Preset"), FString::Printf(TEXT(" as this use overrides %s"), *Given.Preset));
+			const TOptional<FRefusal> Refusal = bHasLayers ? RefusalOfPictures(Given.Layers, Given, Presets.Drawings, UsePath + TEXT(".Layers"), TEXT(" with its overrides"))
+														   : RefusalOfPictures(Presets.Screens.Find(Given.Preset)->Layers, Given, Presets.Drawings, UsePath + TEXT(".Preset"), FString::Printf(TEXT(" as this use overrides %s"), *Given.Preset));
 
 			return Refusal ? Refusal : RefusalOfPanelSelection(Use, UsePath);
 		}
@@ -1514,7 +1803,7 @@ namespace Perihelion::RemoteControlGuard
 		/**
 		 * Why a `SetScreens` command may not reach the desk, checked after the field checks.
 		 */
-		TOptional<FRefusal> RefusalOfScreenUses(const FJsonObject& Parameters, const FScreenPresets& Presets)
+		TOptional<FRefusal> RefusalOfScreenUses(const FJsonObject& Parameters, const FStoredPresets& Presets)
 		{
 			const TConstArrayView<TSharedPtr<FJsonValue>> Uses = EntriesOf(Parameters, TEXT("Uses"));
 
@@ -1535,38 +1824,91 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its
-		 * parameters may not reach it.
+		 * Whether the project's list lets a client call a function of the stage (`Config/DefaultRemoteControl.ini`), as
+		 * the engine checks it for every call it makes itself.
 		 */
-		TOptional<FRefusal> RefusalOfCall(const FJsonObject& Request)
+		bool IsListed(const APerihelionStage& Stage, const UFunction& Function)
+		{
+			const UE::RemoteControl::FRCRemoteFunctionCallParams Call = UE::RemoteControl::MakeRemoteFunctionCallParams(&Stage, &Function);
+
+			return GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.ContainsByPredicate([&Call](const FRCAllowedRemoteFunctionCall& Allowed) {
+				return UE::RemoteControl::IsRemoteFunctionCallAllowed(Call, Allowed);
+			});
+		}
+
+		/**
+		 * The command that stores drawings, of the parameters that were found to hold one. It is not read as the other
+		 * commands are, which would copy each text three times.
+		 */
+		FPerihelionScreenDrawings DrawingsOf(const FJsonObject& Parameters)
+		{
+			FPerihelionScreenDrawings Command;
+
+			for (const TSharedPtr<FJsonValue>& Entry : EntriesOf(Parameters, TEXT("Drawings")))
+			{
+				FPerihelionScreenDrawing& Drawing = Command.Drawings.AddDefaulted_GetRef();
+				Entry->AsObject()->TryGetStringField(TEXT("Name"), Drawing.Name);
+				Entry->AsObject()->TryGetStringField(TEXT("Svg"), Drawing.Svg);
+			}
+
+			return Command;
+		}
+
+		/**
+		 * What becomes of a call: it is refused where it is not one of the stage actor's own functions on the stage
+		 * actor or its parameters may not reach it, and kept from the engine where it stores drawings.
+		 */
+		FJudgement JudgementOfCall(const FJsonObject& Request, const EHttpServerRequestVerbs Verb)
 		{
 			FString ObjectPath;
 			FString FunctionName;
 			Request.TryGetStringField(TEXT("objectPath"), ObjectPath);
 			Request.TryGetStringField(TEXT("functionName"), FunctionName);
-			const UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
+			UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
 			const UFunction* const Function = Object && Object->IsA<APerihelionStage>() ? Object->FindFunction(FName(FunctionName)) : nullptr;
 
 			if (!Function || Function->GetOuterUClass() != APerihelionStage::StaticClass())
 			{
-				return Refused(FString::Printf(TEXT("%s on %s is not a function of the stage actor; only the stage actor's own functions are called."), *FunctionName, *ObjectPath));
+				return MakeError(Refused(FString::Printf(TEXT("%s on %s is not a function of the stage actor; only the stage actor's own functions are called."), *FunctionName, *ObjectPath)));
 			}
 
+			const bool bIsStoring = Function->GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings);
 			const TSharedPtr<FJsonObject>* Parameters = nullptr;
 
-			if (!Request.HasField(TEXT("parameters")))
+			if (!bIsStoring && !Request.HasField(TEXT("parameters")))
 			{
-				return {};
+				return MakeValue();
 			}
 
 			if (!Request.TryGetObjectField(TEXT("parameters"), Parameters))
 			{
-				return Refused(TEXT("parameters is not an object."));
+				return MakeError(Refused(TEXT("parameters is not an object.")));
 			}
 
-			const APerihelionStage& Stage = *CastChecked<APerihelionStage>(Object);
+			APerihelionStage& Stage = *CastChecked<APerihelionStage>(Object);
 
-			return RefusalOf(*Function, **Parameters, {.Colors = Stage.ColorPresets(), .Screens = Stage.ScreenPresets(), .ScreenUses = Stage.ScreenUses()});
+			if (TOptional<FRefusal> Refusal = RefusalOf(*Function, **Parameters, Stage.StoredPresets()))
+			{
+				return MakeError(MoveTemp(*Refusal));
+			}
+
+			if (!bIsStoring)
+			{
+				return MakeValue();
+			}
+
+			// The engine's own checks of a call, which this one never gets to.
+			if (Verb != EHttpServerRequestVerbs::VERB_PUT)
+			{
+				return MakeError(Refused(TEXT("SetScreenDrawings is called with PUT.")));
+			}
+
+			if (!IsListed(Stage, *Function))
+			{
+				return MakeError(Refused(TEXT("SetScreenDrawings is not on the project's list of functions a client may call.")));
+			}
+
+			return MakeValue(FStoring{.Stage = &Stage, .Command = DrawingsOf(**Parameters)});
 		}
 
 		/**
@@ -1615,34 +1957,132 @@ namespace Perihelion::RemoteControlGuard
 			return Settings.AllowedOrigin == TEXT("*") || FWildcardString(SimplifiedOrigin(Settings.AllowedOrigin)).IsMatch(SimplifiedOrigin(Origin));
 		}
 
+		/**
+		 * What becomes of a request of Remote Control's router, whose body is decoded only where it is no longer than
+		 * any command.
+		 */
+		FJudgement JudgementOfRequest(const FHttpServerRequest& Request)
+		{
+			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every
+			// other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
+			if (Request.Headers.Contains(WrappedRequestHeader))
+			{
+				return JudgementOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / static_cast<int32>(sizeof(TCHAR))));
+			}
+
+			const UTF8CHAR* const Bytes = reinterpret_cast<const UTF8CHAR*>(Request.Body.GetData());
+
+			// A character takes a byte at least, so only a longer body is counted.
+			if (Request.Body.Num() > MostCharacters)
+			{
+				if (TOptional<FRefusal> Refusal = RefusalOfLength(FPlatformString::ConvertedLength<TCHAR>(Bytes, Request.Body.Num())))
+				{
+					return MakeError(MoveTemp(*Refusal));
+				}
+			}
+
+			const FUTF8ToTCHAR Body(Bytes, Request.Body.Num());
+
+			return JudgementOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(Body.Get(), Body.Length()));
+		}
+
+		/**
+		 * An answer over HTTP with a body of JSON. Where the page that asked may read it, it carries the headers the
+		 * engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the module keeps
+		 * private.
+		 */
+		TUniquePtr<FHttpServerResponse> AnswerWith(const EHttpServerResponseCodes Code, const FString& Body, const bool bIsReadable)
+		{
+			TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(Body, TEXT("application/json"));
+			Answer->Code = Code;
+
+			if (bIsReadable)
+			{
+				const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+				Answer->Headers.Add(TEXT("Access-Control-Allow-Origin"), {Settings.bRestrictServerAccess ? Settings.AllowedOrigin : FString(TEXT("*"))});
+				Answer->Headers.Add(TEXT("Access-Control-Allow-Methods"), {TEXT("PUT, POST, GET, OPTIONS")});
+				Answer->Headers.Add(TEXT("Access-Control-Allow-Headers"), {TEXT("Origin, X-Requested-With, Content-Type, Accept")});
+				Answer->Headers.Add(TEXT("Access-Control-Max-Age"), {TEXT("600")});
+			}
+
+			return Answer;
+		}
+
+		/**
+		 * Why the drawings of a request of Remote Control's router are not built, though the command is as it should
+		 * be: the request cannot be answered later, or the engine's checks of one, which this never gets to, refuse it.
+		 */
+		TOptional<FRefusal> RefusalOfAsking(const FHttpServerRequest& Request)
+		{
+			if (Request.Headers.Contains(WrappedRequestHeader))
+			{
+				return Refused(FString::Printf(TEXT("An http message is answered at once, and drawings take a while to build: send this call as a %s message, with the same Parameters."), FDrawingMessage::Name));
+			}
+
+			const TArray<FString>* const Types = Request.Headers.Find(TEXT("Content-Type"));
+
+			if (!Types || !Types->ContainsByPredicate([](const FString& Type) {
+				return Type.StartsWith(TEXT("application/json"));
+			}))
+			{
+				return Refused(TEXT("The Content-Type is not application/json."));
+			}
+
+			if (!IsOriginAllowed(Request))
+			{
+				return Refused(TEXT("The origin is not the one Remote Control allows."));
+			}
+
+			return {};
+		}
 	}
 
 	bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
 	{
+		FJudgement Judgement = JudgementOfRequest(Request);
 		TOptional<FRefusal> Refusal;
 
-		// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every other
-		// request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
-		if (Request.Headers.Contains(WrappedRequestHeader))
+		if (Judgement.HasError())
 		{
-			const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / static_cast<int32>(sizeof(TCHAR)));
-			Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, Body);
+			Refusal = Judgement.StealError();
 		}
-		else
-		{
-			const FUTF8ToTCHAR Body(reinterpret_cast<const UTF8CHAR*>(Request.Body.GetData()), Request.Body.Num());
-			Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(Body.Get(), Body.Length()));
-		}
-
-		if (!Refusal.IsSet())
+		else if (!Judgement.GetValue())
 		{
 			return false;
 		}
+		else
+		{
+			Refusal = RefusalOfAsking(Request);
+		}
 
-		UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
-		OnComplete(AnswerOf(*Refusal, Request));
+		if (!Refusal)
+		{
+			// The engine lets an answer come frames later, and drops one whose connection has closed by then
+			// (HttpConnection.cpp, ProcessRequest).
+			Refusal = Take(MoveTemp(*Judgement.GetValue()), [OnComplete, bIsReadable = IsOriginAllowed(Request)](const FDrawingQueue::FOutcome& Outcome) {
+				OnComplete(Outcome.HasError() ? AnswerWith(EHttpServerResponseCodes::Forbidden, BodyOf(Outcome.GetError()), bIsReadable) : AnswerWith(EHttpServerResponseCodes::Ok, BodyOf(Outcome.GetValue()), bIsReadable));
+			});
+		}
+
+		if (Refusal)
+		{
+			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
+			OnComplete(AnswerOf(*Refusal, Request));
+		}
 
 		return true;
+	}
+
+	TOptional<FRefusal> Take(FStoring&& Storing, FDrawingQueue::FAnswer Answer)
+	{
+		FDrawingQueue* const Queue = Storing.Stage->DrawingQueue();
+
+		return Queue ? Queue->Take(MoveTemp(Storing.Command), MoveTemp(Answer)) : Refused(TEXT("The stage has ended."));
+	}
+
+	FString BodyOf(const FPerihelionAnswer& Answer)
+	{
+		return FString::Printf(TEXT("{\"ReturnValue\":{\"FlashForecast\":\"%s\"}}"), *StaticEnum<EPerihelionFlashForecast>()->GetNameStringByValue(static_cast<int64>(Answer.FlashForecast)));
 	}
 
 	FString BodyOf(const FRefusal& Refusal)
@@ -1663,54 +2103,99 @@ namespace Perihelion::RemoteControlGuard
 
 	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request)
 	{
-		TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(BodyOf(Refusal), TEXT("application/json"));
-		Answer->Code = EHttpServerResponseCodes::Forbidden;
-
-		if (IsOriginAllowed(Request))
-		{
-			// The headers the engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the
-			// module keeps private.
-			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
-			Answer->Headers.Add(TEXT("Access-Control-Allow-Origin"), {Settings.bRestrictServerAccess ? Settings.AllowedOrigin : FString(TEXT("*"))});
-			Answer->Headers.Add(TEXT("Access-Control-Allow-Methods"), {TEXT("PUT, POST, GET, OPTIONS")});
-			Answer->Headers.Add(TEXT("Access-Control-Allow-Headers"), {TEXT("Origin, X-Requested-With, Content-Type, Accept")});
-			Answer->Headers.Add(TEXT("Access-Control-Max-Age"), {TEXT("600")});
-		}
-
-		return Answer;
+		return AnswerWith(EHttpServerResponseCodes::Forbidden, BodyOf(Refusal), IsOriginAllowed(Request));
 	}
 
-	TOptional<FRefusal> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
+	TOptional<FRefusal> RefusalOfLength(const int32 Characters)
+	{
+		if (Characters <= MostCharacters)
+		{
+			return {};
+		}
+
+		return Refused(FString::Printf(TEXT("The body holds %d characters; the stage takes %d at most."), Characters, MostCharacters));
+	}
+
+	FJudgement JudgementOf(const FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
+	{
+		if (TOptional<FRefusal> Refusal = RefusalOfLength(Body.Len()))
+		{
+			return MakeError(MoveTemp(*Refusal));
+		}
+
+		return JudgementOf(Route, Verb, ObjectOf(Body));
+	}
+
+	FJudgement JudgementOf(FStringView Route, const EHttpServerRequestVerbs Verb, const TSharedPtr<FJsonObject>& Body)
 	{
 		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a
 		// foreign origin.
 		if (Verb == EHttpServerRequestVerbs::VERB_OPTIONS)
 		{
-			return {};
+			return MakeValue();
 		}
 
 		Route.RemoveSuffix(Route.EndsWith(TEXT('/')) ? 1 : 0);
 
 		if (Route.Equals(InfoRoute, ESearchCase::IgnoreCase) && Verb == EHttpServerRequestVerbs::VERB_GET)
 		{
-			return {};
+			return MakeValue();
 		}
 
 		const bool bIsCall = Route.Equals(CallRoute, ESearchCase::IgnoreCase);
 
 		if (!bIsCall && !Route.Equals(PropertyRoute, ESearchCase::IgnoreCase))
 		{
-			return Refused(FString::Printf(TEXT("%.*s is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."), Route.Len(), Route.GetData()));
+			return MakeError(Refused(FString::Printf(TEXT("%.*s is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."), Route.Len(), Route.GetData())));
 		}
 
-		const TSharedPtr<FJsonObject> Request = ObjectOf(Body);
-
-		if (!Request)
+		if (!Body)
 		{
-			return Refused(TEXT("The body is not a JSON object."));
+			return MakeError(Refused(TEXT("The body is not a JSON object.")));
 		}
 
-		return bIsCall ? RefusalOfCall(*Request) : RefusalOfProperty(*Request);
+		if (bIsCall)
+		{
+			return JudgementOfCall(*Body, Verb);
+		}
+
+		TOptional<FRefusal> Refusal = RefusalOfProperty(*Body);
+
+		return Refusal ? FJudgement(MakeError(MoveTemp(*Refusal))) : FJudgement(MakeValue());
+	}
+
+	TOptional<FRefusal> RefusalOf(const FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
+	{
+		FJudgement Judgement = JudgementOf(Route, Verb, Body);
+
+		return Judgement.HasError() ? TOptional<FRefusal>(Judgement.StealError()) : TOptional<FRefusal>();
+	}
+
+	TOptional<FRefusal> RefusalOf(const TConstArrayView<FScreenDrawings::FBuilt> Built, const FStoredPresets& Presets)
+	{
+		TArray<FString> Names;
+		FScreenDrawings Stored = Presets.Drawings;
+
+		for (const FScreenDrawings::FBuilt& Each : Built)
+		{
+			Names.Add(Each.Name);
+			Stored.Store(Each);
+		}
+
+		if (TOptional<FRefusal> Refusal = RefusalOfRoom(Names, Presets))
+		{
+			return Refusal;
+		}
+
+		for (int32 Entry = 0; Entry < Names.Num(); ++Entry)
+		{
+			if (TOptional<FRefusal> Refusal = RefusalOfDrawingPictures(Names[Entry], FString::Printf(TEXT("Command.Drawings[%d].Svg"), Entry), Stored, Presets))
+			{
+				return Refusal;
+			}
+		}
+
+		return {};
 	}
 
 	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Given, const FStoredPresets& Presets)
@@ -1770,7 +2255,12 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreens))
 		{
-			return RefusalOfScreenUses(Parameters, Presets.Screens);
+			return RefusalOfScreenUses(Parameters, Presets);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings))
+		{
+			return RefusalOfScreenDrawings(Parameters, Presets);
 		}
 
 		return {};

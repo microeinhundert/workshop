@@ -5,7 +5,7 @@ import { Option, Schema } from 'effect';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
-import { between } from '#src/shared/model/measure-range.ts';
+import { between, upToLength } from '#src/shared/model/measure-range.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
 import { StageFieldUnnamed } from '#src/shared/model/stage-field-failures.ts';
 import { StageValue } from '#src/shared/model/stage-field.ts';
@@ -95,7 +95,7 @@ describe('requireStageFields', () => {
     );
   });
 
-  it('reads a yes or no by its C++ name, words with the stage’s for each, a colour with and without a preset, a text with and without a pattern, a list with its most and a group', () => {
+  it('reads a yes or no by its C++ name, words with the stage’s for each, a colour with and without a preset, a text with a pattern, with a length and with neither, a list with its most and a group', () => {
     const client = Schema.Struct({
       blades: Schema.Array(Share).check(Schema.isMaxLength(4)),
       code: Schema.String.check(Schema.isPattern(/^[A-Z]+$/u)),
@@ -107,6 +107,7 @@ describe('requireStageFields', () => {
           default: 'slow-fade',
         }),
       }),
+      note: Schema.String.check(upToLength(8)),
       title: Schema.String,
     });
 
@@ -125,6 +126,7 @@ describe('requireStageFields', () => {
       Look: Schema.Struct({
         Mode: Schema.Literals(['SlowFade', 'Cut']),
       }),
+      Note: Schema.String,
       Title: Schema.String,
     });
 
@@ -148,6 +150,8 @@ describe('requireStageFields', () => {
           ...UNDESCRIBED,
           name: 'code',
           value: StageValue.Text({
+            least: Option.none(),
+            most: Option.none(),
             pattern: Option.some('^[A-Z]+$'),
           }),
           wireName: 'Code',
@@ -203,8 +207,20 @@ describe('requireStageFields', () => {
         },
         {
           ...UNDESCRIBED,
+          name: 'note',
+          value: StageValue.Text({
+            least: Option.some(1),
+            most: Option.some(8),
+            pattern: Option.none(),
+          }),
+          wireName: 'Note',
+        },
+        {
+          ...UNDESCRIBED,
           name: 'title',
           value: StageValue.Text({
+            least: Option.none(),
+            most: Option.none(),
             pattern: Option.none(),
           }),
           wireName: 'Title',

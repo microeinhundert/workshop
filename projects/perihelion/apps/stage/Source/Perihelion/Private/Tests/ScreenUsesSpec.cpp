@@ -6,6 +6,8 @@
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenPictures.h"
 #include "Screens/ScreenUses.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -30,6 +32,67 @@ static Perihelion::FScreenUse Plain(const FLinearColor& Color, const TConstArray
 	}
 
 	return Use;
+}
+
+/**
+ * A use of a drawing of four plain quarters over the whole of a square picture on some panels: red and green above, blue
+ * and white below.
+ */
+static Perihelion::FScreenUse Quarters(const TConstArrayView<int32> Panels)
+{
+	const auto Picture = Perihelion::SvgReader::PictureOf(TEXT("<svg viewBox=\"0 0 2 2\"><path fill=\"red\" d=\"M0 0h1v1h-1z\"/><path fill=\"#0f0\" d=\"M1 0h1v1h-1z\"/><path fill=\"#00f\" d=\"M0 1h1v1h-1z\"/><path fill=\"#fff\" d=\"M1 1h1v1h-1z\"/></svg>"));
+	Perihelion::FScreenUse Use = Plain(FLinearColor::White, Panels);
+	Use.Layers = {{.Generator = Perihelion::EScreenGenerator::Drawing, .Palette = {FLinearColor::White}, .Softness = 0.0, .Glow = 0.0}};
+	Use.Layers[0].Drawing = MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+	Use.Layers[0].DrawingLook.Paint = Perihelion::EScreenDrawingPaint::Own;
+
+	return Use;
+}
+
+/**
+ * Where along one way of a picture a place past its frame lies again, the frame's edges so far from its middle, once
+ * the picture is repeated or mirrored there.
+ */
+static double FoldedAlong(const double Along, const double Half, const Perihelion::EScreenFit Fit)
+{
+	const double Frames = FMath::FloorToDouble((Along + Half) / (2.0 * Half));
+	const double Repeated = Along - 2.0 * Half * Frames;
+
+	switch (Fit)
+	{
+		case Perihelion::EScreenFit::Repeat:
+			return Repeated;
+		case Perihelion::EScreenFit::Mirror:
+			return FMath::Fmod(FMath::Abs(Frames), 2.0) == 1.0 ? -Repeated : Repeated;
+		default:
+			return Along;
+	}
+}
+
+/**
+ * The point of a picture at a place of a face that shows it so.
+ */
+static FVector2D PictureAt(const Perihelion::ScreenText::FStageFaceMap& Map, const FVector2D& Within, const Perihelion::EScreenFit Fit)
+{
+	const FVector2D Place(Map.Centre.x + Within.X * Map.Right.x + Within.Y * Map.Up.x, Map.Centre.y + Within.X * Map.Right.y + Within.Y * Map.Up.y);
+
+	return FVector2D(FoldedAlong(Place.X, Map.Aspect, Fit), FoldedAlong(Place.Y, 1.0, Fit));
+}
+
+/**
+ * The colour that drawing has at a place of its picture: black round it.
+ */
+static FLinearColor QuarterAt(const FVector2D& Place)
+{
+	if (FMath::Abs(Place.X) > 1.0 || FMath::Abs(Place.Y) > 1.0)
+	{
+		return FLinearColor::Black;
+	}
+
+	const FLinearColor Above = Place.X < 0.0 ? FLinearColor::Red : FLinearColor::Green;
+	const FLinearColor Below = Place.X < 0.0 ? FLinearColor::Blue : FLinearColor::White;
+
+	return Place.Y > 0.0 ? Above : Below;
 }
 
 /**
@@ -189,6 +252,86 @@ void FScreenUsesSpec::Define()
 			TestEqual(TEXT("Its number"), Drawings[0].Faces[1].Panel, 1);
 			TestEqual(TEXT("Of"), Drawings[0].Faces[1].PanelCount, 2);
 		});
+	});
+
+	It(TEXT("shows a drawing through each frame and fit, sharp at the panel's own texels"), [this]() {
+		const int32 Wing = FirstOf(EPerihelionScreenSurfaces::Wings);
+		const FIntPoint Texels = ScreenAtlas::Faces()[ScreenPanels::All()[Wing].Front].Texels;
+		const double Shape = static_cast<double>(Texels.X) / Texels.Y;
+
+		for (const EScreenFit Fit : {EScreenFit::Fill, EScreenFit::Fit, EScreenFit::Stretch, EScreenFit::Repeat, EScreenFit::Mirror})
+		{
+			FShowFrame Show = Score::FrameAt(20.0);
+			FScreenUse Use = Quarters({Wing});
+			Use.Frame = EScreenFrame::Panel;
+			Use.Fit = Fit;
+			Use.Layers[0].Scale = 0.5;
+			Show.ScreenUses = {Use};
+			const FScreenUseDrawing Drawn = ScreenUses::DrawingsOf(Show)[0];
+			const ScreenText::FStageFaceMap& Map = Drawn.Faces[0];
+			int32 Held = 0;
+			int32 Wrong = 0;
+			int32 Mixed = 0;
+
+			for (int32 Place = 0; Place < Texels.X * Texels.Y; ++Place)
+			{
+				const FIntPoint Texel(Place % Texels.X, Place / Texels.X);
+				const FVector2D Within = 2.0 * (FVector2D(Texel) + 0.5) / FVector2D(Texels) - FVector2D::UnitVector;
+				// The layer shows the drawing at half its size.
+				const FVector2D Shown = 2.0 * PictureAt(Map, Within, Fit);
+				const double Edge = FMath::Min3(FMath::Abs(Shown.X), FMath::Abs(Shown.Y), FMath::Min(FMath::Abs(FMath::Abs(Shown.X) - 1.0), FMath::Abs(FMath::Abs(Shown.Y) - 1.0)));
+				const FLinearColor Color = ScreenLight::ColorAt(Drawn.Layers, Map, Within);
+
+				if (Edge < 2.0 * Map.Footprint)
+				{
+					++Mixed;
+					continue;
+				}
+
+				++Held;
+				Wrong += Color.Equals(QuarterAt(Shown), 0.001f) ? 0 : 1;
+			}
+
+			const FString Which = FString::Printf(TEXT("of the fit %d on a panel %.2f wide by its height"), static_cast<int32>(Fit), Shape);
+			TestEqual(TEXT("places in another colour ") + Which, Wrong, 0);
+			TestTrue(FString::Printf(TEXT("%d places held against it and %d at an edge %s"), Held, Mixed, *Which), Held > Mixed && Mixed > 0);
+		}
+
+		TestTrue(TEXT("each panel its window of one canvas"), DrawnMean({Quarters(Everywhere())}).Equals(MeanWith({Quarters(Everywhere())}), 0.03f));
+	});
+
+	It(TEXT("crosses a drawing in as any other picture"), [this]() {
+		const int32 Wall = FirstOf(EPerihelionScreenSurfaces::Wall);
+		FShowFrame Show = Score::FrameAt(20.0);
+		FScreenUse Coming = Quarters({Wall});
+		Coming.Fit = EScreenFit::Stretch;
+		Coming.Crossing = EScreenCrossing::Cross;
+		Coming.Crossed = 0.5;
+		Show.ScreenUses = {Plain(FLinearColor::Red, {Wall}), Coming};
+		TArray<FScreenUseDrawing> Drawn = ScreenUses::DrawingsOf(Show);
+		/**
+		 * The colour of the wall in the middle of its upper right quarter, the green one of the drawing.
+		 */
+		const auto Shown = [&Drawn]() {
+			return ScreenLight::ColorAt(Drawn, Drawn[1].Faces[0], FVector2D(0.1, 0.5));
+		};
+		Drawn[1].Crossed = 0.0f;
+		TestTrue(TEXT("before it comes"), Shown().Equals(FLinearColor::Red, 0.001f));
+		Drawn[1].Crossed = 0.5f;
+		TestTrue(FString::Printf(TEXT("half of each is %s"), *Shown().ToString()), Shown().Equals(FLinearColor(0.5f, 0.5f, 0.0f), 0.001f));
+		Drawn[1].Crossed = 1.0f;
+		TestTrue(TEXT("once it is there"), Shown().Equals(FLinearColor::Green, 0.001f));
+		const FScreenUse Red = Plain(FLinearColor::Red, Everywhere());
+		FScreenUse Over = Quarters(Everywhere());
+
+		for (const EScreenCrossing Crossing : {EScreenCrossing::Cross, EScreenCrossing::Dip, EScreenCrossing::Wipe, EScreenCrossing::Iris})
+		{
+			Over.Crossing = Crossing;
+			Over.Crossed = 0.7;
+			const FLinearColor Known = MeanWith({Red, Over});
+			const FLinearColor Drawing = DrawnMean({Red, Over});
+			TestTrue(FString::Printf(TEXT("Crossing %d: %s known, %s shown"), static_cast<int32>(Crossing), *Known.ToString(), *Drawing.ToString()), Known.Equals(Drawing, 0.05f));
+		}
 	});
 
 	It(TEXT("turns a batten's back round for whoever stands behind it, and leaves it mirrored where it should not"), [this]() {

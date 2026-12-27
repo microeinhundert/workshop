@@ -407,6 +407,18 @@ namespace Perihelion::ScreenUses
 		return Covered;
 	}
 
+	TArray<FGrain> GrainsOf(const FScreenUse& Use)
+	{
+		TArray<FGrain> Grains;
+
+		for (const FUseFace& Face : FacesOf(WindowsAtRest(), Use))
+		{
+			Grains.Add({.Coarseness = static_cast<double>(Face.Map.Footprint) / WindowsAtRest()[Face.Face].Footprint, .Texels = Face.Map.TexelsAcross * Face.Map.TexelsDown});
+		}
+
+		return Grains;
+	}
+
 	FPanelsLight LightOver(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat)
 	{
 		const TArray<int32> Covered = FacesCovered(Uses);

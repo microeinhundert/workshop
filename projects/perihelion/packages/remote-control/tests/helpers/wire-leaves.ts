@@ -1,12 +1,13 @@
 import { Array, Option, pipe, Predicate, SchemaAST, Struct } from 'effect';
 
-import { checksRead, endAt, type Range } from '#tests/helpers/wire-ranges.ts';
+import { checksRead, endAt, lengthRead, type Range } from '#tests/helpers/wire-ranges.ts';
 
 /**
  * A field of a command as the client writes it, by its path from the function's name, an optional field's repeated name
  * taken once (`SetFixtures.Command.Fixtures[].Parameters.Pan`): a number with the range its checks give, none where it
  * takes any finite number, whether it takes whole numbers alone and whether it takes 0 beside its range, one of a set
- * of names, any other text, or a node that could hold a number the check cannot read.
+ * of names, any other text with how many characters its checks take, or a node that could hold a number the check
+ * cannot read.
  */
 export type WireField =
   | {
@@ -23,6 +24,7 @@ export type WireField =
     }
   | {
       readonly kind: 'text';
+      readonly length: Option.Option<Range>;
       readonly path: string;
     }
   | {
@@ -109,14 +111,20 @@ export const numberField = (ast: SchemaAST.Number, place: Place): readonly WireF
 };
 
 /**
- * A text as a field.
+ * A text as a field, with how many characters its checks take, and each of its checks the check cannot read.
  */
-export const textField = (place: Place): readonly WireField[] => {
+export const textField = (ast: SchemaAST.String, place: Place): readonly WireField[] => {
+  const { length, unread } = lengthRead(ast.checks ?? []);
+
   return [
     {
       kind: 'text',
+      length,
       path: place.path,
     },
+    ...Array.flatMap(unread, (what) => {
+      return unreadableAt(place, what);
+    }),
   ];
 };
 

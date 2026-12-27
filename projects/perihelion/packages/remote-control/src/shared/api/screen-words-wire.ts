@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenFit, ScreenFrame, ScreenGenerator, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
+import { DrawingOrder, DrawingPaint, DrawingReveal, ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenFit, ScreenFrame, ScreenGenerator, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
 
 /**
  * `EPerihelionScreenGenerator` by the names Remote Control reads and writes.
@@ -43,7 +43,23 @@ export const WireScreenGenerator = Schema.Literals([
   'Waveform',
   'Beams',
   'Horizon',
+  'Drawing',
 ]).transform(ScreenGenerator.literals);
+
+/**
+ * `EPerihelionScreenDrawingPaint` by the names Remote Control reads and writes.
+ */
+export const WireDrawingPaint = Schema.Literals(['Own', 'Palette', 'Luminance']).transform(DrawingPaint.literals);
+
+/**
+ * `EPerihelionScreenDrawOrder` by the names Remote Control reads and writes.
+ */
+export const WireDrawingOrder = Schema.Literals(['Together', 'InTurn']).transform(DrawingOrder.literals);
+
+/**
+ * `EPerihelionScreenReveal` by the names Remote Control reads and writes.
+ */
+export const WireDrawingReveal = Schema.Literals(['Across', 'FromCentre']).transform(DrawingReveal.literals);
 
 /**
  * `EPerihelionScreenBlend` by the names Remote Control reads and writes.

@@ -16,6 +16,27 @@ namespace Perihelion::ScreenUses
 	TArray<FScreenUseDrawing> DrawingsOf(const FShowFrame& Frame);
 
 	/**
+	 * How coarse an LED face shows a picture.
+	 */
+	struct FGrain
+	{
+		/**
+		 * How many times as wide a texel of it is in the picture as one of the canvas.
+		 */
+		double Coarseness = 1.0;
+
+		/**
+		 * How many texels the face has.
+		 */
+		int32 Texels = 1;
+	};
+
+	/**
+	 * That of each face of a use's panels, where they hang at rest.
+	 */
+	TArray<FGrain> GrainsOf(const FScreenUse& Use);
+
+	/**
 	 * The LED faces on which one of some uses has come in whole, by their places in `ScreenAtlas::Faces()`.
 	 */
 	TArray<int32> FacesCovered(TConstArrayView<FScreenUse> Uses);
