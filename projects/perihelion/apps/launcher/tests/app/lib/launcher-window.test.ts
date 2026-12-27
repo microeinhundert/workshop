@@ -89,6 +89,19 @@ describe('the window of the Launcher', () => {
     });
   });
 
+  it("places the first of the Mac's buttons as far from the left edge as from the top", () => {
+    const { trafficLightPosition } = WINDOW_OPTIONS;
+
+    // Where the Mac draws a button's circle within the button's own place.
+    const inset = {
+      x: 1,
+      y: 2,
+    };
+
+    assert.isDefined(trafficLightPosition);
+    assert.strictEqual(trafficLightPosition.x + inset.x, trafficLightPosition.y + inset.y);
+  });
+
   it('keeps its page away from Node and from Electron', () => {
     assert.nestedPropertyVal(WINDOW_OPTIONS, 'webPreferences.contextIsolation', true);
     assert.nestedPropertyVal(WINDOW_OPTIONS, 'webPreferences.nodeIntegration', false);

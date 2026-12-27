@@ -102,7 +102,9 @@
    */
   main {
     -webkit-app-region: drag;
-    /* Clipped and not hidden: the focus on a title would scroll the poster by what stands out of it. */
+    /**
+     * Clipped and not hidden: the focus on a title would scroll the poster by what stands out of it.
+     */
     @apply relative isolate h-dvh overflow-clip;
     --side: clamp(1.5rem, 2.78vw, 4.5rem);
     --head: 3.25rem;
@@ -237,7 +239,9 @@
   .name[data-light='rising'] > .name-shade::before {
     animation: rise 90s cubic-bezier(0.3, 0.3, 0.6, 1) both;
     background: radial-gradient(closest-side, transparent 15%, var(--color-ground) 100%);
-    /* The dark beyond the opening, however narrow that is. */
+    /**
+     * The dark beyond the opening, however narrow that is.
+     */
     box-shadow: 0 0 0 100vw var(--color-ground);
     inset: -60% -150%;
     opacity: 0.93;
@@ -268,7 +272,9 @@
   .name[data-light='aside'] {
     block-size: auto;
     inset-block-start: 1.0625rem;
-    /* Beside the window's own buttons, which another system draws on the right. */
+    /**
+     * Beside the window's own buttons, which another system draws on the right.
+     */
     inset-inline: auto calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--side));
 
     & > .name-word {
@@ -740,7 +746,9 @@
     border: 0.1875rem solid ButtonText;
   }
 
-  /* Without the plate the system lays behind a text, which would cover the frame. */
+  /**
+   * Without the plate the system lays behind a text, which would cover the frame.
+   */
   .action > span {
     forced-color-adjust: none;
     color: ButtonText;
