@@ -2,8 +2,8 @@ import { Context, Duration, Function } from 'effect';
 
 /**
  * How long a request to Remote Control may wait for its answer. The stage answers within a frame, but one that stores
- * drawings only once it has read them, in six or seven seconds at most (the stage's `DrawingQueue.h` counts on these
- * ten), so a request still unanswered after this finds no stage running.
+ * drawings only once it has read them: in about a second, or six or seven where others wait before them (the stage's
+ * `DrawingQueue.h` counts on these ten), so a request still unanswered after this finds no stage running.
  */
 export const REMOTE_ANSWER_DEADLINE = Duration.seconds(10);
 

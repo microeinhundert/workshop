@@ -52,9 +52,9 @@ npm run unreal:remote -- set-screen-drawings --name Lamp --svg lamp.svg
 - **`Svg`** is the text of the file. In JSON, write its quotes as `'`, or put a backslash before each `"`.
 - **`id`** in the SVG lets you change that part later. Give one to each part you want to draw, dim or colour by itself.
 
-The answer comes once the drawing is stored, and only then may a layer name it. A large file takes up to seven seconds. Storing shows nothing yet.
+The answer comes once the drawing is stored, and only then may a layer name it. A large file takes about a second, and up to seven where others wait before it. Storing shows nothing yet.
 
-One request takes up to four drawings and stores all of them or none. The Desk holds 32.
+One request takes up to four drawings and stores all of them or none. The Desk holds 32. One you removed counts too, for as long as a preset or an entry still shows it.
 
 ## Show it
 
@@ -155,6 +155,8 @@ A change to a group reaches everything within it. `Level` and `Draw` take phaser
 
 A drawing takes the [effects](/docs/visuals/pictures#bend-it-with-effects) of any other layer. To tear a logo on the beat, give it a [`Glitch`](/docs/visuals/pictures#give-the-glitch-a-direction).
 
+An `Echo` repeats the drawing as it was a moment before: where it stood, how much of it was drawn, filled and uncovered, and how bright its parts were. The repeats share the layer's colours, `Glow` and `Level` of now.
+
 A drawing counts for one to eight of the [24 pictures](/docs/visuals/pictures#stay-within-24-pictures) the layers may draw, and `Glow`, `Outline` and repeats can raise that. The more shapes lie over each other, the more it counts. A simple logo has room for a `Split` or a `Glitch`, which draw it three times.
 
 ## Remove it
@@ -184,15 +186,16 @@ Layers that show it go on showing it, but no new layer can name it. All drawings
 | Fills and strokes, with dashes, caps and joins                                      | `use` and `symbol`: put a copy of the shape in its place |
 | Plain colours, opacity, `linearGradient` and `radialGradient`                       | `image` and `pattern`: trace or draw them as shapes      |
 | `style` rules that pick shapes by one name, one class or one `id`                   | `clipPath` and `mask`: cut the shapes themselves         |
-| `transform` as an attribute                                                         | `filter`: use `Glow` or an effect of the layer           |
-| A size: a `viewBox`, or a `width` and a `height`                                    | `animate` and `script`: put a phaser on the layer        |
+| `transform` as an attribute of a shape or a group                                   | `transform` on the `svg` itself: put the shapes in a `g` |
+| A size: a `viewBox`, or a `width` and a `height`                                    | `filter`: use `Glow` or an effect of the layer           |
+| `title`, `desc` and `metadata`, which change nothing                                | `animate` and `script`: put a phaser on the layer        |
 
 A drawing has at most 512 elements and 256 painted shapes. One with too many edges in one place is refused as well.
 
 ## When something goes wrong
 
 - **403, `Command.Drawings[0].Svg is refused at line 5`.** The message goes on with the element, its `id` and what to change. Fix that place and send the file again. Nothing was stored.
-- **403, `is one drawing more than the desk holds`.** Remove a drawing you no longer need.
+- **403, `is one drawing more than the desk holds`.** Remove a drawing you no longer need. Where the message names a preset or an entry, that one still shows a removed drawing: give it other layers.
 - **403, `wait for their answers before you send more`.** The Stage still reads the drawings you sent before. Send the next once those are answered.
 - **403, `the desk holds no drawing of that name`.** The drawing is not stored yet, was removed, or went with a restart of the Stage. Store it, wait for the answer and send the layer again.
 - **403, `gives no Drawing to show`.** The layer has the generator `Drawing` and no `Drawing`. Name one you stored.

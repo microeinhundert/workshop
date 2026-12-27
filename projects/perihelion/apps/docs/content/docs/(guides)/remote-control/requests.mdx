@@ -33,7 +33,7 @@ A command answers 200 with the `Command` as the Stage took it:
 
 A field you left out comes back empty, like `Travel` here. `GetState` and `GetApi` answer with `ReturnValue` instead.
 
-A command that can make the hall flash, such as `SetStrobes` or `SetScreens`, answers with both: its `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. `SetScreenDrawings` answers with the `ReturnValue` alone, so the files you sent do not come back. It answers once it has read them, which can take up to seven seconds.
+A command that can make the hall flash, such as `SetStrobes` or `SetScreens`, answers with both: its `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. `SetScreenDrawings` answers with the `ReturnValue` alone, so the files you sent do not come back. It answers once it has read them: about a second for a large file, and up to seven where others wait before it.
 
 Any other status means nothing was changed. [What the Stage refuses](/docs/remote-control/refusals) explains the answers.
 
