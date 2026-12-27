@@ -10,7 +10,7 @@ const VERSION_PLACEHOLDER = '{version}';
 /**
  * A target's tag template: its `tag`, else Changesets' `<package name>@{version}`.
  */
-const tagTemplate = (target: Target) => {
+export const tagTemplate = (target: Target) => {
   return target.tag ?? `${target.workspace}@${VERSION_PLACEHOLDER}`;
 };
 
