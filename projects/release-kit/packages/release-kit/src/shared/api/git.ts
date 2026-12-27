@@ -8,7 +8,7 @@ import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
  * A checkout as it stands: the commit it is on, when that was committed, and the files that differ from it, relative to
  * the repository's root.
  */
-interface WorkingTree {
+export interface WorkingTree {
   readonly changed: readonly string[];
   readonly commit: string;
   readonly committedAt: DateTime.Utc;

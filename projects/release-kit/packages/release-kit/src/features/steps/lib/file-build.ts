@@ -59,7 +59,7 @@ const wantedFiles = Effect.fn('wantedFiles')(function* (target: FilesTarget, { f
 /**
  * The files built together: by one run of a script, or by none.
  */
-interface FileGroup {
+export interface FileGroup {
   readonly files: readonly ReleaseFile[];
   readonly script: Option.Option<string>;
 }
@@ -68,7 +68,7 @@ interface FileGroup {
  * The files in groups that share one run of their script, in the order of the configuration, those without a script
  * first: they are taken as they lie in the repository, before a script changes it.
  */
-const fileGroups = (files: readonly ReleaseFile[]): readonly FileGroup[] => {
+export const fileGroups = (files: readonly ReleaseFile[]): readonly FileGroup[] => {
   const scripts = Array.dedupe(
     Array.filterMap(files, ({ buildScript }) => {
       return Result.fromNullishOr(buildScript, Function.constUndefined);

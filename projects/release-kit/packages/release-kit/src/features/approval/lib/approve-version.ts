@@ -12,6 +12,7 @@ import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { historyOf, laneDeployment, laneDeployments } from '#src/features/steps/lib/lane-deployment.ts';
 import { moveDistTag } from '#src/features/steps/lib/lane-step.ts';
 import { stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
+import { releaseWorkflowOf } from '#src/features/steps/lib/release-workflow.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
@@ -87,13 +88,9 @@ const startReleaseWorkflow = Effect.fn('startReleaseWorkflow')(function* (config
     });
   }
 
-  const workflow = yield* gitHub.runWorkflow(deployment.value.payload.run);
-  const ref = yield* gitHub.defaultBranch;
+  const dispatch = yield* releaseWorkflowOf(deployment.value);
 
-  yield* gitHub.dispatchWorkflow({
-    ref,
-    workflow,
-  });
+  yield* gitHub.dispatchWorkflow(dispatch);
 });
 
 /**

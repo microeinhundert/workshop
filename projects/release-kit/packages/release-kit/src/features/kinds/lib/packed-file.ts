@@ -2,7 +2,7 @@ import { Array, Effect, FileSystem, Function, HashMap, Match, Option, Path, Stru
 
 import { comparableName, type PackedFile, withVersion } from '#src/features/config/model/release-files.ts';
 import { buildFix, foundAt, type ReadyReleaseFile, type UnreadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
-import { changedPlace, holdsFile, type PackedTree, readPackedTree } from '#src/features/kinds/lib/packed-tree.ts';
+import { changedPlace, holdsFile, type PackedTree, readPackedTree, treeContent } from '#src/features/kinds/lib/packed-tree.ts';
 import { type ArchiveLink, brokenLinks, type LinkFault } from '#src/features/kinds/model/archive-links.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 import { Archiver } from '#src/shared/api/archiver.ts';
@@ -223,6 +223,16 @@ const packedUnchanged = Effect.fnUntraced(function* <Requirements>({ file, name 
       message: `\`${name}\` may not hold what was built: ${changed.value} changed while it was packed.`,
     });
   }
+});
+
+/**
+ * What a packed file is to be packed from, refused as packing it would be.
+ */
+export const packedContent = Effect.fnUntraced(function* (unready: UnreadyReleaseFile<PackedFile>) {
+  const path = yield* Path.Path;
+  const tree = yield* packable(unready.file, unready.name, entriesOf(path, unready));
+
+  return treeContent(tree);
 });
 
 /**
