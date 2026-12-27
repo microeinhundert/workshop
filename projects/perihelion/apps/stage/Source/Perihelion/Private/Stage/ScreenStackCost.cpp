@@ -25,6 +25,12 @@ namespace Perihelion::ScreenStackCost
 		constexpr int32 ColorParts = 3;
 
 		/**
+		 * The places the desk asks for the colour of a posterised layer at: its own and two beside it, by which it knows
+		 * how wide the edge between two steps is (`StageLayerColour`).
+		 */
+		constexpr int32 StepPlaces = 3;
+
+		/**
 		 * The highest number an effect counts to.
 		 */
 		int32 HighestCountOf(const FPerihelionScreenEffect& Effect)
@@ -66,6 +72,18 @@ namespace Perihelion::ScreenStackCost
 			});
 
 			return bIsParted ? ColorParts : 1;
+		}
+
+		/**
+		 * The places some effects have a layer's colour asked for at, however many of them posterise it.
+		 */
+		int32 PlacesOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
+		{
+			const bool bIsPosterised = Algo::AnyOf(Effects, [](const FPerihelionScreenEffect& Effect) {
+				return Effect.Kind == EPerihelionScreenEffectKind::Posterise;
+			});
+
+			return bIsPosterised ? StepPlaces : 1;
 		}
 
 		/**
@@ -363,7 +381,7 @@ namespace Perihelion::ScreenStackCost
 				return Other.Name.Equals(Layer.Name, ESearchCase::IgnoreCase);
 			});
 			const FLaid Laid{.Layer = Layer, .Override = Override};
-			const int32 Drawn = EchoesOf(Laid.Effects()) * PartsOf(Laid.Effects()) * (Layer.Generator == EPerihelionScreenGenerator::Drawing ? CostOfDrawing(Laid) : 1);
+			const int32 Drawn = EchoesOf(Laid.Effects()) * PartsOf(Laid.Effects()) * PlacesOf(Laid.Effects()) * (Layer.Generator == EPerihelionScreenGenerator::Drawing ? CostOfDrawing(Laid) : 1);
 
 			const FPerihelionScreenLayerParameters Mask = ScreenMasks::AsLayer(Layer.Mask);
 			const FPerihelionScreenLayerParameters MaskOverride = ScreenMasks::AsLayer(Override ? Override->Mask : FPerihelionScreenMask());

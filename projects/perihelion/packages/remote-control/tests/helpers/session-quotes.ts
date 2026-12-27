@@ -24,10 +24,11 @@ export const readJson = (text: string) => {
  * words, `statePush` the push a subscriber received at once, and the `…Refused` answers what the guard said to a field
  * past its range, a function of another class and a read of another property. The client is checked against what the
  * engine really took and answered. The presets of `programmedState`, which the document shortens, stand here whole.
+ * Only `api` was not sent: it is the answer of version 11, whose number alone changed.
  */
 const SESSION_TEXT = unindent`
   {
-    "api": {"ReturnValue":{"Version":10,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}},
+    "api": {"ReturnValue":{"Version":11,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}},
     "firstState": {"ReturnValue":{"Seconds":2.8666666701436041,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.1155555629730225,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}},
     "fixtureIndexRefused": {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"},
     "functionRefused": {"errorMessage":"K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."},
