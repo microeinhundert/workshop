@@ -4,7 +4,7 @@ The conventions below are the ones no automated check enforces in every workspac
 
 ## What always holds
 
-- Identifiers are unabbreviated words naming the concept (`generationAccess`, not `access`; `requestId`, not `rid`).
+- Identifiers are unabbreviated words naming the concept (`configFile`, not `file`; `requestId`, not `rid`).
 - Boolean values and predicates start with `is`, `has` or `should`.
 - Module-scope constants holding data (strings, numbers, lookup tables, lists) use `SCREAMING_SNAKE_CASE`. Functions, effects, schemas and classes use their conventional casing.
 - Inline comments only explain a non-obvious reason.

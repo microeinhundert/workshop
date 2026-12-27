@@ -9,7 +9,7 @@
 
 - Structure: the file's top-level `describe` (or `layer(…)` block) is titled after the module or aspect under test in plain words (`'Deletion copy'`); nested `describe` blocks only group cases that share a setup or a `layer`. Test names state the observable behavior in the third-person present tense (`'reuses the stored result'`). Each case reads arrange, act, assert, with one blank line between the phases.
 - Choosing the runner: `it.effect` for every case that runs an Effect (the default `TestClock` and `TestConsole` apply); `it.live` only where real time must pass (component interaction helpers, real I/O); plain `it` only for pure synchronous functions. Input/output tables use `it.each` or `it.effect.each`. Properties use `it.prop` or `it.effect.prop` with `Schema` arbitraries.
-- Data: values are built through their schemas and constructors (`Schema.make`, `DraftIdSchema.make`, the model's own factories), and responses and stored records are decoded through their `Schema` before assertions. Recurring fixtures live in one `tests/helpers/` module each; a value used by one suite stays in that suite as a named constant.
+- Data: values are built through their schemas and constructors (`Schema.make`, `CaseIdSchema.make`, the model's own factories), and responses and stored records are decoded through their `Schema` before assertions. Recurring fixtures live in one `tests/helpers/` module each; a value used by one suite stays in that suite as a named constant.
 
 ## Assertions
 
