@@ -11,7 +11,7 @@
       - text: Perihelion 1:20
     - listitem:
       - code: "--face-text"
-      - code: system-ui, sans-serif
+      - code: BlinkMacSystemFont, -apple-system, 'Liberation Sans', Arial, system-ui, sans-serif
       - text: Perihelion 1:20
   - heading "Display" [level=2]
   - paragraph: The title of every screen, and at a part of its size the poster's one button.
