@@ -1,6 +1,7 @@
 import { Array, Effect, Option } from 'effect';
 
-import { type NpmRun, retryingNpm, runCommand, type Spawner } from '#src/shared/api/npm-cli.ts';
+import type { Spawner } from '#src/shared/api/bounded-command.ts';
+import { type NpmRun, retryingNpm, runNpmCommand } from '#src/shared/api/npm-cli.ts';
 import type { RegistryConnection } from '#src/shared/api/npm-registry.ts';
 import { NpmCommandFailed, type NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 
@@ -31,7 +32,7 @@ export const refusedCredentials = (run: NpmRun) => {
  * Runs an npm command once the floor holds, retrying a registry that cannot answer now; answers how it ended.
  */
 const npm = (context: NpmContext, args: readonly string[], cwd: Option.Option<string>) => {
-  return Effect.andThen(context.floor, runCommand(context.spawner, Array.prepend(args, 'npm'), cwd));
+  return Effect.andThen(context.floor, runNpmCommand(context.spawner, Array.prepend(args, 'npm'), cwd));
 };
 
 /**

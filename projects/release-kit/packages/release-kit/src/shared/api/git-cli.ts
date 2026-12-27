@@ -3,6 +3,7 @@ import { gitRunWithin } from '@microeinhundert/git';
 import { Array, Duration, Effect, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import type { Spawner } from '#src/shared/api/bounded-command.ts';
 import { gitCommandFailed, refusedWords } from '#src/shared/api/git-command-failure.ts';
 import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
@@ -34,7 +35,7 @@ const UNREACHABLE = /could not resolve host|connection (?:reset|refused|timed ou
  * Starts git with the given arguments in the job's checkout (the working directory) and collects what it printed; a git
  * that does not run to its end fails as `unfinishedWords` says.
  */
-const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[]) => {
+const spawnGit = (spawner: Spawner, args: readonly string[]) => {
   return gitRunWithin('.', args, {
     deadline: GIT_TIMEOUT,
     grace: WRITE_GRACE,
@@ -47,7 +48,7 @@ const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], a
  * other non-zero exit fails with the fix given.
  */
 const runGitRetried = Effect.fnUntraced(
-  function* (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], args: readonly string[], fix: string) {
+  function* (spawner: Spawner, args: readonly string[], fix: string) {
     const command = String.concat('git ', Array.join(args, ' '));
     const run = yield* spawnGit(spawner, args);
 
@@ -87,7 +88,7 @@ const HISTORY_FIX = 'Check out the repository with its tags and full history (`a
 /**
  * git on the job's checkout, through its command line.
  */
-export const gitOverCli = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service']): GitPort => {
+export const gitOverCli = (spawner: Spawner): GitPort => {
   return {
     ...gitReads(spawner),
     head: Effect.map(runGitRetried(spawner, ['rev-parse', 'HEAD'], CHECKOUT_FIX), String.trim),
