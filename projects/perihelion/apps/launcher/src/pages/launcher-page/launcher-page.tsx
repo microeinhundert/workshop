@@ -9,6 +9,7 @@ import { currentSnapshot, LauncherSnapshot } from '#src/pages/launcher-page/laun
 import { LeavingPanel } from '#src/pages/launcher-page/leaving-panel.tsx';
 import { RefusalNotice } from '#src/pages/launcher-page/refusal-notice.tsx';
 import { ScreenPanel } from '#src/pages/launcher-page/screen-panel.tsx';
+import { litPart } from '#src/pages/launcher-page/screen-parts.ts';
 import { useCommand } from '#src/pages/launcher-page/use-command.ts';
 import { useLeavingScreen } from '#src/pages/launcher-page/use-leaving-screen.ts';
 import { StageName } from '#src/shared/ui/stage-name.tsx';
@@ -55,7 +56,7 @@ const LauncherPage = (): ReactElement => {
 
   return (
     <main data-live={isLive}>
-      <StageName light={screen.light} lit={screen.lit} />
+      <StageName light={screen.light} lit={litPart(screen.progress)} />
       {Option.isSome(leaving) && <LeavingPanel key={leaving.value.key} screen={leaving.value} />}
       <ScreenPanel commands={commands} key={`shown-${screen.key}`} screen={screen} />
       <RefusalNotice refusal={refusal} screen={screen} />

@@ -7,14 +7,10 @@ import { SHOW_SECONDS, showTime } from '#src/pages/launcher-page/show-time.ts';
 import { ActionButton } from '#src/shared/ui/action-button.tsx';
 
 /**
- * Props of {@link PanelWords}: the screen, where the Show is, and what is done with the title once it is there.
+ * Props of {@link PanelWords}: the screen, and what is done with the title once it is there.
  */
 interface PanelWordsProps {
   readonly screen: LauncherScreen;
-  /**
-   * The moment the timeline shows, in seconds, on a screen that has one.
-   */
-  readonly seconds: number | undefined;
   readonly titleRef?: Ref<HTMLHeadingElement>;
 }
 
@@ -40,7 +36,7 @@ interface ShowPlayerProps extends Pick<Transport, 'isPlaying'> {
  * The figure that ends a title: how much of a download has arrived, or where the Show is, which the timeline says to a
  * screen reader.
  */
-const PanelFigure = ({ screen, seconds = 0 }: Pick<PanelWordsProps, 'screen' | 'seconds'>) => {
+const PanelFigure = ({ screen }: Pick<PanelWordsProps, 'screen'>) => {
   return ScreenProgress.match(screen.progress, {
     Download: ({ part, percent }) => {
       return (
@@ -50,7 +46,7 @@ const PanelFigure = ({ screen, seconds = 0 }: Pick<PanelWordsProps, 'screen' | '
       );
     },
     None: Function.constNull,
-    Show: () => {
+    Show: ({ seconds }) => {
       return (
         <p aria-hidden="true" className="panel-figure" data-part={seconds / SHOW_SECONDS}>
           {showTime(seconds)}
@@ -65,7 +61,7 @@ const PanelFigure = ({ screen, seconds = 0 }: Pick<PanelWordsProps, 'screen' | '
  * What a screen says: its title, how far a download or the Show is, and what that means for the person. A screen reader
  * that follows the focus to the title reads the rest with it.
  */
-export const PanelWords = ({ screen, seconds, titleRef }: PanelWordsProps): ReactElement => {
+export const PanelWords = ({ screen, titleRef }: PanelWordsProps): ReactElement => {
   const textId = useId();
   const { progress, text, title } = screen;
   const [first, second] = title;
@@ -76,7 +72,7 @@ export const PanelWords = ({ screen, seconds, titleRef }: PanelWordsProps): Reac
         <h1 aria-describedby={textId} ref={titleRef} tabIndex={-1}>
           <span className="panel-line">{first}</span> <span className="panel-line">{second}</span>
         </h1>
-        <PanelFigure screen={screen} seconds={seconds} />
+        <PanelFigure screen={screen} />
       </div>
       <p className="panel-text" id={textId}>
         {text}

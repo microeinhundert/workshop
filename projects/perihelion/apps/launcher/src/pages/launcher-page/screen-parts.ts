@@ -1,4 +1,4 @@
-import { Array, ByteSize, Schema } from 'effect';
+import { Array, ByteSize, Function, Schema, Struct } from 'effect';
 
 import type { StageLight } from '#src/shared/ui/stage-name.tsx';
 
@@ -55,10 +55,6 @@ export interface LauncherScreen {
    */
   readonly key: string;
   readonly light: StageLight;
-  /**
-   * How much of the Stage has arrived in the name, from 0 to 1, its whole width.
-   */
-  readonly lit: number;
   readonly progress: ScreenProgress;
   readonly text: string;
   /**
@@ -70,12 +66,22 @@ export interface LauncherScreen {
 /**
  * What a screen is unless it says otherwise: the light is out, nothing goes on and there is nothing to press.
  */
-export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'lit' | 'progress'> = {
+export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'progress'> = {
   actions: [],
   light: 'out',
-  lit: 1,
   progress: ScreenProgress.cases.None.make({}),
 };
+
+/**
+ * How much of the name the Stage shines through, from 0 to 1, its whole width: as much as has arrived of a download,
+ * and otherwise all of it.
+ */
+export const litPart = ScreenProgress.match({
+  Download: Struct.get('part'),
+  None: Function.constant(1),
+  Show: Function.constant(1),
+  Work: Function.constant(1),
+});
 
 /**
  * The title of a screen as one sentence.

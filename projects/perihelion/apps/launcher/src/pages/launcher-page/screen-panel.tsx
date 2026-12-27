@@ -18,13 +18,12 @@ interface ScreenPanelProps {
 }
 
 /**
- * Props of {@link PanelFrame}: the screen, what sends its commands, what says how far it is, what stands before its
- * buttons, and where the Show is.
+ * Props of {@link PanelFrame}: the screen, what sends its commands, what says how far it is, and what stands before its
+ * buttons.
  */
 interface PanelFrameProps extends ScreenPanelProps {
   readonly player?: ReactNode;
   readonly progress: ReactNode;
-  readonly seconds?: number;
 }
 
 /**
@@ -45,10 +44,10 @@ const focusTitle = (title: HTMLHeadingElement | null) => {
 /**
  * What every screen shares: its words and its buttons, each of which keeps its place from one screen to the next.
  */
-const PanelFrame = ({ commands, player, progress, screen, seconds }: PanelFrameProps) => {
+const PanelFrame = ({ commands, player, progress, screen }: PanelFrameProps) => {
   return (
     <div className="panel" data-screen={screen.key}>
-      <PanelWords screen={screen} seconds={seconds} titleRef={focusTitle} />
+      <PanelWords screen={screen} titleRef={focusTitle} />
       {progress}
       <PanelControls
         isBusy={commands.isBusy}
@@ -73,7 +72,18 @@ const ShowPanel = ({ commands, screen, transport }: ShowPanelProps) => {
     },
   });
 
-  return <PanelFrame commands={commands} player={<ShowPlayer isPlaying={transport.isPlaying} onTurn={turn} />} progress={<ShowTimeline onHold={hold} onRelease={release} seconds={seconds} />} screen={screen} seconds={seconds} />;
+  const { isPlaying } = transport;
+
+  // The figure in the title says the moment the timeline shows, which is ahead of the last one the Stage has told.
+  const shown = {
+    ...screen,
+    progress: ScreenProgress.cases.Show.make({
+      isPlaying,
+      seconds,
+    }),
+  };
+
+  return <PanelFrame commands={commands} player={<ShowPlayer isPlaying={isPlaying} onTurn={turn} />} progress={<ShowTimeline onHold={hold} onRelease={release} seconds={seconds} />} screen={shown} />;
 };
 
 /**

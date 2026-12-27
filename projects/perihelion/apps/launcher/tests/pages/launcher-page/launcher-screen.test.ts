@@ -6,7 +6,7 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
-import { type LauncherScreen, ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
+import { type LauncherScreen, litPart, ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
  * A Stage that does not run.
@@ -137,7 +137,7 @@ describe('launcherScreen', () => {
   });
 
   it('lights the name as far as the download is', () => {
-    const { light, lit, progress } = screenOfInstall(
+    const { light, progress } = screenOfInstall(
       InstallState.cases.Downloading.make({
         received: 500_000_000,
         size: 2_000_000_000,
@@ -145,7 +145,7 @@ describe('launcherScreen', () => {
     );
 
     assert.strictEqual(light, 'arriving');
-    assert.strictEqual(lit, 0.25);
+    assert.strictEqual(litPart(progress), 0.25);
     assert.deepStrictEqual(
       progress,
       ScreenProgress.cases.Download.make({
@@ -154,6 +154,12 @@ describe('launcherScreen', () => {
         percent: '25%',
       }),
     );
+  });
+
+  it('lights the whole name where nothing is downloaded', () => {
+    const { progress } = screenOfInstall(InstallState.cases.Unpacking.make({}));
+
+    assert.strictEqual(litPart(progress), 1);
   });
 
   it('writes a small download in megabytes', () => {

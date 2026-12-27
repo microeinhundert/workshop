@@ -44,7 +44,6 @@ const downloadScreen = (received: number, size: number): LauncherScreen => {
     ...DARK_SCREEN,
     key: 'downloading',
     light: 'arriving',
-    lit: part,
     progress: ScreenProgress.cases.Download.make({
       amount: `${amount(received)} of ${amount(size)}`,
       part,
