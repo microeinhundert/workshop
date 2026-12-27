@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
 import { approvalLines, laneApprovals } from '#src/features/settings/model/lane-approvals.ts';
-import { decodedConfig } from '#tests/helpers/release-config-files.ts';
+import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { MIXED } from '#tests/helpers/settings-fixtures.ts';
 
 describe('Lane approvals', () => {
@@ -51,6 +51,39 @@ describe('Lane approvals', () => {
         '- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)',
         '- `prod` of `@acme/site`: a manual run of the release workflow signs it off',
       ]);
+    });
+  });
+
+  it.effect('approves the files beside an npm package with the package, by npm staging', () => {
+    return Effect.gen(function* () {
+      const config = yield* decodedConfig({
+        ...VALID_CONFIG,
+        targets: [
+          ...VALID_CONFIG.targets,
+          {
+            files: [
+              {
+                file: 'schema.json',
+                name: 'schema.json',
+              },
+            ],
+            kind: 'files',
+            tag: 'widgets@{version}',
+            workspace: '@acme/widgets',
+          },
+        ],
+      });
+
+      const prod = Array.filter(laneApprovals(config, true), (approval) => {
+        return approval.lane === 'prod';
+      });
+
+      assert.deepStrictEqual(
+        Array.map(prod, (approval) => {
+          return approval.mechanism;
+        }),
+        ['npm-staging', 'npm-staging'],
+      );
     });
   });
 });

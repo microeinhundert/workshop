@@ -57,8 +57,8 @@ const otherMechanism = (reviewersAvailable: boolean): ApprovalMechanism => {
 };
 
 /**
- * How a target's lane is approved: with no approval not at all, an npm target's by {@link npmMechanism}; any other
- * kind's by {@link otherMechanism}.
+ * How a target's lane is approved: with no approval not at all, an npm target's by {@link npmMechanism}, and so the
+ * files beside it; a Pages target's by {@link otherMechanism}.
  */
 const mechanismOf = (target: Target, lane: Lane, reviewersAvailable: boolean): ApprovalMechanism => {
   if (!lane.approval) {
@@ -67,6 +67,10 @@ const mechanismOf = (target: Target, lane: Lane, reviewersAvailable: boolean): A
 
   return Match.value(target).pipe(
     Match.discriminatorsExhaustive('kind')({
+      // Approval of files alone is refused when the configuration loads, so the lane's approval is the npm target's.
+      files: () => {
+        return npmMechanism(lane);
+      },
       npm: () => {
         return npmMechanism(lane);
       },

@@ -116,7 +116,7 @@ const startsChain = (lane: Lane) => {
  * The lanes that may receive a target's stable versions first: `release` lanes that start an `after` chain and that the
  * target carries, by name.
  */
-const firstReleaseLanes = (config: ReleaseConfig, target: Target) => {
+export const firstReleaseLanes = (config: ReleaseConfig, target: Target) => {
   return pipe(
     Record.toEntries(config.lanes),
     Array.filterMap(([name, lane]) => {

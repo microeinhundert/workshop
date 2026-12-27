@@ -4,6 +4,7 @@ import { Array, Effect, Option, Path } from 'effect';
 import { releaseConfigModule } from '#src/features/config/api/config-module.ts';
 import { ReleaseConfigBroken } from '#src/features/config/model/config-failures.ts';
 import { configProblems } from '#src/features/config/model/config-references.ts';
+import { unreleasableProblems } from '#src/features/config/model/files-target-problems.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { RELEASE_KIT_TOOL } from '#src/features/config/model/release-kit-tool.ts';
 
@@ -26,8 +27,8 @@ const configBroken = (reason: ConfigFailure) => {
 
 /**
  * The release configuration in the given file, which exists: it must load, decode as a release configuration and have
- * references that hold (`configProblems`); a loading that dies or outlasts kit-foundation's deadline fails as an
- * unloadable configuration.
+ * references that hold (`configProblems`) and no target this version cannot release (`unreleasableProblems`); a loading
+ * that dies or outlasts kit-foundation's deadline fails as an unloadable configuration.
  */
 const releaseConfigIn = Effect.fn('releaseConfigIn')(
   function* (file: string) {
@@ -37,7 +38,7 @@ const releaseConfigIn = Effect.fn('releaseConfigIn')(
     };
 
     const config = yield* releaseConfigModule(configFile);
-    const problems = configProblems(config);
+    const problems = [...configProblems(config), ...unreleasableProblems(config)];
 
     if (Array.isReadonlyArrayNonEmpty(problems)) {
       return yield* invalidConfig(RELEASE_KIT_TOOL, configFile, Array.join(problems, '; '));
