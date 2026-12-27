@@ -18,6 +18,8 @@ export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
   title: 'Perihelion',
   titleBarOverlay: {
     color: '#00000000',
+    // The page centres the window's name in this height, beside the window's own buttons.
+    height: 48,
     symbolColor: '#ffffff',
   },
   titleBarStyle: 'hidden',
