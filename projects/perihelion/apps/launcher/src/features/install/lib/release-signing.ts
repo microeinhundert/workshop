@@ -1,5 +1,5 @@
 import { filesBelow } from '@microeinhundert/effect-kit';
-import { ByteSize, Effect, FileSystem, Number, Path, Schema, Struct } from 'effect';
+import { ByteSize, Effect, FileSystem, Number, Option, Path, Schema, Struct } from 'effect';
 import { type CryptoError, Signature } from 'effect/crypto';
 
 import { holdsFile, unpackArchive } from '#src/features/install/api/archive-unpacking.ts';
@@ -42,6 +42,10 @@ const encodeSignedList = Schema.encodeEffect(Schema.fromJsonString(SignedRelease
  * What a person says of a packaged Stage; its size, its unpacked size and its hash are read off the archive.
  */
 interface ReleaseDescription extends Pick<StageRelease, 'apiVersion' | 'executable' | 'platform' | 'version'> {
+  /**
+   * Where the archive is published, none where it lies beside the list under the name of its file.
+   */
+  readonly address: Option.Option<URL>;
   /**
    * The file of the archive.
    */
@@ -150,19 +154,29 @@ const unpackedSizeOf = Effect.fnUntraced(function* ({ executable, file }: Releas
 }, Effect.scoped);
 
 /**
- * What the list says of a release, with what is read off its archive. The archive is expected beside the list, under
- * the name of its file.
+ * What the list says of a release, with what is read off its archive here. Nothing is asked of the address the archive
+ * is published at.
  */
 const describeRelease = Effect.fnUntraced(function* (description: ReleaseDescription) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
+  const archive = Option.match(description.address, {
+    onNone: () => {
+      return encodeURIComponent(path.basename(description.file));
+    },
+    onSome: ({ href }) => {
+      return href;
+    },
+  });
+
   const unpackedSize = yield* unpackedSizeOf(description);
   const { size } = yield* fileSystem.stat(description.file);
   const sha256 = yield* fileSha256(description.file);
 
   return yield* decodeRelease({
     ...Struct.pick(description, ['apiVersion', 'executable', 'platform', 'version']),
-    archive: encodeURIComponent(path.basename(description.file)),
+    archive,
     sha256,
     size: ByteSize.toNumberUnsafe(size),
     unpackedSize,

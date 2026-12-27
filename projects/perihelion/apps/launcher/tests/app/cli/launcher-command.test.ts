@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { commandRuns, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, firstOf, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { ByteSize, Effect, FileSystem, Layer, Path, Schema, String } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 
@@ -151,6 +151,51 @@ layer(Services, {
           version: stage.version,
         },
       ]);
+    });
+  });
+
+  it.effect.each([
+    {
+      address: 'https://files.invalid/stage-v1.0.0/stage-1.0.0.tar.gz',
+    },
+    {
+      address: 'http://localhost:8080/stage-1.0.0.tar.gz',
+    },
+  ])('sign-release names the archive at $address where it is told so, with the hash of the file here', ({ address }) => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { file } = yield* createdKey;
+      const { args, list, stage } = yield* signingArguments(file);
+
+      yield* runLauncher([...args, '--archive-address', address]);
+      const text = yield* fileSystem.readFileString(list);
+      const signed = yield* decodeSigned(text);
+      const { releases } = yield* decodeList(signed.list);
+      const { archive, sha256 } = yield* firstOf(releases);
+      const hashHere = yield* fileSha256(stage.file);
+
+      assert.strictEqual(archive, address);
+      assert.strictEqual(sha256, hashHere);
+    });
+  });
+
+  it.effect.each([
+    {
+      address: 'http://files.invalid/stage-1.0.0.tar.gz',
+    },
+    {
+      address: 'ftp://localhost/stage-1.0.0.tar.gz',
+    },
+  ])('sign-release refuses to name the archive at $address', ({ address }) => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { file } = yield* createdKey;
+      const { args, list } = yield* signingArguments(file);
+      const { errorText } = yield* printedBy(Effect.flip(runLauncher([...args, '--archive-address', address])));
+      const isWritten = yield* fileSystem.exists(list);
+
+      assert.include(errorText, 'an https address, or an http address of this machine');
+      assert.isFalse(isWritten);
     });
   });
 
