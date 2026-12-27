@@ -4,8 +4,8 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { assetOf, decodeAsset, decodeRelease } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable, wordedFor } from '#src/shared/api/github-rest.ts';
+import { openUpload, type SentContent, type UploadBody } from '#src/shared/api/github-upload-body.ts';
 import { rerunSentence, rerunWords } from '#src/shared/api/run-place.ts';
-import { openUpload, type SentContent, type UploadBody } from '#src/shared/api/upload-body.ts';
 import { AssetAlreadyExists, GitHubRequestFailed, GitHubUploadAltered } from '#src/shared/model/github-failures.ts';
 import { type AssetUpload, isUploaded, type ReleaseAsset, type UploadProgress } from '#src/shared/model/github-records.ts';
 
