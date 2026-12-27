@@ -6,7 +6,7 @@ import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deplo
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
 import { planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
-import { FilePublicationSchema, FileReleaseSchema, NO_FILES } from '#src/features/plan/model/file-work.ts';
+import { FilePublicationSchema, FileRejectionSchema, FileReleaseSchema, NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';
@@ -63,16 +63,17 @@ export type LaneRelease = typeof LaneReleaseSchema.Type;
 
 /**
  * The releases one run of a Project will make, derived from its configuration, observed state and event and never
- * stored: the `plan` job's JSON output, which every later stage re-plans its own slice of from fresh state. Beside
- * the releases: the versions awaiting approval (whose Deployment the run keeps `pending`), those approved on the
- * registry (whose draft GitHub Release the run publishes and whose Deployment it marks successful), those approved
- * after a newer release became their lane's intended one (`superseded`: their Deployment `inactive`, their GitHub
- * Release published without the latest badge), those rejected with a draft GitHub Release left (which the run
- * deletes), the lane deployments it makes by moving a dist-tag (`deploys`: promotions along an `after` chain into a
- * lane without approval, and a manual run's promotion or rollback), the promotions awaiting a manual run's sign-off
- * (`signOffs`, whose Deployment it keeps `pending`), the drift it corrects, the versions of `files` targets it releases
- * and the complete drafts of them it publishes (`fileReleases`, `filePublications`), the Pages sites it releases and
- * deploys (`siteReleases`, `siteDeploys`), and the notices a person should read.
+ * stored: the `plan` job's JSON output, which every later stage re-plans its own slice of from fresh state. Beside the
+ * releases: the versions awaiting approval (whose Deployment the run keeps `pending`), those approved on the registry
+ * (whose draft GitHub Release the run publishes and whose Deployment it marks successful), those approved after a newer
+ * release became their lane's intended one (`superseded`: their Deployment `inactive`, their GitHub Release published
+ * without the latest badge), those rejected with a draft GitHub Release left (which the run deletes), the lane
+ * deployments it makes by moving a dist-tag (`deploys`: promotions along an `after` chain into a lane without approval,
+ * and a manual run's promotion or rollback), the promotions awaiting a manual run's sign-off (`signOffs`, whose
+ * Deployment it keeps `pending`), the drift it corrects, the versions of `files` targets it releases, the complete
+ * drafts of them it publishes and those of rejected ones it deletes (`fileReleases`, `filePublications`,
+ * `rejectedFiles`), the Pages sites it releases and deploys (`siteReleases`, `siteDeploys`), and the notices a person
+ * should read.
  */
 export const ReleasePlanSchema = Schema.Struct({
   approved: Schema.Array(LaneReleaseSchema),
@@ -84,6 +85,7 @@ export const ReleasePlanSchema = Schema.Struct({
   notices: Schema.Array(Schema.String),
   project: Schema.NonEmptyString,
   rejected: Schema.Array(LaneReleaseSchema),
+  rejectedFiles: Schema.Array(FileRejectionSchema),
   releases: Schema.Array(PlannedReleaseSchema),
   signOffs: Schema.Array(LaneDeploySchema),
   siteDeploys: Schema.Array(SiteDeploySchema),

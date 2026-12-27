@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Function, Option, pipe, type Predicate, Record, Result, String } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
@@ -141,6 +141,37 @@ export const signOffDescription = ({ lane, version, workspace }: AwaitedSignOff)
  */
 export const isActive = (deployment: Deployment) => {
   return isOpen(deployment) || Option.contains(newestState(deployment), 'success');
+};
+
+/**
+ * Whether a Deployment is of a `files` target, not of an npm or Pages target of the same workspace.
+ */
+export const isFilesDeployment: Predicate.Predicate<Deployment> = ({ payload }) => {
+  return payload.kind === 'files';
+};
+
+/**
+ * Whether a Deployment ever succeeded: a `success` anywhere in its statuses, which GitHub's `auto_inactive` later
+ * covers with `inactive` once a newer one succeeds.
+ */
+export const succeededOnce = (deployment: Deployment) => {
+  return Array.some(deployment.statuses, (status) => {
+    return status.state === 'success';
+  });
+};
+
+/**
+ * Whether one of a `files` target's Deployments says a version is released: it succeeded, or it ended `inactive`, as
+ * release-kit closes the Deployment of a version it published after a newer one.
+ */
+export const releasedOnce = (deployments: readonly Deployment[], version: string) => {
+  return Array.some(deployments, (deployment) => {
+    if (deployment.payload.version !== version) {
+      return false;
+    }
+
+    return succeededOnce(deployment) || Option.contains(newestState(deployment), 'inactive');
+  });
 };
 
 /**

@@ -4,6 +4,7 @@ import { TestConsole } from 'effect/testing';
 
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import type { World, WorldSettings } from '#tests/helpers/fake-world.ts';
+import { filesProject } from '#tests/helpers/files-run.ts';
 import { releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { factsOf, WIDGETS_CONFIG, writesOf } from '#tests/helpers/release-scenario.ts';
 import { bareEnvironment, seed, settingsOf, setup } from '#tests/helpers/setup-scenario.ts';
@@ -118,6 +119,19 @@ layer(SCENARIO_SERVICES, {
         'Deleted the lane-instance environment `widgets/pr-3`, which had no active Deployment.',
         'The repository has no secret `NPM_TOKEN`: add it as a repository or organization secret (release-kit never writes secrets).',
       ]);
+    });
+  });
+
+  it.effect('makes the environment of a Project of files only, asking for no npm secret', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* filesProject;
+
+      const exit = yield* setup(world, configFile);
+      const lines = yield* TestConsole.logLines;
+
+      assert.isTrue(Exit.isSuccess(exit));
+      // The first line is the workflow's copy, which the repository lacks.
+      assert.deepStrictEqual(Array.drop(lines, 1), ['Set up the environment `widgets/prod`: it accepts branch main, tag widgets@*, with no required reviewers.', 'Turned on immutable releases.']);
     });
   });
 

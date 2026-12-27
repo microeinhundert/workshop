@@ -45,7 +45,12 @@ name: 'Reusable: release-kit'
 # ships, so a dependency updated without its workflow fails at the first job, naming the fix.
 #
 # The `setup` input runs in every job that installs; the `build-setup` input runs after it in the build job alone, for
-# what only the build needs, such as a browser install or a code generator.
+# what only the build needs, such as a browser install or a code generator. GitHub cancels a job at its limit without a
+# word, so the build job tells release-kit when that is (RELEASE_KIT_BUILD_ENDS), which stops a build command five
+# minutes earlier with a failure that names the `build-timeout` input.
+#
+# The files of a `files` target take the same path: build makes them, release attaches them to the version's draft
+# GitHub Release, and the deploy job of its target and lane publishes the draft once every file is there.
 #
 # Edit this file as YAML: quote any plain scalar that holds `: ` (a `description` with a colon in it), which is
 # invalid unquoted. The package's tests parse the file and fail at the line.
@@ -66,6 +71,11 @@ on:
         required: false
         type: string
         default: ''
+      build-timeout:
+        description: The whole minutes the build job may take, its steps before the build included. A native build may need more.
+        required: false
+        type: number
+        default: 60
       target:
         description: A manual run's target (its package name), deployed with `version` into `lane`.
         required: false
@@ -82,7 +92,7 @@ on:
         type: string
         default: ''
       reject:
-        description: A manual run's `<package>@<version>` rejected on npmjs.com, recorded before the run plans; alone.
+        description: A manual run's `<package>@<version>` rejected on npmjs.com, or of a `files` target given up; alone.
         required: false
         type: string
         default: ''
@@ -269,7 +279,7 @@ jobs:
     needs: [plan, verify]
     if: needs.plan.outputs.releases == 'true'
     runs-on: ${{ fromJSON(inputs.runs-on) }}
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.build-timeout }}
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
       cancel-in-progress: false
@@ -281,6 +291,10 @@ jobs:
       # Reads the address GitHub Pages serves the site at, whose path a Pages target's site is built under.
       pages: read
     steps:
+      - name: Note when GitHub ends this job
+        env:
+          BUILD_TIMEOUT: ${{ inputs.build-timeout }}
+        run: echo "RELEASE_KIT_BUILD_ENDS=$(($(date +%s) + ${BUILD_TIMEOUT%.*} * 60))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -305,6 +319,9 @@ jobs:
           # A build whose own plan releases nothing (another run released it meanwhile) uploads nothing; the later
           # jobs then need no artifact.
           if-no-files-found: ignore
+          # Every artifact is compressed already (a tarball, an archive) or small: compressing again only takes time.
+          compression-level: 0
+          # As long as a failed release stays worth rerunning by its failed jobs; later, the whole run builds again.
           retention-days: 7
 
   publish:
@@ -384,12 +401,14 @@ jobs:
     needs: [plan, publish]
     if: ${{ !failure() && !cancelled() && needs.plan.outputs.releases == 'true' }}
     runs-on: ${{ fromJSON(inputs.runs-on) }}
-    timeout-minutes: 20
+    # Release files may be near 2 GiB each, downloaded and attached one after another; an upload that stands still ends
+    # by itself after a minute.
+    timeout-minutes: 60
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
       cancel-in-progress: false
     permissions:
-      # Tags each release and drafts its GitHub Release; reads the Deployments.
+      # Tags each release, drafts its GitHub Release and attaches its files; reads the Deployments.
       contents: write
       deployments: read
     steps:
@@ -437,7 +456,9 @@ jobs:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
       cancel-in-progress: false
     permissions:
-      # Publishes approved drafts; records the lane Deployments; moves dist-tags with the OIDC token or npm secret.
+      # Publishes approved drafts and those whose release files are all attached, and deletes rejected ones; records the
+      # lane Deployments; moves dist-tags with the OIDC token or npm secret, which the leg of a `files` target leaves
+      # unused, since a job's permissions are the same for every leg.
       contents: write
       deployments: write
       id-token: write

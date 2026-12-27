@@ -9,6 +9,8 @@ import { observedPlanOf, observedProjectPlan } from '#src/features/plan/lib/proj
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { emptyPlan, type LaneRelease, type PlannedRelease, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
+import { failWithFirst, settleFiles } from '#src/features/steps/lib/file-gate.ts';
+import { builtFiles, releaseFiles } from '#src/features/steps/lib/file-release.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
 import { deployStep, followersToCome, publishedReleases, type ReleasedProject, settleMade, siblingConfigs, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
@@ -190,11 +192,39 @@ const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject
 });
 
 /**
- * The `release` job: observes and plans the Project afresh, reads each planned release's `Publish` back and finds its
- * artifact ({@link readBack}, every release before the first write, so a missing or mismatched artifact fails the job
- * with nothing tagged) and the followers of those it found published ({@link followersOf}, before the first write
- * too), then runs the `Tag` and `GitHubRelease` steps of each release the publish jobs staged and of each Pages site
- * it releases ({@link releaseSites}), and writes its summary. A dry run does nothing.
+ * The Project a job releases, with the plan of its run.
+ */
+interface PlannedProject extends ReleasedProject {
+  readonly plan: ReleasePlan;
+}
+
+/**
+ * What the release job finds before its first write: how each planned release's `Publish` reads back, with its artifact
+ * ({@link readBack}), the files built for each release of files ({@link builtFiles}) and the followers of the releases
+ * found published ({@link followersOf}). A missing or mismatched artifact fails the job with nothing tagged.
+ */
+const readiedReleases = Effect.fn('readiedReleases')(function* (project: PlannedProject, artifacts: readonly BuiltArtifact[]) {
+  const { config, plan } = project;
+
+  const outcomes = yield* eachRelease(plan.releases, (release) => {
+    return readBack(config, artifacts, release);
+  });
+
+  const built = yield* builtFiles(artifacts, plan.fileReleases);
+  const followers = yield* followersOf(project, publishedOutcomes(outcomes));
+
+  return {
+    built,
+    followers,
+    outcomes,
+  };
+});
+
+/**
+ * The `release` job: observes and plans the Project afresh, finds all it needs of each release
+ * ({@link readiedReleases}), then runs the `Tag` and `GitHubRelease` steps of each release the publish jobs staged, of
+ * each Pages site it releases ({@link releaseSites}) and of each release of files ({@link releaseFiles}), and writes
+ * its summary. A dry run does nothing.
  */
 export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[]) {
   if (isDryRun(event)) {
@@ -203,12 +233,7 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 
   const runner = yield* Runner;
   const project = yield* observedProjectPlan(configFlag, event);
-
-  const outcomes = yield* eachRelease(project.plan.releases, (release) => {
-    return readBack(project.config, artifacts, release);
-  });
-
-  const followers = yield* followersOf(project, publishedOutcomes(outcomes));
+  const { built, followers, outcomes } = yield* readiedReleases(project, artifacts);
 
   yield* Effect.forEach(
     outcomes,
@@ -222,9 +247,11 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
   );
 
   yield* releaseSites(project, artifacts);
+  const files = yield* releaseFiles(project, built);
 
   yield* runner.summary(
     runSummary(configFlag, project.plan, {
+      files,
       followers,
       outcomes,
       sites: project.plan.siteReleases,
@@ -235,8 +262,8 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 /**
  * The deploy job's steps for the part of the plan in its scope: the `Deploy` step of each planned release still
  * unsettled, the versions made before settled (awaiting approval, approved, superseded or rejected), the lanes moved
- * (promotions, a manual run's deployment, sign-offs awaited, drift corrected) and each Pages site awaiting its sign-off
- * recorded.
+ * (promotions, a manual run's deployment, sign-offs awaited, drift corrected), each Pages site awaiting its sign-off
+ * recorded, and the versions of files settled ({@link settleFiles}), with whose outcome it answers.
  */
 const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, scoped: ReleasePlan) {
   yield* eachRelease(scoped.releases, (release) => {
@@ -252,6 +279,8 @@ const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, s
   yield* settleMade(config, scoped);
   yield* moveLanes(config, scoped);
   yield* awaitSiteSignOffs(config, scoped.siteDeploys);
+
+  return yield* settleFiles(config, scoped);
 });
 
 /**
@@ -270,33 +299,28 @@ const reportDeploys = (scoped: ReleasePlan, report: DeployReport): Effect.Effect
 
 /**
  * The part of the Project's plan in a deploy job's scope, observed and planned afresh and then settled
- * ({@link settleScope}), with the followers of the releases it published.
+ * ({@link settleScope}), with the versions of files and the followers of the releases it published.
  */
 const settledScope = Effect.fn('settledScope')(function* (loaded: LoadedConfig, event: ReleaseEvent, scope: JobScope) {
   const project = yield* observedPlanOf(loaded, event);
   const scoped = scopedPlan(project.plan, scope);
   const followers = yield* followersOf(project, scoped.approved);
 
-  yield* settleScope(project.config, scoped);
+  const files = yield* settleScope(project.config, scoped);
 
   return {
+    files,
     followers,
     scoped,
   };
 });
 
 /**
- * The summary of a deploy job that failed or died after it recorded a rejection: the rejection alone, since the record
- * stands whatever ended the job after it. Where the summary cannot be written either (the write fails or dies), its
- * cause is logged and dropped, so the job keeps the cause it ends with.
+ * The summary of a deploy job that ends with a failure of its own ({@link reportDeploys}): where it cannot be written
+ * either (the write fails or dies), its cause is logged and dropped, so the job keeps the cause it ends with.
  */
-const reportRecorded = Effect.fn('reportRecorded')(function* (config: ReleaseConfig, recorded: DeployReport['recorded']) {
-  const report = reportDeploys(emptyPlan(config), {
-    followers: [],
-    recorded,
-  });
-
-  const written = yield* Effect.exit(report);
+const reportFailedDeploys = Effect.fn('reportFailedDeploys')(function* (scoped: ReleasePlan, report: DeployReport) {
+  const written = yield* Effect.exit(reportDeploys(scoped, report));
 
   if (Exit.isFailure(written)) {
     yield* Effect.logWarning('deploy_summary_unwritten').pipe(
@@ -314,8 +338,9 @@ const reportRecorded = Effect.fn('reportRecorded')(function* (config: ReleaseCon
  * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is of the
  * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh (its configuration loaded
  * once for both), then runs the `Deploy` steps of the part of the plan in its scope ({@link settleScope}); it ends with
- * its summary of what it recorded and settled, where it did anything, and a job that fails or dies after it recorded
- * a rejection still says so ({@link reportRecorded}); a job that is only cut off (cancelled) writes nothing more, and
+ * its summary of what it recorded and settled, where it did anything, and a job that fails or dies after it recorded a
+ * rejection still says so ({@link reportFailedDeploys}), as one that settled some versions of files and failed at
+ * others says what it settled ({@link failWithFirst}); a job that is only cut off (cancelled) writes nothing more, and
  * its rerun, which finds the rejection recorded, says it. The reusable workflow runs it inside the target × lane's
  * concurrency group. A dry run does nothing.
  */
@@ -325,16 +350,29 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   }
 
   const loaded = yield* loadReleaseConfig(run.configFlag);
-  const recorded = yield* recordRejectionInput(loaded.config, run, scope);
+  const rejection = yield* recordRejectionInput(loaded.config, run, scope);
 
-  const { followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
+  const { files, followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
     Effect.tapCauseIf(Predicate.not(Cause.hasInterruptsOnly), () => {
-      return reportRecorded(loaded.config, recorded);
+      return reportFailedDeploys(emptyPlan(loaded.config), {
+        files: [],
+        followers: [],
+        rejection,
+      });
     }),
   );
 
-  yield* reportDeploys(scoped, {
-    followers,
-    recorded,
+  const settled = Struct.assign(scoped, {
+    rejectedFiles: files.swept,
   });
+
+  const report = Array.isReadonlyArrayEmpty(files.failures) ? reportDeploys : reportFailedDeploys;
+
+  yield* report(settled, {
+    files: files.published,
+    followers,
+    rejection,
+  });
+
+  yield* failWithFirst(files.failures);
 });

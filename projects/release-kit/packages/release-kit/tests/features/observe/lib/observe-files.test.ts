@@ -3,10 +3,11 @@ import { Array, Effect, Option, Record, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
+import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
-import { FILES_CONFIG, filesDeployment } from '#tests/helpers/observed-files.ts';
+import { FILES_CONFIG, FILES_PUBLISHED, filesDeployment, RETAGGED_CONFIG } from '#tests/helpers/observed-files.ts';
 import { attachedAsset, halfUploadedAsset } from '#tests/helpers/release-assets.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
@@ -170,20 +171,77 @@ layer(SCENARIO_SERVICES)('Observe: files targets', (it) => {
     });
   });
 
-  it.effect('reads an earlier version whose Deployment is open under the tag it was deployed from', () => {
+  it.effect('reads each version whose Deployment is open under the tag it was deployed from, whatever the configuration says since', () => {
+    return Effect.gen(function* () {
+      const { files } = yield* observedIn(
+        {
+          deployments: [filesDeployment('1.3.0', []), filesDeployment('1.2.0', [])],
+          releases: [draftOf(7, '1.3.0', []), draftOf(6, '1.2.0', [])],
+        },
+        RETAGGED_CONFIG,
+      );
+
+      const versions = Array.flatMap(files, (target) => {
+        return [target, ...target.earlier];
+      });
+
+      assert.deepStrictEqual(Array.map(versions, Struct.get('tag')), [
+        {
+          commit: Option.some(RELEASED_COMMIT),
+          name: 'widgets@1.3.0',
+        },
+        {
+          commit: Option.some(RELEASED_COMMIT),
+          name: 'widgets@1.2.0',
+        },
+      ]);
+    });
+  });
+
+  it.effect('reads the earlier versions a run still has to settle, those that failed or were rejected, and none it released', () => {
     return Effect.gen(function* () {
       const { files } = yield* observedIn({
-        deployments: [filesDeployment('1.2.0', [])],
-        releases: [draftOf(6, '1.2.0', [attachedAsset(6, 'schema.json')])],
+        deployments: [
+          filesDeployment('1.0.0', [
+            {
+              description: '',
+              state: 'inactive',
+            },
+            FILES_PUBLISHED,
+          ]),
+          filesDeployment('1.1.0', [
+            {
+              description: 'The environment refused it.',
+              state: 'failure',
+            },
+          ]),
+          filesDeployment('1.1.0', [FILES_PUBLISHED]),
+          filesDeployment('1.2.0', [
+            {
+              description: 'The environment refused it.',
+              state: 'failure',
+            },
+          ]),
+          filesDeployment('1.2.1', [
+            {
+              description: REJECTION_MARKER,
+              state: 'failure',
+            },
+          ]),
+        ],
+        releases: [],
       });
 
       const earlier = Array.flatMap(files, Struct.get('earlier'));
 
-      assert.deepStrictEqual(Array.map(earlier, Struct.get('version')), ['1.2.0']);
-      assert.deepStrictEqual(Array.map(earlier, Struct.get('tag')), [
+      assert.deepStrictEqual(Array.map(earlier, Struct.pick(['rejected', 'version'])), [
         {
-          commit: Option.some(RELEASED_COMMIT),
-          name: 'widgets@1.2.0',
+          rejected: true,
+          version: '1.2.1',
+        },
+        {
+          rejected: false,
+          version: '1.2.0',
         },
       ]);
     });

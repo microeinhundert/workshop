@@ -1,4 +1,4 @@
-import { Array, Option, Struct } from 'effect';
+import { Array, Function, Number, Option, pipe, Struct } from 'effect';
 
 import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-records.ts';
 
@@ -15,6 +15,33 @@ export const attachedAsset = (release: number, name: string): ReleaseAsset => {
     state: 'uploaded',
     uploader: Option.some('github-actions[bot]'),
   };
+};
+
+/**
+ * The asset an upload adds to the release of an id: numbered as {@link attachedAsset} does where the release has none,
+ * and after its newest otherwise.
+ */
+export const uploadedAsset = (releases: readonly GitHubRelease[], id: number, name: string): ReleaseAsset => {
+  const asset = attachedAsset(id, name);
+
+  const newest = pipe(
+    releases,
+    Array.findFirst((release) => {
+      return release.id === id;
+    }),
+    Option.flatMap((release) => {
+      return Array.last(release.assets);
+    }),
+  );
+
+  return Option.match(newest, {
+    onNone: Function.constant(asset),
+    onSome: (last) => {
+      return Struct.assign(asset, {
+        id: Number.increment(last.id),
+      });
+    },
+  });
 };
 
 /**

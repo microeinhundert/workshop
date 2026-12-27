@@ -8,10 +8,11 @@ import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces
 import { GitHub } from '#src/shared/api/github.ts';
 
 /**
- * `status`: the Project whose configuration `--config` names, observed through the platform services with reads only
- * (a maintainer's read-only token is enough, and the repository is the GitHub connection's, so the checkout's `origin`
+ * `status`: the Project whose configuration `--config` names, observed through the platform services with reads only (a
+ * maintainer's read-only token is enough, and the repository is the GitHub connection's, so the checkout's `origin`
  * names it where `GITHUB_REPOSITORY` is not set), as Markdown: each npm lane's intended and current release and what
- * awaits approval there, how each lane is approved, and its GitHub settings checked against what `setup` makes.
+ * awaits approval there, what each `files` target released and which files its unfinished versions lack, how each lane
+ * is approved, and its GitHub settings checked against what `setup` makes.
  */
 export const projectStatus = Effect.fn('projectStatus')(function* (configFlag: string) {
   const { config, file } = yield* loadReleaseConfig(configFlag);

@@ -2,10 +2,10 @@ import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Predicate, Record, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
-import { isFilesDeployment, observeFiles } from '#src/features/observe/lib/observe-files.ts';
+import { observeFiles } from '#src/features/observe/lib/observe-files.ts';
 import { observeSites } from '#src/features/observe/lib/observe-site.ts';
 import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
-import { deployedEnvironments, deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
+import { deployedEnvironments, deploymentOf, isFilesDeployment, isOpen } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { releaseTag } from '#src/features/plan/model/release-tag.ts';
@@ -18,7 +18,7 @@ import type { Deployment } from '#src/shared/model/github-records.ts';
 /**
  * The Deployments of the Project's `release` and `dispatch` lanes, newest first within each lane.
  */
-const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: ReleaseConfig) {
+export const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: ReleaseConfig) {
   const gitHub = yield* GitHub;
 
   const deployments = yield* Effect.forEach(
@@ -76,12 +76,13 @@ const readableDeployments = Effect.fn('readableDeployments')(function* (config: 
 });
 
 /**
- * Whether a Deployment of one of the Project's lanes records a target's version as rejected.
+ * Whether a Deployment of one of the Project's lanes records an npm target's version as rejected; the rejection of a
+ * `files` target of its workspace says nothing about the registry's version.
  */
 export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (config: ReleaseConfig, workspace: string, version: string) {
   const deployments = yield* releaseDeployments(config);
 
-  return recordsRejection(deployments, workspace, version);
+  return recordsRejection(Array.filter(deployments, Predicate.not(isFilesDeployment)), workspace, version);
 });
 
 /**

@@ -14,8 +14,8 @@ const FILES_CHANGELOG = '# @acme/widgets\n\n## 1.4.0\n\n### Minor Changes\n\n- 2
 
 /**
  * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given version, with the scripts
- * its release files are built with, a changelog and its `schema.json`) and the given release configuration at its root:
- * the path of the configuration file.
+ * its release files are built with, a changelog and its `schema.json`), the package `@acme/gadgets` at 2.0.0 and the
+ * given release configuration at its root: the path of the configuration file.
  */
 export const filesRepository = Effect.fn('filesRepository')(function* (version: string, config: ReleaseConfigInput = FILES_CONFIG) {
   const path = yield* Path.Path;
@@ -25,6 +25,11 @@ export const filesRepository = Effect.fn('filesRepository')(function* (version: 
       name: 'acme',
       private: true,
       workspaces: ['packages/*'],
+    },
+    'packages/gadgets/package.json': {
+      name: '@acme/gadgets',
+      repository: 'git+https://github.com/acme/widgets.git',
+      version: '2.0.0',
     },
     'packages/widgets/CHANGELOG.md': FILES_CHANGELOG,
     'packages/widgets/package.json': {

@@ -7,7 +7,7 @@ import { fakeApproval } from '#tests/helpers/fake-approval.ts';
 import { fakeSettings } from '#tests/helpers/fake-settings.ts';
 import { fakePagesGitHub } from '#tests/helpers/fake-site.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
-import { attachedAsset } from '#tests/helpers/release-assets.ts';
+import { uploadedAsset } from '#tests/helpers/release-assets.ts';
 
 /**
  * Creates a GitHub Release in the world, a second draft on a tag included, as GitHub does.
@@ -88,7 +88,7 @@ const uploadAsset = (id: number, upload: AssetUpload) => {
       );
     }
 
-    const asset = attachedAsset(id, upload.name);
+    const asset = uploadedAsset(state.releases, id, upload.name);
 
     const written: Written<ReleaseAsset> = {
       answer: asset,

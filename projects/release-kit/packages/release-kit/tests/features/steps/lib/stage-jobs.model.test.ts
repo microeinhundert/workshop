@@ -1,52 +1,20 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Path } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Effect } from 'effect';
+
+import { type BrokenVariant, CHECK_TIMEOUT, modelCheck } from '#tests/helpers/model-check.ts';
 
 /**
- * The folder of the TLA+ model, from this test's folder (tests/features/steps/lib).
+ * The model of the step protocol of an npm target.
  */
-const MODELS = ['..', '..', '..', '..', 'tooling', 'models'];
-
-/**
- * How long one model check may take; the design's configuration explores about 1 240 000 distinct states in a minute
- * or two, longer while other suites run beside it.
- */
-const CHECK_TIMEOUT = Duration.toMillis(Duration.minutes(5));
-
-/**
- * The exit code and output of `everystate` on the step protocol's model with the given configuration.
- */
-const modelCheck = Effect.fnUntraced(function* (configuration: string) {
-  const path = yield* Path.Path;
-  const models = path.join(import.meta.dirname, ...MODELS);
-
-  return yield* runProcess(
-    ChildProcess.make('npx', ['--no-install', 'everystate', '-workers', 'auto', '-config', path.join(models, configuration), path.join(models, 'ReleaseSteps.tla')], {
-      cwd: models,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-});
-
-/**
- * A configuration that switches one design choice off, or drops the assumption, and the promise it breaks.
- */
-interface BrokenVariant {
-  readonly configuration: string;
-  readonly exitCode: number;
-  readonly report: string;
-  readonly title: string;
-}
+const MODEL = 'ReleaseSteps.tla';
 
 layer(NodeServices.layer)('The step protocol model', (it) => {
   it.effect(
     'every reachable state of the design keeps its promises, and releases converge, while no rejection is recorded between the publish guard and the stage',
     () => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck('ReleaseSteps.cfg');
+        const run = yield* modelCheck(MODEL, 'ReleaseSteps.cfg');
 
         assert.strictEqual(run.exitCode, 0, run.stdout);
         assert.include(run.stdout, 'No error has been found');
@@ -102,7 +70,7 @@ layer(NodeServices.layer)('The step protocol model', (it) => {
     '$title ($configuration)',
     ({ configuration, exitCode, report }) => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck(configuration);
+        const run = yield* modelCheck(MODEL, configuration);
 
         assert.strictEqual(run.exitCode, exitCode, run.stdout);
         assert.include(run.stdout, report);

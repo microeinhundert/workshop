@@ -2,15 +2,15 @@ import { Array, Context, Duration, Effect, Layer, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { exitedOutputs, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
+import { BUILD_TIMED_OUT_FIX, buildTimeLeft } from '#src/shared/api/build-deadline.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { BuildScriptFailed } from '#src/shared/model/build-script-failures.ts';
 
 /**
- * How long a script may take before it is stopped: a native build takes minutes, and the build job is cancelled without
- * a word after 20 (`workflow/release-kit.yml`), so a hanging script ends with its fix only where the rest of the job
- * leaves it the time.
+ * How long a script may take before it is stopped, outside the workflow's build job, whose own limit says it there
+ * ({@link buildTimeLeft}): a native build takes many minutes.
  */
-const SCRIPT_TIMEOUT = Duration.minutes(15);
+const SCRIPT_TIMEOUT = Duration.minutes(60);
 
 /**
  * How release-kit runs the scripts of a workspace's manifest that build its release files.
@@ -43,16 +43,18 @@ const optionsIn = (folder: string) => {
 const runScript = (spawner: Spawner) => {
   return Effect.fn('BuildScripts.run')(function* (folder: string, script: string) {
     const line = Tuple.make('npm', 'run', '--silent', '--', script);
+    const timeout = yield* buildTimeLeft(SCRIPT_TIMEOUT);
 
     const run = yield* runBoundedCommand(spawner, {
       line,
       options: optionsIn(folder),
-      timeout: SCRIPT_TIMEOUT,
+      timeout,
     }).pipe(
       Effect.mapError((error) => {
         return BuildScriptFailed.make(
           unfinishedWords({
             line: Array.join(line, ' '),
+            timedOut: BUILD_TIMED_OUT_FIX,
             tool: 'npm',
           })(error),
         );

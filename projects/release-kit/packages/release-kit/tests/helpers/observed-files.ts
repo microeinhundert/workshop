@@ -43,6 +43,27 @@ export const FILES_CONFIG: ReleaseConfigInput = {
 };
 
 /**
+ * {@link FILES_CONFIG} after its target changed: new versions are tagged `studio@<version>` and go into `stable`.
+ */
+export const RETAGGED_CONFIG: ReleaseConfigInput = {
+  ...FILES_CONFIG,
+  lanes: {
+    ...FILES_CONFIG.lanes,
+    stable: {
+      approval: false,
+      source: 'release',
+    },
+  },
+  targets: Array.map(FILES_CONFIG.targets, (target) => {
+    return {
+      ...target,
+      lanes: ['stable'],
+      tag: 'studio@{version}',
+    };
+  }),
+};
+
+/**
  * The release files of {@link FILES_CONFIG} at a version, each whole on the GitHub Release where its name is among the
  * attached ones.
  */

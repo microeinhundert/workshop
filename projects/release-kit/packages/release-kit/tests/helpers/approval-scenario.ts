@@ -1,8 +1,16 @@
-import { Array, Effect, Exit, Option, pipe, Record, Schema, Struct } from 'effect';
+import { Array, Effect, Exit, Function, Option, pipe, Record, Schema, Struct } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
 import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+
+/**
+ * What every failure of a command says: what is wrong and what clears it.
+ */
+const PRINTED = Schema.Struct({
+  fix: Schema.String,
+  message: Schema.String,
+});
 
 /**
  * A world where `run-1` staged `@acme/widgets` 1.3.0 into `prod`, and its configuration file.
@@ -39,6 +47,24 @@ export const failureTag = <
   exit: Exit.Exit<Value, Failure>,
 ) => {
   return pipe(Exit.findErrorOption(exit), Option.map(Struct.get('_tag')));
+};
+
+/**
+ * What a command that ended with a failure prints about it, its fix included; empty where it succeeded.
+ */
+export const refusalText = <Value, Failure>(exit: Exit.Exit<Value, Failure>) => {
+  return pipe(
+    Exit.findErrorOption(exit),
+    Option.flatMap((failure) => {
+      return Option.liftPredicate(failure, Schema.is(PRINTED));
+    }),
+    Option.match({
+      onNone: Function.constant(''),
+      onSome: ({ fix, message }) => {
+        return `${message}\n${fix}`;
+      },
+    }),
+  );
 };
 
 /**

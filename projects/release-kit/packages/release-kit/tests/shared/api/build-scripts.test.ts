@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { failing, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Array, ConfigProvider, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { BuildScripts } from '#src/shared/api/build-scripts.ts';
+import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 
 /**
  * Runs the `compile` script of a workspace's folder.
@@ -89,6 +90,34 @@ layer(NodeServices.layer)('Build scripts over npm', (it) => {
           return [error._tag, error.message];
         }),
         Option.some(['BuildScriptFailed', message]),
+      );
+    });
+  });
+
+  it.effect('stops a script that outlasts its share of the build job, naming the input that gives it longer', () => {
+    return Effect.gen(function* () {
+      const { exit } = yield* compileOverScript(HANGING).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env: {
+              RELEASE_KIT_BUILD_ENDS: '480',
+            },
+          }),
+        ),
+        withRetriesElapsed,
+      );
+
+      const failure = Exit.findErrorOption(exit);
+
+      assert.deepStrictEqual(
+        Option.map(failure, (error) => {
+          return [error.message, error.fix];
+        }),
+        Option.some([
+          '`npm run --silent -- compile` had not finished after 3m and was stopped.',
+          'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
+        ]),
       );
     });
   });

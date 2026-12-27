@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Result } from 'effect';
+import { Array, Function, Match, Option, Result } from 'effect';
 
 import type { FilesTarget, ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
@@ -137,18 +137,4 @@ export const releaseFileProblems = (config: ReleaseConfig): readonly string[] =>
   return Array.flatMap(placedFiles(config), (placed) => {
     return [...repeatedNameProblems(placed), ...takenNameProblems(placed, config.targets), ...personBesideSiteProblems(placed, config.targets)];
   });
-};
-
-/**
- * The problems of the `files` targets that would be released: this version of release-kit decodes and checks them, and
- * neither plans nor releases them, so loading a configuration that has one fails rather than leaving its files out in
- * silence.
- */
-export const unreleasableProblems = (config: ReleaseConfig): readonly string[] => {
-  return pipe(
-    placedFiles(config),
-    Array.map(({ index }) => {
-      return `\`targets[${index}]\` is a files target, which this version of release-kit checks but cannot release yet: remove it until a version that releases files is installed`;
-    }),
-  );
 };

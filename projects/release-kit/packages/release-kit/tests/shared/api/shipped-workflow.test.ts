@@ -7,7 +7,8 @@ import { Yaml } from 'effect/encoding';
 import { shippedWorkflow, WORKFLOW_COPY, workflowCopy, writeWorkflowCopy } from '#src/shared/api/shipped-workflow.ts';
 
 /**
- * The reusable workflow, as far as this test reads it: each job's steps and the environment each passes.
+ * The reusable workflow, as far as this test reads it: each job's limit, and its steps with the command each runs and
+ * the environment it passes.
  */
 const WorkflowSchema = Schema.Struct({
   jobs: Schema.Record(
@@ -16,8 +17,10 @@ const WorkflowSchema = Schema.Struct({
       steps: Schema.Array(
         Schema.Struct({
           env: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
+          run: Schema.String.pipe(Schema.optionalKey),
         }),
       ),
+      'timeout-minutes': Schema.Union([Schema.Finite, Schema.String]),
     }),
   ),
 });
@@ -51,6 +54,20 @@ layer(NodeServices.layer)('The shipped workflow', (it) => {
 
       assert.deepStrictEqual(jobsReading(workflow, 'build-setup'), ['build']);
       assert.deepStrictEqual(jobsReading(workflow, 'setup'), ['plan', 'release-pr', 'build', 'publish', 'release', 'deploy', 'pages']);
+    });
+  });
+
+  it.effect('limits the build job by the `build-timeout` input and tells release-kit when it ends, before any other step', () => {
+    return Effect.gen(function* () {
+      const text = yield* shippedWorkflow();
+      const parsed = yield* Effect.fromResult(Yaml.parse(text));
+      const workflow = yield* decodeWorkflow(parsed);
+      const build = yield* Effect.fromOption(Record.get(workflow.jobs, 'build'));
+      const first = yield* Effect.fromOption(Array.head(build.steps));
+
+      assert.strictEqual(build['timeout-minutes'], `\${{ inputs.build-timeout }}`);
+      assert.deepStrictEqual(jobsReading(workflow, 'build-timeout'), ['build']);
+      assert.strictEqual(first.run, `echo "RELEASE_KIT_BUILD_ENDS=$(($(date +%s) + \${BUILD_TIMEOUT%.*} * 60))" >> "$GITHUB_ENV"`);
     });
   });
 
