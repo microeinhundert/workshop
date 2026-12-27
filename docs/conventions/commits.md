@@ -49,7 +49,7 @@ A change of several types takes the one its users notice most: a `feat` with its
 - **`release`**: the release pull requests.
 - **None**: a change across several of these.
 
-A new folder is a scope at once, and a refusal lists them all.
+A new project is a scope once its folder holds its `AGENTS.md`, a new app or package once it holds its `package.json`; what a checkout keeps of a removed one is none. A refusal lists them all.
 
 ## Where it is checked
 

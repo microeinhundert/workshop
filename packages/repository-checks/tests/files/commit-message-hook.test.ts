@@ -74,7 +74,7 @@ layer(NodeServices.layer, {
       const root = yield* hookedRepository;
       const editor = path.join(root, 'node_modules/editor.sh');
       yield* fileSystem.writeFileString(editor, String.raw`printf '\n# A comment\nTurn the gears\n' > "$1"`);
-      yield* fileSystem.writeFileString(path.join(root, 'projects/widgets/README.md'), '# Gears\n');
+      yield* fileSystem.writeFileString(path.join(root, 'projects/widgets/AGENTS.md'), '# Gears\n');
 
       const edited = yield* commit(root, [], {
         GIT_EDITOR: `sh ${editor}`,

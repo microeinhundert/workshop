@@ -1,5 +1,5 @@
 import { folderEntries } from '@microeinhundert/effect-kit';
-import { Array, Effect, type FileSystem, Function, Order, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Order, Path, pipe, Result, String } from 'effect';
 
 /**
  * The scopes no folder stands for: `harness` for the agent instructions, skills, hooks and tooling, and `release` for
@@ -8,9 +8,32 @@ import { Array, Effect, type FileSystem, Function, Order, Path, pipe, Result, St
 const FIXED_SCOPES: readonly string[] = ['harness', 'release'];
 
 /**
- * The folders whose own folders are a scope each: the projects, the shared apps and the shared packages.
+ * A folder whose own folders are a scope each, and the file that tells such a folder from what a checkout keeps of a
+ * removed one: the files git ignores.
  */
-const SCOPE_FOLDERS: readonly string[] = ['projects', 'apps', 'packages'];
+interface ScopeFolder {
+  readonly folder: string;
+  readonly mark: string;
+}
+
+/**
+ * The folders whose own folders are a scope each: the projects, known by their agent instructions since a project is no
+ * workspace, then the shared apps and the shared packages, known by their manifest.
+ */
+const SCOPE_FOLDERS: readonly ScopeFolder[] = [
+  {
+    folder: 'projects',
+    mark: 'AGENTS.md',
+  },
+  {
+    folder: 'apps',
+    mark: 'package.json',
+  },
+  {
+    folder: 'packages',
+    mark: 'package.json',
+  },
+];
 
 /**
  * Whether an entry is listed by its name: a hidden folder is a tool's, not a project's or a package's.
@@ -39,21 +62,39 @@ const folderNames = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * The scopes a commit in the repository at a root may name: the fixed ones, then each project, shared app and shared
- * package, read from the folders, so that a new one is a scope at once.
+ * The names of the folders in a scope folder below a root that hold its mark.
+ */
+const markedNames = Effect.fnUntraced(function* (root: string, { folder, mark }: ScopeFolder) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const parent = path.join(root, folder);
+  const names = yield* folderNames(parent);
+
+  return yield* Effect.filter(
+    names,
+    (name) => {
+      return fileSystem.exists(path.join(parent, name, mark));
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+});
+
+/**
+ * The scopes a commit in the repository at a root may name, each once: the fixed ones, then each project, shared app
+ * and shared package, read from the folders, so that a new one is a scope at once.
  */
 export const repositoryScopes = Effect.fn('repositoryScopes')(function* (root: string) {
-  const path = yield* Path.Path;
-
   const named = yield* Effect.forEach(
     SCOPE_FOLDERS,
-    (folder) => {
-      return folderNames(path.join(root, folder));
+    (scopeFolder) => {
+      return markedNames(root, scopeFolder);
     },
     {
       concurrency: 'unbounded',
     },
   );
 
-  return [...FIXED_SCOPES, ...Array.flatten(named)];
+  return Array.dedupe([...FIXED_SCOPES, ...Array.flatten(named)]);
 });

@@ -33,7 +33,7 @@ export const repositoryBeforeHook = Effect.gen(function* () {
     'package.json': {
       workspaces: ['projects/*/packages/*'],
     },
-    'projects/widgets/README.md': '# Widgets\n',
+    'projects/widgets/AGENTS.md': '# Widgets\n',
   });
 
   yield* git(root, ['init', '--quiet']);

@@ -8,14 +8,19 @@ import { checkSubject } from '#src/features/commits/lib/subject-check.ts';
 import type { SubjectKind } from '#src/features/commits/model/commit-subject.ts';
 
 /**
- * A repository with a project, an app, two shared packages, a file among the packages and a hidden folder.
+ * A repository with a project, an app, two shared packages and one of the project's name, a file among the packages, a
+ * hidden folder, and what a checkout keeps of a removed package and a removed project: the files git ignores.
  */
 const REPOSITORY = {
   'apps/site/package.json': {},
   'packages/.cache/entry': '',
   'packages/git/package.json': {},
   'packages/notes.md': '',
+  'packages/old-kit/dist/kit.mjs': '',
   'packages/test-kit/package.json': {},
+  'packages/widgets/package.json': {},
+  'projects/old-widgets/packages/gears/node_modules/entry': '',
+  'projects/widgets/AGENTS.md': '',
   'projects/widgets/packages/gears/package.json': {},
 };
 
@@ -144,6 +149,14 @@ layer(NodeServices.layer)('Subject check', (it) => {
     {
       fault: '`.cache` is not a scope.',
       subject: 'feat(.cache): add the thing',
+    },
+    {
+      fault: '`old-kit` is not a scope.',
+      subject: 'feat(old-kit): add the thing',
+    },
+    {
+      fault: '`old-widgets` is not a scope.',
+      subject: 'feat(old-widgets): add the thing',
     },
     {
       fault: '`git, site` names more than one scope.',
