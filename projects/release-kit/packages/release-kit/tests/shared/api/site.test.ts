@@ -76,7 +76,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect('builds with the base path set and without the workflow token, which a build has no use for', () => {
+  it.effect('builds with the base path set and without the workflow token under either name, which a build has no use for', () => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(printing(''), true);
 
@@ -88,6 +88,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
           {
             extends: true,
             variables: {
+              GH_TOKEN: undefined,
               GITHUB_TOKEN: undefined,
               PAGES_BASE_PATH: '/widgets',
             },

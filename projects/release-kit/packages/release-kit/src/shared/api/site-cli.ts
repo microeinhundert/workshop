@@ -62,7 +62,9 @@ const buildOptions = ({ basePath, root }: SiteBuild): BoundedCommand['options'] 
     cwd: root,
     env: {
       [BASE_PATH_VARIABLE]: basePath,
-      // The build runs the target's own code, which has no use for the workflow's token: it is removed.
+      // The build runs the target's own code, which has no use for the workflow's token: it is removed, under
+      // both names the GitHub CLI reads.
+      GH_TOKEN: undefined,
       GITHUB_TOKEN: undefined,
     },
     extendEnv: true,
