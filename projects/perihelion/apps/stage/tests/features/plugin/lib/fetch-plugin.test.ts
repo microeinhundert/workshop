@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem } from 'effect';
+import { Deferred, Effect, Fiber, FileSystem, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ARCHIVE, ARRIVAL, fetched, heldBy, PATCH, PLUGIN_HELD } from '#tests/helpers/plugin-fixtures.ts';
@@ -69,6 +69,47 @@ layer(NodeServices.layer, {
       const held = yield* heldBy(root);
 
       assert.deepStrictEqual(asked, []);
+      assert.deepStrictEqual(held, PLUGIN_HELD);
+    });
+  });
+
+  it.effect('finishes the change of plugins where it is stopped in the middle of it', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const isMoving = yield* Deferred.make<void>();
+      const mayMove = yield* Deferred.make<void>();
+
+      const root = yield* temporaryDirectory({
+        ...PATCH,
+        'Plugins/Sentry/left': '',
+      });
+
+      // The new plugin moves in only once the run has been told to stop.
+      const waiting = FileSystem.FileSystem.of({
+        ...fileSystem,
+        rename: Effect.fnUntraced(function* (from, to) {
+          if (String.endsWith(from, `${ARRIVAL}/Sentry`)) {
+            yield* Deferred.succeed(isMoving, undefined);
+            yield* Deferred.await(mayMove);
+          }
+
+          yield* fileSystem.rename(from, to);
+        }),
+      });
+
+      const run = yield* Effect.forkChild(Effect.provideService(fetched(root), FileSystem.FileSystem, waiting));
+
+      yield* Deferred.await(isMoving);
+
+      const stop = yield* Effect.forkChild(Fiber.interrupt(run), {
+        startImmediately: true,
+      });
+
+      yield* Deferred.succeed(mayMove, undefined);
+      yield* Fiber.join(stop);
+
+      const held = yield* heldBy(root);
+
       assert.deepStrictEqual(held, PLUGIN_HELD);
     });
   });
