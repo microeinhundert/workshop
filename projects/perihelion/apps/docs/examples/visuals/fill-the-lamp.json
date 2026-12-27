@@ -1,0 +1,18 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            { "Name": "Curtains", "Generator": "Aurora", "Level": { "Values": [0.2] } },
+            { "Name": "Haze", "Generator": "Plasma", "Mask": { "Drawing": "Lamp" } }
+          ],
+          "Surfaces": "Wall"
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}
