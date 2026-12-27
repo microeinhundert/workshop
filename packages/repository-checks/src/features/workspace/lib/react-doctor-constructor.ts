@@ -103,9 +103,8 @@ const reportFindings = ({ diagnostics, folder, gaps }: WorkspaceReport): readonl
  * Builds the `react-doctor` Check: React Doctor finds nothing, of any severity, in any workspace with React code, by
  * the rules of the root's `doctor.config.ts` and the workspace's own. It gives React Doctor the workspaces by their
  * folders, since React Doctor finds none below a glob with two stars by itself, and reports what React Doctor passes
- * over without a word: a configuration that
- * does not load or turns a whole pass off, a rule in it that does not exist, a pass, a module or a workspace it left
- * out.
+ * over without a word: a configuration that does not load or turns a whole pass off, a rule in it that does not exist, a
+ * pass, a module or a workspace it left out.
  */
 export const REACT_DOCTOR_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {
