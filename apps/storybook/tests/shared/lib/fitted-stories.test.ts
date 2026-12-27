@@ -1,0 +1,39 @@
+import { assert, layer } from '@effect/vitest';
+import { BROWSER_CASE_TIMEOUT } from '@microeinhundert/test-kit/browsers';
+import { Effect } from 'effect';
+
+import { fixtureStorybookLayer } from '#tests/helpers/fixture-storybook.ts';
+import { storyBoxOf } from '#tests/helpers/shown-frame.ts';
+import { opened, previewOf } from '#tests/helpers/shown-storybook.ts';
+
+// The live clock, so that the limits of the server and of the page waits run out.
+layer(fixtureStorybookLayer, {
+  excludeTestServices: true,
+  timeout: BROWSER_CASE_TIMEOUT,
+})('fitStories', (it) => {
+  it.effect(
+    'shows a story on a docs page as high as what it fills, in a window that is not lower for it',
+    () => {
+      return Effect.gen(function* () {
+        const { page } = yield* opened('?path=/docs/plain-note--docs');
+        const preview = yield* previewOf(page);
+        const fitted = yield* storyBoxOf(preview, 'plain-note--main');
+
+        yield* Effect.promise(() => {
+          return preview.locator('#iframe--plain-note--windowed').scrollIntoViewIfNeeded();
+        });
+        const windowed = yield* storyBoxOf(preview, 'plain-note--windowed');
+
+        assert.deepStrictEqual(fitted, {
+          box: 64,
+          window: 600,
+        });
+        assert.deepStrictEqual(windowed, {
+          box: 480,
+          window: 480,
+        });
+      });
+    },
+    BROWSER_CASE_TIMEOUT,
+  );
+});

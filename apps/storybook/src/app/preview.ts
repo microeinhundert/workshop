@@ -4,6 +4,7 @@ import { type Decorator, definePreview as defineStorybookPreview, type ReactRend
 import { Effect, Option, Record, String } from 'effect';
 import type { ProjectAnnotations } from 'storybook/internal/types';
 
+import { FITTED_HEIGHT } from '#src/shared/lib/fitted-stories.ts';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
 import { emulateInBrowser, inTestBrowser } from '#src/shared/lib/test-browser.ts';
@@ -88,11 +89,6 @@ const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string): Glob
 };
 
 /**
- * How high the frame of a story is on a docs page.
- */
-const DOCS_STORY_HEIGHT = '14rem';
-
-/**
  * The menus the toolbar gets.
  */
 const GLOBAL_TYPES = {
@@ -149,7 +145,7 @@ const parametersOf = ({ windows }: ContributorPreview) => {
       container: DocsFrame,
       page: DocsPage,
       story: {
-        height: DOCS_STORY_HEIGHT,
+        height: FITTED_HEIGHT,
         // Each story in a frame of its own: a contributor's stylesheet styles the whole document it is in.
         inline: false,
       },

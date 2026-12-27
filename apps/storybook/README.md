@@ -162,7 +162,7 @@ Nothing: no usage data, crash reports, version checks or news, and no fonts or p
 
 - The code of a story on a docs page is light on dark in both schemes: Storybook draws it so and takes no other setting.
 - The stories run as tests only in their own workspace, so the button that runs them is in that workspace's Storybook (`npm run storybook` in its folder) and not in the one of all.
-- On a docs page each story stands in a frame of its own, since a stylesheet styles the whole document it is in. The page therefore lists a part's props and has no controls; those are on the page of each story.
+- On a docs page each story stands in a frame of its own, since a stylesheet styles the whole document it is in. The frame is a window 600 pixels high, of which the page shows as much as the story fills; a story that fills a window says how high it is in `parameters.docs.story.height`. The page therefore lists a part's props and has no controls; those are on the page of each story.
 - A part's stylesheet that the part imports itself stays in the page after its story, also in the Storybook of all projects. Two projects whose parts share a class name would style each other's.
 - A story that sets its window size in `globals` has it for good: the toolbar cannot change it there.
 - A picture is as good as the Mac that drew it: a new version of macOS may draw the system's face anew, and the pictures are then drawn again.

@@ -45,8 +45,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // What the shell adds to Storybook's own window, which reads the head of its page, the reader's system and how much
-    // room a story has.
-    files: ['src/app/ui/manager.ts', 'src/shared/lib/color-scheme.ts', 'src/shared/lib/fitted-frames.ts'],
+    // room a story has, and to its docs pages, which read how high a story is.
+    files: ['src/app/ui/manager.ts', 'src/shared/lib/color-scheme.ts', 'src/shared/lib/fitted-frames.ts', 'src/shared/lib/fitted-stories.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -127,6 +127,7 @@ export default defineConfig(
           'src/shared/lib/color-scheme.ts',
           'src/shared/lib/element-name.ts',
           'src/shared/lib/fitted-frames.ts',
+          'src/shared/lib/fitted-stories.ts',
           'src/shared/lib/focused-pixels.ts',
           'src/shared/lib/mounted-styles.ts',
           'src/shared/lib/story-axe.ts',

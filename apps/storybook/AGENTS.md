@@ -24,7 +24,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 ## The look
 
 - **The theme first.** `shellTheme` is Storybook's own theming, for the window (`addons.setConfig`) and for the docs pages (`docs.container`), and takes its colours from `@microeinhundert/site-look`.
-- **A rule against Storybook's own elements** is the last way, since their names change with its version. All of them are `FRAME_STYLES` in `src/shared/model/look-head.ts`, each with its reason; one more needs a reason too, and a test in `tests/app/ui/manager.test.ts`.
+- **A rule against Storybook's own elements** is the last way, since their names change with its version. All of them are `FRAME_STYLES` in `src/shared/model/look-head.ts`, each with its reason; one more needs a reason too, and a test in `tests/app/ui/manager.test.ts` or `tests/shared/model/look-head.styles.test.ts`.
 - **The window is bundled apart** from the stories, by a compiler that knows JSX only with a `React` in scope, so what `src/app/ui/manager.ts` imports uses `createElement`.
 - **Look at a changed look** in the built Storybook, light and dark: a story, a docs page and the settings.
 
@@ -38,7 +38,6 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 
 - **Wait for the browser through `awaited`**, which names what it waits for and gives it a limit. A limit in the page does nothing for a page stuck in a script: `watchPage` watches from Node.
 - **Never hold `performance.now()` still in a story.** React, Vitest and Playwright's part of the page go by it. Hold the clock the part itself reads.
-
 - **Storybook reads `.storybook/` as text.** It takes `tags` only from a call of a function named `definePreview`, imported from a path with `storybook` in it, and only where the value is written there. So the shell's functions keep Storybook's names, and each preview writes `tags: ['autodocs']` itself.
 - **`storybook.lock`** in a `.storybook/` is written by Storybook and committed as it is.
 - **The build sets `NODE_ENV` itself.** Under a test run's, React's JSX writes the path of every source file into the pages, which are public.

@@ -1,7 +1,8 @@
-import { Array, Duration, Effect, Schedule } from 'effect';
-import type { Page } from 'playwright';
+import { checkedPage } from '@microeinhundert/test-kit/browsers';
+import { Array, Duration, Effect, pipe, Schedule } from 'effect';
+import type { Frame, Page } from 'playwright';
 
-import { previewOf } from '#tests/helpers/shown-storybook.ts';
+import { previewOf, storyFrameOf } from '#tests/helpers/shown-storybook.ts';
 
 /**
  * The ground and the ink of a page, and the face its text is set in.
@@ -104,6 +105,48 @@ export const storyWindowOf = (page: Page) => {
     });
   });
 };
+
+/**
+ * The heights of a story's box on a docs page and of the window its story is drawn in, in CSS pixels, once the box is
+ * as high as it is going to be.
+ */
+export const storyBoxOf = Effect.fn('storyBoxOf')(function* (preview: Frame, story: string) {
+  const frame = yield* storyFrameOf(preview, story);
+
+  yield* Effect.promise(() => {
+    return frame.getByText('Plain').waitFor();
+  });
+  yield* Effect.sleep(Duration.millis(200));
+
+  return yield* Effect.promise(() => {
+    return preview.locator(`#iframe--${story}`).evaluate((element: HTMLIFrameElement) => {
+      return {
+        box: element.parentElement?.clientHeight,
+        window: element.contentWindow?.innerHeight,
+      };
+    });
+  });
+});
+
+/**
+ * The texts of a page, and of all it holds, that have less contrast than axe asks for, each with what axe says.
+ */
+export const paleTextsOf = Effect.fn('paleTextsOf')(function* (page: Page) {
+  const { violations } = yield* checkedPage(page, page.url());
+
+  return pipe(
+    violations,
+    Array.filter(({ id }) => {
+      return id === 'color-contrast';
+    }),
+    Array.flatMap(({ nodes }) => {
+      return nodes;
+    }),
+    Array.map(({ failureSummary, html }) => {
+      return `${html}: ${failureSummary}`;
+    }),
+  );
+});
 
 /**
  * The colours of an entry of the list: its text, its icon and the ground it is given.
