@@ -165,6 +165,7 @@ layer(SESSION_STATE_LAYER)('lint-on-stop for C and C++', (it) => {
         assert.deepStrictEqual(outcome, {
           blocked: '',
           calls: [],
+          noted: '',
         });
       });
     },

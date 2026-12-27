@@ -1,9 +1,11 @@
 import { matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, Effect, Option, Path } from 'effect';
+import { Array, Effect, Equivalence, Option, Path, Struct } from 'effect';
 
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
-import { type LintPlace, lintWith, type PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
-import { lintObjection, loggedOutput } from '#src/features/lint/model/lint-objection.ts';
+import { judgeLinter } from '#src/features/lint/lib/judged-linter.ts';
+import { type LinterOwner, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
+import type { PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
+import { lintAnswer, loggedOutput } from '#src/features/lint/model/lint-answer.ts';
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
 import { type Linter, namesFiles } from '#src/features/lint/model/linter.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
@@ -63,34 +65,79 @@ const plannedLinters = Effect.fnUntraced(function* (linters: readonly Linter[], 
 });
 
 /**
- * The `judge` of `lint-on-stop` with the given linters and options, for the Policy of the given id: in the folder the
- * Policy works in (`PolicyRoot`), it runs every linter that takes a file changed since the diff base, one after another
- * and all of them, and answers everything they object to as one objection. Their full output is kept in the session
- * state while one of them fails (`keepOutput`).
+ * Forgets what is remembered of each linter that takes no changed file any more, so that it starts anew.
  */
-export const judgeLintOnStop = (linters: readonly Linter[], options: LintOnStopOptions, id: PolicyId) => {
-  return Effect.fnUntraced(function* (_touches: readonly unknown[], input: StopInput) {
-    const { root } = yield* PolicyRoot;
-    const base = yield* stopDiffBase(root, options.diffBase, input);
-    const { commit, files } = yield* stopChanges(root, base);
-    const planned = yield* plannedLinters(linters, root, files);
+const forgetOthers = (owner: LinterOwner, linters: readonly Linter[], planned: readonly PlannedLinter[]) => {
+  const others = Array.differenceWith(Equivalence.strictEqual<Linter>())(linters, Array.map(planned, Struct.get('linter')));
 
-    const place: LintPlace = {
+  return Effect.forEach(
+    others,
+    (linter) => {
+      return writeLinterRecord(owner, linter, Option.none());
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+};
+
+/**
+ * Runs every linter that takes a file changed since the diff base, one after another and all of them, and answers
+ * those that object to something.
+ */
+const objectingLinters = Effect.fnUntraced(function* (owner: LinterOwner, linters: readonly Linter[], options: LintOnStopOptions) {
+  const { input, root } = owner;
+  const base = yield* stopDiffBase(root, options.diffBase, input);
+  const { commit, files } = yield* stopChanges(root, base);
+  const planned = yield* plannedLinters(linters, root, files);
+
+  yield* forgetOthers(owner, linters, planned);
+
+  const judged = yield* Effect.forEach(
+    planned,
+    judgeLinter(owner, {
       commit,
       limits: options.output,
       root,
-    };
-
-    const found = yield* Effect.forEach(planned, lintWith(place), {
+    }),
+    {
       concurrency: 1,
-    });
+    },
+  );
 
-    const problems = Array.flatten(found);
+  return Array.getSomes(judged);
+});
+
+/**
+ * The `answer` of `lint-on-stop` with the given linters and options, for the Policy of the given id: in the folder the
+ * Policy works in (`PolicyRoot`), it runs the linters and answers everything they object to at once (`lintAnswer`).
+ * Their full output is kept in the session state while one of them fails (`keepOutput`).
+ */
+export const answerLintOnStop = (linters: readonly Linter[], options: LintOnStopOptions, id: PolicyId) => {
+  return Effect.fnUntraced(function* (_touches: readonly unknown[], input: StopInput) {
+    const { root } = yield* PolicyRoot;
+
+    const objecting = yield* objectingLinters(
+      {
+        id,
+        input,
+        root,
+      },
+      linters,
+      options,
+    );
+
     const log = yield* outputLog(id, input);
-    yield* keepOutput(input, log, loggedOutput(problems));
+    yield* keepOutput(input, log, loggedOutput(objecting));
 
-    return Option.map(Option.liftPredicate(problems, Array.isArrayNonEmpty), (some) => {
-      return lintObjection(root, some, log.log);
-    });
+    return lintAnswer(
+      {
+        id,
+        log: log.log,
+        root,
+      },
+      objecting,
+    );
   });
 };

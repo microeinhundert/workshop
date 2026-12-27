@@ -355,7 +355,7 @@ export const stopCheck = <Failure, Requirements>(check: StopCheck<Failure, Requi
  * with no Touch, and it waits for running background subagents as every stop check does. How often it blocks, and for
  * what, is its own to remember (`blockAnswer`).
  */
-const scopedStopAnswer = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopAnswer<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
+export const scopedStopAnswer = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopAnswer<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
   return onStop((stop) => {
     return judgeStop(
       {

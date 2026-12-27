@@ -8,7 +8,7 @@ export const MAX_BLOCKS = 3;
  * What an objection to a new state does to the stop: `blocks` it, `gives-up` on it with a note, or `lets-go` of it
  * without a word, since the note was given.
  */
-type BlockAnswer = 'blocks' | 'gives-up' | 'lets-go';
+export type BlockAnswer = 'blocks' | 'gives-up' | 'lets-go';
 
 /**
  * What an objection to a new state does after the given number of blocks in a row: it blocks up to {@link MAX_BLOCKS}

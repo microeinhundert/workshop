@@ -150,11 +150,12 @@ export const lintProject = Effect.fnUntraced(function* (config: Schema.Json, fil
 
 /**
  * What a stop did: the text it blocks the turn with (its findings, or that the Policy could not decide), empty when it
- * lets it end, and every call the linters recorded so far.
+ * lets it end, every call the linters recorded so far, and the note it leaves the agent and the user, empty for none.
  */
 export interface LintOutcome {
   readonly blocked: string;
   readonly calls: readonly string[];
+  readonly noted: string;
 }
 
 /**
@@ -175,6 +176,7 @@ export const lintStop = Effect.fnUntraced(function* (project: LintProject, folde
   const outcome: LintOutcome = {
     blocked: pipe(Option.firstSomeOf([verdict.denial, verdict.stopBlock]), Option.getOrElse(Function.constant(''))),
     calls: yield* loggedCalls(project.log),
+    noted: Option.getOrElse(verdict.context, Function.constant('')),
   };
 
   return outcome;

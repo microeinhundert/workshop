@@ -55,7 +55,15 @@ A linter whose program is missing holds the turn too, so a check you rely on is 
 node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-The agent is held up once for the same files. It is held up again once one of them changes and still fails, and after 3 times in a row it may stop, with a note that the linters still fail. [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains the rules every stop check follows.
+A linter holds the agent up once for the same files, and again once one of them changes and still fails.
+
+After 3 times in a row that linter no longer holds the turn, until it has passed once. The other linters still do. A note names the linter that was let through:
+
+```text title="What the agent reads"
+The stop check lint blocked the stop 3 times in a row for `node_modules/.bin/tsc --noEmit --pretty false`, which still fails, so it no longer holds the turn for that linter. It holds it again once the linter has passed; until then CI is where it runs.
+```
+
+[Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains the rules every stop check follows.
 
 ## Name a linter the kit knows
 
