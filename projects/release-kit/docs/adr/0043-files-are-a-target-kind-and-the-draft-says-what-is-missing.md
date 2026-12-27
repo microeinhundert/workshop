@@ -38,17 +38,17 @@ A `files` target ships a workspace's **release files** as assets of its version'
 
 A release file has:
 
-- `name`, required: the asset's name, which identifies the file everywhere. `{version}` stands for the version, as in `tag`. Two files of a target never share a name, nor take the name of the workspace's npm tarball or site build. Only letters, digits, `.`, `-` and `_` are taken, since GitHub changes others and the file would then never be found. A version in the name keeps downloads of two versions apart; a name without one gives a stable address under `releases/latest/download/`.
+- `name`, required: the asset's name, which identifies the file everywhere. `{version}` stands for the version, as in `tag`. Two files of a target never share a name, nor take the name of the workspace's npm tarball or site build. Only letters, digits, `.`, `-` and `_` are taken, with no `.` at either end, since GitHub changes others and the file would then never be found. A version in the name keeps downloads of two versions apart; a name without one gives a stable address under `releases/latest/download/`.
 - exactly one of:
   - `file`: one file, attached as it is. A folder is refused.
-  - `pack`: files and folders packed into one archive, each at its top level under its own base name. The name's ending is the format: `.tar.gz`.
+  - `pack`: files and folders packed into one archive, each at its top level under its own base name, so two entries of one base name are refused. The name's ending is the format: `.tar.gz`.
 - `builder`: where the file is built.
   - absent: the workflow's build job.
   - `{ runsOn: 'macos-26' }`, or a list of labels: a job of its own on that runner.
   - `'person'`: a person's machine, by `release-kit attach`.
 - `buildScript`: a script of the workspace's manifest, run as `npm run <script>` in its folder before the file is taken, by whichever builder; files with the same builder and script share one run. Absent: the file is taken as it lies there, built by the workflow's `setup` input or by the person. A script and not a turbo task, since a repository of one package need not have turbo.
 
-Paths are relative to the workspace, stay inside it and take `{version}`. The configuration is TypeScript, so a list of platforms is a `map` and needs no matrix syntax.
+Paths are relative to the workspace, without `..`, never name its folder itself and take `{version}`. Names are compared as they are written when the configuration loads, and once more by the plan with the version filled in, since `a-1.2.0.json` meets `a-{version}.json` only at 1.2.0. The configuration is TypeScript, so a list of platforms is a `map` and needs no matrix syntax.
 
 New terms: **release file** (above), **builder** (above), **waiting for files** (a release tagged and drafted that lacks a release file), **attach** (put a release file on a draft). `Target` gains the kind; `Artifact` gains "a release file".
 
@@ -62,7 +62,7 @@ New terms: **release file** (above), **builder** (above), **waiting for files** 
 
 - A `files` target carries `release` lanes without `after`. A published file has a fixed address and no pointer to move, so there is nothing to promote, roll back or preview: `declinedBy` declines `push`, `pull_request` and `dispatch` lanes and chained ones.
 - A stable version goes to `prod` where the target carries it, else to its only release lane; a prerelease to the lane of its pre tag (ADR 0027), its GitHub Release marked as one. No version needs to be stable first.
-- Beside another target, both have the same `tag` and the same first lanes; the configuration check says so where they differ.
+- The targets of a workspace have the same `tag`, and a `files` target the same first lanes as the target beside it; the configuration check says so where they differ. A configuration without a `release` lane that starts a chain has nowhere to release files into and is refused.
 - **One gate publishes the release**: every release file is there with GitHub's state `uploaded`, no rejection is recorded, and an npm sibling's version is published on the registry. The deploy job of the target × lane passes it and publishes. Where a site is the sibling, the release job does, since the `pages` job needs a published release. npm's own Deployment succeeds on approval as before, whatever the files do: npm serves the version, and holding it open would make drift correction move the dist-tag back.
 - **Approval.** Beside an npm target, npm's approval is the lane's. Any other `files` target in a lane with `approval: true` is refused at load in the first version. The design for later is the Pages sign-off: a manual run with `target`, `version` and `lane`, before which the draft is not published.
 - **The latest badge** goes to a release only where the Project claims it and no newer version is the lane's intended release, so a file attached late to an older version never takes it.
@@ -149,20 +149,20 @@ A TLA+ sketch of this protocol (two runs, two cuts, one file from the workflow, 
 
 ## What the first version builds, and what it leaves room for
 
-| Case                                                | First version                                                             | Later, without breaking a configuration                                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| A large folder built by one person                  | yes                                                                       | a rehearsal of `attach` before the release                                                                                                      |
-| A program for several platforms, each on its runner | macOS and Linux runners                                                   | a Windows runner, once release-kit runs on Windows; until then a Windows program is cross-compiled on Linux or attached as a `file`             |
-| Files from the workflow and by hand in one release  | yes                                                                       |                                                                                                                                                 |
-| Extra files on an npm release                       | yes                                                                       |                                                                                                                                                 |
-| Extra files on a Pages release                      | files of the workflow                                                     | files built by a person, refused at load now: put them in a workspace of their own                                                              |
-| One file as it is; several packed                   | yes                                                                       | globs and exclusions in `pack` and `file`: `*`, `?`, `[`, `]`, `!` and braces other than `{version}` are refused now, so they can get a meaning |
-| `.zip`                                              | attached as a `file` a build script made                                  | packed by release-kit: `pack` with such a name is refused now                                                                                   |
-| A repository of one package; only files             | yes; it needs a `package.json` with a name and a version                  |                                                                                                                                                 |
-| Prereleases                                         | yes                                                                       |                                                                                                                                                 |
-| Approval of files alone                             | refused at load now                                                       | a manual run's sign-off                                                                                                                         |
-| Checksum file                                       | no: GitHub shows each asset's SHA-256 and attests an immutable release    | a `checksums` key on the target, written from GitHub's digests before the gate opens                                                            |
-| Build attestations                                  | no: the release attestation covers the files' integrity, not their origin | in the jobs that build, with no key                                                                                                             |
+| Case                                                | First version                                                             | Later, without breaking a configuration                                                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A large folder built by one person                  | yes                                                                       | a rehearsal of `attach` before the release                                                                                                           |
+| A program for several platforms, each on its runner | macOS and Linux runners                                                   | a Windows runner, once release-kit runs on Windows; until then a Windows program is cross-compiled on Linux or attached as a `file`                  |
+| Files from the workflow and by hand in one release  | yes                                                                       |                                                                                                                                                      |
+| Extra files on an npm release                       | yes                                                                       |                                                                                                                                                      |
+| Extra files on a Pages release                      | files of the workflow                                                     | files built by a person, refused at load now: put them in a workspace of their own                                                                   |
+| One file as it is; several packed                   | yes                                                                       | globs and exclusions in `pack` and `file`: `*`, `?`, `[`, `]`, `!`, `\` and braces other than `{version}` are refused now, so they can get a meaning |
+| `.zip`                                              | attached as a `file` a build script made                                  | packed by release-kit: `pack` with such a name is refused now                                                                                        |
+| A repository of one package; only files             | yes; it needs a `package.json` with a name and a version                  |                                                                                                                                                      |
+| Prereleases                                         | yes                                                                       |                                                                                                                                                      |
+| Approval of files alone                             | refused at load now                                                       | a manual run's sign-off                                                                                                                              |
+| Checksum file                                       | no: GitHub shows each asset's SHA-256 and attests an immutable release    | a `checksums` key on the target, written from GitHub's digests before the gate opens                                                                 |
+| Build attestations                                  | no: the release attestation covers the files' integrity, not their origin | in the jobs that build, with no key                                                                                                                  |
 
 An entry of `pack` may later be an object (`{ path, as }`) beside the string.
 
@@ -177,7 +177,7 @@ An entry of `pack` may later be an object (`{ path, as }`) beside the string.
 - **Documents**: the glossary, a docs page "Files", the workflow's and approval's pages, the `releasing` skill, a `minor` changeset.
 - **Tests**: planner tables; scenarios through the shipped workflow with a cut after every write; the live upload over a real local server, with its length, a stall and a peak of memory; a packed app-like folder with links, modes and attributes.
 
-For npm and Pages without a `files` sibling nothing changes: tags, asset names, steps, jobs, approval, dist-tags and the Deployment payloads stay as they are, and their scenarios pass unedited. The one exception is meant: a half-uploaded tarball or site no longer counts as attached.
+For npm and Pages without a `files` sibling nothing changes: tags, asset names, steps, jobs, approval, dist-tags and the Deployment payloads stay as they are, and their scenarios pass unedited. Two exceptions are meant: a half-uploaded tarball or site no longer counts as attached, and an npm and a Pages target of one workspace with tags of their own, which made two releases per version, are refused at load until they have the same `tag`.
 
 ## Considered options
 
