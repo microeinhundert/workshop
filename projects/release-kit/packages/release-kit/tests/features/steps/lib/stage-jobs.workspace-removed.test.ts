@@ -131,4 +131,15 @@ layer(SCENARIO_SERVICES)('A version of files whose workspace is removed while it
       assert.include(shown.deployments, 'files 1.3.0 in widgets/prod: pending');
     });
   });
+
+  it.effect('is refused as unknown where the target went before any run recorded the version', () => {
+    return Effect.gen(function* () {
+      const place = yield* sharedProject(PERSON_CONFIG);
+      const changed = yield* reconfigured(place, WIDGETS_REMOVED);
+
+      const exit = yield* recordStep(changed);
+
+      assert.include(refusalText(exit), '@acme/widgets 1.3.0 is no version widgets stages');
+    });
+  });
 });
