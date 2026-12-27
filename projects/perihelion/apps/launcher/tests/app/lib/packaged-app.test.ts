@@ -4,9 +4,9 @@ import type { Options } from '@electron/packager';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, MutableRef, Path } from 'effect';
 
+import { FusesRefused } from '#src/app/lib/electron-fuses-failures.ts';
 import { packageOptions } from '#src/app/lib/package-options.ts';
 import { packagedApp } from '#src/app/lib/packaged-app.ts';
-import { FusesRefused } from '#src/app/lib/packaging-failures.ts';
 import { EXPECTED_FUSES, fusesOf, KNOWN_FUSES, programText } from '#tests/helpers/electron-fuses.ts';
 
 /**

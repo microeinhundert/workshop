@@ -2,7 +2,7 @@ import { flipFuses, type FuseConfig, FuseV1Options, FuseVersion } from '@electro
 import { thrownError, thrownText } from '@microeinhundert/effect-kit';
 import { Effect, Option } from 'effect';
 
-import { FusesRefused } from '#src/app/lib/packaging-failures.ts';
+import { FusesRefused } from '#src/app/lib/electron-fuses-failures.ts';
 
 /**
  * What the app people download can no longer be made to do: every switch Electron has in its program, on or off. One

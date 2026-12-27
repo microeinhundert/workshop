@@ -1,8 +1,8 @@
 import type { HookFunction, Options } from '@electron/packager';
 import { Cause, Effect, Schema } from 'effect';
 
-import { setFuses } from '#src/app/lib/launcher-fuses.ts';
-import { FusesRefused } from '#src/app/lib/packaging-failures.ts';
+import { FusesRefused } from '#src/app/lib/electron-fuses-failures.ts';
+import { setFuses } from '#src/app/lib/electron-fuses.ts';
 
 /**
  * Makes an app and gives the folders it is in, as `@electron/packager` does.
