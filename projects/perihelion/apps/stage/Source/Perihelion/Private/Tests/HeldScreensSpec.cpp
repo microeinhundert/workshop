@@ -444,7 +444,7 @@ void FHeldScreensSpec::Define()
 			Layer.PositionAcross = FPerihelionNumbers::Hard(1.5);
 			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Twirl;
 			Layer.Mask.Drawing = TEXT("logo");
-			FScreenLayer Bare = MaskAt(Layer, 0.0);
+			const FScreenLayer Bare = MaskAt(Layer, 0.0);
 			TestTrue(TEXT("The one stored"), Bare.Drawing == Drawings.Find(TEXT("Logo")));
 			TestTrue(TEXT("As the file has it"), Bare.DrawingLook == FScreenDrawingLook());
 			TestTrue(TEXT("In the middle of the frame, wherever the layer is"), Bare.Position.IsZero() && Bare.Scale == 1.0 && Bare.Effects.IsEmpty());

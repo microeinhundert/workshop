@@ -1,4 +1,5 @@
 #include "Misc/AutomationTest.h"
+#include "UObject/Class.h"
 
 #include "PerihelionScreenGenerator.h"
 #include "Screens/ScreenLight.h"
@@ -229,7 +230,7 @@ void FScreenMaskSpec::Define()
 		const TArray<FLinearColor> Cover = PictureOf({Masked(White, Turned)});
 		const FScreenLayer Beneath = Drawn(EScreenGenerator::Plasma);
 		const TArray<FLinearColor> Below = PictureOf({Beneath});
-		FScreenLayer Paint = LayerOf(TEXT("<linearGradient id=\"g\" x2=\"1\" y2=\".4\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" x=\"-8\" y=\"-8\" width=\"80\" height=\"80\"/>"));
+		const FScreenLayer Paint = LayerOf(TEXT("<linearGradient id=\"g\" x2=\"1\" y2=\".4\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" x=\"-8\" y=\"-8\" width=\"80\" height=\"80\"/>"));
 		FScreenLayer Ramp = ScreenDefaults::LayerOf(EScreenGenerator::Gradient);
 		Ramp.Palette = {FLinearColor::Black, FLinearColor::White};
 		Ramp.Rotation = 25.0;
