@@ -1,7 +1,8 @@
 import { Effect, FileSystem, Option, Schema } from 'effect';
 
-import { buildLauncher, openedLauncher } from '#tests/helpers/opened-launcher.ts';
+import { openedLauncher } from '#tests/helpers/opened-launcher.ts';
 import { sentryServer } from '#tests/helpers/sentry-server.ts';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
@@ -44,7 +45,7 @@ const holding = Effect.fnUntraced(function* (state: typeof HeldState.Type) {
  * was sent. Without the variables of its address it is a build that can report to nobody.
  */
 export const openedAsking = Effect.fnUntraced(function* (state: Option.Option<typeof HeldState.Type>, variablesFor: (address: string) => Variables) {
-  const build = yield* buildLauncher(STAND_IN);
+  const build = yield* builtLauncher(STAND_IN);
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* fileSystem.makeTempDirectoryScoped();
   const { address, sent } = yield* sentryServer;

@@ -7,7 +7,8 @@ import { crowdedOn } from '#tests/helpers/crowded.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { resizeInElectron } from '#tests/helpers/in-electron.ts';
 import { type KeptAnswer, MEASURED_SCREENS, type MeasuredScreen } from '#tests/helpers/measured-screens.ts';
-import { buildLauncher, openedLauncher, pressed } from '#tests/helpers/opened-launcher.ts';
+import { openedLauncher, pressed } from '#tests/helpers/opened-launcher.ts';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
@@ -54,12 +55,12 @@ interface BuiltLauncher {
 }
 
 /**
- * The one build that every screen is opened from.
+ * The build that every screen is opened from, waited for before the first one.
  */
 class LauncherBuild extends Context.Service<LauncherBuild, BuiltLauncher>()('@microeinhundert/perihelion-launcher/tests/files/launcher-layout.test/LauncherBuild') {
   static readonly layer = Layer.effect(
     LauncherBuild,
-    Effect.map(buildLauncher('tests/stand-in'), (folder) => {
+    Effect.map(builtLauncher('tests/stand-in'), (folder) => {
       return {
         folder,
       };

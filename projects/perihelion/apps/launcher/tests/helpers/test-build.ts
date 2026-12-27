@@ -8,7 +8,7 @@ import { launcherRouterConfig } from '#src/app/vite/launcher-build.ts';
 export const BUILD_FOLDER = 'LAUNCHER_BUILD_FOLDER';
 
 /**
- * How a Launcher of the tests is built: into the folder a test names, which is its own, so that two runs side by side
+ * How a Launcher of the tests is built: into the folder a run names, which is its own, so that two runs side by side
  * never open what the other one is writing, or else into `dist/` beside its main module.
  */
 export const testRouterConfig = () => {
