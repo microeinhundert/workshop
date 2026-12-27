@@ -1,3 +1,4 @@
+import { TYPEFACE_DIRECTORY } from '@microeinhundert/site-look/typeface';
 import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
@@ -123,9 +124,8 @@ const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, files
 const copyFonts = Effect.fn('copyFonts')(function* (out: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const fonts = path.join(import.meta.dirname, '..', FONTS_FOLDER);
 
-  yield* fileSystem.copy(fonts, path.join(out, FONTS_FOLDER));
+  yield* fileSystem.copy(TYPEFACE_DIRECTORY, path.join(out, FONTS_FOLDER));
 });
 
 /**

@@ -35,7 +35,7 @@ The suites run against the fixture project and the fixture base, so they need no
 
 ## The typeface
 
-Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from `src/app/fonts/`, one file per Unicode subset. The assembler copies that folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
+Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md), one file per Unicode subset, which also holds the colours of the root pages. The assembler copies its folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
 
 ## Releasing the site
 

@@ -1,7 +1,8 @@
 import { unindent } from '@microeinhundert/effect-kit';
+import { LATIN_FONT_FILE } from '@microeinhundert/site-look/typeface';
 import { Array, Function, pipe, String } from 'effect';
 
-import { FONTS_FOLDER, LATIN_FONT_FILE } from '#src/app/cli/root-style.ts';
+import { FONTS_FOLDER } from '#src/app/cli/root-style.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
 import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 import type { SitePart } from '#src/shared/model/site-part.ts';

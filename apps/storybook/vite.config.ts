@@ -42,6 +42,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // What the shell adds to Storybook's own window, which reads the head of its page, the reader's system and how much
+    // room a story has.
+    files: ['src/app/ui/manager.ts', 'src/shared/lib/color-scheme.ts', 'src/shared/lib/fitted-frames.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // The setup file of the stories' tests, whose cases Storybook writes: a hook is the only place left to compare the
     // picture of each, the document's, and Vitest awaits its promise.
     files: ['src/app/picture-setup.ts'],
@@ -85,7 +93,19 @@ export default defineConfig(
         ...HOUSE_COVERAGE,
         // What only runs inside a Storybook, or in the browser of the stories' tests, which the suites of the built
         // Storybook and every contributor's stories do; and `cli.ts`, which only runs the build on Node's platform.
-        exclude: ['src/app/cli.ts', 'src/app/picture-setup.ts', 'src/app/preview.ts', 'src/app/vite.ts', 'src/app/vite/emulate-media-features.ts', 'src/shared/lib/mounted-styles.ts', 'src/shared/lib/test-browser.ts'],
+        exclude: [
+          'src/app/cli.ts',
+          'src/app/picture-setup.ts',
+          'src/app/preview.ts',
+          'src/app/ui/manager.ts',
+          'src/app/vite.ts',
+          'src/app/vite/emulate-media-features.ts',
+          'src/shared/lib/color-scheme.ts',
+          'src/shared/lib/fitted-frames.ts',
+          'src/shared/lib/mounted-styles.ts',
+          'src/shared/lib/test-browser.ts',
+          'src/shared/ui/**',
+        ],
       },
     },
   }),

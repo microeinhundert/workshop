@@ -1,7 +1,7 @@
 import { scopedBrowser, scopedContext, scopedPage } from '@microeinhundert/test-kit/browsers';
 import { Array, Effect, pipe, Result, String } from 'effect';
 import { HttpServer } from 'effect/http';
-import type { Frame, Page } from 'playwright';
+import type { BrowserContextOptions, Frame, Page } from 'playwright';
 
 import { FIXTURE_PATH } from '#tests/helpers/fixture-storybook.ts';
 
@@ -92,13 +92,18 @@ export const outsideOf = Effect.fn('outsideOf')(function* (page: Page, base: str
 });
 
 /**
+ * How a reader's browser is set, where a case depends on it.
+ */
+type Reader = Pick<BrowserContextOptions, 'colorScheme' | 'viewport'>;
+
+/**
  * The page at a path below the served Storybook, and the address all it loads has to start with.
  */
-export const opened = Effect.fn('opened')(function* (path: string) {
+export const opened = Effect.fn('opened')(function* (path: string, reader: Reader = {}) {
   const { address } = yield* HttpServer.HttpServer;
   const base = `${HttpServer.formatAddress(address)}${FIXTURE_PATH}/`;
   const browser = yield* scopedBrowser;
-  const context = yield* scopedContext(browser, {});
+  const context = yield* scopedContext(browser, reader);
   const page = yield* scopedPage(context, String.concat(base, path));
 
   return {

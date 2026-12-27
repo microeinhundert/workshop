@@ -91,12 +91,19 @@ Every story is a test in headless Chromium, in the workspace's own `npm test`:
 - [axe](https://github.com/dequelabs/axe-core) finds no problem of accessibility.
 - **Its picture is the one kept**, where the story has the tag `picture`, in the workspace's `tests/pictures/`, pixel by pixel. Give the tag to the story that says most about a part, so that the pictures stay few. Only a Mac compares pictures: another system draws the same text with other edges. A tagged story without a picture gets one and fails once: look at it, then commit it. To accept a change, run the stories with `--update` (`npm test -- run --project stories --update`), look at what changed in `git diff`, and commit it. A `.test()` has no picture of its own.
 
+### The look
+
+The window round the stories and the docs pages have the look of the site they are a part of, from [`@microeinhundert/site-look`](../../packages/site-look/README.md): ink on paper, hairlines, one accent and its typeface. It names no project, and both halves follow the system of whoever reads, light or dark, also while the Storybook is open. The ground behind a story stays the one its workspace gives.
+
+- **The name of the repository** stands at the top left, from the `name` in the root `package.json`. In the Storybook of the site it leads up to the site.
+- **The stories get the room.** The panel with the controls and the checks is closed until you open it (`⌥ A`), and Storybook remembers how you left it.
+- **A story with a window size of its own is shown whole.** Where your window is smaller, the story is made smaller as a picture is, and still has the size it asks for.
+
 ### The toolbar
 
 | Entry           | What it does                                                                                 |
 | --------------- | -------------------------------------------------------------------------------------------- |
 | Viewport        | Shows the story in one of the workspace's window sizes.                                      |
-| Background      | Lays the workspace's ground behind the story, or none.                                       |
 | Higher contrast | Applies what the stylesheet does under `prefers-contrast: more`, or `no-preference`.         |
 | Reduced motion  | Applies what the stylesheet does under `prefers-reduced-motion: reduce`, or `no-preference`. |
 
@@ -112,11 +119,13 @@ Nothing: no usage data, crash reports, version checks or news, and no fonts or p
 | ----------- | ------------------------------------------------------------------------------------ |
 | `./main`    | Loaded by Storybook in Node: `defineMain`.                                           |
 | `./preview` | Bundled for the browser: `definePreview`.                                            |
+| `./preset`  | Loaded by Storybook as an addon, which `defineMain` names: the look of its window.   |
 | `./vite`    | Loaded by a workspace's `vite.config.ts`: `storiesProject` and `STORIES_EXEMPTIONS`. |
 | `./testing` | Loaded by a workspace's tests: `designSystemSuite`.                                  |
 
 ## Limits
 
+- The code of a story on a docs page is light on dark in both schemes: Storybook draws it so and takes no other setting.
 - The stories run as tests only in their own workspace, so the button that runs them is in that workspace's Storybook (`npm run storybook` in its folder) and not in the one of all.
 - On a docs page each story stands in a frame of its own, since a stylesheet styles the whole document it is in. The page therefore lists a part's props and has no controls; those are on the page of each story.
 - A part's stylesheet that the part imports itself stays in the page after its story, also in the Storybook of all projects. Two projects whose parts share a class name would style each other's.

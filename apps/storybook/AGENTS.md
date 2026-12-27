@@ -21,6 +21,13 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 - **Each story brings its contributor's preview.** Storybook composes the preview a CSF 4 story was made from, so each contributor keeps its own toolbar values and stylesheet inside the one build. The preview of `.storybook/` here is for pages without a story.
 - **One stylesheet at a time.** A contributor passes its stylesheet as text (`?inline`), and `beforeEach` mounts it for the time its story is shown. An `import '…/app.css'` in a preview or a story would stay in the page and style every project's stories, as the stylesheet a part imports for itself does: its class names must be its own; `tests/app/cli/build.test.ts` holds both on a story and on a docs page.
 
+## The look
+
+- **The theme first.** `shellTheme` is Storybook's own theming, for the window (`addons.setConfig`) and for the docs pages (`docs.container`), and takes its colours from `@microeinhundert/site-look`.
+- **A rule against Storybook's own elements** is the last way, since their names change with its version. All of them are `FRAME_STYLES` in `src/shared/model/look-head.ts`, each with its reason; one more needs a reason too, and a test in `tests/app/ui/manager.test.ts`.
+- **The window is bundled apart** from the stories, by a compiler that knows JSX only with a `React` in scope, so what `src/app/ui/manager.ts` imports uses `createElement`.
+- **Look at a changed look** in the built Storybook, light and dark: a story, a docs page and the settings.
+
 ## Traps
 
 - **Storybook reads `.storybook/` as text.** It takes `tags` only from a call of a function named `definePreview`, imported from a path with `storybook` in it, and only where the value is written there. So the shell's functions keep Storybook's names, and each preview writes `tags: ['autodocs']` itself.
