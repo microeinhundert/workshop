@@ -35,3 +35,5 @@ export { copyMarkdownSuite } from '#tests/suites/copy-markdown-suite.ts';
 export { keyboardFocusSuite } from '#tests/suites/keyboard-focus-suite.ts';
 
 export { phoneWidthSuite } from '#tests/suites/phone-width-suite.ts';
+
+export { storySuite } from '#tests/suites/story-suite.ts';

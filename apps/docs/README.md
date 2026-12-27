@@ -30,6 +30,7 @@ The suites that drive a browser take most of the run, so each gets a test file o
 - `accessibilitySuite()` runs axe on every built page, and on the page for an address without one.
 - `copyMarkdownSuite()` clicks "Copy Markdown" on every docs page and compares what it copied.
 - `phoneWidthSuite()` fails on a page wider than a phone, and on a table cut at a phone's or a laptop's width.
+- `storySuite(docsPath)` opens a docs page whose first story stands well below its start, with a Storybook beside the site, without one and without JavaScript, and fails where the story loads too early, moves the page, stops the tab key or leaves its place empty.
 - `keyboardFocusSuite(docsPath)` goes with the tab key through the landing page and the one docs page it is given (`'docs/getting-started'`), a page with tabs of code and links, and fails on a stop the site's focus ring does not mark.
 
 They run against the project's `dist/pages`, so the project builds first, and they need Chromium (`npx playwright install --only-shell chromium`, once). `DOCS_PAGES` limits the first three to the pages whose path holds one of its comma-separated entries (`DOCS_PAGES=getting-started npx vp test run <file>`), so a change to one page checks that page alone, in seconds instead of minutes; a filter that matches no page fails, and the suites then no longer require every page of the docs source to be built.
@@ -48,6 +49,26 @@ Leave a blank line after a component's opening tag and before its closing tag, a
 ```
 
 Without the blank lines, `vp fmt` (oxfmt) joins the block into the tag's line (`<Callout title="Before you start">- First item. - Second item.</Callout>`), and the page renders one run-on line; a list directly before the closing tag takes the tag into its last item. The repository's `component-blocks` check (`@microeinhundert/repository-checks`, run by `npm run workspace:check`) fails on block Markdown directly after an opening tag or directly before a closing tag.
+
+### A story in a page
+
+Every page can show a story of the repository's [Storybook](../storybook/README.md), live:
+
+```mdx
+<Story id="acme-app-screens-settings--open" title="The settings, with the theme chosen" width={960} height={600}>
+  The settings. Your choice holds from the next start.
+</Story>
+```
+
+- **`id`** is the end of the story's address in the Storybook (`?path=/story/<id>`). The build fails for one no workspace has, and names the stories of the same part. It asks the stories' own files, so no Storybook has to be built.
+- **`title`** says what is to be seen, for a reader who does not see it. The line inside is the caption and may be left out.
+- **`width` and `height`** are the window the story is drawn in, in pixels. It is then made as wide as the column, as a picture is, so take the smallest window the story is made for: its words stay largest on a phone.
+
+A story is a picture to look at. It takes no focus, no click and no scrolling, and the link below it leads to the Storybook, where it can be tried. It loads when the reader is about to reach it, in a place kept from the start, and has the page's light or dark where its stylesheet knows both. Until then its place says what belongs there. It stays so without JavaScript and without a Storybook beside the site, as in `npm run dev`.
+
+Show a story only where the page is about what it shows: each one loads some 60 files, about 2 MB before compression, though a second one takes them from the browser's cache.
+
+The docs app's `turbo.json` lists the files of the stories (`<app>/.storybook/**` and `<app>/src/**/*.stories.tsx`, from `$TURBO_ROOT$`) in the `inputs` of its `build`, or a cached build would hide that a story is gone.
 
 A change to a project's docs app is released with the site: it adds a changeset naming `@microeinhundert/docs` (an empty one where nothing on the site changes), or the repository's release check refuses the pull request.
 
