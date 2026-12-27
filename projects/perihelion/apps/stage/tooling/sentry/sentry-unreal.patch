@@ -1,0 +1,88 @@
+What the stage changes in Sentry's plugin for Unreal 1.29.0, applied by `npm run unreal:sentry` (ADR 0044). It compiles
+against Unreal 5.9 as it is; neither change is for the engine's sake.
+
+1. Sentry.uplugin: no editor module, which downloads programs, and no step after a build, whose script uploads debug
+   symbols. The command leaves both out of the archive as it unpacks it, so the plugin must not name them.
+2. FSentryModule::OnNativeOptions: hands the options of Sentry's C++ SDK over before it starts. The plugin has no
+   setting for the program that takes a crash, and its handlers of what is sent are skipped while the engine collects
+   garbage and never see the paths of the modules, so neither can keep a home folder from leaving the Mac.
+
+--- a/Sentry.uplugin
++++ b/Sentry.uplugin
+@@ -21,12 +21,6 @@
+ 			"Type": "Runtime",
+ 			"LoadingPhase": "Default",
+ 			"WhitelistPlatforms": [ "Win64", "Mac", "Android", "IOS", "Linux", "LinuxArm64" ]
+-		},
+-		{
+-			"Name": "SentryEditor",
+-			"Type": "Editor",
+-			"LoadingPhase": "Default",
+-			"WhitelistPlatforms": [ "Win64", "Mac", "Android", "IOS", "Linux", "LinuxArm64" ]
+ 		}
+ 	],
+ 	"Plugins": [
+@@ -35,17 +29,5 @@
+ 			"Enabled": false,
+ 			"Optional": true
+ 		}
+-	],
+-	"PostBuildSteps":
+-	{
+-		"Mac": [
+-			"\"$(EngineDir)/Binaries/ThirdParty/Python3/Mac/bin/python3\" \"$(PluginDir)/Scripts/post_build_steps.py\" $(TargetPlatform) $(TargetName) $(TargetType) $(TargetConfiguration) \"$(ProjectFile)\" \"$(PluginDir)\" \"$(EngineDir)\""
+-		],
+-		"Linux": [
+-			"\"$(EngineDir)/Binaries/ThirdParty/Python3/Linux/bin/python3\" \"$(PluginDir)/Scripts/post_build_steps.py\" $(TargetPlatform) $(TargetName) $(TargetType) $(TargetConfiguration) \"$(ProjectFile)\" \"$(PluginDir)\" \"$(EngineDir)\""
+-		],
+-		"Win64": [
+-			"\"$(EngineDir)/Binaries/ThirdParty/Python3/Win64/python.exe\" \"$(PluginDir)/Scripts/post_build_steps.py\" $(TargetPlatform) $(TargetName) $(TargetType) $(TargetConfiguration) \"$(ProjectFile)\" \"$(PluginDir)\" \"$(EngineDir)\""
+-		]
+-	}
++	]
+ }
+--- a/Source/Sentry/Private/GenericPlatform/GenericPlatformSentrySubsystem.cpp
++++ b/Source/Sentry/Private/GenericPlatform/GenericPlatformSentrySubsystem.cpp
+@@ -788,6 +788,11 @@
+ 		sentry_options_set_cache_max_age(options, settings->CacheMaxAge);
+ 	}
+ 
++	if (FSentryModule::OnNativeOptions)
++	{
++		FSentryModule::OnNativeOptions(options);
++	}
++
+ 	int initResult = sentry_init(options);
+ 
+ 	UE_LOG(LogSentrySdk, Log, TEXT("Sentry initialization completed with result %d (0 on success)."), initResult);
+--- a/Source/Sentry/Private/SentryModule.cpp
++++ b/Source/Sentry/Private/SentryModule.cpp
+@@ -25,6 +25,8 @@
+ 
+ const FName FSentryModule::ModuleName = "Sentry";
+ 
++TFunction<void(sentry_options_s*)> FSentryModule::OnNativeOptions;
++
+ void FSentryModule::StartupModule()
+ {
+ 	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
+--- a/Source/Sentry/Public/SentryModule.h
++++ b/Source/Sentry/Public/SentryModule.h
+@@ -6,6 +6,7 @@
+ #include "Modules/ModuleInterface.h"
+ 
+ class USentrySettings;
++struct sentry_options_s;
+ 
+ class SENTRY_API FSentryModule : public IModuleInterface
+ {
+@@ -64,6 +65,9 @@
+ 	 */
+ 	Class GetSentryCocoaClass(const ANSICHAR* ClassName);
+ #endif
++
++	/** Perihelion: takes the options of the C SDK, once the plugin has filled them and before the SDK starts. */
++	static TFunction<void(sentry_options_s*)> OnNativeOptions;
+ 
+ 	static const FName ModuleName;
+ 

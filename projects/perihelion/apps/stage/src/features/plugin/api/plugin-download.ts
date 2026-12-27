@@ -1,0 +1,149 @@
+import { createHash } from 'node:crypto';
+
+import { Duration, Effect, FileSystem, Ref, Stream, String } from 'effect';
+import { HttpClient, type HttpClientError, type HttpClientResponse } from 'effect/http';
+
+import { PluginArchiveRefused, PluginUnreachable } from '#src/features/plugin/model/plugin-failures.ts';
+import type { PluginArchive } from '#src/features/plugin/model/sentry-plugin.ts';
+
+/**
+ * How long the source may take to answer, or to send the next piece, before it counts as gone.
+ */
+const PATIENCE = Duration.seconds(30);
+
+/**
+ * How often the source may send the request on, as GitHub does to where it keeps the files of a release.
+ */
+const MOST_REDIRECTS = 5;
+
+/**
+ * The failure of a source, with the reason.
+ */
+const unreachable = (address: string, reason: string) => {
+  return PluginUnreachable.make({
+    message: `Sentry's plugin could not be fetched from ${address}: ${reason}.`,
+  });
+};
+
+/**
+ * The failure of a source that has not been heard of for {@link PATIENCE}.
+ */
+const silent = (address: string) => {
+  return Effect.fail(unreachable(address, `it was silent for ${Duration.format(PATIENCE)}`));
+};
+
+/**
+ * Turns what went wrong with a request into the failure a person reads.
+ */
+const failedAt = (address: string) => {
+  return ({ message }: HttpClientError.HttpClientError) => {
+    return unreachable(address, message);
+  };
+};
+
+/**
+ * A client that asks over https alone, wherever the source sends it on to, and takes an error for a failure.
+ */
+const secureClient = Effect.fnUntraced(function* (address: string) {
+  const httpClient = yield* HttpClient.HttpClient;
+
+  return httpClient.pipe(
+    HttpClient.transform((response, { url }): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError | PluginUnreachable> => {
+      if (String.startsWith(url, 'https://')) {
+        return response;
+      }
+
+      return Effect.fail(unreachable(address, `it leads to ${url}, which is not https`));
+    }),
+    HttpClient.followRedirects(MOST_REDIRECTS),
+    HttpClient.filterStatusOk,
+  );
+});
+
+/**
+ * The bytes at an address.
+ */
+const bytesAt = Effect.fnUntraced(function* (address: string) {
+  const client = yield* secureClient(address);
+
+  const response = yield* client.get(address).pipe(
+    Effect.catchTag('HttpClientError', (error) => {
+      return Effect.fail(failedAt(address)(error));
+    }),
+    Effect.timeoutOrElse({
+      duration: PATIENCE,
+      orElse: () => {
+        return silent(address);
+      },
+    }),
+  );
+
+  return response.stream.pipe(
+    Stream.mapError(failedAt(address)),
+    Stream.timeoutOrElse({
+      duration: PATIENCE,
+      orElse: () => {
+        return Stream.fromEffect(silent(address));
+      },
+    }),
+  );
+});
+
+/**
+ * Writes what the source sends into a file: how many bytes came, and their SHA-256, taken piece by piece, since
+ * Effect's own `Digest` holds all of its input at once. It stops where more comes than the pinned archive has bytes.
+ */
+const receive = Effect.fnUntraced(function* ({ address, size }: PluginArchive, file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const bytes = yield* bytesAt(address);
+  const hash = createHash('sha256');
+  const received = yield* Ref.make(0);
+
+  const target = yield* fileSystem.open(file, {
+    flag: 'w',
+  });
+
+  yield* Stream.runForEach(
+    bytes,
+    Effect.fnUntraced(function* (piece) {
+      const total = yield* Ref.updateAndGet(received, (before) => {
+        return before + piece.length;
+      });
+
+      if (total > size) {
+        return yield* PluginArchiveRefused.make({
+          message: `${address} sends more than its ${size} bytes, so it is another file than the one pinned.`,
+        });
+      }
+
+      hash.update(piece);
+      yield* target.writeAll(piece);
+    }),
+  );
+
+  return {
+    arrived: yield* Ref.get(received),
+    digest: hash.digest('hex'),
+  };
+}, Effect.scoped);
+
+/**
+ * Downloads an archive into a file and holds it to its size and its hash. Fails with `PluginUnreachable` where the
+ * source does not send it, and with `PluginArchiveRefused` where it is not the pinned one.
+ */
+export const downloadArchive = Effect.fn('downloadArchive')(function* (archive: PluginArchive, file: string) {
+  const { address, sha256, size } = archive;
+  const { arrived, digest } = yield* receive(archive, file);
+
+  if (arrived < size) {
+    return yield* PluginArchiveRefused.make({
+      message: `${address} ended after ${arrived} of ${size} bytes: run the command again.`,
+    });
+  }
+
+  if (digest !== sha256) {
+    return yield* PluginArchiveRefused.make({
+      message: `${address} is another file than the one pinned: its SHA-256 is ${digest}, not ${sha256}.`,
+    });
+  }
+});

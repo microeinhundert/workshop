@@ -12,6 +12,9 @@
 # The Generator's output: every asset under `Content/` is a build product of `npm run unreal:generate`.
 /Content/
 
+# Sentry's plugin, which `npm run unreal:sentry` fetches (the project's ADR 0044).
+/Plugins/Sentry/
+
 # The project files that Unreal's GenerateProjectFiles writes for Xcode and other editors.
 *.code-workspace
 *.xcodeproj/
