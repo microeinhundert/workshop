@@ -168,17 +168,8 @@ namespace Perihelion::PeopleMaterials
 				const float FairHair = step(0.05, Hair.r);
 				const float Fair = saturate((Tone.g - 0.2) * 9.0) * lerp(0.3 + 0.7 * step(0.8, frac(Draw * 13.0)), 1.0, FairHair);
 				const float3 Brown = lerp(float3(0.035, 0.016, 0.008), float3(0.12, 0.055, 0.02), Draw);
-				float3 Pale = float3(0.16, 0.18, 0.19);
-
-				if (Draw < 0.45)
-				{
-					Pale = float3(0.10, 0.17, 0.24);
-				}
-				else if (Draw < 0.75)
-				{
-					Pale = float3(0.12, 0.15, 0.08);
-				}
-
+				const float3 GreenOrGrey = Draw < 0.75 ? float3(0.12, 0.15, 0.08) : float3(0.16, 0.18, 0.19);
+				const float3 Pale = Draw < 0.45 ? float3(0.10, 0.17, 0.24) : GreenOrGrey;
 				const float3 Iris = lerp(Brown, Pale, step(0.5, Fair* step(0.35, frac(Draw * 7.0))));
 				const float Fibres = 0.62 + 0.38 * sin(Turn * 38.0 + 5.0 * sin(Turn * 11.0) + FromPupil * 7.0) * sin(Turn * 23.0 + 2.0);
 				const float Ring = smoothstep(0.60, 0.50, FromPupil);
@@ -289,17 +280,8 @@ namespace Perihelion::PeopleMaterials
 
 				if (Part < Hat + 0.5)
 				{
-					if (Draw < 0.45)
-					{
-						return float3(0.024, 0.024, 0.026);
-					}
-
-					if (Draw < 0.65)
-					{
-						return float3(0.02, 0.027, 0.06);
-					}
-
-					return lerp(float3(0.11, 0.105, 0.1), Bottom, step(0.8, Draw));
+					const float3 NavyOrPale = Draw < 0.65 ? float3(0.02, 0.027, 0.06) : lerp(float3(0.11, 0.105, 0.1), Bottom, step(0.8, Draw));
+					return Draw < 0.45 ? float3(0.024, 0.024, 0.026) : NavyOrPale;
 				}
 
 				return lerp(float3(0.018, 0.018, 0.02), float3(0.012, 0.012, 0.014), step(Plastic + 0.5, Part));

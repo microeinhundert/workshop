@@ -19,6 +19,46 @@
  */
 
 /**
+ * The span of a line within both nappes of a cone, by the quadratic in the line's distance that is 0 or more there: an
+ * empty one (x >= y) where it misses them. `AlongDirection` is how far the line runs along the cone's axis for each
+ * unit of its way.
+ */
+float2 StageBeamInCone(float Quadratic, float Linear, float Constant, float AlongDirection)
+{
+	const float Discriminant = Linear * Linear - 4.0 * Quadratic * Constant;
+
+	if (Discriminant < 0.0)
+	{
+		return Quadratic > 0.0 ? float2(-1e9, 1e9) : float2(0.0, -1.0);
+	}
+
+	const float Root = sqrt(Discriminant);
+	const float2 Roots = float2(-Linear - Root, -Linear + Root) / (2.0 * Quadratic);
+	const float First = min(Roots.x, Roots.y);
+	const float Last = max(Roots.x, Roots.y);
+	// A line within the cone's angle is inside before the first root or after the last, one of them on the front nappe.
+	// Any other crosses the cone's side twice and is inside between the roots, on either nappe.
+	const float2 Within = AlongDirection > 0.0 ? float2(Last, 1e9) : float2(-1e9, First);
+	return Quadratic < 0.0 ? float2(First, Last) : Within;
+}
+
+/**
+ * Narrows a span of a ray to where it lies between two distances from the apex along a beam's axis: `AlongOrigin` is
+ * how far along it the ray starts and `AlongDirection` how far it runs along it for each unit of its way.
+ */
+float2 StageBeamBetween(float2 Span, float AlongOrigin, float AlongDirection, float Start, float End)
+{
+	// A ray square to the axis lies between them all the way or nowhere.
+	if (abs(AlongDirection) <= 1e-6)
+	{
+		return AlongOrigin < Start || AlongOrigin > End ? float2(0.0, -1.0) : Span;
+	}
+
+	const float2 Slab = (float2(Start, End) - AlongOrigin) / AlongDirection;
+	return float2(max(Span.x, min(Slab.x, Slab.y)), min(Span.y, max(Slab.x, Slab.y)));
+}
+
+/**
  * The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two
  * distances from the apex along its axis: the ray's distances where it enters and leaves, or an empty span (x >= y).
  */
@@ -33,52 +73,10 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 	const float Quadratic = AlongDirection * AlongDirection - CosSquared;
 	const float Linear = 2.0 * (AlongDirection * AlongOrigin - CosSquared * dot(Direction, FromApex));
 	const float Constant = AlongOrigin * AlongOrigin - CosSquared * dot(FromApex, FromApex);
-	const float Discriminant = Linear * Linear - 4.0 * Quadratic * Constant;
-
-	float2 Span = float2(0.0, -1.0);
-
-	if (Discriminant >= 0.0)
-	{
-		const float Root = sqrt(Discriminant);
-		const float2 Roots = float2(-Linear - Root, -Linear + Root) / (2.0 * Quadratic);
-		const float First = min(Roots.x, Roots.y);
-		const float Last = max(Roots.x, Roots.y);
-
-		if (Quadratic < 0.0)
-		{
-			// The ray crosses the cone's side twice: inside between the roots (on either nappe).
-			Span = float2(First, Last);
-		}
-		else
-		{
-			// The ray runs within the cone's angle: inside before the first root or after the last, one of them on the
-			// front nappe.
-			Span = AlongDirection > 0.0 ? float2(Last, 1e9) : float2(-1e9, First);
-		}
-	}
-	else if (Quadratic > 0.0)
-	{
-		Span = float2(-1e9, 1e9);
-	}
-
 	// Between the lens and the beam's end along the axis.
-	if (abs(AlongDirection) > 1e-6)
-	{
-		const float2 Slab = (float2(Start, End) - AlongOrigin) / AlongDirection;
-		Span = float2(max(Span.x, min(Slab.x, Slab.y)), min(Span.y, max(Slab.x, Slab.y)));
-	}
-	else if (AlongOrigin < Start || AlongOrigin > End)
-	{
-		Span = float2(0.0, -1.0);
-	}
-
+	const float2 Span = StageBeamBetween(StageBeamInCone(Quadratic, Linear, Constant, AlongDirection), AlongOrigin, AlongDirection, Start, End);
 	// The front nappe only: its midpoint lies ahead of the apex.
-	if (dot(FromApex + Direction * 0.5 * (Span.x + Span.y), Axis) <= 0.0)
-	{
-		Span = float2(0.0, -1.0);
-	}
-
-	return Span;
+	return dot(FromApex + Direction * 0.5 * (Span.x + Span.y), Axis) <= 0.0 ? float2(0.0, -1.0) : Span;
 }
 
 /**

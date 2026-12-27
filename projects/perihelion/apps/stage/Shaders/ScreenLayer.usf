@@ -29,6 +29,11 @@ StructuredBuffer<uint2> Tiles;
 RWTexture2D<float4> Stack;
 
 /**
+ * The layer's colour at each texel of the tile before its effects change it, where it is posterised.
+ */
+groupshared float3 Untinted[SCREEN_TILE * SCREEN_TILE];
+
+/**
  * Draws a tile of a face.
  */
 [numthreads(SCREEN_TILE, SCREEN_TILE, 1)]
@@ -37,18 +42,38 @@ void Draw(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
 	const uint2 Tile = Tiles[Group.x];
 	const FStageFaceMap Map = Faces[Tile.x];
 	const int2 Texel = int2(Tile.y & 0xffff, Tile.y >> 16) - SCREEN_GUTTER + int2(Thread.xy);
+	const bool bIsOnFace = Texel.x < Map.TexelsAcross + SCREEN_GUTTER && Texel.y < Map.TexelsDown + SCREEN_GUTTER;
+	FStageScreenLayer Drawn = Layers[0];
+	// The one generator this shader is for: the others leave it as it is compiled.
+	Drawn.Generator = SCREEN_GENERATOR;
+	const bool bIsPosterised = StageIsPosterised(Drawn);
 
-	if (Texel.x >= Map.TexelsAcross + SCREEN_GUTTER || Texel.y >= Map.TexelsDown + SCREEN_GUTTER)
+	// One past the face is worked out only where those on it need to know how the light changes toward it.
+	if (!bIsOnFace && !bIsPosterised)
 	{
 		return;
 	}
 
-	FStageScreenLayer Drawn = Layers[0];
-	// The one generator this shader is for: the others leave it as it is compiled.
-	Drawn.Generator = SCREEN_GENERATOR;
-
 	const float2 Within = float2(2.0 * (Texel.x + 0.5) / Map.TexelsAcross - 1.0, 1.0 - 2.0 * (Texel.y + 0.5) / Map.TexelsDown);
 	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
-	const float3 Colour = StageLayerColour(StageFacePoint(Map, Within), Drawn, Map.Phase);
-	Stack[Written] = float4(StageBlended(Stack[Written].rgb, Colour, Drawn.Blend, Drawn.Level), 1.0);
+	FStageColours Colours;
+	Colours.Here = StageLayerUntinted(StageFacePoint(Map, Within), Drawn, Map.Phase);
+	Colours.Across = Colours.Here;
+	Colours.Up = Colours.Here;
+
+	// The whole tile comes here or none of it, since every texel of it draws the same layer.
+	if (bIsPosterised)
+	{
+		Untinted[SCREEN_TILE * Thread.y + Thread.x] = Colours.Here;
+		GroupMemoryBarrierWithGroupSync();
+		Colours.Across = Untinted[SCREEN_TILE * Thread.y + StageBesideInTile(Thread.x, SCREEN_TILE)];
+		Colours.Up = Untinted[SCREEN_TILE * StageBesideInTile(Thread.y, SCREEN_TILE) + Thread.x];
+	}
+
+	if (!bIsOnFace)
+	{
+		return;
+	}
+
+	Stack[Written] = float4(StageBlended(Stack[Written].rgb, StageLayerTinted(Colours, Drawn), Drawn.Blend, Drawn.Level), 1.0);
 }
