@@ -8,9 +8,10 @@ import { defineConfig } from 'vite-plus';
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Playwright loads its configuration outside any application runtime, and a configuration file exports the
-    // configuration itself, so `defineBrowserTests` hands it over as a promise; the configurations of `check` and of a
-    // case's spec read their run from the environment once at module scope, before any test runs.
-    files: ['case.config.ts', 'playwright.config.ts', 'src/features/config/lib/define-browser-tests.ts', 'src/features/check/api/specs/check-environment.ts', 'src/features/run/api/specs/case-environment.ts'],
+    // configuration itself, so `defineBrowserTests` hands it over as a promise; the runs that the configurations of
+    // `check` and of a case's spec take their options from are read from the environment once at module scope, before
+    // any test runs.
+    files: ['src/features/config/lib/define-browser-tests.ts', 'src/features/check/api/specs/check-environment.ts', 'src/features/run/api/specs/case-environment.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },
@@ -42,7 +43,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // Playwright colors its failure messages for a terminal; Node's own function removes the control characters.
     files: ['src/features/run/model/spec-outcome.ts'],
     rules: {
-      'effecttsgo/node-builtin-import': 'off',
       'import/no-nodejs-modules': [
         'error',
         {

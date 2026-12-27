@@ -78,7 +78,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // promise it awaits.
     files: ['tests/helpers/git-config-isolation.ts'],
     rules: {
-      'effecttsgo/process-env': 'off',
       'eslint/no-restricted-properties': 'off',
       'house/no-mutation': 'off',
     },

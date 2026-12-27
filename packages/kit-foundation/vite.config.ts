@@ -7,11 +7,9 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // The package's entries name each module once, so that a tool imports the foundation from
-    // `@microeinhundert/kit-foundation` instead of from deep paths, so they are barrels by design. The
-    // `./effect/platform-node` module is the curated list of `@effect/platform-node` modules a tool's own
-    // `./effect/platform-node` subpath exposes.
-    files: ['src/app/kit-foundation.ts', 'src/app/effect-platform-node.ts'],
+    // The `./effect/platform-node` module is the curated list of `@effect/platform-node` modules a tool's own
+    // `./effect/platform-node` subpath exposes, each re-exported whole, so it is a barrel by design.
+    files: ['src/app/effect-platform-node.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
     },
