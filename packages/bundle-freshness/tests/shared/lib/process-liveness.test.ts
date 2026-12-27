@@ -3,7 +3,7 @@ import { printingSpawner } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { ownPid } from '#src/shared/lib/build-lock-owner.ts';
+import { ownPid } from '#src/shared/lib/process-liveness.ts';
 
 /**
  * The process id read from a shell that prints the given text.

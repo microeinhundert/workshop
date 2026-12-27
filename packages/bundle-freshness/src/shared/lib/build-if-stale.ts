@@ -1,10 +1,10 @@
 import { Effect, type Option } from 'effect';
 
+import { bundledSources } from '#src/shared/lib/bundle-hashes.ts';
 import { bundleCheck, bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
 import { announceRebuild } from '#src/shared/lib/rebuild-notice.ts';
 import { type BuildCommand, runBuild } from '#src/shared/lib/run-build.ts';
-import { bundledSources } from '#src/shared/lib/source-hashes.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**

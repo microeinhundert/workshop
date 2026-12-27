@@ -1,8 +1,8 @@
 ------------------------------ MODULE BuildLock ------------------------------
 (***************************************************************************)
 (* The build lock of `dist/` (src/shared/lib/build-lock.ts,                *)
-(* build-lock-guard.ts, build-lock-owner.ts, staged-build.ts,              *)
-(* ensure-built.ts).                                                       *)
+(* build-lock-guard.ts, build-lock-owner.ts, process-liveness.ts,          *)
+(* staged-build.ts, ensure-built.ts).                                      *)
 (*                                                                         *)
 (* The lock is the folder `dist.lock`, created atomically: the owner       *)
 (* record is written into a folder of its own beside it, which is then     *)

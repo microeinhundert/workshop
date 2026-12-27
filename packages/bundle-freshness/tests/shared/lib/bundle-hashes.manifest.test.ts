@@ -4,7 +4,7 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Layer, pipe, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { sourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
 
 /**
  * A package manifest as the kit's own: what the bundle reads and what only the tooling reads.

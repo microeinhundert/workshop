@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, Struct } from 'effect';
 
-import { bundledSources } from '#src/shared/lib/source-hashes.ts';
+import { bundledSources } from '#src/shared/lib/bundle-hashes.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**

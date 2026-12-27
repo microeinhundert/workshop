@@ -1,9 +1,10 @@
-import { forAtMost } from '@microeinhundert/effect-kit';
+import { forAtMost, randomToken } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Clock, Duration, Effect, Equal, FileSystem, Function, Option, Path, Schedule, String } from 'effect';
 
-import { GUARD_FOLDER, hostId, isProcessLive, isTaken, newToken, type Owner, readOwner, writeOwner } from '#src/shared/lib/build-lock-owner.ts';
+import { GUARD_FOLDER, isTaken, type Owner, readOwner, writeOwner } from '#src/shared/lib/build-lock-owner.ts';
 import { underSocketMutex } from '#src/shared/lib/build-lock-socket.ts';
+import { hostId, isProcessLive } from '#src/shared/lib/process-liveness.ts';
 
 /**
  * How old the take-over guard may be before it is taken to be left by a killed run where its owner record cannot say so
@@ -161,7 +162,7 @@ const tokenOf = (owner: Option.Option<typeof Owner.Type>) => {
 const moveGuardAside = Effect.fn('moveGuardAside')(function* (root: string, guard: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const suffix = yield* newToken();
+  const suffix = yield* randomToken;
   const aside = path.join(root, String.concat(GUARD_GONE_PREFIX, suffix));
 
   return yield* fileSystem.rename(guard, aside).pipe(Effect.as(Option.some(aside)), Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
@@ -321,7 +322,7 @@ const underGuard = <Value, Failure, Services, TakeFailure, TakeServices>(held: H
  * it.
  */
 export const guarded = Effect.fn('guarded')(function* <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) {
-  const token = yield* newToken();
+  const token = yield* randomToken;
 
   return yield* underGuard(
     {
@@ -354,7 +355,7 @@ export const guardedPolling = <Value, Failure, Services>(root: string, holder: H
  * ({@link guardedPolling}).
  */
 export const guardedAwait = Effect.fn('guardedAwait')(function* <Value, Failure, Services>(root: string, holder: Holder, effect: Effect.Effect<Value, Failure, Services>) {
-  const token = yield* newToken();
+  const token = yield* randomToken;
 
   const taking = takeGuard(root, holder, token).pipe(
     Effect.repeat({

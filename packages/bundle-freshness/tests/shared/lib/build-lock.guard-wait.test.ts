@@ -3,8 +3,9 @@ import { structuredLogs, temporaryDirectory, withEnvironment } from '@microeinhu
 import { Duration, Effect, FileSystem, Layer, Option, Path, Predicate } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { LOCK_FOLDER, LOCK_TOKEN_VARIABLE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
+import { LOCK_FOLDER, LOCK_TOKEN_VARIABLE } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#src/shared/lib/build-lock.ts';
+import { ownPid } from '#src/shared/lib/process-liveness.ts';
 import { buildLockServices, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
 
 /**
