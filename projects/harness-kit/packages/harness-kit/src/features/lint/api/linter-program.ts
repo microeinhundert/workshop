@@ -14,7 +14,7 @@ import { runInTimeLeft } from '#src/features/scoped-check/api/check-process.ts';
  * started holds its output open.
  */
 export const runLinter = Effect.fn('runLinter')(function* (root: string, command: ToolCommand, deadline: Deadline) {
-  const linter = yield* toolProcess(root, command, 'pipe');
+  const linter = yield* toolProcess(root, command);
   const run = yield* runInTimeLeft(deadline, linter);
 
   return Option.map(run, ({ exitCode, stderr, stdout }): LinterEnd => {

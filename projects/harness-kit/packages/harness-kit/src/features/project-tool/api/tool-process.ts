@@ -7,10 +7,10 @@ import { programVariables } from '#src/shared/api/program-lookup.ts';
 
 /**
  * The process of a tool's command: run without a shell in the folder the Policy works in, with the hook's `PATH` and
- * nothing on its standard input. Its output goes where the caller says: a pipe the caller reads, or nowhere, so that a
- * child it leaves in the background cannot hold the run open past its exit.
+ * nothing on its standard input. Its output is piped, for the caller to read until the tool exits: a child it leaves in
+ * the background may hold the pipes open past that.
  */
-export const toolProcess = Effect.fnUntraced(function* (root: string, [program, ...args]: ToolCommand, output: 'ignore' | 'pipe') {
+export const toolProcess = Effect.fnUntraced(function* (root: string, [program, ...args]: ToolCommand) {
   const env = yield* programVariables;
 
   return ChildProcess.make(program, args, {
@@ -18,8 +18,6 @@ export const toolProcess = Effect.fnUntraced(function* (root: string, [program, 
     env,
     extendEnv: true,
     forceKillAfter: PROCESS_GRACE,
-    stderr: output,
     stdin: 'ignore',
-    stdout: output,
   });
 });

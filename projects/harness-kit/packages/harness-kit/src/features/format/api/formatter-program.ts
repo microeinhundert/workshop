@@ -13,7 +13,7 @@ import type { ToolCommand } from '#src/features/project-tool/model/project-tool.
  * whose end or output cannot be observed with `ProcessLost`, one a signal ended with `ProcessSignalled`.
  */
 export const runFormatter = Effect.fn('runFormatter')(function* (root: string, command: ToolCommand, deadline: Duration.Duration) {
-  const formatter = yield* toolProcess(root, command, 'pipe');
+  const formatter = yield* toolProcess(root, command);
 
   const run = yield* runBoundedProcess(formatter, deadline, {
     readUntil: 'exit',
