@@ -178,22 +178,18 @@ const closeInTime = Effect.fnUntraced(function* <Failure>(running: Fiber.Fiber<v
 });
 
 /**
- * Runs the Launcher that is the only one until the person quits it, and ends once it has closed.
+ * Runs an effect until it ends or the deferred is completed, and ends once it has closed.
  */
-const runAlone = Effect.fnUntraced(function* (shell: LauncherShell, parts: LauncherParts) {
-  const quitAsked = yield* Deferred.make<void>();
-
-  yield* holdQuit(shell.app, quitAsked);
-
+const runUntil = <Failure, Requirements>(running: Effect.Effect<void, Failure, Requirements>, quitAsked: Deferred.Deferred<void>) => {
   // Apart from this fiber, which would otherwise wait for it however long it takes to close.
-  yield* Effect.acquireUseRelease(
-    Effect.forkDetach(launcher(shell, parts)),
-    (running) => {
-      return Effect.raceFirst(Fiber.await(running), Deferred.await(quitAsked));
+  return Effect.acquireUseRelease(
+    Effect.forkDetach(running),
+    (fiber) => {
+      return Effect.raceFirst(Fiber.await(fiber), Deferred.await(quitAsked));
     },
     closeInTime,
   );
-}, Effect.scoped);
+};
 
 /**
  * Runs the Launcher until the person quits it, and ends once its window, its routes and its services have closed. It
@@ -205,6 +201,10 @@ export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherSh
     return;
   }
 
-  // The log is outermost, so it also has what goes wrong as the services open and close.
-  yield* runAlone(shell, parts).pipe(provideBuilt(launcherLogLayer));
-});
+  const quitAsked = yield* Deferred.make<void>();
+
+  // Around the log, whose last lines are written as it closes.
+  yield* holdQuit(shell.app, quitAsked);
+  // The log is around the Launcher, so it also has what goes wrong as the services open and close.
+  yield* runUntil(launcher(shell, parts), quitAsked).pipe(provideBuilt(launcherLogLayer));
+}, Effect.scoped);

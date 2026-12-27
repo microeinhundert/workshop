@@ -1,4 +1,4 @@
-import { Effect, MutableRef, Option } from 'effect';
+import { Cause, Effect, MutableRef, Option } from 'effect';
 import { useEffect, useState } from 'react';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
@@ -77,6 +77,56 @@ const answeredFor = (sent: HeldMoment, lastSaid: Transport) => {
 };
 
 /**
+ * Lets the timeline follow the Show again, unless it is kept at another moment since.
+ */
+const letGoOf = (sent: HeldMoment) => {
+  return Option.filter((current: HeldMoment) => {
+    return current !== sent;
+  });
+};
+
+/**
+ * Logs that a command broke off on its way: a page has no error reporter, and nobody waits for the command.
+ */
+const logCrash = (cause: Cause.Cause<never>) => {
+  return Effect.logError('show_move_crashed').pipe(Effect.annotateLogs('cause', Cause.pretty(cause)));
+};
+
+/**
+ * The moment a command asks for, what the Stage last said, and what changes the moment the timeline is kept at.
+ */
+interface Settling {
+  readonly change: (next: (held: Option.Option<HeldMoment>) => Option.Option<HeldMoment>) => void;
+  readonly lastSaid: MutableRef.MutableRef<Transport>;
+  readonly sent: HeldMoment;
+}
+
+/**
+ * Runs a command to go to a moment beside the page, and notes that the Stage has answered it or that it broke off.
+ */
+const settle = (command: () => Promise<void>, { change, lastSaid, sent }: Settling) => {
+  Effect.runFork(
+    crashOnRejection(command).pipe(
+      Effect.matchCauseEffect({
+        onFailure: (cause) => {
+          return Effect.andThen(
+            logCrash(cause),
+            Effect.sync(() => {
+              change(letGoOf(sent));
+            }),
+          );
+        },
+        onSuccess: () => {
+          return Effect.sync(() => {
+            change(answeredFor(sent, MutableRef.get(lastSaid)));
+          });
+        },
+      }),
+    ),
+  );
+};
+
+/**
  * Whether the timeline still shows the moment it is kept at: while the person holds it, until the Stage has answered,
  * and after that until it says where the Show is now. What it says before it answers may be of the moment before.
  */
@@ -122,15 +172,16 @@ export const useHeldMoment = (transport: Transport, { isRefused, move }: ShowMov
     send: (next) => {
       const sent = unanswered(next.seconds, true);
 
-      const moved = crashOnRejection(() => {
-        return move(next);
-      });
-
       setHeld(Option.some(sent));
-      Effect.runFork(
-        Effect.map(moved, () => {
-          setHeld(answeredFor(sent, MutableRef.get(lastSaid)));
-        }),
+      settle(
+        () => {
+          return move(next);
+        },
+        {
+          change: setHeld,
+          lastSaid,
+          sent,
+        },
       );
     },
   };

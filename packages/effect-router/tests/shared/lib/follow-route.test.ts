@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, Formatter, MutableList, Number, Ref, Schema } from 'effect';
+import { Array, Duration, Effect, Fiber, Formatter, Function, MutableList, Number, Option, Ref, Schema } from 'effect';
 import { HttpClient, HttpClientResponse } from 'effect/http';
 import { TestClock, TestConsole } from 'effect/testing';
 
@@ -27,9 +27,9 @@ const refuses = (status: number) => {
 
 /**
  * Follows a route that answers each request with the next of the given answers, for the given time, and says what the
- * follower was told and what it logged.
+ * follower was told and what it logged. The page may do more with a loss.
  */
-const followed = Effect.fnUntraced(function* (answers: readonly Effect.Effect<Response>[], time: Duration.Duration) {
+const followed = Effect.fnUntraced(function* (answers: readonly Effect.Effect<Response>[], time: Duration.Duration, afterLoss: () => void = Function.constVoid) {
   const asked = yield* Ref.make(0);
   const told = MutableList.make<string>();
 
@@ -45,6 +45,7 @@ const followed = Effect.fnUntraced(function* (answers: readonly Effect.Effect<Re
   const following = yield* followRoute(Schema.FiniteFromString, 'http://routes.test/live', {
     onLost: () => {
       MutableList.append(told, 'lost');
+      afterLoss();
     },
     onValue: (value) => {
       MutableList.append(told, `value ${value}`);
@@ -122,6 +123,17 @@ describe('Following a live route', () => {
       const { told } = yield* followed([Effect.interrupt, sends('"1"\n')], Duration.millis(1500));
 
       assert.deepStrictEqual(told, ['lost', 'value 1', 'lost']);
+    });
+  });
+
+  it.effect('asks the route again where the page crashes over a loss, and logs that', () => {
+    return Effect.gen(function* () {
+      const { logged, told } = yield* followed([refuses(404), sends('"1"\n')], Duration.millis(1500), () => {
+        Option.getOrThrow(Option.none());
+      });
+
+      assert.deepStrictEqual(told, ['lost', 'value 1', 'lost']);
+      assert.include(logged, 'live_route_follower_crashed');
     });
   });
 
