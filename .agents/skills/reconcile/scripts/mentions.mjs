@@ -1,4 +1,5 @@
-import { argumentsOr, clip, enterRoot, git, lines, print, workspacesAt } from './git-lib.mjs';
+import { enterRoot, git, workspacesAt } from './git-lib.mjs';
+import { argumentsOr, clip, lines, print } from './script-lib.mjs';
 
 /**
  * The files whose mentions are not the code's own: the lockfile, which npm rewrites, and the changelogs, which keep
