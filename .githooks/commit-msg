@@ -7,14 +7,24 @@
 # checks the title of the pull request, which becomes the subject on `main`.
 set -u
 
+# Claude Code makes `core.hooksPath` absolute when it creates a worktree (anthropics/claude-code#27474), and git then
+# runs the main checkout's copy in every worktree. That copy leaves the commit to the worktree's own, and says nothing
+# where the worktree has none, since its branch is older than the hook. Both folders are resolved, and without a
+# person's CDPATH, so that the worktree's own copy knows itself and hands over to no one.
+unset CDPATH
+if [ "$(cd "$(dirname "$0")" && pwd -P)" != "$(cd .githooks 2> /dev/null && pwd -P)" ]; then
+  [ -x .githooks/commit-msg ] || exit 0
+  exec .githooks/commit-msg "$1"
+fi
+
 unchecked() {
   echo "commit-msg: this subject was not checked: $1. The commit goes through; CI checks the pull request's title." >&2
   exit 0
 }
 
-# The message as git will read it. Where no editor ran (`-m`, `-F`), for which git sets GIT_EDITOR to `:`, it keeps a line
-# that starts like a comment (`#12 …`). After an editor it drops the comments, and the diff that `git commit --verbose`
-# shows below its scissors line.
+# The message as git will read it. Where no editor ran (`-m`, `-F`), for which git sets GIT_EDITOR to `:`, it keeps a
+# line that starts like a comment (`#12 …`). After an editor it drops the comments, and the diff that
+# `git commit --verbose` shows below its scissors line.
 message() {
   if [ "${GIT_EDITOR:-}" = ':' ]; then
     git stripspace < "$1"

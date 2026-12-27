@@ -112,6 +112,43 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('leaves each checkout to its own copy where git is given the absolute path of the main checkout’s: none in one from before the hook', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* repositoryBeforeHook;
+      const older = path.join(root, 'node_modules/older');
+      const newer = path.join(root, 'node_modules/newer');
+      yield* git(root, ['worktree', 'add', '--quiet', older]);
+      yield* addHook(root);
+      yield* git(root, ['worktree', 'add', '--quiet', newer]);
+      yield* fileSystem.makeDirectory(path.join(newer, 'node_modules'));
+      yield* git(root, ['config', 'core.hooksPath', path.join(root, '.githooks')]);
+
+      const inMain = yield* commit(root, ['--message', 'Turn the gears']);
+      const inOlder = yield* commit(older, ['--message', 'Turn the gears']);
+
+      const inNewer = yield* commit(newer, ['--message', 'Turn the gears'], {
+        CDPATH: root,
+      });
+
+      yield* fileSystem.writeFileString(path.join(newer, '.githooks/commit-msg'), '#!/bin/sh\necho "The copy of $PWD read $1" >&2\n');
+      const byItsCopy = yield* commit(newer, ['--message', 'Turn the gears']);
+
+      assert.isTrue(inMain.isRefused);
+      assert.include(inMain.stderr, '"Turn the gears" does not follow Conventional Commits.');
+      assert.deepStrictEqual(inOlder, {
+        isRefused: false,
+        newest: 'Turn the gears',
+        stderr: '',
+      });
+      assert.isTrue(inNewer.isRefused);
+      assert.include(inNewer.stderr, '"Turn the gears" does not follow Conventional Commits.');
+      assert.isFalse(byItsCopy.isRefused);
+      assert.match(byItsCopy.stderr, /^The copy of \S+\/newer read \S+\/COMMIT_EDITMSG\n$/u);
+    });
+  });
+
   it.effect('lets a commit through with a note where the check cannot run', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

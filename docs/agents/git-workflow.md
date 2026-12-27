@@ -8,6 +8,7 @@
 - **"This subject was not checked"**: the commit went through, since the check could not run. Do what the note names (most often the install), and hold the subject against [Commits](../conventions/commits.md) yourself.
 - **"The repository's own hooks stay off"**, from an install: the clone has a `core.hooksPath` or a hook that a person put there. It stays; tell the user.
 - **`git rebase`, `git cherry-pick` and `git revert`** run no such hook, so their commits keep the subjects they have.
+- **An absolute `core.hooksPath`** comes from Claude Code, which rewrites the setting when it creates a worktree (`anthropics/claude-code#27474`). git then runs the main checkout's copy everywhere, and that copy hands over to the worktree's own. While the main checkout stands on a branch without `.githooks/`, no commit of the clone is checked, without a word, until the next install of a checkout that has the hook sets the path back. CI's check of the title still holds.
 
 ## Continuing on a session branch whose pull request has merged
 
