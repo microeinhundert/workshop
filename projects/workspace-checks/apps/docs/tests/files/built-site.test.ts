@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
 
@@ -17,7 +17,7 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages', (it) =
 
       assert.include(html, '<title>workspace-checks</title>');
       assert.include(html, 'Your monorepo, held to its own shape.');
-      assert.include(html, 'npx workspace-checks baseline sync');
+      assert.include(visibleText(html), 'npx workspace-checks baseline sync');
       assert.includeMembers([...referencedUrls(html)], Array.map(['docs', 'docs/getting-started', 'docs/built-in-checks', 'docs/command-line', 'docs/configuration', 'docs/baseline', 'docs/extending', 'docs/differences', 'docs/reference/cli'], below));
     });
   });
