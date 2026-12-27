@@ -9,7 +9,7 @@ import { SENTRY_PLUGIN } from '#src/features/plugin/model/sentry-plugin.ts';
  * `sentry`: puts Sentry's plugin into the project, with which a build of the stage can report its faults. It alone of
  * the commands asks the network, so it builds the client itself.
  */
-export const sentryCommand = Command.make(
+export const sentryPluginCommand = Command.make(
   'sentry',
   {},
   Effect.fnUntraced(function* () {

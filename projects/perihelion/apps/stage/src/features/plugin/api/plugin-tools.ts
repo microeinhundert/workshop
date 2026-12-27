@@ -3,10 +3,11 @@ import { Array, Duration, Effect, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
+import { type PluginPin, pluginTitle } from '#src/features/plugin/model/plugin-pin.ts';
 
 /**
- * The Mac's own program for archives, which reads a zip and keeps the modes of its files, as the plugin's own program
- * needs them.
+ * The Mac's own program for archives, which reads a zip and keeps the modes of its files, as a program that comes with
+ * a plugin needs them.
  */
 const TAR = '/usr/bin/tar';
 
@@ -21,10 +22,10 @@ const PATCH = '/usr/bin/patch';
 const DEADLINE = Duration.minutes(5);
 
 /**
- * Runs one of the Mac's programs to its end. Fails with `PluginUnusable`, giving what it printed, where it does not end
- * with 0.
+ * Runs one of the Mac's programs on a plugin to its end. Fails with `PluginUnusable`, giving what it printed, where it
+ * does not end with 0.
  */
-const run = Effect.fnUntraced(function* (program: string, args: readonly string[]) {
+const run = Effect.fnUntraced(function* (pin: PluginPin, program: string, args: readonly string[]) {
   const { exitCode, output } = yield* runTool(
     program,
     ChildProcess.make(program, args, {
@@ -35,33 +36,33 @@ const run = Effect.fnUntraced(function* (program: string, args: readonly string[
   ).pipe(
     Effect.mapError(({ message }) => {
       return PluginUnusable.make({
-        message: `Sentry's plugin could not be set up: ${message}.`,
+        message: `Could not set up ${pluginTitle(pin)}: ${message}.`,
       });
     }),
   );
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* PluginUnusable.make({
-      message: `Sentry's plugin could not be set up: ${program} ended with ${exitCode}; ${String.trim(output)}`,
+      message: `Could not set up ${pluginTitle(pin)}: ${program} ended with ${exitCode}; ${String.trim(output)}`,
     });
   }
 });
 
 /**
- * Unpacks the given entries of a zip into a folder that exists.
+ * Unpacks what is kept of a plugin's archive into a folder that exists.
  */
-export const unpackEntries = Effect.fn('unpackEntries')(function* (archive: string, folder: string, entries: readonly string[]) {
-  const included = Array.flatMap(entries, (entry) => {
+export const unpackEntries = Effect.fn('unpackEntries')(function* (pin: PluginPin, archive: string, folder: string) {
+  const included = Array.flatMap(pin.entries, (entry) => {
     return ['--include', entry];
   });
 
-  yield* run(TAR, ['-xpf', archive, '-C', folder, ...included]);
+  yield* run(pin, TAR, ['-xpf', archive, '-C', folder, ...included]);
 });
 
 /**
- * Applies a patch to a folder: only where the lines around each change are the ones it names (`-F0`), only forward
- * (`-N`), and asking nothing (`-t`).
+ * Applies a patch to a plugin's folder: only where the lines around each change are the ones it names (`-F0`), only
+ * forward (`-N`), and asking nothing (`-t`).
  */
-export const applyPatch = Effect.fn('applyPatch')(function* (patch: string, folder: string) {
-  yield* run(PATCH, ['-p1', '-F0', '-N', '-t', '-s', '-d', folder, '-i', patch]);
+export const applyPatch = Effect.fn('applyPatch')(function* (pin: PluginPin, patch: string, folder: string) {
+  yield* run(pin, PATCH, ['-p1', '-F0', '-N', '-t', '-s', '-d', folder, '-i', patch]);
 });
