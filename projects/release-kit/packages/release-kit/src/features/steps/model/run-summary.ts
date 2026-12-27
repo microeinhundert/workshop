@@ -4,12 +4,12 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import type { Follower } from '#src/features/plan/model/follow-on.ts';
-import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
+import type { Drift, LaneDeploy } from '#src/features/plan/model/npm-lane-moves.ts';
 import { awaitingLine, section, signOffLine } from '#src/features/plan/model/plan-summary.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
-import { waitingLine } from '#src/features/plan/model/waiting-files.ts';
-import { type DraftedFiles, draftedLine, givenUpLine, type PublishedFiles, publishedLine } from '#src/features/steps/model/file-summary.ts';
+import { waitingLine } from '#src/features/plan/model/waiting-text.ts';
+import { type DraftedFiles, draftedLine, givenUpLine, type PublishedFiles, publishedLine } from '#src/features/steps/model/files-summary.ts';
 import type { RecordedFile } from '#src/shared/model/github-records.ts';
 
 /**

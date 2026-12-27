@@ -226,7 +226,7 @@ An entry of `pack` may later be an object (`{ path, as }`) beside the string.
 
 - **Configuration**: the kind, its Schema and descriptions, its problems (one pure check each).
 - **Observe**: the release files on each version's releases with their state, size and uploader; the target's Deployments, earlier versions included.
-- **Plan**: a `file-plan.ts` beside `site-plan.ts`, with what to release, what waits and what is ready. The `files` matrix is a new output.
+- **Plan**: a `files-planner.ts` beside `site-plan.ts`, with what to release, what waits and what is ready. The `files` matrix is a new output.
 - **Steps**: `githubReleaseStep` splits into the draft and the attaching of one file; the gate is one function with the two callers named above; `publishDrafts` leaves a release with a `files` sibling to it.
 - **Workflow**: a `files` job per target and runner, read-only, which `publish` also needs and `release` waits for through it ("A job per runner"). Every repository rewrites its copy with `release-kit workflow`.
 - **Status and summary**: a section per `files` target: the lane's intended release, each version that waits, its missing files, and the command.

@@ -2,7 +2,8 @@ import { headCommit } from '@microeinhundert/git';
 import { Array, Duration, Effect, type FileSystem, Function, Match, Option, type Path, Record, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { failedRun, retryingNpm, runCommand, type Spawner, succeeded } from '#src/shared/api/npm-cli.ts';
+import type { Spawner } from '#src/shared/api/bounded-command.ts';
+import { failedRun, retryingNpm, runNpmCommand, succeeded } from '#src/shared/api/npm-cli.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { Tarball } from '#src/shared/model/npm-records.ts';
@@ -101,7 +102,7 @@ const npmPack = Effect.fnUntraced(function* (packing: Packing, folder: string, g
   yield* packing.floor;
 
   const run = yield* retryingNpm(
-    Effect.filterOrFail(runCommand(packing.spawner, ['npm', 'pack', '--json'], Option.some(folder)), succeeded, (ended) => {
+    Effect.filterOrFail(runNpmCommand(packing.spawner, ['npm', 'pack', '--json'], Option.some(folder)), succeeded, (ended) => {
       return failedRun(`packing ${folder}`, ended, 'Make `npm pack` succeed in the workspace, then rerun the job.');
     }),
   );

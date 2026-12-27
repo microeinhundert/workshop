@@ -8,7 +8,7 @@ import { configModule } from '#src/features/config/api/config-module.ts';
 import { loadChain } from '#src/features/config/lib/config-chain.ts';
 import { mergeEntries, overriddenEntries, requireUniqueIds } from '#src/features/config/model/config-entries.ts';
 import { ConfigInvalid, ConfigLoosened } from '#src/features/config/model/config-failures.ts';
-import { invalidConfig, loosenedConfig } from '#src/features/config/model/config-file.ts';
+import { invalidConfig, loosenedConfig } from '#src/features/config/model/config-refusals.ts';
 import { DEMO_TOOL } from '#tests/helpers/demo-tool.ts';
 
 /**

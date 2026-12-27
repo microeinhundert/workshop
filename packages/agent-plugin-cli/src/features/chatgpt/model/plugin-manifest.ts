@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe, Record, Result, type Schema } from 'effect';
 
 import { emptyObject, type PluginLayout, readIdentity } from '#src/features/chatgpt/model/manifest-identity.ts';
-import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
 import type { ManifestCheck } from '#src/features/plugin/model/platform.ts';
 import { entryAt, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';

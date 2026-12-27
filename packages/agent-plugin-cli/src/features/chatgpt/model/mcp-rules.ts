@@ -2,10 +2,11 @@ import { Array, Function, Match, Option, pipe, Predicate, Record, Result, Schema
 
 import { emptyObject } from '#src/features/chatgpt/model/manifest-identity.ts';
 import type { Target } from '#src/features/plugin/model/check-options.ts';
-import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 import { requireObject, valueAs } from '#src/shared/model/json-shape.ts';
+import { objectOf, stringOf } from '#src/shared/model/json-value.ts';
 import { fieldOf, httpsUrl } from '#src/shared/model/text-field.ts';
 
 /**
@@ -39,16 +40,6 @@ const isHttps = httpsUrl({
   credentials: 'credentials',
   scheme: 'scheme',
 });
-
-/**
- * The value of a JSON string, else none.
- */
-const stringOf = valueAs(Schema.String);
-
-/**
- * The value of a JSON object, else none.
- */
-const objectOf = valueAs(Schema.JsonObject);
 
 /**
  * The types of authentication a server may declare.

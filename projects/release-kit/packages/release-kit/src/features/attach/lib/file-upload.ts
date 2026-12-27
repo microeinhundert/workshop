@@ -1,7 +1,7 @@
 import { Array, Clock, Console, Effect, Option, Ref, Struct } from 'effect';
 
 import { type CheckedOutVersion, releasedVersion } from '#src/features/attach/lib/checked-out-version.ts';
-import { attachedLine, keptLine } from '#src/features/attach/model/attach-words.ts';
+import { attachedLine, keptLine } from '#src/features/attach/model/attach-report.ts';
 import { requireAttachable } from '#src/features/attach/model/attachable-release.ts';
 import { startedUpload, toldAfter } from '#src/features/attach/model/upload-progress.ts';
 import type { ReadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';

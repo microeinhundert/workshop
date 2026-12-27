@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { checkMcpServers } from '#src/features/claude/model/mcp-rules.ts';
-import { MCP_FILE, servers } from '#tests/helpers/mcp-rules.ts';
+import { MCP_FILE, servers } from '#tests/helpers/claude-mcp.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 
 describe('MCP rules', () => {

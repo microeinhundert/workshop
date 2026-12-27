@@ -1,10 +1,10 @@
 import { Array, Effect, Function, Option, pipe, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
+import { listing, readCall, sendWrite } from '#src/shared/api/github-calls.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
-import { listing, readCall } from '#src/shared/api/github-reads.ts';
 import { repositoryUrl } from '#src/shared/api/github-rest.ts';
-import { ADMINISTRATION_WRITE, sendWrite } from '#src/shared/api/github-settings.ts';
+import { ADMINISTRATION_WRITE } from '#src/shared/api/github-settings.ts';
 import { type Environment, type EnvironmentProtection, type RefMode, type RefPolicy, RefPolicySchema, type Reviewer, ReviewerSchema, type StoredRefPolicy } from '#src/shared/model/github-settings.ts';
 
 /**

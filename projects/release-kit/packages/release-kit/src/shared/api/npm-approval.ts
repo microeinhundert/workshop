@@ -1,7 +1,8 @@
 import { Array, Effect } from 'effect';
 
 import { failedRun, runInTerminal, succeeded } from '#src/shared/api/npm-cli.ts';
-import { decodeStageList, npmAttempt, type NpmContext, unreadableOutput } from '#src/shared/api/npm-staging.ts';
+import { npmAttempt, type NpmContext, unreadableOutput } from '#src/shared/api/npm-context.ts';
+import { decodeStageList } from '#src/shared/api/npm-staging.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { StagedVersion, StageId } from '#src/shared/model/npm-records.ts';
 

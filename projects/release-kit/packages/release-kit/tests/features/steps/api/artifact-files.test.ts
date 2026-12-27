@@ -4,7 +4,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Exit, FileSystem, Function, Option, Path, Schema, Struct } from 'effect';
 
 import { readArtifacts, writeArtifact } from '#src/features/steps/api/artifact-files.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
@@ -22,7 +22,7 @@ const built = Effect.fn('built')(function* () {
     'acme-widgets-1.3.0.tgz': 'widgets 1.3.0',
   });
 
-  const artifact: Artifact = {
+  const artifact: NpmArtifact = {
     commit: COMMIT,
     kind: 'npm',
     tarball: {

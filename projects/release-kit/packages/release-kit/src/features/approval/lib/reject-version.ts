@@ -4,8 +4,9 @@ import { approvalRelease, publishedOnNpm } from '#src/features/approval/lib/appr
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
-import { deleteDrafts, stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
+import { recordRejection } from '#src/features/steps/lib/npm-approval-step.ts';
+import { stagingOf } from '#src/features/steps/lib/npm-rejection-sweep.ts';
+import { deleteDrafts } from '#src/features/steps/lib/release-drafts.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**

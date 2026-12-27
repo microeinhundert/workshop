@@ -4,8 +4,9 @@ import { canBecomeNobody, probeAsNobody } from '@microeinhundert/test-kit/other-
 import { Duration, Effect, FileSystem, Number, Option, Path, Ref } from 'effect';
 
 import { GUARD_STALE_AGE } from '#src/shared/lib/build-lock-guard.ts';
-import { GUARD_FOLDER, isProcessLive, LIVENESS_SCRIPT, LOCK_FOLDER, OWNER_FILE, ownPid, readOwner } from '#src/shared/lib/build-lock-owner.ts';
+import { GUARD_FOLDER, LOCK_FOLDER, OWNER_FILE, readOwner } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, STALE_LOCK_AGE } from '#src/shared/lib/build-lock.ts';
+import { isProcessLive, LIVENESS_SCRIPT, ownPid } from '#src/shared/lib/process-liveness.ts';
 import { ageFolder, buildLockServices, deadPid, foreignGuard, foreignLock, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
 
 /**

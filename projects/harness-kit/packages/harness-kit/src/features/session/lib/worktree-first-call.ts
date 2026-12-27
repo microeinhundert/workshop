@@ -1,4 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { type Duration, Effect, Function, Option } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

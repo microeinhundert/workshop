@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option } from 'effect';
 
 import { emptyObject, readIdentity } from '#src/features/chatgpt/model/manifest-identity.ts';
-import { expectManifest, repeated } from '#tests/helpers/interface-check.ts';
+import { expectManifest, repeated } from '#tests/helpers/chatgpt-interface.ts';
 
 describe('Manifest identity', () => {
   describe('readIdentity', () => {

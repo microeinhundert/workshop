@@ -1,7 +1,7 @@
 import { Array, Effect, Filter, Option, pipe, Record, Ref, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { deployJob } from '#src/features/steps/lib/deploy-job.ts';
 import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-records.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { type FakeWorld, makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';

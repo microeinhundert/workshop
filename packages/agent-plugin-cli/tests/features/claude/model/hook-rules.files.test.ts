@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
-import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/hook-rules.ts';
+import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/claude-hooks.ts';
 
 describe('Hook rules (hooks files)', () => {
   describe('the hooks file', () => {

@@ -3,8 +3,8 @@ import { Array, ConfigProvider, DateTime, Effect, Function, Option, Predicate, R
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { UploadClient } from '#src/shared/api/github-upload-client.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import { UploadClient } from '#src/shared/api/upload-client.ts';
 import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-records.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { timedClient } from '#tests/helpers/timed-client.ts';
