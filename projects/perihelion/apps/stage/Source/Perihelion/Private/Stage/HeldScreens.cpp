@@ -246,15 +246,8 @@ namespace Perihelion
 
 	bool FHeldScreens::Shows(const FString& Drawing) const
 	{
-		/**
-		 * Whether a layer or an override names it.
-		 */
-		const auto Names = [&Drawing](const FPerihelionScreenLayerParameters& Asked) {
-			return Asked.Drawing.Equals(Drawing, ESearchCase::IgnoreCase);
-		};
-
-		return Algo::AnyOf(Pictures, [&Names](const FPicture& Picture) {
-			return Algo::AnyOf(Picture.Asked.Layers, Names) || Algo::AnyOf(Picture.Asked.Overrides, Names);
+		return Algo::AnyOf(Pictures, [&Drawing](const FPicture& Picture) {
+			return FScreenDrawings::IsNamedIn(Picture.Asked.Layers, Picture.Asked.Overrides, Drawing);
 		});
 	}
 

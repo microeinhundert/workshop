@@ -248,12 +248,9 @@ namespace Perihelion
 
 	void FProgrammer::LetGoOfDrawings()
 	{
-		if (Drawings.Keeps())
-		{
-			Drawings.LetGo([this](const FString& Name) {
-				return StoredScreens.Shows(Name) || Screens.Shows(Name);
-			});
-		}
+		Drawings.LetGo([this](const FString& Name) {
+			return StoredScreens.Shows(Name) || Screens.Shows(Name);
+		});
 	}
 
 	TArray<FPerihelionScreenUse> FProgrammer::ScreenUses() const

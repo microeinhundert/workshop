@@ -1,6 +1,8 @@
 #pragma once
 
 #include "PerihelionScreenDrawingState.h"
+#include "PerihelionScreenLayer.h"
+#include "PerihelionScreenOverride.h"
 #include "Svg/SvgDrawing.h"
 
 namespace Perihelion
@@ -14,7 +16,7 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * The most drawings the Director stores.
+		 * The most drawings the desk holds, those counted that were removed and are only kept.
 		 */
 		static constexpr int32 MostStored = 32;
 
@@ -50,9 +52,14 @@ namespace Perihelion
 		void Remove(FStringView Name);
 
 		/**
-		 * Whether a removed drawing is kept.
+		 * Whether a stack of layers, with what a use's overrides change in it, names a drawing.
 		 */
-		bool Keeps() const;
+		static bool IsNamedIn(TConstArrayView<FPerihelionScreenLayer> Layers, TConstArrayView<FPerihelionScreenOverride> Overrides, FStringView Name);
+
+		/**
+		 * The names of the removed drawings that are kept.
+		 */
+		TArray<FString> Kept() const;
 
 		/**
 		 * Lets go of the removed drawings that nothing names any more.

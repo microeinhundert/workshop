@@ -1153,6 +1153,40 @@ void FRemoteControlGuardSpec::Define()
 			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"few\", \"Svg\": \"<svg/>\"}, ") + Logo), TEXT("Command.Drawings[1]"));
 		});
 
+		It(TEXT("counts for the desk's room once it is removed, while a preset or a use shows it, and the refusal says which"), [this]() {
+			for (int32 Mark = Drawings.Num(); Mark < FScreenDrawings::MostStored; ++Mark)
+			{
+				Drawings.Store({FString::Printf(TEXT("Mark %d"), Mark), Lines(1)});
+			}
+
+			FPerihelionScreenLayer Layer;
+			Layer.Name = TEXT("Mark");
+			Layer.Generator = EPerihelionScreenGenerator::Drawing;
+			Layer.Drawing = TEXT("few");
+			FPerihelionScreenPreset Preset;
+			Preset.Name = TEXT("Tide");
+			Preset.Layers = {Layer};
+			ScreenPresets.Store(Preset);
+			FPerihelionScreenUse& Use = ScreenUses.AddDefaulted_GetRef();
+			Use.Surfaces = EPerihelionScreenSurfaces::Wings;
+			Use.Preset = TEXT("Tide");
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			Override.Name = TEXT("Mark");
+			Override.Drawing = TEXT("Many");
+			Drawings.Remove(TEXT("Few"));
+			Drawings.Remove(TEXT("Many"));
+			const FString Logo = StoringDrawings(TEXT("{\"Name\": \"Logo\", \"Svg\": \"<svg/>\"}"));
+			TestRefused(TEXT("SetScreenDrawings"), Logo, TEXT("Command.Drawings[0] is one drawing more than the desk holds, 32: remove one first. A removed one counts for as long as something shows it: Few in the preset Tide, Many in the held use on Wings."));
+			const TOptional<RemoteControlGuard::FRefusal> Landing = RemoteControlGuard::RefusalOf(TArray<FScreenDrawings::FBuilt>{{.Name = TEXT("Logo"), .Drawing = Lines(1)}}, Held());
+			TestTrue(TEXT("one that was built meanwhile finds no room either"), Landing.IsSet());
+			// Under the name of a removed one the new drawing takes its place.
+			TestTaken(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"few\", \"Svg\": \"<svg/>\"}")));
+			Drawings.LetGo([](const FString& Name) {
+				return Name.Equals(TEXT("Few"));
+			});
+			TestTaken(TEXT("SetScreenDrawings"), Logo);
+		});
+
 		It(TEXT("is removed by its name, from when the command that stores it was sent"), [this]() {
 			TestTaken(TEXT("RemoveScreenDrawings"), TEXT("{\"Command\": {\"Names\": [\"FEW\"]}}"));
 			TestRefusedField(TEXT("RemoveScreenDrawings"), TEXT("{\"Command\": {\"Names\": [\"Few\", \"Logo\"]}}"), TEXT("Command.Names[1]"));

@@ -3,6 +3,7 @@
 #include "Algo/AnyOf.h"
 
 #include "Stage/ColorPresets.h"
+#include "Stage/ScreenDrawings.h"
 
 namespace Perihelion
 {
@@ -60,9 +61,7 @@ namespace Perihelion
 	bool FScreenPresets::Shows(const FString& Drawing) const
 	{
 		return Algo::AnyOf(Stored, [&Drawing](const FPerihelionScreenPreset& Preset) {
-			return Algo::AnyOf(Preset.Layers, [&Drawing](const FPerihelionScreenLayer& Layer) {
-				return Layer.Drawing.Equals(Drawing, ESearchCase::IgnoreCase);
-			});
+			return FScreenDrawings::IsNamedIn(Preset.Layers, {}, Drawing);
 		});
 	}
 

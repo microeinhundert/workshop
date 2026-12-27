@@ -1,7 +1,6 @@
 #include "Stage/RemoteControlGuard.h"
 
 #include "Algo/Accumulate.h"
-#include "Algo/AnyOf.h"
 #include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
@@ -1550,6 +1549,14 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * The name of the surfaces a use is on.
+		 */
+		FString SurfacesOf(const FPerihelionScreenUse& Use)
+		{
+			return StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
+		}
+
+		/**
 		 * Why the stack of a preset may not be drawn, by itself or in a held use that shows the preset.
 		 */
 		TOptional<FRefusal> RefusalOfPresetPictures(const FPerihelionScreenPreset& Preset, const FString& Path, const TConstArrayView<FPerihelionScreenUse> Uses, const FScreenDrawings& Drawings)
@@ -1566,9 +1573,7 @@ namespace Perihelion::RemoteControlGuard
 					continue;
 				}
 
-				const FString Surfaces = StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, Use, Drawings, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *Surfaces)))
+				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, Use, Drawings, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *SurfacesOf(Use))))
 				{
 					return Refusal;
 				}
@@ -1609,20 +1614,56 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why the desk has no room for drawings, by their names in the order a command lists them.
+		 * Which stored preset or, where none does, which held use still shows a drawing.
 		 */
-		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FScreenDrawings& Drawings)
+		FString HolderOf(const FString& Drawing, const FStoredPresets& Presets)
 		{
-			int32 Stored = Drawings.Num();
+			const FPerihelionScreenPreset* const Preset = Presets.Screens.All().FindByPredicate([&Drawing](const FPerihelionScreenPreset& Each) {
+				return FScreenDrawings::IsNamedIn(Each.Layers, {}, Drawing);
+			});
+
+			if (Preset)
+			{
+				return FString::Printf(TEXT("%s in the preset %s"), *Drawing, *Preset->Name);
+			}
+
+			const FPerihelionScreenUse* const Use = Presets.ScreenUses.FindByPredicate([&Drawing](const FPerihelionScreenUse& Each) {
+				return FScreenDrawings::IsNamedIn(Each.Layers, Each.Overrides, Drawing);
+			});
+
+			return Use ? FString::Printf(TEXT("%s in the held use on %s"), *Drawing, *SurfacesOf(*Use)) : Drawing;
+		}
+
+		/**
+		 * Why the desk has no room for drawings, by their names in the order a command lists them. A removed one that is
+		 * still shown takes as much room as a stored one.
+		 */
+		TOptional<FRefusal> RefusalOfRoom(const TConstArrayView<FString> Names, const FStoredPresets& Presets)
+		{
+			const TArray<FString> Kept = Presets.Drawings.Kept();
+			int32 Held = Presets.Drawings.Num() + Kept.Num();
 
 			for (int32 Entry = 0; Entry < Names.Num(); ++Entry)
 			{
-				Stored += Drawings.IsStored(Names[Entry]) ? 0 : 1;
+				Held += Presets.Drawings.Find(Names[Entry]).IsValid() ? 0 : 1;
 
-				if (Stored > FScreenDrawings::MostStored)
+				if (Held <= FScreenDrawings::MostStored)
 				{
-					return Refused(FString::Printf(TEXT("Command.Drawings[%d]"), Entry), FString::Printf(TEXT(" is one drawing more than the desk holds, %d: remove one first."), FScreenDrawings::MostStored));
+					continue;
 				}
+
+				FString Reason = FString::Printf(TEXT(" is one drawing more than the desk holds, %d: remove one first."), FScreenDrawings::MostStored);
+
+				if (!Kept.IsEmpty())
+				{
+					Reason += TEXT(" A removed one counts for as long as something shows it: ");
+					Reason += FString::JoinBy(Kept, TEXT(", "), [&Presets](const FString& Drawing) {
+						return HolderOf(Drawing, Presets);
+					});
+					Reason += TEXT(".");
+				}
+
+				return Refused(FString::Printf(TEXT("Command.Drawings[%d]"), Entry), Reason);
 			}
 
 			return {};
@@ -1632,7 +1673,7 @@ namespace Perihelion::RemoteControlGuard
 		 * Why a `SetScreenDrawings` command may not be built, checked after the field checks: it lists no drawing or
 		 * too many, an entry lacks its name or its text, two have one name, or the desk has no room for them.
 		 */
-		TOptional<FRefusal> RefusalOfScreenDrawings(const FJsonObject& Parameters, const FScreenDrawings& Drawings)
+		TOptional<FRefusal> RefusalOfScreenDrawings(const FJsonObject& Parameters, const FStoredPresets& Presets)
 		{
 			const TConstArrayView<TSharedPtr<FJsonValue>> Entries = EntriesOf(Parameters, TEXT("Drawings"));
 			TArray<FString> Names;
@@ -1667,22 +1708,7 @@ namespace Perihelion::RemoteControlGuard
 				Names.Add(Name);
 			}
 
-			return RefusalOfRoom(Names, Drawings);
-		}
-
-		/**
-		 * Whether a stack shows a drawing in a use.
-		 */
-		bool DoesShow(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FString& Drawing)
-		{
-			/**
-			 * Whether a layer or an override names it.
-			 */
-			const auto Names = [&Drawing](const FPerihelionScreenLayerParameters& Asked) {
-				return Asked.Drawing.Equals(Drawing, ESearchCase::IgnoreCase);
-			};
-
-			return Algo::AnyOf(Stack, Names) || Algo::AnyOf(Use.Overrides, Names);
+			return RefusalOfRoom(Names, Presets);
 		}
 
 		/**
@@ -1693,7 +1719,7 @@ namespace Perihelion::RemoteControlGuard
 		{
 			for (const FPerihelionScreenPreset& Preset : Presets.Screens.All())
 			{
-				if (!DoesShow(Preset.Layers, {}, Name))
+				if (!FScreenDrawings::IsNamedIn(Preset.Layers, {}, Name))
 				{
 					continue;
 				}
@@ -1709,14 +1735,12 @@ namespace Perihelion::RemoteControlGuard
 				const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Presets.Screens.Find(Use.Preset);
 				const TArray<FPerihelionScreenLayer>& Stack = Preset ? Preset->Layers : Use.Layers;
 
-				if (!DoesShow(Stack, Use, Name))
+				if (!FScreenDrawings::IsNamedIn(Stack, Use.Overrides, Name))
 				{
 					continue;
 				}
 
-				const FString Surfaces = StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
-
-				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Stack, Use, Drawings, Path, FString::Printf(TEXT(" with the held use on %s"), *Surfaces)))
+				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Stack, Use, Drawings, Path, FString::Printf(TEXT(" with the held use on %s"), *SurfacesOf(Use))))
 				{
 					return Refusal;
 				}
@@ -2179,7 +2203,7 @@ namespace Perihelion::RemoteControlGuard
 			Stored.Store(Each);
 		}
 
-		if (TOptional<FRefusal> Refusal = RefusalOfRoom(Names, Presets.Drawings))
+		if (TOptional<FRefusal> Refusal = RefusalOfRoom(Names, Presets))
 		{
 			return Refusal;
 		}
@@ -2257,7 +2281,7 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenDrawings))
 		{
-			return RefusalOfScreenDrawings(Parameters, Presets.Drawings);
+			return RefusalOfScreenDrawings(Parameters, Presets);
 		}
 
 		return {};

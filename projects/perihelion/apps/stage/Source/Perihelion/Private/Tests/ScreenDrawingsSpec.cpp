@@ -91,7 +91,7 @@ void FScreenDrawingsSpec::Define()
 		const FScreenDrawings::FShared Logo = Of(TEXT("mark"));
 		Drawings.Store({TEXT("Logo"), Logo});
 		Drawings.Store({TEXT("Wave"), Of(TEXT("crest"))});
-		TestFalse(TEXT("keeps none"), Drawings.Keeps());
+		TestTrue(TEXT("keeps none"), Drawings.Kept().IsEmpty());
 		Drawings.Remove(TEXT("logo"));
 
 		TestFalse(TEXT("no longer stored"), Drawings.IsStored(TEXT("Logo")));
@@ -101,7 +101,7 @@ void FScreenDrawingsSpec::Define()
 		Drawings.LetGo([](const FString& Name) {
 			return Name.Equals(TEXT("Logo"));
 		});
-		TestTrue(TEXT("kept while it is named"), Drawings.Keeps() && Drawings.Find(TEXT("Logo")) == Logo);
+		TestTrue(TEXT("kept while it is named"), Drawings.Kept().Num() == 1 && Drawings.Find(TEXT("Logo")) == Logo);
 		Drawings.LetGo([](const FString&) {
 			return false;
 		});
@@ -119,7 +119,7 @@ void FScreenDrawingsSpec::Define()
 		TestTrue(TEXT("found"), Drawings.Find(TEXT("Logo")) == Later);
 		TestTrue(TEXT("stored"), Drawings.IsStored(TEXT("Logo")));
 		TestEqual(TEXT("once"), Drawings.Num(), 1);
-		TestFalse(TEXT("nothing is kept beside it"), Drawings.Keeps());
+		TestTrue(TEXT("nothing is kept beside it"), Drawings.Kept().IsEmpty());
 	});
 
 	It(TEXT("names every element by an id that a client can send back, and leaves out any other"), [this]() {

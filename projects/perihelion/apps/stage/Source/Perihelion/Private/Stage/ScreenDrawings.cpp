@@ -2,6 +2,7 @@
 
 #include "Algo/AnyOf.h"
 #include "Algo/Count.h"
+#include "Algo/Transform.h"
 
 #include "Stage/ScreenLimits.h"
 
@@ -35,9 +36,24 @@ namespace Perihelion
 		}
 	}
 
-	bool FScreenDrawings::Keeps() const
+	bool FScreenDrawings::IsNamedIn(const TConstArrayView<FPerihelionScreenLayer> Layers, const TConstArrayView<FPerihelionScreenOverride> Overrides, const FStringView Name)
 	{
-		return Algo::AnyOf(Drawings, &FNamed::bIsRemoved);
+		/**
+		 * Whether a layer or an override names it.
+		 */
+		const auto Names = [Name](const FPerihelionScreenLayerParameters& Asked) {
+			return Name.Equals(Asked.Drawing, ESearchCase::IgnoreCase);
+		};
+
+		return Algo::AnyOf(Layers, Names) || Algo::AnyOf(Overrides, Names);
+	}
+
+	TArray<FString> FScreenDrawings::Kept() const
+	{
+		TArray<FString> Names;
+		Algo::TransformIf(Drawings, Names, &FNamed::bIsRemoved, &FNamed::Name);
+
+		return Names;
 	}
 
 	void FScreenDrawings::LetGo(const TFunctionRef<bool(const FString& Name)> IsNamed)
