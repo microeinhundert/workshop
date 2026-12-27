@@ -51,6 +51,8 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionScreenDrawOrder.h', name: 'EPerihelionScreenDrawOrder', path: 'SetScreens.Command.Uses[].Layers[].DrawOrder' },
   { header: 'PerihelionScreenReveal.h', name: 'EPerihelionScreenReveal', path: 'SetScreens.Command.Uses[].Layers[].RevealKind' },
   { header: 'PerihelionScreenEffectKind.h', name: 'EPerihelionScreenEffectKind', path: 'SetScreens.Command.Uses[].Layers[].Effects[].Kind' },
+  { header: 'PerihelionScreenDrawOrder.h', name: 'EPerihelionScreenDrawOrder', path: 'SetScreens.Command.Uses[].Layers[].Mask.DrawOrder' },
+  { header: 'PerihelionScreenReveal.h', name: 'EPerihelionScreenReveal', path: 'SetScreens.Command.Uses[].Layers[].Mask.RevealKind' },
   { header: 'Views.h', name: 'EPerihelionView', path: 'SetView.Command.View' },
   {
     header: CHANNEL_HEADER,

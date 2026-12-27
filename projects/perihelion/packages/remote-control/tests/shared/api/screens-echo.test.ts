@@ -3,10 +3,11 @@ import { Effect, Schema, Struct } from 'effect';
 
 import { reported } from '#src/shared/api/screens-echo.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
-import { LayerName, ScreenPresetName } from '#src/shared/model/screen-measures.ts';
+import { Level } from '#src/shared/model/desk-measures.ts';
+import { DrawingName, LayerName, ScreenPresetName } from '#src/shared/model/screen-measures.ts';
 import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreensCommand } from '#src/shared/model/screens-command.ts';
-import { NO_PARAMETERS, reportedLayer, RINGS, SHOWN, SHOWN_AS_READ } from '#tests/helpers/reported-screens.ts';
+import { NO_MASK, NO_PARAMETERS, reportedLayer, RINGS, SHOWN, SHOWN_AS_READ } from '#tests/helpers/reported-screens.ts';
 
 /**
  * What the client reads of a use of the stage's state, given as the engine writes it.
@@ -70,6 +71,60 @@ describe('The screens’ content the stage reports', () => {
       });
 
       assert.deepStrictEqual([use], uses);
+    });
+  });
+
+  it.effect('is read with the mask of a layer, and with what an override changes in one', () => {
+    return Effect.gen(function* () {
+      const written = yield* reportedLayer;
+
+      const { layers } = yield* Schema.decodeEffect(reported(WireScreenPreset))({
+        Layers: [
+          Struct.assign(written, {
+            Mask: Struct.assign(NO_MASK, {
+              bIsInverted: {
+                bIsInverted: true,
+              },
+              Drawing: 'Logo',
+            }),
+          }),
+        ],
+        Name: 'House',
+      });
+
+      const { overrides } = yield* readUse({
+        ...SHOWN,
+        Layers: [],
+        Overrides: [
+          Struct.assign(NO_PARAMETERS, {
+            Mask: Struct.assign(NO_MASK, {
+              Level: {
+                Values: [0.5],
+              },
+            }),
+            Name: 'Rings',
+          }),
+        ],
+        Preset: 'House',
+      });
+
+      assert.deepStrictEqual(layers, [
+        {
+          ...RINGS,
+          mask: {
+            drawing: DrawingName.make('Logo'),
+            isInverted: true,
+          },
+        },
+      ]);
+      assert.deepStrictEqual(overrides, [
+        {
+          mask: {
+            level: Level.make(0.5),
+          },
+          name: LayerName.make('Rings'),
+        },
+      ]);
     });
   });
 
