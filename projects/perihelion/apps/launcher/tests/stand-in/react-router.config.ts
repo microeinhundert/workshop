@@ -1,3 +1,3 @@
-import { launcherRouterConfig } from '#src/app/vite/launcher-build.ts';
+import { testRouterConfig } from '#tests/helpers/test-build.ts';
 
-export default launcherRouterConfig('dist');
+export default testRouterConfig();
