@@ -8,11 +8,18 @@ import { DIFF_BASE_PLACEHOLDER } from '#src/features/scoped-check/model/scoped-c
 import { fillPlaceholder } from '#src/shared/model/placeholder.ts';
 
 /**
- * A linter as the Policy runs it: a tool of the project, and the shape its findings have, none for one whose every line
- * is shown.
+ * A linter as the Policy runs it.
  */
 export interface Linter extends ProjectTool {
+  /**
+   * The shape its findings have, none for one whose every line is shown.
+   */
   readonly findings: Option.Option<FindingReaderName>;
+  /**
+   * The changed files that can change its result though it does not take them (a header, its configuration), as globs
+   * relative to the folder the Policy works in: once it has passed, a change to one of them runs it again.
+   */
+  readonly rerunOn: readonly string[];
 }
 
 /**

@@ -24,7 +24,7 @@ interface WrittenEntry {
 /**
  * An option that takes one text or several, as a list; the given list where the entry leaves it out.
  */
-const listOr = (written: readonly string[] | string | undefined, otherwise: readonly string[]): readonly string[] => {
+export const listOr = (written: readonly string[] | string | undefined, otherwise: readonly string[]): readonly string[] => {
   return Option.match(Option.fromUndefinedOr(written), {
     onNone: Function.constant(otherwise),
     onSome: (given) => {

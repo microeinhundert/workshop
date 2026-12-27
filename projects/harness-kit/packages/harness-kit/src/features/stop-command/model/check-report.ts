@@ -1,6 +1,7 @@
-import { Array } from 'effect';
+import { Array, type Duration } from 'effect';
 
 import type { OutputLog } from '#src/features/scoped-check/lib/output-log.ts';
+import { unfinishedText } from '#src/features/scoped-check/model/check-timeout.ts';
 import { fullOutputText, limitOutput, type OutputLimits, showAll } from '#src/features/scoped-check/model/output-limit.ts';
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
@@ -59,6 +60,24 @@ export const interruptedObjection = (run: CheckRun, exitCode: number): Objection
     fix: `Run \`${run.command}\` by hand in ${shownName(run.root)} and fix what it reports; its last output is in ${shownName(run.log)}.`,
     reason: `The stop check \`${run.command}\` was interrupted twice (exit ${exitCode}), so nothing was measured.`,
     state: Array.join(['interrupted', run.root, run.command, `${exitCode}`], '\n'),
+  };
+};
+
+/**
+ * What is said of a command that had the given time and did not end in it.
+ */
+export const unfinishedReason = (run: CheckRun, had: Duration.Duration) => {
+  return `The stop check \`${run.command}\` ${unfinishedText(had)}, so nothing was measured.`;
+};
+
+/**
+ * The objection to a command that did not end in the time it had.
+ */
+export const unfinishedObjection = (run: CheckRun, had: Duration.Duration): Objection => {
+  return {
+    fix: `Run \`${run.command}\` by hand in ${shownName(run.root)} and fix what it reports, then end the turn again.`,
+    reason: unfinishedReason(run, had),
+    state: Array.join(['unfinished', run.root, run.command], '\n'),
   };
 };
 

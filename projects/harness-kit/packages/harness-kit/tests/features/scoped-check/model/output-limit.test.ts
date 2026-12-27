@@ -29,4 +29,13 @@ describe('limitOutput', () => {
     assert.deepStrictEqual(limited.lines, ['  src/a.ts', '', '  1:7  error']);
     assert.isFalse(limited.shortened);
   });
+
+  it('a line one character too long says so of one character, and a longer one of its characters', () => {
+    const limited = limitOutput('src/a\nsrc/bcd', showAll, {
+      maxLineChars: 4,
+      maxLines: 120,
+    });
+
+    assert.deepStrictEqual(limited.lines, ['src/... [1 more character cut]', 'src/... [3 more characters cut]']);
+  });
 });

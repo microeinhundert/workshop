@@ -1,6 +1,6 @@
 // @node-only: runs or signals a child process, which only Node can.
 
-import { Effect, Predicate, Stream } from 'effect';
+import { Duration, Effect, type PlatformError, Predicate, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -20,17 +20,44 @@ export interface ProcessRun {
 }
 
 /**
+ * One of a started process's outputs.
+ */
+type ProcessOutput = ChildProcessSpawner.ChildProcessHandle['stdout'];
+
+/**
  * Everything a stream of process output carried, as text.
  */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
+const collectText = (stream: ProcessOutput) => {
   return stream.pipe(Stream.decodeText, Stream.mkString);
 };
 
 /**
- * What a started process left: both outputs to their end, then its exit status.
+ * How long the outputs of a process that has exited are still read where something else holds them open. What the
+ * process itself wrote is in the pipe then and takes a turn or two of the event loop to arrive; it is several short
+ * waits and not one, since the timer of one wait may fire before the pipe is read where the loop was held up.
  */
-const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle) {
-  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
+const LAST_OUTPUT = Effect.sleep(Duration.millis(50)).pipe(
+  Effect.repeat({
+    times: 4,
+  }),
+);
+
+/**
+ * What a stream of the given process's output carried, as text, until the stream ends or the process has exited,
+ * whichever comes first. The bytes are cut and not the text, so what a character cut in two reads as does not depend on
+ * what holds the output open.
+ */
+const collectTextUntilExit = (handle: ChildProcessSpawner.ChildProcessHandle) => {
+  return (stream: ProcessOutput) => {
+    return collectText(Stream.interruptWhen(stream, Effect.andThen(handle.exitStatus, LAST_OUTPUT)));
+  };
+};
+
+/**
+ * What a started process left: both outputs as the given function reads each, then its exit status.
+ */
+const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle, collect: (stream: ProcessOutput) => Effect.Effect<string, PlatformError.PlatformError>) {
+  const [stdout, stderr] = yield* Effect.all([collect(handle.stdout), collect(handle.stderr)], {
     concurrency: 'unbounded',
   });
 
@@ -69,14 +96,32 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
  *
  * It returns when both pipes have closed, then reads the exit status, which says whether the process exited with a code
  * or a signal ended it. A tool that exits and leaves a descendant holding one of its pipes keeps the call waiting, as
- * it does a raw read; bound the call with `runBoundedProcess` for a tool that may do that. The service's own `exitCode`
- * helper returns on exit, and discards the output.
+ * it does a raw read: run a command of someone else's choosing with `runProcessUntilExit`, or bound the call with
+ * `runBoundedProcess`. The service's own `exitCode` helper returns on exit, and discards the output.
  */
 export const runProcess = Effect.fn('runProcess')(function* (command: ChildProcess.Command) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const handle = yield* childProcessSpawner.spawn(command);
 
-  return yield* finish(handle);
+  return yield* finish(handle, collectText);
+}, Effect.scoped);
+
+/**
+ * `runProcess` that returns once the command itself has exited, though a program it started and left behind (a daemon,
+ * a background job) still holds one of its outputs open: what the command wrote is there, what the other program
+ * writes afterwards is not read. For a command the caller did not choose, such as a linter or a test command of a
+ * project.
+ *
+ * What it left behind in its own process group is stopped as the call ends, which is what the spawner does after every
+ * command; a program that made a group of its own, as a daemon does, runs on. The pipe it holds may then keep this
+ * program's event loop alive, so a command line that calls this ends its process itself (`exitProcess` of
+ * `@microeinhundert/kit-foundation`).
+ */
+export const runProcessUntilExit = Effect.fn('runProcessUntilExit')(function* (command: ChildProcess.Command) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* childProcessSpawner.spawn(command);
+
+  return yield* finish(handle, collectTextUntilExit(handle));
 }, Effect.scoped);
 
 /**
@@ -94,7 +139,7 @@ export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command
     });
   });
 
-  return yield* finish(handle).pipe(
+  return yield* finish(handle, collectText).pipe(
     Effect.catchTag('PlatformError', (error) => {
       return ProcessLost.make({
         cause: error,

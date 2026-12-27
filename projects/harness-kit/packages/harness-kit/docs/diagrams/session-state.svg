@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 550" width="760" height="550" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 626" width="760" height="626" role="img" aria-labelledby="title">
   <title id="title">Where a session&#x27;s state lives and what writes it</title>
 
   <style>
@@ -19,7 +19,7 @@
     </marker>
   </defs>
 
-  <rect class="card" x="0.5" y="0.5" width="759" height="549" rx="12" />
+  <rect class="card" x="0.5" y="0.5" width="759" height="625" rx="12" />
   <rect class="box" x="40" y="24" width="680" height="92" rx="8" />
   <text class="title" x="54" y="46">Where it lives: .git/harness-kit/&lt;session&gt;/</text>
   <text class="text" x="54" y="66">in the git dir of the session&#x27;s working copy, so each worktree has its own and nothing is committed;</text>
@@ -38,22 +38,28 @@
   <text class="label" x="374" y="238">stop/&lt;policy id&gt;</text>
   <text class="text" x="374" y="258">SHA-256 of the state it blocked on; gone on a pass</text>
   <rect class="ask" x="40" y="292" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="314">stop-command or lint-on-stop fails</text>
+  <text class="title" x="54" y="314">A linter of lint-on-stop ends</text>
   <path class="edge" d="M340,314 L356,314" />
   <rect class="allow" x="360" y="292" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="314">stop-output/&lt;id&gt;.log</text>
-  <text class="text" x="374" y="334">the full output the message names</text>
+  <text class="label" x="374" y="314">linters/&lt;fingerprint&gt;</text>
+  <text class="text" x="374" y="334">what it passed on, or blocked on and how often in a row</text>
   <rect class="ask" x="40" y="368" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="390">keep-awake when a turn starts</text>
+  <text class="title" x="54" y="390">stop-command or lint-on-stop fails</text>
   <path class="edge" d="M340,390 L356,390" />
   <rect class="allow" x="360" y="368" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="390">keep-awake</text>
-  <text class="text" x="374" y="410">the PID file of the process holding the machine awake</text>
+  <text class="label" x="374" y="390">stop-output/&lt;id&gt;.log</text>
+  <text class="text" x="374" y="410">the full output the message names</text>
   <rect class="ask" x="40" y="444" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="466">HARNESS_KIT_DEBUG=1</text>
+  <text class="title" x="54" y="466">keep-awake when a turn starts</text>
   <path class="edge" d="M340,466 L356,466" />
   <rect class="allow" x="360" y="444" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="466">debug/&lt;time&gt;-&lt;event&gt;-&lt;n&gt;.log</text>
-  <text class="text" x="374" y="486">the debug log of each hook call</text>
-  <text class="edge-label" x="40" y="526">A stop check reads touches/ to judge only touched branches, and stop/ to block once per state.</text>
+  <text class="label" x="374" y="466">keep-awake</text>
+  <text class="text" x="374" y="486">the PID file of the process holding the machine awake</text>
+  <rect class="ask" x="40" y="520" width="300" height="45" rx="8" />
+  <text class="title" x="54" y="542">HARNESS_KIT_DEBUG=1</text>
+  <path class="edge" d="M340,542 L356,542" />
+  <rect class="allow" x="360" y="520" width="360" height="58" rx="8" />
+  <text class="label" x="374" y="542">debug/&lt;time&gt;-&lt;event&gt;-&lt;n&gt;.log</text>
+  <text class="text" x="374" y="562">the debug log of each hook call</text>
+  <text class="edge-label" x="40" y="602">A stop check reads touches/ to judge only touched branches, and stop/ to block once per state.</text>
 </svg>

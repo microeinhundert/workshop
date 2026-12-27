@@ -25,7 +25,7 @@ A named check a repository must pass (test, lint, …), resolved from the reposi
 _Avoid_: Check, step, job
 
 **Linter**:
-A program of the project that reports what is wrong with its files, described to the kit in the same words as a Formatter: the files it takes, its command, and what to do when its program is missing. Every Linter that takes a changed file runs when a turn ends, and one that fails, or cannot run, keeps the turn going.
+A program of the project that reports what is wrong with its files, described to the kit in the same words as a Formatter: the files it takes, its command, and what to do when its program is missing. Every Linter that takes a changed file runs when a turn ends, unless it passed on the same files before, and one that fails, or cannot run, keeps the turn going.
 _Avoid_: Checker, analyzer, lint command
 
 **Package manager**:

@@ -60,6 +60,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         globs: ['**/*.{c,cc,cpp,cxx,c++,m,mm}'],
         missingHint: 'install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH',
         name: 'clang-tidy',
+        rerunOn: ['**/*.{h,hh,hpp,hxx,h++,inl,ipp,tpp}', '**/*.{ccm,cppm,ixx}', '**/.clang-tidy', '**/compile_commands.json', '**/compile_flags.txt'],
         run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', '{files}'],
         whenFiles: ['.clang-tidy'],
         wrapIf: null,
@@ -69,6 +70,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         globs: ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'],
         missingHint: 'add rubocop to the Gemfile and run `bundle install`, or `gem install rubocop`',
         name: 'rubocop',
+        rerunOn: ['**/*.{yaml,yml}', '**/.rubocop', '**/Gemfile.lock'],
         run: ['rubocop', '--force-exclusion', '{files}'],
         whenFiles: ['.rubocop.yml', '.config/.rubocop.yml', '.config/rubocop/config.yml'],
         wrapIf: {

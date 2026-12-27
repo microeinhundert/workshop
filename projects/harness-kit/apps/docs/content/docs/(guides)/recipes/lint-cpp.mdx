@@ -31,7 +31,7 @@ Then run `npx harness-kit settings sync`.
 Ask the agent to change `src/cart.cpp`, and let the change leave a finding, such as a `0` where `modernize-use-nullptr` wants a `nullptr`. When the agent ends its turn, the hook blocks the stop, and the agent reads:
 
 ```text title="What the agent reads"
-`clang-tidy --quiet '--use-color=false' '--warnings-as-errors=*' src/cart.cpp` failed (exit 1). Fix these issues:
+`clang-tidy --quiet --use-color=false '--warnings-as-errors=*' src/cart.cpp` failed (exit 1). Fix these issues:
 
 include/cart.h:7:35: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
     7 | inline Item *emptyCart() { return 0; }
@@ -50,20 +50,22 @@ Once the agent fixes both and ends its turn again, clang-tidy passes and the tur
 
 ## What it catches
 
-| The turn                            | Answer                                      |
-| ----------------------------------- | ------------------------------------------- |
-| changed a source, clang-tidy fails  | <Decision kind="deny">block-stop</Decision> |
-| changed a source, clang-tidy passes | <Decision kind="allow" />                   |
-| changed only headers                | <Decision kind="allow" />                   |
+| The turn                              | Answer                                      |
+| ------------------------------------- | ------------------------------------------- |
+| changed a source, clang-tidy fails    | <Decision kind="deny">block-stop</Decision> |
+| changed a source, clang-tidy passes   | <Decision kind="allow" />                   |
+| changed a source, clang-tidy skips it | <Decision kind="deny">block-stop</Decision> |
+| changed only headers                  | <Decision kind="allow" />                   |
 
 clang-tidy checks a header through the sources that include it, so a problem in a header shows when one of those sources changes too. When several of them report it, the agent reads it once. Set `HeaderFilterRegex: '.*'` in `.clang-tidy` to have your headers reported with every version of clang-tidy.
 
 ## If it does not work
 
-- **The agent reads `file not found [clang-diagnostic-error]` for a header of yours.** clang-tidy found no compile database, or one that does not list the source. Write it again, and name its folder with `-p`.
+- **The agent reads `file not found [clang-diagnostic-error]` for a header of yours.** clang-tidy found no compile database, or one without the include folder. Write it again, and name its folder with `-p`.
+- **The agent reads `Skipping …/src/cart.cpp. Compile command not found.`** The compile database is there but empty, so clang-tidy checked nothing, and passed. The kit holds the turn instead and tells the agent to write `compile_commands.json` again: configure the build with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` once it has a target with C++ sources. A source you just added needs no new database, since clang-tidy takes the command of the closest source it lists.
 - **clang-tidy never runs.** The folder that holds `harness.config.ts` has no `.clang-tidy`. A `.clang-tidy` in a folder below does not count; name another file with `whenFile` beside `preset`.
 - **The agent is held up because `clang-tidy` is not on `PATH`.** Install it as the message says. The stop is held on purpose, so that a missing linter is never taken for a clean one.
-- **The linters run out of time.** clang-tidy compiles each source it checks. Raise the entry's `timeoutMillis` above its 5 minutes.
+- **The agent reads that clang-tidy did not finish in the time it had.** clang-tidy compiles each source it checks. Raise the entry's `timeoutMillis` above its 5 minutes, and run `npx harness-kit settings sync`.
 
 <Accordions>
 <Accordion title="Let only some checks hold the turn">

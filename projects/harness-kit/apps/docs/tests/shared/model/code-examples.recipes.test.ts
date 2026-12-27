@@ -98,7 +98,7 @@ const RECIPES: readonly RepositoryMessage[] = [
     project: RECIPE_PROJECT,
     steps: [edited('src/cart.cpp'), STOP],
     text: unindent`
-      \`clang-tidy --quiet '--use-color=false' '--warnings-as-errors=*' src/cart.cpp\` failed (exit 1). Fix these issues:
+      \`clang-tidy --quiet --use-color=false '--warnings-as-errors=*' src/cart.cpp\` failed (exit 1). Fix these issues:
 
       ${CLANG_TIDY_FINDINGS}
 

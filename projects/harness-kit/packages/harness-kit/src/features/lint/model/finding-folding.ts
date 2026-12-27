@@ -12,7 +12,7 @@ const TASK_PREFIX = /^[^\s:()]+(?::[^\s:()]+)*:(?!\d+: )[^\s:()]+: /u;
 /**
  * A line of an output split into its task prefix and the rest.
  */
-const printedLine = (line: string): PrintedLine => {
+export const printedLine = (line: string): PrintedLine => {
   const task = pipe(line, String.match(TASK_PREFIX), Option.flatMap(Array.head), Option.getOrElse(Function.constant('')));
 
   return {

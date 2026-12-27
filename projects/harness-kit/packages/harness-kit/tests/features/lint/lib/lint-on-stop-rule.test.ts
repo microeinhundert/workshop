@@ -234,6 +234,7 @@ layer(SESSION_STATE_LAYER)('lint-on-stop', (it) => {
         assert.deepStrictEqual(outcome, {
           blocked: '',
           calls: [],
+          noted: '',
         });
       });
     },

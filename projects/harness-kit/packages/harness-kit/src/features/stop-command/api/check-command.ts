@@ -1,4 +1,4 @@
-import { PROCESS_GRACE, type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, type ProcessSignalled, runProcessUntilExit } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, type PlatformError, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -42,10 +42,11 @@ const runFailures = (root: string) => {
 };
 
 /**
- * Runs a stop command once with `bash` in the given folder.
+ * Runs a stop command once with `bash` in the given folder, until it exits: a program it leaves running does not hold
+ * the stop.
  */
 const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
-  const run = yield* runProcess(
+  const run = yield* runProcessUntilExit(
     ChildProcess.make('bash', ['-c', script, SCRIPT_NAME], {
       cwd: root,
       forceKillAfter: PROCESS_GRACE,

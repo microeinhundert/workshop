@@ -92,7 +92,7 @@ layer(SESSION_STATE_LAYER)('the findings of a written-out linter', (it) => {
           findings: 'tsc',
         });
 
-        assert.strictEqual(blocked, answer('src/app.ts(1,1): error TS2322: Same. [+1 more locations, same message]', 'The output above is shortened. '));
+        assert.strictEqual(blocked, answer('src/app.ts(1,1): error TS2322: Same. [+1 more location, same message]', 'The output above is shortened. '));
       });
     },
     GIT_SCENARIO_TIMEOUT,
