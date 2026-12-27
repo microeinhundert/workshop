@@ -1020,17 +1020,18 @@ Then a subscriber received the first push, whose `Extent` is `Whole`, and after 
 
 ```json
 → {"MessageName":"stage.subscribe","Parameters":{}}
-← {"Type":"StageStateChanged","Extent":"Whole","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":10,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.049706578254699707,"B":0.009721219539642334}},{"Name":"Accent","Color":{"R":0.45641103386878967,"G":0.0012141093611717224,"B":0.048171818256378174}}],"ScreenPresets":[{"Name":"House rings","Layers":[{"Name":"Curtains","Generator":"Aurora","Mask":{},"Level":{"Values":[0.40000000000000002],
-  "bIsStepped":false,"Phaser":{"Beats":4},"Swing":{"Beats":4}}},{"Name":"Rings","Generator":"Rings","Count":{"Values":[6],"Phaser":{"Beats":4}},"Mask":{},"Blend":{"Blend":"Screen"}}]}],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":true,"HeadsWithoutImage":0}}
+← {"Type":"StageStateChanged","Extent":"Whole","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":10,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.049706578254699707,"B":0.009721219539642334}},{"Name":"Accent","Color":{"R":0.45641103386878967,"G":0.0012141093611717224,"B":0.048171818256378174}}],"ScreenPresets":[{"Name":"House rings","Layers":[{"Name":"Curtains","Generator":"Aurora","Level":{"Values":[0.40000000000000002],
+  "bIsStepped":false,"Phaser":{"Beats":4},"Swing":{"Beats":4}}},{"Name":"Rings","Generator":"Rings","Count":{"Values":[6],"Phaser":{"Beats":4}},"Blend":{"Blend":"Screen"}}]}],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":true,"HeadsWithoutImage":0}}
 → {"MessageName":"http","Parameters":{"RequestId":1,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetTransport","parameters":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}},"generateTransaction":false}}}
 ← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}}}
 ← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":46.283333335071802,"bIsPlaying":true,"Beat":98.737777781486514,"Act":3,"FlashesHeldBack":11,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.43415364623069763,"B":0.088655583560466766}},{"Name":"Accent","Color":{"R":0.88792312145233154,"G":0.010960092768073082,"B":0.059511236846446991}}]}}
 ← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":46.383333340287209,"Beat":98.951111125946042,"FlashesHeldBack":12}}
 → {"MessageName":"http","Parameters":{"RequestId":2,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetView","parameters":{"Command":{"View":"Crane","Zoom":0.5}},"generateTransaction":false}}}
-← {"RequestId":2,"ResponseCode":403,"ResponseBody":{"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}}
 ← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":46.483333345502615,"Beat":99.164444470405584,"FlashesHeldBack":13}}
+← {"RequestId":2,"ResponseCode":403,"ResponseBody":{"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}}
 ← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":46.583333350718021,"Beat":99.377777814865112}}
 → {"MessageName":"batch","Parameters":{"Requests":[{"MessageName":"http","Parameters":{"RequestId":3,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetView","parameters":{"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}},"generateTransaction":false}}},{"MessageName":"http","Parameters":{"RequestId":4,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetTransport","parameters":{"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}},"generateTransaction":false}}}]}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":46.683333355933428,"Beat":99.59111115932464,"FlashesHeldBack":14}}
 ← {"RequestId":3,"ResponseCode":200,"ResponseBody":{"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}}
 ← {"RequestId":4,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}}}
 ← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":16.25,"bIsPlaying":false,"Beat":34.666666666666664,"Act":1,"ColorPresets":[{"Name":"Key","Color":{"R":0.017641954123973846,"G":0.85499262809753418,"B":0.61720657348632812}},{"Name":"Accent","Color":{"R":0.0060488283634185791,"G":0.084376208484172821,"B":0.61049556732177734}}],"bAreScreensHeldBack":false}}
@@ -1044,11 +1045,11 @@ Then a subscriber received the first push, whose `Extent` is `Whole`, and after 
   "Rotation":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Effects":[],"Draw":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"DrawOrder":{},"Trace":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Outline":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Fill":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Reveal":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},
   "RevealKind":{},"RevealAngle":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}}},
   "Blend":{},"Level":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}}}],"Overrides":[],"Frame":"Canvas","Fit":"Fill","PhaseAcross":0,"bIsBackFlipped":true,"bIsResynced":false,"Crossing":{"Kind":"Cut","Beats":4,"Start":"Now"}}]},"ReturnValue":{"FlashForecast":"NoneHeldBack"}}}
-← {"Type":"StageStateChanged","Extent":"Changes","State":{"ControlSource":"Programmer","ScreensSource":"Programmer","Screens":[{"Use":{"Surfaces":"All","Selection":{"Order":"Heads","Every":1,"Offset":0,"Blocks":1,"Wings":1,"Groups":0,"bIsPanMirrored":false,"bIsTiltMirrored":false},"Layers":[{"Name":"Curtains","Generator":"Aurora","Mask":{}}],"Frame":"Canvas","Fit":"Fill","PhaseAcross":0,"bIsBackFlipped":true,"bIsResynced":false,"Crossing":{"Kind":"Cut","Beats":4,"Start":"Now"}},"Crossed":1}]}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"ControlSource":"Programmer","ScreensSource":"Programmer","Screens":[{"Use":{"Surfaces":"All","Selection":{"Order":"Heads","Every":1,"Offset":0,"Blocks":1,"Wings":1,"Groups":0,"bIsPanMirrored":false,"bIsTiltMirrored":false},"Layers":[{"Name":"Curtains","Generator":"Aurora"}],"Frame":"Canvas","Fit":"Fill","PhaseAcross":0,"bIsBackFlipped":true,"bIsResynced":false,"Crossing":{"Kind":"Cut","Beats":4,"Start":"Now"}},"Crossed":1}]}}
 → {"MessageName":"stage.unsubscribe","Parameters":{}}
 ```
 
-The drawings came last, here of a stage of version 9 on the same day: the lamp of the guide and the disc shown above, what is refused before one is stored and after it is removed, and a text, which the stage does not take. In the state, `…` stands for the fields that show nothing of the drawings:
+The drawings came last: the lamp of the guide and the disc shown above, what is refused before one is stored and after it is removed, a text, which the stage does not take, and the lamp as the mask of a layer. In the state, `…` stands for the fields that show nothing of the drawings:
 
 ```json
 SetTransport {"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}}
@@ -1062,7 +1063,7 @@ SetScreenDrawings {"Command":{"Drawings":[{"Name":"Lamp","Svg":"<svg xmlns='http
 SetScreenDrawings {"Command":{"Drawings":[{"Name":"Disc","Svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\">\n  <style>\n    .line { fill: none; stroke: #0af; stroke-width: 3; stroke-linecap: round }\n  </style>\n  <defs>\n    <radialGradient id=\"glow\">\n      <stop offset=\"0\" stop-color=\"white\" />\n      <stop offset=\"1\" stop-color=\"#0af\" stop-opacity=\"0\" />\n    </radialGradient>\n  </defs>\n  <circle id=\"disc\" cx=\"32\" cy=\"32\" r=\"20\" fill=\"url(#glow)\" />\n  <g id=\"ring\" transform=\"rotate(-90 32 32)\">\n    <circle class=\"line\" cx=\"32\" cy=\"32\" r=\"28\" stroke-dasharray=\"12 10\" />\n  </g>\n</svg>\n"}]}}
 → 200 {"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
 SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Glow":{"Values":[0.5]}}],"Surfaces":"Wall"}]}}
-→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"SomeHeldBack"}}
 SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Draw":{"Phaser":{"Beats":8,"Steps":[{"Value":0},{"Value":1}]}},"DrawOrder":{"DrawOrder":"InTurn"}}],"Surfaces":"Wall"}]}}
 → 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
 SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Elements":[{"Id":"beam","Level":{"Values":[0.3]}},{"Id":"pool","Color":{"Color":{"R":1,"G":0.4,"B":0}}}]}],"Surfaces":"Wall"}]}}
@@ -1080,6 +1081,20 @@ RemoveScreenDrawings {"Command":{"Names":["Lamp"]}}
 → 200 {"Command":{"Names":["Lamp"]}}
 SetScreens {"Command":{"Uses":[{"Layers":[{"Generator":"Drawing","Name":"Logo","Drawing":"Lamp"}]}]}}
 → 403 {"errorMessage":"Command.Uses[0].Layers[0].Drawing is Lamp, and the desk holds no drawing of that name.","field":"Command.Uses[0].Layers[0].Drawing"}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Generator":"Plasma","Name":"Haze","Mask":{"Drawing":"Lamp"}}]}]}}
+→ 403 {"errorMessage":"Command.Uses[0].Layers[0].Mask.Drawing is Lamp, and the desk holds no drawing of that name.","field":"Command.Uses[0].Layers[0].Mask.Drawing"}
+SetScreenDrawings {"Command":{"Drawings":[{"Name":"Lamp","Svg":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><g id='beam'><path d='M12 2.75 4.75 18.25'/><path d='M12 2.75 19.25 18.25'/></g><ellipse id='pool' cx='12' cy='18.25' rx='7.25' ry='2.75'/></svg>"}]}}
+→ 200 {"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Curtains","Generator":"Aurora","Level":{"Values":[0.1]}},{"Name":"Haze","Generator":"Plasma","Palette":[{"R":1,"G":0.25,"B":0.05},{"R":1,"G":0.05,"B":0.6}],"Width":{"Values":[1]},"Contrast":{"Values":[0.3]},"Mask":{"Drawing":"Lamp"}}],"Surfaces":"Wall"}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Haze","Generator":"Plasma","Palette":[{"R":1,"G":0.25,"B":0.05},{"R":1,"G":0.05,"B":0.6}],"Width":{"Values":[1]},"Contrast":{"Values":[0.3]},"Mask":{"Drawing":"Lamp","bIsInverted":{"bIsInverted":true},"Scale":{"Phaser":{"Beats":2,"Steps":[{"Value":0.9},{"Value":1.1}]}},"Effects":[{"Kind":"Glitch","Amount":{"Values":[0.15]}}]}}],"Surfaces":"Wall"}]}}
+→ 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Generator":"Plasma","Name":"Haze","Mask":{"Level":{"Values":[0.5]}}}]}]}}
+→ 403 {"errorMessage":"Command.Uses[0].Layers[0].Mask gives no Drawing to mask with: it names one that SetScreenDrawings stored.","field":"Command.Uses[0].Layers[0].Mask"}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Generator":"Plasma","Name":"Haze","Mask":{"Drawing":"Lamp","Effects":[{"Kind":"HueShift"}]}}]}]}}
+→ 403 {"errorMessage":"Command.Uses[0].Layers[0].Mask.Effects[0].Kind is HueShift, which works on colours or light, and a mask has neither. It takes Pixelate, Twirl, Warp, Glitch, ZoomPulse and Echo.","field":"Command.Uses[0].Layers[0].Mask.Effects[0].Kind"}
+RemoveScreenDrawings {"Command":{"Names":["Lamp"]}}
+→ 200 {"Command":{"Names":["Lamp"]}}
 Release {"Command":{}}
 → 200 {"Command":{"Channels":[]}}
 ```
