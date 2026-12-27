@@ -2,9 +2,9 @@
 
 import { Array, Duration, Function, Option, Schema, String } from 'effect';
 
-import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
+import { FORMATTER_PRESETS, FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
-import { ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
+import { presetDescription, presetToolFields, ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
 import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
@@ -54,20 +54,14 @@ const CustomFormatterSchema = Schema.Struct({
  * A formatter the kit knows, named by `preset`, whose `glob` and `whenFile` an entry may replace.
  */
 const PresetFormatterSchema = Schema.Struct({
-  glob: Schema.optionalKey(
-    ToolGlobsSchema.annotate({
-      description: "The edited files the formatter takes, replacing the preset's own; one glob or several, relative to the folder the Policy works in.",
-    }),
-  ),
-  preset: FormatterPresetNameSchema.annotate({
-    description: 'The formatter the kit knows by this name: `biome`, `gofmt`, `oxfmt`, `prettier`, `rubocop`, `ruff` or `standardrb`.',
+  ...presetToolFields({
+    files: 'edited files',
+    kind: 'formatter',
+    marker: '.prettierrc',
   }),
-  whenFile: Schema.optionalKey(
-    Schema.NonEmptyString.annotate({
-      description: "A file of the folder the Policy works in, without which the formatter is skipped, replacing the preset's own.",
-      examples: ['.prettierrc'],
-    }),
-  ),
+  preset: FormatterPresetNameSchema.annotate({
+    description: presetDescription('formatter', FORMATTER_PRESETS.entries),
+  }),
 });
 
 /**

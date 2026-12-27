@@ -73,6 +73,16 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
+  it.effect('shows a linter preset with its files, its command, the file it needs, its finding shape and its hint', () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+
+      const rows = ['| Linter | Files | Command | Only with | Finding shape | When missing |', '| `xlint` | `**/*.x` | `xlint {files}` | — | `xlint` | install xlint |', '| `ylint` | `**/*.y` | `ylint` | `.ylint` | — | — |'];
+
+      assert.includeMembers(String.split(text, '\n'), rows);
+    });
+  });
+
   it.effect('gives a Policy no area holds its own page, listed under "Other", with no guide to link', () => {
     return Effect.gen(function* () {
       const pages = yield* referencePages(REFERENCE_FIXTURE);

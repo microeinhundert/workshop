@@ -14,7 +14,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
         [
           'Run `harness-kit settings sync --root <folder>` or `npx harness-kit config check`, and `harness-kit hook <event>` in a hook.',
           '`harness-kit is not built, so its hooks do not run.` is a message, not a command.',
-          '`{ use: \'new-file\', options: {} }`, `{ "use": "jira" }`, the formatter `"preset": "prettier"` and the linter `findings: \'clang-tidy\'`.',
+          '`{ use: \'new-file\', options: {} }`, `{ "use": "jira" }`, the formatter `"preset": "prettier"`, the linter `preset: \'clang-tidy\'` and its `findings: \'clang-tidy\'`.',
           '`permissions: { deny: [...GIT_SAFETY, ...PUBLISHING] }`, and 1.x had `GIT_CONVENTIONS`.',
           "`contracts.tracker.get_issue` and the configuration's `hookBin`, `gates.derived` and the configuration's `forge` adapter.",
           '```sh\nnpx harness-kit settings check --plugin plugin\n```',

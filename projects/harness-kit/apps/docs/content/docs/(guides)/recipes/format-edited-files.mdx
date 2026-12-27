@@ -21,7 +21,7 @@ Ask the agent to change a file, such as `src/cart.ts`. When the edit lands, the 
 
 ## If it does not work
 
-A formatter that fails or takes more than 10 seconds only leaves a note; the edit stands. When Prettier is not installed, the file stays as it was and a note says why:
+The edit always stands. A formatter that takes more than 10 seconds is stopped and leaves a note; one that fails, as on a syntax error, leaves none. When Prettier is not installed, the file stays as it was and a note says why:
 
 ```text title="What the session shows"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
@@ -31,17 +31,18 @@ Run `npm ci`, and the next edit is formatted. If nothing is formatted and no not
 
 ## Use another formatter
 
-| Preset       | Takes                                |
-| ------------ | ------------------------------------ |
-| `prettier`   | every file                           |
-| `biome`      | files where `biome.json` is          |
-| `oxfmt`      | every file                           |
-| `standardrb` | Ruby files, where `.standard.yml` is |
-| `rubocop`    | Ruby files, where `.rubocop.yml` is  |
-| `gofmt`      | Go files                             |
-| `ruff`       | Python files                         |
+| Preset         | Takes                                                  |
+| -------------- | ------------------------------------------------------ |
+| `prettier`     | every file                                             |
+| `biome`        | files where `biome.json` is                            |
+| `oxfmt`        | every file                                             |
+| `standardrb`   | Ruby files, where `.standard.yml` is                   |
+| `rubocop`      | Ruby files, where `.rubocop.yml` is                    |
+| `gofmt`        | Go files                                               |
+| `ruff`         | Python files                                           |
+| `clang-format` | C, C++ and Objective-C files, where `.clang-format` is |
 
-List several: the first that takes the edited file runs. [Formatting](/docs/policies/formatting) shows how to write your own, such as `vp fmt`.
+[Format C++ on every edit](/docs/recipes/format-cpp) walks through `clang-format`. List several: the first that takes the edited file runs, so put one that takes every file last. [Formatting](/docs/policies/formatting) shows how to write your own, such as `vp fmt`.
 
 ## Also format what a command writes
 
