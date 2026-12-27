@@ -1,0 +1,166 @@
+import type { App, BrowserWindow } from 'electron';
+
+/**
+ * What a script of the page can reach beyond the page: Node, another window, and a file outside the page's build. It
+ * runs in the page.
+ */
+export const reachInPage = () => {
+  return fetch('/assets/..%2f..%2fserver/index.js').then((outside) => {
+    return {
+      hasNode: typeof process === 'object',
+      opened: open('launcher://app/'),
+      origin: location.origin,
+      outside: outside.status,
+    };
+  });
+};
+
+/**
+ * Moves a timeline to a moment as a hand does, and lets go of it: gives every moment it then shows, in seconds, until
+ * it shows one past `end`. It runs in the page.
+ */
+export const seekInPage = (timeline: Element, { end, start }: { readonly end: number; readonly start: number }) => {
+  return new Promise<readonly number[]>((resolve) => {
+    if (!(timeline instanceof HTMLInputElement)) {
+      return;
+    }
+
+    let shown: readonly number[] = [];
+
+    const watcher = new MutationObserver(() => {
+      shown = [...shown, timeline.valueAsNumber];
+
+      if (timeline.valueAsNumber > end) {
+        watcher.disconnect();
+        resolve(shown);
+      }
+    });
+
+    // React hears of a value only where the element's own setter wrote it.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(timeline, `${start}`);
+    timeline.dispatchEvent(
+      new Event('input', {
+        bubbles: true,
+      }),
+    );
+    watcher.observe(timeline, {
+      attributeFilter: ['data-part'],
+    });
+    timeline.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+      }),
+    );
+  });
+};
+
+/**
+ * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. No style of the knob can
+ * be read, so its width is what the timeline is wider by than the name. It runs in the page.
+ */
+export const knobFromLight = (timeline: Element) => {
+  const name = timeline.parentElement;
+  const shade = timeline.previousElementSibling;
+
+  if (!(timeline instanceof HTMLInputElement) || name === null || shade === null) {
+    return Number.NaN;
+  }
+
+  const { left, width } = timeline.getBoundingClientRect();
+  const knob = width - name.getBoundingClientRect().width;
+  const middle = left + knob / 2 + (timeline.valueAsNumber / Number(timeline.max)) * (width - knob);
+
+  return Math.abs(middle - shade.getBoundingClientRect().left);
+};
+
+/**
+ * The words and buttons of the screen that stand out of the window, or in the strip at its upper edge where the
+ * window's own buttons are. It runs in the page.
+ */
+export const outOfWindow = (strip: number) => {
+  return [...document.querySelectorAll('.panel h1, .panel p, .panel button')].flatMap((part) => {
+    const { bottom, left, right, top } = part.getBoundingClientRect();
+
+    if (left >= 0 && top >= strip && right <= innerWidth && bottom <= innerHeight) {
+      return [];
+    }
+
+    return [part.textContent];
+  });
+};
+
+/**
+ * Leaves the page's order to close the Stage without an answer, as a Stage does that takes its time. It runs in the
+ * page.
+ */
+export const holdStopInPage = () => {
+  const page = document.defaultView;
+
+  if (page === null) {
+    return;
+  }
+
+  const send = page.fetch.bind(page);
+
+  page.fetch = (input, init) => {
+    const { url } = new Request(input, init);
+
+    if (url.includes('/stage/stop')) {
+      return Promise.withResolvers<Response>().promise;
+    }
+
+    return send(input, init);
+  };
+};
+
+/**
+ * What the screen offers and where the words that explain it stand. It runs in the page.
+ */
+export const screenInPage = () => {
+  const words = [...document.querySelectorAll('.panel:not(.panel-leaving) > .panel-text')].filter((part) => {
+    return part.checkVisibility({
+      visibilityProperty: true,
+    });
+  });
+
+  const name = document.querySelector('.name-word');
+
+  return {
+    controls: document.querySelectorAll('main > .panel:not(.panel-leaving) :is(button, input)').length,
+    isNameCovered: words.some((part) => {
+      return name !== null && part.getBoundingClientRect().top < name.getBoundingClientRect().bottom;
+    }),
+    words: words.map((part) => {
+      return part.textContent;
+    }),
+  };
+};
+
+/**
+ * The folder the app keeps its files in, and the system's folder of temporary files. It runs in Electron's main
+ * process.
+ */
+export const foldersInElectron = ({ app }: { readonly app: App }) => {
+  return {
+    folder: app.getPath('userData'),
+    temporary: app.getPath('temp'),
+  };
+};
+
+/**
+ * Makes the window as small as it goes. It runs in Electron's main process.
+ */
+export const shrinkInElectron = (electron: { readonly BrowserWindow: typeof BrowserWindow }) => {
+  const [window] = electron.BrowserWindow.getAllWindows();
+
+  window?.setSize(1, 1);
+};
+
+/**
+ * Quits the app in a moment, since the call that asks for it closes with the app. It runs in Electron's main process.
+ */
+export const quitInElectron = ({ app }: { readonly app: App }) => {
+  setTimeout(() => {
+    app.quit();
+  }, 0);
+};

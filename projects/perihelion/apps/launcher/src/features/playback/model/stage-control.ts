@@ -1,0 +1,47 @@
+import { Context, type Effect, type Stream } from 'effect';
+
+import type { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import type { StageRun } from '#src/features/playback/model/stage-run.ts';
+
+/**
+ * What the person answered to the warning of flashing light.
+ */
+export interface FlashAnswer {
+  readonly areSoftened: boolean;
+}
+
+/**
+ * Where the Show stands and whether it plays.
+ */
+export interface Transport {
+  readonly isPlaying: boolean;
+  readonly seconds: number;
+}
+
+/**
+ * Runs the Stage and plays its Show.
+ */
+interface StageControlPort {
+  /**
+   * Answers the warning of flashing light, which the Show waits for.
+   */
+  readonly answerFlashWarning: (answer: FlashAnswer) => Effect.Effect<void, StageCommandRefused>;
+  /**
+   * What the Stage does, now and from now on.
+   */
+  readonly changes: Stream.Stream<StageRun>;
+  readonly setTransport: (transport: Transport) => Effect.Effect<void, StageCommandRefused>;
+  /**
+   * Starts the Stage from the path of its program. It does nothing while the Stage is starting or runs.
+   */
+  readonly start: (executable: string) => Effect.Effect<void>;
+  /**
+   * Closes the Stage and waits until its process has ended.
+   */
+  readonly stop: Effect.Effect<void>;
+}
+
+/**
+ * Runs the Stage and plays its Show: a layer of it closes the Stage with its scope.
+ */
+export class StageControl extends Context.Service<StageControl, StageControlPort>()('@microeinhundert/perihelion-launcher/features/playback/model/stage-control/StageControl') {}
