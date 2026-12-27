@@ -8,9 +8,39 @@ import { type LauncherHeader, launcherView, type PageState } from '#src/pages/la
 import { DOWNLOADING, failedOnDisk, installing, LOST, READY, running, showing, shown, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
 
 /**
+ * A screen of the Stage the settings are opened over.
+ */
+interface OpenedOver {
+  readonly name: string;
+  readonly stage: LauncherSnapshot;
+  readonly stageKey: 'flash-warning' | 'ready' | 'running';
+}
+
+/**
+ * The screens nobody may lose a message over: the one that waits, a Show and its warning.
+ */
+const OPENED_OVER: readonly OpenedOver[] = [
+  {
+    name: 'a ready Stage',
+    stage: READY,
+    stageKey: 'ready',
+  },
+  {
+    name: 'a playing Show',
+    stage: showing(true),
+    stageKey: 'running',
+  },
+  {
+    name: 'the warning',
+    stage: showing(false),
+    stageKey: 'flash-warning',
+  },
+];
+
+/**
  * The page whose reports were opened over a screen of the Stage, while they stood as in the snapshot.
  */
-const openedOn = (stageKey: 'flash-warning' | 'ready' | 'running', { reports }: LauncherSnapshot): PageState => {
+const openedOn = (stageKey: OpenedOver['stageKey'], { reports }: LauncherSnapshot): PageState => {
   return {
     ...UNTOUCHED,
     reports: {
@@ -169,6 +199,27 @@ describe('the view of reports', () => {
     };
 
     assert.deepStrictEqual(shown(declined, openedOn('ready', AGREED)), ['poster', 'ready']);
+  });
+
+  it.each(OPENED_OVER)('offers a no that is not kept again whenever the settings are opened over $name', ({ stage, stageKey }) => {
+    const unkept: LauncherSnapshot = {
+      ...stage,
+      reports: 'declinedUnkept',
+    };
+
+    const kept: LauncherSnapshot = {
+      ...unkept,
+      reports: 'declined',
+    };
+
+    const opened = openedOn(stageKey, unkept);
+    const { header, screen } = launcherView(unkept, UNTOUCHED);
+
+    assert.strictEqual(screen.key, stageKey);
+    assert.deepStrictEqual(header.link, Option.some('Reports are off'));
+    assert.deepStrictEqual(shown(unkept, opened), ['page', 'reports']);
+    assert.deepStrictEqual(commandsOf(unkept, opened), ['decline', 'close']);
+    assert.strictEqual(launcherView(kept, opened).screen.key, stageKey);
   });
 
   it.each([

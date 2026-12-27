@@ -112,11 +112,16 @@ interface LauncherControls {
 }
 
 /**
- * What to say of the last command that was refused. On the page about reports its own answer comes first.
+ * What to say of the last command that was refused. The page about reports has two that can be, an answer and the start
+ * of the Stage in its header, and what the person did last comes first.
  */
 const refusalOn = (isAboutReports: boolean, { commands, reports }: LauncherControls): Option.Option<readonly string[]> => {
   if (!isAboutReports) {
     return commands.refusal;
+  }
+
+  if (!reports.isLatest) {
+    return Option.orElse(commands.refusal, Function.constant(reports.refusal));
   }
 
   return Option.orElse(reports.refusal, Function.constant(commands.refusal));
@@ -134,6 +139,7 @@ const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHan
       answer: reports.answer,
       close: reports.close,
       send: (form) => {
+        reports.giveWay();
         void commands.send(form);
       },
       turn: show.turn,

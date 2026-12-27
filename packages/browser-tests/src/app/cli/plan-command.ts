@@ -5,7 +5,7 @@ import { Command } from 'effect/cli';
 import { planningFlags, planningOptions } from '#src/app/cli/planning-flags.ts';
 import { planPullRequest } from '#src/features/plan/lib/planner.ts';
 import { PlanJsonSchema } from '#src/features/plan/model/plan.ts';
-import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
 import { commandFailed } from '#src/shared/model/command-failed.ts';
 
 /**

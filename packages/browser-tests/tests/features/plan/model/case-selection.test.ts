@@ -113,7 +113,7 @@ describe('Case selection', () => {
       testPlanItems: ['Rejects a bad key'],
     });
 
-    assert.include(plan.pipe(Result.flip, Result.getOrThrow).message, 'no case covers the test plan item "Rejects a bad key"');
+    assert.include(plan.pipe(Result.flip, Result.getOrThrow).message, 'Claude returned a plan that cannot be used: no case covers the test plan item "Rejects a bad key"');
   });
 
   it('rejects a plan whose cases share an id', () => {

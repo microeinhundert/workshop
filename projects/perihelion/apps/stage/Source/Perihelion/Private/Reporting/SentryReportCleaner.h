@@ -14,7 +14,8 @@ namespace Perihelion
 	 * Takes out of a report, in the form Sentry takes it in, what may not leave the Mac: every text of it is cleaned
 	 * (`FTextCleaner`), a file or a module keeps its name and loses its folder, and the fields that describe the person
 	 * or the machine go, whatever they hold. What stands by itself in Sentry then says that it is the stage's, since
-	 * the Launcher reports to the same project.
+	 * the Launcher reports to the same project. The version and the environment it is filed under stay as they are,
+	 * whatever the person is called.
 	 */
 	class FSentryReportCleaner
 	{
@@ -49,6 +50,12 @@ namespace Perihelion
 		TOptional<TArray<uint8>> CleanEnvelope(const TArray<uint8>& Envelope) const;
 
 	private:
+		/**
+		 * The header of a report as its file holds it, cleaned as a part is, but for the address it goes to, without
+		 * which Sentry refuses it, and what it is filed under.
+		 */
+		TOptional<FString> CleanHeader(const FString& Json) const;
+
 		/**
 		 * Cleans an object and all it holds in place.
 		 */

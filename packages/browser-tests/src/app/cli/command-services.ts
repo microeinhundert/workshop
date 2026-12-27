@@ -2,8 +2,8 @@ import { AnswerRecord } from '@microeinhundert/effect-kit';
 import { Layer } from 'effect';
 
 import { Claude } from '#src/features/claude/api/claude.ts';
-import { PullRequestComments } from '#src/features/pull-request/api/pull-request-comments.ts';
-import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { PullRequestComments } from '#src/features/pull-request/api/github-pull-request-comments.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
 import { CaseSpecs } from '#src/features/run/api/spec-run.ts';
 
 /**

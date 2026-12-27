@@ -15,7 +15,8 @@ interface ReportsPort {
   readonly changes: Stream.Stream<ReportsState>;
   /**
    * Keeps the person's choice, which holds at once: a yes sends what happens from then on, and a no throws away what
-   * was collected and stops what is on its way. A no that cannot be kept holds until the Launcher is closed.
+   * was collected and stops what is on its way. A no that cannot be kept holds until the Launcher is closed. After that
+   * the person is asked again, or a yes from before holds where not even that could be forgotten (`declinedUnkept`).
    */
   readonly choose: (areSent: boolean) => Effect.Effect<void, ChoiceNotKept>;
   /**
