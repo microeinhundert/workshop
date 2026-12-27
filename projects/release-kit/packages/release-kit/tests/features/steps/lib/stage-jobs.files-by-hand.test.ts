@@ -40,7 +40,7 @@ layer(SCENARIO_SERVICES)('Release of files changed by hand', (it) => {
           'widgets@1.3.0': 'draft with widgets-1.3.0.tar.gz',
         },
       });
-      assert.deepStrictEqual(descriptions, ['Waiting for schema.json.']);
+      assert.deepStrictEqual(descriptions, ['Waiting for 1 file: schema.json.']);
     });
   });
 

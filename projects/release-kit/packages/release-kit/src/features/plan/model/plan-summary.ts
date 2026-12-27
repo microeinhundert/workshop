@@ -4,6 +4,7 @@ import type { FilePublication, FileRelease } from '#src/features/plan/model/file
 import type { LaneDeploy, SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
+import { waitingLine } from '#src/features/plan/model/waiting-files.ts';
 
 /**
  * A titled section of a summary listing the given lines, none where there are none.
@@ -39,10 +40,23 @@ const siteReleaseItem = (release: SiteRelease) => {
 };
 
 /**
- * A release of a `files` target as the summary lists it, with the files its GitHub Release still lacks.
+ * A part of a release's line naming files, none where there are none.
+ */
+const namedFiles = (words: string, names: readonly string[]) => {
+  return Array.match(names, {
+    onEmpty: Function.constant(''),
+    onNonEmpty: (files) => {
+      return `, ${words} ${Array.join(files, ', ')}`;
+    },
+  });
+};
+
+/**
+ * A release of a `files` target as the summary lists it, with the files its GitHub Release still lacks: those the run
+ * attaches and those it then waits for.
  */
 const fileReleaseItem = (release: FileRelease) => {
-  return item(`${release.workspace} ${release.version} (files) into ${release.lane}, tagged ${release.tag}, attaching ${Array.join(release.files, ', ')}`);
+  return item(`${release.workspace} ${release.version} (files) into ${release.lane}, tagged ${release.tag}${namedFiles('attaching', release.files)}${namedFiles('then waiting for a person to attach', release.awaited)}`);
 };
 
 /**
@@ -86,7 +100,8 @@ export const awaitingLine = (configFile: string, waiting: LaneRelease) => {
 /**
  * A release plan as the job summary shows it, in Markdown: its releases of every kind of target, the complete drafts it
  * publishes and the site deployments it makes, then what awaits approval (the commands of each version naming the
- * Project's configuration file, and the manual run each site deployment awaiting a sign-off needs) and the notices.
+ * Project's configuration file, and the manual run each site deployment awaiting a sign-off needs), what waits for a
+ * person's files, and the notices.
  */
 export const planSummary = (configFile: string, plan: ReleasePlan) => {
   const releases = Array.flatten([Array.map(plan.releases, releaseItem), Array.map(plan.siteReleases, siteReleaseItem), Array.map(plan.fileReleases, fileReleaseItem)]);
@@ -110,10 +125,15 @@ export const planSummary = (configFile: string, plan: ReleasePlan) => {
     return awaitingLine(configFile, waiting);
   });
 
+  const waiting = Array.map(plan.waitingFiles, (version) => {
+    return waitingLine(configFile, version);
+  });
+
   const sections = [
     section('Complete drafts to publish', Array.map(plan.filePublications, filePublicationItem)),
     section('Site deployments', Array.map(deploys, siteDeployItem)),
     section('Awaiting approval', Array.appendAll(awaiting, Array.map(signOffs, signOffLine))),
+    section('Waiting for files', waiting),
     section('Notices', Array.map(plan.notices, item)),
   ];
 

@@ -117,12 +117,21 @@ const settingsLines = (findings: SettingsFindings) => {
 };
 
 /**
+ * The Project a status is of: its configuration, and the file of it as the command was given it, which the commands the
+ * status names are run with.
+ */
+interface StatusProject {
+  readonly config: ReleaseConfig;
+  readonly configFile: string;
+}
+
+/**
  * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
  * approval there; per `files` target, what each lane released and what its unfinished versions lack
  * ({@link filesSection}); how each target's lane is approved; and the warnings about its GitHub settings, or that they
  * are what `setup` makes, with the settings it could not check named apart.
  */
-export const statusReport = (config: ReleaseConfig, state: ObservedState, findings: SettingsFindings) => {
+export const statusReport = ({ config, configFile }: StatusProject, state: ObservedState, findings: SettingsFindings) => {
   const unread = Option.fromNullishOr(state.deploymentsUnread);
 
   const unreadNote = Option.match(unread, {
@@ -137,7 +146,14 @@ export const statusReport = (config: ReleaseConfig, state: ObservedState, findin
       [`## Status of ${config.name}`, ''],
       unreadNote,
       Array.flatMap(state.targets, targetSection(config, Option.isNone(unread))),
-      Array.flatMap(state.files, filesSection(config, Option.isNone(unread))),
+      Array.flatMap(
+        state.files,
+        filesSection({
+          config,
+          configFile,
+          deploymentsRead: Option.isNone(unread),
+        }),
+      ),
       ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settingsLines(findings), ''],
     ]),
     '\n',

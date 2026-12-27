@@ -206,5 +206,6 @@ export const planOf = (...releases: readonly PlannedRelease[]): ReleasePlan => {
     siteDeploys: [],
     siteReleases: [],
     superseded: [],
+    waitingFiles: [],
   };
 };

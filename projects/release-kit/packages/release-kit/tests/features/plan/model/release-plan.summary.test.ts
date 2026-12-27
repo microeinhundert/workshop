@@ -6,6 +6,7 @@ import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { emptyPlan } from '#src/features/plan/model/release-plan.ts';
 import { FILE_RELEASE, publicationOf } from '#tests/helpers/observed-files.ts';
 import { planOf, STAGING, WAITING } from '#tests/helpers/observed-widgets.ts';
+import { waitingArchive } from '#tests/helpers/person-files.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
 describe('Release plan summary', () => {
@@ -68,6 +69,40 @@ describe('Release plan summary', () => {
         ### Complete drafts to publish
 
         - @acme/widgets 1.2.0 into prod, the draft GitHub Release on widgets@1.2.0
+      `}\n`,
+    );
+  });
+
+  it('names the files a release waits for, and each version waiting for a person with the command that attaches them', () => {
+    const summary = planSummary('release.config.ts', {
+      ...planOf(),
+      fileReleases: [
+        {
+          ...FILE_RELEASE,
+          awaited: ['widgets-1.3.0.tar.gz'],
+          files: ['schema.json'],
+        },
+        {
+          ...FILE_RELEASE,
+          awaited: ['widgets-1.3.0.tar.gz'],
+          files: [],
+          workspace: '@acme/gadgets',
+        },
+      ],
+      waitingFiles: [waitingArchive('1.2.0')],
+    });
+
+    assert.strictEqual(
+      summary,
+      `${unindent`
+        ## Release plan of widgets
+
+        - @acme/widgets 1.3.0 (files) into prod, tagged widgets@1.3.0, attaching schema.json, then waiting for a person to attach widgets-1.3.0.tar.gz
+        - @acme/gadgets 1.3.0 (files) into prod, tagged widgets@1.3.0, then waiting for a person to attach widgets-1.3.0.tar.gz
+
+        ### Waiting for files
+
+        - @acme/widgets 1.2.0 waits for 1 file: widgets-1.2.0.tar.gz. In a checkout of widgets@1.2.0, attach with \`npx release-kit attach @acme/widgets@1.2.0 --config release.config.ts\`, or give the version up with a manual run of the release workflow whose \`reject\` input is \`@acme/widgets@1.2.0\`.
       `}\n`,
     );
   });

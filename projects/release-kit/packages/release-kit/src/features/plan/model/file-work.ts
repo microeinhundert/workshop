@@ -4,25 +4,6 @@ import { LaneNameSchema } from '#src/features/config/model/release-config.ts';
 import { RecordedFileSchema } from '#src/shared/model/github-records.ts';
 
 /**
- * The release of a `files` target's manifest version a run makes: tagged and drafted from the run's commit in its lane,
- * and the release files the workflow builds that its draft still lacks, by their names at the version.
- */
-export const FileReleaseSchema = Schema.Struct({
-  commit: Schema.NonEmptyString,
-  files: Schema.Array(Schema.NonEmptyString),
-  lane: LaneNameSchema,
-  prerelease: Schema.Boolean,
-  tag: Schema.NonEmptyString,
-  version: Schema.NonEmptyString,
-  workspace: Schema.NonEmptyString,
-});
-
-/**
- * A file release.
- */
-export type FileRelease = typeof FileReleaseSchema.Type;
-
-/**
  * The publication of a version of a `files` target whose gate is open: the release files its Deployment records, its
  * lane, and `newer`, the newest version released or already published there where that is a newer one, which then keeps
  * the lane's place and the latest badge.
@@ -43,6 +24,24 @@ export const FilePublicationSchema = Schema.Struct({
 export type FilePublication = typeof FilePublicationSchema.Type;
 
 /**
+ * The release of a `files` target's manifest version a run makes: tagged and drafted from the run's commit in its lane,
+ * with the release files its draft still lacks, by their names at the version: those the workflow builds (`files`),
+ * which the run attaches, and those a person attaches from their machine (`awaited`), for which the draft then waits.
+ * `newer` is a publication's, for the deploy job that finds the last file attached while it settles the version.
+ */
+export const FileReleaseSchema = Schema.Struct({
+  ...FilePublicationSchema.fields,
+  awaited: Schema.Array(Schema.NonEmptyString),
+  commit: Schema.NonEmptyString,
+  files: Schema.Array(Schema.NonEmptyString),
+});
+
+/**
+ * A file release.
+ */
+export type FileRelease = typeof FileReleaseSchema.Type;
+
+/**
  * A rejected version of a `files` target whose draft GitHub Release is left, which the run deletes.
  */
 export const FileRejectionSchema = Schema.Struct(Struct.pick(FilePublicationSchema.fields, ['lane', 'prerelease', 'tag', 'version', 'workspace']));
@@ -53,14 +52,30 @@ export const FileRejectionSchema = Schema.Struct(Struct.pick(FilePublicationSche
 export type FileRejection = typeof FileRejectionSchema.Type;
 
 /**
+ * A version of a `files` target tagged on another commit than the run's, whose draft waits for files a person attaches:
+ * their names (`files`).
+ */
+export const WaitingFilesSchema = Schema.Struct({
+  ...FileRejectionSchema.fields,
+  files: Schema.Array(Schema.NonEmptyString),
+});
+
+/**
+ * A version waiting for a person's files.
+ */
+export type WaitingFiles = typeof WaitingFilesSchema.Type;
+
+/**
  * What a plan does about the Project's `files` targets: the versions it builds, tags, drafts and attaches files to, the
- * complete drafts it publishes, the drafts of rejected versions it deletes, and the notices a person should read.
+ * complete drafts it publishes, the drafts of rejected versions it deletes, the versions of other commits that wait for
+ * a person's files, and the notices a person should read.
  */
 export interface FilePlan {
   readonly filePublications: readonly FilePublication[];
   readonly fileReleases: readonly FileRelease[];
   readonly notices: readonly string[];
   readonly rejectedFiles: readonly FileRejection[];
+  readonly waitingFiles: readonly WaitingFiles[];
 }
 
 /**
@@ -71,6 +86,7 @@ export const NO_FILES: FilePlan = {
   fileReleases: [],
   notices: [],
   rejectedFiles: [],
+  waitingFiles: [],
 };
 
 /**
@@ -92,5 +108,6 @@ export const combined = (one: FilePlan, other: FilePlan): FilePlan => {
     fileReleases: Array.appendAll(one.fileReleases, other.fileReleases),
     notices: Array.appendAll(one.notices, other.notices),
     rejectedFiles: Array.appendAll(one.rejectedFiles, other.rejectedFiles),
+    waitingFiles: Array.appendAll(one.waitingFiles, other.waitingFiles),
   };
 };

@@ -6,7 +6,7 @@ import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deplo
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
 import { planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
-import { FilePublicationSchema, FileRejectionSchema, FileReleaseSchema, NO_FILES } from '#src/features/plan/model/file-work.ts';
+import { FilePublicationSchema, FileRejectionSchema, FileReleaseSchema, NO_FILES, WaitingFilesSchema } from '#src/features/plan/model/file-work.ts';
 import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';
@@ -71,9 +71,9 @@ export type LaneRelease = typeof LaneReleaseSchema.Type;
  * deployments it makes by moving a dist-tag (`deploys`: promotions along an `after` chain into a lane without approval,
  * and a manual run's promotion or rollback), the promotions awaiting a manual run's sign-off (`signOffs`, whose
  * Deployment it keeps `pending`), the drift it corrects, the versions of `files` targets it releases, the complete
- * drafts of them it publishes and those of rejected ones it deletes (`fileReleases`, `filePublications`,
- * `rejectedFiles`), the Pages sites it releases and deploys (`siteReleases`, `siteDeploys`), and the notices a person
- * should read.
+ * drafts of them it publishes, those of rejected ones it deletes and the versions that wait for a person's files
+ * (`fileReleases`, `filePublications`, `rejectedFiles`, `waitingFiles`), the Pages sites it releases and deploys
+ * (`siteReleases`, `siteDeploys`), and the notices a person should read.
  */
 export const ReleasePlanSchema = Schema.Struct({
   approved: Schema.Array(LaneReleaseSchema),
@@ -91,6 +91,7 @@ export const ReleasePlanSchema = Schema.Struct({
   siteDeploys: Schema.Array(SiteDeploySchema),
   siteReleases: Schema.Array(SiteReleaseSchema),
   superseded: Schema.Array(LaneReleaseSchema),
+  waitingFiles: Schema.Array(WaitingFilesSchema),
 });
 
 /**

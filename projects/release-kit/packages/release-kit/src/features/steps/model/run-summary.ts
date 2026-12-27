@@ -7,6 +7,7 @@ import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { awaitingLine, section, signOffLine } from '#src/features/plan/model/plan-summary.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
+import { waitingLine } from '#src/features/plan/model/waiting-files.ts';
 import { type DraftedFiles, draftedLine, givenUpLine, type PublishedFiles, publishedLine } from '#src/features/steps/model/file-summary.ts';
 import type { RecordedFile } from '#src/shared/model/github-records.ts';
 
@@ -232,15 +233,24 @@ const rejectionLine = (release: RejectionReport) => {
  * A deploy job's summary in Markdown, of the part of the plan in its scope: the rejection it recorded from a manual
  * run's `reject` input, each approval it finished or recorded as superseded, each rejected draft it deleted and each
  * lane deployment it made ({@link settledLines}), each version of files it published with what it carries, then the
- * promotions awaiting a manual run's sign-off, the drift it corrected and the followers of the releases it published.
- * None where the job had nothing of these to do, so a leg that only keeps a version awaiting approval writes nothing.
- * The plan's notices stay in the plan job's summary.
+ * promotions awaiting a manual run's sign-off, the versions waiting for a person's files (each with the command that
+ * attaches them under the Project's configuration file), the drift it corrected and the followers of the releases it
+ * published. None where the job had nothing of these to do, so a leg that only keeps a version awaiting approval writes
+ * nothing. The plan's notices stay in the plan job's summary.
  */
-export const deploySummary = (plan: ReleasePlan, { files, followers, rejection }: DeployReport) => {
+export const deploySummary = (configFile: string, plan: ReleasePlan, { files, followers, rejection }: DeployReport) => {
   const done = pipe(Option.toArray(rejection), Array.map(rejectionLine), Array.appendAll(settledLines(plan)), Array.appendAll(Array.map(files, publishedLine)));
   const awaiting = section('Awaiting sign-off', Array.map(plan.signOffs, signOffLine));
+
+  const waiting = section(
+    'Waiting for files',
+    Array.map(plan.waitingFiles, (version) => {
+      return waitingLine(configFile, version);
+    }),
+  );
+
   const drift = section('Drift', Array.map(plan.drift, driftLine));
-  const sections = pipe(awaiting, String.concat(drift), String.concat(followingSection(followers)));
+  const sections = pipe(awaiting, String.concat(waiting), String.concat(drift), String.concat(followingSection(followers)));
 
   if (Array.isReadonlyArrayEmpty(done) && String.isEmpty(sections)) {
     return Option.none<string>();
