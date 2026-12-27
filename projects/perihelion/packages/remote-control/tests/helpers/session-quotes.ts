@@ -24,7 +24,8 @@ export const readJson = (text: string) => {
  * words, `statePush` the push a subscriber received at once, and the `…Refused` answers what the guard said to a field
  * past its range, a function of another class and a read of another property. The client is checked against what the
  * engine really took and answered, but for what version 10 added, which is written in by hand: the `Version`, and the
- * state's `Phase` and `OpeningSecondsLeft`. The presets of `programmedState`, which the document shortens, stand here whole.
+ * state's `Phase` and `OpeningSecondsLeft`. The presets of `programmedState`, which the document
+ * shortens, stand here whole.
  */
 const SESSION_TEXT = unindent`
   {
