@@ -5,11 +5,6 @@ import type { ObservedFile, ObservedFilesVersion } from '#src/features/observe/m
 import { carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 
 /**
- * The step that has the release workflow tag and draft a version.
- */
-const RUN_WORKFLOW = 'run the release workflow by hand on the default branch';
-
-/**
  * The refusal of a version whose state on GitHub takes no file, none where it may have a GitHub Release to look at: it
  * was given up, or no run tagged it.
  */
@@ -26,7 +21,7 @@ const closedVersion = (label: string, { rejected, tag }: ObservedFilesVersion) =
   if (Option.isNone(tag.commit)) {
     return Option.some(
       AttachRefused.make({
-        fix: `Wait for the run that releases it, or ${RUN_WORKFLOW}; once the tag is there, run the command again.`,
+        fix: 'Wait for the run that releases it, or run the release workflow by hand on the default branch; once the tag is there, run the command again.',
         message: `GitHub has no tag ${tag.name}, so ${label} is not released yet and has no draft to attach to.`,
       }),
     );
@@ -50,7 +45,7 @@ const requireOneRelease = (label: string, { releases, tag }: ObservedFilesVersio
 
   return Result.fromOption(Array.head(releases), () => {
     return AttachRefused.make({
-      fix: `Use the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, ${RUN_WORKFLOW}, which drafts it again. Then run the command again.`,
+      fix: `Use the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, rerun the run that tagged ${tag.name}, which drafts it again. Then run the command again.`,
       message: `The token sees no GitHub Release on ${tag.name}, draft or published, so there is nothing to attach the files of ${label} to.`,
     });
   });

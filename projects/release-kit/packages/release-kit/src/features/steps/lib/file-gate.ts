@@ -8,6 +8,7 @@ import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.t
 import { opensGate } from '#src/features/plan/model/release-gate.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { waitingWords } from '#src/features/plan/model/waiting-files.ts';
 import { advance, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
@@ -188,28 +189,39 @@ const attemptEach = <Version, Value, Failure, Requirements>(versions: readonly V
 };
 
 /**
- * The deploy job's steps for the versions of files in its scope: the drafts of the rejected ones deleted, those whose
- * gate is open published, oldest first ({@link publishFiles}), then those that still lack a file recorded as waiting or
- * refused ({@link settleIncomplete}). No version waits for another: each is tried though one before it failed, and it
- * never fails itself. Answers with the rejected versions whose drafts it deleted, the versions it published, those that
- * wait for a person's files and every failure, for the job to report before it ends with one ({@link failWithFirst}).
+ * The deploy job's steps for the versions of files in its scope: the drafts of the rejected ones deleted, then the
+ * others oldest first, those whose gate is open published ({@link publishFiles}) and those that lacked a file settled
+ * ({@link settleIncomplete}). They share one order because the last file of the latter may be there by now: the newest
+ * version is published last and ends with the latest badge. No version waits for another: each is tried though one
+ * before it failed, and it never fails itself. Answers with the rejected versions whose drafts it deleted, the versions
+ * it published, those that wait for a person's files and every failure, for the job to report before it ends with one
+ * ({@link failWithFirst}).
  */
 export const settleFiles = Effect.fn('settleFiles')(function* (config: ReleaseConfig, scoped: Pick<ReleasePlan, 'filePublications' | 'fileReleases' | 'rejectedFiles'>) {
   const [swept, undeleted] = yield* attemptEach(scoped.rejectedFiles, (rejection) => {
     return Effect.as(deleteDrafts(rejection), rejection);
   });
 
-  const [published, unpublished] = yield* attemptEach(scoped.filePublications, (publication) => {
-    return publishFiles(config, publication);
+  const publications = Array.map(scoped.filePublications, (publication) => {
+    return {
+      settle: Effect.map(publishFiles(config, publication), Result.succeed),
+      version: publication.version,
+    };
   });
 
-  const [settled, incomplete] = yield* attemptEach(scoped.fileReleases, (release) => {
-    return settleIncomplete(config, release);
+  const releases = Array.map(scoped.fileReleases, (release) => {
+    return {
+      settle: settleIncomplete(config, release),
+      version: release.version,
+    };
   });
+
+  const oldestFirst = Array.sortWith([...publications, ...releases], Struct.get('version'), VersionOrder);
+  const [settled, unsettled] = yield* attemptEach(oldestFirst, Struct.get('settle'));
 
   return {
-    failures: [...undeleted, ...unpublished, ...incomplete],
-    published: Array.appendAll(published, Array.getSuccesses(settled)),
+    failures: Array.appendAll(undeleted, unsettled),
+    published: Array.getSuccesses(settled),
     swept,
     waiting: Array.getFailures(settled),
   };

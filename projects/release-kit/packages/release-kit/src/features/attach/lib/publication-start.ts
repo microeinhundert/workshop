@@ -52,7 +52,7 @@ const missingLines = ({ configFile, workspace }: CheckedOutVersion, { files, tag
       })}`;
     }),
     Option.map(Option.liftPredicate(byWorkflow, Array.isReadonlyArrayNonEmpty), (names) => {
-      return `The release still lacks ${waitingWords(names)}, which the release workflow builds and attaches: a run in progress goes on to publish it; otherwise run the workflow by hand on the default branch.`;
+      return `The release still lacks ${waitingWords(names)}, which the release workflow builds and attaches: a run in progress goes on to publish it; otherwise rerun the run that tagged ${tag.name}, whose commit its files are built from.`;
     }),
   ];
 
@@ -64,10 +64,10 @@ const missingLines = ({ configFile, workspace }: CheckedOutVersion, { files, tag
  * the version has not reached its deploy job, which reads the draft again once it recorded the Deployment, so it finds
  * the files by itself.
  */
-const publishComplete = ({ deployment }: ObservedFilesVersion) => {
+const publishComplete = ({ deployment, tag }: ObservedFilesVersion) => {
   return Option.match(deployment, {
     onNone: () => {
-      return Console.log('Every file is attached. The run that drafted the release publishes it as it goes on; should that run have ended, run the release workflow by hand on the default branch.');
+      return Console.log(`Every file is attached. The run that tagged ${tag.name} publishes the release as it goes on; where that run has ended, rerun it.`);
     },
     onSome: startPublication,
   });

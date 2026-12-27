@@ -115,7 +115,7 @@ const redraftFix = (place: RunPlace) => {
     return 'Rerun the job, which drafts the GitHub Release again; check who deleted it.';
   }
 
-  return 'Check who deleted it. Run the release workflow by hand on the default branch, which drafts it again, then run the command again.';
+  return 'Check who deleted it. Rerun the run that made its tag, which drafts it again, then run the command again.';
 };
 
 /**
