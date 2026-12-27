@@ -1,7 +1,7 @@
 import { Array, Function, Number, Option, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 
 import { utf8Text } from '#src/shared/model/encoded-text.ts';
-import { type ImageInfo, imageProblem, type ImageProblem, requireSides } from '#src/shared/model/image-sides.ts';
+import { type ImageInfo, imageProblem, type ImageProblem } from '#src/shared/model/image-info.ts';
 
 /**
  * What comes before an SVG's root element: an XML declaration, comments, processing instructions, a doctype and space.
@@ -80,7 +80,7 @@ const svgDeclaredSides = (attributes: { readonly [name: string]: string }) => {
 };
 
 /**
- * Requires declared SVG sides to be positive numbers of pixels within the host's limits.
+ * Requires declared SVG sides to be positive numbers of pixels.
  */
 const requireSvgSides = (declared: readonly [string, string]): Result.Result<ImageInfo, ImageProblem> => {
   const declaredText = `${declared[0]} by ${declared[1]}`;
@@ -94,7 +94,7 @@ const requireSvgSides = (declared: readonly [string, string]): Result.Result<Ima
     return Result.fail(imageProblem('svg_dimensions_not_positive', `must declare a size above zero, not ${declaredText}`));
   }
 
-  return requireSides('svg', {
+  return Result.succeed({
     format: 'svg',
     height: numbers.value[1],
     width: numbers.value[0],
@@ -114,7 +114,8 @@ const rootTagOf = (bytes: Uint8Array) => {
 };
 
 /**
- * Requires an SVG image to have an `<svg>` root element with a declared square size, and reads that size.
+ * Requires an SVG image to have an `<svg>` root element with a declared size, and reads that size. What size it may
+ * have is each platform's rule.
  */
 export const requireSvgImage = (bytes: Uint8Array): Result.Result<ImageInfo, ImageProblem> => {
   const root = rootTagOf(bytes);
