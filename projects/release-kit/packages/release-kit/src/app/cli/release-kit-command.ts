@@ -15,8 +15,9 @@ import { withWorkflowFile } from '#src/app/cli/workflow-file.ts';
 
 /**
  * release-kit's command line: `plan`, `check` and `release-pr`, the jobs of the reusable workflow under `job` (`plan`,
- * `build`, `publish`, `release` and `deploy`; `teardown` to come), the maintainer's `approve`, `reject`, `attach`,
- * `deploy` and `status`, and the admin's `setup`; a subcommand lives in its own `src/app/cli/<name>-command.ts`.
+ * `build`, `files`, `publish`, `release` and `deploy`; `teardown` to come), the maintainer's `approve`, `reject`,
+ * `attach`, `deploy` and `status`, and the admin's `setup`; a subcommand lives in its own
+ * `src/app/cli/<name>-command.ts`.
  */
 export const releaseKitCommand = Command.make('release-kit').pipe(
   Command.withDescription('Release a Project, the targets and lanes of one release.config.ts, from GitHub Actions'),
