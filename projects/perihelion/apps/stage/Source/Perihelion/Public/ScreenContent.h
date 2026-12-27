@@ -204,9 +204,34 @@ namespace Perihelion
 		Horizon,
 
 		/**
-		 * An SVG.
+		 * An SVG: the last that a programmer may use.
 		 */
 		Drawing,
+
+		/**
+		 * The opening's own, as all below: a burning star that a body may stand before.
+		 */
+		Star,
+
+		/**
+		 * The corona round that body.
+		 */
+		Halo,
+
+		/**
+		 * The body, lit along its limb.
+		 */
+		Body,
+
+		/**
+		 * A burning edge that runs out from the star.
+		 */
+		Front,
+
+		/**
+		 * Motes that drift past.
+		 */
+		Dust,
 	};
 
 	/**

@@ -1,0 +1,235 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of the opening's eclipse: the star, its corona, the body that passes before it, the front that runs
+ * out from it and the dust between. The opening alone draws with them. A layer of any of them but the body has the star
+ * at its centre and says where the body stands before it: `First` and `Second` are the body's centre across and up, and
+ * `Width` its radius, all in the layer's own unit, which for the star and its corona is the star's radius. The C++,
+ * which reads this text too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * Noise at a point a unit to its cell, 0 to 1, that leaves out the octaves finer than a texel, whose size is given in
+ * cells.
+ */
+float StageEclipseNoise(float2 Point, int Octaves, int Seed, float Footprint)
+{
+	const float Resolved = 1.0 + log(0.5 / max(Footprint, 1e-6)) / log(2.0);
+	return StageFractalNoise(Point, int(clamp(Resolved, 1.0, float(Octaves))), Seed);
+}
+
+/**
+ * How much of a point the body before the star leaves free, 0 to 1.
+ */
+float StagePastBody(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Outside = length(Point.Place - float2(Layer.First, Layer.Second)) - Layer.Width;
+	return smoothstep(-0.7 * Point.Footprint, 0.7 * Point.Footprint, Outside);
+}
+
+/**
+ * How much of the star's face the body leaves free, 0 to 1, by the share of its breadth that shows.
+ */
+float StageStarShown(FStageLayer Layer)
+{
+	const float Apart = length(float2(Layer.First, Layer.Second));
+	return saturate(0.5 * (Apart + 1.0 - Layer.Width));
+}
+
+/**
+ * Star: a burning globe, its face boiling and darker toward its limb, tongues of fire standing on the limb, and a glare
+ * round it that grows with the share of the face the body leaves free. Where only a sliver shows, it burns there as one
+ * bead with rays. `Glow` is how strong the glare is, `Distortion` how high the fire stands, `Detail` how fine the face
+ * is, and the tone runs from the ember of its darkest to the white of its heart.
+ */
+FStageInk StageStar(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Radius = length(Point.Place);
+	const float2 Around = 1.0 / max(Radius, 1e-3) * Point.Place;
+	const float Shown = StageStarShown(Layer);
+	const float Past = StagePastBody(Point, Layer);
+
+	// The face, drawn as it lies on the globe: its grain closes up toward the limb.
+	const float Height = sqrt(max(1.0 - Radius * Radius, 0.0));
+	const float2 Globe = (1.0 / (0.35 + 0.65 * Height)) * Point.Place;
+	const float2 Drift = Time * float2(0.6, 0.35);
+	const float Swell = StageEclipseNoise(2.6 * Globe + Drift, 3, Layer.Seed, 3.5 * Point.Footprint);
+	const float Grain = StageEclipseNoise(15.0 * Globe + 2.5 * Swell * float2(1.0, -1.0) - 2.0 * Drift, Layer.Detail, Layer.Seed + 5, 18.0 * Point.Footprint);
+	const float Vein = 1.0 - abs(2.0 * Grain - 1.0);
+	const float Face = StageFill(Radius - 1.0, 0.012, Point.Footprint);
+	const float Boil = 0.45 * Swell + 0.2 * Grain + 0.35 * Vein * Vein * Vein;
+	const float FaceLight = max(Layer.Glow, 1.0) * (0.5 + 0.7 * pow(Height, 0.7)) * (0.7 + 0.8 * Boil);
+	const float FaceTone = saturate(0.24 + 0.5 * Height + 0.7 * (Boil - 0.42) + 0.15 * max(Layer.Glow - 1.0, 0.0));
+
+	// The fire on the limb: tongues of many heights.
+	const float Tongues = StageEclipseNoise(5.0 * Around + 0.7 * Radius * float2(1.0, 1.0) - Drift, 4, Layer.Seed + 11, 6.0 * Point.Footprint);
+	const float Reach = 0.012 + 0.16 * Layer.Distortion * pow(Tongues, 3.0);
+	const float Off = max(Radius - 1.0, 0.0);
+	const float Fire = (1.0 - Face) * exp(-Off / Reach);
+
+	// The glare: a tight one round the disc and a wide one that lights the dark.
+	const float Lit = Shown * sqrt(Shown);
+	const float Shaft = StageEclipseNoise(3.5 * Around + 0.5 * Drift, 3, Layer.Seed + 17, 6.0 * Point.Footprint / max(Radius, 0.2));
+	const float Tight = 0.75 * exp(-3.6 * Off);
+	const float Wide = 0.42 * (0.35 + 1.3 * smoothstep(0.2, 0.85, Shaft)) / (1.0 + 0.8 * Off);
+	const float Glare = Layer.Glow * Lit * (1.0 - Face) * (Tight + Wide);
+
+	// The bead, at the place of the limb the body leaves last and frees first.
+	const float Apart = length(float2(Layer.First, Layer.Second));
+	const float2 Bead = (-1.0 / max(Apart, 1e-4)) * float2(Layer.First, Layer.Second);
+	const float2 FromBead = Point.Place - Bead;
+	const float Away = length(FromBead);
+	const float Strength = saturate(32.0 * Shown) * (1.0 - smoothstep(0.08, 0.45, Shown));
+	// A streak across the whole picture, as a wide lens draws one, and short rays round the bead. The bead alone
+	// spills over the body's edge, whose face stays dark for what stands in it.
+	const float Streak = exp(-abs(FromBead.y) / (0.008 + 0.012 * Strength)) / (1.0 + 0.6 * abs(FromBead.x));
+	const float2 Turned = StageTurned(FromBead, 0.6);
+	const float Rays = exp(-50.0 * abs(Turned.x) - 2.2 * abs(Turned.y)) + exp(-50.0 * abs(Turned.y) - 2.2 * abs(Turned.x));
+	const float Core = (0.5 + 0.5 * Past) * 5.0 * exp(-Away / (0.02 + 0.075 * Strength));
+	const float Spread = 0.6 * exp(-Away / (0.1 + 0.4 * Strength)) + 1.4 * Strength * Streak + 1.2 * Strength * Rays;
+	const float BeadLight = min(Layer.Glow, 1.0) * Strength * (Core + (0.03 + 0.97 * Past) * Spread);
+
+	const float Light = Past * (Face * FaceLight + Fire + Glare) + BeadLight;
+	const float Flat = Past * Face * FaceTone + (1.0 - Past * Face) * saturate(0.38 + 0.4 * exp(-1.1 * Off));
+	const float Tone = lerp(Flat, 1.0, saturate(3.0 * BeadLight));
+	return StageInkOf(1.7 * (1.0 - exp(-0.95 * Light)), Tone);
+}
+
+/**
+ * Halo: the corona of a star that a body hides, a thread of light round the body and streamers that reach out from it
+ * into the dark, fine as hair, longest where the star's belt lies. It pales as the body sets the star free. `Glow` is
+ * how bright it is, `Distortion` how far its streamers reach, `Softness` how thick the thread is. The tone runs from
+ * the ember that hugs the body over white to the cold end of the streamers.
+ */
+FStageInk StageHalo(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float2 Place = Point.Place - float2(Layer.First, Layer.Second);
+	const float Radius = length(Place);
+	const float2 Around = 1.0 / max(Radius, 1e-3) * Place;
+	const float Off = max(Radius - Layer.Width, 0.0) / Layer.Width;
+	const float Outward = log(1.0 + Off);
+	const float Texel = Point.Footprint / max(Radius, 0.2);
+
+	// Every noise is asked on a circle, so no seam shows where the angle comes round.
+	const float Broad = StageEclipseNoise(2.4 * Around + 0.25 * Time * float2(1.0, 0.6), 2, Layer.Seed, 2.0 * Texel);
+	const float Bent = 1.1 * (Broad - 0.5) * Outward;
+	const float2 Swept = StageTurned(Around, Bent);
+	const float Plumes = StageEclipseNoise(3.6 * Swept + 0.25 * Outward * float2(1.0, -1.0) - 0.2 * Time * float2(1.0, 1.0), 2, Layer.Seed + 3, 4.0 * Texel);
+	const float Hair = StageEclipseNoise(26.0 * Swept + 0.9 * Outward * float2(1.0, 1.0), 2, Layer.Seed + 7, 26.0 * Texel);
+	const float Strand = StageEclipseNoise(70.0 * Swept + 0.6 * Outward * float2(-1.0, 1.0), 2, Layer.Seed + 9, 70.0 * Texel);
+
+	// The belt leans a little, as the star does.
+	const float Belt = abs(StageTurned(Around, 0.3).x);
+	const float Long = saturate(smoothstep(0.32, 0.72, Plumes) + 0.35 * Belt * Belt - 0.12);
+	const float Falloff = lerp(8.0, 1.5, saturate(Long * Layer.Distortion));
+	const float Combed = 0.4 + 0.45 * smoothstep(0.25, 0.8, Hair) + 0.45 * smoothstep(0.45, 0.85, Strand);
+	const float Streamers = pow(1.0 + Off, -Falloff) * Combed * smoothstep(0.0, 0.03, Off);
+	const float Thread = exp(-Off / (0.006 + 0.03 * Layer.Softness));
+	const float Inner = 0.6 * exp(-Off / 0.09);
+
+	// Flames of the star's edge that stand over the body's here and there.
+	const float Flame = pow(StageEclipseNoise(8.0 * Around + 0.15 * Time * float2(1.0, 1.0), 3, Layer.Seed + 21, 8.0 * Texel), 5.0);
+	const float Flames = 4.0 * Flame * exp(-Off / 0.028);
+
+	const float Hidden = 1.0 - smoothstep(0.0, 0.22, StageStarShown(Layer));
+	const float Free = smoothstep(-0.7 * Point.Footprint, 0.7 * Point.Footprint, Radius - Layer.Width);
+	const float Light = Free * Hidden * Layer.Glow * (1.7 * Thread + 0.7 * Inner * (0.4 + Plumes) + 0.62 * Streamers + Flames);
+	const float White = 0.5 + 0.5 * smoothstep(0.0, 1.6, Outward);
+	return StageInkOf(1.6 * (1.0 - exp(-Light)), lerp(White, 0.0, saturate(0.8 * Flames)));
+}
+
+/**
+ * How high the body's ground is at a place on its globe, 0 to 1: ranges with craters sunk into them.
+ */
+float StageBodyGround(float2 Globe, FStageLayer Layer, float Footprint)
+{
+	const float Range = StageEclipseNoise(float(Layer.Count) * Globe, Layer.Detail + 2, Layer.Seed, float(Layer.Count) * Footprint);
+	const float Ridge = 1.0 - abs(2.0 * Range - 1.0);
+	return 0.65 * Range + 0.35 * Ridge * Ridge;
+}
+
+/**
+ * Body: a dark world with the star behind it. Its radius is the layer's unit, the star stands to its right as the layer
+ * is turned, and its light grazes the limb on that side: over ranges and valleys in a crescent, and in the thread of an
+ * air round it. `First` is how broad the crescent is, `Distortion` how rough the ground, `Count` how fine, `Softness`
+ * how high the air stands, and `Glow` how bright it is. The rest of it is black.
+ */
+FStageInk StageBody(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = length(Point.Place);
+	const float2 Around = 1.0 / max(Radius, 1e-3) * Point.Place;
+	const float Height = sqrt(max(1.0 - Radius * Radius, 0.0));
+	const float Inside = StageFill(Radius - 1.0, 0.0, Point.Footprint);
+	const float2 Globe = (1.0 / (0.5 + 0.5 * Height)) * Point.Place;
+	const float Step = max(0.004, Point.Footprint);
+	const float Here = StageBodyGround(Globe, Layer, Point.Footprint);
+	const float Sunward = StageBodyGround(Globe + Step * float2(1.0, 0.0), Layer, Point.Footprint);
+	const float Slope = clamp(0.02 * Layer.Distortion * (Here - Sunward) / Step, -1.0, 1.0);
+
+	// The star stands behind, so only the ground near the limb sees it.
+	const float Facing = Point.Place.x - (1.0 - Layer.First) - 0.35 * Height;
+	const float Grazed = smoothstep(0.0, 0.9 * Layer.First + 0.02, Facing + 0.5 * Slope);
+	const float Ground = Inside * Grazed * saturate(0.35 + 0.65 * Here + 1.6 * Slope);
+
+	const float Side = smoothstep(0.05, 0.95, Around.x);
+	const float Air = 0.0015 + 0.02 * Layer.Softness;
+	const float Over = max(Radius - 1.0, 0.0);
+	const float Under = max(1.0 - Radius, 0.0);
+	const float Thread = exp(-Over / Air) * exp(-Under / (0.6 * Air));
+	const float Haze = exp(-Over / (6.0 * Air)) * exp(-Under / (2.5 * Air));
+	const float Lit = Side * Side * Layer.Glow * (1.6 * Thread + 0.3 * Haze);
+	const float Light = 1.15 * Ground + Lit;
+	return StageInkOf(1.5 * (1.0 - exp(-Light)), saturate(0.75 * Ground + 0.9 * Side * Thread));
+}
+
+/**
+ * Front: the shock that runs out from the star as it breaks free, a burning edge with fire combed out behind it.
+ * `Density` is how far it has come and `Softness` how thick its edge is. Its unit is whatever the body's is given in.
+ */
+FStageInk StageFront(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = length(Point.Place);
+	const float2 Around = 1.0 / max(Radius, 1e-3) * Point.Place;
+	const float Texel = Point.Footprint / max(Radius, 0.2);
+	const float Comb = StageEclipseNoise(18.0 * Around + 0.4 * Radius * float2(1.0, 1.0), 3, Layer.Seed, 18.0 * Texel);
+	const float Ragged = Layer.Density + 0.2 * (Comb - 0.5);
+	const float Behind = Ragged - Radius;
+	const float Thickness = 0.02 + 0.3 * Layer.Softness;
+	const float Edge = exp(-max(Behind, 0.0) / Thickness) * smoothstep(-0.4 * Thickness, 0.0, Behind);
+	const float Trail = step(0.0, Behind) * exp(-max(Behind, 0.0) / (6.0 * Thickness)) * smoothstep(0.35, 0.8, Comb);
+	return StageInkOf(StagePastBody(Point, Layer) * (1.8 * Edge + 0.8 * Trail), saturate(0.9 * Edge + 0.5 * Trail));
+}
+
+/**
+ * Dust: motes between the star and the hall that the star lights, each in one of `Detail` depths. A cycle brings a
+ * depth from far to near, so the near ones part faster than the far ones. `Count` is how many cells the farthest depth
+ * is high, `Density` the share that hold a mote, `Softness` how large a mote is.
+ */
+FStageInk StageDust(FStagePicturePoint Point, FStageLayer Layer)
+{
+	float Light = 0.0;
+
+	for (int Depth = 0; Depth < Layer.Detail; ++Depth)
+	{
+		const float Run = float(Layer.Turn) + Layer.Cycle + float(Depth) / float(Layer.Detail);
+		const float Near = Run - floor(Run);
+		const float Scale = float(Layer.Count) * pow(0.08, Near);
+		const float2 Cell = Scale * Point.Place;
+		const int Column = int(floor(Cell.x));
+		const int Row = int(floor(Cell.y));
+		const int Deal = Layer.Seed + 31 * Depth + 101 * int(floor(Run));
+		const float2 Mote = float2(float(Column) + 0.2 + 0.6 * StageChance(Column, Row, Deal), float(Row) + 0.2 + 0.6 * StageChance(Column, Row, Deal + 1));
+		const float Size = max((0.02 + 0.05 * Layer.Softness) * (0.4 + StageChance(Column, Row, Deal + 2)), 0.8 * Scale * Point.Footprint);
+		const float Filled = step(StageChance(Column, Row, Deal + 3), Layer.Density);
+		Light += Filled * (1.0 - smoothstep(0.3 * Size, Size, length(Cell - Mote))) * smoothstep(0.0, 0.35, Near) * (1.0 - smoothstep(0.75, 1.0, Near)) * (0.3 + 0.7 * StageChance(Column, Row, Deal + 4));
+	}
+
+	return StageInkOf(StagePastBody(Point, Layer) * min(Light, 1.0), 0.5);
+}

@@ -1,13 +1,14 @@
 #include "Misc/AutomationTest.h"
 
+#include "Score/Eclipse.h"
 #include "Screens/WallNames.h"
 #include "Svg/SvgDrawing.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The name on the LED wall in the opening: that any name fits the wall with every letter of it, in the order it is
- * read, and that the stage's own stands there where there is none.
+ * The name on the LED wall in the opening: that any name fits the ring of the eclipse with every letter of it, in the
+ * order it is read, and that the stage's own stands there where there is none.
  */
 BEGIN_DEFINE_SPEC(FWallNamesSpec, "Perihelion.WallNames", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -80,10 +81,20 @@ Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const in
 
 	const FBox2D Box = BoxOf(Drawing->Segments);
 	TestEqual(FString::Printf(TEXT("\"%s\": letters"), *Artist), Drawing->Names.Num(), Letters);
-	TestTrue(FString::Printf(TEXT("\"%s\" fits the wall across, %.3f to %.3f"), *Artist, Box.Min.X, Box.Max.X), Box.Min.X >= -WallNames::BoxHalfWidth - 0.001 && Box.Max.X <= WallNames::BoxHalfWidth + 0.001);
+	const double Ring = WallNames::RingRound(*Drawing);
+	TestTrue(FString::Printf(TEXT("The ring round \"%s\", %.3f, has its sides on the wall"), *Artist, Ring), Ring >= Eclipse::RingRadius && Ring <= WallNames::WidestRing + 0.001);
+	double Farthest = 0.0;
+
+	for (const ScreenText::FStageDrawingSegment& Segment : Drawing->Segments)
+	{
+		Farthest = FMath::Max(Farthest, FVector2D(Segment.From.x, Segment.From.y).Size());
+	}
+
+	TestTrue(FString::Printf(TEXT("\"%s\" stands inside its ring, as far out as %.3f"), *Artist, Farthest), Farthest < 0.92 * Ring);
 	// Seen from the floor, the performer's head and his decks reach this far up the wall.
 	constexpr double BoothTop = -0.7;
-	TestTrue(FString::Printf(TEXT("\"%s\" stands clear of the booth and under the wall's edge, %.3f to %.3f"), *Artist, Box.Min.Y, Box.Max.Y), Box.Min.Y > BoothTop + 0.1 && Box.Max.Y < 0.9);
+	const double Foot = Eclipse::Star.Y + Box.Min.Y;
+	TestTrue(FString::Printf(TEXT("\"%s\" stands clear of the booth, its foot at %.3f"), *Artist, Foot), Foot > BoothTop + 0.1);
 	TestEqual(FString::Printf(TEXT("\"%s\" stands in the middle across"), *Artist), Box.GetCenter().X, 0.0, 0.005);
 
 	return *Drawing;

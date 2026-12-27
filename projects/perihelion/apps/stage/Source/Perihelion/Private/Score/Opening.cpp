@@ -5,17 +5,19 @@
 #include "PixelLines.h"
 #include "RigLights.h"
 #include "Score/BeamLook.h"
+#include "Score/Eclipse.h"
 #include "Score/Envelope.h"
 #include "Score/KeyLight.h"
 #include "Score/LaserAim.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
+#include "VenueLayout.h"
 
 /**
- * The opening's programme (`projects/perihelion/docs/design-sheet.md`, decision 26). It adds one thing at a time, each
- * where the one before it led the eye: a spark on the wall and the runners toward it, the light on its orbit, the back
- * row's shafts round it, the lasers over the audience, the trusses that rise lit, the name. Its colours are the night's
- * deep blue and the sun's gold; the show's own come with its first beat.
+ * The opening's programme (`projects/perihelion/docs/design-sheet.md`, decision 26). The rig is the star's light in the
+ * hall: runners fly toward it with the fall, the heads are its gold as it grows and fade with it as the body hides it,
+ * and in the dark of the eclipse only the lasers stand, cold as the corona. After the beat of black everything comes
+ * with the front of the hit, from the LED wall outward.
  */
 namespace Perihelion::Opening
 {
@@ -24,19 +26,19 @@ namespace Perihelion::Opening
 	namespace
 	{
 		/**
-		 * The red of the sun's depths, sRGB.
+		 * The red of the star's depths, sRGB.
 		 */
 		constexpr uint32 Glowing = 0xc2320a;
 
 		/**
-		 * How bright a runner is that crosses the dark, 0 to 1 of the pixels' full light.
+		 * The white-gold of the freed star, sRGB: what the front of the hit strikes everything in.
 		 */
-		constexpr double RunnerLevel = 0.3;
+		constexpr uint32 Sunlight = 0xffd9a0;
 
 		/**
-		 * How bright the runners are under the light of the build.
+		 * How bright a runner is, 0 to 1 of the pixels' full light.
 		 */
-		constexpr double BuildRunnerLevel = 0.1;
+		constexpr double RunnerLevel = 0.3;
 
 		/**
 		 * How long a runner is, metres.
@@ -64,15 +66,10 @@ namespace Perihelion::Opening
 		constexpr double RunnerSpacingBeats = 4.0;
 
 		/**
-		 * How far the first runners have come as the opening begins, beats: halfway to the stage, where the audience
+		 * How far the first runners have come as the fall begins, beats: halfway to the stage, where the audience
 		 * looks, and not over its head.
 		 */
-		constexpr double RunnerLeadBeats = 5.0;
-
-		/**
-		 * How long the edge of a line that is drawn off is, a share of its length.
-		 */
-		constexpr double DrawnEdge = 0.08;
+		constexpr double RunnerLeadBeats = 4.0;
 
 		/**
 		 * The beats the hoists take to reach their speed and to stop, as the show's do.
@@ -108,12 +105,12 @@ namespace Perihelion::Opening
 		/**
 		 * The beat the heads start turning onto the show's first marks: once they are dark.
 		 */
-		constexpr double MarkBeat = BlackBeat;
+		constexpr double MarkBeat = TotalityBeat;
 
 		/**
 		 * The beat they stand on them.
 		 */
-		constexpr double MarkedBeat = 55.0;
+		constexpr double MarkedBeat = 48.0;
 
 		/**
 		 * How far from the middle of its row, in heads, a head of the back row stands that shines past the LED wall and
@@ -143,6 +140,11 @@ namespace Perihelion::Opening
 		constexpr double LineRingBeats = 2.0;
 
 		/**
+		 * The beats after the front has struck a head in which its light turns to the show's own colour.
+		 */
+		constexpr double TurningBeats = 4.0;
+
+		/**
 		 * Beats in seconds.
 		 */
 		constexpr double SecondsOf(const double Beats)
@@ -159,11 +161,19 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * How much of its light the rig keeps as everything but the name goes dark, 0 to 1.
+		 * How much of the star's light the rig gives at a beat, 0 to 1: none while the star is but a point.
 		 */
-		double Kept(const double Beat)
+		double Sunlit(const double Beat)
 		{
-			return 1.0 - Envelope::SoftFade(Beat, PullBeat, BlackBeat);
+			return Envelope::SoftFade(Beat, FallBeat, FallBeat + 6.0) * Eclipse::LightAt(Beat);
+		}
+
+		/**
+		 * The beats after the hit at which its front reaches a place in the stage plan, metres.
+		 */
+		double FrontAt(const FVector& Place)
+		{
+			return FVector::Distance(Place, VenueLayout::LedWall().Centre) / FrontSpeed;
 		}
 
 		/**
@@ -201,58 +211,33 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A look whose light comes up over some beats from a beat.
+		 * The star's gold in a direction, over a spot of a radius.
 		 */
-		FBeamLook Rising(FBeamLook Look, const double Beat, const double Start, const double BeatsLong)
+		FBeamLook GoldToward(const FVector& Focus, const double Level, const double Spread)
 		{
-			Look.Level *= Envelope::SoftFade(Beat, Start, Start + BeatsLong);
-
-			return Look;
+			return {.Focus = Focus, .Level = Level, .Color = ScoreColors::FromHex(Gold), .Spread = Spread};
 		}
 
 		/**
-		 * The back row: narrow shafts that stand up out of the floor from the middle out as the light on the wall
-		 * starts on its way, and open like a hand. Those before the wall leave it to the name.
-		 */
-		FBeamLook BackRowLook(const double Beat, const FRigFixture& Fixture)
-		{
-			const double Out = FMath::Abs(Fixture.Cell);
-			const double Lean = Fixture.Cell / 14.0 * Envelope::SoftFade(Beat, 24.0, PullBeat);
-			const double Cleared = Out < WallCells ? 1.0 - Envelope::SoftFade(Beat, NameBeat - 3.0, NameBeat) : 1.0;
-
-			return Rising({.Focus = FVector(0.9 * Lean, 1.0, 0.18), .Level = 0.3 * Cleared, .Color = ScoreColors::FromHex(Night), .Spread = 0.6}, Beat, WallBeat + 2.0 + 0.5 * Out, 4.0);
-		}
-
-		/**
-		 * The rails: a comb of shafts under each, high over the audience at first and sinking toward it, the middle
-		 * rail's first.
-		 */
-		FBeamLook RailsLook(const double Beat, const FRigFixture& Fixture)
-		{
-			const double Up = FMath::Lerp(0.95, 0.22, Envelope::SoftFade(Beat, LasersBeat, PullBeat));
-
-			return Rising({.Focus = FVector(0.11 * Fixture.Cell, Up, 1.0), .Level = 0.18, .Color = ScoreColors::FromHex(Night), .Spread = 0.8}, Beat, LasersBeat + FMath::Abs(Fixture.CarrierIndex - 3), 4.0);
-		}
-
-		/**
-		 * The flown banks: straight down from the trusses as they rise, bank after bank toward the back of the hall, so
-		 * the audience sees them leave.
-		 */
-		FBeamLook FlownLook(const double Beat, const FRigFixture& Fixture, const int32 Bank)
-		{
-			return Rising({.Focus = FVector(0.05 * Fixture.Cell, -1.0, 0.0), .Level = 0.12, .Color = ScoreColors::FromHex(Ice), .Spread = 0.8}, Beat, LasersBeat + 2.0 * Bank, 4.0);
-		}
-
-		/**
-		 * What a head shines in the opening, none for one that stays dark on its mark until the show's first beat: the
-		 * stage lip's, whose shafts would stand before the wall, and most of the rear truss's.
+		 * What a head shines at the star's full light, none for one that stays dark on its mark until the show's first
+		 * beat: the stage lip's and the back row's before the LED wall, whose shafts would stand before the star, and
+		 * most of the rear truss's. The shafts open away from the star as it comes nearer.
 		 */
 		TOptional<FBeamLook> LookOf(const double Beat, const FRigFixture& Fixture)
 		{
+			const double Opened = Envelope::SoftFade(Beat, FallBeat, TotalityBeat);
+
 			switch (Fixture.Group)
 			{
 				case EFixtureGroup::BackRow:
-					return BackRowLook(Beat, Fixture);
+				{
+					if (FMath::Abs(Fixture.Cell) < WallCells)
+					{
+						return {};
+					}
+
+					return GoldToward(FVector(FMath::Sign(Fixture.Cell) * FMath::Lerp(0.1, 0.8, Opened), 1.0, 0.3), 0.3, 0.6);
+				}
 				case EFixtureGroup::RearTruss:
 				{
 					if (FMath::Abs(Fixture.Cell) > BacklightCells)
@@ -261,26 +246,20 @@ namespace Perihelion::Opening
 					}
 
 					// The performer's outline, before anyone has seen him.
-					return Rising({.Focus = FVector(-0.05 * Fixture.Cell, -1.0, 0.32), .Level = 0.09, .Color = ScoreColors::FromHex(Gold), .Spread = 1.4}, Beat, LasersBeat, 8.0);
+					return GoldToward(FVector(-0.05 * Fixture.Cell, -1.0, 0.32), 0.12, 1.4);
 				}
 				case EFixtureGroup::Rails:
-					return RailsLook(Beat, Fixture);
+					return GoldToward(FVector(0.11 * Fixture.Cell, FMath::Lerp(0.95, 0.3, Opened), 1.0), 0.14, 0.8);
 				case EFixtureGroup::Ladders:
-				{
-					const double Side = FMath::Sign(Fixture.PlanPosition.X);
-					return Rising({.Focus = FVector(0.3 * Side, 0.05 + 0.04 * Fixture.Cell, 1.0), .Level = 0.08, .Color = ScoreColors::FromHex(Gold), .Spread = 0.8}, Beat, NameBeat - 4.0 + 0.4 * Fixture.Cell, 3.0);
-				}
+					return GoldToward(FVector(0.4 * Opened * FMath::Sign(Fixture.PlanPosition.X), 0.05 + 0.04 * Fixture.Cell, 1.0), 0.1, 0.8);
 				case EFixtureGroup::GapColumns:
-				{
-					// The sunrise reaches the audience from the floor up, with the name.
-					FBeamLook Look = Rising({.Focus = FanOverAudience(Fixture), .Level = 0.09, .Color = ScoreColors::FromHex(Gold), .Spread = 0.9}, Beat, NameBeat + 0.3 * Fixture.Cell, 4.0);
-					return Look;
-				}
+					return GoldToward(FanOverAudience(Fixture), 0.1, 0.9);
 				case EFixtureGroup::FlownFront:
 				case EFixtureGroup::FlownSecond:
 				case EFixtureGroup::FlownThird:
 				case EFixtureGroup::FlownRear:
-					return FlownLook(Beat, Fixture, RigLayout::FlownBank(Fixture.Group).Get(0));
+					// Straight down from the trusses as they rise, so the audience sees them leave.
+					return GoldToward(FVector(0.05 * Fixture.Cell, -1.0, 0.0), 0.08, 0.8);
 				case EFixtureGroup::Apron:
 					return {};
 			}
@@ -289,14 +268,29 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A head: its look, and in the dark before the hit its way onto the mark it has in the show's first look, which
-		 * a head without a look stands on all along.
+		 * Gives a head's channels a light's colour.
+		 */
+		void Tint(FFixtureState& Head, const FixtureColor::FFilters& Flags, const double Share)
+		{
+			Head.Cyan = FMath::Lerp(Head.Cyan, Flags.Cyan, Share);
+			Head.Magenta = FMath::Lerp(Head.Magenta, Flags.Magenta, Share);
+			Head.Yellow = FMath::Lerp(Head.Yellow, Flags.Yellow, Share);
+		}
+
+		/**
+		 * A head: its look, and in the dark of the eclipse its way onto the mark it has in the show's first look, where
+		 * a head without a look stands all along, with the flags in for the light of the hit.
 		 */
 		FFixtureState HeadIn(const double Beat, const FShowState& First, const FRigFixture& Fixture, const FTrussState* const Carrier)
 		{
 			FFixtureState Channels = FixtureAt(First, Fixture, Carrier);
 			Channels.Dimmer = 0.0;
 			const TOptional<FBeamLook> Look = LightsThePerformer(Fixture) ? TOptional<FBeamLook>() : LookOf(Beat, Fixture);
+
+			if (!LightsThePerformer(Fixture))
+			{
+				Tint(Channels, FixtureColor::FiltersFor(ScoreColors::FromHex(Sunlight), Personalities::Profile), 1.0);
+			}
 
 			if (!Look)
 			{
@@ -308,7 +302,7 @@ namespace Perihelion::Opening
 			Channels.Pan = FMath::Lerp(Aim.Pan, Channels.Pan, Marked);
 			Channels.Tilt = FMath::Lerp(Aim.Tilt, Channels.Tilt, Marked);
 
-			if (Beat >= BlackBeat)
+			if (Beat >= TotalityBeat)
 			{
 				return Channels;
 			}
@@ -317,7 +311,7 @@ namespace Perihelion::Opening
 
 			return {.Pan = Channels.Pan,
 				.Tilt = Channels.Tilt,
-				.Dimmer = DimmerFor(Look->Level * Kept(Beat), Look->Color),
+				.Dimmer = DimmerFor(Look->Level * Sunlit(Beat), Look->Color),
 				.Cyan = Flags.Cyan,
 				.Magenta = Flags.Magenta,
 				.Yellow = Flags.Yellow,
@@ -326,8 +320,9 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A laser projector: the low pair's fan opens slowly and sinks over the audience, and with the name the upper
-		 * pair's comes down through it in the sun's gold.
+		 * A laser projector: with the corona the low pair's fan opens slowly out of the stage and sinks over the
+		 * audience, and with the name the upper pair's comes down through it. Both leave the last beats to the bead of
+		 * light at the ring.
 		 */
 		FLaserState LaserIn(const double Beat, const FLaserProjector& Projector)
 		{
@@ -335,44 +330,38 @@ namespace Perihelion::Opening
 
 			if (Projector.Bank == ELaserBank::Low)
 			{
-				const double Opened = Envelope::SoftFade(Beat, LasersBeat, PullBeat - 2.0);
-				Look = Aimed(Projector, -3.0, GrazingElevation(Projector) + FMath::Lerp(16.0, 1.5, Opened), {.Beams = 9, .Width = FMath::Lerp(3.0, 42.0, Opened), .Level = Envelope::Fade(Beat, LasersBeat, LasersBeat + 2.0)});
-				Look.Color = ScoreColors::FromHex(Ice);
+				const double Opened = Envelope::SoftFade(Beat, TotalityBeat, NameBeat + 8.0);
+				Look = Aimed(Projector, -3.0, GrazingElevation(Projector) + FMath::Lerp(16.0, 1.5, Opened), {.Beams = 9, .Width = FMath::Lerp(3.0, 42.0, Opened), .Level = Envelope::Fade(Beat, TotalityBeat, TotalityBeat + 2.0)});
 			}
 			else if (Projector.Bank == ELaserBank::Upper)
 			{
-				const double Opened = Envelope::SoftFade(Beat, NameBeat, PullBeat);
+				const double Opened = Envelope::SoftFade(Beat, NameBeat, NameBeat + 10.0);
 				Look = Aimed(Projector, -5.0, GrazingElevation(Projector) + FMath::Lerp(9.0, 2.5, Opened), {.Beams = 7, .Width = FMath::Lerp(6.0, 38.0, Opened), .Level = Envelope::Fade(Beat, NameBeat, NameBeat + 2.0)});
-				Look.Color = ScoreColors::FromHex(Gold);
 			}
 
-			Look.Level *= Kept(Beat);
+			Look.Color = ScoreColors::FromHex(Ice);
+			Look.Level *= 1.0 - Envelope::SoftFade(Beat, BlackBeat - 4.0, BlackBeat - 0.5);
 
 			return Look;
 		}
 
 		/**
-		 * A tube of a pixel line, by its line and its place along it: runners from the back of the hall to the stage,
-		 * one a bar, an arrow of all the lines with the middle one's first. They are the light of the dark, step back
-		 * as the wall takes over and turn from ice to gold as the sun rises, until the lines are drawn off into the
-		 * stage.
+		 * A tube of a pixel line, by its line: runners from the back of the hall to the stage, one a bar, an arrow of
+		 * all the lines with the middle one's first. They fall toward the star with the audience, and go out as the
+		 * body hides it.
 		 */
-		FPixelTubeState TubeIn(const double Beat, const int32 Line, const int32 Tube)
+		FPixelTubeState TubeIn(const double Beat, const int32 Line)
 		{
-			const double FromBack = (PixelLines::LineLength - Tube - 0.5) / PixelLines::LineLength;
 			const double Delay = RunnerDelayBeats * FMath::Abs(Line - PixelLineCount / 2);
-			const double Front = (Beat - PullBeat) / (BlackBeat - PullBeat) * (1.0 + DrawnEdge);
-			const double Built = Envelope::SoftFade(Beat, WallBeat, WallBeat + 8.0);
-			const double Risen = Envelope::SoftFade(Beat, NameBeat - 4.0, NameBeat + 2.0);
 			FPixelTubeState Look;
-			Look.Level = Envelope::Fade(Beat, 0.0, 1.0) * FMath::Lerp(RunnerLevel, BuildRunnerLevel, Built) * (1.0 - Envelope::Fade(Front - FromBack, 0.0, DrawnEdge));
-			Look.Color = FMath::Lerp(ScoreColors::FromHex(Ice), ScoreColors::FromHex(Gold), static_cast<float>(Risen));
+			Look.Level = RunnerLevel * Envelope::Fade(Beat, FallBeat, FallBeat + 1.0) * (1.0 - Envelope::SoftFade(Beat, DiscBeat - 1.0, TotalityBeat - 2.0));
+			Look.Color = ScoreColors::FromHex(Gold);
 			Look.Source = EPixelLineSource::Runner;
 			Look.Length = RunnerLength;
 			Look.Tail = RunnerTail;
 			Look.Speed = -PixelLines::LineLength / SecondsOf(RunnerBeats);
 			Look.Spacing = PixelLines::LineLength * RunnerSpacingBeats / RunnerBeats;
-			Look.SinceStart = SecondsOf(Beat + RunnerLeadBeats - Delay);
+			Look.SinceStart = SecondsOf(FMath::Max(Beat - FallBeat, 0.0) + RunnerLeadBeats - Delay);
 
 			return Look;
 		}
@@ -384,10 +373,11 @@ namespace Perihelion::Opening
 		double FilmedAt(const double Beat)
 		{
 			constexpr double Steps = 16.0;
-			constexpr double InTheDark = 0.3;
-			const double Risen = Envelope::SoftFade(Beat, NameBeat - 4.0, PullBeat);
+			constexpr double InTheDark = 0.2;
+			constexpr double ByTheCorona = 0.4;
+			const double Corona = ByTheCorona * Envelope::SoftFade(Beat, TotalityBeat - 2.0, TotalityBeat + 4.0) * (1.0 - Envelope::Fade(Beat, BlackBeat - 0.5, BlackBeat));
 
-			return FMath::RoundToDouble(Steps * FMath::Lerp(InTheDark, 1.0, Risen * Kept(Beat))) / Steps;
+			return FMath::RoundToDouble(Steps * FMath::Lerp(InTheDark, 1.0, FMath::Max(Sunlit(Beat), Corona))) / Steps;
 		}
 	}
 
@@ -456,7 +446,7 @@ namespace Perihelion::Opening
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
 		{
-			Frame.PixelTubes[Place] = TubeIn(Beat, Place / PixelTubesPerLine, Place % PixelTubesPerLine);
+			Frame.PixelTubes[Place] = TubeIn(Beat, Place / PixelTubesPerLine);
 		}
 
 		return Frame;
@@ -472,28 +462,55 @@ namespace Perihelion::Opening
 		}
 
 		Frame.Crowd.bIsFromOpening = true;
-		const double Struck = 1.0 - Envelope::SoftFade(Beat, 0.25, RingBeats);
+		const FLinearColor Sun = ScoreColors::FromHex(Sunlight);
+		const FixtureColor::FFilters SunFlags = FixtureColor::FiltersFor(Sun, Personalities::Profile);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
+			const FRigFixture& Fixture = RigLayout::Fixtures()[Id];
 			FFixtureState& Head = Frame.Fixtures[Id];
+			const double Since = Beat - FrontAt(Fixture.PlanPosition);
+
+			if (Since < 0.0)
+			{
+				Head.Dimmer = 0.0;
+				continue;
+			}
+
+			// The performer's keep to him.
+			if (LightsThePerformer(Fixture))
+			{
+				continue;
+			}
+
 			const double Output = RigLights::Output(Head);
 
-			// A head the first look leaves dark stays so, and the performer's keep to him.
-			if (Output > 0.0 && Output < StruckLevel && !LightsThePerformer(RigLayout::Fixtures()[Id]))
+			// A head the first look leaves dark stays so.
+			if (Output > 0.0 && Output < StruckLevel)
 			{
-				Head.Dimmer = RigLights::DimmerFor(FMath::Lerp(Output, StruckLevel, Struck));
+				Head.Dimmer = RigLights::DimmerFor(FMath::Lerp(StruckLevel, Output, Envelope::SoftFade(Since, 0.25, RingBeats - 1.5)));
 			}
+
+			Tint(Head, SunFlags, 1.0 - Envelope::SoftFade(Since, 0.5, 0.5 + TurningBeats));
 		}
 
-		const double LineLevel = StruckLine * FMath::Square(1.0 - FMath::Min(Beat / LineRingBeats, 1.0));
-
-		for (FPixelTubeState& Tube : Frame.PixelTubes)
+		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
 		{
-			if (LineLevel > Tube.Level)
+			const int32 Line = Place / PixelTubesPerLine;
+			const int32 Tube = Place % PixelTubesPerLine;
+			const double Since = PixelLines::HasTube(Line, Tube) ? Beat - FrontAt(PixelLines::MiddleOf(Line, Tube)) : -1.0;
+			FPixelTubeState& Look = Frame.PixelTubes[Place];
+			const double Struck = StruckLine * FMath::Square(1.0 - FMath::Clamp(Since / LineRingBeats, 0.0, 1.0));
+
+			if (Since < 0.0 && Beat < LineRingBeats)
 			{
-				Tube.Source = EPixelLineSource::Plain;
-				Tube.Level = LineLevel;
+				Look.Level = 0.0;
+			}
+			else if (Struck > Look.Level)
+			{
+				Look.Source = EPixelLineSource::Plain;
+				Look.Level = Struck;
+				Look.Color = Sun;
 			}
 		}
 	}

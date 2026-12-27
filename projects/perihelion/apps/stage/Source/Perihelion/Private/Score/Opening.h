@@ -6,10 +6,11 @@
 #include "ShowFrame.h"
 
 /**
- * The opening: what the stage plays before a show that is started from its beginning, a slow build out of the dark to
- * the artist's name on the LED wall and one hit, which is the show's first beat. It is counted on a clock of its own
- * from 0, in the score's beats, and it always plays in real time. A pure function of that clock, as the score is of the
- * show's. Whatever else keys to it, a voice or a bed of sound, keys to the beats below.
+ * The opening: what the stage plays before a show that is started from its beginning, a fall toward a star that a dark
+ * world hides, the artist's name inside the ring it leaves, and one hit as the star breaks free, which is the show's
+ * first beat. It is counted on a clock of its own from 0, in the score's beats, and it always plays in real time. A
+ * pure function of that clock, as the score is of the show's. Whatever else keys to it, a voice or a bed of sound, keys
+ * to the beats below.
  */
 namespace Perihelion::Opening
 {
@@ -24,35 +25,41 @@ namespace Perihelion::Opening
 	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
 
 	/**
-	 * The beat the light comes in on: small, on a long orbit round a sun far off, in a hall that has been dark but for
-	 * that sun's spark on the LED wall and the runners under its roof.
+	 * The beat the fall toward the star begins on: until then the hall is dark but for a point of light on the LED wall
+	 * that beats like a heart.
 	 */
-	inline constexpr double WallBeat = 12.0;
+	inline constexpr double FallBeat = 6.0;
 
 	/**
-	 * The beat the lasers open over the audience on, as the orbit tightens.
+	 * The beat the star stands large on the wall by, and the body that has passed over the audience beside it.
 	 */
-	inline constexpr double LasersBeat = 28.0;
+	inline constexpr double DiscBeat = 23.0;
 
 	/**
-	 * The beat the light falls into its sun on: the name comes up letter by letter as the sun rises behind it.
+	 * The beat the body hides the star on: the corona stands round it, and the lasers open over the audience.
+	 */
+	inline constexpr double TotalityBeat = 32.0;
+
+	/**
+	 * The beat the name starts to come up on, letter by letter inside the ring.
 	 */
 	inline constexpr double NameBeat = 40.0;
 
 	/**
-	 * The beat everything but the name starts to go dark on.
+	 * The beat everything goes dark on, the name too: the breath held before the hit.
 	 */
-	inline constexpr double PullBeat = 48.0;
+	inline constexpr double BlackBeat = Beats - 1.0;
 
 	/**
-	 * The beat it is dark by: the name stands alone for the bar and more before the hit.
+	 * How fast the front of the hit runs out from the LED wall's middle, metres a beat: over every screen and to the
+	 * back of the hall within a beat and a half.
 	 */
-	inline constexpr double BlackBeat = 51.0;
+	inline constexpr double FrontSpeed = 55.0;
 
 	/**
-	 * The beat the announcement's greeting starts on: the voice comes with the lasers.
+	 * The beat the announcement's greeting starts on, as the star's light narrows to a crescent.
 	 */
-	inline constexpr double GreetingBeat = LasersBeat;
+	inline constexpr double GreetingBeat = 28.0;
 
 	/**
 	 * The beat its welcome starts on: a bar before the name, so the artist is named as the first letters come up, and
@@ -61,17 +68,12 @@ namespace Perihelion::Opening
 	inline constexpr double WelcomeBeat = NameBeat - Score::BeatsPerBar;
 
 	/**
-	 * The blue of the night, sRGB: the shafts that stand in the dark.
+	 * The pale blue of the lasers and of the corona's far ends, sRGB.
 	 */
-	inline constexpr uint32 Night = 0x3a70ff;
+	inline constexpr uint32 Ice = 0xa9ccff;
 
 	/**
-	 * The pale blue of the lasers, the falling light and the stars, sRGB.
-	 */
-	inline constexpr uint32 Ice = 0x7ac4ff;
-
-	/**
-	 * The gold of the sun, sRGB.
+	 * The gold of the star's light, sRGB.
 	 */
 	inline constexpr uint32 Gold = 0xffb347;
 

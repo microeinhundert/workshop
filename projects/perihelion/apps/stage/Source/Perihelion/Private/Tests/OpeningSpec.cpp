@@ -7,14 +7,17 @@
 #include "LaserBeams.h"
 #include "PixelLines.h"
 #include "RigLights.h"
+#include "Score/Eclipse.h"
 #include "Score/Opening.h"
 #include "ScreenAtlas.h"
 #include "Screens/OpeningPictures.h"
+#include "Screens/ScreenLight.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenPictures.h"
 #include "Screens/WallNames.h"
 #include "SmoothedMotion.h"
 #include "Svg/SvgDrawing.h"
+#include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -99,19 +102,81 @@ static double LinesOf(const Perihelion::FShowFrame& Frame)
 }
 
 /**
- * How bright the layers on the LED wall are together at most.
+ * A frame at a beat of the opening or of the show it leads into, with a name on the wall where one is given.
  */
-static double WallOf(const Perihelion::FScreenState& Screens, const double At)
+static Perihelion::FShowFrame FrameAt(const double At, const TCHAR* const Name = nullptr)
 {
-	double Light = 0.0;
+	using namespace Perihelion;
 
-	for (const Perihelion::FScreenLayer& Layer : Perihelion::OpeningPictures::WallAt(Screens, At))
+	const FShowState State = Opening::StateAt(At * Beat);
+	FShowFrame Frame = Opening::IsPlaying(State) ? Opening::RigFrom(State) : Score::FrameAt(At * Beat - Opening::LengthSeconds);
+	Frame.Show = State;
+	Frame.Show.Screens.OpeningName = Name ? WallNames::DrawingOf(Name) : nullptr;
+	Opening::RingOn(Frame);
+
+	return Frame;
+}
+
+/**
+ * The colour an LED face shows of some pictures at a place of its own, held to full white.
+ */
+static FLinearColor ShownAt(const Perihelion::FScreenDrawing& Drawing, const int32 Face, const FVector2D& Within)
+{
+	using namespace Perihelion;
+
+	const FIntPoint Corner = ScreenAtlas::Faces()[Face].Corner;
+	FLinearColor Color = FLinearColor::Black;
+
+	for (const FScreenUseDrawing& Use : Drawing.Uses)
 	{
-		Light += Layer.Level;
+		for (const ScreenText::FStageFaceMap& Map : Use.Faces)
+		{
+			if (Corner == FIntPoint(Map.CornerAcross, Map.CornerDown))
+			{
+				Color = ScreenLight::ComposedOver(Color, Use, Map, Within);
+			}
+		}
 	}
 
-	return Light;
+	return ScreenLight::HeldToWhite(Color);
 }
+
+/**
+ * The luminance of a face on the mean over a grid of its places.
+ */
+static double LightOf(const Perihelion::FScreenDrawing& Drawing, const int32 Face)
+{
+	constexpr int32 Side = 9;
+	double Light = 0.0;
+
+	for (int32 Place = 0; Place < Side * Side; ++Place)
+	{
+		Light += ShownAt(Drawing, Face, FVector2D((Place % Side + 0.5) / Side, (Place / Side + 0.5) / Side) * 2.0 - 1.0).GetLuminance();
+	}
+
+	return Light / (Side * Side);
+}
+
+/**
+ * The LED wall among the faces.
+ */
+static int32 WallFace()
+{
+	return Perihelion::ScreenPanels::All()[0].Front;
+}
+
+/**
+ * A place of the LED wall by where it lies from the star, in half the wall's height.
+ */
+static FVector2D OnWall(const FVector2D& FromStar)
+{
+	return (Perihelion::Eclipse::Star + FromStar) / FVector2D(Perihelion::WallNames::WallHalfWidth, 1.0);
+}
+
+/**
+ * The checks of the pictures on the screens.
+ */
+void DefinePictures();
 
 /**
  * The checks of the name on the wall.
@@ -135,29 +200,31 @@ void FOpeningSpec::Define()
 		TestTrue(TEXT("The welcome's room"), (Opening::BlackBeat - Opening::WelcomeBeat) * Beat >= 6.5);
 	});
 
-	It(TEXT("adds one thing at a time: a spark and the runners, the orbit, the lasers, the name"), [this]() {
-		FScreenState Screens;
-		Screens.OpeningName = WallNames::DrawingOf(TEXT("Ada"));
-
-		TestEqual(TEXT("Begins in the dark"), WallOf(Screens, 0.0) + LinesOf(RigAt(0.0)), 0.0, 1e-6);
-		TestTrue(TEXT("The spark burns within the first beat"), WallOf(Screens, 1.0) > 0.3);
-		TestTrue(TEXT("A runner crosses the dark"), LinesOf(RigAt(1.0)) > 0.0);
-
-		for (const double At : BeatsFrom(0.0, Opening::WallBeat, 0.5))
+	It(TEXT("lights the hall as the star does: not at all while it is a point, more as it nears, and not in the eclipse, where the lasers stand alone"), [this]() {
+		for (const double At : BeatsFrom(0.0, Opening::FallBeat, 0.5))
 		{
-			TestEqual(FString::Printf(TEXT("Heads at beat %.1f"), At), HeadsOf(RigAt(At)), 0.0, 1e-6);
+			const FShowFrame Frame = RigAt(At);
+			TestEqual(FString::Printf(TEXT("The rig at beat %.1f"), At), HeadsOf(Frame) + LasersOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
 		}
 
-		TestTrue(TEXT("The orbit joins the spark"), WallOf(Screens, Opening::WallBeat + 6.0) > WallOf(Screens, Opening::WallBeat) + 0.2);
-		TestEqual(TEXT("No laser before their beat"), LasersOf(RigAt(Opening::LasersBeat)), 0.0, 1e-6);
-		TestTrue(TEXT("The lasers open"), LasersOf(RigAt(Opening::LasersBeat + 4.0)) > 1.0);
-		TestTrue(TEXT("The rig grows toward the name"), HeadsOf(RigAt(Opening::PullBeat)) > HeadsOf(RigAt(Opening::NameBeat)) && HeadsOf(RigAt(Opening::NameBeat)) > HeadsOf(RigAt(Opening::LasersBeat)));
+		TestTrue(TEXT("Runners lead toward it"), LinesOf(RigAt(Opening::FallBeat + 2.0)) > 0.1);
+		TestTrue(TEXT("The heads grow with it"), HeadsOf(RigAt(Opening::DiscBeat - 3.0)) > 4.0 * HeadsOf(RigAt(Opening::FallBeat + 6.0)) && HeadsOf(RigAt(Opening::FallBeat + 6.0)) > 0.0);
+		TestTrue(TEXT("And fade with its crescent"), HeadsOf(RigAt(Opening::GreetingBeat)) < 0.5 * HeadsOf(RigAt(Opening::DiscBeat - 3.0)));
+		TestEqual(TEXT("No laser before the eclipse"), LasersOf(RigAt(Opening::TotalityBeat)), 0.0, 1e-6);
+
+		for (const double At : BeatsFrom(Opening::TotalityBeat, Opening::BlackBeat, 1.0))
+		{
+			const FShowFrame Frame = RigAt(At);
+			TestEqual(FString::Printf(TEXT("Heads and lines at beat %.1f"), At), HeadsOf(Frame) + LinesOf(Frame), 0.0, 1e-6);
+		}
+
+		TestTrue(TEXT("The lasers open"), LasersOf(RigAt(Opening::TotalityBeat + 4.0)) > 1.0);
 	});
 
-	It(TEXT("sends its first runner before the floor's eyes within two beats"), [this]() {
+	It(TEXT("sends its first runner before the floor's eyes within two beats of the fall"), [this]() {
 		// The camera on the floor sees a line only this far into the hall.
 		constexpr double SeenTo = 9.5;
-		const FPixelTubeState Tube = RigAt(2.0).PixelTubes[PixelLineCount / 2 * PixelTubesPerLine];
+		const FPixelTubeState Tube = RigAt(Opening::FallBeat + 2.0).PixelTubes[PixelLineCount / 2 * PixelTubesPerLine];
 
 		TestTrue(TEXT("Is lit"), Tube.Level > 0.0);
 		TestTrue(TEXT("The first head on the middle line is in sight"), PixelLines::FirstZ + PixelLines::LineLength + Tube.Speed * Tube.SinceStart < SeenTo);
@@ -178,20 +245,30 @@ void FOpeningSpec::Define()
 			return Brightest;
 		};
 
-		TestTrue(TEXT("In the dark"), PhonesAt(8.0) > 0.0 && PhonesAt(8.0) < 0.5);
-		TestEqual(TEXT("Before the risen sun"), PhonesAt(Opening::PullBeat), 1.0);
-		TestTrue(TEXT("With the name alone"), PhonesAt(Opening::BlackBeat + 1.0) < 0.5);
+		TestTrue(TEXT("In the dark"), PhonesAt(3.0) > 0.0 && PhonesAt(3.0) < 0.4);
+		TestTrue(TEXT("Before the large star"), PhonesAt(Opening::DiscBeat - 3.0) > 0.7);
+		TestTrue(TEXT("Before the corona"), PhonesAt(Opening::NameBeat) > PhonesAt(3.0) && PhonesAt(Opening::NameBeat) < 0.7);
+		TestTrue(TEXT("In the held breath"), PhonesAt(Opening::BlackBeat + 0.5) < 0.4);
 	});
 
-	It(TEXT("goes dark before the hit, all but the name, with every head on the mark it has in the show's first look"), [this]() {
+	It(TEXT("holds its breath for the last beat: no screen and no light, and every head on the mark it has in the show's first look"), [this]() {
 		const FShowFrame First = Score::FrameAt(0.0);
 
-		for (const double At : {51.0, 53.0, 55.0, 55.9})
+		for (const double At : {Opening::BlackBeat, Opening::BlackBeat + 0.5, Opening::Beats - 0.01})
 		{
-			const FShowFrame Frame = RigAt(At);
-			TestEqual(FString::Printf(TEXT("Heads at beat %.1f"), At), HeadsOf(Frame), 0.0, 1e-6);
-			TestEqual(FString::Printf(TEXT("Lasers at beat %.1f"), At), LasersOf(Frame), 0.0, 1e-6);
-			TestEqual(FString::Printf(TEXT("Lines at beat %.1f"), At), LinesOf(Frame), 0.0, 1e-6);
+			const FShowFrame Frame = FrameAt(At, TEXT("Ada"));
+			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(Frame);
+			double Screens = 0.0;
+
+			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
+			{
+				Screens = FMath::Max(Screens, LightOf(Drawing, Face));
+			}
+
+			TestEqual(FString::Printf(TEXT("Heads at beat %.2f"), At), HeadsOf(Frame), 0.0, 1e-6);
+			TestEqual(FString::Printf(TEXT("Lasers at beat %.2f"), At), LasersOf(Frame), 0.0, 1e-6);
+			TestEqual(FString::Printf(TEXT("Lines at beat %.2f"), At), LinesOf(Frame), 0.0, 1e-6);
+			TestEqual(FString::Printf(TEXT("The brightest screen at beat %.2f"), At), Screens, 0.0, 1e-6);
 		}
 
 		const FShowFrame Last = RigAt(55.99);
@@ -205,7 +282,7 @@ void FOpeningSpec::Define()
 		TestTrue(FString::Printf(TEXT("The farthest head is %.3f degrees off its mark"), Farthest), Farthest < 0.5);
 	});
 
-	It(TEXT("strikes the show's first look with the hit, over three times as bright, and lets it ring out into the show as it is"), [this]() {
+	It(TEXT("strikes the show's first look as the front of the hit reaches each head, the near ones first, over three times as bright, and lets it ring out into the show as it is"), [this]() {
 		/**
 		 * The show's own rig some beats after the hit, as it is or with the opening ringing on in it.
 		 */
@@ -221,12 +298,27 @@ void FOpeningSpec::Define()
 			return Frame;
 		};
 
-		TestTrue(TEXT("The heads with the hit"), HeadsOf(ShowAt(0.0, true)) > 3.0 * HeadsOf(ShowAt(0.0, false)));
-		TestTrue(TEXT("The lines with the hit"), LinesOf(ShowAt(0.0, true)) > LinesOf(ShowAt(0.0, false)) + 0.3);
+		TestEqual(TEXT("Nothing before the front has come"), HeadsOf(ShowAt(0.0, true)) + LinesOf(ShowAt(0.0, true)), 0.0, 1e-6);
+		TestTrue(TEXT("The heads once it has passed"), HeadsOf(ShowAt(1.5, true)) > 2.5 * HeadsOf(ShowAt(1.5, false)));
+		TestTrue(TEXT("The lines as it passes"), LinesOf(ShowAt(0.7, true)) > 0.3);
 
-		for (const double After : BeatsFrom(0.5, Opening::RingBeats + 0.5, 0.5))
+		const FShowFrame Passing = ShowAt(0.5, true);
+		double FarthestLit = 0.0;
+		double NearestWaiting = TNumericLimits<double>::Max();
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			TestTrue(FString::Printf(TEXT("The heads ring out at %.1f beats"), After), HeadsOf(ShowAt(After, true)) <= HeadsOf(ShowAt(0.0, true)) + 1e-6);
+			const double Away = FVector::Distance(RigLayout::Fixtures()[Id].PlanPosition, VenueLayout::LedWall().Centre);
+			const bool bIsLit = RigLights::Output(Passing.Fixtures[Id]) > 0.0;
+			FarthestLit = bIsLit ? FMath::Max(FarthestLit, Away) : FarthestLit;
+			NearestWaiting = !bIsLit && RigLights::Output(ShowAt(1.5, true).Fixtures[Id]) > 0.0 ? FMath::Min(NearestWaiting, Away) : NearestWaiting;
+		}
+
+		TestTrue(FString::Printf(TEXT("Half a beat on it has lit heads up to %.1f m off, and none from %.1f m on"), FarthestLit, NearestWaiting), FarthestLit > 10.0 && FarthestLit <= NearestWaiting);
+
+		for (const double After : BeatsFrom(2.0, Opening::RingBeats + 0.5, 0.5))
+		{
+			TestTrue(FString::Printf(TEXT("The heads ring out at %.1f beats"), After), HeadsOf(ShowAt(After, true)) <= HeadsOf(ShowAt(1.5, true)) + 1e-6);
 		}
 
 		TestEqual(TEXT("The heads once it has rung out"), HeadsOf(ShowAt(Opening::RingBeats, true)), HeadsOf(ShowAt(Opening::RingBeats, false)), 1e-6);
@@ -266,7 +358,7 @@ void FOpeningSpec::Define()
 	It(TEXT("keeps every laser over the audience's heads"), [this]() {
 		double Lowest = TNumericLimits<double>::Max();
 
-		for (const double At : BeatsFrom(Opening::LasersBeat, Opening::BlackBeat, 0.25))
+		for (const double At : BeatsFrom(Opening::TotalityBeat, Opening::BlackBeat, 0.25))
 		{
 			const FShowFrame Frame = RigAt(At);
 
@@ -332,7 +424,102 @@ void FOpeningSpec::Define()
 		TestEqual(TEXT("Tracks that jump four beats before the hit"), Jumping, 0);
 	});
 
+	DefinePictures();
 	DefineName();
+}
+
+void FOpeningSpec::DefinePictures()
+{
+	using namespace Perihelion;
+
+	It(TEXT("shows a point of light in the middle of the LED wall and nothing else until the fall begins"), [this]() {
+		for (const double At : {1.0, 3.0, Opening::FallBeat - 1.0})
+		{
+			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At));
+			TestTrue(FString::Printf(TEXT("The point at beat %.1f"), At), ShownAt(Drawing, WallFace(), OnWall(FVector2D::ZeroVector)).GetLuminance() > 0.3);
+			TestEqual(FString::Printf(TEXT("The wall beside it at beat %.1f"), At), ShownAt(Drawing, WallFace(), OnWall(FVector2D(0.3, 0.0))).GetLuminance(), 0.0f, 1e-3f);
+
+			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
+			{
+				if (Face != WallFace() && LightOf(Drawing, Face) > 1e-3)
+				{
+					AddError(FString::Printf(TEXT("Face %d gives light at beat %.1f"), Face, At));
+				}
+			}
+		}
+	});
+
+	It(TEXT("takes the star's light from the hall as the body moves before it, and leaves the corona round a black disc"), [this]() {
+		const FScreenDrawing Before = ScreenPictures::DrawingOf(FrameAt(Opening::DiscBeat - 3.0));
+		const FScreenDrawing Hidden = ScreenPictures::DrawingOf(FrameAt(Opening::NameBeat + 4.0));
+
+		TestTrue(TEXT("The large star"), ShownAt(Before, WallFace(), OnWall(FVector2D::ZeroVector)).GetLuminance() > 0.5);
+
+		for (int32 Turn = 0; Turn < 16; ++Turn)
+		{
+			const double Angle = UE_DOUBLE_TWO_PI * Turn / 16;
+			const FVector2D Way(FMath::Cos(Angle), FMath::Sin(Angle));
+			TestEqual(FString::Printf(TEXT("The disc at %d sixteenths of a turn"), Turn), ShownAt(Hidden, WallFace(), OnWall(0.9 * Eclipse::RingRadius * Way)).GetLuminance(), 0.0f, 1e-3f);
+
+			// The ring's top stands at the wall's edge.
+			if (Way.Y < 0.9)
+			{
+				TestTrue(FString::Printf(TEXT("The ring at %d sixteenths of a turn"), Turn), ShownAt(Hidden, WallFace(), OnWall(1.015 * Eclipse::RingRadius * Way)).GetLuminance() > 0.3);
+			}
+		}
+	});
+
+	It(TEXT("lets the hit run outward over the screens, the wall first and the farthest last, and fills them all"), [this]() {
+		TMap<int32, double> Reached;
+
+		for (const double After : BeatsFrom(0.0, 1.6, 0.05))
+		{
+			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + After));
+
+			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
+			{
+				if (!Reached.Contains(Face) && LightOf(Drawing, Face) > 0.05)
+				{
+					Reached.Add(Face, After);
+				}
+			}
+		}
+
+		TestEqual(TEXT("Faces it has reached"), Reached.Num(), ScreenAtlas::Faces().Num());
+		TestTrue(TEXT("The wall at once"), Reached.FindRef(WallFace()) < 0.11);
+
+		// Each side's wings, inside out.
+		for (const int32 First : {1, 6})
+		{
+			for (int32 Wing = First; Wing < First + 4; ++Wing)
+			{
+				TestTrue(FString::Printf(TEXT("Wing %d no later than the one outside it"), Wing), Reached.FindRef(ScreenPanels::All()[Wing].Front) <= Reached.FindRef(ScreenPanels::All()[Wing + 1].Front));
+			}
+
+			TestTrue(TEXT("The innermost well before the outermost"), Reached.FindRef(ScreenPanels::All()[First].Front) + 0.15 < Reached.FindRef(ScreenPanels::All()[First + 4].Front));
+		}
+	});
+
+	It(TEXT("gives way to the show's own picture once the front has passed, and is gone when it has rung out"), [this]() {
+		TestEqual(TEXT("Alone at first"), OpeningPictures::RemainingAt(Opening::Beats + 2.0), 1.0);
+		TestEqual(TEXT("Gone"), OpeningPictures::RemainingAt(Opening::Beats + Opening::RingBeats), 0.0);
+		TestEqual(TEXT("The show's one picture"), ScreenPictures::PicturesOf(FrameAt(Opening::Beats + Opening::RingBeats).Show.Screens, {}).Num(), 1);
+	});
+
+	It(TEXT("gives sound light on every face at every beat"), [this]() {
+		for (const double At : BeatsFrom(0.0, Opening::Beats + Opening::RingBeats, 0.75))
+		{
+			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At, TEXT("Ada")));
+
+			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
+			{
+				if (const double Light = LightOf(Drawing, Face); !FMath::IsFinite(Light) || Light < 0.0)
+				{
+					AddError(FString::Printf(TEXT("Face %d gives %.3f at beat %.2f"), Face, Light, At));
+				}
+			}
+		}
+	});
 }
 
 void FOpeningSpec::DefineName()
@@ -355,54 +542,50 @@ void FOpeningSpec::DefineName()
 				}
 
 				TestFalse(FString::Printf(TEXT("Letter %d of %d falls back"), Letter, Letters), bHasFallen);
-				TestEqual(FString::Printf(TEXT("Letter %d of %d as all goes dark"), Letter, Letters), OpeningPictures::LetterAt(Opening::PullBeat, Letter, Letters), 1.0, 1e-6);
+				TestEqual(FString::Printf(TEXT("Letter %d of %d a bar and a half before the dark"), Letter, Letters), OpeningPictures::LetterAt(Opening::BlackBeat - 6.0, Letter, Letters), 1.0, 1e-6);
 			}
 		}
 	});
 
-	It(TEXT("keeps the name at one brightness from its last letter to the hit"), [this]() {
-		FScreenState Screens;
-		Screens.OpeningName = WallNames::DrawingOf(TEXT("Ada"));
-
-		/**
-		 * The level of the layer that shows the name's surfaces at a beat, 0 where none does.
-		 */
-		const auto NameAt = [&Screens](const double At) {
-			for (const FScreenLayer& Layer : OpeningPictures::WallAt(Screens, At))
-			{
-				if (Layer.Drawing == Screens.OpeningName && Layer.DrawingLook.Fill > 0.0)
-				{
-					return Layer.Level;
-				}
-			}
-
-			return 0.0;
-		};
-
-		TestTrue(TEXT("Is there"), NameAt(Opening::PullBeat) > 0.5);
-
-		for (const double At : BeatsFrom(Opening::PullBeat, Opening::Beats, 0.25))
+	It(TEXT("sets every name light on black in the eclipse and black on light in the star, whatever its length"), [this]() {
+		for (const TCHAR* const Name : {TEXT("Ada"), WallNames::StagesOwn, TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends")})
 		{
-			TestEqual(FString::Printf(TEXT("At beat %.2f"), At), NameAt(At), NameAt(Opening::PullBeat), 1e-6);
+			const FShowFrame Frame = FrameAt(Opening::BlackBeat - 4.0, Name);
+			const FScreenDrawing Eclipsed = ScreenPictures::DrawingOf(Frame);
+			const FScreenDrawing Freed = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + 2.0, Name));
+			const double Reach = WallNames::InsideRing * WallNames::RingRound(*Frame.Show.Screens.OpeningName);
+			double Lightest = 0.0;
+			double Least = 1.0;
+			int32 Black = 0;
+			int32 Places = 0;
+
+			for (int32 Place = 0; Place < 120 * 60; ++Place)
+			{
+				const FVector2D From((Place % 120 / 59.5 - 1.0) * Reach, (Place / 120 / 29.5 - 1.0) * WallNames::MostHalfHeight);
+
+				if (From.Size() > Reach || FMath::Abs(OnWall(From).Y) > 1.0)
+				{
+					continue;
+				}
+
+				const double InEclipse = ShownAt(Eclipsed, WallFace(), OnWall(From)).GetLuminance();
+				const double InStar = ShownAt(Freed, WallFace(), OnWall(From)).GetLuminance();
+				Lightest = FMath::Max(Lightest, InEclipse);
+				Least = FMath::Min(Least, InStar);
+				Black += InEclipse < 0.03 ? 1 : 0;
+				++Places;
+			}
+
+			TestTrue(FString::Printf(TEXT("\"%s\" in the eclipse, %.2f at its lightest"), Name, Lightest), Lightest > 0.3 && Lightest < 0.6);
+			TestTrue(FString::Printf(TEXT("Round \"%s\" it is black, %d of %d places"), Name, Black, Places), Black > Places / 3);
+			TestTrue(FString::Printf(TEXT("\"%s\" in the star, %.2f at its darkest"), Name, Least), Least < 0.05);
 		}
-	});
-
-	It(TEXT("keeps the picture behind the name darker the more letters it has, and gives it back as the name has flown"), [this]() {
-		FScreenState Short;
-		Short.OpeningName = WallNames::DrawingOf(TEXT("Ada"));
-		FScreenState Long;
-		Long.OpeningName = WallNames::DrawingOf(TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends"));
-
-		TestEqual(TEXT("Before the name"), OpeningPictures::BehindNameAt(Short, Opening::NameBeat - 4.0), 1.0);
-		TestTrue(TEXT("Behind a short one"), OpeningPictures::BehindNameAt(Short, Opening::PullBeat) < 0.5);
-		TestTrue(TEXT("Behind a long one"), OpeningPictures::BehindNameAt(Long, Opening::PullBeat) < 0.5 * OpeningPictures::BehindNameAt(Short, Opening::PullBeat));
-		TestEqual(TEXT("Once it has flown"), OpeningPictures::BehindNameAt(Short, Opening::Beats + 4.0), 1.0);
 	});
 
 	It(TEXT("shows the name on the LED wall alone, and no piece of it on another panel, the hit's first beats included"), [this]() {
 		const ScreenAtlas::FFace& Wall = ScreenAtlas::Faces()[ScreenPanels::All()[0].Front];
 
-		for (const double At : {Opening::NameBeat + 4.0, 53.0, Opening::Beats + 1.0})
+		for (const double At : {Opening::NameBeat + 4.0, 53.0, Opening::Beats + 1.0, Opening::Beats + 5.0})
 		{
 			const FShowState State = Opening::StateAt(At * Beat);
 			FShowFrame Frame = Opening::IsPlaying(State) ? Opening::RigFrom(State) : Score::FrameAt(At * Beat - Opening::LengthSeconds);
@@ -428,16 +611,6 @@ void FOpeningSpec::DefineName()
 
 			TestEqual(FString::Printf(TEXT("Faces with the name at beat %.1f"), At), Faces, 1);
 		}
-	});
-
-	It(TEXT("rings out on the wall with the hit and leaves the show's own picture alone after it"), [this]() {
-		FScreenState Screens;
-		Screens.OpeningName = WallNames::DrawingOf(TEXT("Ada"));
-
-		TestTrue(TEXT("Nothing before the hit"), OpeningPictures::RingAt(Opening::Beats - 0.01).IsEmpty() && OpeningPictures::FlightAt(Screens, Opening::Beats - 0.01).IsEmpty());
-		TestFalse(TEXT("The sparks with it"), OpeningPictures::RingAt(Opening::Beats).IsEmpty());
-		TestFalse(TEXT("The name with it"), OpeningPictures::FlightAt(Screens, Opening::Beats).IsEmpty());
-		TestTrue(TEXT("Nothing after it"), OpeningPictures::RingAt(Opening::Beats + Opening::RingBeats).IsEmpty() && OpeningPictures::FlightAt(Screens, Opening::Beats + Opening::RingBeats).IsEmpty());
 	});
 }
 

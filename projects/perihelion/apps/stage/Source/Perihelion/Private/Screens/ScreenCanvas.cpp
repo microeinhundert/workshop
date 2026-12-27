@@ -37,12 +37,20 @@ namespace
 		/**
 		 * The generator it is for.
 		 */
-		class FGenerator : SHADER_PERMUTATION_RANGE_INT("SCREEN_GENERATOR", 0, ScreenText::StageGeneratorCount);
+		class FGenerator : SHADER_PERMUTATION_RANGE_INT("SCREEN_GENERATOR", 0, ScreenText::StageGeneratorEnd);
 
 		/**
 		 * A shader per generator.
 		 */
 		using FPermutationDomain = TShaderPermutationDomain<FGenerator>;
+
+		/**
+		 * Whether there is a shader for a generator: the SVGs have their own (`FScreenDrawingPass`).
+		 */
+		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
+		{
+			return FScreenShader::ShouldCompilePermutation(Parameters) && FPermutationDomain(Parameters.PermutationId).Get<FGenerator>() != ScreenText::StageGeneratorDrawing;
+		}
 
 		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageScreenLayer>, Layers)

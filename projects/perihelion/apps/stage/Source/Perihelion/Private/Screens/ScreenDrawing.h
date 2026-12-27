@@ -61,9 +61,16 @@ namespace Perihelion
 		float Crossed = 1.0f;
 
 		/**
-		 * Whether it is for the LED wall alone, of a picture that no face has been chosen for yet.
+		 * Whether it is for the LED wall alone, where it takes the place of the picture before it. Of a picture that no
+		 * face has been chosen for yet, as the next.
 		 */
 		bool bIsForWall = false;
+
+		/**
+		 * Whether the faces are windows onto it as they are seen from the floor (`ScreenPictures::WindowFromFloor`),
+		 * and not as they hang before the LED wall.
+		 */
+		bool bIsFromFloor = false;
 	};
 
 	/**

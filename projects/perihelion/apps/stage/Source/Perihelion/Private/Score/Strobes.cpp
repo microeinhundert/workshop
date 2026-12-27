@@ -74,7 +74,7 @@ namespace Perihelion::Score
 			double TailSeconds = 0.0;
 
 			/**
-			 * How long a chase or a sparkle runs, beats.
+			 * How long a chase or a sparkle runs, or the opening's hit down the hall, beats.
 			 */
 			double Beats = 0.0;
 		};
@@ -104,10 +104,10 @@ namespace Perihelion::Score
 		};
 
 		/**
-		 * The hit a show that comes out of the opening begins with: the whole field on its first beat, with a tail that
-		 * dies away in the fireballs' light.
+		 * The hit a show that comes out of the opening begins with: the whole field once, row after row with the front
+		 * that runs down the hall, with a tail that dies away in the fireballs' light.
 		 */
-		constexpr FFieldCue OpeningHit = {.TailSeconds = 0.3};
+		constexpr FFieldCue OpeningHit = {.TailSeconds = 0.3, .Beats = 1.0};
 
 		/**
 		 * The share of its full light the bar of an outer column is trimmed to: those strobes hang close over the upper
@@ -164,7 +164,7 @@ namespace Perihelion::Score
 		Look.TailSeconds = Cue->TailSeconds;
 		Look.SinceStart = (State.RoofBeat - Cue->Beat) * 60.0 / Tempo;
 
-		if (Cue->Kind == EFieldCue::AlongTheHall)
+		if (Cue->Kind == EFieldCue::AlongTheHall || bIsOpeningHit)
 		{
 			Look.SpreadAlong = Cue->Beats;
 		}

@@ -5,50 +5,39 @@
 
 /**
  * What the opening puts on the screens (`projects/perihelion/docs/design-sheet.md`, decision 26): the perihelion the
- * stage is named after. A spark burns in the dark, a light on a long orbit falls toward it, closer and faster with
- * every turn; the sun rises where it fell, and the name comes up before it letter by letter and stays when all else has
- * gone dark. The sky and the risen sun reach over every LED face; the spark and the name are on the LED wall alone,
- * since a panel before or above it would show a piece of them. Every picture is one of the generators' and hangs on the
- * opening's beat alone.
+ * stage is named after, one event on one canvas that every LED face is a window onto. A point of light beats in the
+ * dark, the hall falls toward it, a dark world passes over the audience and moves before the star; the corona stands
+ * round it, the name comes up inside its ring, and after a beat of black the star breaks free. Where everything stands
+ * is `Eclipse`'s; every picture hangs on the opening's beat alone.
  */
 namespace Perihelion::OpeningPictures
 {
 	/**
-	 * The layers at a beat of the opening (`FScreenState::OpeningBeat`) on every face but the LED wall, the lowest
-	 * first; never none.
+	 * The layers at a beat of the opening (`FScreenState::OpeningBeat`) and of the show while it rings on, the lowest
+	 * first, on every face but the LED wall. None in the dark before the hit.
 	 */
 	TArray<FScreenLayer> LayersAt(const FScreenState& Screens, double Beat);
 
 	/**
-	 * The layers on the LED wall at a beat of the opening, the lowest first: the same sky, dimmed behind the name.
+	 * The layers on the LED wall at such a beat: the same with the name before them.
 	 */
 	TArray<FScreenLayer> WallAt(const FScreenState& Screens, double Beat);
 
 	/**
-	 * The sparks of the hit, which still fly over the show's own picture on the first beats after the opening. None
-	 * once that is over.
+	 * How far from the star the screens show anything at a beat of the show, in half the LED wall's height: as far as
+	 * the front of the hit has come.
 	 */
-	TArray<FScreenLayer> RingAt(double Beat);
+	double LitTo(const FScreenState& Screens, double Beat);
 
 	/**
-	 * The name on the LED wall as it flies toward the audience with the hit. None once it is gone.
+	 * How much of the opening's picture stands over the show's own at a beat, 0 to 1: all of it until the freed star
+	 * has filled the hall, none once it has rung out.
 	 */
-	TArray<FScreenLayer> FlightAt(const FScreenState& Screens, double Beat);
+	double RemainingAt(double Beat);
 
 	/**
-	 * How much of its light the picture behind a name keeps at a beat, 0 to 1, while the name comes up, stands and
-	 * flies: the more letters it has, the smaller they are and the darker the picture.
-	 */
-	double BehindNameAt(const FScreenState& Screens, double Beat);
-
-	/**
-	 * How far the light has fallen by a beat, in turns round the sun from the far end of its orbit; a whole and a half
-	 * number is the far end and the near one.
-	 */
-	double TurnsAt(double Beat);
-
-	/**
-	 * How strongly a letter of the name shows at a beat, 0 to 1, by its place among so many: it only ever rises.
+	 * How strongly a letter of the name shows at a beat before the dark, 0 to 1, by its place among so many: it only
+	 * ever rises.
 	 */
 	double LetterAt(double Beat, int32 Letter, int32 LetterCount);
 }

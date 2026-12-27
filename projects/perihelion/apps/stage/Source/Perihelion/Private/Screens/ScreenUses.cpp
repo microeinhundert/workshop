@@ -84,24 +84,50 @@ namespace Perihelion::ScreenUses
 		}
 
 		/**
+		 * A frame whose carriers hang at rest.
+		 */
+		TUniquePtr<FShowFrame> AtRest()
+		{
+			TUniquePtr<FShowFrame> Rest = MakeUnique<FShowFrame>();
+
+			for (int32 Rail = 0; Rail < RailCount; ++Rail)
+			{
+				Rest->Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
+			}
+
+			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
+			{
+				Rest->Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
+			}
+
+			return Rest;
+		}
+
+		/**
 		 * Every LED face's window where it hangs at rest.
 		 */
 		const TArray<FStageFaceMap>& WindowsAtRest()
 		{
+			static const TArray<FStageFaceMap> Windows = WindowsIn(*AtRest());
+
+			return Windows;
+		}
+
+		/**
+		 * The same as they are seen from the floor.
+		 */
+		const TArray<FStageFaceMap>& WindowsFromFloor()
+		{
 			static const TArray<FStageFaceMap> Windows = [] {
-				const TUniquePtr<FShowFrame> Rest = MakeUnique<FShowFrame>();
+				const TUniquePtr<FShowFrame> Rest = AtRest();
+				TArray<FStageFaceMap> Seen;
 
-				for (int32 Rail = 0; Rail < RailCount; ++Rail)
+				for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
 				{
-					Rest->Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
+					Seen.Add(ScreenPictures::WindowFromFloor(*Rest, Face));
 				}
 
-				for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-				{
-					Rest->Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
-				}
-
-				return WindowsIn(*Rest);
+				return Seen;
 			}();
 
 			return Windows;
@@ -297,14 +323,20 @@ namespace Perihelion::ScreenUses
 					return;
 				}
 
-				for (const FScreenUseDrawing& Picture : Pictures)
+				const bool bIsWall = ScreenPanels::GroupOf(Place.Place.Face) == EPerihelionScreenSurfaces::Wall;
+
+				for (int32 Number = 0; Number < Pictures.Num(); ++Number)
 				{
-					if (Picture.bIsForWall && ScreenPanels::GroupOf(Place.Place.Face) != EPerihelionScreenSurfaces::Wall)
+					const FScreenUseDrawing& Picture = Pictures[Number];
+					// The wall's own takes the place of the one before it there.
+					const bool bIsReplaced = bIsWall && Pictures.IsValidIndex(Number + 1) && Pictures[Number + 1].bIsForWall;
+
+					if (bIsReplaced || (Picture.bIsForWall && !bIsWall))
 					{
 						continue;
 					}
 
-					Place.Show = ScreenLight::ComposedOver(Place.Show, Picture, WindowsAtRest()[Place.Place.Face], Place.Place.Within);
+					Place.Show = ScreenLight::ComposedOver(Place.Show, Picture, (Picture.bIsFromFloor ? WindowsFromFloor() : WindowsAtRest())[Place.Place.Face], Place.Place.Within);
 				}
 			}, Flags);
 		}

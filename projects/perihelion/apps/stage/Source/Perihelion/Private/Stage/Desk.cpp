@@ -19,7 +19,7 @@ namespace Perihelion
 		constexpr double NextActEntrySeconds = 1.25;
 
 		/**
-		 * What a skip leaves of the opening, seconds: the breath before the hit, in which the name stands in the dark.
+		 * What a skip leaves of the opening, seconds: the last of the eclipse and the breath held before the hit.
 		 */
 		constexpr double SkippedSeconds = 0.9;
 

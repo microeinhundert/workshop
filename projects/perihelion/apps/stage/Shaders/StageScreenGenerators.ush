@@ -3,6 +3,7 @@
 #ifndef __cplusplus
 #include "/Project/Perihelion/StageGeneratorNumbers.ush"
 #include "/Project/Perihelion/StageGeneratorsBars.ush"
+#include "/Project/Perihelion/StageGeneratorsEclipse.ush"
 #include "/Project/Perihelion/StageGeneratorsFlashes.ush"
 #include "/Project/Perihelion/StageGeneratorsGlitches.ush"
 #include "/Project/Perihelion/StageGeneratorsGradients.ush"
@@ -102,6 +103,16 @@ FStageInk StageGenerated(int Generator, FStagePicturePoint Point, FStageLayer La
 			return StageBeams(Point, Layer);
 		case StageGeneratorHorizon:
 			return StageHorizon(Point, Layer);
+		case StageGeneratorStar:
+			return StageStar(Point, Layer);
+		case StageGeneratorHalo:
+			return StageHalo(Point, Layer);
+		case StageGeneratorBody:
+			return StageBody(Point, Layer);
+		case StageGeneratorFront:
+			return StageFront(Point, Layer);
+		case StageGeneratorDust:
+			return StageDust(Point, Layer);
 		default:
 			return StageInkOf(0.0, 0.0);
 	}

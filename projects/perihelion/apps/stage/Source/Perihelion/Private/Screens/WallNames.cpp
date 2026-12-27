@@ -6,6 +6,7 @@
 #include "Internationalization/Text.h"
 #include "Logging/StructuredLog.h"
 
+#include "Score/Eclipse.h"
 #include "Screens/LetterOutlines.h"
 #include "Stage/StageLog.h"
 #include "Svg/SvgBuild.h"
@@ -46,6 +47,11 @@ namespace Perihelion::WallNames
 		 * smaller is broken wherever its script may, and failing that inside its words.
 		 */
 		constexpr double SmallestEm = 0.2;
+
+		/**
+		 * The em a name is set in at least while a wider ring gives it the room.
+		 */
+		constexpr double GoodEm = 0.36;
 
 		/**
 		 * The steps a curve is measured in.
@@ -194,6 +200,18 @@ namespace Perihelion::WallNames
 			}
 
 			return Ink;
+		}
+
+		/**
+		 * The em of a name that reaches so far from its middle and is half so high, both in ems: as large as the
+		 * eclipse's own ring takes, and where that is small, as a wider ring does.
+		 */
+		double EmOf(const double Reach, const double HalfHeight)
+		{
+			const double InOwnRing = InsideRing * Eclipse::RingRadius / Reach;
+			const double InWidestRing = InsideRing * WidestRing / Reach;
+
+			return FMath::Min(FMath::Clamp(GoodEm, InOwnRing, FMath::Max(InOwnRing, InWidestRing)), MostHalfHeight / HalfHeight);
 		}
 
 		/**
@@ -536,9 +554,9 @@ namespace Perihelion::WallNames
 						Width = FMath::Max(Width, Line.Width);
 					}
 
-					const double Height = LineHeight * (Lines.Num() - 1) + LetterHeight;
+					const double HalfHeight = 0.5 * (LineHeight * (Lines.Num() - 1) + LetterHeight);
 
-					if (const double Em = 2.0 * FMath::Min(BoxHalfWidth / Width, BoxHalfHeight / Height); Em > Best.Em * (Best.Lines.IsEmpty() ? 1.0 : WorthALine))
+					if (const double Em = EmOf(FVector2D(0.5 * Width, HalfHeight).Size(), HalfHeight); Em > Best.Em * (Best.Lines.IsEmpty() ? 1.0 : WorthALine))
 					{
 						Best = {.Lines = MoveTemp(Lines), .Em = Em};
 					}
@@ -589,8 +607,8 @@ namespace Perihelion::WallNames
 		}
 
 		/**
-		 * A drawing of letters in the middle of the box, as large as it takes, a named element for each in the order
-		 * they are read. Letters of more curves than a drawing holds, as a name of a hundred dense ones has, are drawn
+		 * A drawing of letters about its middle, as large as the ring takes, a named element for each in the order they
+		 * are read. Letters of more curves than a drawing holds, as a name of a hundred dense ones has, are drawn
 		 * coarser until they fit: so many are so small that a point moves by an LED or two.
 		 */
 		TSharedPtr<const FSvgDrawing> DrawingOf(TArray<FLetterOutline> Letters)
@@ -608,8 +626,16 @@ namespace Perihelion::WallNames
 			}
 
 			const FBox2D Ink = InkOf(Letters);
-			const double Em = 2.0 * FMath::Min(BoxHalfWidth / Ink.GetSize().X, BoxHalfHeight / Ink.GetSize().Y);
-			const FSvgMatrix Matrix{.Across = FVector2D(Em, 0.0), .Along = FVector2D(0.0, Em), .Origin = FVector2D(0.0, BoxMiddle) - Em * Ink.GetCenter()};
+			double Reach = 0.0;
+
+			for (const FLetterOutline& Letter : Letters)
+			{
+				const FBox2D Own = InkOf({Letter}).ShiftBy(-Ink.GetCenter());
+				Reach = FMath::Max(Reach, FVector2D::Max(Own.Min.GetAbs(), Own.Max.GetAbs()).Size());
+			}
+
+			const double Em = EmOf(Reach, 0.5 * Ink.GetSize().Y);
+			const FSvgMatrix Matrix{.Across = FVector2D(Em, 0.0), .Along = FVector2D(0.0, Em), .Origin = -Em * Ink.GetCenter()};
 			FSvgPicture Picture{.HalfWidth = WallHalfWidth};
 
 			for (FLetterOutline& Letter : Letters)
@@ -665,5 +691,17 @@ namespace Perihelion::WallNames
 		}
 
 		return DrawingOf(Setting.Set(Setting.Settable(StagesOwn)));
+	}
+
+	double RingRound(const FSvgDrawing& Name)
+	{
+		double Reach = 0.0;
+
+		for (const ScreenText::FStageDrawingSegment& Segment : Name.Segments)
+		{
+			Reach = FMath::Max3(Reach, FVector2D(Segment.From.x, Segment.From.y).Size(), FVector2D(Segment.To.x, Segment.To.y).Size());
+		}
+
+		return FMath::Max(Reach / InsideRing, Eclipse::RingRadius);
 	}
 }

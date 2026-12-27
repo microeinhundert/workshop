@@ -39,6 +39,23 @@ namespace Perihelion::ScreenPictures
 		constexpr double CanvasAspect = (Backdrop::WingOffset(Backdrop::WingsPerSide - 1) + Backdrop::WingWidth / 2.0) / CanvasUnit;
 
 		/**
+		 * Where the audience's camera stands on the floor (`Views`), whose eye the opening's canvas is laid out for,
+		 * metres.
+		 */
+		const FVector FloorEye(0.0, 2.58, 34.0);
+
+		/**
+		 * As far toward the audience as a face counts on that canvas, metres: the banks over the eye and behind it
+		 * would else be windows onto infinity.
+		 */
+		constexpr double FarthestToward = 12.0;
+
+		/**
+		 * How many times as wide as high that canvas is: past the outermost face any rig position brings.
+		 */
+		constexpr double FloorAspect = 7.0;
+
+		/**
 		 * The warm amber of the stripes, linear.
 		 */
 		const FLinearColor AmberStripes(1.7f, 0.614f, 0.0778f);
@@ -209,15 +226,34 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * Every LED face's window onto the canvas in a frame, numbered from the left.
+		 * A face's window as it is seen from the floor, by its window where it hangs and its carrier.
 		 */
-		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame)
+		FStageFaceMap SeenFromFloor(FStageFaceMap Window, const ScreenAtlas::FFace& Face, const FTransform& Carrier)
+		{
+			const FVector Wall = VenueLayout::LedWall().Centre;
+			const double Toward = FMath::Min(Carrier.TransformPosition(Face.Panel.Centre).Z, FarthestToward);
+			const float Larger = static_cast<float>((FloorEye.Z - Wall.Z) / (FloorEye.Z - Toward));
+			const float2 Eye(FloorEye.X / CanvasUnit, (FloorEye.Y - Wall.Y) / CanvasUnit);
+			Window.Centre = Eye + Larger * (Window.Centre - Eye);
+			Window.Right = Larger * Window.Right;
+			Window.Up = Larger * Window.Up;
+			Window.Footprint *= Larger;
+			Window.Aspect = static_cast<float>(FloorAspect);
+
+			return Window;
+		}
+
+		/**
+		 * Every LED face's window onto the canvas in a frame, as it hangs or as it is seen from the floor, numbered
+		 * from the left.
+		 */
+		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame, const bool bIsFromFloor)
 		{
 			TArray<FStageFaceMap> Windows;
 
-			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+			for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
 			{
-				Windows.Add(WindowOf(Face, CarrierIn(Frame, Face)));
+				Windows.Add(bIsFromFloor ? WindowFromFloor(Frame, Face) : WindowIn(Frame, Face));
 			}
 
 			Windows.StableSort([](const FStageFaceMap& One, const FStageFaceMap& Other) {
@@ -230,28 +266,48 @@ namespace Perihelion::ScreenPictures
 				Windows[Panel].PanelCount = Windows.Num();
 			}
 
+			// A face a picture of the programmer's has come in on whole needs none of the show's beneath it.
+			for (const int32 Face : ScreenUses::FacesCovered(Frame.ScreenUses))
+			{
+				Windows.RemoveAll([&Corner = ScreenAtlas::Faces()[Face].Corner](const FStageFaceMap& Window) {
+					return Corner == FIntPoint(Window.CornerAcross, Window.CornerDown);
+				});
+			}
+
 			return Windows;
+		}
+
+		/**
+		 * The opening's pictures on every face and on the LED wall at a beat of it or of the show it rings on in,
+		 * coming in some way as far as they have.
+		 */
+		TArray<FScreenUseDrawing> OpeningOf(const FScreenState& Screens, const double Beat, const int32 Crossing, const double Crossed)
+		{
+			const FScreenUseDrawing Everywhere{.Layers = StackOf(OpeningPictures::LayersAt(Screens, Beat), Beat), .Crossing = Crossing, .Crossed = static_cast<float>(Crossed), .bIsFromFloor = true};
+			FScreenUseDrawing Wall = Everywhere;
+			Wall.Layers = StackOf(OpeningPictures::WallAt(Screens, Beat), Beat);
+			Wall.bIsForWall = true;
+
+			return {Everywhere, Wall};
+		}
+
+		/**
+		 * The share of an iris's way on the opening's canvas at which it has opened to a distance from the middle.
+		 */
+		double IrisOpenedTo(const double Distance)
+		{
+			// How far past the canvas's corner and its middle the iris's edge starts and ends (`StageIrisOpened`).
+			constexpr double Edge = 0.2;
+			const double Corner = FMath::Sqrt(FMath::Square(FloorAspect) + 1.0);
+
+			return FMath::Clamp((Distance + Edge) / (Corner + 2.0 * Edge), 0.0, 1.0);
 		}
 	}
 
 	FScreenDrawing DrawingOf(const FShowFrame& Frame)
 	{
-		TArray<FStageFaceMap> Windows = WindowsIn(Frame);
-
-		// A face a picture of the programmer's has come in on whole needs none of the show's beneath it.
-		for (const int32 Face : ScreenUses::FacesCovered(Frame.ScreenUses))
-		{
-			Windows.RemoveAll([&Corner = ScreenAtlas::Faces()[Face].Corner](const FStageFaceMap& Window) {
-				return Corner == FIntPoint(Window.CornerAcross, Window.CornerDown);
-			});
-		}
-
 		FScreenDrawing Drawing;
-
-		if (!Windows.IsEmpty())
-		{
-			Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
-		}
+		Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
 
 		// The LED wall is the first of the panels.
 		const FIntPoint WallCorner = ScreenAtlas::Faces()[ScreenPanels::All()[0].Front].Corner;
@@ -265,18 +321,13 @@ namespace Perihelion::ScreenPictures
 
 		for (int32 Place = 0; Place < Drawing.Uses.Num(); ++Place)
 		{
-			if (!Drawing.Uses[Place].bIsForWall)
-			{
-				Drawing.Uses[Place].Faces = Windows;
-				continue;
-			}
+			FScreenUseDrawing& Picture = Drawing.Uses[Place];
+			Picture.Faces = WindowsIn(Frame, Picture.bIsFromFloor);
 
-			Drawing.Uses[Place].Faces = Windows.FilterByPredicate(IsWall);
-
-			// It has the wall to itself, which draws nothing beneath it.
-			for (int32 Before = 0; Before < Place; ++Before)
+			if (Picture.bIsForWall)
 			{
-				Drawing.Uses[Before].Faces.RemoveAll(IsWall);
+				Picture.Faces = Picture.Faces.FilterByPredicate(IsWall);
+				Drawing.Uses[Place - 1].Faces.RemoveAll(IsWall);
 			}
 		}
 
@@ -303,27 +354,19 @@ namespace Perihelion::ScreenPictures
 	{
 		if (Screens.OpeningBeat && *Screens.OpeningBeat < Opening::Beats)
 		{
-			return {{.Layers = StackOf(OpeningPictures::LayersAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat)}, {.Layers = StackOf(OpeningPictures::WallAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat), .bIsForWall = true}};
+			return OpeningOf(Screens, *Screens.OpeningBeat, StageCrossingCut, 1.0);
+		}
+
+		if (const double Opened = Screens.OpeningBeat ? IrisOpenedTo(OpeningPictures::LitTo(Screens, *Screens.OpeningBeat)) : 1.0; Opened < 1.0)
+		{
+			return OpeningOf(Screens, *Screens.OpeningBeat, StageCrossingIris, Opened);
 		}
 
 		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
 
-		if (Screens.OpeningBeat)
+		if (const double Remaining = Screens.OpeningBeat ? OpeningPictures::RemainingAt(*Screens.OpeningBeat) : 0.0; Remaining > 0.0)
 		{
-			Pictures[0].Layers.Append(StackOf(OpeningPictures::RingAt(*Screens.OpeningBeat), *Screens.OpeningBeat));
-
-			if (const TArray<FScreenLayer> Flight = OpeningPictures::FlightAt(Screens, *Screens.OpeningBeat); !Flight.IsEmpty())
-			{
-				FScreenUseDrawing Wall{.Layers = Pictures[0].Layers, .bIsForWall = true};
-
-				for (FScreenLayerDrawing& Layer : Wall.Layers)
-				{
-					Layer.Level *= static_cast<float>(OpeningPictures::BehindNameAt(Screens, *Screens.OpeningBeat));
-				}
-
-				Wall.Layers.Append(StackOf(Flight, *Screens.OpeningBeat));
-				Pictures.Add(MoveTemp(Wall));
-			}
+			Pictures.Append(OpeningOf(Screens, *Screens.OpeningBeat, StageCrossingCross, Remaining));
 		}
 
 		if (Screens.ActCross > 0.0)
@@ -367,6 +410,13 @@ namespace Perihelion::ScreenPictures
 		Window.PanelCount = 1;
 
 		return Window;
+	}
+
+	FStageFaceMap WindowFromFloor(const FShowFrame& Frame, const int32 Face)
+	{
+		const ScreenAtlas::FFace& Asked = ScreenAtlas::Faces()[Face];
+
+		return SeenFromFloor(WindowIn(Frame, Face), Asked, CarrierIn(Frame, Asked));
 	}
 
 	double BrightnessOf(const FLinearColor& MeanColor, const double WallLevel)
