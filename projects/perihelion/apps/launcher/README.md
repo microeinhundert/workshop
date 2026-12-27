@@ -72,16 +72,20 @@ Set the first two or neither: one without the other fails the build, as an addre
 
 The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
 
-The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps-its-files)), as `{ "areSent": true }` or `{ "areSent": false }`. No file, or one that cannot be read, counts as not asked. The page has no question yet: to answer it by hand, or to turn the reports off, write the file while the Launcher is closed.
+The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps-its-files)), as `{ "areSent": true }` or `{ "areSent": false }`. No file, or one that cannot be read, counts as not asked.
+
+The page asks between the name and the title of whatever screen there is, and holds nothing up: the download goes on, and the Stage can be started. The question stands until it is answered, on every screen but the warning of flashing light. Afterwards a line at the top right, "Reports are on" or "Reports are off", opens the same place again, on every screen. An answer that cannot be saved is said there. The words are in `reports-words.ts` and `sentry-words.ts` of `src/pages/launcher-page/`, and the guide [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) says at length what the page says in short: it is not linked from the page, since the Launcher opens no other.
 
 What is sent after a yes:
 
-- **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, and the end of a process of Electron's. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
+- **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
 - **Logs**: every line of `launcher.log` from then on.
 - **Traces**: how long it took to open, to install the Stage, to start it until it answers, and each command to it. All of them are sent, since only a person's doing begins one. What the Launcher asks a running Stage all the time makes none.
 - **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
 Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
+
+The Launcher's own reports describe nothing of the Mac. The Stage's do: its chip, memory, graphics processor and version of macOS ([the Stage's reports](../stage/README.md#reports)).
 
 What is never sent is the name of the person or of the machine, the path of the home folder, an IP address, what follows the `?` of an address, a picture of the screen, or a dump of memory. Each text goes through one filter before it leaves, which writes `~`, `[user]`, `[machine]` and `[address]` in their place. `launcher.log` itself stays as it is, on this machine.
 
