@@ -2,8 +2,9 @@ import { Array, Effect, FileSystem, Function, HashMap, Match, Option, Path, Stru
 
 import { comparableName, type PackedFile, withVersion } from '#src/features/config/model/release-files.ts';
 import { buildFix, foundAt, type ReadyReleaseFile, type UnreadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
-import { changedPlace, holdsFile, type PackedTree, readPackedTree, treeContent } from '#src/features/kinds/lib/packed-tree.ts';
+import { changedPlace, filesOf, type PackedTree, readPackedTree, treeSize, unreadable } from '#src/features/kinds/lib/packed-tree.ts';
 import { type ArchiveLink, brokenLinks, type LinkFault } from '#src/features/kinds/model/archive-links.ts';
+import type { BuiltContent, BuiltEntry } from '#src/features/kinds/model/built-content.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 import { Archiver } from '#src/shared/api/archiver.ts';
 import { ArchiveFailed } from '#src/shared/model/archive-failures.ts';
@@ -66,7 +67,7 @@ const entryTree = Effect.fnUntraced(function* (file: PackedFile, name: string, e
 
   const tree = yield* readPackedTree(source, [entry.name]);
 
-  if (!holdsFile(tree)) {
+  if (Array.isReadonlyArrayEmpty(filesOf(tree))) {
     return yield* ReleaseFileRefused.make({
       fix: buildFix(file),
       message: `\`${entry.shown}\`, which \`${name}\` is packed from, holds no file.`,
@@ -182,8 +183,8 @@ const archiveSize = Effect.fnUntraced(function* (archive: string) {
 });
 
 /**
- * What the entries hold, refusing those that cannot be packed as they are: two of one name, one that is missing or
- * holds no file, and links that would be broken on another machine.
+ * What each of the entries holds, refusing those that cannot be packed as they are: two of one name, one that is
+ * missing or holds no file, and links that would be broken on another machine.
  */
 const packable = Effect.fnUntraced(function* (file: PackedFile, name: string, entries: readonly WorkspaceEntry[]) {
   yield* distinctEntries(entries, name);
@@ -198,11 +199,9 @@ const packable = Effect.fnUntraced(function* (file: PackedFile, name: string, en
     },
   );
 
-  const tree = Array.flatten(trees);
+  yield* portableLinks(entries, Array.flatten(trees));
 
-  yield* portableLinks(entries, tree);
-
-  return tree;
+  return trees;
 });
 
 /**
@@ -215,7 +214,7 @@ const packedUnchanged = Effect.fnUntraced(function* <Requirements>({ file, name 
   yield* pack;
 
   const after = yield* packable(file, name, entries);
-  const changed = changedPlace(before, after);
+  const changed = changedPlace(Array.flatten(before), Array.flatten(after));
 
   if (Option.isSome(changed)) {
     return yield* ReleaseFileRefused.make({
@@ -226,13 +225,50 @@ const packedUnchanged = Effect.fnUntraced(function* <Requirements>({ file, name 
 });
 
 /**
+ * The files and links an entry holds. The folder it lies in is resolved, and nothing below it is: `tar` packs a link as
+ * a link.
+ */
+const builtEntry = Effect.fnUntraced(function* ({ folder, shown }: WorkspaceEntry, tree: PackedTree) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const real = yield* fileSystem.realPath(folder).pipe(unreadable(folder));
+
+  const entry: BuiltEntry = {
+    places: Array.map(filesOf(tree), ({ at, written }) => {
+      return {
+        source: path.join(real, ...at),
+        written,
+      };
+    }),
+    shown,
+  };
+
+  return entry;
+});
+
+/**
  * What a packed file is to be packed from, refused as packing it would be.
  */
 export const packedContent = Effect.fnUntraced(function* (unready: UnreadyReleaseFile<PackedFile>) {
   const path = yield* Path.Path;
-  const tree = yield* packable(unready.file, unready.name, entriesOf(path, unready));
+  const entries = entriesOf(path, unready);
+  const trees = yield* packable(unready.file, unready.name, entries);
 
-  return treeContent(tree);
+  const content: BuiltContent = {
+    entries: yield* Effect.forEach(
+      Array.zip(entries, trees),
+      ([entry, tree]) => {
+        return builtEntry(entry, tree);
+      },
+      {
+        concurrency: 1,
+      },
+    ),
+    size: treeSize(Array.flatten(trees)),
+  };
+
+  return content;
 });
 
 /**

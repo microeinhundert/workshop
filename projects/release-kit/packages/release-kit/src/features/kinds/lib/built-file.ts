@@ -1,6 +1,7 @@
 import { type ByteSize, DateTime, Effect, type FileSystem, Option, type PlatformError, Predicate } from 'effect';
 
 import type { ReleaseFile } from '#src/features/config/model/release-files.ts';
+import type { BuiltPlace } from '#src/features/kinds/model/built-content.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 
 /**
@@ -13,18 +14,9 @@ export interface ReadyReleaseFile {
 }
 
 /**
- * What a release file is made of as it lies in the workspace: its bytes in all, and when the newest of it was last
- * written, none where the disk keeps no such time.
- */
-export interface BuiltContent {
-  readonly size: ByteSize.ByteSize;
-  readonly written: Option.Option<DateTime.Utc>;
-}
-
-/**
  * When a file or link was last written.
  */
-export const writtenAt = ({ mtime }: FileSystem.File.Info): BuiltContent['written'] => {
+export const writtenAt = ({ mtime }: FileSystem.File.Info): BuiltPlace['written'] => {
   return Option.flatMap(mtime, DateTime.make);
 };
 

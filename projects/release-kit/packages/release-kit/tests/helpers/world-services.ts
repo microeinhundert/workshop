@@ -45,6 +45,7 @@ export const fakeRunner = (world: FakeWorld, run: string) => {
  * Operations of the fakes a case replaces, such as a probe that reads stale.
  */
 export interface PortOverrides {
+  readonly buildScripts?: Partial<BuildScripts['Service']>;
   readonly git?: Partial<GitPort>;
   readonly github?: Partial<GitHubPort>;
   readonly npm?: Partial<NpmPort>;
@@ -88,7 +89,7 @@ export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = 
       Effect.provideService(Git, Git.of(withOverrides(fakeGit(world), overrides.git))),
       Effect.provideService(Site, Site.of(fakeSite(world, fileSystem, path))),
       Effect.provideService(Archiver, Archiver.of(fakeArchiver(fileSystem, path))),
-      Effect.provideService(BuildScripts, BuildScripts.of(fakeBuildScripts(world, fileSystem, path))),
+      Effect.provideService(BuildScripts, BuildScripts.of(withOverrides(fakeBuildScripts(world, fileSystem, path), overrides.buildScripts))),
     );
   });
 };

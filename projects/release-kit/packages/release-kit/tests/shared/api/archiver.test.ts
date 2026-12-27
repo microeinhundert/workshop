@@ -5,7 +5,12 @@ import { Array, Effect, FileSystem, Function, Option, Path, Ref, String } from '
 import { ChildProcessSpawner } from 'effect/process';
 
 import { Archiver } from '#src/shared/api/archiver.ts';
-import { membersOf, succeeds, unpacked } from '#tests/helpers/real-archives.ts';
+import { membersOf, ran, succeeds, unpacked } from '#tests/helpers/real-archives.ts';
+
+/**
+ * The size of a file that is a hole but for its start: large enough for APFS, which keeps no hole under about 16 MiB.
+ */
+const HOLED_SIZE = 40 * 2 ** 20;
 
 /**
  * What macOS's `tar` prints as its version.
@@ -77,7 +82,7 @@ layer(NodeServices.layer)('Archiver over the command line', (it) => {
       const { failure, started } = yield* packedOverScript(answering(BSD_TAR));
 
       assert.deepStrictEqual(failure, Option.none());
-      assert.deepStrictEqual(linesOf(started), ['/usr/bin/tar --version', '/usr/bin/tar --create --gzip --file /tmp/out/widgets.tar.gz --uid 0 --gid 0 --uname  --gname  -C /work/dist widgets -C /work LICENSE']);
+      assert.deepStrictEqual(linesOf(started), ['/usr/bin/tar --version', '/usr/bin/tar --create --gzip --file /tmp/out/widgets.tar.gz --no-read-sparse --uid 0 --gid 0 --uname  --gname  -C /work/dist widgets -C /work LICENSE']);
     });
   });
 
@@ -153,6 +158,12 @@ layer(NodeServices.layer)('Archiver over the command line', (it) => {
       title: 'a file tar cannot read',
     },
     {
+      answer: answering(BSD_TAR, failing('tar: Option --no-read-sparse is not supported\nUsage:\n  List:    tar -tf <archive-filename>\n')),
+      fix: 'Update macOS to 15.4 or newer, or elsewhere bsdtar to 3.6 or newer, then run release-kit again. Without the update, have a build script make the archive, and attach it with `file` in place of `pack`.',
+      message: 'This machine’s `tar` is too old to pack with: it lacks `--no-read-sparse`, without which a file with large empty stretches arrives broken where another program than macOS’s unpacks it.',
+      title: 'a bsdtar too old to leave holes out',
+    },
+    {
       answer: answering(BSD_TAR, {
         exitCode: 0,
         stderr: 'tar: Could not open extended attribute file\n',
@@ -187,6 +198,38 @@ layer(NodeServices.layer)('Archiver over the command line', (it) => {
         }),
         Option.some(fix),
       );
+    });
+  });
+
+  it.effect('packs a file with a hole as a plain file, which every program unpacks', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        widgets: 'built\n',
+      });
+
+      const file = path.join(root, 'widgets.tar.gz');
+
+      yield* fileSystem.truncate(path.join(root, 'widgets'), HOLED_SIZE);
+
+      const archiver = yield* Archiver.make;
+
+      yield* archiver.pack(
+        [
+          {
+            folder: root,
+            name: 'widgets',
+          },
+        ],
+        file,
+      );
+
+      // An archive's own `tar` hides how it holds a file, so its bytes are searched for the names of the sparse form.
+      const { printed } = yield* ran('/bin/sh', '-c', 'gzip -dc "$0" | LC_ALL=C grep -a -c GNU.sparse', file);
+
+      assert.strictEqual(printed, '0');
     });
   });
 

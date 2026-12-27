@@ -35,6 +35,29 @@ describe('Config references of files targets', () => {
     },
     {
       fields: {
+        lanes: OPEN_LANES,
+        targets: [
+          {
+            files: [
+              {
+                file: 'dist/lower.json',
+                name: 'schema-{version}.json',
+              },
+              {
+                file: 'dist/upper.json',
+                name: 'Schema-{version}.json',
+              },
+            ],
+            kind: 'files',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
+      problem: '`targets[0].files[1].name` is `Schema-{version}.json`, which differs only in upper and lower case from `schema-{version}.json`, the name of an earlier file of the target: macOS and Windows take the two for one file; rename one',
+      title: 'two files whose names differ only in upper and lower case',
+    },
+    {
+      fields: {
         targets: [
           NPM_TARGET,
           {
@@ -51,6 +74,26 @@ describe('Config references of files targets', () => {
       },
       problem: '`targets[1].files[0].name` is `acme-widgets-{version}.tgz`, the name `targets[0]` attaches its npm tarball under: a release holds one asset of a name; rename the file',
       title: 'the name of the npm tarball',
+    },
+    {
+      fields: {
+        targets: [
+          NPM_TARGET,
+          {
+            files: [
+              {
+                file: 'dist/widgets.tgz',
+                name: 'Acme-Widgets-{version}.tgz',
+              },
+            ],
+            kind: 'files',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
+      problem:
+        '`targets[1].files[0].name` is `Acme-Widgets-{version}.tgz`, which differs only in upper and lower case from `acme-widgets-{version}.tgz`, the name `targets[0]` attaches its npm tarball under: macOS and Windows take the two for one file; rename the file',
+      title: 'the name of the npm tarball in another case',
     },
     {
       fields: {

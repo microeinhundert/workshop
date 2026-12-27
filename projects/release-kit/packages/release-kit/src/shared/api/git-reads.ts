@@ -1,5 +1,5 @@
 import { changedPaths, type GitFailed, gitRun, gitStdout, gitText, mergeBase } from '@microeinhundert/git';
-import { Array, Duration, Effect, Option, Result, Schema, String } from 'effect';
+import { Array, Duration, Effect, HashSet, Option, pipe, Result, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
@@ -176,29 +176,38 @@ const unreadableCommit = (root: string) => {
 const STATES_LENGTH = 3;
 
 /**
- * `GitPort.workingTree`: `git log -1` of `HEAD`, then `git status --porcelain=v1 -z` with every untracked file on its
- * own and a renamed one as both its paths.
+ * Runs a read of the checkout as it stands on a person's machine.
+ */
+const onMachine = <Success>(spawner: Spawner, read: Effect.Effect<Success, GitFailed, ChildProcessSpawner.ChildProcessSpawner>) => {
+  return read.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(failedOnMachine));
+};
+
+/**
+ * The entries of what git prints with `-z`, each ended by a NUL.
+ */
+const entriesOf = (printed: string) => {
+  return Array.filter(String.split(printed, '\0'), String.isNonEmpty);
+};
+
+/**
+ * What differs from the commit checked out: `git status --porcelain=v1 -z` with every untracked file on its own and a
+ * renamed one as both its paths. A submodule that differs is one path; `ignored` says what in it does not count, in
+ * place of what the repository's settings say, which can hide a change.
+ */
+const changedInTree = Effect.fnUntraced(function* (spawner: Spawner, root: string, ignored: 'none' | 'untracked') {
+  const listed = yield* onMachine(spawner, gitStdout(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', `--ignore-submodules=${ignored}`], GIT_TIMEOUT));
+
+  return Array.map(entriesOf(listed), String.slice(STATES_LENGTH));
+});
+
+/**
+ * `GitPort.workingTree`: `git log -1` of `HEAD`, then {@link changedInTree}.
  */
 const workingTree = (spawner: Spawner) => {
-  /**
-   * Runs a read of the checkout as it stands on a person's machine.
-   */
-  const onMachine = <Success>(read: Effect.Effect<Success, GitFailed, ChildProcessSpawner.ChildProcessSpawner>) => {
-    return read.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(failedOnMachine));
-  };
-
   return Effect.fn('Git.workingTree')(function* (root: string) {
-    const logged = yield* onMachine(gitText(root, ['log', '--no-show-signature', '-1', '--format=%H%n%cI', 'HEAD'], GIT_TIMEOUT));
+    const logged = yield* onMachine(spawner, gitText(root, ['log', '--no-show-signature', '-1', '--format=%H%n%cI', 'HEAD'], GIT_TIMEOUT));
     const [commit, committedAt] = yield* Effect.mapError(decodeCommit(String.split(logged, '\n')), unreadableCommit(root));
-    const listed = yield* onMachine(gitStdout(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], GIT_TIMEOUT));
-
-    const changed = Array.filterMap(String.split(listed, '\0'), (entry) => {
-      if (!String.isNonEmpty(entry)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(String.slice(entry, STATES_LENGTH));
-    });
+    const changed = yield* changedInTree(spawner, root, 'none');
 
     return {
       changed,
@@ -209,17 +218,60 @@ const workingTree = (spawner: Spawner) => {
 };
 
 /**
+ * A path and every folder above it, as git writes them.
+ */
+const withFolders = (path: string) => {
+  const names = String.split(path, '/');
+
+  return Array.map(names, (_, index) => {
+    return Array.join(Array.take(names, index + 1), '/');
+  });
+};
+
+/**
+ * What `git ls-files -v` puts before a tracked file it looks at for changes; it marks otherwise one that a person had
+ * it take as unchanged (`--assume-unchanged`) or leave out (`--skip-worktree`), whose changes `git status` hides.
+ */
+const LOOKED_AT = 'H ';
+
+/**
+ * `GitPort.unchangedFiles`: `git ls-files -v -z --recurse-submodules` without what {@link changedInTree} names, the
+ * files of a submodule whose tracked files changed included; what a build leaves in a submodule changes none of them.
+ */
+const unchangedFiles = (spawner: Spawner) => {
+  return Effect.fn('Git.unchangedFiles')(function* (root: string) {
+    const listed = yield* onMachine(spawner, gitStdout(root, ['ls-files', '-v', '-z', '--recurse-submodules'], GIT_TIMEOUT));
+    const changed = yield* Effect.map(changedInTree(spawner, root, 'untracked'), HashSet.fromIterable);
+
+    return Array.filterMap(entriesOf(listed), (entry) => {
+      const path = pipe(entry, String.slice(LOOKED_AT.length));
+
+      const isChanged = Array.some(withFolders(path), (place) => {
+        return HashSet.has(changed, place);
+      });
+
+      if (!String.startsWith(entry, LOOKED_AT) || isChanged) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(path);
+    });
+  });
+};
+
+/**
  * git's reads of the checkout's history (merge base, changed paths, the changes a file was added with, a file at a
  * revision, the nearest tag) and of its working tree, through its command line in the repository's root. They reach no
  * remote, so nothing is retried.
  */
-export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag' | 'workingTree'> => {
+export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag' | 'unchangedFiles' | 'workingTree'> => {
   return {
     addedWith: addedWith(spawner),
     changedPaths: changedPathsRead(spawner),
     fileAt: fileAt(spawner),
     mergeBase: mergeBaseRead(spawner),
     nearestTag: nearestTag(spawner),
+    unchangedFiles: unchangedFiles(spawner),
     workingTree: workingTree(spawner),
   };
 };

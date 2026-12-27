@@ -1,20 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { DateTime, Effect, FileSystem, Option, Path, Record, Ref, Struct } from 'effect';
+import { Effect, FileSystem, Option, Path, Record, Ref, Struct } from 'effect';
 
 import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
-import { attach, attachedNames, HANDMADE_NAME, refusedByGitHub, TWO_HANDMADE_CONFIG, waitingProject, withChanges, writeBuilt } from '#tests/helpers/attach-scenario.ts';
+import { attach, attachedNames, BEFORE_COMMIT, dateBuilt, HANDMADE_NAME, refusedByGitHub, TWO_HANDMADE_CONFIG, waitingProject, withChanges, writeBuilt } from '#tests/helpers/attach-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { COMMITTED_AT } from '#tests/helpers/fake-world.ts';
 import { writesDuring } from '#tests/helpers/files-run.ts';
 import { releasing } from '#tests/helpers/person-files.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
-
-/**
- * An hour before the commit a world's checkout is on.
- */
-const BEFORE_COMMIT = DateTime.subtract(COMMITTED_AT, {
-  hours: 1,
-});
 
 /**
  * `@acme/widgets` with two files a person attaches as they are: notes written by hand, and a manual the `manual`
@@ -33,16 +26,6 @@ const NOTES_AND_MANUAL_CONFIG = releasing(
     name: 'manual.pdf',
   },
 );
-
-/**
- * Dates a built file.
- */
-const dateBuilt = Effect.fnUntraced(function* (file: string, at: DateTime.Utc) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const date = DateTime.toDate(at);
-
-  yield* fileSystem.utimes(file, date, date);
-}, Effect.orDie);
 
 layer(SCENARIO_SERVICES)('What release-kit attach asks of the files built by hand', (it) => {
   it.effect('takes a checkout whose only changes are the files of a person themselves', () => {
@@ -89,7 +72,7 @@ layer(SCENARIO_SERVICES)('What release-kit attach asks of the files built by han
 
       assert.strictEqual(
         refusalText(exit),
-        `dist/widgets, which ${HANDMADE_NAME} is made of, was last written on 2026-12-01 08:00 UTC, before the commit of @acme/widgets 1.3.0 (2026-12-01 09:00 UTC), so it was built from something else.\nBuild it again from this checkout, deleting the old one first where the build takes it as up to date, then run the command again.`,
+        `dist/widgets, which ${HANDMADE_NAME} is made of, was last written on 2026-12-01 08:00 UTC, before the commit of @acme/widgets 1.3.0 (2026-12-01 09:00 UTC), so it was built from something else.\nBuild it again from this checkout, deleting the old one first where the build takes it as up to date, then run the command again. A file a build copies with the time it had needs the current one (\`touch\`).`,
       );
     });
   });

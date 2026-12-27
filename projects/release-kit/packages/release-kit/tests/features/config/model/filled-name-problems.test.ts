@@ -46,10 +46,24 @@ describe('Filled-in names of release files', () => {
       version: '1.3.0',
     },
     {
-      problems: ['`targets[0].files[1].name` and `targets[0].files[0].name` are both `a-1.2.0.json`: a release holds one asset of a name; rename one'],
+      problems: ['`targets[0].files[1].name` is `a-1.2.0.json`, the name of `targets[0].files[0]`: a release holds one asset of a name; rename one'],
       targets: [attaching('a-1.2.0.json', 'a-{version}.json')],
       title: 'refuses two files whose names meet at the version',
       version: '1.2.0',
+    },
+    {
+      problems: ['`targets[0].files[1].name` is `a-1.2.0-rc.1.json`, which differs only in upper and lower case from `a-1.2.0-RC.1.json`, the name of `targets[0].files[0]`: macOS and Windows take the two for one file; rename one'],
+      targets: [attaching('a-1.2.0-RC.1.json', 'a-{version}.json')],
+      title: 'refuses two files whose names differ only in upper and lower case at the version',
+      version: '1.2.0-rc.1',
+    },
+    {
+      problems: [
+        '`targets[1].files[0].name` is `acme-widgets-1.2.0-RC.1.tgz`, which differs only in upper and lower case from `acme-widgets-1.2.0-rc.1.tgz`, the name the workspace’s npm tarball is attached under: macOS and Windows take the two for one file; rename the file',
+      ],
+      targets: [NPM_TARGET, attaching('acme-widgets-1.2.0-RC.1.tgz')],
+      title: 'refuses a file that takes the npm tarball’s name in another case at the version',
+      version: '1.2.0-rc.1',
     },
     {
       problems: ['`targets[1].files[0].name` is `acme-widgets-1.2.0.tgz`, the name the workspace’s npm tarball is attached under: a release holds one asset of a name; rename the file'],

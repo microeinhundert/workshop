@@ -178,6 +178,18 @@ export const GIT_READ_CONTRACT: readonly GitCase[] = [
   {
     check: Effect.fnUntraced(function* (facts: GitFacts) {
       const git = yield* Git;
+      const unchanged = yield* git.unchangedFiles(facts.root);
+      const outside = yield* git.unchangedFiles(facts.outside).pipe(Effect.flip, Effect.orDie);
+
+      assert.deepStrictEqual(unchanged, ['src/index.ts']);
+      assert.strictEqual(outside._tag, 'GitCommandFailed');
+      assert.notInclude(outside.fix, 'actions/checkout');
+    }),
+    title: 'lists the tracked files that are as the commit checked out has them',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
       const head = yield* git.head;
 
       assert.strictEqual(head, facts.head);

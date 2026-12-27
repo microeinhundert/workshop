@@ -1,6 +1,7 @@
-import { Array, Option, pipe, Result } from 'effect';
+import { Array, Option, pipe } from 'effect';
 
 import { ofWorkspace, ownAsset, placedFiles, type PlacedFiles } from '#src/features/config/model/files-target-problems.ts';
+import { nameClash } from '#src/features/config/model/name-clash.ts';
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { isKeptName, type ReleaseFile, sharedEntryName, withVersion } from '#src/features/config/model/release-files.ts';
 
@@ -38,13 +39,16 @@ const changedNameProblems = ({ name, path }: FilledFile): readonly string[] => {
  */
 const repeatedNameProblems = (files: readonly FilledFile[]) => {
   return Array.flatMap(files, ({ name, path }, place) => {
-    const earlier = Array.findFirst(Array.take(files, place), (other) => {
-      return other.name === name;
+    const clash = Array.findFirst(Array.take(files, place), (other) => {
+      return nameClash(name, {
+        taken: other.name,
+        whose: `the name of \`${other.path}\``,
+      });
     });
 
     return Option.toArray(
-      Option.map(earlier, (other) => {
-        return `\`${path}.name\` and \`${other.path}.name\` are both \`${name}\`: a release holds one asset of a name; rename one`;
+      Option.map(clash, (words) => {
+        return `\`${path}.name\` ${words}; rename one`;
       }),
     );
   });
@@ -59,12 +63,17 @@ const takenNameProblems = (files: readonly FilledFile[], siblings: readonly Targ
   return Array.flatMap(assets, (asset) => {
     const taken = withVersion(asset.name, version);
 
-    return Array.filterMap(files, ({ name, path }) => {
-      if (name !== taken) {
-        return Result.failVoid;
-      }
+    return Array.flatMap(files, ({ name, path }) => {
+      const clash = nameClash(name, {
+        taken,
+        whose: `the name the workspace’s ${asset.what} is attached under`,
+      });
 
-      return Result.succeed(`\`${path}.name\` is \`${name}\`, the name the workspace’s ${asset.what} is attached under: a release holds one asset of a name; rename the file`);
+      return Option.toArray(
+        Option.map(clash, (words) => {
+          return `\`${path}.name\` ${words}; rename the file`;
+        }),
+      );
     });
   });
 };

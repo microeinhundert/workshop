@@ -32,25 +32,10 @@ export const runBoundedCommand = (spawner: Spawner, { line, options, timeout }: 
 };
 
 /**
- * A command line that exited with another code than 0, the code and what is told of what it printed.
- */
-const exitedSaying = (line: readonly string[], run: ProcessRun, printed: string) => {
-  return `\`${Array.join(line, ' ')}\` exited with ${run.exitCode}: ${printed || 'it printed nothing'}`;
-};
-
-/**
  * What a command that exited with another code than 0 says: its line, the code and what it printed.
  */
 export const exitedWords = (line: readonly string[], run: ProcessRun) => {
-  return exitedSaying(line, run, String.trim(run.stderr) || String.trim(run.stdout));
-};
+  const printed = String.trim(run.stderr) || String.trim(run.stdout);
 
-/**
- * What {@link exitedWords} says, with both of what the command printed, standard output first: for a command that runs
- * others, any of which may report its error on either.
- */
-export const exitedOutputs = (line: readonly string[], run: ProcessRun) => {
-  const printed = Array.filter([String.trim(run.stdout), String.trim(run.stderr)], String.isNonEmpty);
-
-  return exitedSaying(line, run, Array.join(printed, '\n'));
+  return `\`${Array.join(line, ' ')}\` exited with ${run.exitCode}: ${printed || 'it printed nothing'}`;
 };

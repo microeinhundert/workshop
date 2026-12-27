@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory, UNSTARTABLE } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -64,20 +64,17 @@ layer(NodeServices.layer)('Build scripts over npm', (it) => {
   it.effect.each([
     {
       answer: failing('the compiler found an error\n'),
-      message: '`npm run --silent -- compile` exited with 1: the compiler found an error',
-      title: 'what the script printed where it fails',
+      message: '`npm run --silent -- compile` exited with 1. Anything it printed is above.',
+      title: 'the exit code where the script fails',
     },
     {
-      answer: {
-        ...failing('(node:7) a deprecation warning\n'),
-        stdout: 'src/widgets.ts(1,1): error TS2322\n',
-      },
-      message: '`npm run --silent -- compile` exited with 1: src/widgets.ts(1,1): error TS2322\n(node:7) a deprecation warning',
-      title: 'both of what the script printed, since a compiler prints its errors to standard output',
+      answer: UNSTARTABLE,
+      message: 'Could not run `npm run --silent -- compile`: NotFound: ChildProcess.spawn.',
+      title: 'no output to look for where npm is missing',
     },
     {
       answer: signalled('SIGKILL'),
-      message: '`npm run --silent -- compile` was stopped by SIGKILL before it finished.',
+      message: '`npm run --silent -- compile` was stopped by SIGKILL before it finished. Anything it printed is above.',
       title: 'the signal where one ended the script',
     },
   ])('fails with $title', ({ answer, message }) => {
@@ -116,7 +113,7 @@ layer(NodeServices.layer)('Build scripts over npm', (it) => {
           return [error.message, error.fix];
         }),
         Option.some([
-          '`npm run --silent -- compile` had not finished after 3m and was stopped.',
+          '`npm run --silent -- compile` had not finished after 3m and was stopped. Anything it printed is above.',
           'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
         ]),
       );
