@@ -7,7 +7,7 @@ import { finishVersion } from '#src/features/attach/lib/publication-start.ts';
 import { readyFiles } from '#src/features/attach/lib/ready-files.ts';
 import { releasedCheckout, unchangedCheckout } from '#src/features/attach/lib/released-checkout.ts';
 import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
-import { keptLine, missingWords, shortCommit } from '#src/features/attach/model/attach-words.ts';
+import { keptLine, missingWords, shortCommit } from '#src/features/attach/model/attach-report.ts';
 import { requireAttachable, requireChosen } from '#src/features/attach/model/attachable-release.ts';
 import { withVersion } from '#src/features/config/model/release-files.ts';
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';

@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Exit } from 'effect';
 
 import { refusalText } from '#tests/helpers/approval-scenario.ts';
-import { REJECTING } from '#tests/helpers/file-plan-rows.ts';
+import { REJECTING } from '#tests/helpers/files-plan-rows.ts';
 import { checkoutFirst, checkoutNext } from '#tests/helpers/files-run.ts';
 import { cutOffAfter, uncut } from '#tests/helpers/release-scenario.ts';
 import { PAGES_AND_BUILT, runStep, sharedProject, shownShared } from '#tests/helpers/shared-release.ts';

@@ -2,11 +2,11 @@ import { Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
 import { gitHubConnection } from '#src/shared/api/github-connection.ts';
 import { gitHubIdentity } from '#src/shared/api/github-identity.ts';
 import { gitHubOverRest } from '#src/shared/api/github-live.ts';
 import { UploadClient } from '#src/shared/api/github-upload-client.ts';
-import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type {
   AssetUpload,
@@ -188,7 +188,7 @@ const make = Effect.gen(function* () {
   const uploadClient = yield* UploadClient;
   const fileSystem = yield* FileSystem.FileSystem;
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const apiUrl = yield* setVariable('GITHUB_API_URL');
+  const apiUrl = yield* optionalVariable('GITHUB_API_URL');
   const identity = yield* gitHubIdentity(childProcessSpawner);
 
   const connection = gitHubConnection({

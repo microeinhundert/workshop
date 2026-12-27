@@ -6,7 +6,7 @@ import { buildJob, filesJob, plannedMatrices } from '#src/features/steps/lib/job
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
-import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/file-legs.ts';
+import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/files-legs.ts';
 import { encodeMatrix, type JobMatrices, type MatrixEntry } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope, StageRun } from '#src/features/steps/model/job-scope.ts';
 import { rootOf } from '#src/features/workspaces/api/workspace-manifests.ts';

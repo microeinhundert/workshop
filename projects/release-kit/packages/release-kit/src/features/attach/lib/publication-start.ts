@@ -6,7 +6,7 @@ import { requireAttachable } from '#src/features/attach/model/attachable-release
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
-import { attachHint, waitingWords } from '#src/features/plan/model/waiting-files.ts';
+import { attachHint, waitingWords } from '#src/features/plan/model/waiting-text.ts';
 import { releaseWorkflowOf } from '#src/features/steps/lib/release-workflow.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';

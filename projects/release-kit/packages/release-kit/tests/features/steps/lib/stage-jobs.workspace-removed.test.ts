@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Exit } from 'effect';
 
 import { refusalText } from '#tests/helpers/approval-scenario.ts';
-import { REJECTING } from '#tests/helpers/file-plan-rows.ts';
+import { REJECTING } from '#tests/helpers/files-plan-rows.ts';
 import { writesDuring } from '#tests/helpers/files-run.ts';
 import { PERSON_CONFIG } from '#tests/helpers/person-files.ts';
 import { summaryOf } from '#tests/helpers/release-scenario.ts';

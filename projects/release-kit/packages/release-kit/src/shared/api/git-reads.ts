@@ -2,7 +2,7 @@ import { changedPaths, type GitFailed, gitRun, gitStdout, gitText, mergeBase } f
 import { Array, Duration, Effect, HashSet, Option, pipe, Result, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
+import { gitCommandFailed, refusedWords } from '#src/shared/api/git-command-failure.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 

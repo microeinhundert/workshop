@@ -3,7 +3,7 @@ import { gitRunWithin } from '@microeinhundert/git';
 import { Array, Duration, Effect, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
+import { gitCommandFailed, refusedWords } from '#src/shared/api/git-command-failure.ts';
 import { gitReads } from '#src/shared/api/git-reads.ts';
 import type { GitPort } from '#src/shared/api/git.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';

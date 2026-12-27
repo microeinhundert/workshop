@@ -9,10 +9,10 @@ import { observedPlanOf, observedProjectPlan } from '#src/features/plan/lib/proj
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { emptyPlan, type LaneRelease, type PlannedRelease, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
-import { failWithFirst, settleFiles } from '#src/features/steps/lib/file-gate.ts';
-import { builtFiles, releaseFiles, withoutRefused } from '#src/features/steps/lib/file-release.ts';
-import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
-import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
+import { builtFiles, releaseFiles, withoutRefused } from '#src/features/steps/lib/files-release.ts';
+import { failWithFirst, settleFiles } from '#src/features/steps/lib/files-settlement.ts';
+import { moveLanes } from '#src/features/steps/lib/npm-lane-step.ts';
+import { deleteDrafts } from '#src/features/steps/lib/npm-rejection-sweep.ts';
 import { deployStep, followersOf, type ReleasedProject, settleMade, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
 import { awaitSiteSignOffs, publishSitesWithFiles, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
 import { type Artifact, type BuiltArtifact, requireBuiltArtifact } from '#src/features/steps/model/artifact.ts';

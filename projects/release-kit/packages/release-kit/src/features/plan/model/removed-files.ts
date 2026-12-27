@@ -3,12 +3,12 @@ import { Array, Function, Option, Predicate, Struct } from 'effect';
 import type { NamedVersion } from '#src/features/config/model/person-files.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { ObservedFilesVersion, ObservedState, RemovedFiles } from '#src/features/observe/model/observed-state.ts';
-import { planEarlier } from '#src/features/plan/model/file-version-plan.ts';
-import { type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
-import type { FilesInLane } from '#src/features/plan/model/files-in-lane.ts';
-import { deployedLane } from '#src/features/plan/model/files-lane.ts';
+import { type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/files-plan.ts';
+import { targetInLane } from '#src/features/plan/model/files-target-in-lane.ts';
+import { deployedLane } from '#src/features/plan/model/files-version-lane.ts';
+import { planEarlier } from '#src/features/plan/model/files-version-plan.ts';
+import type { FilesInLane } from '#src/features/plan/model/files-version.ts';
 import { lackedFiles } from '#src/features/plan/model/lacked-files.ts';
-import { targetInLane } from '#src/features/plan/model/npm-only-versions.ts';
 import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 
 /**

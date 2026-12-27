@@ -6,10 +6,10 @@ import { npmTokenSecrets } from '#src/features/config/model/release-config.ts';
 import { observedProjectPlan, projectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { runEvent } from '#src/features/plan/lib/run-event.ts';
 import { writeArtifact } from '#src/features/steps/api/artifact-files.ts';
-import { buildFiles } from '#src/features/steps/lib/file-build.ts';
+import { buildFiles } from '#src/features/steps/lib/files-build.ts';
 import { buildRelease } from '#src/features/steps/lib/release-stages.ts';
 import { buildSites } from '#src/features/steps/lib/site-jobs.ts';
-import { type FileLeg, fileLegs, filesOfBuildJob, filesOnRunner } from '#src/features/steps/model/file-legs.ts';
+import { type FileLeg, fileLegs, filesOfBuildJob, filesOnRunner } from '#src/features/steps/model/files-legs.ts';
 import { jobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { StageRun } from '#src/features/steps/model/job-scope.ts';
 

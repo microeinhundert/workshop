@@ -2,6 +2,7 @@ import { Context, Effect, FileSystem, Function, Layer, Option, Path } from 'effe
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
 import { approveStage, rejectStage, stagedPublishes } from '#src/shared/api/npm-approval.ts';
 import { checkNpmFloor } from '#src/shared/api/npm-cli.ts';
 import type { NpmContext } from '#src/shared/api/npm-context.ts';
@@ -9,7 +10,6 @@ import { addDistTag } from '#src/shared/api/npm-dist-tags.ts';
 import { packWithCommit } from '#src/shared/api/npm-packing.ts';
 import { DEFAULT_REGISTRY, distTagsOf, publishedOf, registryConnection } from '#src/shared/api/npm-registry.ts';
 import { publishDryRun, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
-import { setVariable } from '#src/shared/api/set-variable.ts';
 import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } from '#src/shared/model/npm-records.ts';
 
@@ -97,7 +97,7 @@ const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const httpClient = yield* HttpClient.HttpClient;
   const path = yield* Path.Path;
-  const registry = yield* setVariable('npm_config_registry');
+  const registry = yield* optionalVariable('npm_config_registry');
   const floor = yield* Effect.cached(checkNpmFloor(childProcessSpawner));
 
   const context: NpmContext = {

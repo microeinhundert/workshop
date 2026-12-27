@@ -5,7 +5,7 @@ import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
-import { REJECTING } from '#tests/helpers/file-plan-rows.ts';
+import { REJECTING } from '#tests/helpers/files-plan-rows.ts';
 import { descriptionsOf, writesDuring } from '#tests/helpers/files-run.ts';
 import { factsOf, PUSH_TO_MAIN, summaryOf } from '#tests/helpers/release-scenario.ts';
 import { approveStep, attachStep, cutAndAgain, freeOnNpm, NPM_AND_PERSON, rejectStep, runStep, type SharedPlace, sharedProject, shownShared } from '#tests/helpers/shared-release.ts';

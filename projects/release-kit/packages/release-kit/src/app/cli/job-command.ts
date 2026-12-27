@@ -13,7 +13,7 @@ import { buildJob, filesJob, jobRun, planJob } from '#src/features/steps/lib/job
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
-import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/file-legs.ts';
+import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/files-legs.ts';
 import { encodeMatrix, type JobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';

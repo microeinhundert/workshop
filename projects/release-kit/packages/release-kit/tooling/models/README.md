@@ -93,7 +93,7 @@ Bounds: two runs, two versions, two crashes.
 
 ## The model of files and their gate
 
-`ReleaseFiles.tla` models one `files` target in one lane, alone or beside an npm target whose approval the lane asks for (`Npm`): two runs, each a push, a manual run or a rerun on the commit of any merged version, whose release job is in the Project's release group and whose deploy job is in the target × lane group, so one run's upload and another's publication may run side by side. One of its two files may be a person's (`PersonFiles`), attached by `release-kit attach`, which is in no group and which any number of people may run at once. `npm run test:models` checks it too (`tests/features/steps/lib/file-gate.model.test.ts`):
+`ReleaseFiles.tla` models one `files` target in one lane, alone or beside an npm target whose approval the lane asks for (`Npm`): two runs, each a push, a manual run or a rerun on the commit of any merged version, whose release job is in the Project's release group and whose deploy job is in the target × lane group, so one run's upload and another's publication may run side by side. One of its two files may be a person's (`PersonFiles`), attached by `release-kit attach`, which is in no group and which any number of people may run at once. `npm run test:models` checks it too (`tests/features/steps/lib/files-settlement.model.test.ts`):
 
 ```sh
 npx everystate -workers auto projects/release-kit/packages/release-kit/tooling/models/ReleaseFiles.tla

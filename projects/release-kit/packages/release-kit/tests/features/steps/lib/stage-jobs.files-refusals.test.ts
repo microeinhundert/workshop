@@ -8,7 +8,7 @@ import { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import type { FakeWorld } from '#tests/helpers/fake-world.ts';
-import { REJECTING } from '#tests/helpers/file-plan-rows.ts';
+import { REJECTING } from '#tests/helpers/files-plan-rows.ts';
 import { checkoutNext, cutOffProject, deployAlone, FILES_ATTACHED, shownFiles } from '#tests/helpers/files-run.ts';
 import { cutOffAfter, summaryOf, uncut, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { EVERY_TARGET, inJob, SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';

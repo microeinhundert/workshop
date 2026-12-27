@@ -5,19 +5,19 @@ import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
-import { planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
-import { FilePublicationSchema, FileRejectionSchema, FileReleaseSchema, NO_FILES, WaitingFilesSchema } from '#src/features/plan/model/file-work.ts';
-import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
+import { FilePublicationSchema, FileRejectionSchema, FileReleaseSchema, NO_FILES, WaitingFilesSchema } from '#src/features/plan/model/files-plan.ts';
+import { planFiles, withFiles } from '#src/features/plan/model/files-planner.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
-import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';
-import { promotions } from '#src/features/plan/model/lane-promotions.ts';
+import { decideVersion, VersionDecision } from '#src/features/plan/model/npm-decision.ts';
+import { laneDrift } from '#src/features/plan/model/npm-drift.ts';
+import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/npm-lane-moves.ts';
+import { promotions } from '#src/features/plan/model/npm-promotions.ts';
+import { countingRejection, deployedIn, type TargetVersion } from '#src/features/plan/model/npm-version.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions, requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
 import { filesFact } from '#src/features/plan/model/removed-files.ts';
 import { NO_SITES, planSites, SiteReleaseSchema, withSites } from '#src/features/plan/model/site-plan.ts';
-import { countingRejection, deployedIn, type TargetVersion } from '#src/features/plan/model/target-version.ts';
-import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
 

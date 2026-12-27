@@ -1,14 +1,14 @@
 ---- MODULE ReleaseFiles ----
-\* Models: src/features/steps/lib/stage-jobs.ts, src/features/steps/lib/file-release.ts,
-\*   src/features/steps/lib/file-gate.ts, src/features/steps/lib/file-rejection.ts,
+\* Models: src/features/steps/lib/stage-jobs.ts, src/features/steps/lib/files-release.ts,
+\*   src/features/steps/lib/files-settlement.ts, src/features/steps/lib/files-rejection.ts,
 \*   src/features/steps/lib/github-release-step.ts, src/features/steps/lib/lane-deployment.ts,
-\*   src/features/steps/lib/rejection-sweep.ts, src/features/observe/lib/observe-files.ts,
-\*   src/features/plan/model/file-plan.ts, src/features/plan/model/file-version-plan.ts,
-\*   src/features/plan/model/removed-files.ts, src/features/plan/model/npm-only-versions.ts,
-\*   src/features/plan/model/release-gate.ts, src/shared/api/github-assets.ts,
+\*   src/features/steps/lib/npm-rejection-sweep.ts, src/features/observe/lib/observe-files.ts,
+\*   src/features/plan/model/files-planner.ts, src/features/plan/model/files-version-plan.ts,
+\*   src/features/plan/model/removed-files.ts, src/features/plan/model/files-target-in-lane.ts,
+\*   src/features/plan/model/files-gate.ts, src/shared/api/github-assets.ts,
 \*   src/features/attach/lib/attach-files.ts, src/features/attach/lib/file-upload.ts,
-\*   src/features/attach/lib/publication-start.ts, src/features/steps/lib/file-waiting.ts,
-\*   src/features/steps/lib/deploy-step.ts, workflow/release-kit.yml
+\*   src/features/attach/lib/publication-start.ts, src/features/steps/lib/files-waiting.ts,
+\*   src/features/steps/lib/npm-approval-step.ts, workflow/release-kit.yml
 \*
 \* release-kit's protocol for one `files` target in one lane without approval. A run is on one
 \* version's commit. Its release job, in the Project's release group, tags the version, drafts its
