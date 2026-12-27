@@ -1,7 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ConfigProvider, Effect, Option } from 'effect';
 
-import { type BuiltStageSource, stageSourceOfBuild, stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
+import { stageSourceOfBuild, stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
+
+/**
+ * Variables of an environment, or of a build, by their names.
+ */
+type Variables = { readonly [Name in string]: string };
 
 /**
  * The variables of a build that knows where the Stage is downloaded from.
@@ -22,14 +27,14 @@ const OTHER_VARIABLES = {
 /**
  * Runs with these variables as the whole environment.
  */
-const inEnvironment = (variables: BuiltStageSource) => {
+const inEnvironment = (variables: Variables) => {
   return Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(variables));
 };
 
 /**
  * The address and the key a Launcher downloads with, none where it has none, with the developer's variables around it.
  */
-const sourceOf = Effect.fnUntraced(function* (built: BuiltStageSource, isPackaged: boolean) {
+const sourceOf = Effect.fnUntraced(function* (built: Variables, isPackaged: boolean) {
   const source = yield* stageSourceOfLauncher(built, isPackaged);
 
   return Option.map(source, ({ list, publicKey }) => {

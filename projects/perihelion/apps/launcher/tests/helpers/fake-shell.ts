@@ -152,9 +152,9 @@ export const fakePage = (record: RecordDeed) => {
 };
 
 /**
- * A window that writes down what is done to it.
+ * A window that writes down what is done to it, around the page.
  */
-const fakeWindow = (record: RecordDeed): BrowserWindow => {
+export const fakeWindow = (record: RecordDeed, page: WebContents): BrowserWindow => {
   const window = {
     ...fakeEvents().events,
     destroy: () => {
@@ -175,7 +175,7 @@ const fakeWindow = (record: RecordDeed): BrowserWindow => {
     show: () => {
       record('window shown');
     },
-    webContents: fakePage(Function.constVoid).page,
+    webContents: page,
   };
 
   // As with a page.
@@ -250,7 +250,7 @@ export const fakeShell = (isFirst: boolean): FakeShell => {
     shell: {
       app,
       openWindow: () => {
-        return fakeWindow(record);
+        return fakeWindow(record, fakePage(Function.constVoid).page);
       },
       protocol: fakeProtocol(record),
     },

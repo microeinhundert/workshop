@@ -27,7 +27,7 @@ const encodeVariables = Schema.encodeEffect(StageSourceVariables);
  * The setting as a build carries it: the variables it was made with, by their whole names, empty where it was made
  * without them.
  */
-export type BuiltStageSource = { readonly [Name in string]: string };
+type BuiltStageSource = { readonly [Name in string]: string };
 
 /**
  * Reads the setting from the environment of a build, to be written into it. A setting that is half there or cannot be

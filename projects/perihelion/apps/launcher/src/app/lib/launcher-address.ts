@@ -8,7 +8,7 @@ export const LAUNCHER_SCHEME = 'launcher';
 /**
  * The host of the page's address.
  */
-export const LAUNCHER_HOST = 'app';
+const LAUNCHER_HOST = 'app';
 
 /**
  * The start of every address of the Launcher's own.

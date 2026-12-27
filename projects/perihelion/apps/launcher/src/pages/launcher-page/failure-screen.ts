@@ -79,7 +79,7 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
     return {
       ...DARK_SCREEN,
       key: 'source-unknown',
-      text: 'This Launcher was built without the address the Stage is downloaded from. Ask whoever gave it to you for one that has it.',
+      text: 'It was built without the address the Stage is downloaded from. Ask whoever gave it to you for one that has it.',
       title: 'This Launcher has no download source',
     };
   },

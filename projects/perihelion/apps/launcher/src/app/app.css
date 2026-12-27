@@ -111,8 +111,9 @@
     @apply text-quiet mt-1 min-h-12 max-w-[42rem] text-pretty;
   }
 
+  /* Kept where a screen has no button, so the words stand where those of every other screen do. */
   .panel-actions {
-    @apply mt-5 flex min-h-11 flex-wrap content-start gap-3 empty:hidden;
+    @apply mt-5 flex min-h-11 flex-wrap content-start gap-3;
   }
 
   .action {

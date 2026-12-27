@@ -3,6 +3,7 @@ import { Array, ByteSize, Config, Duration, Effect, Function, Layer, Option, Sch
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
@@ -97,6 +98,15 @@ const standInInstall = Effect.gen(function* () {
 });
 
 /**
+ * What refuses to go anywhere, as a Stage held in one state does.
+ */
+const goNowhere = () => {
+  return Effect.failSync(() => {
+    return StageCommandRefused.make({});
+  });
+};
+
+/**
  * What goes to a moment of the Show, which only plays once the warning is answered.
  */
 const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
@@ -129,7 +139,7 @@ const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRe
 });
 
 /**
- * Makes a Stage that is not there: it starts after a step, warns, and holds what it is told.
+ * Makes a Stage that is not there: it starts after a step, warns, and holds what it is told, unless it is held itself.
  */
 const standInStage = Effect.gen(function* () {
   const held = yield* heldSnapshot;
@@ -143,7 +153,7 @@ const standInStage = Effect.gen(function* () {
     }),
   );
 
-  const setTransport = goTo(run);
+  const setTransport: StageControl['Service']['setTransport'] = Option.isSome(held) ? goNowhere : goTo(run);
 
   const beginning = setTransport({
     isPlaying: true,

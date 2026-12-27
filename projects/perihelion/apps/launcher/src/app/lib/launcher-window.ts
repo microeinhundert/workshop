@@ -51,7 +51,7 @@ const refuseForeign = (navigation: Navigation) => {
  * Keeps a page where it is: it opens no window, goes to no address but the Launcher's own, holds no other page, and is
  * granted nothing it asks the system for.
  */
-export const guardPage = (page: WebContents): void => {
+const guardPage = (page: WebContents) => {
   page.setWindowOpenHandler(
     Function.constant({
       action: 'deny',
