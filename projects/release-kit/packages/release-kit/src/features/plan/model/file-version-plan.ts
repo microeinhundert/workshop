@@ -31,12 +31,13 @@ const publishedInLane = ({ config, lane, target }: FilesInLane) => {
 
 /**
  * The newest version the lane has, where it is newer than a version, which then takes neither its place nor the latest
- * badge: the lane's intended release, or one published and still to be recorded ({@link publishedInLane}).
+ * badge: the lane's intended release, one published and still to be recorded ({@link publishedInLane}), or one released
+ * without files since the target was removed.
  */
 const newerReleased = (version: FilesInLane) => {
   const intended = Option.toArray(intendedFiles(version.target.deployments, historyOf(version)));
 
-  const newer = Array.filter(Array.appendAll(intended, publishedInLane(version)), Order.isGreaterThan(VersionOrder)(version.observed.version));
+  const newer = Array.filter([...intended, ...publishedInLane(version), ...version.target.releasedWithoutFiles], Order.isGreaterThan(VersionOrder)(version.observed.version));
 
   return Array.match(newer, {
     onEmpty: Function.constant({}),

@@ -159,6 +159,18 @@ export const isFilesDeployment: Predicate.Predicate<Deployment> = ({ payload }) 
 };
 
 /**
+ * Whether one of the given Deployments is npm's of a workspace's version, as its handle says ({@link npmHandle}): a
+ * Pages one has another, and one of files is told apart by {@link isFilesDeployment}.
+ */
+export const heldByNpm = (deployments: readonly Deployment[], workspace: string) => {
+  return (version: string) => {
+    return Array.some(deployments, (deployment) => {
+      return !isFilesDeployment(deployment) && deployment.payload.handle === npmHandle(workspace, version);
+    });
+  };
+};
+
+/**
  * Whether a Deployment ever succeeded: a `success` anywhere in its statuses, which GitHub's `auto_inactive` later
  * covers with `inactive` once a newer one succeeds.
  */

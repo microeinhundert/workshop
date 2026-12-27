@@ -3,6 +3,7 @@ import { Array, Effect, Predicate, Record, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { observeFiles } from '#src/features/observe/lib/observe-files.ts';
+import { observeRemovedFiles } from '#src/features/observe/lib/observe-removed-files.ts';
 import { observeSites } from '#src/features/observe/lib/observe-site.ts';
 import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
 import { deployedEnvironments, deploymentOf, isFilesDeployment, isOpen } from '#src/features/observe/model/deployments.ts';
@@ -255,7 +256,8 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
 
 /**
  * The release facts of the Project's targets, kind by kind, read with bounded concurrency. The Deployments of a `files`
- * target are its own, and never counted as those of an npm or Pages target of the same workspace.
+ * target are its own, and never counted as those of an npm or Pages target of the same workspace; they also say what is
+ * left of one the configuration no longer has ({@link observeRemovedFiles}).
  */
 const observeTargets = Effect.fn('observeTargets')(function* (targets: readonly TargetWorkspace[], deployments: readonly Deployment[]) {
   const others = Array.filter(deployments, Predicate.not(isFilesDeployment));
@@ -276,6 +278,7 @@ const observeTargets = Effect.fn('observeTargets')(function* (targets: readonly 
 
   return {
     files: yield* observeFiles(targets, deployments, observed),
+    ...(yield* observeRemovedFiles(targets, deployments, observed)),
     sites: yield* observeSites(targets, others),
     targets: observed,
   };

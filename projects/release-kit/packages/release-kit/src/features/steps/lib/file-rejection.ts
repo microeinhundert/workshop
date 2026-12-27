@@ -6,7 +6,7 @@ import { filesDeployments } from '#src/features/observe/lib/observe-files.ts';
 import { releaseDeployments } from '#src/features/observe/lib/observe-project.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { onceCurrent } from '#src/features/plan/model/lane-history.ts';
-import { npmTargetOf, releasesFiles } from '#src/features/plan/model/release-lanes.ts';
+import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { closeRejected, historyOf, laneDeployments, markRejected, openOrNewAmong } from '#src/features/steps/lib/lane-deployment.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
@@ -69,11 +69,11 @@ export const recordFilesRejection = Effect.fn('recordFilesRejection')(function* 
 /**
  * Closes the Deployments of the files released with a version of an npm target once its rejection is recorded: the
  * rejection's marker on each one left open ({@link closeRejected}), in whichever lane it is. None is made where
- * there is none, since npm's Deployment already says that the version is rejected. Nothing for a workspace that has
- * only one of the two targets.
+ * there is none, since npm's Deployment already says that the version is rejected. A `files` target the configuration
+ * no longer has left its Deployments, which are closed as well; nothing for a workspace without an npm target.
  */
 export const closeFilesDeployments = Effect.fn('closeFilesDeployments')(function* (config: ReleaseConfig, { version, workspace }: Pick<LaneRelease, 'version' | 'workspace'>) {
-  if (Option.isNone(npmTargetOf(config, workspace)) || !releasesFiles(config, workspace)) {
+  if (Option.isNone(npmTargetOf(config, workspace))) {
     return;
   }
 

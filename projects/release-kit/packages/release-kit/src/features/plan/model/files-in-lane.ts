@@ -7,7 +7,8 @@ import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 
 /**
  * A version of a `files` target in its lane, as a run on a commit finds it, with the target's Deployments and every
- * version observed of it, the version included.
+ * version observed of it, the version included. `releasedWithoutFiles` names the versions npm has released into the
+ * lane since the configuration has no such target any more.
  */
 export interface FilesInLane {
   readonly commit: string;
@@ -15,6 +16,7 @@ export interface FilesInLane {
   readonly lane: string;
   readonly observed: ObservedFilesVersion;
   readonly target: Pick<ObservedFiles, 'deployments' | 'workspace'> & {
+    readonly releasedWithoutFiles: readonly string[];
     readonly versions: readonly ObservedFilesVersion[];
   };
 }

@@ -5,7 +5,6 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { newestState, npmHandle } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
-import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { closeFilesDeployments } from '#src/features/steps/lib/file-rejection.ts';
 import { advance, historyOf, laneDeployments, markRejected, openOrNewAmong, publishDrafts, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
@@ -58,9 +57,9 @@ export const awaitApproval = Effect.fn('awaitApproval')(function* (config: Relea
 /**
  * The `Deploy` step of a version approved on the registry: its Deployment `in_progress`, its draft GitHub Release
  * published (`make_latest` true only where the Project claims it and the release is no prerelease,
- * {@link claimsLatest}; a draft shared with a `files` target is left to its gate, and npm's Deployment succeeds without
- * it), then the Deployment `success`, so a release it publishes always has a Deployment that succeeded. Probe: the
- * version's Deployments in the lane. Done where one succeeded; nothing is published where one records a rejection,
+ * {@link claimsLatest}; a draft that files are released with is left to their gate, and npm's Deployment succeeds
+ * without it), then the Deployment `success`, so a release it publishes always has a Deployment that succeeded. Probe:
+ * the version's Deployments in the lane. Done where one succeeded; nothing is published where one records a rejection,
  * whose draft the plan sweeps. Else the open one is gone on with (one awaiting approval, or an `in_progress` a cut-off
  * run left), and a new one is made where the version has none or only closed ones (superseded or failed before the
  * approval was finished), which keep their status. The decision and the Deployment gone on with or made come from one
@@ -77,8 +76,8 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
   }
 
   const deployment = yield* openOrNewAmong(deployments)(config, release, npmHandle(release.workspace, release.version));
-  const publishing = yield* advance(deployment, 'in_progress', releasesFiles(config, release.workspace) ? DESCRIPTIONS.inProgressBesideFiles : DESCRIPTIONS.inProgress);
-  yield* publishDrafts(config, release, claimsLatest(config, release));
+  const publishing = yield* advance(deployment, 'in_progress', release.withFiles === true ? DESCRIPTIONS.inProgressBesideFiles : DESCRIPTIONS.inProgress);
+  yield* publishDrafts(release, claimsLatest(config, release));
   yield* advance(publishing, 'success', DESCRIPTIONS.success);
 });
 

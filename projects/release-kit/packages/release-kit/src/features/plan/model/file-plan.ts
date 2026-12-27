@@ -9,6 +9,7 @@ import type { FilesInLane } from '#src/features/plan/model/files-in-lane.ts';
 import { deployedLane, requireVersionLane } from '#src/features/plan/model/files-lane.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions } from '#src/features/plan/model/release-lanes.ts';
+import { planRemovedVersion } from '#src/features/plan/model/removed-files.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**
@@ -17,6 +18,7 @@ import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 const withVersions = (target: ObservedFiles): FilesInLane['target'] => {
   return {
     ...Struct.pick(target, ['deployments', 'workspace']),
+    releasedWithoutFiles: [],
     versions: [target, ...target.earlier],
   };
 };
@@ -66,21 +68,18 @@ const isHeldOnNpm = ({ targets }: ObservedState, workspace: string, { npmPublish
 };
 
 /**
- * A `files` target as the plan of a run counts it: a version the run's `reject` input names is rejected already, so
- * that no job of the run builds or publishes it before its deploy job recorded the rejection. One whose GitHub Release
- * is published, or that npm still holds ({@link isHeldOnNpm}), is planned as it is observed, since the deploy job
- * refuses to record its rejection.
+ * A version of a workspace's files as the plan of a run counts it: one the run's `reject` input names is rejected
+ * already, so that no job of the run builds or publishes it before its deploy job recorded the rejection. One whose
+ * GitHub Release is published, or that npm still holds ({@link isHeldOnNpm}), is planned as it is observed, since the
+ * deploy job refuses to record its rejection.
  */
-const countingRejection = (state: ObservedState, target: ObservedFiles, rejection: Option.Option<VersionReference>): ObservedFiles => {
-  /**
-   * A version of the target as the plan counts it.
-   */
-  const counted = <Version extends ObservedFilesVersion>(observed: Version): Version => {
+const countingRejection = (state: ObservedState, named: string, rejection: Option.Option<VersionReference>) => {
+  return <Version extends ObservedFilesVersion>(observed: Version): Version => {
     const isNamed = Option.exists(rejection, ({ version, workspace }) => {
-      return workspace === target.workspace && version === observed.version;
+      return workspace === named && version === observed.version;
     });
 
-    if (!isNamed || !Array.every(observed.releases, Struct.get('draft')) || isHeldOnNpm(state, target.workspace, observed)) {
+    if (!isNamed || !Array.every(observed.releases, Struct.get('draft')) || isHeldOnNpm(state, named, observed)) {
       return observed;
     }
 
@@ -89,16 +88,20 @@ const countingRejection = (state: ObservedState, target: ObservedFiles, rejectio
       rejected: true,
     };
   };
-
-  return {
-    ...counted(target),
-    earlier: Array.map(target.earlier, counted),
-  };
 };
 
 /**
- * What the plan does about one `files` target: its earlier versions, then its manifest's, with the publications oldest
- * first, so that the newest ends with the latest badge.
+ * The plans of the versions of one target as one, its publications oldest first, so that the newest ends with the
+ * latest badge.
+ */
+const oldestFirst = (plans: readonly FilePlan[]) => {
+  return Struct.evolve(Array.reduce(plans, NO_FILES, combined), {
+    filePublications: Array.sortWith(Struct.get('version'), VersionOrder),
+  });
+};
+
+/**
+ * What the plan does about one `files` target: its earlier versions, then its manifest's.
  */
 const planTarget = (config: ReleaseConfig, state: ObservedState) => {
   return (target: ObservedFiles): FilePlan => {
@@ -117,17 +120,14 @@ const planTarget = (config: ReleaseConfig, state: ObservedState) => {
       });
     });
 
-    const plan = Array.reduce([...earlier, planManifestVersion(config, state, target)], NO_FILES, combined);
-
-    return Struct.evolve(plan, {
-      filePublications: Array.sortWith(Struct.get('version'), VersionOrder),
-    });
+    return oldestFirst([...earlier, planManifestVersion(config, state, target)]);
   };
 };
 
 /**
  * What a run does about the Project's `files` targets, pure: an event that releases versions releases each target's
- * manifest version and publishes every version whose files are all attached ({@link planTarget}).
+ * manifest version and publishes every version whose files are all attached ({@link planTarget}), those of a target the
+ * configuration no longer has included ({@link planRemovedVersion}).
  */
 export const planFiles = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): FilePlan => {
   if (!releasesVersions(config, event, state.defaultBranch)) {
@@ -136,11 +136,25 @@ export const planFiles = (config: ReleaseConfig, state: ObservedState, event: Re
 
   const rejection = rejectedReference(event);
 
-  const plans = Array.map(state.files, (target) => {
-    return planTarget(config, state)(countingRejection(state, target, rejection));
+  const declared = Array.map(state.files, (target) => {
+    const counted = countingRejection(state, target.workspace, rejection);
+
+    return planTarget(
+      config,
+      state,
+    )({
+      ...counted(target),
+      earlier: Array.map(target.earlier, counted),
+    });
   });
 
-  return Array.reduce(plans, NO_FILES, combined);
+  const removed = Array.map(state.removedFiles ?? [], (left) => {
+    const versions = Array.map(left.versions, countingRejection(state, left.workspace, rejection));
+
+    return oldestFirst(Array.map(versions, planRemovedVersion(config, state, left)));
+  });
+
+  return Array.reduce([...declared, ...removed], NO_FILES, combined);
 };
 
 /**

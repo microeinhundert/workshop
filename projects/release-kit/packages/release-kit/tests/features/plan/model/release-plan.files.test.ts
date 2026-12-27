@@ -5,7 +5,7 @@ import type { ReleaseConfigInput } from '#src/features/config/model/release-conf
 import type { ObservedFiles, ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import { planReleases, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { type LaneRelease, planReleases, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 import { deployed, REJECTING } from '#tests/helpers/file-plan-rows.ts';
 import { FILES_TARGET, NPM_TARGET } from '#tests/helpers/files-targets.ts';
@@ -69,6 +69,14 @@ const SUCCEEDED = npmDeployment({
 });
 
 /**
+ * npm's 1.3.0 as a plan lists it where files are released with it.
+ */
+const WAITING_WITH_FILES: LaneRelease = {
+  ...WAITING,
+  withFiles: true,
+};
+
+/**
  * What a run finds of 1.3.0's files while its draft waits for the archive.
  */
 const WAITING_DRAFT = deployed(draftedFiles('1.3.0', 'schema.json'), {
@@ -117,14 +125,14 @@ describe('Release plan: an npm target beside a files target', () => {
     {
       npm: approvedWith(Option.some(PENDING_DEPLOYMENT)),
       plan: {
-        approved: [WAITING],
+        approved: [WAITING_WITH_FILES],
       },
       title: 'finishes npm’s approval while the draft still waits for a file',
     },
     {
       npm: approvedWith(Option.none()),
       plan: {
-        approved: [WAITING],
+        approved: [WAITING_WITH_FILES],
       },
       title: 'finishes it for a version whose run was cut off before its Deployment',
     },
@@ -200,7 +208,7 @@ describe('Release plan: an npm target beside a files target', () => {
         npm: freed,
       });
 
-      assert.deepStrictEqual(plan.rejected, [WAITING]);
+      assert.deepStrictEqual(plan.rejected, [WAITING_WITH_FILES]);
       assert.deepStrictEqual(plan.rejectedFiles, [WAITING]);
     });
   });
@@ -274,7 +282,7 @@ describe('Release plan: an npm target beside a files target', () => {
       assert.deepStrictEqual(plan, {
         ...planOf(),
         notices: ['@acme/widgets 1.3.0 was rejected, so it is never staged again.', '@acme/widgets 1.3.0 was rejected, so its files are never released.'],
-        rejected: [WAITING],
+        rejected: [WAITING_WITH_FILES],
         rejectedFiles: [WAITING],
       });
     });

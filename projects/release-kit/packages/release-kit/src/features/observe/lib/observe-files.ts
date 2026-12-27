@@ -62,7 +62,7 @@ export const declaredFiles = (target: FilesTarget, version: string) => {
  * The release files of a version: those its Deployment recorded, whatever the configuration says since, or those
  * declared where it has no Deployment yet.
  */
-export const releaseFilesOf = (target: FilesTarget, version: string, deployment: Option.Option<Deployment>) => {
+const releaseFilesOf = (target: FilesTarget, version: string, deployment: Option.Option<Deployment>) => {
   return pipe(
     deployment,
     Option.flatMapNullishOr(({ payload }) => {
@@ -78,7 +78,7 @@ export const releaseFilesOf = (target: FilesTarget, version: string, deployment:
  * The tag a version of files is released under: the ref its Deployment names, whatever the configuration says since, or
  * the configuration's where it has no Deployment yet.
  */
-export const filesTagOf = (target: FilesTarget, version: string, deployment: Option.Option<Deployment>) => {
+const filesTagOf = (target: FilesTarget, version: string, deployment: Option.Option<Deployment>) => {
   return Option.match(deployment, {
     onNone: () => {
       return releaseTag(target, version);
@@ -161,12 +161,30 @@ export const gateFacts = (deployments: readonly Deployment[], sibling: Option.Op
 };
 
 /**
- * A `files` target's release facts at one version under its tag ({@link filesTagOf}).
+ * What is known of a workspace's files whether the configuration still has the target or not: their Deployments in the
+ * Project's lanes and what the workspace's npm target says of the release they share, where it has one.
  */
-export const observeFilesVersion = Effect.fn('observeFilesVersion')(function* ({ deployments, sibling, target, workspace }: DeployedFiles, version: string) {
+export interface FilesHistory {
+  readonly deployments: readonly Deployment[];
+  readonly sibling: Option.Option<NpmSibling>;
+  readonly workspace: string;
+}
+
+/**
+ * A version of files as its Deployment names it, or the configuration where it has none: its files and its tag.
+ */
+interface NamedRelease {
+  readonly deployment: Option.Option<Deployment>;
+  readonly files: readonly RecordedFile[];
+  readonly name: string;
+  readonly version: string;
+}
+
+/**
+ * The release facts of a version of files under its tag.
+ */
+export const observeNamedRelease = Effect.fn('observeNamedRelease')(function* ({ deployments, sibling, workspace }: FilesHistory, { deployment, files, name, version }: NamedRelease) {
   const gitHub = yield* GitHub;
-  const deployment = deploymentOf(deployments, workspace.name, version);
-  const name = filesTagOf(target, version, deployment);
 
   const facts = yield* Effect.all(
     {
@@ -180,10 +198,10 @@ export const observeFilesVersion = Effect.fn('observeFilesVersion')(function* ({
 
   const observed: ObservedFilesVersion = {
     deployment,
-    files: heldBy(releaseFilesOf(target, version, deployment), facts.releases),
+    files: heldBy(files, facts.releases),
     ...gateFacts(deployments, sibling, {
       version,
-      workspace: workspace.name,
+      workspace,
     }),
     releases: facts.releases,
     tag: tagFact(name, facts.tag),
@@ -194,14 +212,36 @@ export const observeFilesVersion = Effect.fn('observeFilesVersion')(function* ({
 });
 
 /**
- * The newest Deployment of each version other than the manifest's that none says is released: one still open, one that
+ * A `files` target's release facts at one version ({@link observeNamedRelease}), with the files and under the tag its
+ * Deployment or the configuration names ({@link releaseFilesOf}, {@link filesTagOf}).
+ */
+export const observeFilesVersion = ({ deployments, sibling, target, workspace }: DeployedFiles, version: string) => {
+  const deployment = deploymentOf(deployments, workspace.name, version);
+
+  return observeNamedRelease(
+    {
+      deployments,
+      sibling,
+      workspace: workspace.name,
+    },
+    {
+      deployment,
+      files: releaseFilesOf(target, version, deployment),
+      name: filesTagOf(target, version, deployment),
+      version,
+    },
+  );
+};
+
+/**
+ * The newest Deployment of each version of a workspace's files that none says is released: one still open, one that
  * failed, which a run tries again, and a rejected one, whose draft may be left.
  */
-const earlierDeployments = (deployments: readonly Deployment[], version: string) => {
+export const unreleasedDeployments = (deployments: readonly Deployment[]) => {
   return pipe(
     deployments,
     Array.filter(({ payload }) => {
-      return payload.version !== version && !releasedOnce(deployments, payload.version);
+      return !releasedOnce(deployments, payload.version);
     }),
     Array.dedupeWith((first, second) => {
       return first.payload.version === second.payload.version;
@@ -210,23 +250,34 @@ const earlierDeployments = (deployments: readonly Deployment[], version: string)
 };
 
 /**
- * The release facts of a target's versions a run still has to settle beside the manifest's, each under the tag its
- * Deployment's ref names. Every version its Deployments name is checked first ({@link wellFormedVersion}).
+ * Checks every version the Deployments of a workspace's files name ({@link wellFormedVersion}).
  */
-const observeEarlierFiles = Effect.fn('observeEarlierFiles')(function* (deployed: DeployedFiles, version: string) {
-  yield* Effect.forEach(
-    deployed.deployments,
+export const wellFormedDeployments = Effect.fn('wellFormedDeployments')((workspace: string, deployments: readonly Deployment[]) => {
+  return Effect.forEach(
+    deployments,
     ({ payload }) => {
-      return wellFormedVersion(deployed.workspace.name, 'its lane Deployments')(payload.version);
+      return wellFormedVersion(workspace, 'its lane Deployments')(payload.version);
     },
     {
       concurrency: 1,
       discard: true,
     },
   );
+});
+
+/**
+ * The release facts of a target's versions a run still has to settle beside the manifest's, each under the tag its
+ * Deployment's ref names, once every version its Deployments name is checked ({@link wellFormedDeployments}).
+ */
+const observeEarlierFiles = Effect.fn('observeEarlierFiles')(function* (deployed: DeployedFiles, version: string) {
+  yield* wellFormedDeployments(deployed.workspace.name, deployed.deployments);
+
+  const earlier = Array.filter(unreleasedDeployments(deployed.deployments), ({ payload }) => {
+    return payload.version !== version;
+  });
 
   return yield* Effect.forEach(
-    earlierDeployments(deployed.deployments, version),
+    earlier,
     ({ payload }) => {
       return observeFilesVersion(deployed, payload.version);
     },
@@ -261,6 +312,16 @@ const observeFilesTarget = Effect.fn('observeFilesTarget')(function* (deployed: 
 });
 
 /**
+ * What the npm target of a workspace among the observed ones says of the release its files share; none where the
+ * workspace has no such target.
+ */
+export const siblingAmong = (npmTargets: readonly ObservedNpmTarget[], workspace: string): Option.Option<NpmSibling> => {
+  return Array.findFirst(npmTargets, (observed) => {
+    return observed.workspace === workspace;
+  });
+};
+
+/**
  * The configuration's `files` targets, each with its workspace, those of the given Deployments that are its own and
  * the npm target of its workspace among the observed ones.
  */
@@ -272,9 +333,7 @@ const deployedFiles = (targets: readonly TargetWorkspace[], deployments: readonl
 
     return Result.succeed<DeployedFiles>({
       deployments: filesDeployments(deployments, workspace.name),
-      sibling: Array.findFirst(npmTargets, (observed) => {
-        return observed.workspace === workspace.name;
-      }),
+      sibling: siblingAmong(npmTargets, workspace.name),
       target,
       workspace,
     });

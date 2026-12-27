@@ -2,10 +2,11 @@ import { Array, Function, Match, Option, Result, Struct } from 'effect';
 
 import { carries, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
-import type { ObservedFile, ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import type { ObservedFile, ObservedFiles, ObservedFilesVersion, RemovedFiles } from '#src/features/observe/model/observed-state.ts';
 import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { isTargeted, untargetedNotice } from '#src/features/plan/model/removed-files.ts';
 import { attachHint } from '#src/features/plan/model/waiting-files.ts';
 import { lanesByName } from '#src/features/settings/model/lane-approvals.ts';
 
@@ -158,7 +159,7 @@ const unseenVersion = ({ tag, version }: ObservedFilesVersion) => {
 /**
  * The line of a version that is begun and not finished, none of a released, a rejected or an untouched one.
  */
-const unfinishedLine = (source: StatusSource, target: ObservedFiles) => {
+const unfinishedLine = (source: StatusSource, target: Pick<ObservedFiles, 'deployments' | 'workspace'>) => {
   return (observed: ObservedFilesVersion): Option.Option<string> => {
     if (observed.rejected || releasedOnce(target.deployments, observed.version)) {
       return Option.none();
@@ -217,5 +218,37 @@ export const filesSection = (source: StatusSource) => {
     const unfinished = Array.getSomes(Array.map([observed, ...observed.earlier], unfinishedLine(source, observed)));
 
     return [`### Files of \`${observed.workspace}\``, '', ...laneLines(source, observed), ...unfinished, ''];
+  };
+};
+
+/**
+ * The line of an unreleased version whose workspace has no target any more: for a draft what the plan says of it
+ * ({@link untargetedNotice}), else that of any other version.
+ */
+const untargetedLine = (source: StatusSource, removed: RemovedFiles) => {
+  return (observed: ObservedFilesVersion) => {
+    if (observed.rejected || pointOf(observed) !== 'draft') {
+      return unfinishedLine(source, removed)(observed);
+    }
+
+    return Option.some(`- ${untargetedNotice(removed, observed)}`);
+  };
+};
+
+/**
+ * The section of a workspace whose `files` target the configuration no longer has: its heading, and a line per version
+ * its Deployments still say is unreleased, which a run finishes only beside another target of the workspace.
+ */
+export const removedFilesSection = (source: StatusSource) => {
+  return (removed: RemovedFiles) => {
+    const line = isTargeted(source.config, removed.workspace) ? unfinishedLine(source, removed) : untargetedLine(source, removed);
+    const unfinished = Array.getSomes(Array.map(removed.versions, line));
+
+    return Array.match(unfinished, {
+      onEmpty: Array.empty<string>,
+      onNonEmpty: (lines) => {
+        return [`### Files of \`${removed.workspace}\``, '', '- The configuration has no `files` target of it any more.', ...lines, ''];
+      },
+    });
   };
 };
