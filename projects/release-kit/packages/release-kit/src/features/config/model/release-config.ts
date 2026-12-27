@@ -1,5 +1,6 @@
 import { Array, Option, pipe, Predicate, Record, Result, Schema, Tuple } from 'effect';
 
+import { ReleaseFileSchema } from '#src/features/config/model/release-files.ts';
 import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
 /**
@@ -244,9 +245,35 @@ export const PagesTargetSchema = Schema.Struct({
 export type PagesTarget = typeof PagesTargetSchema.Type;
 
 /**
+ * A workspace shipped as release files, the assets `files` names, attached to its version's GitHub Release: a release
+ * of its own, or the one of the workspace's npm or Pages target. `files` is a plain array with a check, not a
+ * non-empty one, so that a configuration can make it with a `map` over its platforms.
+ */
+export const FilesTargetSchema = Schema.Struct({
+  ...TARGET_FIELDS,
+  files: Schema.Array(ReleaseFileSchema)
+    .check(
+      Schema.isNonEmpty({
+        message: '`files` names no file: name at least one, or remove the target',
+      }),
+    )
+    .annotate({
+      description: 'The files attached to the GitHub Release, each one file of the workspace as it is or an archive packed from it.',
+    }),
+  kind: Schema.Literal('files').annotate({
+    description: "Shipped as files attached to the version's GitHub Release.",
+  }),
+});
+
+/**
+ * A `files` target.
+ */
+export type FilesTarget = typeof FilesTargetSchema.Type;
+
+/**
  * A target, by its `kind`.
  */
-export const TargetSchema = Schema.Union([NpmTargetSchema, PagesTargetSchema]);
+export const TargetSchema = Schema.Union([FilesTargetSchema, NpmTargetSchema, PagesTargetSchema]);
 
 /**
  * A target.

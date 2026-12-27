@@ -13,6 +13,8 @@ A lane with `approval: true` holds every release deployed into it until a person
 | npm, a lane with `after`, or a `dispatch` lane                                                        | A manual run of the release workflow naming the target, version and lane, or `release-kit deploy`. |
 | Pages, on a public repository (off GitHub Enterprise, where environments can have required reviewers) | The environment's required reviewers, in GitHub's review of the deployment.                        |
 | Pages, anywhere else                                                                                  | A manual run of the release workflow naming the target, version and lane.                          |
+| Files, beside an npm target of the same workspace                                                     | npm's approval of the version, which covers its files too.                                         |
+| Files without an npm target                                                                           | Not possible yet: release-kit refuses `approval: true` on a lane that carries them.                |
 
 `release-kit status --config release.config.ts` shows which applies to each of your lanes.
 
@@ -24,9 +26,15 @@ Give the lane new versions are staged into `approval: true`, so the configuratio
 
 A newer version never waits for an older one. If you approve an older version after a newer one became the lane's intended release, the older one is **superseded**: its GitHub Release is published without the latest badge, and `release-kit approve` moves the dist-tag back to the newer version.
 
+## Waiting for files is not approval
+
+A version with a file a person builds waits until that file is attached to its draft GitHub Release. Such a version is **waiting for files**, whether or not its lane asks for approval. See [Files](/docs/targets/files).
+
+Where an npm package and files share a release, it is published once both are done: npm has published the approved version, and every file is attached. The order does not matter.
+
 ## A rejection is final
 
-A rejected release is never deployed to that lane, and its version number is never used again: the tag stays, the draft GitHub Release is deleted, and the next changeset bumps past it.
+A rejected release is never deployed to that lane, and its version number is never used again: the tag stays, the draft GitHub Release is deleted with the files on it, and the next changeset bumps past it. Rejecting a version on npm gives up its files too. Once npm has published the version, neither can be given up any more.
 
 ## Sign off a promotion
 

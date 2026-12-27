@@ -2,20 +2,8 @@ import { describe, it } from '@effect/vitest';
 import { ByteSize, Option } from 'effect';
 
 import { unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
-import {
-  buildingContext,
-  lockedContext,
-  lockedIndexContext,
-  otherCheckoutRefusal,
-  skippedContext,
-  staleIndexContext,
-  staleLockContext,
-  syncedContext,
-  uncheckedRefusal,
-  unindexedRefusal,
-  uninstalledRefusal,
-  unsyncedContext,
-} from '#src/features/codegraph/model/codegraph-context.ts';
+import { buildingContext, lockedContext, lockedIndexContext, skippedContext, staleIndexContext, staleLockContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
+import { otherCheckoutRefusal, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-refusals.ts';
 import { misresolvedContext, uncheckedContext } from '#src/features/workspace/model/workspace-links.ts';
 import { halfInstalledContext, lowDiskContext, staleBaseContext, uncheckedWorktreeContext } from '#src/features/worktree/model/worktree-health.ts';
 import { assertNameShown, HOSTILE_FOLDER, HOSTILE_NAME } from '#tests/helpers/hostile-name.ts';

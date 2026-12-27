@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { respondWith, scriptedFetch, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Path, pipe, String } from 'effect';
+import { respondWith } from '@microeinhundert/test-kit';
+import { Effect, String } from 'effect';
 
 import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
@@ -117,53 +117,6 @@ layer(NodeServices.layer)('GitHub over REST: writes', (it) => {
       }).pipe(overScriptedHttp(refusal(422, 'Reference already exists')), Effect.flip);
 
       assert.strictEqual(failure._tag, 'TagAlreadyExists');
-    });
-  });
-
-  it.effect('uploads an asset to the address the release names, failing `AssetAlreadyExists` on a 422', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-
-      const root = yield* temporaryDirectory({
-        'widgets-1.3.0.tgz': 'tarball',
-      });
-
-      const fetch = scriptedFetch((input) => {
-        const url = new Request(input).url;
-
-        if (pipe(url, String.startsWith('https://uploads.github.com/'))) {
-          return Promise.resolve(
-            jsonResponse(422, {
-              errors: [
-                {
-                  code: 'already_exists',
-                },
-              ],
-              message: 'Validation Failed',
-            }),
-          );
-        }
-
-        return Promise.resolve(jsonResponse(200, releaseBody(releaseOn(TAG, 7))));
-      });
-
-      const failure = yield* withGitHub((gitHub) => {
-        return gitHub.uploadAsset(7, {
-          file: path.join(root, 'widgets-1.3.0.tgz'),
-          name: 'widgets-1.3.0.tgz',
-        });
-      }).pipe(overScriptedHttp(fetch), Effect.flip);
-
-      const upload = sentRequest(fetch, 1);
-
-      assert.strictEqual(failure._tag, 'AssetAlreadyExists');
-      assert.strictEqual(upload.url, 'https://uploads.github.com/repos/acme/widgets/releases/7/assets?name=widgets-1.3.0.tgz');
-
-      const uploaded = yield* Effect.promise(() => {
-        return upload.text();
-      });
-
-      assert.strictEqual(uploaded, 'tarball');
     });
   });
 

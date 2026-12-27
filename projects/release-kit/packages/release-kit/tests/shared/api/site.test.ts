@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { failing, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Array, ConfigProvider, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { Site, type SiteBuild } from '#src/shared/api/site.ts';
 import type { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
+import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 
 /**
  * Runs an operation of the live Site service.
@@ -75,7 +76,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect('builds with the base path set and without the workflow token, which a build has no use for', () => {
+  it.effect('builds with the base path set and without the workflow token under either name, which a build has no use for', () => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(printing(''), true);
 
@@ -87,6 +88,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
           {
             extends: true,
             variables: {
+              GH_TOKEN: undefined,
               GITHUB_TOKEN: undefined,
               PAGES_BASE_PATH: '/widgets',
             },
@@ -96,11 +98,11 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect('fails with what the build printed where it fails', () => {
+  it.effect('fails with the exit code where the build fails', () => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(failing('the docs do not compile\n'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` exited with 1: the docs do not compile'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` exited with 1. Anything it printed is above.'));
     });
   });
 
@@ -116,7 +118,35 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(signalled('SIGKILL'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished. Anything it printed is above.'));
+    });
+  });
+
+  it.effect('stops a build that outlasts its share of the build job, naming the input that gives it longer', () => {
+    return Effect.gen(function* () {
+      const { exit } = yield* buildOverScript(HANGING, true).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env: {
+              RELEASE_KIT_BUILD_ENDS: '60',
+            },
+          }),
+        ),
+        withRetriesElapsed,
+      );
+
+      const failure = Exit.findErrorOption(exit);
+
+      assert.deepStrictEqual(
+        Option.map(failure, (error) => {
+          return [error.message, error.fix];
+        }),
+        Option.some([
+          '`npx --no-install turbo run build --filter=@acme/site` had not finished after 1m and was stopped. Anything it printed is above.',
+          'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
+        ]),
+      );
     });
   });
 

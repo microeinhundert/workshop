@@ -1,7 +1,8 @@
 import { Array, Effect, HashMap, Option, Order, Ref, Tuple } from 'effect';
 
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
-import { commandLineOf, type KeepAwakeCommand, type ProcessInfo } from '#src/features/power/model/keep-awake.ts';
+import type { KeepAwakeCommand } from '#src/features/power/model/keep-awake-options.ts';
+import { commandLineOf, type ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 
 /**
  * A stand-in process table: what runs under each PID, the PID the next process gets, and the programs installed.

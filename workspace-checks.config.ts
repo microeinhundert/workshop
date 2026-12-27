@@ -79,6 +79,11 @@ export default defineConfig({
           // Programs the pages embed: a reader imports what they export.
           'projects/perihelion/apps/docs/examples/client',
           'projects/perihelion/apps/docs/src/app/contribution.ts',
+          'projects/perihelion/apps/launcher/src/app/entry.server.tsx',
+          'projects/perihelion/apps/launcher/src/app/http',
+          'projects/perihelion/apps/launcher/src/app/root.tsx',
+          'projects/perihelion/apps/launcher/src/app/routes.ts',
+          'projects/perihelion/apps/launcher/src/pages/launcher-page/launcher-page.tsx',
           'projects/release-kit/apps/docs/src/app/contribution.ts',
           'projects/release-kit/packages/release-kit/tooling/lint/release-kit-plugin.ts',
           'projects/workspace-checks/apps/docs/src/app/contribution.ts',

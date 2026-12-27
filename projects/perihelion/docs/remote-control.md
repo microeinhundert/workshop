@@ -1,6 +1,6 @@
 # The stage's Remote Control API
 
-The Director (the browser app that plays a Show) drives the Stage over Unreal's Remote Control API: it calls the functions of one actor, the stage actor, each with one struct in a lighting desk's vocabulary.
+The Director (the part of the Launcher that plays a Show) drives the Stage over Unreal's Remote Control API: it calls the functions of one actor, the stage actor, each with one struct in a lighting desk's vocabulary.
 
 **How to use the API** (what each function, field, range, unit and answer is, and how to program the lights with them) is in the project's docs: the guides of [`apps/docs/content/docs/(guides)/`](<../apps/docs/content/docs/(guides)/index.mdx>) and the API reference the docs app generates from the client's schemas, served at `/perihelion/` ([`apps/docs/`](../apps/docs/README.md)). `npm run unreal:remote -- <command> --help` lists the same ranges in a shell.
 

@@ -1,24 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, ByteSize, Option } from 'effect';
 
-import { lowDiskContext, staleBaseContext, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
+import { lowDiskContext, staleBaseContext } from '#src/features/worktree/model/worktree-health.ts';
 
 describe('Worktree health', () => {
-  describe('worktreeHealthSettings', () => {
-    it('counts a disk with less than 10 GiB free as low when the options name no limit', () => {
-      assert.deepStrictEqual(worktreeHealthSettings({}).lowDisk, ByteSize.gibibytes(10));
-    });
-
-    it('keeps the low-disk limit the options name', () => {
-      assert.deepStrictEqual(
-        worktreeHealthSettings({
-          lowDisk: ByteSize.megabytes(1500),
-        }).lowDisk,
-        ByteSize.megabytes(1500),
-      );
-    });
-  });
-
   describe('staleBaseContext', () => {
     it.each([
       {

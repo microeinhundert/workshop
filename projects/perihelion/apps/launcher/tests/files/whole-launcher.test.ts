@@ -1,0 +1,167 @@
+import { assert, layer } from '@effect/vitest';
+import { Array, Duration, Effect, MutableRef, Option, Schema } from 'effect';
+import type { ElectronApplication, Page } from 'playwright';
+
+import { StageSource } from '#src/features/install/model/stage-source.ts';
+import { electronPath } from '#tests/helpers/electron.ts';
+import { freshLauncher, INSTALL_PLATFORM, offer } from '#tests/helpers/install-runs.ts';
+import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
+import { packagedStage } from '#tests/helpers/packaged-stage.ts';
+import { freePort, isGroupLeft, standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
+import { FIRST_PART } from '#tests/helpers/stage-server.ts';
+
+/**
+ * The folder of the Launcher that only has its folder and its port from the test.
+ */
+const WHOLE = 'tests/whole';
+
+/**
+ * How long the build, Electron's starts, the whole run and its end may take together on a loaded machine.
+ */
+const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(3));
+
+/**
+ * The only folders of programs an app that the Finder opens knows.
+ */
+const FINDER_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
+
+/**
+ * Writes a source as the texts of its setting.
+ */
+const encodeSource = Schema.encodeEffect(StageSource);
+
+/**
+ * A Launcher nobody has opened, whose source offers a stand-in for the Stage: its server, the process of the stand-in,
+ * and what opens it, with the address of its list where that is another one.
+ */
+const readyToOpen = Effect.gen(function* () {
+  const build = yield* buildLauncher(WHOLE);
+  const launcher = yield* freshLauncher;
+  const { endpoint, pid, script } = yield* standInScript();
+
+  const stage = yield* packagedStage({
+    program: script,
+  });
+
+  yield* offer(launcher, stage);
+
+  const source = yield* Effect.fromOption(MutableRef.get(launcher.source));
+  const { list, publicKey } = yield* encodeSource(source);
+
+  return {
+    open: (address = list) => {
+      return openedLauncher(build, {
+        PATH: FINDER_PATH,
+        PERIHELION_STAGE_KEY: publicKey,
+        PERIHELION_STAGE_RELEASES: address,
+        WHOLE_FOLDER: launcher.folder,
+        WHOLE_STAGE_PORT: `${endpoint.webSocketPort}`,
+      });
+    },
+    pid,
+    server: launcher.server,
+  };
+});
+
+/**
+ * Starts the Stage and answers its warning, which begins the Show.
+ */
+const begun = Effect.fnUntraced(function* (page: Page) {
+  yield* pressed(page, 'Start the Stage');
+  yield* screenShown(page, 'This Show has flashing lights');
+  yield* pressed(page, 'Play with softened flashes');
+  yield* screenShown(page, 'The Show is playing');
+});
+
+/**
+ * Quits the Launcher while its Stage runs: gives its exit code, and whether a process of the Stage's is left.
+ */
+const quitWithStage = Effect.fnUntraced(function* (application: ElectronApplication, stagePid: number) {
+  const exitCode = yield* quit(application);
+  const isLeft = yield* isGroupLeft(stagePid);
+
+  return {
+    exitCode,
+    isLeft,
+  };
+});
+
+// The live clock, so that a build or a program that hangs is ended.
+layer(INSTALL_PLATFORM, {
+  excludeTestServices: true,
+})('the whole Launcher in Electron', (it) => {
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'downloads the Stage and plays it, leaves no process, and is ready without its source from then on',
+    () => {
+      return Effect.gen(function* () {
+        const { open, pid, server } = yield* readyToOpen;
+        const { application, page } = yield* open();
+
+        yield* screenShown(page, 'The Stage is ready');
+        yield* begun(page);
+
+        const firstPid = yield* pid;
+
+        yield* pressed(page, 'Pause');
+        yield* screenShown(page, 'The Show is paused');
+        yield* pressed(page, 'Play');
+        yield* screenShown(page, 'The Show is playing');
+        yield* pressed(page, 'Pause');
+        yield* screenShown(page, 'The Show is paused');
+        yield* soughtToEnd(page);
+        yield* pressed(page, 'Close the Stage');
+        yield* screenShown(page, 'The Stage is ready');
+
+        const isFirstLeft = yield* isGroupLeft(firstPid);
+
+        assert.isFalse(isFirstLeft);
+
+        yield* begun(page);
+
+        const secondPid = yield* pid;
+        const end = yield* quitWithStage(application, secondPid);
+
+        assert.notStrictEqual(secondPid, firstPid);
+        assert.deepStrictEqual(end, {
+          exitCode: 0,
+          isLeft: false,
+        });
+
+        const gonePort = yield* freePort;
+        const again = yield* open(`http://127.0.0.1:${gonePort}/list.json`);
+
+        yield* screenShown(again.page, 'The Stage is ready');
+
+        const lastExitCode = yield* quit(again.application);
+
+        assert.strictEqual(lastExitCode, 0);
+        assert.lengthOf(MutableRef.get(server.asked), 1);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'goes on where the connection broke once the person tries again',
+    () => {
+      return Effect.gen(function* () {
+        const { open, server } = yield* readyToOpen;
+
+        MutableRef.set(server.manner, 'breaks');
+
+        const { application, page } = yield* open();
+
+        yield* screenShown(page, 'The download stopped');
+        MutableRef.set(server.manner, 'serves');
+        yield* pressed(page, 'Try again');
+        yield* screenShown(page, 'The Stage is ready');
+
+        const exitCode = yield* quit(application);
+
+        assert.strictEqual(exitCode, 0);
+        assert.deepStrictEqual(Array.last(MutableRef.get(server.asked)), Option.some(Option.some(`bytes=${FIRST_PART}-`)));
+      });
+    },
+    RUN_TIMEOUT,
+  );
+});

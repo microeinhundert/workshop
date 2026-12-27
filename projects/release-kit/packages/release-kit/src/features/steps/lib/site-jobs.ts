@@ -1,12 +1,16 @@
-import { Array, Effect, Option, Path } from 'effect';
+import { Array, Effect, Function, Option, Path, Struct } from 'effect';
 
 import type { PagesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { awaitSiteSignOff, buildSite, failSiteDeploy, finishSiteDeploy, prepareSiteDeploy, releaseSite, type SiteFolder, type SiteWorkspace } from '#src/features/kinds/lib/pages-kind.ts';
+import { declaredFiles } from '#src/features/observe/lib/observe-files.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { isDryRun } from '#src/features/plan/model/release-event.ts';
+import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
+import { publishWithSite } from '#src/features/steps/lib/file-gate.ts';
 import type { ReleasedProject } from '#src/features/steps/lib/release-stages.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
@@ -78,6 +82,52 @@ export const releaseSites = Effect.fn('releaseSites')(function* (
         };
 
         return releaseSite(site, release, artifacts);
+      });
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * The newer version of its lane a planned version of files names, none where it is the newest or not planned.
+ */
+const newerThan = (plan: ReleasePlan, release: SiteRelease) => {
+  const planned = Array.findFirst([...plan.fileReleases, ...plan.filePublications], ({ version, workspace }) => {
+    return workspace === release.workspace && version === release.version;
+  });
+
+  return Option.match(planned, {
+    onNone: Function.constant({}),
+    onSome: Struct.pick(['newer']),
+  });
+};
+
+/**
+ * Publishes the GitHub Release of each Pages site the plan releases that has files released with it, once those are
+ * attached ({@link publishWithSite}), so that the `pages` job finds it published. A site without files is published by
+ * its own release ({@link releaseSites}).
+ */
+export const publishSitesWithFiles = Effect.fn('publishSitesWithFiles')(function* ({
+  config,
+  plan,
+}: Pick<ReleasedProject, 'config'> & {
+  readonly plan: ReleasePlan;
+}) {
+  yield* Effect.forEach(
+    plan.siteReleases,
+    (release) => {
+      return Option.match(filesTargetOf(config, release.workspace), {
+        onNone: Function.constant(Effect.void),
+        onSome: (target) => {
+          return publishWithSite(config, {
+            ...Struct.omit(release, ['commit']),
+            ...newerThan(plan, release),
+            files: declaredFiles(target, release.version),
+          });
+        },
       });
     },
     {

@@ -1,5 +1,6 @@
 import { Array, Effect, Function, Option, Predicate } from 'effect';
 
+import { PULL_REQUEST_LINK_EXAMPLE } from '#src/features/github/model/github-pull-request-url.ts';
 import { transcriptText } from '#src/features/hook/lib/call-transcript.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
@@ -93,7 +94,7 @@ const bareObjection = (bare: readonly string[], options: ReferencesOptions): Obj
   });
 
   return {
-    fix: `Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32)${guide}, and end the turn again.`,
+    fix: `Restate each with its link, the reference alone as the link's text and not a title, such as ${PULL_REQUEST_LINK_EXAMPLE}${guide}, and end the turn again.`,
     reason: `Bare reference: ${Array.join(bare, ', ')}.`,
     state: Array.join(bare, '\n'),
   };

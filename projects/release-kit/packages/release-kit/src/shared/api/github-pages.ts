@@ -1,11 +1,12 @@
 import { Array, Duration, Effect, type FileSystem, Function, Option, Stream } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { decodePages, decodeRelease } from '#src/shared/api/github-bodies.ts';
+import { decodePages, decodeRelease, releaseOf } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { readCall } from '#src/shared/api/github-reads.ts';
 import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
 import { GitHubAnswerBroken, GitHubFileFailed, GitHubNotAsExpected, GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { isUploaded } from '#src/shared/model/github-records.ts';
 import type { PagesSource } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -76,7 +77,7 @@ export const pagesSourceOf = Effect.fnUntraced(function* (connection: GitHubConn
 });
 
 /**
- * The id of a release's asset of a name, failing where the release has none.
+ * The id of a release's asset of a name, failing where the release has none whole.
  */
 const assetId = Effect.fnUntraced(function* (connection: GitHubConnection, release: number, name: string) {
   const repository = yield* repositoryUrl(connection);
@@ -90,14 +91,14 @@ const assetId = Effect.fnUntraced(function* (connection: GitHubConnection, relea
     }),
   );
 
-  const asset = Array.findFirst(found.assets, (candidate) => {
-    return candidate.name === name;
+  const asset = Array.findFirst(releaseOf(found).assets, (candidate) => {
+    return candidate.name === name && isUploaded(candidate);
   });
 
   if (Option.isNone(asset)) {
     return yield* GitHubRequestFailed.make({
       fix: 'Rerun the job, so that its plan sees the release as it is now.',
-      message: `GitHub Release ${release} has no asset ${name}.`,
+      message: `GitHub Release ${release} has no asset ${name}, or only one whose upload broke off.`,
       reason: GitHubNotAsExpected.make({}),
     });
   }

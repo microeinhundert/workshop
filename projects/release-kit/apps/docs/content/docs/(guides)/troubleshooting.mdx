@@ -141,6 +141,25 @@ The build job made no artifact of @acme/widgets 1.4.0 from commit 3f9c2d1…, or
 
 Where the job's "Download the artifacts" step failed, rerun the failed jobs. Otherwise rerun the whole workflow, so its build job builds the release the job plans.
 
+For a [release file](/docs/targets/files), the message names the file:
+
+```text
+No job of the run made widgets-1.4.0-macos-arm64.tar.gz of @acme/widgets-cli 1.4.0 from commit 3f9c2d1…, or this job could not download it.
+```
+
+The release job downloads such files in two steps, "Download the artifacts" and "Download the files built on their own runners". Where one of them failed, or a job that builds files was cancelled, rerun the failed jobs. Otherwise rerun the whole workflow. Its artifacts are kept for seven days, so an older run needs a whole rerun too.
+
+### A build is stopped before it ends
+
+A build script or a site's build is stopped five minutes before its job's time is up, so that the failure can say so:
+
+```text
+`npm run --silent -- compile` had not finished after 55m and was stopped. Anything it printed is above.
+Fix: Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.
+```
+
+`build-timeout` is an input of the [release workflow](/docs/getting-started/first-release), in minutes, and is 60 where you leave it out. It counts for each job that builds. Nothing is tagged or staged before every build has ended.
+
 ### A tag points at another commit
 
 ```text
@@ -149,11 +168,79 @@ The tag @acme/widgets@1.4.0 points at commit 9b1e0aa…, but this run releases c
 
 The version was already tagged on another commit. Delete the tag if it was made by mistake, or add a changeset that bumps the version, so the release gets a tag of its own.
 
+## Release files
+
+### A release stays a draft
+
+The run ended green, but the GitHub Release is still a draft. Run `npx release-kit status --config release.config.ts`: it names what each unfinished version waits for. That is a file a person builds, npm's approval, or both. See [Files](/docs/targets/files#from-a-changeset-to-a-published-release) and [Approve and reject](/docs/operate/approve-and-reject).
+
+If `status` says that no GitHub Release of the version is seen, use the token of an account that may push to the repository. GitHub shows drafts to nobody else.
+
+### A Windows runner is refused
+
+```text
+`targets[0].files[0].builder.runsOn` names the Windows runner `windows-latest`, and release-kit runs on macOS and Linux only: build the file for Windows on one of those
+```
+
+Cross-compile the program for Windows on a macOS or Linux runner. If a label does not show that its runner is a Windows one, the job of that runner fails in its first step with the same reason.
+
+### A file is too large
+
+```text
+`widgets-app-1.4.0-macos-arm64.tar.gz` is 2.31 GiB as it would be uploaded, and GitHub takes only files under 2 GiB.
+```
+
+Attach less, or split it into several release files, then run release-kit again.
+
+### `attach` refuses the checkout
+
+```text
+This checkout is on 9b1e0aa, but @acme/widgets-app@1.4.0 is on 3f9c2ab, so what is built here is not what was released.
+```
+
+A person's file must be built from the released commit. Switch to the tag as the `Fix:` line says, then build again. `attach` also refuses changed or untracked files, and a build last written before the release's commit. A fresh checkout of the tag, made with `git worktree add`, has neither.
+
+### `attach` sees no GitHub Release
+
+```text
+The token sees no GitHub Release on @acme/widgets-app@1.4.0, draft or published, so there is nothing to attach the files of @acme/widgets-app 1.4.0 to.
+```
+
+Sign in with an account that may push to the repository. Where someone deleted the draft, rerun the run that tagged the version, which drafts it again. If that run is too old, see [A run is too old to rerun](#a-run-is-too-old-to-rerun).
+
+### A file of the workflow is gone from the draft
+
+```text
+The GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-manual.pdf, though the release job attached every file it builds, so @acme/widgets-app 1.4.0 is not published.
+```
+
+Someone deleted the file from the draft. Rerun the whole workflow run, which builds and attaches it again.
+
+### A run is too old to rerun
+
+GitHub reruns a run up to 30 days after it first ran, and a draft can wait longer. If a message names a run older than that, release a new version. Then [give the old one up](/docs/targets/files#give-up-a-version) if that is still possible; otherwise its GitHub Release stays a draft.
+
+### A version's files target is gone
+
+```text
+@acme/widgets-app 1.4.0 is not published: its draft GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-macos-arm64.tar.gz, and the configuration has no target of @acme/widgets-app any more.
+```
+
+The target was removed while the version still waited, and release-kit never publishes a draft without the files it was made for. Put the target back until the version is released, or give the version up as the notice says.
+
+### Every file is attached, but nothing is published
+
+```text
+Every file is attached, but the release workflow could not be started: …
+```
+
+The files stay attached. Run the release workflow by hand on the default branch, or wait for its next run: either publishes the release.
+
 ## Approval and deployments
 
 ### A manual run shows as cancelled
 
-GitHub keeps one waiting job per concurrency group, and a newly queued run cancels the one already waiting. A cancelled manual run did nothing: run it again once the queue is clear.
+Someone cancelled it, or more than 100 jobs were waiting for the same lane. Otherwise a waiting run takes its turn. A cancelled manual run may have done nothing: run it again.
 
 ### A deployment is refused
 
@@ -165,7 +252,7 @@ Someone moved the dist-tag by hand. The next run moves it back to the lane's int
 
 ### `approve` cannot tell which repository it works on
 
-`approve`, `reject`, `deploy` and `status` take the repository from the checkout's `origin` remote and the token from `gh auth token`. Run them in a checkout of the repository, signed in with `gh auth login`, or set `GITHUB_REPOSITORY` and `GITHUB_TOKEN`.
+`approve`, `reject`, `deploy`, `attach` and `status` take the repository from the checkout's `origin` remote and the token from `gh auth token`. Run them in a checkout of the repository, signed in with `gh auth login`, or set `GITHUB_REPOSITORY` and `GITHUB_TOKEN`.
 
 ## GitHub could not be reached
 

@@ -4,7 +4,8 @@ import { Array, Effect, Schema } from 'effect';
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
-import { decodeKeepAwakeRecord, DEFAULT_KEEP_AWAKE_COMMANDS, isRecordedProcess, type KeepAwakeRecord, keepAwakeStep } from '#src/features/power/model/keep-awake.ts';
+import { DEFAULT_KEEP_AWAKE_COMMANDS } from '#src/features/power/model/keep-awake-options.ts';
+import { decodeKeepAwakeRecord, isRecordedProcess, type KeepAwakeRecord, keepAwakeStep } from '#src/features/power/model/keep-awake.ts';
 
 /**
  * The record of a keep-awake process started at a stand-in second.

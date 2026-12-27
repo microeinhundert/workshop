@@ -1,8 +1,9 @@
 import { Array, Effect, Function, Option, type Path, Predicate } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { combinedDecision } from '#src/features/hook/model/combined-decision.ts';
 import type { Policy, ProjectKindCheck } from '#src/features/hook/model/policy.ts';
-import { combinedDecision, scopeRootsFor } from '#src/features/project/lib/file-placement.ts';
+import { scopeRootsFor } from '#src/features/project/lib/file-placement.ts';
 import { type ConfiguredPolicy, PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver, type ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';

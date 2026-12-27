@@ -1,6 +1,7 @@
 import { Array, Effect, Function, Option, Path, type Predicate, Result } from 'effect';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
+import { personFileLines } from '#src/features/config/model/person-files.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { isActive } from '#src/features/observe/model/deployments.ts';
 import { settleWorkflowCopy } from '#src/features/settings/lib/workflow-copy.ts';
@@ -234,7 +235,7 @@ const pagesSteps = Effect.fnUntraced(function* (config: ReleaseConfig) {
  * it accepts and its required reviewers), immutable releases on, and the environments of pull requests' lane instances
  * with no active Deployment deleted. It names each secret the jobs read that is missing, never writing one, and the
  * step that turns GitHub Pages on with GitHub Actions as its source where a Pages target needs it. What it did, one
- * line each.
+ * line each, then what every release needs a person for ({@link personFileLines}).
  */
 export const repositorySetup = Effect.fn('repositorySetup')(function* (configFlag: string) {
   const path = yield* Path.Path;
@@ -246,8 +247,10 @@ export const repositorySetup = Effect.fn('repositorySetup')(function* (configFla
   const secrets = yield* missingSecrets(requiredSecrets(config));
   const pages = yield* pagesSteps(config);
 
-  return Array.match(Array.flatten([Option.toArray(workflow), settled.lines, Option.toArray(immutable), pruned, secrets, pages]), {
+  const lines = Array.match(Array.flatten([Option.toArray(workflow), settled.lines, Option.toArray(immutable), pruned, secrets, pages]), {
     onEmpty: Function.constant(["The repository's settings are already what `release-kit setup` makes."]),
     onNonEmpty: Function.identity,
   });
+
+  return [...lines, ...personFileLines(config, configFlag)];
 });

@@ -4,7 +4,8 @@ import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
-import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { failureTag, refusalText, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { cutOffProject, FILES_ATTACHED } from '#tests/helpers/files-run.ts';
 import { approveOnNpm, factsOf, onMaintainersMachine, summaryOf, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
@@ -68,6 +69,19 @@ layer(SCENARIO_SERVICES)('release-kit reject', (it) => {
       assert.deepStrictEqual(failureTag(exit), Option.some('ApprovalRefused'));
       assert.deepStrictEqual(status, Option.some('published'));
       assert.lengthOf(facts.releases, 1);
+    });
+  });
+
+  it.effect('refuses a version of a files target, which only a run gives up, naming the manual run', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* cutOffProject(FILES_ATTACHED);
+      const before = yield* factsOf(world);
+
+      const exit = yield* reject(['--config', configFile, '@acme/widgets@1.3.0']).pipe(onMaintainersMachine(world));
+
+      const after = yield* factsOf(world);
+      assert.include(refusalText(exit), 'run the release workflow by hand with `reject` @acme/widgets@1.3.0');
+      assert.deepStrictEqual(after, before);
     });
   });
 });

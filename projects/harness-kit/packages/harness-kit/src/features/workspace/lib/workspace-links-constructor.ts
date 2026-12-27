@@ -4,8 +4,9 @@ import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { worktreeCheckPending } from '#src/features/session/lib/worktree-check-pending.ts';
-import { SESSION_START_TIMEOUT, sessionStartTimeout, WORKTREE_CHECK_MATCHERS } from '#src/features/session/model/session-start-deadline.ts';
-import { WorkspaceLinksOptionsSchema, workspaceLinksSettings } from '#src/features/workspace/model/workspace-links.ts';
+import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
+import { WORKTREE_CHECK_MATCHERS } from '#src/features/session/model/worktree-check-matchers.ts';
+import { WorkspaceLinksOptionsSchema, workspaceLinksSettings } from '#src/features/workspace/model/workspace-links-options.ts';
 
 /**
  * The constructor `workspace-links`: `{ "use": "workspace-links", "id": "workspace-links", "options": { "scope":

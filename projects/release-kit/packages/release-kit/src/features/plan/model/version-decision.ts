@@ -1,10 +1,11 @@
 import { Array, Data, Option, Predicate, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { isOpen } from '#src/features/observe/model/deployments.ts';
+import { isOpen, releasedOnce } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
+import { carriesAsset } from '#src/shared/model/github-records.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -58,6 +59,10 @@ interface DecidedVersion {
    */
   readonly intended: Option.Option<string>;
   readonly observed: ObservedVersion;
+  /**
+   * Whether files are released with the version, so that their gate publishes its draft.
+   */
+  readonly withFiles: boolean;
   readonly workspace: string;
 }
 
@@ -69,6 +74,18 @@ export const heldNotice = (label: string, workspace: string) => {
 };
 
 /**
+ * The notice of a stable version held back while its Project is in a prerelease train, which makes no stable release
+ * until it ends; none for a prerelease or outside a train.
+ */
+export const trainNotice = ({ name, prerelease }: ReleaseConfig, { version, workspace }: { readonly version: string; readonly workspace: string }) => {
+  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version))) {
+    return Option.none<string>();
+  }
+
+  return Option.some(`${workspace} ${version} is a stable version, but ${name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`);
+};
+
+/**
  * How the summary names a version.
  */
 const labelOf = ({ observed, workspace }: DecidedVersion) => {
@@ -76,15 +93,13 @@ const labelOf = ({ observed, workspace }: DecidedVersion) => {
 };
 
 /**
- * Whether the GitHub Releases on a version's tag carry its tarball.
+ * Whether the GitHub Releases on a version's tag carry its tarball whole.
  */
 const tarballAttached = ({ observed, workspace }: DecidedVersion) => {
   const asset = tarballName(workspace, observed.version);
 
   return Array.some(observed.releases, (release) => {
-    return Array.some(release.assets, (candidate) => {
-      return candidate.name === asset;
-    });
+    return carriesAsset(release, asset);
   });
 };
 
@@ -117,14 +132,30 @@ const olderThanIntended = ({ intended, observed }: DecidedVersion) => {
 };
 
 /**
- * The decisions for a version published on the registry: its approval is finished while a draft or an open
- * Deployment is left, unless it is older than the lane's intended release, which a late approval never moves back, so
- * it is recorded as superseded; one with neither (released before Deployments were recorded) is left alone.
+ * Whether a draft is left for the version's approval to finish. The gate of files released with it publishes the draft,
+ * which may wait for a file long after npm's approval was finished: it then counts only until the version's Deployment
+ * says that it is released or superseded.
+ */
+const awaitsPublication = ({ observed, withFiles }: DecidedVersion) => {
+  const isFinished = Option.exists(observed.deployment, (deployment) => {
+    return releasedOnce([deployment], observed.version);
+  });
+
+  if (isFinished && withFiles) {
+    return false;
+  }
+
+  return drafted(observed);
+};
+
+/**
+ * The decisions for a version published on the registry: its approval is finished while a draft
+ * ({@link awaitsPublication}) or an open Deployment is left, unless it is older than the lane's intended release, which
+ * a late approval never moves back, so it is recorded as superseded; one with neither (released before Deployments were
+ * recorded) is left alone.
  */
 const decidePublished = (version: DecidedVersion): readonly VersionDecision[] => {
-  const { observed } = version;
-
-  if (!drafted(observed) && !Option.exists(observed.deployment, isOpen)) {
+  if (!awaitsPublication(version) && !Option.exists(version.observed.deployment, isOpen)) {
     return [];
   }
 
@@ -190,20 +221,26 @@ const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => 
  * train, which makes no stable release until the train ends.
  */
 const decideNew = (version: DecidedVersion) => {
-  const { name, prerelease } = version.config;
-
   if (version.bumped) {
     return VersionDecision.Notice({
       notice: heldNotice(labelOf(version), version.workspace),
     });
   }
 
-  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version.observed.version))) {
-    return VersionDecision.Release();
-  }
+  const held = trainNotice(version.config, {
+    version: version.observed.version,
+    workspace: version.workspace,
+  });
 
-  return VersionDecision.Notice({
-    notice: `${labelOf(version)} is a stable version, but ${name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`,
+  return Option.match(held, {
+    onNone: () => {
+      return VersionDecision.Release();
+    },
+    onSome: (notice) => {
+      return VersionDecision.Notice({
+        notice,
+      });
+    },
   });
 };
 

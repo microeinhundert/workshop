@@ -4,8 +4,9 @@ import { Array, Clock, Duration, Effect, Function, Option, Result, Schema } from
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncClearingStaleLock } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { installedIn } from '#src/features/codegraph/lib/codegraph-index.ts';
-import { type CodeGraphSettings, heldBy } from '#src/features/codegraph/model/codegraph-context.ts';
+import { heldBy } from '#src/features/codegraph/model/codegraph-context.ts';
 import { LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
+import type { CodeGraphSettings } from '#src/features/codegraph/model/codegraph-options.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';

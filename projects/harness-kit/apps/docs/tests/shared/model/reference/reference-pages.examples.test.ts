@@ -7,7 +7,7 @@ import { Array, Effect, FileSystem, Path, pipe, Record, Result, Schema, String }
 import { Jsonc } from 'effect/encoding';
 import { ChildProcess } from 'effect/process';
 
-import { harnessKitDist, harnessKitReference } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitDist, harnessKitReference } from '#src/shared/lib/harness-kit-sources.ts';
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';

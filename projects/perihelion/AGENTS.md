@@ -1,6 +1,6 @@
 # Perihelion: agent instructions
 
-Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the Mac and played from the browser ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), and build on the engine's template for agents (`<Engine>/Engine/Extras/AgentTools/ProjectTemplate/AGENTS.md`) with this Mac's paths. The C++, C# and HLSL follow [`CONVENTIONS.md`](CONVENTIONS.md); the words follow [`GLOSSARY.md`](GLOSSARY.md).
+Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the Mac and played from the Launcher ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), and build on the engine's template for agents (`<Engine>/Engine/Extras/AgentTools/ProjectTemplate/AGENTS.md`) with this Mac's paths. The C++, C# and HLSL follow [`CONVENTIONS.md`](CONVENTIONS.md); the words follow [`GLOSSARY.md`](GLOSSARY.md).
 
 `<Engine>` below is the engine root: `$UNREAL_ENGINE_ROOT`, or the launcher's `/Users/Shared/Epic Games/UE_5.9`. `<Stage>` is `projects/perihelion/apps/stage`, the workspace `@microeinhundert/perihelion-stage`, which holds `Perihelion.uproject`.
 

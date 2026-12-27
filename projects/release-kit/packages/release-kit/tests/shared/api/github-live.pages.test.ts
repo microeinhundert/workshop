@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { scriptedFetch, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, Fiber, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
+import { Duration, Effect, Fiber, FileSystem, Path, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
+import { attachedAsset } from '#tests/helpers/release-assets.ts';
 import { overScriptedHttp, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, withGitHub } from '#tests/helpers/scripted-github.ts';
 
 /**
@@ -18,12 +19,7 @@ const SITE = 'acme-site-1.3.0-site.tar.gz';
  */
 const RELEASE = {
   ...releaseOn('site@1.3.0', 7),
-  assets: [
-    {
-      digest: Option.none(),
-      name: SITE,
-    },
-  ],
+  assets: [attachedAsset(7, SITE)],
 };
 
 /**

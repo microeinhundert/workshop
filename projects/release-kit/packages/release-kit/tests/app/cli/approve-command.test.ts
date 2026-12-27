@@ -3,7 +3,8 @@ import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option } from 'effect';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
-import { refusalTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { refusalTag, refusalText, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
+import { cutOffProject, FILES_ATTACHED } from '#tests/helpers/files-run.ts';
 import { deployedByHand, distTagsOf, laneHistory, overtakenWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, factsOf, onMaintainersMachine, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES, WIDGETS_WORKFLOW } from '#tests/helpers/workflow-jobs.ts';
@@ -139,6 +140,18 @@ layer(SCENARIO_SERVICES)('release-kit approve', (it) => {
 
       assert.deepStrictEqual(refusalTag(exit), Option.some(failure));
       assert.deepStrictEqual(facts.dispatches, []);
+    });
+  });
+
+  it.effect('refuses a version of a files target, which awaits no approval', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* cutOffProject(FILES_ATTACHED);
+
+      const exit = yield* approve(['--config', configFile, '@acme/widgets@1.3.0']).pipe(onMaintainersMachine(world));
+
+      const message = refusalText(exit);
+      assert.include(message, '@acme/widgets is a files target, whose versions await no approval');
+      assert.include(message, 'run the release workflow by hand with `reject` @acme/widgets@1.3.0');
     });
   });
 });
