@@ -31,7 +31,7 @@ Then run `npx harness-kit settings sync`.
 Ask the agent to change `src/cart.cpp`, and let the change leave a finding, such as a `0` where `modernize-use-nullptr` wants a `nullptr`. When the agent ends its turn, the hook blocks the stop, and the agent reads:
 
 ```text title="What the agent reads"
-`clang-tidy --quiet '--use-color=false' '--warnings-as-errors=*' src/cart.cpp` failed (exit 1). Fix these issues:
+`clang-tidy --quiet --use-color=false '--warnings-as-errors=*' src/cart.cpp` failed (exit 1). Fix these issues:
 
 include/cart.h:7:35: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
     7 | inline Item *emptyCart() { return 0; }

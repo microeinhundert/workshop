@@ -69,7 +69,7 @@ layer(SESSION_STATE_LAYER)('lint-on-stop for C and C++', (it) => {
         assert.strictEqual(
           blocked,
           unindent`
-            \`clang-tidy --quiet '--use-color=false' '--warnings-as-errors=*' src/deep/second.cpp src/first.cpp\` failed (exit 1). Fix these issues:
+            \`clang-tidy --quiet --use-color=false '--warnings-as-errors=*' src/deep/second.cpp src/first.cpp\` failed (exit 1). Fix these issues:
 
             ${TWO_PATHS_ONCE}
 

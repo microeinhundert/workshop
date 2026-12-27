@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertNone, assertSome } from '@effect/vitest/utils';
+import { assertSome } from '@effect/vitest/utils';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Boolean, Effect, Option, pipe, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -221,27 +221,6 @@ layer(NodeServices.layer)('text from outside the kit', (it) => {
 
   it('commandSpan changes no character of a command', () => {
     assert.strictEqual(commandSpan("git -C '/work/👩\u200D💻/repo' status"), "`git -C '/work/👩\u200D💻/repo' status`");
-  });
-
-  it.each([
-    {
-      name: 'feature/login-2',
-      word: 'feature/login-2',
-    },
-    {
-      name: '/work/my project',
-      word: "'/work/my project'",
-    },
-    {
-      name: "it's",
-      word: "'it'\\''s'",
-    },
-  ])('shellWord gives $name as $word', ({ name, word }) => {
-    assertSome(shellWord(name), word);
-  });
-
-  it('shellWord gives none for a name with a line feed, whose escape would name another', () => {
-    assertNone(shellWord('/state/a\nb'));
   });
 
   it.effect.prop('a shell reads the word of any name as that name, byte for byte, and there is none only for a character that is lost', [namesOf(WordCharacter)], ([texts]) => {
