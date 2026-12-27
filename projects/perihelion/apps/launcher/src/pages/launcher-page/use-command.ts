@@ -1,10 +1,11 @@
 import { Option } from 'effect';
+import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
 import { type CommandForm, commandForm, type CommandOutcome, refusalText } from '#src/pages/launcher-page/launcher-commands.ts';
 
 /**
- * Sends the commands of a screen, one at a time.
+ * Sends the commands of the page, one at a time.
  */
 export interface CommandSender {
   /**
@@ -12,9 +13,9 @@ export interface CommandSender {
    */
   readonly isBusy: boolean;
   /**
-   * Whether that command closes the Stage.
+   * Whether the last command asks the Stage to close, and was not refused.
    */
-  readonly isClosing: boolean;
+  readonly isStopAsked: boolean;
   /**
    * What to say of the last command, where it was refused.
    */
@@ -26,17 +27,32 @@ export interface CommandSender {
 }
 
 /**
- * Sends commands to the Launcher's routes, and says what became of the last one.
+ * Sends commands to the Launcher's routes, and says what became of the last one. A refusal is said only while the page
+ * still has the screen, given by its key, that the command was sent from: on another one it is of no use any more.
  */
-export const useCommand = (): CommandSender => {
-  const { data, formAction, state, submit } = useFetcher<CommandOutcome>();
+export const useCommand = (screenKey: string): CommandSender => {
+  const { data, state, submit } = useFetcher<CommandOutcome>();
+
+  const [sent, setSent] = useState({
+    path: '',
+    screenKey,
+  });
+
   const isBusy = state !== 'idle';
+  const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalText(data.failure)) : Option.none<string>();
 
   return {
     isBusy,
-    isClosing: isBusy && formAction === commandForm('stop').path,
-    refusal: !isBusy && data?.kind === 'failed' ? Option.some(refusalText(data.failure)) : Option.none(),
+    isStopAsked: sent.path === commandForm('stop').path && Option.isNone(refusal),
+    refusal: Option.filter(refusal, () => {
+      return sent.screenKey === screenKey;
+    }),
     send: ({ fields, path }) => {
+      setSent({
+        path,
+        screenKey,
+      });
+
       return submit(fields, {
         action: path,
         method: 'post',

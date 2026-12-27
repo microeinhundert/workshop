@@ -1,7 +1,7 @@
 import { Function, Match } from 'effect';
 
 import type { InstallState } from '#src/features/install/model/install-state.ts';
-import type { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { amountsUpTo, DARK_SCREEN, type LauncherScreen, type ScreenAction, ScreenProgress } from '#src/pages/launcher-page/screen-parts.ts';
@@ -223,10 +223,33 @@ const runningScreen = ({ isFlashWarningGiven, isPlaying, seconds }: RunningStage
 };
 
 /**
+ * The screen of a Stage that was asked to close and has not yet.
+ */
+const CLOSING_SCREEN: LauncherScreen = {
+  ...DARK_SCREEN,
+  key: 'closing',
+  light: 'falling',
+  progress: ScreenProgress.cases.Work.make({}),
+  text: 'Its window closes too. You can start it again from here.',
+  title: ['Closing', 'the Stage'],
+};
+
+/**
+ * What the page itself knows beside the Launcher: whether the Stage was asked to close, last of all commands.
+ */
+interface AskedOfStage {
+  readonly isStopAsked: boolean;
+}
+
+/**
  * What the page shows for what the Launcher knows: the Stage where there is something to say of it, and otherwise how
  * far its installation is.
  */
-export const launcherScreen = ({ install, run }: LauncherSnapshot): LauncherScreen => {
+export const launcherScreen = ({ install, run }: LauncherSnapshot, { isStopAsked }: AskedOfStage): LauncherScreen => {
+  if (isStopAsked && StageRun.isAnyOf(['Running', 'Starting'])(run)) {
+    return CLOSING_SCREEN;
+  }
+
   return Match.valueTags(run, {
     Lost: Function.constant(LOST_SCREEN),
     PortTaken: Function.constant(PORT_TAKEN_SCREEN),

@@ -56,10 +56,15 @@ const commandsOf = ({ actions }: LauncherScreen) => {
  * The screen of an installation while no Stage runs.
  */
 const screenOfInstall = (install: InstallState) => {
-  return launcherScreen({
-    install,
-    run: STOPPED,
-  });
+  return launcherScreen(
+    {
+      install,
+      run: STOPPED,
+    },
+    {
+      isStopAsked: false,
+    },
+  );
 };
 
 /**
@@ -77,12 +82,17 @@ const screenOfFailure = (failure: InstallFailure) => {
  * The screen of an installed Stage.
  */
 const screenOfRun = (run: StageRun) => {
-  return launcherScreen({
-    install: InstallState.cases.Installed.make({
-      version: StageVersion.make('1.4.0'),
-    }),
-    run,
-  });
+  return launcherScreen(
+    {
+      install: InstallState.cases.Installed.make({
+        version: StageVersion.make('1.4.0'),
+      }),
+      run,
+    },
+    {
+      isStopAsked: false,
+    },
+  );
 };
 
 /**

@@ -7,13 +7,14 @@ import type { ReactElement } from 'react';
  * - `absent`: blank letters, since the Stage is not here yet.
  * - `arriving`: in full light as far as it has arrived, from the left, and blank beyond.
  * - `packed`: all of it is there, but still without its colours.
+ * - `falling`: going dark, as it closes.
  * - `full`: in full light.
  * - `rising`: dark, while its light comes up from the middle.
  * - `low`: turned down, while it rests.
  * - `out`: the bare outline of the letters, since something failed.
  * - `aside`: a small plain word that leaves the poster to a warning.
  */
-export type StageLight = 'absent' | 'arriving' | 'aside' | 'full' | 'low' | 'out' | 'packed' | 'rising';
+export type StageLight = 'absent' | 'arriving' | 'aside' | 'falling' | 'full' | 'low' | 'out' | 'packed' | 'rising';
 
 /**
  * Props of {@link StageName}: how the Stage shines through the name, and how much of it does, from 0 to 1, its whole

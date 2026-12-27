@@ -114,6 +114,7 @@
     --title: calc(0.1561 * var(--size));
     --line: calc(0.1276 * var(--size));
     --block: calc(0.2376 * var(--size));
+    --answers: calc(0.066 * var(--size));
     --at-h: 39.5%;
     --at-l: 61.1%;
     --at-o: 76.3%;
@@ -243,10 +244,12 @@
   }
 
   /**
-   * A Stage that is asked to close: its light goes down before it is gone.
+   * A Stage that is asked to close: its light goes down before it is gone. It begins about as dark as the part of the
+   * Show that was still to come, so no letter is brighter on the way than it was.
    */
-  main:has([data-closing='true']) .name-shade::before {
-    opacity: 0.78;
+  .name[data-light='falling'] > .name-shade::before {
+    animation: fall 1600ms ease-out;
+    opacity: 0.8;
   }
 
   /**
@@ -302,10 +305,11 @@
 
   /**
    * What the page shows may be out of date: said only where that lasts, since the page asks again after a second.
-   * Dimmer than this, the words would no longer be read with ease.
+   * Dimmer than this, the words would no longer be read with ease. The flash warning is true whatever the Stage does,
+   * and stays as it is.
    */
-  main[data-live='false'] .panel {
-    opacity: 0.7;
+  main[data-live='false'] > .panel:not([data-screen='flash-warning']) {
+    opacity: 0.76;
     transition-delay: 2s;
   }
 
@@ -380,15 +384,21 @@
     }
   }
 
-  .panel-notice {
-    @apply pointer-events-none absolute;
-    inset-block-end: calc(100% - var(--cap));
-    inset-inline: var(--at-l) 0;
+  /**
+   * What became of a refused command lies over the panel, and takes the place of the words that explain the screen.
+   */
+  .panel-refusal {
+    @apply pointer-events-none;
+    animation: none;
 
-    & > p {
-      @apply bg-paper text-ground px-4 py-3 text-base font-medium text-balance;
+    & > .panel-text {
+      @apply text-paper font-semibold;
       animation: arrive 320ms ease-out;
     }
+  }
+
+  main:has(> .panel-refusal > .panel-text) > .panel:not(.panel-refusal, [data-screen='flash-warning']) > .panel-text {
+    visibility: hidden;
   }
 
   /**
@@ -508,10 +518,6 @@
     .panel[data-screen='running'] > .panel-text {
       inset-inline-start: 0;
     }
-
-    .panel-notice {
-      inset-inline-start: var(--at-h);
-    }
   }
 
   /**
@@ -534,26 +540,31 @@
 
     & > .panel-text {
       @apply text-paper static;
-      font-size: clamp(1.125rem, min(2.3vw, 3.7vh), 3.5rem);
+      font-size: clamp(1.125rem, min(2.3vw, 3.4vh), 3.5rem);
       line-height: 1.36;
       margin-block-start: 1.1em;
     }
 
     & > .panel-controls {
       @apply static mt-auto shrink-0;
-      block-size: calc(0.066 * var(--size));
+      block-size: var(--answers);
     }
 
     & > .panel-controls > .action {
       flex: 1 1 auto;
       font-size: calc(0.0385 * var(--size));
     }
+  }
 
-    /* Beside the first line of the title, where the poster is empty. */
-    & > .panel-notice {
-      inset-block: 0 auto;
-      inset-inline: 54% 0;
-    }
+  /**
+   * A refused answer: one line in the room that is always there between the warning and its buttons.
+   */
+  .panel-refusal[data-screen='flash-warning'] > .panel-text {
+    @apply absolute m-0;
+    font-size: var(--words);
+    inset-block: auto calc(var(--answers) + 0.625rem);
+    inset-inline: 0;
+    line-height: 1.15;
   }
 
   progress {
@@ -578,7 +589,7 @@
 
     & > input::-webkit-slider-runnable-track {
       block-size: 100%;
-      background: linear-gradient(90deg, var(--color-paper) var(--part), #77747a var(--part)) 0 calc(100% - 0.375rem) / 100% 0.1875rem no-repeat;
+      background: linear-gradient(90deg, var(--color-paper) var(--part), #8f8c92 var(--part)) 0 calc(100% - 0.375rem) / 100% 0.1875rem no-repeat;
     }
 
     & > input::-webkit-slider-thumb {
@@ -625,6 +636,12 @@
   }
 }
 
+@keyframes fall {
+  from {
+    opacity: 0.6;
+  }
+}
+
 @keyframes rise {
   from {
     scale: 0.16 1;
@@ -639,6 +656,7 @@
     main {
       --text-room: calc(0.15 * var(--size) + 6.5rem);
       --size: min(var(--measure), (100vh - var(--head) - var(--gap) - var(--side) - 6.5rem) / 0.7753);
+      --answers: calc(0.09 * var(--size));
       --title: calc(0.21 * var(--size));
       --line: calc(0.1717 * var(--size));
       --words: 1.125rem;
@@ -666,7 +684,7 @@
       }
 
       & > .panel-controls {
-        block-size: calc(0.09 * var(--size));
+        block-size: var(--answers);
       }
     }
   }
@@ -737,10 +755,6 @@
     }
   }
 
-  .panel-notice > p {
-    border: 0.1875rem solid CanvasText;
-  }
-
   .timeline > input {
     forced-color-adjust: none;
 
@@ -764,7 +778,7 @@
  */
 @media (prefers-reduced-motion: reduce) {
   .panel,
-  .panel-notice > p,
+  .panel-refusal > .panel-text,
   .name[data-light] > .name-shade::before {
     animation: none;
   }
