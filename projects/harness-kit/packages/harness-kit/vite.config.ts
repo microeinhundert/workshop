@@ -130,6 +130,42 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
+  {
+    // The kit answers the hooks of Claude Code and of no other agent (ADR 0008).
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['anthropic'],
+        },
+      ],
+    },
+  },
+  {
+    // Each lists what the kit offers, one vendor beside the next, or tells the reader which there are to choose from:
+    // the adapters, the presets of permissions and the package managers with their lockfiles.
+    files: ['src/features/config/model/config-adapters.ts', 'src/features/package-manager/model/package-manager.ts', 'src/features/permissions/model/permission-presets.ts', 'src/features/tracker/lib/tracker-source.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
+  {
+    // Written for GitHub or for npm without saying so in their names; they wait for their splits and renames (#3021).
+    files: [
+      'src/features/pull-request/model/pull-request-body.ts',
+      'src/features/pull-request/model/pull-request-currency.ts',
+      'src/features/pull-request/model/pull-request-options.ts',
+      'src/features/pull-request/model/request-push.ts',
+      'src/features/references/lib/references-check.ts',
+      'src/features/session/model/claimed-commands.ts',
+      'src/features/settings/model/install-record.ts',
+      'src/features/worktree/api/locked-packages.ts',
+    ],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
 ];
 
 /**

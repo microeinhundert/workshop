@@ -256,10 +256,23 @@ const RULE_TEST_EXEMPTIONS: Exemptions[number] = {
   },
 };
 
+/**
+ * What names vendors here is about code, and is no vendor's code: a rule and its messages name the tool whose misuse
+ * the rule reports (Playwright, GitHub's `gh`), `vendors.ts` is the list `house/vendor-module-name` reads, and
+ * `effect-packages.ts` lists Effect's own packages, one of which is named for Anthropic.
+ */
+const VENDOR_NAME_EXEMPTIONS: Exemptions[number] = {
+  files: ['src/app/lint/**', 'src/shared/lib/effect-packages.ts', 'src/shared/model/vendors.ts'],
+  rules: {
+    'house/vendor-module-name': 'off',
+  },
+};
+
 export default defineConfig(
   packageConfig({
     exemptions: [
       TOOLING_EXEMPTIONS,
+      VENDOR_NAME_EXEMPTIONS,
       COVERAGE_RUN_EXEMPTIONS,
       GRACE_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
