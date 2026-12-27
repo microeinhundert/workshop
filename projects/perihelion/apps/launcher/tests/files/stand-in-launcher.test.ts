@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Number, Option, Schema } from 'effect';
+import { Duration, Effect, FileSystem, Number, Option, Path, Schema } from 'effect';
 import type { Page } from 'playwright';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
@@ -8,7 +8,7 @@ import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
+import { foldersInElectron, reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf } from '#tests/helpers/opened-launcher.ts';
 
 /**
@@ -139,6 +139,35 @@ layer(NodeServices.layer, {
         });
 
         assert.isTrue(isWarned);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'keeps its files in a temporary folder where none is named, and removes it as it closes',
+    () => {
+      return Effect.gen(function* () {
+        yield* buildLauncher(STAND_IN);
+
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { application, page } = yield* openedLauncher(STAND_IN, {});
+
+        yield* screenShown(page, 'The Stage is ready');
+
+        const { folder, temporary } = yield* Effect.promise(() => {
+          return application.evaluate(foldersInElectron);
+        });
+
+        const isUsed = yield* fileSystem.exists(folder);
+        const exitCode = yield* quit(application);
+        const isLeft = yield* fileSystem.exists(folder);
+
+        assert.strictEqual(path.dirname(folder), path.resolve(temporary));
+        assert.isTrue(isUsed);
+        assert.strictEqual(exitCode, 0);
+        assert.isFalse(isLeft, folder);
       });
     },
     RUN_TIMEOUT,

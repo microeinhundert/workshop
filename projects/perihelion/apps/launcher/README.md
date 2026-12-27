@@ -64,7 +64,7 @@ Set both or neither: an empty variable counts as not set, and one without the ot
 
 Everything is in `~/Library/Application Support/Perihelion`. To start afresh, quit the Launcher and delete that folder.
 
-- `stage/versions/` holds the Stage it installed, and `stage/archives/` a download that has not ended.
+- `stage/versions/` holds the Stage it installed, in a folder named after its version, and `stage/archives/` a download that has not ended. Stages of earlier versions stay in `stage/versions/`: delete their folders by hand if you want the room back, while the Launcher is closed.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
 ### Quitting
@@ -74,7 +74,7 @@ The Launcher closes the Stage as it quits and waits for that, 20 seconds at most
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
-- **It does not update.** A new version of the Launcher is downloaded by hand. An installed Stage stays as it is until a Launcher comes that speaks another version of its API.
+- **It does not update.** A new version of the Launcher is downloaded by hand. An installed Stage stays as it is until a Launcher comes that speaks another version of its API. That Launcher downloads a Stage of its own and does not remove the earlier one ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.
 - **It runs on Apple silicon alone.** Linux comes later.

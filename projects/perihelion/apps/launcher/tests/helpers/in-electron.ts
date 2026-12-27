@@ -55,6 +55,17 @@ export const seekInPage = (timeline: Element, { end, start }: { readonly end: nu
 };
 
 /**
+ * The folder the app keeps its files in, and the system's folder of temporary files. It runs in Electron's main
+ * process.
+ */
+export const foldersInElectron = ({ app }: { readonly app: App }) => {
+  return {
+    folder: app.getPath('userData'),
+    temporary: app.getPath('temp'),
+  };
+};
+
+/**
  * Quits the app in a moment, since the call that asks for it closes with the app. It runs in Electron's main process.
  */
 export const quitInElectron = ({ app }: { readonly app: App }) => {
