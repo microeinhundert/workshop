@@ -1,9 +1,19 @@
 import { unindent } from '@microeinhundert/effect-kit';
 
 /*
- * What clang-tidy 23.1.7 printed on standard output, verbatim from "Recorded output of clang-tidy" of
- * projects/harness-kit/docs/research/linter-commands.md; each constant names the recording it is.
+ * What clang-tidy 23.1.7 printed, on standard output where a constant does not say otherwise, verbatim from "Recorded
+ * output of clang-tidy" of projects/harness-kit/docs/research/linter-commands.md; each constant names the recording it
+ * is.
  */
+
+/**
+ * "An empty compile database", which exits with 0: what it printed on standard error, `<root>` standing for the
+ * project's folder.
+ */
+export const NO_COMPILE_COMMANDS = unindent`
+  Skipping <root>/src/first.cpp. Compile command not found.
+  Skipping <root>/src/second.cpp. Compile command not found.
+`;
 
 /**
  * The finding of the header, as the first two recordings print it.

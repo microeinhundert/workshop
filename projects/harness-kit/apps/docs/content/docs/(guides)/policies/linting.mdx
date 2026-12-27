@@ -45,7 +45,7 @@ Each linter's output is cut to 120 lines of 300 characters, which `output` chang
 Some tools print one problem many times. The presets `tsc` and `clang-tidy` show each problem once. For a linter you write out, tell the kit how the tool prints with `findings`:
 
 - `findings: 'tsc'` lists a message of the TypeScript compiler at its first place, with how many more there are: `[+16 more locations, same message]`.
-- `findings: 'clang-tidy'` lists a problem in a header once, with its notes, when several source files that include it report it.
+- `findings: 'clang-tidy'` lists a problem in a header once, with its notes, when several source files that include it report it. It also holds the turn when clang-tidy [skips a source](/docs/recipes/lint-cpp#if-it-does-not-work), which clang-tidy itself counts as a pass.
 
 Without `findings` the agent reads every line, repeated or not. The [presets reference](/docs/reference/presets#finding-shapes) lists every name it takes.
 

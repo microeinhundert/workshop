@@ -158,6 +158,17 @@ export const failedProblem = (run: LinterRun, { exitCode, output }: LinterEnd): 
 };
 
 /**
+ * What a run objects to that exited with 0 and says that it left files unchecked, with why.
+ */
+export const uncheckedProblem = (run: LinterRun, why: string, output: string): LintProblem => {
+  return {
+    ...saidOf(run, `did not check every file: ${why}:`, output),
+    state: runState(run, 'left files unchecked'),
+    step: 'run',
+  };
+};
+
+/**
  * What a run objects to that gave no exit code, with what became of it (`was ended by SIGSEGV`) and what it wrote until
  * then.
  */

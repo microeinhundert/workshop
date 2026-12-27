@@ -20,6 +20,20 @@ export interface PrintedLine {
 }
 
 /**
+ * How a linter that passes says it did not check a file it was given.
+ */
+interface UncheckedFiles {
+  /**
+   * Whether a line says so of a file.
+   */
+  readonly says: Predicate.Predicate<string>;
+  /**
+   * Why it did not and what to do about it, as the end of a sentence that starts with the linter's command.
+   */
+  readonly why: string;
+}
+
+/**
  * Reads the findings a linter of one finding shape prints, and tells which are the same one, so that the agent reads
  * each of them once.
  */
@@ -38,9 +52,14 @@ export interface FindingReader {
    */
   readonly mark: (repeats: number) => Option.Option<string>;
   /**
-   * What is shown once, as the end of a sentence that starts with the name of the finding shape.
+   * What it does with an output, as the end of a sentence that starts with the name of the finding shape.
    */
   readonly shows: string;
+  /**
+   * How the linter says that it left a file unchecked where its exit code does not; none for one that always fails
+   * then.
+   */
+  readonly unchecked: Option.Option<UncheckedFiles>;
 }
 
 /**
@@ -62,6 +81,12 @@ const CLANG_TIDY_FINDING = /^\S.*?:\d+:\d+: (?:error|warning): .+ \[[^\]\s]+\]$/
  * A line below it: a source line it shows, which is indented, or a note, which may name a place of its own.
  */
 const CLANG_TIDY_CONTINUATION = /^(?:\s+\S|(?:\S.*?:\d+:\d+: )?note: )/u;
+
+/**
+ * What clang-tidy says of a source it passes over, its compile database being empty; it exits with 0 all the same, and
+ * no option of it changes that.
+ */
+const CLANG_TIDY_SKIPPED = /^Skipping .+\. Compile command not found\.$/u;
 
 /**
  * An error of the TypeScript compiler, `file(line,col): message`; its message is the last group.
@@ -94,7 +119,13 @@ export const FINDING_READERS = LookupTable.make<FindingReaderName, FindingReader
       );
     },
     mark: Function.constant(Option.none()),
-    shows: 'shows a diagnostic once that several translation units report at one place, with its notes',
+    shows: 'shows a diagnostic once that several translation units report at one place, with its notes, and takes a run that skipped a source for want of a compile command for a failed one',
+    unchecked: Option.some({
+      says: (body) => {
+        return CLANG_TIDY_SKIPPED.test(body);
+      },
+      why: 'its compile database has no command for them. Write `compile_commands.json` again, with CMake by `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`',
+    }),
   },
   tsc: {
     continues: (body) => {
@@ -107,6 +138,7 @@ export const FINDING_READERS = LookupTable.make<FindingReaderName, FindingReader
       return Option.some(`[+${countedNoun(repeats, 'more location')}, same message]`);
     },
     shows: 'shows a message once that several places have, with how many more there are',
+    unchecked: Option.none(),
   },
 });
 

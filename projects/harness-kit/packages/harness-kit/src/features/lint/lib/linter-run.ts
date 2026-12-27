@@ -2,8 +2,9 @@ import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { runLinter } from '#src/features/lint/api/linter-program.ts';
-import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem } from '#src/features/lint/model/lint-problem.ts';
+import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem, uncheckedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { fillLinter, type LintedFiles, type Linter, linterRuns } from '#src/features/lint/model/linter.ts';
+import { uncheckedFiles } from '#src/features/lint/model/unchecked-files.ts';
 import { readyCommand } from '#src/features/project-tool/lib/tool-command.ts';
 import type { OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -60,16 +61,22 @@ const fileState = (root: string) => {
 type RunObjection = (run: LinterRun) => LintProblem;
 
 /**
- * What a linter that ended objects to: nothing after exit code 0.
+ * What a linter that ended objects to: nothing after exit code 0, unless it says that it left files unchecked.
  */
-const endedObjection = (end: LinterEnd) => {
-  if (end.exitCode === 0) {
-    return Option.none<RunObjection>();
-  }
+const endedObjection = (linter: Linter) => {
+  return (end: LinterEnd): Option.Option<RunObjection> => {
+    if (end.exitCode !== 0) {
+      return Option.some((run) => {
+        return failedProblem(run, end);
+      });
+    }
 
-  return Option.some<RunObjection>((run) => {
-    return failedProblem(run, end);
-  });
+    return Option.map(uncheckedFiles(linter.findings, end.output), (why): RunObjection => {
+      return (run) => {
+        return uncheckedProblem(run, why, end.output);
+      };
+    });
+  };
 };
 
 /**
@@ -91,7 +98,7 @@ const lintOnce = Effect.fnUntraced(function* (place: LintPlace, { files, linter 
   const { command, program } = yield* readyCommand(linter, place.root, fillLinter(files, place.commit));
 
   const objection = yield* runLinter(place.root, command).pipe(
-    Effect.map(endedObjection),
+    Effect.map(endedObjection(linter)),
     Effect.catchTags({
       // The reason alone: the error's message repeats the whole command, as long as its list of files is.
       PlatformError: ({ reason }) => {
