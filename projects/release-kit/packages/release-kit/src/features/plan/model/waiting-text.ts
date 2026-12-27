@@ -1,6 +1,7 @@
 import { Array, Predicate } from 'effect';
 
-import { attachCommand, type NamedVersion } from '#src/features/config/model/person-files.ts';
+import type { NamedVersion } from '#src/features/config/model/named-version.ts';
+import { attachCommandLine } from '#src/features/config/model/person-files.ts';
 import type { WaitingFiles } from '#src/features/plan/model/files-plan.ts';
 
 /**
@@ -42,7 +43,7 @@ export const waitingWords = (names: readonly string[]) => {
  * how the version is given up where it still can be.
  */
 export const attachHint = (configFile: string, version: TaggedVersion) => {
-  return `In a checkout of ${version.tag}, attach with \`${attachCommand(configFile, version)}\`${giveUpHint(configFile, version)}.`;
+  return `In a checkout of ${version.tag}, attach with \`${attachCommandLine(configFile, version)}\`${giveUpHint(configFile, version)}.`;
 };
 
 /**

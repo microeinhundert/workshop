@@ -1,20 +1,13 @@
 import { Array, Function, Option, Result } from 'effect';
 
+import type { NamedVersion } from '#src/features/config/model/named-version.ts';
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 
 /**
- * A version of a target, by its workspace's package name.
+ * The command line that attaches a version's files a person builds, as release-kit shows it wherever it speaks of such
+ * a file: with the Project's configuration file, as release-kit was given it.
  */
-export interface NamedVersion {
-  readonly version: string;
-  readonly workspace: string;
-}
-
-/**
- * The command that attaches a version's files a person builds, as release-kit shows it wherever it speaks of such a
- * file: with the Project's configuration file, as release-kit was given it.
- */
-export const attachCommand = (configFile: string, { version, workspace }: NamedVersion) => {
+export const attachCommandLine = (configFile: string, { version, workspace }: NamedVersion) => {
   return `npx release-kit attach ${workspace}@${version} --config ${configFile}`;
 };
 
@@ -46,7 +39,7 @@ export const personFileLines = (config: ReleaseConfig, configFile: string) => {
     return Option.match(personNames(target), {
       onNone: Function.constant(Result.failVoid),
       onSome: (names) => {
-        const command = attachCommand(configFile, {
+        const command = attachCommandLine(configFile, {
           version: '<version>',
           workspace: target.workspace,
         });

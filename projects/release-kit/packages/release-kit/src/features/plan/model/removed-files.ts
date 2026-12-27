@@ -1,6 +1,5 @@
 import { Array, Function, Option, Predicate, Struct } from 'effect';
 
-import type { NamedVersion } from '#src/features/config/model/person-files.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { ObservedFilesVersion, ObservedState, RemovedFiles } from '#src/features/observe/model/observed-state.ts';
 import { type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/files-plan.ts';
@@ -9,43 +8,6 @@ import { deployedLane } from '#src/features/plan/model/files-version-lane.ts';
 import { planEarlier } from '#src/features/plan/model/files-version-plan.ts';
 import type { FilesInLane } from '#src/features/plan/model/files-version.ts';
 import { lackedFiles } from '#src/features/plan/model/lacked-files.ts';
-import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
-
-/**
- * What a release says of the files released with it.
- */
-interface FilesFact {
-  /**
-   * Given where it has some, left out where it has none.
-   */
-  readonly withFiles?: true;
-}
-
-/**
- * The versions still recorded of a removed `files` target.
- */
-const recordedVersions = ({ versions }: RemovedFiles) => {
-  return Array.map(versions, Struct.get('version'));
-};
-
-/**
- * Whether files are released with a version of a workspace, so that the gate of its files alone publishes its draft:
- * the configuration releases some, or it did when the version was drafted, which its Deployment of the files records
- * for as long as they are unreleased, whatever the configuration says since.
- */
-export const filesFact = (config: ReleaseConfig, { removedFiles = [] }: Pick<ObservedState, 'removedFiles'>, { version, workspace }: NamedVersion): FilesFact => {
-  const isRecorded = Array.some(removedFiles, (removed) => {
-    return removed.workspace === workspace && Array.contains(recordedVersions(removed), version);
-  });
-
-  if (!isRecorded && !releasesFiles(config, workspace)) {
-    return {};
-  }
-
-  return {
-    withFiles: true,
-  };
-};
 
 /**
  * Whether the configuration has any target of a workspace.

@@ -8,8 +8,8 @@ import { requireVersionLane } from '#src/features/plan/model/files-version-lane.
 import { type FilesInLane, historyOf, labelOf, npmFact, releaseFields } from '#src/features/plan/model/files-version.ts';
 import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
-import { heldNotice, trainNotice } from '#src/features/plan/model/npm-decision.ts';
 import { isOfAnotherCommit, unfinishedFiles } from '#src/features/plan/model/other-commit-files.ts';
+import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**

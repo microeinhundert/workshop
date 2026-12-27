@@ -1,9 +1,9 @@
-import { Array, Data, Option, Predicate, Struct } from 'effect';
+import { Array, Data, Option, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { isOpen, releasedOnce } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
-import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
+import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { carriesAsset } from '#src/shared/model/github-records.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
@@ -65,25 +65,6 @@ interface DecidedVersion {
   readonly withFiles: boolean;
   readonly workspace: string;
 }
-
-/**
- * The notice of a new version held back while the Project's pending changesets bump its workspace.
- */
-export const heldNotice = (label: string, workspace: string) => {
-  return `${label} is not released while pending changesets bump ${workspace}: the release pull request versions them, and merging it releases the new version.`;
-};
-
-/**
- * The notice of a stable version held back while its Project is in a prerelease train, which makes no stable release
- * until it ends; none for a prerelease or outside a train.
- */
-export const trainNotice = ({ name, prerelease }: ReleaseConfig, { version, workspace }: { readonly version: string; readonly workspace: string }) => {
-  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version))) {
-    return Option.none<string>();
-  }
-
-  return Option.some(`${workspace} ${version} is a stable version, but ${name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`);
-};
 
 /**
  * How the summary names a version.

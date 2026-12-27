@@ -1,8 +1,9 @@
 import { Array, Function, Option } from 'effect';
 
 import type { FilePublication, FileRelease } from '#src/features/plan/model/files-plan.ts';
-import type { LaneDeploy, SiteDeploy } from '#src/features/plan/model/npm-lane-moves.ts';
+import type { LaneDeploy } from '#src/features/plan/model/npm-lane-moves.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import type { SiteDeploy } from '#src/features/plan/model/site-deploy.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 import { waitingLine } from '#src/features/plan/model/waiting-text.ts';
 
