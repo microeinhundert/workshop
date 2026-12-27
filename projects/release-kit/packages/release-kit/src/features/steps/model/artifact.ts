@@ -41,9 +41,30 @@ const SiteArtifactSchema = Schema.Struct({
 export type SiteArtifact = typeof SiteArtifactSchema.Type;
 
 /**
- * What a build made, of any kind: an npm tarball ({@link Artifact}) or a site ({@link SiteArtifact}).
+ * What the `Build` step made ready of one release file of a `files` target: the target (its kind and workspace), the
+ * version and commit it was built from, and the file with the name it is attached under at the version.
  */
-export type BuiltArtifact = Artifact | SiteArtifact;
+const FileArtifactSchema = Schema.Struct({
+  commit: Schema.NonEmptyString,
+  file: Schema.Struct({
+    file: Schema.NonEmptyString,
+    name: Schema.NonEmptyString,
+  }),
+  kind: Schema.Literal('files'),
+  version: Schema.NonEmptyString,
+  workspace: Schema.NonEmptyString,
+});
+
+/**
+ * A release file's artifact.
+ */
+export type FileArtifact = typeof FileArtifactSchema.Type;
+
+/**
+ * What a build made, of any kind: an npm tarball ({@link Artifact}), a site ({@link SiteArtifact}) or a release file
+ * ({@link FileArtifact}).
+ */
+export type BuiltArtifact = Artifact | FileArtifact | SiteArtifact;
 
 /**
  * Whether an artifact was built of a workspace's version.
@@ -53,9 +74,14 @@ const builtOf = (artifact: BuiltArtifact, version: { readonly version: string; r
 };
 
 /**
+ * What a build made of a release that has one artifact, where a release of files has one per file.
+ */
+type OnlyArtifact = Artifact | SiteArtifact;
+
+/**
  * How a failure names what a build makes of a kind, and what a job plans of it.
  */
-const builtNouns = (kind: BuiltArtifact['kind']) => {
+const builtNouns = (kind: OnlyArtifact['kind']) => {
   if (kind !== 'npm') {
     return {
       made: 'site',
@@ -81,8 +107,8 @@ interface ReleasedBuild {
 /**
  * The artifacts of one kind.
  */
-type BuiltOfKind<Kind extends BuiltArtifact['kind']> = Extract<
-  BuiltArtifact,
+type BuiltOfKind<Kind extends OnlyArtifact['kind']> = Extract<
+  OnlyArtifact,
   {
     readonly kind: Kind;
   }
@@ -91,7 +117,7 @@ type BuiltOfKind<Kind extends BuiltArtifact['kind']> = Extract<
 /**
  * The failure of a job that finds no artifact of a kind for a release.
  */
-const artifactMissing = (kind: BuiltArtifact['kind'], release: ReleasedBuild) => {
+const artifactMissing = (kind: OnlyArtifact['kind'], release: ReleasedBuild) => {
   const { made, planned } = builtNouns(kind);
 
   return ArtifactMissing.make({
@@ -103,7 +129,7 @@ const artifactMissing = (kind: BuiltArtifact['kind'], release: ReleasedBuild) =>
 /**
  * The failure of a job that finds a release's artifact built from another commit than the one the run releases.
  */
-const artifactMismatch = (found: BuiltArtifact, release: ReleasedBuild) => {
+const artifactMismatch = (found: OnlyArtifact, release: ReleasedBuild) => {
   const { made, planned } = builtNouns(found.kind);
 
   return ArtifactMismatch.make({
@@ -116,7 +142,7 @@ const artifactMismatch = (found: BuiltArtifact, release: ReleasedBuild) => {
  * The artifact of a kind the build job made for a release. One that is missing, or was built from another commit than
  * the one the run releases, is refused, since a wrong artifact must never ship.
  */
-export const requireBuiltArtifact = <Kind extends BuiltArtifact['kind']>(artifacts: readonly BuiltArtifact[], kind: Kind, release: ReleasedBuild): Result.Result<BuiltOfKind<Kind>, ArtifactMismatch | ArtifactMissing> => {
+export const requireBuiltArtifact = <Kind extends OnlyArtifact['kind']>(artifacts: readonly BuiltArtifact[], kind: Kind, release: ReleasedBuild): Result.Result<BuiltOfKind<Kind>, ArtifactMismatch | ArtifactMissing> => {
   const found = Array.findFirst(artifacts, (artifact): artifact is BuiltOfKind<Kind> => {
     return artifact.kind === kind && builtOf(artifact, release);
   });
@@ -140,7 +166,7 @@ const DIGEST = Schema.String.check(Schema.isPattern(/^sha256:[0-9a-f]{64}$/u));
 /**
  * An npm artifact's `artifact.json`.
  */
-export const NpmArtifactFileSchema = Schema.Struct({
+const NpmArtifactFileSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
   digest: DIGEST,
   tarball: TarballSchema,
@@ -166,12 +192,26 @@ const SiteArtifactFileSchema = Schema.Struct({
 });
 
 /**
+ * A release file's `artifact.json`: the file named relative to the folder, beside the name it is attached under.
+ */
+const ReleaseFileArtifactFileSchema = Schema.Struct({
+  commit: Schema.NonEmptyString,
+  digest: DIGEST,
+  file: FileArtifactSchema.fields.file,
+  target: Schema.Struct({
+    kind: Schema.Literal('files'),
+    workspace: Schema.NonEmptyString,
+  }),
+  version: Schema.NonEmptyString,
+});
+
+/**
  * An artifact's `artifact.json`, written beside its file by the build stage and read by every later job of the
  * reusable workflow: the target, the version, the commit it was built from and the content digest of its file
  * (`sha256:<hex>`), which the publish and release jobs check before they use it, and the tarball's record (for a site,
- * the site's tarball), its file named relative to the folder.
+ * the site's tarball; for a release file, the name it is attached under), its file named relative to the folder.
  */
-export const ArtifactFileSchema = Schema.Union([NpmArtifactFileSchema, SiteArtifactFileSchema]);
+export const ArtifactFileSchema = Schema.Union([NpmArtifactFileSchema, SiteArtifactFileSchema, ReleaseFileArtifactFileSchema]);
 
 /**
  * An artifact file.

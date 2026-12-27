@@ -1,6 +1,7 @@
-import { Array, Effect, FileSystem, Order, Path, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Match, Order, Path, Schema, String } from 'effect';
 
-import { type ArtifactFile, ArtifactFileSchema, type BuiltArtifact, NpmArtifactFileSchema } from '#src/features/steps/model/artifact.ts';
+import { artifactFileOf, artifactOf, describedFile } from '#src/features/steps/model/artifact-json.ts';
+import { ArtifactFileSchema, type BuiltArtifact, type FileArtifact } from '#src/features/steps/model/artifact.ts';
 import { ArtifactMismatch } from '#src/features/steps/model/step-failures.ts';
 import { fileDigest } from '#src/shared/api/content-digest.ts';
 
@@ -13,11 +14,6 @@ const decodeArtifactFile = Schema.decodeEffect(Schema.fromJsonString(ArtifactFil
  * Writes an `artifact.json`.
  */
 const encodeArtifactFile = Schema.encodeEffect(Schema.fromJsonString(ArtifactFileSchema));
-
-/**
- * Whether an `artifact.json` describes an npm tarball rather than a site's.
- */
-const isNpmArtifactFile = Schema.is(NpmArtifactFileSchema);
 
 /**
  * The name of an artifact's own file.
@@ -49,26 +45,75 @@ const digestOf = (file: string) => {
 };
 
 /**
- * The file an artifact's build made: an npm tarball, or a site's tarball.
+ * The name every release file has in its artifact's folder, whatever it is attached under: a release file may itself be
+ * called `artifact.json`.
  */
-const builtFile = (artifact: BuiltArtifact) => {
-  if (artifact.kind !== 'npm') {
-    return artifact.site.file;
-  }
+const RELEASE_FILE_CONTENT = 'content';
 
-  return artifact.tarball.file;
+/**
+ * The folder of a release file's artifact: its package's name, version and own name, which no two files share, and
+ * which no tarball's folder has, whose name holds no `@`. The package's `/` is no folder of its own.
+ */
+const releaseFileFolder = ({ file, version, workspace }: FileArtifact) => {
+  return `${String.replaceAll(workspace, '/', '+')}@${version}+${file.name}`;
 };
 
 /**
- * Copies an artifact's file into its own folder under `out`, named after the file without its extension, returning
- * the folder and the file's name.
+ * Where an artifact's file lies as the build made it, and the folder and name it is handed over in.
+ */
+interface ArtifactPlace {
+  readonly file: string;
+  readonly folder: string;
+  readonly name: string;
+}
+
+/**
+ * The place of a tarball: under its own name in a folder named after it without its extension.
+ */
+const tarballPlace = (path: Path.Path, file: string): ArtifactPlace => {
+  const name = path.basename(file);
+
+  return {
+    file,
+    folder: String.replace(name, /\.(?:tgz|tar\.gz)$/u, ''),
+    name,
+  };
+};
+
+/**
+ * The place of an artifact's file: a tarball's ({@link tarballPlace}), or a release file's in a folder of its own
+ * ({@link releaseFileFolder}).
+ */
+const placeOf = (path: Path.Path, artifact: BuiltArtifact) => {
+  return Match.value(artifact).pipe(
+    Match.withReturnType<ArtifactPlace>(),
+    Match.discriminatorsExhaustive('kind')({
+      files: (built) => {
+        return {
+          file: built.file.file,
+          folder: releaseFileFolder(built),
+          name: RELEASE_FILE_CONTENT,
+        };
+      },
+      npm: ({ tarball }) => {
+        return tarballPlace(path, tarball.file);
+      },
+      pages: ({ site }) => {
+        return tarballPlace(path, site.file);
+      },
+    }),
+  );
+};
+
+/**
+ * Copies an artifact's file into its own folder under `out` ({@link placeOf}), returning the folder and the file's
+ * name.
  */
 const copyBuiltFile = Effect.fn('copyBuiltFile')(function* (out: string, artifact: BuiltArtifact) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const file = builtFile(artifact);
-  const name = path.basename(file);
-  const folder = path.join(out, String.replace(name, /\.(?:tgz|tar\.gz)$/u, ''));
+  const { file, folder: own, name } = placeOf(path, artifact);
+  const folder = path.join(out, own);
 
   yield* Effect.mapError(
     fileSystem.makeDirectory(folder, {
@@ -84,40 +129,6 @@ const copyBuiltFile = Effect.fn('copyBuiltFile')(function* (out: string, artifac
     name,
   };
 });
-
-/**
- * The `artifact.json` of an artifact whose file is the given name in its folder.
- */
-const artifactFileOf = (artifact: BuiltArtifact, name: string, digest: string): ArtifactFile => {
-  if (artifact.kind !== 'npm') {
-    return {
-      commit: artifact.commit,
-      digest,
-      site: {
-        file: name,
-      },
-      target: {
-        kind: artifact.kind,
-        workspace: artifact.workspace,
-      },
-      version: artifact.version,
-    };
-  }
-
-  return {
-    commit: artifact.commit,
-    digest,
-    tarball: {
-      ...artifact.tarball,
-      file: name,
-    },
-    target: {
-      kind: artifact.kind,
-      workspace: artifact.workspace,
-    },
-    version: artifact.version,
-  };
-};
 
 /**
  * Writes an artifact into its own folder under `out`: its file copied there, and beside it the `artifact.json` naming
@@ -151,45 +162,6 @@ const readArtifactFile = Effect.fn('readArtifactFile')(
     return Effect.mapError(effect, unreadable(file));
   },
 );
-
-/**
- * The artifact an `artifact.json` names, its file in the given folder.
- */
-const artifactOf = (read: ArtifactFile, file: string): BuiltArtifact => {
-  if (isNpmArtifactFile(read)) {
-    return {
-      commit: read.commit,
-      kind: read.target.kind,
-      tarball: {
-        ...read.tarball,
-        file,
-      },
-      version: read.version,
-      workspace: read.target.workspace,
-    };
-  }
-
-  return {
-    commit: read.commit,
-    kind: 'pages',
-    site: {
-      file,
-    },
-    version: read.version,
-    workspace: read.target.workspace,
-  };
-};
-
-/**
- * The name of the file an `artifact.json` describes.
- */
-const describedFile = (read: ArtifactFile) => {
-  if (isNpmArtifactFile(read)) {
-    return read.tarball.file;
-  }
-
-  return read.site.file;
-};
 
 /**
  * The artifact a folder holds, its file checked against the digest its `artifact.json` names.

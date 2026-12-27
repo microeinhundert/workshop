@@ -6,6 +6,7 @@ import { npmTokenSecrets } from '#src/features/config/model/release-config.ts';
 import { observedProjectPlan, projectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { runEvent } from '#src/features/plan/lib/run-event.ts';
 import { writeArtifact } from '#src/features/steps/api/artifact-files.ts';
+import { buildFiles } from '#src/features/steps/lib/file-build.ts';
 import { buildRelease } from '#src/features/steps/lib/release-stages.ts';
 import { buildSites } from '#src/features/steps/lib/site-jobs.ts';
 import { jobMatrices } from '#src/features/steps/model/job-matrices.ts';
@@ -64,12 +65,13 @@ export const planJob = Effect.fn('planJob')(function* (configFlag: string) {
 });
 
 /**
- * The `build` job: observes and plans the Project, builds each planned release's artifact and each Pages site it
- * releases once, with no lane in scope (a dry run's build assembles the sites too),
+ * The `build` job: observes and plans the Project, builds each planned release's artifact, each Pages site and each
+ * release file it releases once, with no lane in scope (a dry run's build assembles the sites and packs the files too),
  * and writes each with its `artifact.json` into the folder the reusable workflow uploads. Returns the folders written.
  */
 export const buildJob = Effect.fn('buildJob')(function* ({ configFlag, event }: StageRun, out: string) {
-  const { plan, root, targets } = yield* observedProjectPlan(configFlag, event);
+  const project = yield* observedProjectPlan(configFlag, event);
+  const { plan, root, targets } = project;
 
   const tarballs = yield* Effect.forEach(
     plan.releases,
@@ -83,7 +85,7 @@ export const buildJob = Effect.fn('buildJob')(function* ({ configFlag, event }: 
 
   const sites = yield* buildSites(root, targets, plan);
 
-  return yield* Effect.forEach(
+  const packed = yield* Effect.forEach(
     [...tarballs, ...sites],
     (artifact) => {
       return writeArtifact(out, artifact);
@@ -92,4 +94,8 @@ export const buildJob = Effect.fn('buildJob')(function* ({ configFlag, event }: 
       concurrency: 1,
     },
   );
+
+  const files = yield* buildFiles(project, plan.fileReleases, out);
+
+  return [...packed, ...files];
 });

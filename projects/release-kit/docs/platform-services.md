@@ -1,6 +1,6 @@
 # Platform services, their fakes and retries
 
-Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Git`, `Site`, `Archiver`), a fake of one, or how a platform failure is retried. The rest of release-kit's `AGENTS.md` does not need it.
+Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Git`, `Site`, `Archiver`, `BuildScripts`), a fake of one, or how a platform failure is retried. The rest of release-kit's `AGENTS.md` does not need it.
 
 ## The services
 
@@ -8,6 +8,7 @@ Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Gi
 - A test provides the service itself (`Effect.provideService(Runner, …)` or `Effect.provideServiceEffect(Runner, Runner.make)`), never the layer.
 - The failures of a service sit in `src/shared/model/<service>-failures.ts` ("How a command fails" in `AGENTS.md`).
 - `Site` packs a site and `Archiver` release files, each with `tar` through `bounded-command.ts`, and they stay two: a site's archive holds one folder's contents and is unpacked by release-kit, which refuses links, while release files are packed side by side with their links, attributes and signatures for a person to unpack. So only `Archiver` picks the system's `tar` (`/usr/bin/tar` first) and removes the variables that change what it does.
+- `BuildScripts` runs a script of a workspace's manifest with `npm run`, without `GITHUB_TOKEN` and `GH_TOKEN` in its environment, since the script is the target's own code and has no use for them. It is stopped after 30 minutes.
 - A helper an adapter calls, with no `Context.Service` of its own, sits beside it in `src/shared/api/`; `github-live.ts` assembles the `github-*.ts` helpers, so a new GitHub method goes into the helper that fits and is wired there.
 - GitHub has two HTTP clients. `HttpClient` is `fetch`; `UploadClient` (`src/shared/api/upload-client.ts`) is Node's own HTTP client, since `fetch` sends a stream chunked, without its length. `UploadClient` follows no redirect, so an upload's token reaches no other host.
 - A new port method gets its live implementation, its fake in `tests/helpers/` and, where it reads, a case in the contract (`tests/helpers/platform-contracts.ts`; GitHub's in `tests/helpers/github-read-contract.ts`).
@@ -24,7 +25,7 @@ A platform that cannot answer now (a 5xx, a 429, a spent rate limit, a network e
 
 ## Fakes and the world
 
-- One in-memory world (`tests/helpers/fake-world.ts`) is shared by every service's fake; `world-services.ts`'s `inWorld` provides all seven. A new fact of a platform goes into the world and the fake that reads or writes it. A release is a scenario run through `release-scenario.ts`'s `workflowRun`, which runs the shipped workflow's jobs one by one (`workflow-jobs.ts`'s `workflowRunOn`).
+- One in-memory world (`tests/helpers/fake-world.ts`) is shared by every service's fake; `world-services.ts`'s `inWorld` provides all eight. A new fact of a platform goes into the world and the fake that reads or writes it. A release is a scenario run through `release-scenario.ts`'s `workflowRun`, which runs the shipped workflow's jobs one by one (`workflow-jobs.ts`'s `workflowRunOn`).
 - `tests/helpers/recorded-runner.ts` stays the Runner's double for the command's in-process tests.
 - The live services are tested over a scripted `fetch` and process spawner, with the test clock moved past every retry (`tests/helpers/elapsed-retries.ts`). Uploads and deletions of release assets run over a real local server (`tests/helpers/upload-server.ts`), since only a connection shows the length header, backpressure and a cut. One reads contract per service runs against the fake, the live service over scripted HTTP and, with `RELEASE_KIT_LIVE_CONTRACTS=1`, the live service itself (GitHub reads `GITHUB_REPOSITORY`, npm the public registry); it skips itself where its probe read is not answered.
 - Every read and write of platform facts in the fakes (`readWorld`, `writeWorld`) yields first, so concurrent runs interleave there. `cutOffAfter(world, n)` stops the next run right after its write `n` (the run is a fiber of its own, so no cause handler carries it past the cut); `stale-reads.ts`'s `staleOnce` stages a race between a step's probe and its write. The fake Changesets bumps the world's workspaces without dependents and runs no `version` script.

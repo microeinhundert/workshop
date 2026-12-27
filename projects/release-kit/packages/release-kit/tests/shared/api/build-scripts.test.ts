@@ -1,0 +1,109 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { failing, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Array, Effect, Exit, FileSystem, Function, Option, Path, Ref } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+
+import { BuildScripts } from '#src/shared/api/build-scripts.ts';
+
+/**
+ * Runs the `compile` script of a workspace's folder.
+ */
+const compileIn = Effect.fnUntraced(function* (folder: string) {
+  const buildScripts = yield* BuildScripts;
+
+  yield* buildScripts.run(folder, 'compile');
+});
+
+/**
+ * Runs the `compile` script over a spawner that answers as given: the exit and the processes started.
+ */
+const compileOverScript = Effect.fnUntraced(function* (answer: ProcessAnswer) {
+  const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+  const exit = yield* compileIn('/repository/packages/widgets').pipe(
+    Effect.provideServiceEffect(BuildScripts, BuildScripts.make),
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(answer))),
+    Effect.exit,
+  );
+
+  return {
+    exit,
+    processes: yield* Ref.get(started),
+  };
+});
+
+layer(NodeServices.layer)('Build scripts over npm', (it) => {
+  it.effect("runs the script with npm in the workspace's folder, without the workflow's token", () => {
+    return Effect.gen(function* () {
+      const run = yield* compileOverScript(printing(''));
+
+      assert.isTrue(Exit.isSuccess(run.exit));
+      assert.deepStrictEqual(
+        Array.map(run.processes, (process) => {
+          return [process.line, process.cwd, process.env];
+        }),
+        [
+          [
+            'npm run --silent -- compile',
+            Option.some('/repository/packages/widgets'),
+            {
+              extends: true,
+              variables: {
+                GH_TOKEN: undefined,
+                GITHUB_TOKEN: undefined,
+              },
+            },
+          ],
+        ],
+      );
+    });
+  });
+
+  it.effect.each([
+    {
+      answer: failing('the compiler found an error\n'),
+      message: '`npm run --silent -- compile` exited with 1: the compiler found an error',
+      title: 'what the script printed where it fails',
+    },
+    {
+      answer: signalled('SIGKILL'),
+      message: '`npm run --silent -- compile` was stopped by SIGKILL before it finished.',
+      title: 'the signal where one ended the script',
+    },
+  ])('fails with $title', ({ answer, message }) => {
+    return Effect.gen(function* () {
+      const { exit } = yield* compileOverScript(answer);
+      const failure = Exit.findErrorOption(exit);
+
+      assert.deepStrictEqual(
+        Option.map(failure, (error) => {
+          return [error._tag, error.message];
+        }),
+        Option.some(['BuildScriptFailed', message]),
+      );
+    });
+  });
+
+  it.effect('runs a script of the manifest with the installed npm, which writes into the workspace', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const folder = yield* temporaryDirectory({
+        'package.json': {
+          name: '@acme/widgets',
+          scripts: {
+            compile: 'echo built > widgets',
+          },
+        },
+      });
+
+      yield* compileIn(folder).pipe(Effect.provideServiceEffect(BuildScripts, BuildScripts.make));
+
+      const built = yield* fileSystem.readFileString(path.join(folder, 'widgets'));
+
+      assert.strictEqual(built, 'built\n');
+    });
+  });
+});
