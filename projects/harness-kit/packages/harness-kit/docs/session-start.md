@@ -156,7 +156,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | its failure tests                                    | `tests/features/session/lib/worktree-first-call.failures.test.ts` |
 | `worktreeCheckPending`                               | `src/features/session/lib/worktree-check-pending.ts`              |
 | `admits`                                             | `src/features/config/lib/built-in-constructor.ts`                 |
-| `WORKTREE_CHECK_MATCHERS`                            | `src/features/session/model/session-start-deadline.ts`            |
+| `WORKTREE_CHECK_MATCHERS`                            | `src/features/session/model/worktree-check-matchers.ts`           |
 | its tests                                            | `tests/features/session/lib/worktree-first-call.test.ts`          |
 | `worktree-contexts.ts`                               | `src/features/worktree/lib/worktree-contexts.ts`                  |
 | `workspace-link-contexts.ts`                         | `src/features/workspace/lib/workspace-link-contexts.ts`           |

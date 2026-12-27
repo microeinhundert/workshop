@@ -39,7 +39,7 @@ export { type ConstructorServices, type PolicyConstructor, policyConstructor, ty
 
 export { externalForge } from '#src/features/forge/api/external-forge.ts';
 
-export { type ChangedFile, ChangedFileSchema, ComparisonSchema, type ForgeCommit, ForgeCommitSchema, ForgeRepositorySchema } from '#src/features/forge/model/forge-comparison-records.ts';
+export { type ChangedFile, ChangedFileSchema, ComparisonSchema, type ForgeCommit, ForgeCommitSchema } from '#src/features/forge/model/forge-change-records.ts';
 
 export {
   COMPARE_OPERATION,
@@ -67,6 +67,8 @@ export {
   ReviewThreadSchema,
   ThreadIdSchema,
 } from '#src/features/forge/model/forge-records.ts';
+
+export { ForgeRepositorySchema } from '#src/features/forge/model/forge-repository-records.ts';
 
 export { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 
@@ -104,6 +106,8 @@ export { makeProjectResolver } from '#src/features/project/lib/configured-resolv
 
 export { placePolicy } from '#src/features/project/lib/placed-policy.ts';
 
+export { DEFAULT_STACKS } from '#src/features/project/model/default-stacks.ts';
+
 export { type ConfiguredPolicy, PolicyRoot, type PolicyRootValue, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 
 export { type Project, type ProjectCatalog, type ProjectCatalogInput, ProjectCatalogSchema, ProjectSchema } from '#src/features/project/model/project-catalog.ts';
@@ -116,7 +120,7 @@ export { ProjectResolver, type ProjectResolverApi } from '#src/features/project/
 
 export { DEFAULT_PROJECT_SETTINGS, type ProjectIdentity, type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';
 
-export { DEFAULT_STACKS, type DetectRule, type PolicyScope, type Stacks } from '#src/features/project/model/stacks.ts';
+export { type DetectRule, type PolicyScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
 export { type Checkout } from '#src/features/session/api/git-checkout.ts';
 

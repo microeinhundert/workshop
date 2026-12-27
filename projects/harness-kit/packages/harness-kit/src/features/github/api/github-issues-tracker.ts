@@ -3,9 +3,10 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import { GITHUB_HOST } from '#src/features/github/api/gh-run.ts';
 import { boardUnsupported, countIssues, findRecentIssues, issueChildren } from '#src/features/github/api/github-issue-board.ts';
-import { getComments, getIssue, type GitHubIssuesConfig, searchIssues } from '#src/features/github/api/github-issue-reads.ts';
+import { getComments, getIssue, searchIssues } from '#src/features/github/api/github-issue-reads.ts';
 import { createIssue, linkIssues, transitionIssue, updateIssue } from '#src/features/github/api/github-issue-writes.ts';
 import { signedInAccount } from '#src/features/github/api/github-rest-reads.ts';
+import type { GitHubIssuesConfig } from '#src/features/github/model/github-config.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';

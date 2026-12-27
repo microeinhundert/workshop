@@ -4,11 +4,12 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { marketplaceVersion } from '#src/features/plugins/api/marketplace-version.ts';
 import { cachedVersions } from '#src/features/plugins/api/plugin-cache.ts';
-import { claudeConfigFolder, type InstalledPlugin, installedPlugins } from '#src/features/plugins/api/plugin-installs.ts';
+import { type InstalledPlugin, installedPlugins } from '#src/features/plugins/api/plugin-installs.ts';
 import { type PluginFreshnessOptions, type PluginFreshnessSettings, pluginFreshnessSettings } from '#src/features/plugins/model/plugin-freshness-options.ts';
 import { isChecked, staleNote, type StalePlugin } from '#src/features/plugins/model/plugin-freshness.ts';
 import { newestVersion, olderThan } from '#src/features/plugins/model/plugin-version.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
+import { claudeConfigFolder } from '#src/shared/lib/claude-config-folder.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**

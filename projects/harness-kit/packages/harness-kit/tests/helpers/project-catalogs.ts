@@ -2,7 +2,7 @@ import { assert } from '@effect/vitest';
 import { Array, Function, Result, type Schema, String } from 'effect';
 
 import { requireValidCatalog } from '#src/features/project/model/catalog-rules.ts';
-import { DEFAULT_STACKS } from '#src/features/project/model/stacks.ts';
+import { DEFAULT_STACKS } from '#src/features/project/model/default-stacks.ts';
 
 /**
  * A valid catalog: one group, an application kind with defaults, a stackless tool kind, and two projects.

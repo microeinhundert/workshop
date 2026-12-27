@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
+import { combinedDecision } from '#src/features/hook/model/combined-decision.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { combinedDecision } from '#src/features/project/lib/file-placement.ts';
 
 /**
  * A refusal in one folder.

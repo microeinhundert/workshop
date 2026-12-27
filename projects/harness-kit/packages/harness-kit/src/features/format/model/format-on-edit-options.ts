@@ -4,7 +4,7 @@ import { Array, Duration, Function, Option, Schema, String } from 'effect';
 
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { CommandPrefixSchema, FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
-import { COMMAND_CLEANUP_ALLOWANCE } from '#src/features/session/model/session-start-deadline.ts';
+import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
