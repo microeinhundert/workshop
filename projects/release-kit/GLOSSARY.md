@@ -45,7 +45,7 @@ A release of a target made because a target it follows (`follows`), feeding it f
 _Avoid_: Cascade, dependent release
 
 **Intended release**:
-The release of a lane's newest successful Deployment, for one target.
+The release of a lane's newest successful Deployment, for one target; for files, which are never rolled back, the highest version released there.
 _Avoid_: Pinned release, desired version
 
 **Lane**:

@@ -67,7 +67,8 @@ New terms: **release file** (above), **builder** (above), **waiting for files** 
 - Beside a `files` target, every target of the workspace has its `tag` and its first lanes; the configuration check says so where they differ. An npm and a Pages target without one keep the tags they have. A configuration without a `release` lane that starts a chain has nowhere to release files into and is refused.
 - **One gate publishes the release**: every release file is there with GitHub's state `uploaded`, no rejection is recorded, and an npm sibling's version is published on the registry. The deploy job of the target × lane passes it and publishes. Where a site is the sibling, the release job does, since the `pages` job needs a published release. npm's own Deployment succeeds on approval as before, whatever the files do: npm serves the version, and holding it open would make drift correction move the dist-tag back.
 - **Approval.** Beside an npm target, npm's approval is the lane's. Any other `files` target in a lane with `approval: true` is refused at load in the first version. The design for later is the Pages sign-off: a manual run with `target`, `version` and `lane`, before which the draft is not published.
-- **The latest badge** goes to a release only where the Project claims it and no newer version is the lane's intended release, so a file attached late to an older version never takes it.
+- **The latest badge** goes to a release only where the Project claims it and no newer version of the lane is released or already published, so a file attached late to an older version never takes it. Published counts before its Deployment says `success`: a run cut off between the two, or a person who published the draft, has given the newer version the badge, and nothing would give it back.
+- **An older version published late** takes no place of a newer one: its Deployment ends `inactive`, not `success`. The lane's intended release of a `files` target is therefore the highest version released there, not the newest Deployment that succeeded, as it is for npm, where a rollback is a Deployment of an older version.
 
 ### The state, and where it lives
 
@@ -82,7 +83,13 @@ From changeset to release:
 5. The person runs `release-kit attach`. It attaches the files and, once none is missing, starts the release workflow, exactly as `release-kit approve` does today (the Deployment's payload names the run, the run its workflow file).
 6. That run's `deploy` job finds the gate open and publishes. It builds and verifies nothing, since the plan job sees the draft and releases nothing.
 
-A version whose release was published before its workspace had the target is left alone: its files start with the next version.
+The `deploy` job makes the Deployment before it publishes, so that a version is known from the first write of that job on, and reads the draft once more right before it publishes. A file of the workflow that is missing there was deleted by a person since the release job attached it: the Deployment is `pending` and the job fails, since only a run of the version's own commit builds the file again. A Deployment that failed is tried again by the next run, never forgotten. No version waits for another: the job tries each, reports what it settled and then fails with the first failure.
+
+A draft without a Deployment is published by a run of the tagged commit alone, though a later run finds every file it knows of on it: the tagged commit may have declared more, and nothing else says so. A version keeps the lane and the tag its Deployment names, for its rejection too, whatever the configuration says since.
+
+A version whose release was published before its workspace had the target is left alone: its files start with the next version. It is told by its release, which carries none of the declared files, and the missing Deployment. One published with every file and no Deployment is a draft that a person published while its run was cut off, and its Deployment is recorded; one published with some of the files is named in the plan, since nothing is attached to a published release. A draft published by hand before any file was on it looks like the first case, and is left alone too.
+
+A version tagged before the target existed, but never published, has no run that builds its files, so no rerun helps: the plan says to release a new version.
 
 ### The command
 
@@ -126,28 +133,45 @@ After that the person has nothing to do. Where GitHub refuses the start, the fil
 
 The `GitHub` port's upload streams from the file over `NodeHttpClient.layerNodeHttp`, with `Content-Length` from the file's size, and hashes what it sends. It replaces the present body for npm tarballs and sites too. Instead of the 30 seconds, an upload fails once no byte has moved for 60 seconds, or once GitHub has not answered 5 minutes after the last byte; the total is not limited. A `POST` is sent once, as today: the rerun finds and clears what a cut-off upload left. Digests of artifacts are computed over a stream as well. Progress is a line per tenth.
 
+### The build job's time, and the files on their way to the release job
+
+GitHub cancels a job at its limit without a word, and a native build may take an hour. So the reusable workflow takes a `build-timeout` in minutes, 60 where the caller gives none, and the build job's first step tells release-kit when that is. A build script or a site's build is stopped five minutes before it, and its failure names the input; scripts that follow each other share the time. The release job, which downloads and uploads every file, has a fixed limit of 60 minutes, since an upload that stands still ends by itself.
+
+The build job hands the files over as a workflow artifact. GitHub's documentation says of it:
+
+- [The upload action](https://github.com/actions/upload-artifact#readme) names no limit on the size of an artifact or of a file in it, and 500 artifacts per job. The limit that holds is the plan's [artifact storage](https://docs.github.com/en/billing/concepts/product-billing/github-actions), 500 MB on GitHub Free to 50 GB on Enterprise Cloud, shared with GitHub Packages: a file near 2 GiB is more than a small plan includes. The page says nothing of an exception for public repositories, so none is assumed.
+- The action compresses what it uploads (zlib level 6) unless it is told not to. Release files are mostly compressed already, so the workflow uploads with `compression-level: 0`. The artifact drops file modes, which a packed archive keeps for its own content.
+- An artifact is kept for 90 days by default; the workflow keeps it for 7, long enough to rerun a failed job, after which the whole run builds again.
+- A [standard hosted runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) has 14 GB of disk. The build job holds what was built, and each file twice for a moment, packed and handed over; the action's code streams the upload and the download, so neither writes a second copy, and the release job holds each file once. Files that sum up to several GiB beside a large build need a larger runner (`runs-on`).
+
 ### Who could publish wrong bytes
 
-| Way in                                                    | What stops it                                                                                                                                                                    |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A stale build, another commit, local changes              | The checks 2, 3 and 5; `buildScript`, which builds at the released commit                                                                                                        |
-| Bytes damaged on the way, or two people uploading at once | The digest compared after each upload; one asset per name on GitHub                                                                                                              |
-| A pull request from a fork                                | Its token is read-only and sees no draft; the configuration changes only through review                                                                                          |
-| Code of a dependency in a build                           | Build jobs hold a read-only token, which `buildScript` does not get; the release job runs no `buildScript`, only the install and the `setup` input it runs today                 |
-| Someone with write access attaching a file by hand        | Nothing new: they can already change the default branch. The summary lists each file's size, digest and uploader before it is final, and GitHub's release attestation fixes them |
+| Way in                                                    | What stops it                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A stale build, another commit, local changes              | The checks 2, 3 and 5; `buildScript`, which builds at the released commit                                                                                                                                                            |
+| Bytes damaged on the way, or two people uploading at once | The digest compared after each upload; one asset per name on GitHub                                                                                                                                                                  |
+| A pull request from a fork                                | Its token is read-only and sees no draft; the configuration changes only through review                                                                                                                                              |
+| Code of a dependency in a build                           | Build jobs hold a read-only token, which `buildScript` does not get; the release job runs no `buildScript`, only the install and the `setup` input it runs today                                                                     |
+| Someone with write access attaching a file by hand        | Nothing new: they can already change the default branch. The release job's summary lists each file's size, digest and uploader before the release is final, the deploy job's once it is, and GitHub's release attestation fixes them |
 
 What stays: nobody can prove that a file built by a person came from the commit. The summary marks such files "built by a person".
 
 ### Rejection, verification, dry runs, concurrency
 
-- **Rejection.** With an npm sibling, npm's rejection deletes the draft, its files with it, and closes the files' Deployment. A `files` target with no sibling that will never get its file is given up with the manual run's `reject` input, which records the rejection inside the lane's concurrency group and deletes the draft; `release-kit reject` refuses it and names that run, since outside the group it can race a publication.
+- **Rejection.** With an npm sibling, npm's rejection deletes the draft, its files with it, and closes the files' Deployment. A `files` target with no sibling that will never get its file is given up with the manual run's `reject` input, which records the rejection inside the lane's concurrency group and deletes the draft; `release-kit reject` refuses it and names that run, since outside the group it can race a publication. A version that is published, or that no run ever tagged, is refused. A draft a run in flight still makes of a rejected version is deleted by the next deploy job.
 - **Verification** is as for every release, once, before anything is built.
 - **A dry run** builds and packs every file of the workflow, checks names and sizes, and attaches nothing.
-- **Concurrency.** The release job still is the only maker of drafts, in the Project's release group; publishing and rejecting are in the target × lane group. `attach` is in no group and needs none: it never makes a draft, and an attached file is never taken away, so an open gate stays open.
+- **Concurrency.** The release job still is the only maker of drafts, in the Project's release group; publishing and rejecting are in the target × lane group. `attach` is in no group and needs none: it never makes a draft, and release-kit never takes an attached file away, so an open gate stays open. Only a person's deletion between the deploy job's last read and its publication gets past the gate, since GitHub publishes a draft whatever it holds.
 
 ### Evidence
 
-A TLA+ sketch of this protocol (two runs, two cuts, one file from the workflow, one from a person, with and without an npm sibling) passes: no release is published incomplete, unapproved or rejected, a tag has one release, and every version ends published or rejected. It fails for each variant left out above: assets counted by name (a half-uploaded file is published), a file replaced on the draft (the release is published without it), a rejection recorded outside the group (a rejected version is published), and an unserialized release job (two drafts). The build brings it in as a second model beside `ReleaseSteps.tla`, which keeps describing npm.
+A TLA+ sketch of this protocol (two runs, two cuts, one file from the workflow, one from a person, with and without an npm sibling) passes: no release is published incomplete, unapproved or rejected, a tag has one release, and every version ends published or rejected. It fails for each variant left out above: assets counted by name (a half-uploaded file is published), a file replaced on the draft (the release is published without it), a rejection recorded outside the group (a rejected version is published), and an unserialized release job (two drafts).
+
+The build brought it in as a second model beside `ReleaseSteps.tla`, which keeps describing npm: `ReleaseFiles.tla` ([its README](../../packages/release-kit/tooling/models/README.md)) has the workflow's files, a person who deletes one, and the rejection; a person's own file and the npm sibling join it with the tickets that build them. It found that an older version could take the latest badge from a newer one whose run was cut off before its last status, which the rule above now rules out.
+
+## What is built so far
+
+The files of the workflow's build job, alone in their workspace, are released. Refused as the configuration loads, each with its own message, until the ticket that builds it: `builder: 'person'` with `release-kit attach`, `builder: { runsOn }`, and a `files` target beside an npm or Pages target of its workspace. So no file is ever left out in silence.
 
 ## What the first version builds, and what it leaves room for
 
@@ -196,7 +220,8 @@ For npm and Pages without a `files` sibling nothing changes: tags, asset names, 
 - A release can wait for days, and `status` shows it. A version whose npm sibling is already approved cannot be rejected any more, so its draft waits until its file is attached.
 - An upload that breaks off starts again from zero, since GitHub cannot resume one.
 - An archive packed on macOS is unpacked with macOS's own `tar` where a signature must hold; an unpacker that ignores its metadata can break the signature.
-- A run cut off after it tagged a version and before it attached the workflow's files is finished by rerunning that run, as today: a later run is on another commit and never attaches files built from it.
+- A run cut off after it tagged a version and before it attached the workflow's files is finished by rerunning that run, as today: a later run is on another commit and never attaches files built from it. So is one cut off after the files were attached and before its deploy job made the Deployment, since nothing else tells a later run of the version. The release job could make the Deployment earlier only with `deployments: write`, which it does without.
+- The build job sees no drafts, which only a token with `contents: write` lists, so it builds the files of a draft whose tag somebody deleted, and nobody needs them. Wider permissions for the job that runs the repository's own code would cost more than that build.
 - A minor edit of a tracked file on the person's machine stops `attach`; a second git worktree on the tag avoids it.
 
 ## Appendix: configurations
