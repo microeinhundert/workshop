@@ -1,5 +1,7 @@
 import { ByteSize, Schema } from 'effect';
 
+import type { StageLight } from '#src/shared/ui/stage-picture.tsx';
+
 /**
  * What a button of a screen does: begins the installation again, starts the Stage, closes it, or answers the warning
  * of flashing light, with the flashes softened or as they are.
@@ -19,9 +21,17 @@ export interface ScreenAction {
 }
 
 /**
- * The line above a screen's words: nothing, work of unknown length, a download, or the Show's 90 seconds.
+ * What a screen asks to be noticed for, by a sign above its title: nothing, trouble that stopped the Launcher, or a
+ * warning that waits for the person's decision.
+ */
+export type ScreenSign = 'none' | 'trouble' | 'warning';
+
+/**
+ * The line between a screen's words and its buttons: at rest, work of unknown length, a download, a download that is
+ * done, or the Show's 90 seconds.
  */
 export const ScreenLine = Schema.TaggedUnion({
+  Done: {},
   Download: {
     amount: Schema.String,
     /**
@@ -39,7 +49,7 @@ export const ScreenLine = Schema.TaggedUnion({
 });
 
 /**
- * The line above a screen's words.
+ * The line between a screen's words and its buttons.
  */
 export type ScreenLine = typeof ScreenLine.Type;
 
@@ -52,22 +62,34 @@ export interface LauncherScreen {
    * The name of the screen, which stays the same while only its numbers change.
    */
   readonly key: string;
+  readonly light: StageLight;
   readonly line: ScreenLine;
   /**
    * How much of the picture of the Stage is lit, from 0, dark, to 1, its whole width.
    */
   readonly lit: number;
+  readonly sign: ScreenSign;
   readonly text: string;
   readonly title: string;
 }
 
 /**
- * What a screen is unless it says otherwise: dark, without a line and without a button.
+ * What a screen is unless it says otherwise: dark, with its line at rest, without a sign and without a button.
  */
-export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'line' | 'lit'> = {
+export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'line' | 'lit' | 'sign'> = {
   actions: [],
+  light: 'out',
   line: ScreenLine.cases.None.make({}),
   lit: 0,
+  sign: 'none',
+};
+
+/**
+ * What every screen of trouble is: dark, with the sign of it.
+ */
+export const TROUBLE_SCREEN: typeof DARK_SCREEN = {
+  ...DARK_SCREEN,
+  sign: 'trouble',
 };
 
 /**

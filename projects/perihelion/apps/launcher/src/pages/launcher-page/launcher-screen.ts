@@ -4,7 +4,7 @@ import type { InstallState } from '#src/features/install/model/install-state.ts'
 import type { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { amountsUpTo, DARK_SCREEN, type LauncherScreen, type ScreenAction, ScreenLine } from '#src/pages/launcher-page/screen-parts.ts';
+import { amountsUpTo, DARK_SCREEN, type LauncherScreen, type ScreenAction, ScreenLine, TROUBLE_SCREEN } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
  * A Stage that runs and answers.
@@ -43,13 +43,14 @@ const downloadScreen = (received: number, size: number): LauncherScreen => {
   return {
     ...DARK_SCREEN,
     key: 'downloading',
+    light: 'growing',
     line: ScreenLine.cases.Download.make({
       amount: `${amount(received)} of ${amount(size)}`,
       part,
       percent: `${Math.floor(part * 100)}%`,
     }),
     lit: part,
-    text: 'You can close the Launcher at any time. It goes on from here the next time you open it.',
+    text: 'You can close the Launcher at any time. The download picks up where it left off.',
     title: 'Downloading the Stage',
   };
 };
@@ -62,8 +63,9 @@ const installScreen = Match.typeTags<InstallState, LauncherScreen>()({
     return {
       ...DARK_SCREEN,
       key: 'checking',
+      light: 'growing',
       line: ScreenLine.cases.Work.make({}),
-      text: 'If it is not on this computer yet, the Launcher downloads it.',
+      text: 'If it isn’t on this computer yet, the download starts by itself.',
       title: 'Looking for the Stage',
     };
   },
@@ -78,8 +80,10 @@ const installScreen = Match.typeTags<InstallState, LauncherScreen>()({
       ...DARK_SCREEN,
       actions: startWith('Start the Stage'),
       key: 'ready',
+      light: 'full',
+      line: ScreenLine.cases.Done.make({}),
       lit: 1,
-      text: `Version ${version} opens in a window of its own, and you play the Show from here.`,
+      text: `Version ${version} opens in its own window. You play the Show from here.`,
       title: 'The Stage is ready',
     };
   },
@@ -87,6 +91,7 @@ const installScreen = Match.typeTags<InstallState, LauncherScreen>()({
     return {
       ...DARK_SCREEN,
       key: 'unpacking',
+      light: 'growing',
       line: ScreenLine.cases.Work.make({}),
       lit: 1,
       text: 'Everything has arrived. This can take a few minutes.',
@@ -96,7 +101,7 @@ const installScreen = Match.typeTags<InstallState, LauncherScreen>()({
 });
 
 /**
- * The screen of a Stage that starts.
+ * The screen of a Stage that starts. Its lights go down, as a hall's do before a Show.
  */
 const STARTING_SCREEN: LauncherScreen = {
   ...DARK_SCREEN,
@@ -107,9 +112,10 @@ const STARTING_SCREEN: LauncherScreen = {
     },
   ],
   key: 'starting',
+  light: 'low',
   line: ScreenLine.cases.Work.make({}),
   lit: 1,
-  text: 'It opens in a window of its own. The first start takes longer, up to three minutes.',
+  text: 'It opens in its own window. The first start takes longer, up to three minutes.',
   title: 'Starting the Stage',
 };
 
@@ -132,19 +138,22 @@ const FLASH_WARNING_SCREEN: LauncherScreen = {
     CLOSE_STAGE,
   ],
   key: 'flash-warning',
-  text: 'Strobes flash across the whole Hall, up to 3 times a second. Flashing lights can set off seizures in people with photosensitive epilepsy.',
+  sign: 'warning',
+  text: 'Flashing lights can set off seizures in people with photosensitive epilepsy. Strobes flash across the whole Hall, up to 3 times a second. Softened, they glow instead.',
   title: 'This Show has flashing lights',
 };
 
 /**
  * The screen of a Stage that is gone without the Launcher having closed it: the person closed its window, or it ended
- * or stopped answering by itself. Which of them it was is not known, so the screen claims none.
+ * or stopped answering by itself. Which of them it was is not known, so the screen claims none, and shows no trouble.
  */
 const LOST_SCREEN: LauncherScreen = {
   ...DARK_SCREEN,
   actions: startWith('Start it again'),
   key: 'lost',
-  text: 'Its window was closed, or it no longer answers. You can start it again, and the Show begins from its start.',
+  light: 'low',
+  lit: 1,
+  text: 'Its window was closed, or it stopped answering. Start it again, and the Show plays from the beginning.',
   title: 'The Stage is no longer running',
 };
 
@@ -153,10 +162,10 @@ const LOST_SCREEN: LauncherScreen = {
  * left over from a Launcher that was ended by force.
  */
 const PORT_TAKEN_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+  ...TROUBLE_SCREEN,
   actions: startWith('Start the Stage'),
   key: 'port-taken',
-  text: 'It was started without this Launcher, or is left over from the last time. Close the other Stage, then start this one.',
+  text: 'It was started without this Launcher, or is left over from last time. Close the other Stage, then start this one.',
   title: 'Another Stage seems to be open',
 };
 
@@ -165,7 +174,7 @@ const PORT_TAKEN_SCREEN: LauncherScreen = {
  * one.
  */
 const VERSION_MISMATCH_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+  ...TROUBLE_SCREEN,
   actions: [
     {
       command: 'start',
@@ -175,7 +184,26 @@ const VERSION_MISMATCH_SCREEN: LauncherScreen = {
   ],
   key: 'version-mismatch',
   text: 'They come from different versions, so the Launcher closed the Stage. Get the newest Launcher, and start the Stage from there.',
-  title: 'The Stage and the Launcher do not match',
+  title: 'The Stage doesn’t match this Launcher',
+};
+
+/**
+ * The words of a Show that can play, and how brightly the picture is lit beside them.
+ */
+const showWords = (isPlaying: boolean): Pick<LauncherScreen, 'light' | 'text' | 'title'> => {
+  if (isPlaying) {
+    return {
+      light: 'full',
+      text: 'Watch it in the Stage’s window. When it ends, it starts over.',
+      title: 'The Show is playing',
+    };
+  }
+
+  return {
+    light: 'low',
+    text: 'Press play to go on from here, or pick another moment on the line.',
+    title: 'The Show is paused',
+  };
 };
 
 /**
@@ -188,6 +216,7 @@ const runningScreen = ({ isFlashWarningGiven, isPlaying, seconds }: RunningStage
 
   return {
     ...DARK_SCREEN,
+    ...showWords(isPlaying),
     actions: [CLOSE_STAGE],
     key: 'running',
     line: ScreenLine.cases.Show.make({
@@ -195,8 +224,6 @@ const runningScreen = ({ isFlashWarningGiven, isPlaying, seconds }: RunningStage
       seconds,
     }),
     lit: 1,
-    text: 'You see it in the window of the Stage. It begins again at its end.',
-    title: isPlaying ? 'The Show is playing' : 'The Show is paused',
   };
 };
 

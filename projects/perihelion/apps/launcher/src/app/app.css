@@ -4,15 +4,18 @@
   --font-sans: system-ui, sans-serif;
 
   /**
-   * The three sizes of the Launcher's words.
+   * The sizes of the Launcher's words: what explains, what counts, and the state itself, which is read from across the
+   * room and is smaller in a small window.
    */
   --text-*: initial;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
   --text-xl: 1.25rem;
   --text-xl--line-height: 1.75rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-5xl: 2.75rem;
+  --text-5xl--line-height: 3.25rem;
 
   /**
    * The dark of the Hall and the light of the Stage, as the picture has them.
@@ -20,7 +23,13 @@
   --color-hall: oklch(14% 0.012 350);
   --color-light: oklch(98% 0.004 350);
   --color-quiet: oklch(82% 0.014 350);
-  --color-glow: oklch(74% 0.19 358);
+  --color-glow: oklch(82% 0.135 355);
+
+  /**
+   * What waits for a decision, and what went wrong.
+   */
+  --color-warning: oklch(84% 0.15 80);
+  --color-trouble: oklch(74% 0.16 32);
 
   --ease-lights: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -34,10 +43,28 @@
   syntax: '<number>';
 }
 
+/**
+ * Registered, so the timeline takes on its colour as the Show plays and loses it as it pauses.
+ */
+@property --played {
+  inherits: true;
+  initial-value: transparent;
+  syntax: '<color>';
+}
+
 @layer base {
   html {
     color-scheme: dark;
     @apply bg-hall text-light font-sans font-medium antialiased;
+  }
+
+  /**
+   * A window as large as a screen is looked at from further away.
+   */
+  @media (width >= 100rem) and (height >= 56rem) {
+    html {
+      font-size: 125%;
+    }
   }
 
   body {
@@ -61,24 +88,54 @@
 
 @layer components {
   /**
-   * The window is moved by the top of the picture.
+   * Where things stand, measured from the window's lower edge, so that the line, the words above it and the buttons
+   * below it keep their places on every screen.
    */
-  main::before {
-    -webkit-app-region: drag;
-    block-size: 3rem;
-    content: '';
-    inset: 0 0 auto;
-    position: absolute;
+  main {
+    @apply relative isolate h-dvh;
+    --side: 2.5rem;
+    --foot: 2rem;
+    --controls: 3.5rem;
+    --line-room: 2.75rem;
+    --shade: 14rem;
   }
 
+  @media (width >= 60rem) and (height >= 40rem) {
+    main {
+      --side: 4rem;
+      --foot: 2.5rem;
+      --shade: 16rem;
+    }
+  }
+
+  .window-name {
+    -webkit-app-region: drag;
+    @apply absolute inset-x-0 top-0 flex items-center justify-center font-semibold;
+    block-size: env(titlebar-area-height, 3rem);
+  }
+
+  .stage {
+    @apply absolute inset-0 -z-10 overflow-hidden;
+  }
+
+  /**
+   * The picture is raised, so that the whole Stage stands above the words: what it lacks below is the dark of the
+   * crowd, which the shade covers.
+   */
   .stage-dark,
   .stage-lit {
-    @apply absolute inset-0 size-full object-cover;
-    object-position: 50% 30%;
+    @apply absolute inset-x-0 size-full object-cover;
+    inset-block-start: -8%;
+    object-position: 50% 40%;
+    transition: opacity 1400ms ease-in-out;
   }
 
   .stage-dark {
     filter: grayscale(0.75) brightness(0.42);
+  }
+
+  .stage[data-light='out'] .stage-dark {
+    opacity: 0.45;
   }
 
   /**
@@ -90,21 +147,68 @@
     --reach: calc(var(--lit) * (50% + var(--edge)));
     --full: max(0%, var(--reach) - var(--edge));
     mask-image: linear-gradient(90deg, transparent calc(50% - var(--reach)), black calc(50% - var(--full)), black calc(50% + var(--full)), transparent calc(50% + var(--reach)));
-    transition: --lit 900ms var(--ease-lights);
+    transition:
+      --lit 2400ms cubic-bezier(0.45, 0, 0.15, 1),
+      opacity 1400ms ease-in-out;
   }
 
   /**
-   * The words stand on the dark of the crowd, which this deepens without an edge.
+   * A download moves on every moment, and its light follows at once.
+   */
+  .stage[data-light='growing'] .stage-lit {
+    transition-duration: 900ms, 1400ms;
+    transition-timing-function: var(--ease-lights), ease-in-out;
+  }
+
+  .stage[data-light='low'] .stage-lit {
+    opacity: 0.2;
+  }
+
+  .stage[data-light='out'] .stage-lit {
+    opacity: 0;
+  }
+
+  /**
+   * The words stand on the dark of the crowd, which this deepens without an edge, and so does the window's name on the
+   * dark of the roof. `--shade` is as high as the words are. A notice stands above them, so the dark rises with it.
    */
   .stage-shade {
     @apply absolute inset-0;
-    background: linear-gradient(to top, var(--color-hall) 12%, oklch(14% 0.012 350 / 0.86) 32%, oklch(14% 0.012 350 / 0) 62%);
+    background:
+      linear-gradient(to bottom, oklch(14% 0.012 350 / 0.94) 3.25rem, oklch(14% 0.012 350 / 0) 8rem),
+      linear-gradient(to top, var(--color-hall) calc(var(--shade) - 5rem), oklch(14% 0.012 350 / 0.8) var(--shade), oklch(14% 0.012 350 / 0) calc(var(--shade) * 1.65));
+
+    &::after {
+      @apply absolute inset-0;
+      background: linear-gradient(to top, var(--color-hall) var(--shade), oklch(14% 0.012 350 / 0.84) calc(var(--shade) + 4rem), oklch(14% 0.012 350 / 0) calc(var(--shade) + 13rem));
+      content: '';
+      opacity: 0;
+      transition: opacity 320ms ease-out;
+    }
+  }
+
+  main:has(.panel-notice > p) .stage-shade::after {
+    opacity: 1;
+  }
+
+  .panel,
+  .line {
+    @apply absolute inset-x-0 mx-auto;
+    inline-size: calc(min(100%, 72rem) - 2 * var(--side));
   }
 
   .panel {
-    @apply absolute inset-x-0 bottom-0 mx-auto flex max-w-5xl flex-col px-10 pb-10;
-    animation: arrive 320ms var(--ease-lights);
+    @apply flex flex-col;
+    animation: arrive 360ms 100ms ease-out backwards;
+    inset-block-end: var(--foot);
     transition: opacity 320ms ease-out;
+  }
+
+  /**
+   * What stood there before is gone before the next words are there, so the two are never read through each other.
+   */
+  .panel-leaving {
+    animation: leave 160ms ease-out forwards;
   }
 
   /**
@@ -115,38 +219,96 @@
     transition-delay: 2s;
   }
 
-  /**
-   * What went wrong, on a dark of its own: above the timeline the lit picture is too bright to read on.
-   */
-  .panel-notice > p {
-    @apply mb-6 w-fit max-w-[42rem] rounded-2xl px-4 py-3 text-pretty backdrop-blur-md;
-    animation: arrive 320ms var(--ease-lights);
-    background-color: oklch(14% 0.012 350 / 0.8);
+  .panel-sign {
+    @apply mb-3 flex;
+
+    & > .icon {
+      @apply -ml-0.5 size-11;
+    }
+
+    &[data-sign='trouble'] {
+      @apply text-trouble;
+    }
+
+    &[data-sign='warning'] {
+      @apply text-warning;
+    }
   }
 
+  .panel-head {
+    @apply flex items-baseline justify-between gap-6 text-3xl font-semibold tracking-[-0.02em];
+  }
+
+  .panel-figure {
+    @apply tabular-nums;
+  }
+
+  @media (width >= 60rem) and (height >= 40rem) {
+    .panel-head {
+      @apply text-5xl;
+    }
+  }
+
+  /**
+   * As high as the longest text needs, so every title keeps its place.
+   */
+  .panel-text {
+    @apply text-quiet mt-1 min-h-12 max-w-[44rem] text-balance;
+  }
+
+  /**
+   * A warning is to be read before anything is pressed, so none of it steps back.
+   */
+  .panel-sign[data-sign='warning'] ~ .panel-text {
+    @apply text-light;
+  }
+
+  /**
+   * What went wrong with a command, above everything the screen says.
+   */
+  .panel-notice {
+    @apply absolute inset-x-0 bottom-full;
+
+    & > p {
+      @apply mb-5 flex gap-2.5;
+      animation: arrive 320ms ease-out;
+    }
+
+    & .icon {
+      @apply text-trouble mt-0.5;
+    }
+  }
+
+  /**
+   * The room of the line, all of which takes the hand that moves the Show.
+   */
   .panel-line {
-    @apply mb-4 empty:hidden;
+    @apply flex items-center;
+    block-size: var(--line-room);
   }
 
-  .line-words {
-    @apply text-quiet flex justify-between text-sm tabular-nums;
+  .panel-controls {
+    @apply flex items-center gap-3;
+    block-size: var(--controls);
   }
 
-  .panel-words {
-    @apply text-quiet mt-1 min-h-12 max-w-[42rem] text-pretty;
+  .panel-amount {
+    @apply text-quiet text-xl tabular-nums;
+
+    & > span {
+      @apply text-light;
+    }
   }
 
-  /**
-   * Kept where a screen has no button, so the words stand where those of every other screen do.
-   */
-  .panel-actions {
-    @apply mt-5 flex min-h-11 flex-wrap content-start gap-3;
+  .icon {
+    @apply size-5 shrink-0;
   }
 
   .action {
-    @apply flex h-11 min-w-28 items-center justify-center gap-2 rounded-full px-5;
+    @apply flex h-12 min-w-28 items-center justify-center rounded-full px-6 whitespace-nowrap;
     transition:
       background-color 160ms ease-out,
+      color 160ms ease-out,
       opacity 160ms ease-out,
       scale 160ms var(--ease-lights);
 
@@ -159,7 +321,8 @@
     }
   }
 
-  .action-main {
+  .action-main,
+  .action-play {
     @apply bg-light text-hall;
 
     &:hover:not([aria-disabled='true']) {
@@ -167,45 +330,108 @@
     }
   }
 
+  .action-play {
+    @apply mr-2 size-14 min-w-0 px-0;
+
+    & > .icon {
+      @apply size-6;
+    }
+  }
+
   .action-other {
-    background-color: oklch(98% 0.004 350 / 0.14);
+    background-color: oklch(98% 0.004 350 / 0.16);
 
     &:hover:not([aria-disabled='true']) {
-      background-color: oklch(98% 0.004 350 / 0.24);
+      background-color: oklch(98% 0.004 350 / 0.26);
     }
+  }
+
+  /**
+   * The way out: at the far end of the line, where no hand that goes on finds it by accident.
+   */
+  .action-out {
+    @apply text-quiet ml-auto;
+    background-color: oklch(98% 0.004 350 / 0.08);
+
+    &:hover:not([aria-disabled='true']) {
+      @apply text-light;
+      background-color: oklch(98% 0.004 350 / 0.18);
+    }
+  }
+
+  /**
+   * The line itself. At rest it is a hair, which only parts the words from the buttons.
+   */
+  .line {
+    @apply overflow-hidden rounded-full;
+    background-color: oklch(98% 0.004 350 / 0.365);
+    block-size: 0.25rem;
+    inset-block-end: calc(var(--foot) + var(--controls) + var(--line-room) / 2 - 0.125rem);
+    transition:
+      background-color 600ms ease-out,
+      scale 600ms ease-out;
+  }
+
+  .line:not([data-line]),
+  .line[data-line='None'] {
+    background-color: oklch(98% 0.004 350 / 0.2);
+    scale: 1 0.25;
+    transform-origin: top;
+  }
+
+  .line-fill,
+  .line-light {
+    @apply absolute inset-0 opacity-0;
+    transition: opacity 600ms ease-out;
+  }
+
+  .line-fill {
+    @apply bg-glow origin-left;
+    scale: attr(data-part type(<number>), 0) 1;
+    transition:
+      opacity 600ms ease-out,
+      scale 900ms var(--ease-lights);
+  }
+
+  .line[data-line='Done'] > .line-fill,
+  .line[data-line='Download'] > .line-fill {
+    opacity: 1;
+  }
+
+  /**
+   * Work of unknown length: a light that wanders along the line, slowly enough to be calm.
+   */
+  .line-light {
+    animation: wander 2600ms ease-in-out infinite alternate;
+    background-image: linear-gradient(90deg, transparent, var(--color-glow), transparent);
+    inline-size: 40%;
+  }
+
+  .line[data-line='Work'] > .line-light {
+    opacity: 1;
+  }
+
+  .line:not([data-line='Work']) > .line-light {
+    animation-play-state: paused;
   }
 
   progress {
-    @apply my-2.5 block h-1 w-full appearance-none overflow-hidden rounded-full;
-
-    &::-webkit-progress-bar {
-      background-color: oklch(98% 0.004 350 / 0.2);
-    }
-
-    &::-webkit-progress-value {
-      background-color: var(--color-glow);
-      border-radius: 9999px;
-      transition: inline-size 900ms var(--ease-lights);
-    }
-
-    /**
-     * Work of unknown length: a light that wanders along the line.
-     */
-    &:indeterminate::-webkit-progress-bar {
-      animation: wander 1.8s ease-in-out infinite alternate;
-      background-image: linear-gradient(90deg, transparent, var(--color-glow), transparent);
-      background-repeat: no-repeat;
-      background-size: 40% 100%;
-    }
+    @apply sr-only;
   }
 
   .timeline {
-    @apply m-0 block h-6 w-full appearance-none bg-transparent;
+    @apply m-0 block size-full appearance-none bg-transparent;
     --part: calc(attr(data-part type(<number>), 0) * 100%);
+    --played: var(--color-quiet);
+    transition: --played 600ms ease-out;
+
+    &[data-playing='true'] {
+      --played: var(--color-glow);
+    }
 
     &::-webkit-slider-runnable-track {
       @apply h-1 rounded-full;
-      background: linear-gradient(90deg, var(--color-glow) var(--part), oklch(98% 0.004 350 / 0.2) var(--part));
+      background: linear-gradient(90deg, var(--played) var(--part), transparent var(--part));
     }
 
     &::-webkit-slider-thumb {
@@ -218,8 +444,16 @@
       scale: 1.25;
     }
 
+    /**
+     * The knob is what the keys move, so it carries the focus.
+     */
     &:focus-visible {
-      border-radius: 9999px;
+      outline: none;
+
+      &::-webkit-slider-thumb {
+        outline: 2px solid var(--color-light);
+        outline-offset: 3px;
+      }
     }
   }
 }
@@ -227,40 +461,63 @@
 @keyframes arrive {
   from {
     opacity: 0;
-    translate: 0 0.5rem;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
 @keyframes wander {
   from {
-    background-position: 0 0;
+    translate: 0 0;
   }
 
   to {
-    background-position: 100% 0;
+    translate: 150% 0;
   }
 }
 
+/**
+ * Nothing travels: the lights fade up and down where they are, and what changes is simply there.
+ */
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .panel-notice > p {
     animation: none;
   }
 
+  .panel-leaving {
+    display: none;
+  }
+
   .stage-lit,
+  .stage[data-light='growing'] .stage-lit {
+    transition: opacity 1400ms ease-in-out;
+  }
+
+  .line-fill {
+    transition: opacity 600ms ease-out;
+  }
+
   .action,
-  .timeline::-webkit-slider-thumb,
-  progress::-webkit-progress-value {
+  .timeline::-webkit-slider-thumb {
     transition: none;
   }
 
   /**
    * A line at rest, half bright, still says that work goes on.
    */
-  progress:indeterminate::-webkit-progress-bar {
+  .line-light {
+    @apply bg-glow bg-none;
     animation: none;
-    background-color: var(--color-glow);
-    background-image: none;
-    opacity: 0.5;
+    inline-size: 100%;
+  }
+
+  .line[data-line='Work'] > .line-light {
+    opacity: 0.6;
   }
 }

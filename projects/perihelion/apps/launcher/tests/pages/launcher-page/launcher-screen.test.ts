@@ -218,4 +218,64 @@ describe('launcherScreen', () => {
     assert.deepStrictEqual(commandsOf(screen), ['stop']);
     assert.strictEqual(screen.line._tag, 'Show');
   });
+
+  it('keeps the line full once the download has arrived', () => {
+    const screen = screenOfRun(STOPPED);
+
+    assert.deepStrictEqual(screen.line, ScreenLine.cases.Done.make({}));
+  });
+
+  it.each([
+    {
+      light: 'full',
+      name: 'a ready Stage',
+      screen: screenOfRun(STOPPED),
+      sign: 'none',
+    },
+    {
+      light: 'growing',
+      name: 'work that goes on',
+      screen: screenOfInstall(InstallState.cases.Checking.make({})),
+      sign: 'none',
+    },
+    {
+      light: 'out',
+      name: 'a warning',
+      screen: screenOfRunning(false),
+      sign: 'warning',
+    },
+    {
+      light: 'full',
+      name: 'a playing Show',
+      screen: screenOfRunning(true, true),
+      sign: 'none',
+    },
+    {
+      light: 'low',
+      name: 'a paused Show',
+      screen: screenOfRunning(true),
+      sign: 'none',
+    },
+    {
+      light: 'low',
+      name: 'a Stage that has closed',
+      screen: screenOfRun(StageRun.cases.Lost.make({})),
+      sign: 'none',
+    },
+    {
+      light: 'out',
+      name: 'a Stage that cannot be used',
+      screen: screenOfRun(StageRun.cases.PortTaken.make({})),
+      sign: 'trouble',
+    },
+  ])('shows $name by its light and its sign', ({ light, screen, sign }) => {
+    assert.strictEqual<string>(screen.light, light);
+    assert.strictEqual<string>(screen.sign, sign);
+  });
+
+  it('puts the sign of trouble on every failure', () => {
+    const screens = Array.map(failures(), screenOfFailure);
+
+    assert.deepStrictEqual(Array.dedupe(Array.map(screens, Struct.get('sign'))), ['trouble']);
+  });
 });

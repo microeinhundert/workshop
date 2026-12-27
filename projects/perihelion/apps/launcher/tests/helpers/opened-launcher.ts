@@ -73,6 +73,17 @@ export const screenShown = (page: Page, name: string) => {
 };
 
 /**
+ * Where the title of the screen stands, in pixels from the window's upper edge.
+ */
+export const titleTop = (page: Page) => {
+  return Effect.promise(() => {
+    return page.getByRole('heading').evaluate((title) => {
+      return title.getBoundingClientRect().top;
+    });
+  });
+};
+
+/**
  * Presses the button with the words.
  */
 export const pressed = (page: Page, name: string) => {

@@ -1,13 +1,17 @@
 import { useFollowed } from '@microeinhundert/effect-router/client';
-import { Schema } from 'effect';
+import { Option, Schema } from 'effect';
 import { type ReactElement, useMemo } from 'react';
 import { useLoaderData } from 'react-router';
 
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import { currentSnapshot, LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
+import { LeavingPanel } from '#src/pages/launcher-page/leaving-panel.tsx';
 import { ScreenPanel } from '#src/pages/launcher-page/screen-panel.tsx';
+import { useLeavingScreen } from '#src/pages/launcher-page/use-leaving-screen.ts';
+import { WindowLine } from '#src/pages/launcher-page/window-line.tsx';
 import { StagePicture } from '#src/shared/ui/stage-picture.tsx';
+import { WindowName } from '#src/shared/ui/window-name.tsx';
 
 /**
  * Reads what the page was rendered with.
@@ -37,10 +41,15 @@ const LauncherPage = (): ReactElement => {
     return launcherScreen(latest);
   }, [latest]);
 
+  const leaving = useLeavingScreen(screen);
+
   return (
-    <main className="relative isolate h-dvh" data-live={isLive}>
-      <StagePicture lit={screen.lit} />
-      <ScreenPanel key={screen.key} screen={screen} />
+    <main data-live={isLive}>
+      <StagePicture light={screen.light} lit={screen.lit} />
+      <WindowName />
+      <WindowLine line={screen.line} lit={screen.lit} />
+      {Option.isSome(leaving) && <LeavingPanel key={leaving.value.key} screen={leaving.value} />}
+      <ScreenPanel key={`shown-${screen.key}`} screen={screen} />
     </main>
   );
 };

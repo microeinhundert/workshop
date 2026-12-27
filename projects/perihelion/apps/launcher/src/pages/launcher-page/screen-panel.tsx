@@ -1,14 +1,14 @@
-import { Array, Function, Option } from 'effect';
+import { Function, Option } from 'effect';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { commandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
+import { PanelControls, PanelWords, ShowPlayer } from '#src/pages/launcher-page/panel-parts.tsx';
 import { type LauncherScreen, ScreenLine } from '#src/pages/launcher-page/screen-parts.ts';
 import { ShowTimeline } from '#src/pages/launcher-page/show-timeline.tsx';
 import { type CommandSender, useCommand } from '#src/pages/launcher-page/use-command.ts';
 import { useShowPosition } from '#src/pages/launcher-page/use-show-position.ts';
-import { ActionButton } from '#src/shared/ui/action-button.tsx';
-import { PauseIcon, PlayIcon } from '#src/shared/ui/icons.tsx';
+import { TroubleIcon } from '#src/shared/ui/icons.tsx';
 
 /**
  * Props of {@link ScreenPanel}: the screen it shows.
@@ -18,13 +18,13 @@ interface ScreenPanelProps {
 }
 
 /**
- * Props of {@link PanelFrame}: the screen, what sends its commands, the line above its words, and what stands before
- * its buttons, where the screen has them.
+ * Props of {@link PanelFrame}: the screen, what sends its commands, what stands on its line, and what stands before
+ * its buttons.
  */
 interface PanelFrameProps extends ScreenPanelProps {
-  readonly beforeActions?: ReactNode;
   readonly commands: CommandSender;
-  readonly line?: ReactNode;
+  readonly line: ReactNode;
+  readonly player: ReactNode;
 }
 
 /**
@@ -49,78 +49,44 @@ const focusTitle = (title: HTMLHeadingElement | null) => {
 const RefusalNotice = ({ refusal }: Pick<CommandSender, 'refusal'>) => {
   return (
     <div className="panel-notice" role="status">
-      {Option.isSome(refusal) && <p>{refusal.value}</p>}
+      {Option.isSome(refusal) && (
+        <p>
+          <TroubleIcon />
+          {refusal.value}
+        </p>
+      )}
     </div>
   );
 };
 
 /**
- * The buttons of a screen that send its commands.
+ * What every screen shares: its words, its line and its buttons, each of which keeps its place from one screen to the
+ * next.
  */
-const PanelActions = ({ commands, screen }: PanelFrameProps) => {
-  return Array.map(screen.actions, ({ command, isMain, label }) => {
-    return (
-      <ActionButton
-        isBusy={commands.isBusy}
-        isMain={isMain}
-        key={command}
-        onPress={() => {
-          void commands.send(commandForm(command));
-        }}
-      >
-        {label}
-      </ActionButton>
-    );
-  });
-};
-
-/**
- * What every screen shares: its line, its words and its buttons, which stand on the window's lower edge, so the words
- * and the main button keep their places from one screen to the next.
- */
-const PanelFrame = ({ beforeActions, commands, line, screen }: PanelFrameProps) => {
+const PanelFrame = ({ commands, line, player, screen }: PanelFrameProps) => {
   return (
     <div className="panel">
       <RefusalNotice refusal={commands.refusal} />
+      <PanelWords screen={screen} titleRef={focusTitle} />
       <div className="panel-line">{line}</div>
-      <h1 className="text-xl font-semibold" ref={focusTitle} tabIndex={-1}>
-        {screen.title}
-      </h1>
-      <p className="panel-words">{screen.text}</p>
-      <div className="panel-actions">
-        {beforeActions}
-        <PanelActions commands={commands} screen={screen} />
-      </div>
+      <PanelControls
+        isBusy={commands.isBusy}
+        onCommand={(command) => {
+          void commands.send(commandForm(command));
+        }}
+        player={player}
+        screen={screen}
+      />
     </div>
   );
 };
 
 /**
- * What the button that plays and pauses the Show says.
- */
-const PlayWords = ({ isPlaying }: Pick<Transport, 'isPlaying'>) => {
-  if (isPlaying) {
-    return (
-      <>
-        <PauseIcon />
-        Pause
-      </>
-    );
-  }
-
-  return (
-    <>
-      <PlayIcon />
-      Play
-    </>
-  );
-};
-
-/**
- * The panel of a Show that can play: its timeline, and the button that plays and pauses it.
+ * The panel of a Show that can play: its timeline, and what plays and pauses it.
  */
 const ShowPanel = ({ screen, transport }: ShowPanelProps) => {
   const commands = useCommand();
+  const { isPlaying } = transport;
 
   const { hold, release, seconds, turn } = useShowPosition(transport, {
     isRefused: Option.isSome(commands.refusal),
@@ -129,30 +95,17 @@ const ShowPanel = ({ screen, transport }: ShowPanelProps) => {
     },
   });
 
-  const playButton = (
-    <ActionButton isBusy={false} isMain onPress={turn}>
-      <PlayWords isPlaying={transport.isPlaying} />
-    </ActionButton>
-  );
-
-  return <PanelFrame beforeActions={playButton} commands={commands} line={<ShowTimeline onHold={hold} onRelease={release} seconds={seconds} />} screen={screen} />;
+  return <PanelFrame commands={commands} line={<ShowTimeline isPlaying={isPlaying} onHold={hold} onRelease={release} seconds={seconds} />} player={<ShowPlayer isPlaying={isPlaying} onTurn={turn} seconds={seconds} />} screen={screen} />;
 };
 
 /**
- * The line of a screen without a Show.
+ * What a screen reader reads of the work the window's line shows.
  */
-const WorkLine = ({ screen }: ScreenPanelProps) => {
+const WorkProgress = ({ screen }: ScreenPanelProps) => {
   return ScreenLine.match(screen.line, {
-    Download: ({ amount, part, percent }) => {
-      return (
-        <div className="w-full">
-          <progress aria-label={screen.title} max={1} value={part} />
-          <p className="line-words">
-            <span>{amount}</span>
-            <span>{percent}</span>
-          </p>
-        </div>
-      );
+    Done: Function.constNull,
+    Download: ({ part }) => {
+      return <progress aria-label={screen.title} max={1} value={part} />;
     },
     None: Function.constNull,
     Show: Function.constNull,
@@ -163,21 +116,12 @@ const WorkLine = ({ screen }: ScreenPanelProps) => {
 };
 
 /**
- * The panel of a screen without a Show. Where there is nothing to press, its line stands where the buttons would, so
- * that place is not left empty for as long as a download takes.
+ * The panel of a screen without a Show.
  */
 const WorkPanel = ({ screen }: ScreenPanelProps) => {
   const commands = useCommand();
 
-  const line = WorkLine({
-    screen,
-  });
-
-  if (Array.isReadonlyArrayEmpty(screen.actions)) {
-    return <PanelFrame beforeActions={line} commands={commands} screen={screen} />;
-  }
-
-  return <PanelFrame commands={commands} line={line} screen={screen} />;
+  return <PanelFrame commands={commands} line={<WorkProgress screen={screen} />} player={null} screen={screen} />;
 };
 
 /**

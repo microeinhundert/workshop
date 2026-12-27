@@ -9,7 +9,7 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { foldersInElectron, reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
-import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf } from '#tests/helpers/opened-launcher.ts';
+import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 
 /**
  * The folder of the Launcher with stand-ins.
@@ -78,6 +78,9 @@ layer(NodeServices.layer, {
         });
 
         yield* screenShown(page, 'Downloading the Stage');
+
+        const topOfDownload = yield* titleTop(page);
+
         yield* fileSystem.writeFileString(finishFile, '');
         yield* screenShown(page, 'The Stage is ready');
 
@@ -94,6 +97,11 @@ layer(NodeServices.layer, {
 
         yield* pressed(page, 'Start the Stage');
         yield* screenShown(page, 'This Show has flashing lights');
+
+        const topOfWarning = yield* titleTop(page);
+
+        assert.strictEqual(topOfWarning, topOfDownload, 'the title moved from one screen to the next');
+
         yield* pressed(page, 'Play with softened flashes');
         yield* screenShown(page, 'The Show is playing');
 
@@ -131,7 +139,7 @@ layer(NodeServices.layer, {
         yield* pressed(page, 'Play with softened flashes');
 
         yield* Effect.promise(() => {
-          return page.getByText('The Stage did not take that.').waitFor();
+          return page.getByText('That didn’t work.').waitFor();
         });
 
         const isWarned = yield* Effect.promise(() => {

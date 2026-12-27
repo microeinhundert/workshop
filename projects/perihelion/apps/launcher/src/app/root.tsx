@@ -1,7 +1,9 @@
 import type { ReactElement, ReactNode } from 'react';
 import { type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts } from 'react-router';
 
+import { TroubleIcon } from '#src/shared/ui/icons.tsx';
 import { StagePicture } from '#src/shared/ui/stage-picture.tsx';
+import { WindowName } from '#src/shared/ui/window-name.tsx';
 
 import APP_STYLESHEET from '#src/app/app.css?url';
 
@@ -60,14 +62,20 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
  */
 export const ErrorBoundary = (): ReactElement => {
   return (
-    <main className="relative isolate h-dvh">
-      <StagePicture lit={0} />
+    <main>
+      <StagePicture light="out" lit={0} />
+      <WindowName />
+      <div className="line" />
       <div className="panel">
-        <h1 className="text-xl font-semibold">The Launcher could not show this</h1>
-        <div className="panel-words">
-          <p>Something in the Launcher went wrong. The Stage and what has been downloaded are not affected.</p>
+        <div className="panel-sign" data-sign="trouble">
+          <TroubleIcon />
         </div>
-        <div className="panel-actions">
+        <div className="panel-head">
+          <h1>The Launcher couldn’t show this</h1>
+        </div>
+        <p className="panel-text">Something in the Launcher went wrong. The Stage and what has been downloaded are not affected.</p>
+        <div className="panel-line" />
+        <div className="panel-controls">
           <a className="action action-main" href="/">
             Show the Launcher again
           </a>
