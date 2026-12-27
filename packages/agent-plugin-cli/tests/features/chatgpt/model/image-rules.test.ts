@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ByteSize, Function, Result } from 'effect';
 
-import { requireImage } from '#src/shared/model/image-dimensions.ts';
+import { requireImage } from '#src/features/chatgpt/model/image-rules.ts';
 import { pngBytes, svgBytes } from '#tests/helpers/image-bytes.ts';
 import { jpegBytes, problemOf } from '#tests/helpers/raster-bytes.ts';
 

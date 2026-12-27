@@ -18,6 +18,18 @@ export default defineConfig(
           ],
         },
       },
+      {
+        // The package is the client of Sentry.
+        files: ['src/**'],
+        rules: {
+          'house/vendor-module-name': [
+            'error',
+            {
+              subjects: ['sentry'],
+            },
+          ],
+        },
+      },
     ],
   }),
 );
