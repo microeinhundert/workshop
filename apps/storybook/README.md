@@ -147,6 +147,10 @@ A story sets the same as `globals`: `viewport`, `contrast`, `motion` and `forced
 
 Nothing: no usage data, crash reports, version checks or news, and no fonts or pictures from elsewhere. The settings say so, and the scripts set `STORYBOOK_DISABLE_TELEMETRY=1` besides, since Storybook reports its start before it has read its settings.
 
+### What agents ask
+
+In the main checkout `npm run storybook` runs at `http://127.0.0.1:8112/`, and agents ask it there, at `/mcp`, for the parts, their props and their stories. It answers this machine alone and no web page. In a worktree it takes any free port. The built Storybook has no such server.
+
 ### Entries
 
 | Entry       | Reason                                                                               |

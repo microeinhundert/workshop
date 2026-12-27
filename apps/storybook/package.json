@@ -17,7 +17,7 @@
   },
   "scripts": {
     "build": "node src/app/cli.ts",
-    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
+    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates $(test -d ../../.git && echo --port 8112 --exact-port)",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
@@ -34,6 +34,7 @@
     "@microeinhundert/workspaces": "*",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/addon-docs": "11.1.0",
+    "@storybook/addon-mcp": "11.1.0",
     "@storybook/addon-vitest": "11.1.0",
     "@storybook/react-vite": "11.1.0",
     "@tailwindcss/vite": "4.3.5",
