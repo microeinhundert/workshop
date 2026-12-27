@@ -37,14 +37,15 @@ namespace Perihelion::OpeningPictures
 		constexpr double NameLevel = 0.5;
 
 		/**
-		 * The beat of the show the name strikes on, black on the freed star: once the body has left it.
+		 * The beat of the show the name strikes on, black on the freed star: once the body has left it
+		 * and the light in the air before the wall has thinned.
 		 */
-		constexpr double StrikeBeat = 1.0;
+		constexpr double StrikeBeat = 2.0;
 
 		/**
 		 * The beat of the show the freed star begins to give way to the show's own picture on.
 		 */
-		constexpr double GivingBeat = 4.0;
+		constexpr double GivingBeat = 5.0;
 
 		/**
 		 * The colour of the name, sRGB: the white of a lamp.
@@ -111,7 +112,7 @@ namespace Perihelion::OpeningPictures
 			// Fire as high as the large star's would notch the outline of the small one.
 			constexpr double FireRadius = 0.35;
 			const double Since = Beat - Opening::Beats;
-			const double Glare = Since < 0.0 ? Envelope::SoftFade(Beat, Opening::FallBeat - 1.0, Opening::DiscBeat - 4.0) : 2.2 + 6.0 * FMath::Exp(-Since);
+			const double Glare = Since < 0.0 ? Envelope::SoftFade(Beat, Opening::FallBeat - 1.0, Opening::DiscBeat - 4.0) : 1.0 + 7.0 * FMath::Exp(-1.6 * Since);
 
 			return RoundStar({.Generator = EScreenGenerator::Star, .Palette = FireFrom(0), .Beats = 16.0, .Detail = 5, .Seed = 7, .Glow = Glare, .Distortion = 0.6 * FMath::Min(Moment.StarRadius / FireRadius, 1.0), .Level = Envelope::Fade(Beat, 0.0, 0.8)},
 				Moment, Moment.StarRadius);
@@ -234,7 +235,9 @@ namespace Perihelion::OpeningPictures
 		}
 		else if (Beat >= Opening::Beats + StrikeBeat)
 		{
-			Layers.Add(Name(Screens, FLinearColor::Black, 1.0, {.Paint = EScreenDrawingPaint::Palette, .Fill = 1.0}));
+			// It is gone before the show's own picture comes in, which would cut its letters.
+			const double Left = 1.0 - Envelope::Fade(Beat, Opening::Beats + GivingBeat - 1.0, Opening::Beats + GivingBeat + 0.5);
+			Layers.Add(Name(Screens, FLinearColor::Black, Left, {.Paint = EScreenDrawingPaint::Palette, .Fill = 1.0}));
 		}
 
 		return Layers;

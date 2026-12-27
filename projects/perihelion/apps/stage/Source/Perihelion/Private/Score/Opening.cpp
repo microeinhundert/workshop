@@ -124,10 +124,10 @@ namespace Perihelion::Opening
 		constexpr double BacklightCells = 2.0;
 
 		/**
-		 * The share of its full light every head of the first look strikes to on the show's first beat: over three
+		 * The share of its full light every head of the first look strikes to on the show's first beat: about three
 		 * times what the look rests at.
 		 */
-		constexpr double StruckLevel = 0.3;
+		constexpr double StruckLevel = 0.25;
 
 		/**
 		 * The share of the pixels' full light the lines strike to.
@@ -470,6 +470,13 @@ namespace Perihelion::Opening
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Id];
 			FFixtureState& Head = Frame.Fixtures[Id];
 			const double Since = Beat - FrontAt(Fixture.PlanPosition);
+			const bool bIsPerformers = LightsThePerformer(Fixture);
+
+			// The flags stand in the sun's light before the front comes, so no lamp opens in another.
+			if (!bIsPerformers)
+			{
+				Tint(Head, SunFlags, 1.0 - Envelope::SoftFade(Since, 0.5, 0.5 + TurningBeats));
+			}
 
 			if (Since < 0.0)
 			{
@@ -478,7 +485,7 @@ namespace Perihelion::Opening
 			}
 
 			// The performer's keep to him.
-			if (LightsThePerformer(Fixture))
+			if (bIsPerformers)
 			{
 				continue;
 			}
@@ -488,10 +495,8 @@ namespace Perihelion::Opening
 			// A head the first look leaves dark stays so.
 			if (Output > 0.0 && Output < StruckLevel)
 			{
-				Head.Dimmer = RigLights::DimmerFor(FMath::Lerp(StruckLevel, Output, Envelope::SoftFade(Since, 0.25, RingBeats - 1.5)));
+				Head.Dimmer = RigLights::DimmerFor(FMath::Lerp(StruckLevel, Output, Envelope::SoftFade(Since, 0.25, RingBeats - 3.0)));
 			}
-
-			Tint(Head, SunFlags, 1.0 - Envelope::SoftFade(Since, 0.5, 0.5 + TurningBeats));
 		}
 
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)

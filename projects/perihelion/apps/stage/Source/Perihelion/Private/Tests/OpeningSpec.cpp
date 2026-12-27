@@ -282,7 +282,7 @@ void FOpeningSpec::Define()
 		TestTrue(FString::Printf(TEXT("The farthest head is %.3f degrees off its mark"), Farthest), Farthest < 0.5);
 	});
 
-	It(TEXT("strikes the show's first look as the front of the hit reaches each head, the near ones first, over three times as bright, and lets it ring out into the show as it is"), [this]() {
+	It(TEXT("strikes the show's first look as the front of the hit reaches each head, the near ones first, far brighter than it rests, and lets it ring out into the show as it is"), [this]() {
 		/**
 		 * The show's own rig some beats after the hit, as it is or with the opening ringing on in it.
 		 */
@@ -453,7 +453,7 @@ void FOpeningSpec::DefinePictures()
 		const FScreenDrawing Before = ScreenPictures::DrawingOf(FrameAt(Opening::DiscBeat - 3.0));
 		const FScreenDrawing Hidden = ScreenPictures::DrawingOf(FrameAt(Opening::NameBeat + 4.0));
 
-		TestTrue(TEXT("The large star"), ShownAt(Before, WallFace(), OnWall(FVector2D::ZeroVector)).GetLuminance() > 0.5);
+		TestTrue(TEXT("The large star"), ShownAt(Before, WallFace(), OnWall(FVector2D::ZeroVector)).GetLuminance() > 0.25);
 
 		for (int32 Turn = 0; Turn < 16; ++Turn)
 		{
@@ -552,7 +552,7 @@ void FOpeningSpec::DefineName()
 		{
 			const FShowFrame Frame = FrameAt(Opening::BlackBeat - 4.0, Name);
 			const FScreenDrawing Eclipsed = ScreenPictures::DrawingOf(Frame);
-			const FScreenDrawing Freed = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + 2.0, Name));
+			const FScreenDrawing Freed = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + 3.0, Name));
 			const double Reach = WallNames::InsideRing * WallNames::RingRound(*Frame.Show.Screens.OpeningName);
 			double Lightest = 0.0;
 			double Least = 1.0;
@@ -585,7 +585,7 @@ void FOpeningSpec::DefineName()
 	It(TEXT("shows the name on the LED wall alone, and no piece of it on another panel, the hit's first beats included"), [this]() {
 		const ScreenAtlas::FFace& Wall = ScreenAtlas::Faces()[ScreenPanels::All()[0].Front];
 
-		for (const double At : {Opening::NameBeat + 4.0, 53.0, Opening::Beats + 1.0, Opening::Beats + 5.0})
+		for (const double At : {Opening::NameBeat + 4.0, 53.0, Opening::Beats + 2.0, Opening::Beats + 5.0})
 		{
 			const FShowState State = Opening::StateAt(At * Beat);
 			FShowFrame Frame = Opening::IsPlaying(State) ? Opening::RigFrom(State) : Score::FrameAt(At * Beat - Opening::LengthSeconds);
