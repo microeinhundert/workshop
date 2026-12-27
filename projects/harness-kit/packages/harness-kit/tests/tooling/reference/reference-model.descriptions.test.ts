@@ -277,7 +277,7 @@ layer(NodeServices.layer)('The descriptions of the reference', (it) => {
           int: Schema.Int.annotate({
             description: 'on Int',
           }),
-          // @effect-diagnostics-next-line schemaNumber:off -- the case is this schema, whose JSON codec drops the text
+          // @effect-diagnostics-next-line schemaNumber:off -- the case is this schema, whose JSON codec drops the text.
           number: Schema.Number.annotate({
             description: 'on Number',
           }),

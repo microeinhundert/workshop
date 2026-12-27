@@ -84,7 +84,7 @@ Data is immutable: a value is never changed after construction; a change produce
 - A comment line past the width that a rename caused is restored by `lint --fix` and then `vp fmt` (`house/max-comment-width` says so): the formatter, oxfmt, only reformats code and leaves comment text alone, so it cannot carry the rewrap and both steps are needed, in the order fix, format, fix, format (`npm run lint:fix` of a package is the one command that runs them).
 - Module-scope constants holding data (strings, numbers, lookup tables, lists) use `SCREAMING_SNAKE_CASE`. Functions, effects, schemas and classes use their conventional casing.
 - Inline comments only explain a non-obvious reason.
-- A comment that silences a tool gives its reason, at least two words that say more than its directive and the rules it names; first fix what the tool reports. `house/require-suppression-reason` holds the TypeScript and JavaScript of the workspaces to it, and the `suppression-reasons` Check every other file. An end marker (`oxlint-enable`, `NOLINTEND`) needs none.
+- A comment that silences a tool gives its reason, at least two words that say more than its directive and the rules it names, ended with a full stop; first fix what the tool reports. `house/require-suppression-reason` holds the TypeScript and JavaScript of the workspaces to it, and the `suppression-reasons` Check every other file. An end marker (`oxlint-enable`, `NOLINTEND`) needs none.
   - Oxlint and React Doctor: `// oxlint-disable-next-line <rule> -- <reason>`, `// react-doctor-disable-next-line <rule> -- <reason>`.
   - TypeScript and the Effect diagnostics: `// @ts-expect-error <reason>`, `// @effect-diagnostics-next-line <rule>:off -- <reason>`.
   - Coverage: `/* v8 ignore next -- @preserve <reason> */`.
