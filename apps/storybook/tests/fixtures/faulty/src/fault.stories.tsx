@@ -1,0 +1,187 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
+import { type ReactElement, useState } from 'react';
+import { expect } from 'storybook/test';
+
+import preview from '#.storybook/preview.ts';
+
+/**
+ * Two buttons in a row.
+ */
+const Pair = ({ className }: { readonly className?: string }): ReactElement => {
+  return (
+    <div className={className}>
+      <button type="button">First</button>
+      <button type="button">Second</button>
+    </div>
+  );
+};
+
+/**
+ * Says the same words each time it is pressed.
+ */
+const Repeating = (): ReactElement => {
+  const [presses, setPresses] = useState(0);
+
+  return (
+    <>
+      <button
+        onClick={() => {
+          setPresses(presses + 1);
+        }}
+        type="button"
+      >
+        Save
+      </button>
+      <p role="status">{presses % 2 === 0 ? '' : 'Saved'}</p>
+    </>
+  );
+};
+
+/**
+ * One story per fault the shell finds, and those it has to let pass.
+ */
+const meta = preview.meta({
+  title: 'Fault',
+});
+
+/**
+ * Nothing is wrong.
+ */
+export const None = meta.story({
+  render: () => {
+    return <Pair />;
+  },
+});
+
+/**
+ * axe cannot tell the contrast on a gradient.
+ */
+export const Undecided = meta.story({
+  render: () => {
+    return <p className="over-light">Over light</p>;
+  },
+});
+
+/**
+ * The same, looked into.
+ */
+export const LookedInto = Undecided.extend({
+  parameters: {
+    undecided: [
+      {
+        reason: 'Black on the darkest colour of the gradient has a contrast of 18 : 1.',
+        rule: 'color-contrast',
+        target: '.over-light',
+      },
+    ],
+  },
+});
+
+/**
+ * An answer to what axe does not ask.
+ */
+export const Idle = None.extend({
+  parameters: LookedInto.composed.parameters,
+});
+
+/**
+ * Its words fade in higher contrast.
+ */
+export const Faded = meta.story({
+  render: () => {
+    return <p className="fades">Fades</p>;
+  },
+});
+
+/**
+ * Two buttons no finger tells apart.
+ */
+export const Small = meta.story({
+  render: () => {
+    return (
+      <>
+        <button aria-label="Back" className="small" type="button" />
+        <button aria-label="On" className="small" type="button" />
+      </>
+    );
+  },
+});
+
+/**
+ * The focus goes from right to left.
+ */
+export const Turned = meta.story({
+  render: () => {
+    return <Pair className="turned" />;
+  },
+});
+
+/**
+ * Nothing shows that it has the focus.
+ */
+export const Bare = meta.story({
+  render: () => {
+    return (
+      <button className="bare" type="button">
+        Bare
+      </button>
+    );
+  },
+});
+
+/**
+ * It shows the focus with a shadow, which the reader's own palette leaves out.
+ */
+export const Shadowed = meta.story({
+  render: () => {
+    return (
+      <button className="shadowed" type="button">
+        Shadowed
+      </button>
+    );
+  },
+});
+
+/**
+ * Tab does not get out of it.
+ */
+export const Caught = meta.story({
+  render: () => {
+    return (
+      <button
+        onKeyDown={(event) => {
+          event.preventDefault();
+        }}
+        type="button"
+      >
+        Caught
+      </button>
+    );
+  },
+});
+
+/**
+ * It says the same twice.
+ */
+export const Repeated = meta.story({
+  play: async ({ canvas }) => {
+    await pressKeys('{Tab}{Enter}');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Saved');
+    await pressKeys('{Enter}');
+    await expect(canvas.getByRole('status')).toBeEmptyDOMElement();
+    await pressKeys('{Enter}');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Saved');
+  },
+  render: () => {
+    return <Repeating />;
+  },
+});
+
+/**
+ * It is called something else than what is kept of it.
+ */
+export const Renamed = meta.story({
+  render: () => {
+    return <button type="button">New name</button>;
+  },
+});

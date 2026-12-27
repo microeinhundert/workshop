@@ -1,6 +1,7 @@
 import { Cause, Effect } from 'effect';
 
 import type { MediaFeatures } from '#src/shared/model/media-features.ts';
+import type { WindowPart } from '#src/shared/model/window-part.ts';
 
 declare global {
   /**
@@ -15,9 +16,17 @@ declare module 'vitest/browser' {
    */
   interface BrowserCommands {
     /**
+     * What a screen reader is given of the page of the story.
+     */
+    readonly accessibilityTree: () => Promise<string>;
+    /**
      * Makes the browser of the tests report the media features.
      */
     readonly emulateMediaFeatures: (features: MediaFeatures) => Promise<void>;
+    /**
+     * A picture of a part of the story's window, as Base64 of a PNG.
+     */
+    readonly pictureOfPart: (part: WindowPart) => Promise<string>;
   }
 }
 
@@ -31,7 +40,7 @@ export const inTestBrowser = (): boolean => {
 /**
  * What a promise of Vitest's gives; one that is rejected is a defect, which fails the story's test as it is.
  */
-const awaited = <Value>(promise: () => Promise<Value>) => {
+export const awaited = <Value>(promise: () => Promise<Value>) => {
   return Effect.tryPromise({
     catch: Cause.die,
     try: promise,

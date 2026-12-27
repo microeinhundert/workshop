@@ -1,0 +1,3 @@
+- main:
+  - list:
+    - listitem: Your Mac’s chip, memory and macOS version

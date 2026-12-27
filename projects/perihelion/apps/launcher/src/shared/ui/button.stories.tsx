@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { expect, fn } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
@@ -45,14 +46,14 @@ Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
   await expect(args.onPress).toHaveBeenCalledOnce();
 });
 
-Main.test('is reached and pressed with the keyboard, and shows where it is', async ({ args, canvas, userEvent }) => {
+Main.test('is reached and pressed with the keyboard, and shows where it is', async ({ args, canvas }) => {
   const button = canvas.getByRole('button');
 
-  await userEvent.tab();
+  await pressKeys('{Tab}');
   await expect(button).toHaveFocus();
   await expect(getComputedStyle(button).outlineStyle).toBe('solid');
-  await userEvent.keyboard('{Enter}');
-  await userEvent.keyboard(' ');
+  await pressKeys('{Enter}');
+  await pressKeys(' ');
   await expect(args.onPress).toHaveBeenCalledTimes(2);
 });
 

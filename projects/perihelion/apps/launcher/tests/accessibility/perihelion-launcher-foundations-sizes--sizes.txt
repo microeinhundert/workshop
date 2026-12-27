@@ -1,0 +1,158 @@
+- main:
+  - heading "Sizes" [level=1]
+  - paragraph: What is read grows with the window. In a low one, the name gives way first.
+  - separator
+  - heading "Unit" [level=2]
+  - paragraph: The one measure that grows. It is 1 px in the window the Launcher opens with, less in a smaller and more in a larger one. What is read and pressed grows by it. The header does not grow.
+  - list:
+    - listitem:
+      - code: "--unit"
+      - code: clamp(0.92px, min(0.0868vw, 0.1389vh), 1.2px)
+      - paragraph: 1.0 px in this window
+  - heading "Margin" [level=2]
+  - paragraph: The room round everything, and the width between two of them, which is the name's.
+  - list:
+    - listitem:
+      - code: "--margin"
+      - code: 2.78vw
+      - paragraph: 32.0 px in this window
+    - listitem:
+      - code: "--measure"
+      - code: calc(100vw - 2 * var(--margin))
+      - paragraph: 1087.9 px in this window
+  - heading "Columns" [level=2]
+  - paragraph: "Where they begin, in parts of the name's width: at the left edge of its H on a poster and of its second E on a page, and at half of the way there, so that four things stand in even steps and the third of them at the E too."
+  - list:
+    - listitem:
+      - code: "--at-h"
+      - code: 39.35%
+      - paragraph: 428.1 px in this window
+    - listitem:
+      - code: "--at-e"
+      - code: 51.6%
+      - paragraph: 561.4 px in this window
+    - listitem:
+      - code: "--at-quarter"
+      - code: 25.8%
+      - paragraph: 280.7 px in this window
+  - heading "Header and buttons" [level=2]
+  - paragraph: The header leaves room for the window's own buttons, and what is pressed is as large as it looks, and at least as large as a finger or an unsteady hand needs.
+  - list:
+    - listitem:
+      - code: "--header-height"
+      - code: 3rem
+      - paragraph: 48.0 px in this window
+    - listitem:
+      - code: "--header-start"
+      - code: 6rem
+      - paragraph: 96.0 px in this window
+    - listitem:
+      - code: "--button-height"
+      - code: calc(48 * var(--unit))
+      - paragraph: 48.0 px in this window
+    - listitem:
+      - code: "--button-width"
+      - code: calc(188 * var(--unit))
+      - paragraph: 188.0 px in this window
+    - listitem:
+      - code: "--button-padding"
+      - code: calc(24 * var(--unit))
+      - paragraph: 24.0 px in this window
+    - listitem:
+      - code: "--button-small-height"
+      - code: 2rem
+      - paragraph: 32.0 px in this window
+    - listitem:
+      - code: "--button-small-padding"
+      - code: 0.875rem
+      - paragraph: 14.0 px in this window
+    - listitem:
+      - code: "--slab-width"
+      - code: calc(1.5 * var(--display-size))
+      - paragraph: 155.5 px in this window
+    - listitem:
+      - code: "--slab-padding"
+      - code: calc(0.3 * var(--display-size))
+      - paragraph: 31.1 px in this window
+    - listitem:
+      - code: "--target"
+      - code: 2.75rem
+      - paragraph: 44.0 px in this window
+  - heading "The word of a slab" [level=2]
+  - paragraph: How much wider it is under the pointer, and while it is pressed.
+  - list:
+    - listitem:
+      - code: "--slab-hover"
+      - code: "1.05"
+    - listitem:
+      - code: "--slab-pressed"
+      - code: "0.98"
+  - heading "The name on a poster" [level=2]
+  - paragraph: Where it stands below the words of the header, and how high its letters are.
+  - list:
+    - listitem:
+      - code: "--name-top"
+      - code: calc(2.25rem + var(--space-edge))
+      - paragraph: 85.7 px in this window
+    - listitem:
+      - code: "--name-cap"
+      - code: min(0.3011 * var(--measure), 100vh - var(--name-top) - var(--margin) - var(--display-cap) - 9.4vw - 4.5rem)
+      - paragraph: 327.6 px in this window
+  - heading "A page" [level=2]
+  - paragraph: "Where it begins, and how high the fullest one is: a title of two lines, a rule, a label with facts of two lines, and buttons."
+  - list:
+    - listitem:
+      - code: "--page-top"
+      - code: calc(var(--header-height) + var(--space-edge))
+      - paragraph: 97.7 px in this window
+    - listitem:
+      - code: "--page-height"
+      - code: calc(var(--display-cap) + 0.86 * var(--display-size) + 3 * var(--space-between) + var(--space-within) + 102 * var(--unit))
+      - paragraph: 404.2 px in this window
+  - heading "The name on a page" [level=2]
+  - paragraph: As wide as ever and set in lower letters, which take what the page leaves. It is what gives way in a low window, as far as the widest letters the face has. Cropped higher than this, its E would be read as an F, and its P and R as a D.
+  - list:
+    - listitem:
+      - code: "--name-low-part"
+      - code: "0.9"
+    - listitem:
+      - code: "--name-low-least"
+      - code: calc(0.09 * var(--measure))
+      - paragraph: 97.9 px in this window
+    - listitem:
+      - code: "--name-low-cap"
+      - code: clamp(var(--name-low-least), (100vh - var(--page-top) - var(--page-height) - var(--space-name)) / var(--name-low-part), 0.19 * var(--measure))
+      - paragraph: 167.1 px in this window
+    - listitem:
+      - code: "--name-low-shown"
+      - code: calc(var(--name-low-part) * var(--name-low-cap))
+      - paragraph: 150.4 px in this window
+  - heading "Round the name" [level=2]
+  - paragraph: How far a round letter reaches over and under a straight one, in the size of the letters; how far the dark over it reaches beyond them; how far the edge of its light stands out below them; and the room below them that belongs to a timeline, with its rail that far from the end.
+  - list:
+    - listitem:
+      - code: "--name-overhang"
+      - code: 0.02em
+    - listitem:
+      - code: "--name-reach"
+      - code: 0.5rem
+      - paragraph: 8.0 px in this window
+    - listitem:
+      - code: "--name-edge-end"
+      - code: 0.75rem
+      - paragraph: 12.0 px in this window
+    - listitem:
+      - code: "--timeline-room"
+      - code: 1.25rem
+      - paragraph: 20.0 px in this window
+    - listitem:
+      - code: "--timeline-rail"
+      - code: 0.375rem
+      - paragraph: 6.0 px in this window
+  - heading "Unseen" [level=2]
+  - paragraph: What only a screen reader finds has a size, or it would find nothing.
+  - list:
+    - listitem:
+      - code: "--unseen"
+      - code: 1px
+      - paragraph: 1.0 px in this window

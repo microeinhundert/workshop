@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { Function, Option } from 'effect';
 import { expect, fn } from 'storybook/test';
 
@@ -76,7 +77,7 @@ Whole.test('tells of Escape from a button inside it', async ({ args, canvas, use
       name: 'Try again',
     }),
   );
-  await userEvent.keyboard('{Escape}');
+  await pressKeys('{Escape}');
   await expect(args.onEscape).toHaveBeenCalledOnce();
 });
 

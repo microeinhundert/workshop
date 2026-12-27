@@ -88,8 +88,40 @@ The Storybook is online as a part of the documentation's site, at `/storybook/`,
 Every story is a test in headless Chromium, in the workspace's own `npm test`:
 
 - It renders, and its `play` and its `.test()`s pass.
-- [axe](https://github.com/dequelabs/axe-core) finds no problem of accessibility.
+- Its accessibility holds, by [what the next section lists](#what-is-tested-of-accessibility).
 - **Its picture is the one kept**, where the story has the tag `picture`, in the workspace's `tests/pictures/`, pixel by pixel. Give the tag to the story that says most about a part, so that the pictures stay few. Only a Mac compares pictures: another system draws the same text with other edges. A tagged story without a picture gets one and fails once: look at it, then commit it. To accept a change, run the stories with `--update` (`npm test -- run --project stories --update`), look at what changed in `git diff`, and commit it. A `.test()` has no picture of its own.
+
+### What is tested of accessibility
+
+`storiesProject` brings all of it, without a line of the workspace's own. A failed story names the rule, the place and the setting.
+
+- **[axe](https://github.com/dequelabs/axe-core) breaks no rule and leaves none open**, for each story and each `.test()`. Where axe cannot decide, as with words over a picture, the story fails too, until someone has looked into it and says what proves it (below).
+- **Every setting of the reader's system.** axe runs over each story again with higher contrast, in forced colours and with reduced motion. A story shows a screen in one window size, so that is one size per setting.
+- **The keyboard.** Real presses of Tab take the focus from before the story to behind it. It stops at everything that can be worked, in the order in which that is read out and in which it stands in the window, and comes out again. A dialog may keep it.
+- **The focus shows.** At each stop the pixels round the element are compared with and without the focus: at least 48 change by a contrast of 3 : 1. That is asked in forced colours, too, where a browser leaves out every shadow.
+- **A message is read out once.** The live regions are listened to for as long as the story and its `play` run.
+- **What a screen reader is given stays the same.** The roles, names and states of each story are kept in the workspace's `tests/accessibility/<story>.txt`, with what is read out by itself at the end. A new story gets its file on a Mac. A change fails: look at the difference, then accept it with `--update`, as with a picture.
+
+A place axe cannot decide is answered in the story's parameters, or in `undecided` of the workspace's `definePreview` where the part is on many screens. A story's own answer fails once axe no longer asks for it:
+
+```tsx
+export const Figure = meta.story({
+  parameters: {
+    undecided: [{ reason: 'The page Colour measures each colour of it on the ground.', rule: 'color-contrast', target: '.figure' }],
+  },
+});
+```
+
+To press a key in a `.test()`, call `pressKeys('{ArrowRight}')` of `@microeinhundert/storybook/keys`. The `userEvent` of a story only tells the page of a key: a slider does not move by it, and a link is not followed.
+
+The rules of axe that run are those of WCAG 2.0 to 2.2 A and AA, its best practices, and seven it leaves out by itself: the size of a target, a label that is part of the name, the orientation of the screen, the role of what takes the focus, a paragraph that looks like a heading, and the caption and headers of a table. Left out are:
+
+- `region`, since a part in its story stands in no landmark: its page brings it.
+- What says something of a whole page, such as its title and language: axe is asked about the story, and the page round it is Storybook's. The app has to hold its own.
+- WCAG AAA, `hidden-content`, which only says that something is hidden, and the rules axe has given up.
+- The contrast in forced colours, where the colours are the reader's and axe measures the page's.
+
+**What no test here says** is how it is to use a screen with a screen reader. The tests hold what a browser gives one, and not what it makes of it: nobody has listened with VoiceOver. The kept text also leaves out descriptions and the words of a slider's value, which a part's own test asks for.
 
 ### The look
 
@@ -118,6 +150,7 @@ Nothing: no usage data, crash reports, version checks or news, and no fonts or p
 | Entry       | Reason                                                                               |
 | ----------- | ------------------------------------------------------------------------------------ |
 | `./main`    | Loaded by Storybook in Node: `defineMain`.                                           |
+| `./keys`    | Bundled for the browser, into stories: `pressKeys`.                                  |
 | `./preview` | Bundled for the browser: `definePreview`.                                            |
 | `./preset`  | Loaded by Storybook as an addon, which `defineMain` names: the look of its window.   |
 | `./vite`    | Loaded by a workspace's `vite.config.ts`: `storiesProject` and `STORIES_EXEMPTIONS`. |
@@ -134,4 +167,4 @@ Nothing: no usage data, crash reports, version checks or news, and no fonts or p
 
 ## Development
 
-The suites build a Storybook of two small workspaces in `tests/fixtures/repository/` and open it in Chromium (`npx playwright install --only-shell chromium`, once). Contributors read [`AGENTS.md`](AGENTS.md).
+The suites build a Storybook of two small workspaces in `tests/fixtures/repository/` and open it in Chromium (`npx playwright install --only-shell chromium`, once). They also run the stories of `tests/fixtures/faulty/`, each of which has one fault of accessibility, and hold what the shell says of it. Contributors read [`AGENTS.md`](AGENTS.md).

@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - heading "There isn’t enough space" [level=1]
+  - paragraph: The Stage needs 110.8 GB more on this disk.
+  - separator
+  - list:
+    - listitem: Free up that much, then try again.
+  - button "Try again"
+  - status

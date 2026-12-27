@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - heading "Another Stage seems to be open" [level=1]
+  - paragraph: It was started without this Launcher, or is left over from last time.
+  - separator
+  - list:
+    - listitem: Close the other Stage, then start this one.
+  - button "Start the Stage"
+  - status

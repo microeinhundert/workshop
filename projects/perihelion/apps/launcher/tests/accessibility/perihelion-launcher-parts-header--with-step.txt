@@ -1,0 +1,4 @@
+- main:
+  - paragraph:
+    - status: The Stage is no longer running
+  - button "Start it again"

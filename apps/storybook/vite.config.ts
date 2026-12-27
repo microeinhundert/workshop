@@ -15,6 +15,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // them.
     files: ['tests/fixtures/**'],
     rules: {
+      'effecttsgo/async-function': 'off',
+      'house/declared-dependencies': 'off',
       'house/package-layout': 'off',
       'import/no-default-export': 'off',
     },
@@ -50,15 +52,30 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The setup file of the stories' tests, whose cases Storybook writes: a hook is the only place left to compare the
-    // picture of each, the document's, and Vitest awaits its promise.
-    files: ['src/app/picture-setup.ts'],
+    // The setup files of the stories' tests, whose cases Storybook writes: a hook is the only place left to look at
+    // each, and Vitest awaits its promise.
+    files: ['src/app/accessibility-setup.ts', 'src/app/picture-setup.ts'],
     rules: {
       'effecttsgo/async-function': 'off',
+      'house/no-detached-effect-run': 'off',
       'house/no-dom-outside-primitives': 'off',
       'vitest/no-hooks': 'off',
       'vitest/no-standalone-expect': 'off',
       'vitest/require-top-level-describe': 'off',
+    },
+  },
+  {
+    // What looks into the accessibility of a story reads the page it left, and takes the focus through it.
+    files: ['src/shared/lib/announcements.ts', 'src/shared/lib/axe-faults.ts', 'src/shared/lib/focused-pixels.ts', 'src/shared/lib/walked-focus.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
+    // Vitest awaits the promise of a command and a story that of a key, and Storybook gives one for its own run of axe.
+    files: ['src/app/keys.ts', 'src/app/vite/story-commands.ts', 'src/shared/lib/story-axe.ts'],
+    rules: {
+      'effecttsgo/async-function': 'off',
     },
   },
   {
@@ -94,16 +111,25 @@ export default defineConfig(
         // What only runs inside a Storybook, or in the browser of the stories' tests, which the suites of the built
         // Storybook and every contributor's stories do; and `cli.ts`, which only runs the build on Node's platform.
         exclude: [
+          'src/app/accessibility-setup.ts',
           'src/app/cli.ts',
+          'src/app/keys.ts',
           'src/app/picture-setup.ts',
           'src/app/preview.ts',
           'src/app/ui/manager.ts',
           'src/app/vite.ts',
           'src/app/vite/emulate-media-features.ts',
+          'src/app/vite/story-commands.ts',
+          'src/shared/lib/announcements.ts',
+          'src/shared/lib/axe-faults.ts',
           'src/shared/lib/color-scheme.ts',
+          'src/shared/lib/element-name.ts',
           'src/shared/lib/fitted-frames.ts',
+          'src/shared/lib/focused-pixels.ts',
           'src/shared/lib/mounted-styles.ts',
+          'src/shared/lib/story-axe.ts',
           'src/shared/lib/test-browser.ts',
+          'src/shared/lib/walked-focus.ts',
           'src/shared/ui/**',
         ],
       },

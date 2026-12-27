@@ -1,0 +1,103 @@
+- main:
+  - heading "Movement" [level=1]
+  - paragraph: What is over goes first, what is next comes last. With reduced motion, nothing travels at all.
+  - separator
+  - heading "From a poster to a page" [level=2]
+  - paragraph: Each bar begins when its part of the screen begins to move, and is as long as that takes.
+  - text: The words leave The name travels The next words arrive
+  - button "Move again"
+  - heading "Where the name stays" [level=2]
+  - paragraph: Nothing has to be waited for, so the next words come as the last are nearly gone.
+  - text: The words leave The next words arrive
+  - button "Move again"
+  - heading "An answer" [level=2]
+  - paragraph: How a button changes under the pointer, and once it was pressed.
+  - list:
+    - listitem:
+      - code: "--time-answer"
+      - code: 180ms
+  - heading "Leaving" [level=2]
+  - paragraph: The words of a screen that is over.
+  - paragraph: Words go first, the name travels, and the next words come once it is nearly there. Where the name stays, the next words come as the last are nearly gone.
+  - list:
+    - listitem:
+      - code: "--time-leave"
+      - code: 160ms
+  - heading "Arriving" [level=2]
+  - paragraph: The words of the next screen, and the word of a slab under the pointer.
+  - list:
+    - listitem:
+      - code: "--time-arrive"
+      - code: 260ms
+  - heading "Travelling" [level=2]
+  - paragraph: The name on its way between a poster and a page.
+  - list:
+    - listitem:
+      - code: "--time-travel"
+      - code: 600ms
+  - heading "Light" [level=2]
+  - paragraph: How it follows a download, and how it goes down and comes up in the name.
+  - list:
+    - listitem:
+      - code: "--time-light"
+      - code: 900ms
+  - heading "Closing" [level=2]
+  - paragraph: The light of a Stage that was asked to close.
+  - list:
+    - listitem:
+      - code: "--time-close"
+      - code: 1600ms
+  - heading "Passing" [level=2]
+  - paragraph: A dim light once along the name, for work of unknown length.
+  - list:
+    - listitem:
+      - code: "--time-pass"
+      - code: 9s
+  - heading "Rising" [level=2]
+  - paragraph: The light of a Stage that starts, about as long as a start takes.
+  - list:
+    - listitem:
+      - code: "--time-rise"
+      - code: 90s
+  - heading "Before the name travels" [level=2]
+  - paragraph: So that the words have begun to go.
+  - list:
+    - listitem:
+      - code: "--wait-travel"
+      - code: 80ms
+  - heading "Before the next words" [level=2]
+  - paragraph: Where the name stays.
+  - list:
+    - listitem:
+      - code: "--wait-arrive"
+      - code: 120ms
+  - heading "Before the next words after a journey" [level=2]
+  - paragraph: Where the name travels.
+  - list:
+    - listitem:
+      - code: "--wait-arrive-after-travel"
+      - code: 420ms
+  - heading "Before what may be out of date is dimmed" [level=2]
+  - paragraph: Since the Launcher asks again after a second.
+  - list:
+    - listitem:
+      - code: "--wait-out-of-date"
+      - code: 2s
+  - heading "Lights" [level=2]
+  - paragraph: Fast at first and long in coming to rest. The name, its light and the word of a slab move so.
+  - list:
+    - listitem:
+      - code: "--ease-lights"
+      - code: cubic-bezier(0.22, 1, 0.36, 1)
+  - heading "Soft" [level=2]
+  - paragraph: What only appears or goes.
+  - list:
+    - listitem:
+      - code: "--ease-soft"
+      - code: ease-out
+  - heading "Slow" [level=2]
+  - paragraph: The start, whose light should be seen to move all the while.
+  - list:
+    - listitem:
+      - code: "--ease-slow"
+      - code: cubic-bezier(0.3, 0.3, 0.6, 1)

@@ -4,6 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
 
 import { emulateMediaFeatures } from '#src/app/vite/emulate-media-features.ts';
+import { accessibilityTree, pictureOfPart } from '#src/app/vite/story-commands.ts';
 
 /**
  * The test settings of a project.
@@ -22,7 +23,9 @@ const COMPARES_PICTURES = process.platform === 'darwin';
  */
 const STORY_BROWSER: ProjectTest['browser'] = {
   commands: {
+    accessibilityTree,
     emulateMediaFeatures,
+    pictureOfPart,
   },
   enabled: true,
   expect: {
@@ -77,8 +80,8 @@ export const STORIES_EXEMPTIONS: Exemptions = [
 
 /**
  * The Vitest project that runs every story of a contributor as a test, beside the project of its other tests: the story
- * renders, its `play` and its `.test()`s pass, axe finds nothing, and on a Mac its picture, where it has one, is the
- * one kept.
+ * renders, its `play` and its `.test()`s pass, its accessibility holds, and on a Mac its picture, where it has one, is
+ * the one kept.
  */
 export const storiesProject = (directory: string): TestProjectInlineConfiguration => {
   return {
@@ -98,7 +101,8 @@ export const storiesProject = (directory: string): TestProjectInlineConfiguratio
       },
       browser: STORY_BROWSER,
       name: 'stories',
-      setupFiles: COMPARES_PICTURES ? [`${import.meta.dirname}/picture-setup.ts`] : [],
+      // What stands later runs first after a story, so its picture is taken before its accessibility is looked into.
+      setupFiles: [`${import.meta.dirname}/accessibility-setup.ts`, ...(COMPARES_PICTURES ? [`${import.meta.dirname}/picture-setup.ts`] : [])],
     },
   };
 };

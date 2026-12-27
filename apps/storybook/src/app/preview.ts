@@ -7,6 +7,8 @@ import type { ProjectAnnotations } from 'storybook/internal/types';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
 import { emulateInBrowser, inTestBrowser } from '#src/shared/lib/test-browser.ts';
+import { AXE_OPTIONS } from '#src/shared/model/accessibility-rules.ts';
+import type { LookedInto } from '#src/shared/model/axe-findings.ts';
 import { decodeFeatures, featuresOf, SYSTEM_FEATURES } from '#src/shared/model/media-features.ts';
 import { DocsFrame } from '#src/shared/ui/docs-frame.tsx';
 import { DocsPage } from '#src/shared/ui/docs-page.tsx';
@@ -41,6 +43,11 @@ interface ContributorPreview {
    * `.storybook/preview.ts`, so the shell cannot say it for all.
    */
   readonly tags: readonly string[];
+  /**
+   * What axe cannot decide on any page a part is on, such as text over a picture: the rule, the place, and what proves
+   * it instead. A story that alone has such a place names it in its own `parameters.undecided`.
+   */
+  readonly undecided?: readonly LookedInto[];
   /**
    * The window sizes its parts are looked at in, by the key a story's `globals.viewport.value` names.
    */
@@ -182,10 +189,12 @@ export const definePreview = (contributor: ContributorPreview) => {
     parameters: {
       ...parametersOf(contributor),
       a11y: {
+        options: AXE_OPTIONS,
         test: 'error',
       },
       // Without Storybook's own margin, which would stand round a contributor's window too.
       layout: 'fullscreen',
+      undecidedAnywhere: contributor.undecided ?? [],
     },
     tags: [...contributor.tags],
   });

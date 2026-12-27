@@ -8,6 +8,7 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
+    "./keys": "./src/app/keys.ts",
     "./main": "./src/app/main.ts",
     "./preset": "./src/app/preset.ts",
     "./preview": "./src/app/preview.ts",

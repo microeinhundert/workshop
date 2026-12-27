@@ -1,0 +1,4 @@
+- main:
+  - status: The Stage is no longer on this computer. Close the Launcher and open it again to download it.
+  - heading "The Stage is ready" [level=1]
+  - button "Start"

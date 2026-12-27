@@ -1,0 +1,10 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - progressbar "Downloading the Stage"
+  - paragraph: You can close the Launcher at any time.
+  - paragraph: The download picks up where it left off.
+  - paragraph: 108.8 GB of 110.8 GB
+  - status
+  - heading "Downloading the Stage" [level=1]
+  - text: 98%

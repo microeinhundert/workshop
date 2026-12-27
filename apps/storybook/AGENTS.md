@@ -28,6 +28,12 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 - **The window is bundled apart** from the stories, by a compiler that knows JSX only with a `React` in scope, so what `src/app/ui/manager.ts` imports uses `createElement`.
 - **Look at a changed look** in the built Storybook, light and dark: a story, a docs page and the settings.
 
+## The accessibility checks
+
+- **An `undecided` answer is the last way.** Find first why axe cannot tell, and remove the cause where it is ours. Its reason names what measures or proves the place, never that it looks fine.
+- **A new check gets a faulty story** in `tests/fixtures/faulty/`, whose failure `tests/app/accessibility-setup.test.ts` holds word for word.
+- **A changed file in `tests/accessibility/`** is what a screen reader is told from now on: read the difference before `--update`.
+
 ## Traps
 
 - **Storybook reads `.storybook/` as text.** It takes `tags` only from a call of a function named `definePreview`, imported from a path with `storybook` in it, and only where the value is written there. So the shell's functions keep Storybook's names, and each preview writes `tags: ['autodocs']` itself.
