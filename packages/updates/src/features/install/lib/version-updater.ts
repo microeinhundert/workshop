@@ -83,9 +83,10 @@ const updateFollower = (installation: Installation, { size, version }: Version):
 
 /**
  * Makes what asks a source for a Version that fits and is newer than the installed one, and installs the newest of them
- * beside it. It gives none where there is none; nothing goes on with a download then.
+ * beside it. It gives none where there is none; nothing goes on with a download then. Asking is no fetching to the app:
+ * it goes on for as long as the app is open, and mostly comes back with nothing.
  */
-const updateFetcher = <Listed extends Version>(installation: Installation, { isFitting, product }: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
+const updateFetcher = <Listed extends Version>(installation: Installation, { aroundFetch = Function.identity, isFitting, product }: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
   const listVersions = listReader(product);
   const fetchVersion = versionFetcher(stored);
 
@@ -108,7 +109,7 @@ const updateFetcher = <Listed extends Version>(installation: Installation, { isF
       return Option.none<InstalledVersion>();
     }
 
-    const fetched = yield* fetchVersion(source, newer.value, updateFollower(installation, newer.value));
+    const fetched = yield* aroundFetch(fetchVersion(source, newer.value, updateFollower(installation, newer.value)), 'update');
 
     return Option.some(fetched);
   });
@@ -119,14 +120,14 @@ const updateFetcher = <Listed extends Version>(installation: Installation, { isF
  * before the next look. Nobody waits for it, so the app alone is told of a failure, and the installed Version stays.
  */
 const updateLook = <Listed extends Version>(installation: Installation, settings: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
-  const { aroundFetch = Function.identity, onFailed } = settings;
+  const { onFailed } = settings;
   const fetchNewer = updateFetcher(installation, settings, stored);
   const rest = showStep(installation, Option.none());
 
   return Effect.fnUntraced(
     function* (source: VersionSource) {
       yield* showStep(installation, Option.some(UpdateState.cases.Checking.make({})));
-      const newer = yield* aroundFetch(fetchNewer(source), 'update');
+      const newer = yield* fetchNewer(source);
 
       yield* Option.match(newer, {
         onNone: Function.constant(rest),

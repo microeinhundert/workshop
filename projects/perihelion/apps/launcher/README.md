@@ -82,9 +82,11 @@ Set the first two or neither: one without the other fails the build, as an addre
 
 ### How a newer Stage arrives
 
-An installed Stage is ready without the network. The Launcher then asks for the Version list, as it opens and every 4 hours while it stays open, or after 15 minutes where the source could not be reached. It downloads a newer Stage that fits it, checks it and unpacks it beside the installed one, which stays as it is even while it plays. The next start opens the newer one.
+An installed Stage is ready without the network. The Launcher then asks for the Version list, as it opens and every 4 hours while it stays open, or after 15 minutes where the source could not be reached. It downloads a newer Stage that fits it, checks it and unpacks it beside the installed one, which stays as it is even while it plays. The next start opens the newer one. Until then it stays ready, also where Start is pressed while an older Stage runs.
 
 A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking" or "New Stage ready". The pointer, the keyboard or a tap on it shows the rest. It never asks for anything.
+
+A build without the address of a Version list ([Settings](#settings)) never asks the network for a Stage, and its notice says that it does not update the installed one.
 
 An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped.
 
@@ -106,7 +108,7 @@ What is sent after a yes:
 
 - **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
 - **Logs**: every line of `launcher.log` from then on.
-- **Traces**: how long it took to open, to install the Stage, to look for a newer one and get it, to start it until it answers, and each command to it. All of them are sent, since only a person's doing begins one, but for the look for a newer Stage, which comes every few hours. What the Launcher asks a running Stage all the time makes none.
+- **Traces**: how long it took to open, to install the Stage, to get a newer one, to start it until it answers, and each command to it. All of them are sent, since they are few. A look that finds no newer Stage or does not reach the source makes none, and neither does what the Launcher asks a running Stage all the time.
 - **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_CONSENT`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
 Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.

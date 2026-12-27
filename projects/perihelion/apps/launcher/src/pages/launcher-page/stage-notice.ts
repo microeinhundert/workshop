@@ -126,6 +126,9 @@ export const stageNotice = ({ install, update }: Pick<LauncherSnapshot, 'install
       Idle: () => {
         return installedNotice(version, 'none', 'A newer one arrives by itself.');
       },
+      Off: () => {
+        return installedNotice(version, 'none', 'This build of the Launcher does not update it.');
+      },
       Ready: readyNotice,
       Unpacking: unpackingNotice,
     });

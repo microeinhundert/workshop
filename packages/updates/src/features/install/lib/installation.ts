@@ -1,4 +1,4 @@
-import { Effect, Option, type Queue, SubscriptionRef, Tuple } from 'effect';
+import { Effect, Option, type Queue, Struct, SubscriptionRef, Tuple } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import type { InstalledVersion } from '#src/features/install/model/version-install.ts';
@@ -20,11 +20,14 @@ export interface Installation {
  * Puts a Version in the library as the newest one.
  */
 const keep = ({ library }: Installation, version: InstalledVersion, isUntaken: boolean) => {
-  return SubscriptionRef.set(library, {
-    installed: Option.some(version),
-    isUntaken,
-    step: Option.none(),
-  });
+  return SubscriptionRef.update(
+    library,
+    Struct.assign({
+      installed: Option.some(version),
+      isUntaken,
+      step: Option.none(),
+    }),
+  );
 };
 
 /**

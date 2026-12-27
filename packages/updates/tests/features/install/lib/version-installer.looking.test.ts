@@ -107,23 +107,31 @@ layer(INSTALL_PLATFORM)('Looking for an update again', (it) => {
     });
   });
 
-  it.effect('never comes where the app has no source', () => {
+  it.effect('never comes where the app has no source, which it says from the start', () => {
     return Effect.gen(function* () {
       const { app } = yield* offeredUpdate;
 
       MutableRef.set(app.source, Option.none());
 
-      const shown = yield* opened(
+      const { atOnce, later } = yield* opened(
         app,
         Effect.fnUntraced(function* (install) {
+          const first = yield* updateNow(install);
+
           yield* statesToEnd(install);
+          yield* install.takeNewest;
           yield* TestClock.adjust(Duration.days(1));
 
-          return yield* updateNow(install);
+          return {
+            atOnce: first,
+            later: yield* updateNow(install),
+          };
         }),
       );
 
-      assertSome(shown, UpdateState.cases.Idle.make({}));
+      assertSome(atOnce, UpdateState.cases.Off.make({}));
+      assertSome(later, UpdateState.cases.Off.make({}));
+      assert.strictEqual(MutableRef.get(app.server.listings), 0);
       deepStrictEqual(MutableRef.get(app.updateFailures), []);
     });
   });

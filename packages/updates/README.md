@@ -56,7 +56,7 @@ const openInstall = openVersionInstall({
 const viewerInstallLayer = Layer.effect(ViewerInstall, openInstall);
 ```
 
-Show `changes` to the person and offer `retry` after a failure. Each time the person starts the product, run `takeNewest` and start the program it gives: that is how a newer Version comes into use. Show `updates` somewhere quiet, since nobody has to do anything about them.
+Show `changes` to the person and offer `retry` after a failure. Each time the person starts the product, run `takeNewest` and start the program it gives: that is how a newer Version comes into use. Don't run it where nothing starts, such as on a second press: the newer Version would no longer be shown as ready. Show `updates` somewhere quiet, since nobody has to do anything about them.
 
 Give whoever publishes the product a command line:
 
@@ -88,7 +88,7 @@ This entry can be bundled for a page.
   - `takeNewest` gives the newest installed Version and the path of its program, for whoever starts it now. An update that was ready is in use from then on.
   - `updates` streams how far a newer Version is, as an `UpdateState`.
 - `InstallState` is the schema of the state: `Checking`, `Downloading` with the bytes received and the whole size, `Unpacking`, `Installed` with the Version's number, and `Failed` with an `InstallFailure`. It encodes without the cause of a failure.
-- `UpdateState` is the schema of the state beside it: `Idle`, `Checking`, `Downloading` with the bytes received, the whole size and the newer Version's number, `Unpacking` and `Ready` with that number. It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
+- `UpdateState` is the schema of the state beside it: `Idle`, `Checking`, `Downloading` with the bytes received, the whole size and the newer Version's number, `Unpacking` and `Ready` with that number, and `Off` where the app has no source. It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
@@ -111,7 +111,7 @@ What works on the machine. It is an entry of its own because it runs only in Nod
   - `product`: the product.
   - `recordFile`: the name of the file in an installed Version's folder that says which Version it is, as the JSON of the product's schema. Never change it: Versions with a record of another name are not found.
   - `source`: an `Option` of the `VersionSource`.
-  - `aroundFetch` (optional): wraps the fetching of a Version, for a trace of your own, and is told its `FetchPurpose` too. A look that finds nothing newer runs through it as well.
+  - `aroundFetch` (optional): wraps the fetching of a Version, for a trace of your own, and is told its `FetchPurpose` too. An update runs through it only once a newer Version is found, so an app that is open for days traces no look that found nothing.
 - `FreeSpace` is the service that says how much room a disk has. `openVersionInstall` needs it, beside Effect's `FileSystem`, `Path`, `HttpClient`, `ChildProcessSpawner` and `Signature`; provide `FreeSpace.layer`.
 - `failureReason(failure)` words a failure for a log, without an address or a folder of the person's.
 

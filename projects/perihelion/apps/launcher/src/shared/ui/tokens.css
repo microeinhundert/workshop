@@ -337,7 +337,7 @@
   --time-arrive: 260ms;
 
   /**
-   * Travelling: the name on its way between a poster and a page.
+   * Travelling: the name on its way between a poster and a page, and the notice of the header with it.
    */
   --time-travel: 600ms;
 

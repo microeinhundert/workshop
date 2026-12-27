@@ -21,6 +21,10 @@ export const UpdateState = Schema.TaggedUnion({
    */
   Idle: {},
   /**
+   * The app was built without a source, so no newer Version ever comes.
+   */
+  Off: {},
+  /**
    * The newer Version is installed beside the one before it, and is the one that starts next.
    */
   Ready: {

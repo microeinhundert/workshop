@@ -43,9 +43,11 @@ interface StageControlPort {
   readonly changes: Stream.Stream<StageRun>;
   readonly setTransport: (transport: Transport) => Effect.Effect<void, StageCommandRefused>;
   /**
-   * Starts the Stage. It does nothing while the Stage is starting or runs.
+   * Starts the Stage it is given. It does nothing while the Stage is starting or runs, and asks for none then: a Stage
+   * that is only named and not started is not in use. Every other start waits while one is asked for, so what gives it
+   * is short.
    */
-  readonly start: (program: StageProgram) => Effect.Effect<void>;
+  readonly start: <Failure>(program: Effect.Effect<StageProgram, Failure>) => Effect.Effect<void, Failure>;
   /**
    * Closes the Stage and waits until its process has ended.
    */

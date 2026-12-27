@@ -17,17 +17,35 @@
   gap: var(--space-header);
 }
 
-/**
- * Words without a frame get the space of the header twice, since they lack the room a frame would take.
- */
 .header-end {
   align-items: center;
   display: flex;
-  gap: calc(2 * var(--space-header));
 }
 
+/**
+ * The way to a page of its own with the space before it. Words without a frame get the space of the header twice, since
+ * they lack the room a frame would take. The place closes with the name's travel to that page and opens on the way
+ * back, and it is a size and no shift, since the window can be dragged by whatever lies where a part was laid out.
+ */
 .header-link {
+  animation: header-link-arrive var(--time-arrive) var(--wait-arrive-after-travel) var(--ease-soft) backwards;
   display: flex;
+  flex: none;
+  inline-size: calc(var(--header-link-width) + 2 * var(--space-header));
   justify-content: end;
-  min-inline-size: var(--header-link-width);
+  transition: inline-size var(--time-travel) var(--wait-travel) var(--ease-lights);
+
+  &:empty {
+    animation: none;
+    inline-size: 0;
+  }
+}
+
+/**
+ * The link comes once what stood in its place has gone by.
+ */
+@keyframes header-link-arrive {
+  from {
+    opacity: 0;
+  }
 }

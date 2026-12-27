@@ -16,8 +16,9 @@ export type FetchPurpose = 'install' | 'update';
  */
 export interface InstallSettings<Listed extends Version> {
   /**
-   * Runs the fetching of a Version, from the asking for the list to the unpacked Version, as a trace of the app's own
-   * does. It is run as it is where the app has none. An update that finds nothing newer ends with the list.
+   * Runs the fetching of a Version up to the unpacked one, as a trace of the app's own does. It is run as it is where
+   * the app has none. An installation begins with the asking for the list, and an update only once a newer Version is
+   * found: nothing runs around a look that finds none or does not reach the source.
    */
   readonly aroundFetch?: <Success, Failure, Requirements>(fetch: Effect.Effect<Success, Failure, Requirements>, purpose: FetchPurpose) => Effect.Effect<Success, Failure, Requirements>;
   /**

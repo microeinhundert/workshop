@@ -17,7 +17,7 @@ import { failureOf, failureTag, statesToEnd } from '#tests/helpers/install-state
 import { offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
 import { packagedViewer, VIEWER_PLATFORM } from '#tests/helpers/packaged-viewer.ts';
 import { packedArchive } from '#tests/helpers/packed-archive.ts';
-import { updatesToRest } from '#tests/helpers/update-states.ts';
+import { updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
 
 /**
  * Offers a packaged player on the server of a source.
@@ -27,7 +27,7 @@ const offerPlayer = versionOffer(PLAYER);
 /**
  * A packaged player, whose Version says nothing of its own.
  */
-const packagedPlayer = Effect.gen(function* () {
+const packagedPlayer = Effect.fnUntraced(function* (version: string) {
   const files = yield* bundleFiles(PLAYER_PROGRAM, '#!/bin/sh\n');
 
   const file = yield* packedArchive({
@@ -39,7 +39,7 @@ const packagedPlayer = Effect.gen(function* () {
   return {
     file,
     platform: VIEWER_PLATFORM,
-    version: VersionNumber.make('2.1.0'),
+    version: VersionNumber.make(version),
   };
 });
 
@@ -48,7 +48,7 @@ const packagedPlayer = Effect.gen(function* () {
  */
 const playerApp = Effect.gen(function* () {
   const offering = yield* offeringSource;
-  const player = yield* packagedPlayer;
+  const player = yield* packagedPlayer('2.1.0');
   const folder = yield* temporaryDirectory();
   const fetches = MutableRef.make<readonly FetchPurpose[]>([]);
 
@@ -80,6 +80,7 @@ const playerApp = Effect.gen(function* () {
 
   return {
     fetches,
+    offering,
     open,
     player,
   };
@@ -190,15 +191,30 @@ layer(INSTALL_PLATFORM, {
 
   it.effect('fetches within what the owner runs around it, and says what for', () => {
     return Effect.gen(function* () {
-      const { fetches, open } = yield* playerApp;
+      const { fetches, offering, open } = yield* playerApp;
+      const newer = yield* packagedPlayer('2.2.0');
 
       yield* open(statesToEnd);
       const onFirst = MutableRef.get(fetches);
 
-      yield* open(updatesToRest);
+      yield* offerPlayer(offering, newer);
+      yield* open(updatesToReady);
 
       deepStrictEqual(onFirst, ['install']);
       deepStrictEqual(MutableRef.get(fetches), ['install', 'update']);
+    });
+  });
+
+  it.effect('runs nothing of the owner around a look that fetches no Version', () => {
+    return Effect.gen(function* () {
+      const { fetches, offering, open } = yield* playerApp;
+
+      yield* open(statesToEnd);
+      yield* open(updatesToRest);
+      MutableRef.set(offering.server.files, {});
+      yield* open(updatesToRest);
+
+      deepStrictEqual(MutableRef.get(fetches), ['install']);
     });
   });
 

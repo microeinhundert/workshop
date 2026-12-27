@@ -13,7 +13,7 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import { pickNewest } from '#src/features/install/model/pick-version.ts';
 import type { VersionInstall } from '#src/features/install/model/version-install.ts';
-import { EMPTY_LIBRARY, updateOf, type VersionLibrary } from '#src/features/install/model/version-library.ts';
+import { emptyLibrary, updateOf, type VersionLibrary } from '#src/features/install/model/version-library.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
@@ -142,7 +142,7 @@ const retryAfterFailure = Effect.fnUntraced(function* ({ retries, state }: Insta
  */
 export const openVersionInstall = Effect.fnUntraced(function* <Listed extends Version>(settings: InstallSettings<Listed>) {
   const installation: Installation = {
-    library: yield* SubscriptionRef.make<VersionLibrary>(EMPTY_LIBRARY),
+    library: yield* SubscriptionRef.make<VersionLibrary>(emptyLibrary(Option.isSome(settings.source))),
     retries: yield* Queue.unbounded<void>(),
     state: yield* SubscriptionRef.make<InstallState>(InstallState.cases.Checking.make({})),
   };

@@ -1,5 +1,5 @@
-import { Array, Function } from 'effect';
-import { expect, type screen, waitFor } from 'storybook/test';
+import { Array, Duration, Function } from 'effect';
+import { expect, fireEvent, type screen, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, FORCED_COLORS, REDUCED_MOTION, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -32,6 +32,18 @@ const shown = async (canvas: DetailsCanvas) => {
   await expect(details).toBeVisible();
 
   return details;
+};
+
+/**
+ * How long the window is given to show what became of an event, a few of its frames.
+ */
+const FRAMES = Duration.toMillis(Duration.millis(50));
+
+/**
+ * Waits until the window has shown what became of the last event, by an animation that moves nothing.
+ */
+const painted = async () => {
+  await document.body.animate([], FRAMES).finished;
 };
 
 /**
@@ -92,6 +104,32 @@ AtRest.test('shows its details while the pointer is over it or over them', async
   await shown(canvas);
   await userEvent.unhover(canvas.getByText('Version 1.4.0 is installed.'));
   await hidden(canvas);
+});
+
+AtRest.test('keeps its details to itself where it comes under a pointer that rests', async ({ canvas }) => {
+  const notice = canvas.getByRole('button', {
+    name: 'Stage 1.4.0',
+  });
+
+  await fireEvent.pointerOver(notice);
+  await painted();
+  await expect(canvas.queryByRole('tooltip')).toBeNull();
+  await fireEvent.pointerMove(notice);
+  await shown(canvas);
+});
+
+AtRest.test('keeps its details away after Escape while the pointer stays on it', async ({ canvas, userEvent }) => {
+  const notice = canvas.getByRole('button', {
+    name: 'Stage 1.4.0',
+  });
+
+  await userEvent.hover(notice);
+  await shown(canvas);
+  await userEvent.keyboard('{Escape}');
+  await hidden(canvas);
+  await fireEvent.pointerMove(notice);
+  await painted();
+  await expect(canvas.queryByRole('tooltip')).toBeNull();
 });
 
 AtRest.test('shows and describes itself with the keyboard on it, and Escape hides its details alone', async ({ canvas, userEvent }) => {

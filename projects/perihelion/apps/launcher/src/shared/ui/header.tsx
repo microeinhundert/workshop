@@ -16,7 +16,7 @@ interface HeaderProps {
 /**
  * The strip at the upper edge of the window, between the window's own buttons: at its left what goes on with the step
  * on from there, which belong together, and at its right what holds on every screen, beside the way to a page of its
- * own. The place of that way is kept while it is not there, so that what holds on every screen never moves.
+ * own. While that way is not there, what holds on every screen stands at the edge.
  */
 export const Header = ({ link, notice, status, step }: HeaderProps): ReactElement => {
   return (

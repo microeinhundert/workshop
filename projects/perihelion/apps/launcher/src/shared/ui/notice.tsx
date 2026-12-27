@@ -56,10 +56,10 @@ const NoticeWords = ({ label, light, value }: NoticeWordsProps) => {
  */
 export const Notice = ({ details, news, phase, ...words }: NoticeProps): ReactElement => {
   const detailsAnchor = useId();
-  const { hide, hideAfterPointer, isShown, show } = useDetails();
+  const { hide, hideAfterPointer, isShown, meetPointer, show, showUnderPointer } = useDetails();
 
   return (
-    <div className="notice" onBlur={hide} onFocus={show} onPointerEnter={show} onPointerLeave={hideAfterPointer}>
+    <div className="notice" onBlur={hide} onFocus={show} onPointerEnter={meetPointer} onPointerLeave={hideAfterPointer} onPointerMove={showUnderPointer}>
       <button aria-describedby={detailsAnchor} className="notice-button" onClick={show} type="button">
         <NoticeWords key={phase} {...words} />
       </button>

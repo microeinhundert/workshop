@@ -9,6 +9,10 @@ import type { InstalledVersion } from '#src/features/install/model/version-insta
  */
 export interface VersionLibrary {
   /**
+   * Whether there is a source to get something newer from.
+   */
+  readonly hasSource: boolean;
+  /**
    * The newest installed Version, none while there is none.
    */
   readonly installed: Option.Option<InstalledVersion>;
@@ -25,16 +29,24 @@ export interface VersionLibrary {
 /**
  * An installation that has nothing yet.
  */
-export const EMPTY_LIBRARY: VersionLibrary = {
-  installed: Option.none(),
-  isUntaken: false,
-  step: Option.none(),
+export const emptyLibrary = (hasSource: boolean): VersionLibrary => {
+  return {
+    hasSource,
+    installed: Option.none(),
+    isUntaken: false,
+    step: Option.none(),
+  };
 };
 
 /**
- * What the update of an installation shows while no newer Version arrives: the one that is ready, or that it rests.
+ * What the update of an installation shows while no newer Version arrives: the one that is ready, that it rests, or
+ * that none ever comes.
  */
-const restOf = ({ installed, isUntaken }: VersionLibrary): UpdateState => {
+const restOf = ({ hasSource, installed, isUntaken }: VersionLibrary): UpdateState => {
+  if (!hasSource) {
+    return UpdateState.cases.Off.make({});
+  }
+
   if (isUntaken && Option.isSome(installed)) {
     return UpdateState.cases.Ready.make({
       version: installed.value.version,

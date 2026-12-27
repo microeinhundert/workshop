@@ -7,7 +7,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
-import { StageControl } from '#src/features/playback/model/stage-control.ts';
+import { StageControl, type StageProgram } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 
@@ -169,7 +169,8 @@ export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}
 });
 
 /**
- * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with the time a start may take.
+ * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with the time a start may take. A
+ * test starts a program it has with `start`, and one that is asked for with `startGiven`.
  */
 export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, start: Duration.Duration = TEST_LIMITS.start) {
   const limits = Struct.assign(TEST_LIMITS, {
@@ -178,13 +179,21 @@ export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, 
 
   const services = yield* unrealStageControlLayer.pipe(Layer.provide([Socket.layerWebSocketConstructorGlobal, Layer.succeed(StageEndpoint, endpoint), Layer.succeed(StageLimits, limits)]), Layer.build);
 
-  return Context.get(services, StageControl);
+  const { start: startGiven, ...stageControl } = Context.get(services, StageControl);
+
+  return {
+    ...stageControl,
+    start: (program: StageProgram) => {
+      return startGiven(Effect.succeed(program));
+    },
+    startGiven,
+  };
 });
 
 /**
  * Waits until the Stage is in a state a test accepts, and gives it.
  */
-export const runWhere = Effect.fnUntraced(function* <Run extends StageRun>(stageControl: StageControl['Service'], isAwaited: Predicate.Refinement<StageRun, Run>) {
+export const runWhere = Effect.fnUntraced(function* <Run extends StageRun>(stageControl: Pick<StageControl['Service'], 'changes'>, isAwaited: Predicate.Refinement<StageRun, Run>) {
   const run = yield* stageControl.changes.pipe(Stream.filter(isAwaited), Stream.runHead, inRealTime('the Stage coming to a state', STATE_WAIT));
 
   return yield* Effect.fromOption(run);

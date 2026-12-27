@@ -30,7 +30,7 @@ export interface VersionInstall {
   readonly retry: Effect.Effect<void>;
   /**
    * The newest installed Version, for whoever starts it now, and none while there is none. An update that was ready is
-   * in use from then on. The Version that was taken before keeps its folder.
+   * in use from then on, so nobody runs this who starts nothing. The Version that was taken before keeps its folder.
    */
   readonly takeNewest: Effect.Effect<Option.Option<InstalledVersion>>;
   /**

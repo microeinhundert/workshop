@@ -90,7 +90,8 @@ NewerStageReady.test('fits the smallest window', SMALLEST_WINDOW, fits);
 NewerStageReady.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The page about reports says what the Stage does, in its longest words, and the notice keeps its place beside it.
+ * The page about reports says what the Stage does, in its longest words, and the notice stands at the edge, since the
+ * line that opens the page is not there.
  */
 export const BesideTheQuestion = meta.story({
   args: {

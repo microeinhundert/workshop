@@ -221,7 +221,7 @@ const standInStage = Effect.gen(function* () {
     answerFlashWarning: Function.constant(beginning),
     changes: SubscriptionRef.changes(run),
     setTransport,
-    start: Function.constant(startIn(run)),
+    start: Effect.andThen(startIn(run)),
     stop: SubscriptionRef.set(run, StageRun.cases.Stopped.make({})),
   });
 });

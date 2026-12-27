@@ -55,6 +55,7 @@ layer(NodeServices.layer, {
 
       assert.nestedPropertyVal(snapshot, 'install.failure._tag', 'SourceUnknown');
       assert.nestedPropertyVal(snapshot, 'run._tag', 'Stopped');
+      assert.nestedPropertyVal(snapshot, 'update._tag', 'Off');
     });
   });
 

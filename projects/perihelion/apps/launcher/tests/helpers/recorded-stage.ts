@@ -17,6 +17,10 @@ interface RecordedStage {
   readonly install: InstallState;
   readonly isRefusing?: boolean;
   /**
+   * Whether a Stage is starting or runs already, so that no other one starts.
+   */
+  readonly isUnderway?: boolean;
+  /**
    * How far a newer Stage is, where a test says so: none is known of otherwise.
    */
   readonly update?: UpdateState;
@@ -37,30 +41,44 @@ const recordIn = (calls: RecordedStage['calls']) => {
  * An installation that stays as it is, with a Stage to start once it is installed.
  */
 const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.make({}) }: RecordedStage) => {
-  const installed = Option.liftPredicate(install, InstallState.guards.Installed);
+  const record = recordIn(calls);
+
+  const newest = Option.map(Option.liftPredicate(install, InstallState.guards.Installed), ({ version }) => {
+    return {
+      executable: '/stage/Perihelion',
+      version,
+    };
+  });
 
   return Layer.succeed(
     StageInstall,
     StageInstall.of({
       changes: Stream.succeed(install),
-      retry: recordIn(calls)('retry'),
-      takeNewest: Effect.succeed(
-        Option.map(installed, ({ version }) => {
-          return {
-            executable: '/stage/Perihelion',
-            version,
-          };
-        }),
-      ),
+      retry: record('retry'),
+      takeNewest: Effect.as(record('take the newest'), newest),
       updates: Stream.succeed(update),
     }),
   );
 };
 
 /**
+ * A start that writes down the Stage it is given, and does nothing where one is underway already.
+ */
+const recordedStart = ({ calls, isUnderway = false }: RecordedStage): StageControl['Service']['start'] => {
+  return (program) => {
+    const started = Effect.flatMap(program, ({ executable, version }) => {
+      return recordIn(calls)(`start ${executable} ${version}`);
+    });
+
+    return Effect.when(started, Effect.succeed(!isUnderway));
+  };
+};
+
+/**
  * A Stage that only writes down what it is told, or refuses it.
  */
-const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
+const stageControlLayer = (stage: RecordedStage) => {
+  const { calls, isRefusing = false } = stage;
   const record = recordIn(calls);
 
   const refused = Effect.failSync(() => {
@@ -90,9 +108,7 @@ const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
       setTransport: ({ isPlaying, seconds }) => {
         return command(`playing: ${isPlaying} at ${seconds}`);
       },
-      start: ({ executable, version }) => {
-        return record(`start ${executable} ${version}`);
-      },
+      start: recordedStart(stage),
       stop: record('stop'),
     }),
   );

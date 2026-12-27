@@ -56,6 +56,20 @@ describe('the notice of the installed Stage', () => {
     },
     {
       notice: {
+        details: ['Version 1.4.0 is installed.', 'This build of the Launcher does not update it.'],
+        label: 'Stage',
+        news: '',
+        phase: 'installed',
+        value: {
+          kind: 'word',
+          light: 'none',
+          text: '1.4.0',
+        },
+      },
+      update: UpdateState.cases.Off.make({}),
+    },
+    {
+      notice: {
         details: ['Version 1.4.0 is installed.', 'The Launcher is looking for a newer one.'],
         label: 'Stage',
         news: '',

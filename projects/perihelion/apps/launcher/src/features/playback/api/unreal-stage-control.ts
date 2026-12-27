@@ -1,6 +1,6 @@
 import { crashReporterFor } from '@microeinhundert/effect-kit';
 import { StageEndpoint, type StageRemote, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
+import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -136,6 +136,22 @@ const runWithServices = Effect.gen(function* () {
 });
 
 /**
+ * What a start makes of the state of a Stage: the program to run with the state it begins in, or neither where one is
+ * underway already, and then the program is not asked for.
+ */
+const startedFrom = <Failure>(program: Effect.Effect<StageProgram, Failure>) => {
+  return (run: StageRun) => {
+    if (isUnderway(run)) {
+      return Effect.succeed(Tuple.make(Option.none<StageProgram>(), Option.none<StageRun>()));
+    }
+
+    return Effect.map(program, (given) => {
+      return Tuple.make(Option.some(given), Option.some<StageRun>(StageRun.cases.Starting.make({})));
+    });
+  };
+};
+
+/**
  * The control of the Stage as a process of its own, which the scope closes.
  */
 const make = Effect.gen(function* () {
@@ -148,19 +164,14 @@ const make = Effect.gen(function* () {
   };
 
   /**
-   * Starts the program where no Stage is underway.
+   * Asks for the program and starts it where no Stage is underway. Where there is none to start, the Stage stays as it
+   * is.
    */
-  const start = Effect.fn('StageControl.start')(function* (program: StageProgram) {
-    const isIdle = yield* SubscriptionRef.modify(board.run, (run) => {
-      if (isUnderway(run)) {
-        return [false, run];
-      }
+  const start = Effect.fn('StageControl.start')(function* <Failure>(program: Effect.Effect<StageProgram, Failure>) {
+    const started = yield* SubscriptionRef.modifySomeEffect(board.run, startedFrom(program));
 
-      return [true, StageRun.cases.Starting.make({})];
-    });
-
-    if (isIdle) {
-      yield* withServices(runToEnd(board, program)).pipe(FiberHandle.run(fibers));
+    if (Option.isSome(started)) {
+      yield* withServices(runToEnd(board, started.value)).pipe(FiberHandle.run(fibers));
     }
   }, Effect.uninterruptible);
 
