@@ -169,7 +169,7 @@ A drawing counts for one to eight of the [24 pictures](/docs/visuals/pictures#st
 
 ## Mask a layer with it
 
-A drawing can also cut the shape of another layer. Give any layer a `Mask` that names the drawing, and the layer shows only where the drawing is. This fills the lamp with moving colours, over dim curtains of light:
+A drawing can also cut the shape of another layer. Give any layer a `Mask` that names the drawing, and the layer shows only where the drawing is. This fills the lamp with bands from orange to pink, over dim curtains of light:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -185,11 +185,13 @@ A drawing can also cut the shape of another layer. Give any layer a `Mask` that 
 <Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Curtains", "generator": "aurora", "level": 0.2}' --layer '{"name": "Haze", "generator": "plasma", "mask": {"drawing": "Lamp"}}'
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Curtains", "generator": "aurora", "level": 0.1}' --layer '{"name": "Haze", "generator": "plasma", "palette": [{"red": 1, "green": 0.25, "blue": 0.05}, {"red": 1, "green": 0.05, "blue": 0.6}], "width": 1, "contrast": 0.3, "mask": {"drawing": "Lamp"}}'
 ```
 
 </Tab>
 </Tabs>
+
+The shape is only as clear as the layer in it is light: where the layer is dark, a piece of the lamp is missing. That is why the bands have full `Width` and a low `Contrast`, which lifts their dark parts.
 
 The mask cuts this one layer, with its glow, after its effects and in whatever `Blend` it has. The colours of the drawing do not matter, only how much it covers, so a black logo masks as well as a white one.
 
@@ -197,7 +199,7 @@ The mask has a place of its own: `PositionAcross`, `PositionUp`, `Scale`, `Stret
 
 ### Cut the drawing out
 
-`bIsInverted` turns the mask round: the layer shows everywhere but in the drawing. Here the lamp is a dark gap in the colours. It grows and shrinks once in two beats, and a `Glitch` tears its edges:
+`bIsInverted` turns the mask round: the layer shows everywhere but in the drawing. Here the lamp is a dark gap in the bands. It grows and shrinks once in two beats, and a light `Glitch` tears its edges:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -213,7 +215,7 @@ The mask has a place of its own: `PositionAcross`, `PositionUp`, `Scale`, `Stret
 <Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Haze", "generator": "plasma", "mask": {"drawing": "Lamp", "isInverted": true, "scale": {"phaser": {"beats": 2, "steps": [{"value": 0.8}, {"value": 1.1}]}}, "effects": [{"kind": "glitch"}]}}'
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Haze", "generator": "plasma", "palette": [{"red": 1, "green": 0.25, "blue": 0.05}, {"red": 1, "green": 0.05, "blue": 0.6}], "width": 1, "contrast": 0.3, "mask": {"drawing": "Lamp", "isInverted": true, "scale": {"phaser": {"beats": 2, "steps": [{"value": 0.9}, {"value": 1.1}]}}, "effects": [{"kind": "glitch", "amount": 0.15}]}}'
 ```
 
 </Tab>

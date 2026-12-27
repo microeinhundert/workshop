@@ -6,8 +6,18 @@
       "Uses": [
         {
           "Layers": [
-            { "Name": "Curtains", "Generator": "Aurora", "Level": { "Values": [0.2] } },
-            { "Name": "Haze", "Generator": "Plasma", "Mask": { "Drawing": "Lamp" } }
+            { "Name": "Curtains", "Generator": "Aurora", "Level": { "Values": [0.1] } },
+            {
+              "Name": "Haze",
+              "Generator": "Plasma",
+              "Palette": [
+                { "R": 1, "G": 0.25, "B": 0.05 },
+                { "R": 1, "G": 0.05, "B": 0.6 }
+              ],
+              "Width": { "Values": [1] },
+              "Contrast": { "Values": [0.3] },
+              "Mask": { "Drawing": "Lamp" }
+            }
           ],
           "Surfaces": "Wall"
         }
