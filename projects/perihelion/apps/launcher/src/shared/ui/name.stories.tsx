@@ -42,8 +42,9 @@ export const Lit = meta.story();
 Lit.test('is as wide as the smallest window without its margins', SMALLEST_WINDOW, async ({ canvas }) => {
   const word = canvas.getAllByText('Perihelion')[0]?.getBoundingClientRect();
 
-  // The face leaves a little room beside the first and the last letter, which stands in the margins.
-  await expect(word?.width).toBeGreaterThan(960 * (1 - 2 * 0.0278));
+  // The face leaves a little room beside the first and the last letter, which stands in the margins. What stands in for
+  // the Mac's face where that is missing may be a little narrower, never wider.
+  await expect(word?.width).toBeGreaterThan(960 * 0.92);
   await expect(word?.width).toBeLessThan(960 * (1 - 0.0278));
 });
 

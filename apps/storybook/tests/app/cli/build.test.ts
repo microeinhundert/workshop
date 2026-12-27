@@ -48,7 +48,7 @@ const CLIPPED: Look = {
  */
 const PLAIN: Look = {
   color: 'rgb(0, 0, 200)',
-  font: 'Times',
+  font: 'initial',
   overflow: 'visible',
 };
 

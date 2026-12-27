@@ -6,7 +6,8 @@ import type { Frame, Page } from 'playwright';
 import { FIXTURE_PATH } from '#tests/helpers/fixture-storybook.ts';
 
 /**
- * How a contributor's stylesheet left the note of its story and the page around it.
+ * How a contributor's stylesheet left the note of its story and the page around it. The font is `initial` where the
+ * note has the browser's own, whose name differs from one system to the next.
  */
 export interface Look {
   readonly color: string;
@@ -25,10 +26,15 @@ export const lookOf = Effect.fn('lookOf')(function* (frame: Frame, text: string)
   return yield* Effect.promise((): Promise<Look> => {
     return note.evaluate((element) => {
       const { color, fontFamily } = getComputedStyle(element);
+      const bare = document.createElement('p');
+      bare.setAttribute('style', 'all: initial');
+      document.body.append(bare);
+      const initial = getComputedStyle(bare).fontFamily;
+      bare.remove();
 
       return {
         color,
-        font: fontFamily,
+        font: fontFamily === initial ? 'initial' : fontFamily,
         overflow: getComputedStyle(document.body).overflow,
       };
     });
