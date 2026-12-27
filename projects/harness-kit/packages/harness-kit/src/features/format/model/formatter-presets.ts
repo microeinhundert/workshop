@@ -1,9 +1,11 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Option, Schema, Tuple } from 'effect';
+import { Option, Schema } from 'effect';
 
-import { FILE_PLACEHOLDER, type Formatter, INSTALL_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
+import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
+import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
+import { BUNDLE_EXEC, GO_GLOBS, NODE_PACKAGE_HINT, PYTHON_GLOBS, RUBY_GLOBS, rubyHint, RUFF_HINT } from '#src/features/project-tool/model/tool-ecosystems.ts';
 
 /**
  * The formatters the kit knows by name.
@@ -16,35 +18,10 @@ export const FormatterPresetNameSchema = Schema.Literals(['biome', 'gofmt', 'oxf
 export type FormatterPresetName = typeof FormatterPresetNameSchema.Type;
 
 /**
- * The Ruby files Standard and RuboCop take.
- */
-const RUBY_GLOBS = ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'];
-
-/**
- * Bundler's prefix, which runs a Ruby formatter at the version the lockfile pins.
- */
-const BUNDLE_EXEC = Option.some({
-  file: 'Gemfile.lock',
-  prefix: Tuple.make('bundle', 'exec'),
-});
-
-/**
- * What the note says when a formatter installed with the project's Node packages is missing.
- */
-const NODE_PACKAGE_HINT = Option.some(`run ${INSTALL_PLACEHOLDER}; a fresh worktree has no node_modules`);
-
-/**
- * What the note says when a Ruby formatter is missing and no lockfile pins it.
- */
-const rubyHint = (gem: string) => {
-  return Option.some(`add ${gem} to the Gemfile and run \`bundle install\`, or \`gem install ${gem}\``);
-};
-
-/**
  * The formatters the kit knows, by name. The program of each Node formatter is the project's own, found in its
  * package manager's module folders, and its hint names that manager's install command.
  */
-export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, Formatter>({
+export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTool>({
   biome: {
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
@@ -53,7 +30,7 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, Formatter
     wrapIf: Option.none(),
   },
   gofmt: {
-    globs: ['**/*.go'],
+    globs: GO_GLOBS,
     missingHint: Option.some('install Go, which brings gofmt'),
     run: ['gofmt', '-w', FILE_PLACEHOLDER],
     whenFile: Option.none(),
@@ -81,8 +58,8 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, Formatter
     wrapIf: BUNDLE_EXEC,
   },
   ruff: {
-    globs: ['**/*.py', '**/*.pyi'],
-    missingHint: Option.some('install Ruff, such as with `uv tool install ruff` or `pipx install ruff`'),
+    globs: PYTHON_GLOBS,
+    missingHint: RUFF_HINT,
     run: ['ruff', 'format', FILE_PLACEHOLDER],
     whenFile: Option.none(),
     wrapIf: Option.none(),

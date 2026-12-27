@@ -2,7 +2,7 @@ import { changedPaths, gitRun, gitText, headCommit, mergeBase, verifyCommit } fr
 import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import type { DiffBase } from '#src/features/stop-command/model/stop-command-options.ts';
+import type { DiffBase } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 
 /**

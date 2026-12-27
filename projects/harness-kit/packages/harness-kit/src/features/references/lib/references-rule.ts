@@ -5,8 +5,8 @@ import type { ConstructedEntry } from '#src/features/config/model/policy-constru
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { judgeReferences } from '#src/features/references/lib/references-check.ts';
 import type { ReferencesOptions } from '#src/features/references/model/references-options.ts';
+import { statusFiles } from '#src/features/scoped-check/api/change-scope.ts';
 import { scopedStopCheck } from '#src/features/session/lib/stop-check.ts';
-import { statusFiles } from '#src/features/stop-command/api/change-scope.ts';
 
 /**
  * Whether `git status` shows a changed file in the folder the Policy works in.
