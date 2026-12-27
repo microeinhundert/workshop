@@ -50,6 +50,31 @@ describe('the options of lint-on-stop', () => {
     assert.include(answerTo(run), 'has {files} as its program or inside a word');
   });
 
+  it('a configuration takes a preset beside a linter it writes out, and refuses a name the kit does not know', () => {
+    const custom = {
+      glob: '**/*.ts',
+      run: ['tidy', '{files}'],
+    };
+
+    assert.strictEqual(
+      answerToAll([
+        custom,
+        {
+          preset: 'clang-tidy',
+        },
+      ]),
+      'taken',
+    );
+    assert.include(
+      answerToAll([
+        {
+          preset: 'clang-tidi',
+        },
+      ]),
+      '"clang-tidy"',
+    );
+  });
+
   it('a configuration refuses an empty list of linters', () => {
     assert.include(answerToAll([]), 'linters');
   });

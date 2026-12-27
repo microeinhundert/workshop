@@ -3,8 +3,9 @@
 import { Array, Effect, Schema, String } from 'effect';
 
 import { FINDING_READERS_TEXT, FindingReaderNameSchema } from '#src/features/lint/model/finding-readers.ts';
+import { LINTER_PRESETS, LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
 import { FILES_PLACEHOLDER } from '#src/features/lint/model/linter.ts';
-import { ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
+import { presetDescription, presetToolFields, ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
 import { DiffBasesSchema, OUTPUT_LIMIT_FIELDS } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
@@ -70,15 +71,29 @@ const CustomLinterSchema = Schema.Struct({
 });
 
 /**
+ * A linter the kit knows, named by `preset`, whose `glob` and `whenFile` an entry may replace.
+ */
+const PresetLinterSchema = Schema.Struct({
+  ...presetToolFields({
+    files: 'changed files',
+    kind: 'linter',
+    marker: 'compile_commands.json',
+  }),
+  preset: LinterPresetNameSchema.annotate({
+    description: presetDescription('linter', LINTER_PRESETS.entries),
+  }),
+});
+
+/**
  * The options of `lint-on-stop`, as a configuration writes them. Each option's meaning and default are on the option
  * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
  * site's option tables render.
  */
 export const LintOnStopOptionsSchema = Schema.Struct({
   diffBase: DiffBasesSchema,
-  linters: Schema.NonEmptyArray(CustomLinterSchema).annotate({
+  linters: Schema.NonEmptyArray(Schema.Union([CustomLinterSchema, PresetLinterSchema])).annotate({
     description:
-      'The linters in the order they run, each on the changed files its glob takes (committed since the diff base, uncommitted or untracked); one that takes none, or whose `whenFile` the folder does not hold, does not run. All of them run, whichever fail.',
+      'The linters in the order they run, each a `preset` or a command, on the changed files its glob takes (committed since the diff base, uncommitted or untracked); one that takes none, or whose `whenFile` the folder does not hold, does not run. All of them run, whichever fail.',
   }),
   output: Schema.Struct(OUTPUT_LIMIT_FIELDS)
     .annotate({

@@ -14,6 +14,8 @@ The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUIL
   - Only a regular file that still exists inside the folder is passed (`regularFileWithin`): a deleted file, a submodule and a link out of the folder are not. A name that starts with a dash is passed as `./-name`, so no linter reads it as an option.
   - A list whose names take more than 128 KiB is linted in batches (`linterRuns`), each its own run, all of them even after one fails.
   - A command without `{files}` runs once when a file its `glob` takes changed. There a deleted file counts too, since a deletion can break what is left (a type check).
+- **Presets** (`{ "preset": … }`, whose `glob` and `whenFile` an entry may replace) are the rows of `LINTER_PRESETS`, each command from the [research note](../../../docs/research/linter-commands.md), which says why each flag is there. None changes a file, and each fails on a warning too.
+  - `clang-tidy` runs `clang-tidy --quiet --use-color=false --warnings-as-errors=* {files}` on C, C++ and Objective-C sources where `.clang-tidy` is, with the finding shape `clang-tidy`. It takes no header, since a header is no translation unit: it is checked through the sources that include it. clang-tidy finds the compile database itself, in the folder of a source or above; a project that keeps it in a build folder, or grades its checks with `WarningsAsErrors`, writes the linter out.
 - **The answer** (`lintObjection`): a linter passes with exit code 0. Anything else is a problem (`LintProblem`): a failed run with its command, exit code and output; a run a signal ended or that could not be started; a missing program with its hint (`missingProgramText`). A command longer than 20 words is cut in the message. Each output, standard error after standard output, is shortened by `limitOutput` with the options' limits; the whole of them, each below its command, is kept in the session state entry `stop-output/<id>.log`, which the message names and a pass removes.
 - **A finding is shown once** where the linter names its finding shape with `findings`; a linter with none has every line shown. `FINDING_READERS` holds a reader for each shape, by the shape's name.
   - A reader says what makes two findings the same one (`identity`, read from the line a finding starts with), which lines belong to the finding above them (`continues`), and what is said after the first line of a finding that stands for repeats (`mark`). `foldFindings` keeps the first of the same findings with its lines and drops the others with theirs; the log keeps them all.
@@ -24,11 +26,12 @@ The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUIL
 - **It fails closed** under `CHECK_TIMEOUT` (5 minutes, `stop-command`'s too): linters still running then, and a git that cannot read the folder, block the stop with the problem. A linter has no deadline of its own.
 - **`harness-kit explain`** runs the linters of a stop it is given, since their result is the Decision.
 
-What it still gets wrong: a linter without `{files}` that fails on something outside its `glob` blocks once and is not judged again until a file it takes changes; a whole-folder linter reports problems that were there before the session; a finding that two batches of one linter report is shown for each, since a batch is a report of its own; and when the time of the Policy is up, what the linters before the slow one found is lost, and the next stop runs them all again, as `stop-command` does.
+What it still gets wrong: a stop that changed only headers runs no `clang-tidy`; a linter without `{files}` that fails on something outside its `glob` blocks once and is not judged again until a file it takes changes; a whole-folder linter reports problems that were there before the session; a finding that two batches of one linter report is shown for each, since a batch is a report of its own; and when the time of the Policy is up, what the linters before the slow one found is lost, and the next stop runs them all again, as `stop-command` does.
 
 ## Where a new part of a linter goes
 
-- **Another way to name a linter**, such as a Preset, is a member of the `linters` list's schema (`LintOnStopOptionsSchema`), turned into a `Linter` by `linterOf`, as `formatterOf` does for `format-on-edit`. A `Linter` is a `ProjectTool` with the name of its finding shape, so a Preset names its shape in `findings`.
+- **Another Preset** is a row of `LINTER_PRESETS` with its name in `LinterPresetNameSchema`: a `Linter`, which is a `ProjectTool` with the name of its finding shape, or none. The description of the option `preset`, the generated reference and the check of the names the docs give follow from the table. What a formatter Preset of the same tool or ecosystem shares goes into `tool-ecosystems.ts`. Run its command once against the real tool, and test it through the Policy with a stand-in program: what it takes, where it is skipped, and what a missing program says.
+- **Another way to name a linter** is a member of the `linters` list's schema (`LintOnStopOptionsSchema`), turned into a `Linter` by `linterOf`, as `formatterOf` does for `format-on-edit`.
 - **How another linter prints its findings** is an entry of `FINDING_READERS` with its name in `FindingReaderNameSchema`; the description of the option `findings` is made from the table. Test it on recorded output of the real tool, as `clang-tidy` is.
 - **How a linter's output reads** is decided in one place, `saidOf` in `lint-problem.ts`.
 - **What every tool of a project shares** goes into `src/features/project-tool/`, and what every stop check of the change shares into `src/features/scoped-check/`. Neither names a Policy.
@@ -54,6 +57,9 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `plannedLinters`          | `src/features/lint/lib/lint-on-stop.ts`              |
 | `Linter`, `linterRuns`    | `src/features/lint/model/linter.ts`                  |
 | `linterOf`                | `src/features/lint/model/configured-linter.ts`       |
+| `LINTER_PRESETS`          | `src/features/lint/model/linter-presets.ts`          |
+| `LinterPresetNameSchema`  | `src/features/lint/model/linter-presets.ts`          |
+| What presets share        | `src/features/project-tool/model/tool-ecosystems.ts` |
 | `FINDING_READERS`         | `src/features/lint/model/finding-readers.ts`         |
 | `FindingReaderNameSchema` | `src/features/lint/model/finding-readers.ts`         |
 | `foldFindings`            | `src/features/lint/model/finding-folding.ts`         |

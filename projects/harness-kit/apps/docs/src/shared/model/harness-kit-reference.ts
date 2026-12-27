@@ -50,6 +50,19 @@ const FormatterPresetSchema = Schema.Struct({
 export type ReferenceFormatterPreset = typeof FormatterPresetSchema.Type;
 
 /**
+ * A linter preset of `lint-on-stop`: what a formatter preset holds, and the shape its findings have.
+ */
+const LinterPresetSchema = Schema.Struct({
+  ...FormatterPresetSchema.fields,
+  findings: Schema.NullOr(Schema.String),
+});
+
+/**
+ * A linter preset.
+ */
+export type ReferenceLinterPreset = typeof LinterPresetSchema.Type;
+
+/**
  * A permission preset: the name the package exports it under and the rules it holds.
  */
 const PermissionPresetSchema = Schema.Struct({
@@ -101,6 +114,7 @@ const HarnessKitReferenceSchema = Schema.Struct({
   policies: Schema.Array(PolicySchema),
   presets: Schema.Struct({
     formatter: Schema.Array(FormatterPresetSchema),
+    linter: Schema.Array(LinterPresetSchema),
     permissions: Schema.Array(PermissionPresetSchema),
   }),
   protocol: Schema.Struct({

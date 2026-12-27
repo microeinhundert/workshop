@@ -41,7 +41,7 @@ What the project catalog (or a project source command) says about a repository, 
 _Avoid_: Repo entry, manifest entry, working copy
 
 **Preset**:
-A ready-made config value for a common tool; data, never a code path of its own. A permission Preset is a list of deny rules a configuration imports and spreads into `permissions.deny` (git safety, kubectl, helm or Argo CD read-only, database resets, publishing). A Preset of a Formatter or a Linter is named by a string in an entry of their list (`{ preset: 'prettier' }`), which may replace the files it takes.
+A ready-made config value for a common tool; data, never a code path of its own. A permission Preset is a list of deny rules a configuration imports and spreads into `permissions.deny` (git safety, kubectl, helm or Argo CD read-only, database resets, publishing). A Preset of a Formatter or a Linter is named by a string in an entry of their list (`{ preset: 'prettier' }`), which may replace the files it takes and the file without which it is skipped.
 _Avoid_: Profile, template, recipe
 
 **Stack**:

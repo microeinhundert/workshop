@@ -97,6 +97,24 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         whenFile: 'x.json',
       },
     ],
+    linter: [
+      {
+        findings: 'xlint',
+        globs: ['**/*.x'],
+        missingHint: 'install xlint',
+        name: 'xlint',
+        run: ['xlint', '{files}'],
+        whenFile: null,
+      },
+      {
+        findings: null,
+        globs: ['**/*.y'],
+        missingHint: null,
+        name: 'ylint',
+        run: ['ylint'],
+        whenFile: '.ylint',
+      },
+    ],
     permissions: [
       {
         name: 'SAFE_RULES',

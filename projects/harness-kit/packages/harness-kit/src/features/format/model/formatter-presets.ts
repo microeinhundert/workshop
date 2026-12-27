@@ -5,12 +5,27 @@ import { Option, Schema } from 'effect';
 
 import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
 import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
-import { BUNDLE_EXEC, GO_GLOBS, NODE_PACKAGE_HINT, PYTHON_GLOBS, RUBY_GLOBS, rubyHint, RUFF_HINT } from '#src/features/project-tool/model/tool-ecosystems.ts';
+import {
+  BIOME_MARKER,
+  BUNDLE_EXEC,
+  CLANG_FORMAT_HINT,
+  CPP_HEADER_GLOBS,
+  CPP_MODULE_GLOBS,
+  CPP_SOURCE_GLOBS,
+  GO_GLOBS,
+  NODE_PACKAGE_HINT,
+  PYTHON_GLOBS,
+  RUBOCOP_MARKER,
+  RUBY_GLOBS,
+  rubyHint,
+  RUFF_HINT,
+  STANDARD_MARKER,
+} from '#src/features/project-tool/model/tool-ecosystems.ts';
 
 /**
  * The formatters the kit knows by name.
  */
-export const FormatterPresetNameSchema = Schema.Literals(['biome', 'gofmt', 'oxfmt', 'prettier', 'rubocop', 'ruff', 'standardrb']);
+export const FormatterPresetNameSchema = Schema.Literals(['biome', 'clang-format', 'gofmt', 'oxfmt', 'prettier', 'rubocop', 'ruff', 'standardrb']);
 
 /**
  * The name of a formatter the kit knows.
@@ -26,7 +41,16 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     run: ['node_modules/.bin/biome', 'format', '--write', '--files-ignore-unknown=true', '--no-errors-on-unmatched', FILE_PLACEHOLDER],
-    whenFile: Option.some('biome.json'),
+    whenFile: BIOME_MARKER,
+    wrapIf: Option.none(),
+  },
+  'clang-format': {
+    globs: [...CPP_SOURCE_GLOBS, ...CPP_HEADER_GLOBS, ...CPP_MODULE_GLOBS],
+    missingHint: CLANG_FORMAT_HINT,
+    // Where no `.clang-format` covers a file, as where an entry replaces `whenFile`, clang-format would write LLVM's
+    // style.
+    run: ['clang-format', '-i', '--fallback-style=none', FILE_PLACEHOLDER],
+    whenFile: Option.some('.clang-format'),
     wrapIf: Option.none(),
   },
   gofmt: {
@@ -54,7 +78,7 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
     globs: RUBY_GLOBS,
     missingHint: rubyHint('rubocop'),
     run: ['rubocop', '--autocorrect', FILE_PLACEHOLDER],
-    whenFile: Option.some('.rubocop.yml'),
+    whenFile: RUBOCOP_MARKER,
     wrapIf: BUNDLE_EXEC,
   },
   ruff: {
@@ -68,7 +92,7 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
     globs: RUBY_GLOBS,
     missingHint: rubyHint('standard'),
     run: ['standardrb', '--fix', FILE_PLACEHOLDER],
-    whenFile: Option.some('.standard.yml'),
+    whenFile: STANDARD_MARKER,
     wrapIf: BUNDLE_EXEC,
   },
 });

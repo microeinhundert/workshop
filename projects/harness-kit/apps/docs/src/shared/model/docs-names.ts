@@ -102,9 +102,9 @@ const contractOperations = (text: string) => {
 
 /**
  * Every name a page of the docs gives that harness-kit's code does not have: a command or flag of a `harness-kit`
- * command line, the constructor or adapter of an entry's `use`, a formatter preset, a finding shape, a permission
- * preset a rule list spreads, an operation of a contract, or a top-level key of the configuration. A page that names
- * only what exists has none.
+ * command line, the constructor or adapter of an entry's `use`, a formatter or linter preset, a finding shape, a
+ * permission preset a rule list spreads, an operation of a contract, or a top-level key of the configuration. A page
+ * that names only what exists has none.
  */
 export const unknownDocsNames = (reference: HarnessKitReference, text: string): readonly string[] => {
   const { findingReaders, presets } = reference;
@@ -120,7 +120,7 @@ export const unknownDocsNames = (reference: HarnessKitReference, text: string): 
       return commandLineProblems('harness-kit', reference, code);
     }),
     ...unknownNames(groupValues(text, USE_NAME, 'name'), useNames(reference), 'built-in Policy or adapter'),
-    ...unknownNames(groupValues(text, PRESET_NAME, 'name'), namesOf(presets.formatter), 'preset'),
+    ...unknownNames(groupValues(text, PRESET_NAME, 'name'), [...namesOf(presets.formatter), ...namesOf(presets.linter)], 'preset'),
     ...unknownNames(groupValues(text, FINDINGS_NAME, 'name'), namesOf(findingReaders), 'finding shape'),
     ...unknownNames(groupValues(text, PERMISSION_PRESET_SPREAD, 'name'), namesOf(presets.permissions), 'permission preset'),
     ...unknownNames(contractOperations(text), operations, 'operation'),

@@ -52,6 +52,22 @@ node_modules/.bin/eslint is missing, so the changed files it takes were not lint
 
 The agent is held up once for the same files. It is held up again once one of them changes and still fails, and after 3 times in a row it may stop, with a note that the linters still fail. [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains the rules every stop check follows.
 
+## Name a linter the kit knows
+
+Some linters need no `run`: name one with `preset`, as in `{ preset: 'clang-tidy' }`, and the kit brings its command, the files it takes and what to do when it is missing.
+
+| Preset       | Runs                                                                 | Takes                                                  |
+| ------------ | -------------------------------------------------------------------- | ------------------------------------------------------ |
+| `clang-tidy` | `clang-tidy --warnings-as-errors=*`, so a warning holds the turn too | C, C++ and Objective-C sources, where `.clang-tidy` is |
+
+clang-tidy needs a compile database, `compile_commands.json`, in the folder of the source it checks or one above; without it your own headers are not found.
+
+A preset's `glob` and `whenFile` can be replaced in the entry. To change anything else, write the linter out. The [presets reference](/docs/reference/presets#linter-presets) has each command in full.
+
+<Cards>
+  <Card title="Recipe: lint C++ before the agent stops" href="/docs/recipes/lint-cpp" />
+</Cards>
+
 ## Choose which files a linter gets
 
 Write `{files}` as an argument of its own and the linter gets the changed files its `glob` takes, each relative to the folder it runs in. Deleted files are left out. When there are more than one command line takes, the linter runs several times.

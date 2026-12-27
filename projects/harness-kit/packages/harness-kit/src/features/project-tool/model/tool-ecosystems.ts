@@ -4,10 +4,45 @@ import { Option, Tuple } from 'effect';
 
 import { INSTALL_PLACEHOLDER } from '#src/features/project-tool/model/project-tool.ts';
 
+/*
+ * What the Presets of one tool or of one ecosystem share, so that a formatter and a linter of the same tool take the
+ * same files, are skipped without the same file and say the same when they are missing.
+ */
+
 /**
  * What to do when a tool installed with the project's Node packages is missing.
  */
 export const NODE_PACKAGE_HINT = Option.some(`run ${INSTALL_PLACEHOLDER}; a fresh worktree has no node_modules`);
+
+/**
+ * The file without which Biome's tools are skipped.
+ */
+export const BIOME_MARKER = Option.some('biome.json');
+
+/**
+ * The sources of a C, C++ or Objective-C project, each a translation unit of its own.
+ */
+export const CPP_SOURCE_GLOBS = ['**/*.{c,cc,cpp,cxx,c++,m,mm}'];
+
+/**
+ * The headers of a C, C++ or Objective-C project, with the files a header includes for its definitions (`.inl`).
+ */
+export const CPP_HEADER_GLOBS = ['**/*.{h,hh,hpp,hxx,h++,inl,ipp,tpp}'];
+
+/**
+ * The module interfaces of a C++ project.
+ */
+export const CPP_MODULE_GLOBS = ['**/*.{ccm,cppm,ixx}'];
+
+/**
+ * What to do when clang-format is missing.
+ */
+export const CLANG_FORMAT_HINT = Option.some('install clang-format, such as with `brew install clang-format` or `apt install clang-format`');
+
+/**
+ * What to do when clang-tidy is missing. Homebrew has it in `llvm` alone, which it links into no folder of `PATH`.
+ */
+export const CLANG_TIDY_HINT = Option.some('install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH');
 
 /**
  * The files of a Go project its tools take.
@@ -28,6 +63,16 @@ export const RUFF_HINT = Option.some('install Ruff, such as with `uv tool instal
  * The files of a Ruby project its tools take.
  */
 export const RUBY_GLOBS = ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'];
+
+/**
+ * The file without which RuboCop's tools are skipped.
+ */
+export const RUBOCOP_MARKER = Option.some('.rubocop.yml');
+
+/**
+ * The file without which Standard's tools are skipped.
+ */
+export const STANDARD_MARKER = Option.some('.standard.yml');
 
 /**
  * Bundler's prefix, which runs a Ruby tool at the version the lockfile pins.
