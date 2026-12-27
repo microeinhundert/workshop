@@ -35,6 +35,7 @@ The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUIL
   - A pass replaces the record of the blocks, and a stop at which the linter takes no changed file any more removes it.
 - **A linter that passed is not run again on the same files** (`hasPassed`). Its record then holds what it passed on (`lintedSubject`: the state above without the endings), and a stop at which that is the same runs nothing for it. A failed linter runs at every stop.
   - What its result hangs on is every changed file its `glob` or its `rerunOn` takes, a deleted one too, in one order, so a commit that only moves a file from untracked to tracked runs nothing again. `rerunOn` names what a linter reads without being given it: a header, its configuration, a lockfile. It starts no linter by itself. Without it, a clang-tidy that passed would let a broken header through. Every Preset has its own (`LINTER_PRESETS`), and `biome`, `eslint` and `oxlint`, whose rules may read any file, take every changed file.
+  - Git shows no change of a file it ignores, such as a compile database or what a build writes, so a file that `rerunOn` names outright (`namedFiles`) is read from the disk at every stop, changed or not, and one that is not there is a state too. That is a glob without a wildcard, braces or an escape (`build/compile_commands.json`), or one with none but a leading `**/`, whose name is looked up in the folders of the files the linter takes and those above, up to the Policy's folder, where a tool looks for its configuration. Any other glob takes the changed files alone, since what it names on the disk only a walk would tell: `**/*` never reads `node_modules`.
   - A linter without `{files}` is remembered the same way, so its `glob` and `rerunOn` must name every file that can change its result.
   - A pass during which one of these files changed is not remembered: a linter that corrects what it can runs once more, on what it left.
   - There is no option to turn this off: a command that has to run at every stop is a `stop-command`.
@@ -44,7 +45,7 @@ The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUIL
 - **It fails closed**: a git that cannot read the folder blocks the stop with the problem. With `failMode: 'open'` a linter that only did not finish holds no turn and is no block in a row; a note names it (`notes`). Findings, a missing program and a broken linter hold the turn either way.
 - **`harness-kit explain`** runs the linters of a stop it is given, since their result is the Decision.
 
-What it still gets wrong: a stop that changed only headers runs no `clang-tidy`; a linter that passed does not run again after a change git does not see (a new version of the tool, a build folder git ignores); a linter without `{files}` that fails on something outside its `glob` and `rerunOn` blocks once and is not judged again until a file these take changes; a whole-folder linter reports problems that were there before the session; a finding that two batches of one linter report is shown for each, since a batch is a report of its own; and what a linter wrote before its time was up is not shown.
+What it still gets wrong: a stop that changed only headers runs no `clang-tidy`; a linter that passed does not run again after a new version of the tool, nor after a change to an ignored file that no `rerunOn` names outright; a linter without `{files}` that fails on something outside its `glob` and `rerunOn` blocks once and is not judged again until a file these take changes; a whole-folder linter reports problems that were there before the session; a finding that two batches of one linter report is shown for each, since a batch is a report of its own; and what a linter wrote before its time was up is not shown.
 
 ## Where a new part of a linter goes
 
@@ -83,6 +84,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `foldFindings`            | `src/features/lint/model/finding-folding.ts`         |
 | `uncheckedFiles`          | `src/features/lint/model/unchecked-files.ts`         |
 | `LintProblem`             | `src/features/lint/model/lint-problem.ts`            |
+| `namedFiles`              | `src/features/lint/model/named-files.ts`             |
 | `lintedSubject`           | `src/features/lint/model/lint-subject.ts`            |
 | `linterState`             | `src/features/lint/model/lint-subject.ts`            |
 | `LinterRecord`            | `src/features/lint/model/linter-record.ts`           |

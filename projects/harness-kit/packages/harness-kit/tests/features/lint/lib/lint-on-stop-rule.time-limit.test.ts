@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { signalProcess, unindent } from '@microeinhundert/effect-kit';
-import { forkUntilSleeping, writeFiles } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, inRealTime, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, Number, Option, pipe, Record, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -81,7 +81,6 @@ const slowRuns = (project: LintProject) => {
 const stopAfter = Effect.fnUntraced(function* (project: LintProject, time: Duration.Duration, run: number = 1) {
   const stopping = yield* forkUntilSleeping(lintStop(project), Duration.minutes(5));
 
-  // Live clock: the linter is a real child process, whose start leaves its id in the log and nothing on the clock.
   yield* slowRuns(project).pipe(
     Effect.repeat({
       schedule: Schedule.spaced(Duration.millis(20)),
@@ -89,12 +88,12 @@ const stopAfter = Effect.fnUntraced(function* (project: LintProject, time: Durat
         return ids.length >= run;
       },
     }),
-    TestClock.withLive,
+    inRealTime(`start ${run} of the linter slow`, Duration.seconds(20)),
   );
 
   yield* TestClock.adjust(time);
 
-  return yield* Fiber.join(stopping);
+  return yield* Fiber.join(stopping).pipe(inRealTime('the stop whose time is up', Duration.seconds(20)));
 });
 
 layer(SESSION_STATE_LAYER)('lint-on-stop at its time limit', (it) => {

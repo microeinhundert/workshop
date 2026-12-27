@@ -13,7 +13,7 @@ export default defineConfig({
             findings: 'clang-tidy',
             glob: '**/*.{c,cc,cpp,cxx,c++,m,mm}',
             missingHint: 'install clang-tidy',
-            rerunOn: ['**/*.{h,hh,hpp,hxx}', '**/.clang-tidy'],
+            rerunOn: ['**/*.{h,hh,hpp,hxx}', '**/.clang-tidy', 'build/compile_commands.json'],
             run: ['clang-tidy', '-p', 'build', '--quiet', '--use-color=false', '--warnings-as-errors=*', '{files}'],
             whenFile: '.clang-tidy',
           },

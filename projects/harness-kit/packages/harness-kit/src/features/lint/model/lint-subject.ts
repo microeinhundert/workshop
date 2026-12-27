@@ -14,7 +14,7 @@ export interface LintSubject {
    */
   readonly commit: string;
   /**
-   * The changed files its result hangs on, each as what tells it from every other state of it: its name and what it
+   * The files its result hangs on, each as what tells it from every other state of it: its name and what it
    * holds.
    */
   readonly files: readonly string[];
@@ -30,8 +30,8 @@ const linterPlace = ({ commit, linter, root }: LintSubject) => {
 };
 
 /**
- * What a linter runs on, as one text that changes whenever its result may: the folder, its command and the changed
- * files its result hangs on.
+ * What a linter runs on, as one text that changes whenever its result may: the folder, its command and the files its
+ * result hangs on.
  */
 export const lintedSubject = (subject: LintSubject) => {
   return Array.join([...linterPlace(subject), ...subject.files], '\u0000');
