@@ -90,6 +90,36 @@ export const outOfWindow = (strip: number) => {
 };
 
 /**
+ * The words and buttons of the reports and of the screen that stand out of the window or on one another. It runs in the
+ * page.
+ */
+export const reportsOutOfPlace = () => {
+  const parts = [...document.querySelectorAll('.reports > *, .panel:not(.panel-refusal) > *')].map((part) => {
+    const { bottom, left, right, top } = part.getBoundingClientRect();
+
+    return {
+      bottom,
+      left,
+      right,
+      text: part.textContent,
+      top,
+    };
+  });
+
+  return parts.flatMap(({ bottom, left, right, text, top }, index) => {
+    const isCovered = parts.slice(index + 1).some((other) => {
+      return left < other.right && other.left < right && top < other.bottom && other.top < bottom;
+    });
+
+    if (!isCovered && left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight) {
+      return [];
+    }
+
+    return [text];
+  });
+};
+
+/**
  * Leaves the page's order to close the Stage without an answer, as a Stage does that takes its time. It runs in the
  * page.
  */

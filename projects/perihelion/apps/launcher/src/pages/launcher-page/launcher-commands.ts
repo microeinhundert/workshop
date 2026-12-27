@@ -70,6 +70,11 @@ export const ReportsForm = Schema.Struct({
 });
 
 /**
+ * The fields of the form that chooses whether reports are sent.
+ */
+type ReportsFields = (typeof ReportsForm)['Encoded'];
+
+/**
  * A form the page sends: the path of its route and its fields.
  */
 export interface CommandForm {
@@ -103,6 +108,20 @@ const flashWarningForm = (areSoftened: boolean): CommandForm => {
   return {
     fields,
     path: '/show/flash-warning',
+  };
+};
+
+/**
+ * The form that chooses whether reports are sent.
+ */
+export const reportsForm = (areSent: boolean): CommandForm => {
+  const fields: ReportsFields = {
+    areSent: `${areSent}`,
+  };
+
+  return {
+    fields,
+    path: '/reports/choice',
   };
 };
 

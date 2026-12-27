@@ -143,8 +143,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
-    // the whole document, and the title of a screen takes the focus as it appears.
-    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/screen-panel.tsx'],
+    // the whole document, and the title of a screen and the reports take the focus as they appear.
+    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/reports-focus.ts', 'src/pages/launcher-page/screen-panel.tsx'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
