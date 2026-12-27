@@ -41,4 +41,5 @@ A programmed picture for the LED panels is a stack of layers, drawn anew in ever
 
   A plain layer in place of the show's own look costs nothing the bench can tell. The most a stack may draw, 24 pictures at every texel, costs 6.1 to 7.2 ms more of the graphics card's time and 2.3 to 2.7 ms more of the game thread's, which takes the light of all faces at 839 places for the hall and the limit on flicker.
 
-- **Not measured:** a stack of four plain layers, for which #2566 asked under 1 ms, and the time of the drawing pass by itself.
+- **A mask over the whole atlas** costs 4.0 ms more of the graphics card's time (69.0 to 73.0) and 0.3 ms more of the game thread's (6.6 to 6.9). Measured on 27 December 2026 from Floor at zoom 3, the show playing, load average 2.3 to 2.5: means of 95 frames of one `Plasma` layer on every panel (`Frame` `Panel`), without a mask and with one of a logo of three paths, each twice; the two rounds differ by 0.02 ms or less on the card and 0.05 ms on the game thread.
+- **Not measured:** a stack of four plain layers, for which #2566 asked under 1 ms, and the time of the drawing pass by itself: `GPU/PerihelionScreens` reads 4.6 ms with the mask and 0 without it, though the plain layer is drawn (#3040).
