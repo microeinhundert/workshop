@@ -18,7 +18,7 @@ A linter is data, as a formatter is, and one new Policy runs all of them.
 - **Both stand on one set of primitives.** `project-tool` holds what any tool of a project shares: its fields, whether it runs in a folder, its program lookup, its prefix, its process and the text for a missing program. `scoped-check` holds what any stop check of the change shares: the diff base, the changed files, the output limits and the log. Neither names a Policy or a tool, and no Policy imports another's rule.
 - **The files are arguments, never text.** `{files}` is an argument of its own that stands for the changed files, each an argument in turn, and nothing runs through a shell. A file's name reaches the linter as it is, whatever characters it holds, and a list too long for one command line is split.
 - **A linter blocks once for a state of the files, not of its output**: its command, its exit code and the files it took with what they hold. An output may hold a duration or a path of a temporary folder, which would make each stop a new state.
-- **What a tool's output means belongs to the linter.** The shapes of findings, by which repeats are folded, become a table a linter names one of (#3103). `stop-command` loses `dedupe` with that: it runs any command and knows no tool.
+- **What a tool's output means belongs to the linter.** The finding shapes, by which repeats are folded, are one table, and a linter names one of them with `findings` (#3103). `stop-command` lost `output.dedupe` with that: it runs any command and knows no tool.
 
 ## Considered options
 

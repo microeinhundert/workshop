@@ -63,11 +63,12 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
-  it.effect('shows a formatter with the file it needs and no hint, and an operation under its contract', () => {
+  it.effect('shows a formatter with the file it needs and no hint, a finding shape with what it does, and an operation under its contract', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
       assert.include(text, '| `xfmt` | `**/*.x` | `xfmt {file}` | `x.json` | — |');
+      assert.include(text, '| `xlint` | shows a finding once |');
       assert.include(text, '### custom ping');
     });
   });

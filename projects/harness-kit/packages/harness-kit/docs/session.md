@@ -47,13 +47,13 @@ A `$TMPDIR/harness-kit-<uid>` that another user made on purpose still refuses ev
 
 A third, `lint-on-stop`, has [a page of its own](lint.md); it shares what `stop-command` knows of a change (`src/features/scoped-check/`: the diff base, the changed files, the output limits, the log). Both here are constructors listed in `BUILT_IN_CONSTRUCTORS`, built on `stopCheck`, so each judges only a session with a Touch, waits for running background agents, blocks once per state and gives up after three blocks in a row; both run on `Stop` only. A block keeps the turn going, which the keep-awake Policy's `afterVerdict` answers by arming again.
 
-- **`stop-command`** (P11): `{ "use": "stop-command", "id": "lint", "options": { "run": "npx turbo run lint --filter=...[{diff_base}]", "whenChanged": ["apps/**", "packages/**"], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "fallbackRun": "npm run lint", "require": { "file": "node_modules/.bin/turbo", "hint": "npm ci" }, "envSetup": "source \"$NVM_DIR/nvm.sh\" && nvm use", "retryOnExit": [130, 143], "output": { "maxLines": 120, "maxLineChars": 300, "dedupe": "tsc" } } }`, only `run` required (`StopCommandOptionsSchema`).
+- **`stop-command`** (P11): `{ "use": "stop-command", "id": "lint", "options": { "run": "npx turbo run lint --filter=...[{diff_base}]", "whenChanged": ["apps/**", "packages/**"], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "fallbackRun": "npm run lint", "require": { "file": "node_modules/.bin/turbo", "hint": "npm ci" }, "envSetup": "source \"$NVM_DIR/nvm.sh\" && nvm use", "retryOnExit": [130, 143], "output": { "maxLines": 120, "maxLineChars": 300 } } }`, only `run` required (`StopCommandOptionsSchema`).
   - It works in the Policy's root (`PolicyRoot`, so a `stack` entry runs where its stack is).
   - The diff base is the first of `diffBase` that git finds (default `session-start`): `session-start` is the last commit of `HEAD` before the first timestamp in the first 50 lines of the transcript (one that does not read as a date falls through), `{ mergeBase }` the fork point from a ref, `{ ref }` a commit.
   - Changed means committed since the base, plus uncommitted, plus untracked (`git diff --name-only --relative -z` and `git ls-files --others --exclude-standard -z`), matched against `whenChanged` (globs relative to the root); nothing covered changed passes without running.
   - With no base found it runs `fallbackRun` on the whole tree, or without one judges the changes since `HEAD`.
   - A missing `require.file` blocks with its `hint`; otherwise `bash -c` runs `envSetup` and then the command (`{diff_base}` replaced by the base commit) with standard error joined to standard output, once more after an exit code of `retryOnExit`.
-  - A failure blocks with its output shortened (`boundOutput`, tsc diagnostics once per message with `[+N more locations, same message]`, lines cut at `maxLineChars`, at most `maxLines`) and names the full output, kept in the session state entry `stop-output/<id>.log`; an exit of `retryOnExit` on the retry too blocks as interrupted, naming the command to run by hand.
+  - A failure blocks with its output shortened (`limitOutput`: lines cut at `maxLineChars`, at most `maxLines`; what a tool's lines mean only [a linter](lint.md) knows) and names the full output, kept in the session state entry `stop-output/<id>.log`; an exit of `retryOnExit` on the retry too blocks as interrupted, naming the command to run by hand.
   - It fails closed (a git that cannot read the root blocks the stop with the problem) under a 5-minute timeout.
 - **`work-saved`** (P12): `{ "use": "work-saved", "id": "work-saved", "options": { "protectedBranches": ["main"], "require": ["committed", "pushed"], "skipStates": ["merge", "rebase", "cherry-pick", "revert"], "remote": "origin" } }`
   - Every option is optional with these defaults, except that `protectedBranches` defaults to the repository's default branch, which `<remote>/HEAD` names (else `main`), read once per repository for a stop through `sharedBranches`.
@@ -101,7 +101,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `scopedStopCheck`     | `src/features/session/lib/stop-check.ts`          |
 | `StopWhenSchema`      | `src/features/session/model/stop-when.ts`         |
 | `statusFiles`         | `src/features/scoped-check/api/change-scope.ts`   |
-| `boundOutput`         | `src/features/stop-command/model/output-bound.ts` |
+| `limitOutput`         | `src/features/scoped-check/model/output-limit.ts` |
 | `work-saved`          | `src/features/work-saved/`                        |
 | `sharedBranches`      | `src/features/git/lib/git-facts.ts`               |
 | `branchStatus`        | `src/features/work-saved/api/branch-status.ts`    |

@@ -63,6 +63,19 @@ const PermissionPresetSchema = Schema.Struct({
 export type ReferencePermissionPreset = typeof PermissionPresetSchema.Type;
 
 /**
+ * What reads a finding shape a linter of `lint-on-stop` may name: the shape's name and what it shows once.
+ */
+const FindingReaderSchema = Schema.Struct({
+  name: Schema.String,
+  shows: Schema.String,
+});
+
+/**
+ * What reads a finding shape.
+ */
+export type ReferenceFindingReader = typeof FindingReaderSchema.Type;
+
+/**
  * The request and response of one operation, as JSON Schemas.
  */
 const OperationMessagesSchema = Schema.Struct({
@@ -73,7 +86,8 @@ const OperationMessagesSchema = Schema.Struct({
 /**
  * The reference harness-kit's build writes into `dist/reference.json` (`tooling/reference/` of the kit): the command
  * line, the configuration's keys, the protocol's JSON Schemas as `harness-kit protocol schema` prints them, the
- * built-in Policies and the presets, all read from the kit's code. The docs site generates its reference pages from it.
+ * built-in Policies, the presets and the finding shapes, all read from the kit's code. The docs site generates its
+ * reference pages from it.
  */
 const HarnessKitReferenceSchema = Schema.Struct({
   adapters: Schema.String.pipe(Schema.Array),
@@ -82,6 +96,7 @@ const HarnessKitReferenceSchema = Schema.Struct({
     keys: Schema.Array(ConfigKeySchema),
     schema: Schema.Json,
   }),
+  findingReaders: Schema.Array(FindingReaderSchema),
   globalFlags: Schema.Array(ReferenceFlagSchema),
   policies: Schema.Array(PolicySchema),
   presets: Schema.Struct({

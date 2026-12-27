@@ -19,7 +19,6 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
       ],
       fallbackRun: 'pnpm run lint',
       output: {
-        dedupe: 'tsc',
         maxLineChars: 300,
         maxLines: 120,
       },

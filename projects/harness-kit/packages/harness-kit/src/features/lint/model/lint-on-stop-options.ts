@@ -2,6 +2,7 @@
 
 import { Array, Effect, Schema, String } from 'effect';
 
+import { FINDING_READERS_TEXT, FindingReaderNameSchema } from '#src/features/lint/model/finding-readers.ts';
 import { FILES_PLACEHOLDER } from '#src/features/lint/model/linter.ts';
 import { ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
 import { DiffBasesSchema, OUTPUT_LIMIT_FIELDS } from '#src/features/scoped-check/model/scoped-check-options.ts';
@@ -49,9 +50,15 @@ const LinterCommandSchema = Schema.NonEmptyArray(
  * - `wrapIf`: a prefix put before the command where a file is in the folder (`{ "file": "Gemfile.lock", "prefix":
  *   ["bundle", "exec"] }`).
  * - `missingHint`: what to do when the program is not installed; `{install}` stands for the project's install command.
+ * - `findings`: the shape its findings have (`FINDING_READERS`), by which one it prints several times is shown once.
  */
 const CustomLinterSchema = Schema.Struct({
   ...writtenToolFields('linter'),
+  findings: Schema.optionalKey(
+    FindingReaderNameSchema.annotate({
+      description: `How the linter prints its findings, so that one it prints several times is shown once: ${FINDING_READERS_TEXT}. Without it every line is shown.`,
+    }),
+  ),
   glob: ToolGlobsSchema.annotate({
     description: 'The changed files the linter takes, one glob or several, relative to the folder the Policy works in.',
   }),

@@ -109,7 +109,6 @@ layer(REFERENCE_LAYER)('The reference of the options', (it) => {
         [
           'stop-command.output',
           {
-            dedupe: 'none',
             maxLineChars: 300,
             maxLines: 120,
           },

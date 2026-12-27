@@ -48,6 +48,12 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
       type: 'object',
     },
   },
+  findingReaders: [
+    {
+      name: 'xlint',
+      shows: 'shows a finding once',
+    },
+  ],
   globalFlags: [],
   policies: [
     {

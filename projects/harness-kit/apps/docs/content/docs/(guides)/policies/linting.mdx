@@ -37,6 +37,13 @@ Fix: Fix these issues in /work/repository, then end the turn again, which lints 
 
 Each linter's output is cut to 120 lines of 300 characters, which `output` changes; the file the message names holds all of it.
 
+Some tools print one problem many times. Tell the kit how the tool prints with `findings`, and the agent reads each problem once:
+
+- `findings: 'tsc'` lists a message of the TypeScript compiler at its first place, with how many more there are: `[+16 more locations, same message]`.
+- `findings: 'clang-tidy'` lists a problem in a header once, with its notes, when several source files that include it report it.
+
+Without `findings` the agent reads every line, repeated or not. The [presets reference](/docs/reference/presets#finding-shapes) lists every name it takes.
+
 A linter whose program is missing holds the turn too, so a check you rely on is never skipped without a word:
 
 ```text title="What the agent reads"
@@ -60,6 +67,7 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 | `whenFile`    | a file the folder must hold for the linter to run                                              |
 | `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                  |
 | `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command  |
+| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once        |
 
 The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, as `--max-warnings=0` does for ESLint.
 
