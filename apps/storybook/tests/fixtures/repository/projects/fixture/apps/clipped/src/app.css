@@ -1,4 +1,6 @@
-/* What an app that owns its window writes: it clips the page, and styles elements by their name alone. */
+/**
+ * What an app that owns its window writes: it clips the page, and styles elements by their name alone.
+ */
 @font-face {
   font-family: 'Fixture Face';
   src: local('Courier New');
