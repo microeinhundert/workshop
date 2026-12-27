@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { type Config, Effect, type Layer, type Option, Path, Runtime } from 'effect';
+import { type Config, Effect, type Layer, type Option, Path, Runtime, type Scope } from 'effect';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
 import * as build from 'virtual:react-router/server-build';
 
@@ -12,11 +12,13 @@ import type { LauncherServices } from '#src/pages/launcher-page/launcher-routes.
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
- * What one Launcher has of its own: the name of the folder its files are kept in, beside those of other apps, and the
- * services its routes run with, made of where this build downloads the Stage from.
+ * What one Launcher has of its own: the folder its files are kept in, as a name beside those of other apps or as a
+ * whole path, and the services its routes run with, made of where this build downloads the Stage from. The folder is
+ * held until everything of the Launcher's has closed, and is told without a wait, since Electron takes it only before
+ * it is ready.
  */
 interface LauncherOptions {
-  readonly folder: Config.Config<string>;
+  readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
   readonly services: (source: Option.Option<StageSource>) => Layer.Layer<LauncherServices, never, LauncherPlatform>;
 }
 
@@ -96,7 +98,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
     clientFolder: path.join(import.meta.dirname, '..', 'client'),
     services: services(source),
   }).pipe(Effect.provideService(LauncherFolder, launcherFolder));
-});
+}, Effect.scoped);
 
 /**
  * Opens the Launcher as the app's main program. It is called as the app's main module loads, since Electron takes a
