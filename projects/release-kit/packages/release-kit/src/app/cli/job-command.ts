@@ -1,6 +1,5 @@
 import { Array, Console, Effect, type Option, Path, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
-import { Digest } from 'effect/crypto';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { reportSettings } from '#src/app/cli/settings-report.ts';
@@ -230,19 +229,19 @@ const siteFailedJobCommand = Command.make(
 ).pipe(Command.withDescription("Mark the Deployment of the site the job's target and lane could not deploy failed, so that the next run deploys it again"));
 
 /**
- * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
- * ({@link withWorkflowFile}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json`
- * names.
- */
-const asJob = <const Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) => {
-  return withWorkflowFile(command).pipe(Command.provide(Digest.layerWebCrypto));
-};
-
-/**
- * `job <stage>`: the jobs of the reusable workflow ({@link asJob}), each re-planning its own slice from fresh state. A
- * maintainer runs none of them.
+ * `job <stage>`: the jobs of the reusable workflow, each re-planning its own slice from fresh state and refusing to run
+ * under a reusable workflow of another release-kit version ({@link withWorkflowFile}). A maintainer runs none of them.
  */
 export const jobCommand = Command.make('job').pipe(
   Command.withDescription('The jobs of the reusable workflow: plan, build, publish, release, deploy and the Pages deployment'),
-  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand), asJob(siteJobCommand), asJob(siteDeployedJobCommand), asJob(siteFailedJobCommand)]),
+  Command.withSubcommands([
+    withWorkflowFile(planJobCommand),
+    withWorkflowFile(buildJobCommand),
+    withWorkflowFile(publishJobCommand),
+    withWorkflowFile(releaseJobCommand),
+    withWorkflowFile(deployJobCommand),
+    withWorkflowFile(siteJobCommand),
+    withWorkflowFile(siteDeployedJobCommand),
+    withWorkflowFile(siteFailedJobCommand),
+  ]),
 );

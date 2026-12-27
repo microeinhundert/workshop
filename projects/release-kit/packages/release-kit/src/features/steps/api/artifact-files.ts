@@ -1,8 +1,8 @@
 import { Array, Effect, FileSystem, Order, Path, Schema, String } from 'effect';
-import { Digest } from 'effect/crypto';
 
 import { type ArtifactFile, ArtifactFileSchema, type BuiltArtifact, NpmArtifactFileSchema } from '#src/features/steps/model/artifact.ts';
 import { ArtifactMismatch } from '#src/features/steps/model/step-failures.ts';
+import { fileDigest } from '#src/shared/api/content-digest.ts';
 
 /**
  * Reads an `artifact.json`.
@@ -42,16 +42,11 @@ const unreadable = (file: string) => {
 };
 
 /**
- * The content digest of a file, as `sha256:<hex>`.
+ * The content digest of an artifact's file, as `sha256:<hex>`.
  */
-const digestOf = Effect.fn('digestOf')(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const digest = yield* Digest.Digest;
-  const bytes = yield* Effect.mapError(fileSystem.readFile(file), unreadable(file));
-  const hex = yield* digest.digestHex(Digest.sha256, bytes);
-
-  return `sha256:${hex}`;
-});
+const digestOf = (file: string) => {
+  return Effect.mapError(fileDigest(file), unreadable(file));
+};
 
 /**
  * The file an artifact's build made: an npm tarball, or a site's tarball.
