@@ -96,6 +96,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'house/no-dom-outside-primitives': 'off',
     },
   },
+  {
+    // The code examples are set in the highlighter's colour themes named for GitHub, which is all of it they use.
+    files: ['src/app/vite/mdx-options.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
 ];
 
 export default defineConfig(

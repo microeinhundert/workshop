@@ -23,6 +23,20 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'oxc/no-barrel-file': 'off',
     },
   },
+  {
+    // The Check compares the servers Claude Code is given with those Codex is given, so it names both files.
+    files: ['src/features/agents/lib/mcp-parity.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
+  {
+    // Holds the reader of Claude Code's file and the one of Codex's in one module; it waits for its split (#3021).
+    files: ['src/features/agents/lib/mcp-servers.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
 ];
 
 /**

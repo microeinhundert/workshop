@@ -34,6 +34,26 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'release-kit/only-lane-deployment-writes-statuses': 'off',
     },
   },
+  {
+    // What release-kit does is release from GitHub Actions to npm what Changesets versioned, and it knows no other
+    // forge, registry or versioning; its adapters still say whose they are.
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['changesets', 'github', 'npm'],
+        },
+      ],
+    },
+  },
+  {
+    // Two adapters of Changesets that do not say so in their names; they wait for their renames (#3021).
+    files: ['src/shared/api/changelog-file.ts', 'src/shared/api/version-script.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
 ];
 
 /**
