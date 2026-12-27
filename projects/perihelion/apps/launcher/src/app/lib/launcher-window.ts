@@ -23,6 +23,12 @@ export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
     symbolColor: '#ffffff',
   },
   titleBarStyle: 'hidden',
+  // The Mac draws each button 1 px right of its place and 2 px below it, so the first one stands 18 px from the
+  // window's left edge and from its top.
+  trafficLightPosition: {
+    x: 17,
+    y: 16,
+  },
   webPreferences: {
     contextIsolation: true,
     nodeIntegration: false,
