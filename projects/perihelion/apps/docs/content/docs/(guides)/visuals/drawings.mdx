@@ -191,6 +191,8 @@ npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Curtains
 </Tab>
 </Tabs>
 
+<Capture name="lamp-fill">The bands show only in the lamp, and the dim curtains round it.</Capture>
+
 The shape is only as clear as the layer in it is light: where the layer is dark, a piece of the lamp is missing. That is why the bands have full `Width` and a low `Contrast`, which lifts their dark parts.
 
 The mask cuts this one layer, with its glow, after its effects and in whatever `Blend` it has. The colours of the drawing do not matter, only how much it covers, so a black logo masks as well as a white one.
@@ -220,6 +222,8 @@ npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Haze", "
 
 </Tab>
 </Tabs>
+
+<Capture name="lamp-cut-out">The bands fill the wall but for the lamp, which the glitch has just thrown apart.</Capture>
 
 A mask takes the effects that move the drawing or repeat it: `Pixelate`, `Twirl`, `Warp`, `Glitch`, `ZoomPulse` and `Echo`. To fade the mask itself, set its `Level`: at 0 the layer shows whole.
 
