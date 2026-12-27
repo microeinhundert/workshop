@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 702" width="760" height="702" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 664" width="760" height="664" role="img" aria-labelledby="title">
   <title id="title">Where a session&#x27;s state lives and what writes it</title>
 
   <style>
@@ -19,53 +19,62 @@
     </marker>
   </defs>
 
-  <rect class="card" x="0.5" y="0.5" width="759" height="701" rx="12" />
+  <rect class="card" x="0.5" y="0.5" width="759" height="663" rx="12" />
   <rect class="box" x="40" y="24" width="680" height="92" rx="8" />
   <text class="title" x="54" y="46">Where it lives: .git/harness-kit/&lt;session&gt;/</text>
   <text class="text" x="54" y="66">in the git dir of the session&#x27;s working copy, so each worktree has its own and nothing is committed;</text>
   <text class="text" x="54" y="83">outside a repository: $TMPDIR/harness-kit-&lt;uid&gt;/&lt;folder hash&gt;/&lt;session&gt;/; folders are owner-only (700)</text>
   <text class="text" x="54" y="100">and no entry is read or written through a symbolic link or a file another user owns</text>
-  <rect class="ask" x="40" y="140" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="162">An edit, a git commit, a push</text>
-  <path class="edge" d="M340,162 L356,162" />
-  <rect class="allow" x="360" y="140" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="162">touches/&lt;fingerprint&gt;</text>
-  <text class="text" x="374" y="182">one entry per Touch: a working copy and branch</text>
-  <rect class="ask" x="40" y="216" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="238">A stop check that blocks</text>
-  <path class="edge" d="M340,238 L356,238" />
-  <rect class="allow" x="360" y="216" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="238">stop/&lt;policy id&gt;</text>
-  <text class="text" x="374" y="258">SHA-256 of the state it blocked on; gone on a pass</text>
-  <rect class="ask" x="40" y="292" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="314">A linter of lint-on-stop ends</text>
-  <path class="edge" d="M340,314 L356,314" />
-  <rect class="allow" x="360" y="292" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="314">linters/&lt;fingerprint&gt;</text>
-  <text class="text" x="374" y="334">what it passed on, or blocked on and how often in a row</text>
-  <rect class="ask" x="40" y="368" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="390">stop-command or lint-on-stop fails</text>
-  <path class="edge" d="M340,390 L356,390" />
-  <rect class="allow" x="360" y="368" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="390">stop-output/&lt;id&gt;.log</text>
-  <text class="text" x="374" y="410">the full output the message names</text>
-  <rect class="ask" x="40" y="444" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="466">format-on-edit misses a program</text>
-  <path class="edge" d="M340,466 L356,466" />
-  <rect class="allow" x="360" y="444" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="466">missing-formatters/&lt;fingerprint&gt;</text>
-  <text class="text" x="374" y="486">one per program and checkout the agent was told of</text>
-  <rect class="ask" x="40" y="520" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="542">keep-awake when a turn starts</text>
-  <path class="edge" d="M340,542 L356,542" />
-  <rect class="allow" x="360" y="520" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="542">keep-awake</text>
-  <text class="text" x="374" y="562">the PID file of the process holding the machine awake</text>
-  <rect class="ask" x="40" y="596" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="618">HARNESS_KIT_DEBUG=1</text>
-  <path class="edge" d="M340,618 L356,618" />
-  <rect class="allow" x="360" y="596" width="360" height="58" rx="8" />
-  <text class="label" x="374" y="618">debug/&lt;time&gt;-&lt;event&gt;-&lt;n&gt;.log</text>
-  <text class="text" x="374" y="638">the debug log of each hook call</text>
-  <text class="edge-label" x="40" y="678">A stop check reads touches/ to judge only touched branches, and stop/ to block once per state.</text>
+  <rect class="ask" x="40" y="140" width="162" height="36" rx="8" />
+  <text class="title" x="54" y="163">A session starts</text>
+  <path class="edge" d="M202,158 L220,158" />
+  <rect class="allow" x="224" y="140" width="496" height="36" rx="8" />
+  <text class="label" x="236" y="162">toolchain/&lt;policy id&gt;.&lt;tool&gt;</text>
+  <text class="text" x="482" y="162">a pinned tool on another version</text>
+  <rect class="ask" x="40" y="194" width="162" height="36" rx="8" />
+  <text class="title" x="54" y="217">A turn starts</text>
+  <path class="edge" d="M202,212 L220,212" />
+  <rect class="allow" x="224" y="194" width="496" height="36" rx="8" />
+  <text class="label" x="236" y="216">keep-awake</text>
+  <text class="text" x="482" y="216">the PID of the keep-awake process</text>
+  <rect class="ask" x="40" y="248" width="162" height="36" rx="8" />
+  <text class="title" x="54" y="271">Before a Bash call</text>
+  <path class="edge" d="M202,266 L220,266" />
+  <rect class="allow" x="224" y="248" width="496" height="36" rx="8" />
+  <text class="label" x="236" y="270">shell-marks/&lt;fingerprint&gt;</text>
+  <text class="text" x="482" y="270">the changed files and their times</text>
+  <rect class="ask" x="40" y="302" width="162" height="80" rx="8" />
+  <text class="title" x="54" y="325">After a tool call</text>
+  <path class="edge" d="M202,320 L220,320" />
+  <rect class="allow" x="224" y="302" width="496" height="80" rx="8" />
+  <text class="label" x="236" y="324">touches/&lt;fingerprint&gt;</text>
+  <text class="text" x="482" y="324">a changed working copy and branch</text>
+  <text class="label" x="236" y="346">status-claims/&lt;fingerprint&gt;</text>
+  <text class="text" x="482" y="346">a branch status-sync judges</text>
+  <text class="label" x="236" y="368">missing-formatters/&lt;fingerprint&gt;</text>
+  <text class="text" x="482" y="368">a program the agent was told of</text>
+  <rect class="ask" x="40" y="400" width="162" height="146" rx="8" />
+  <text class="title" x="54" y="423">The turn stops</text>
+  <path class="edge" d="M202,418 L220,418" />
+  <rect class="allow" x="224" y="400" width="496" height="146" rx="8" />
+  <text class="label" x="236" y="422">stop/&lt;policy id&gt;</text>
+  <text class="text" x="482" y="422">the state a stop check blocked on</text>
+  <text class="label" x="236" y="444">stop/&lt;policy id&gt;.blocks</text>
+  <text class="text" x="482" y="444">how often it blocked in a row</text>
+  <text class="label" x="236" y="466">linters/&lt;fingerprint&gt;</text>
+  <text class="text" x="482" y="466">what a linter passed or blocked on</text>
+  <text class="label" x="236" y="488">stop-output/&lt;policy id&gt;.log</text>
+  <text class="text" x="482" y="488">the full output the message names</text>
+  <text class="label" x="236" y="510">pr-seen/&lt;fingerprint&gt;</text>
+  <text class="text" x="482" y="510">a branch found with a pull request</text>
+  <text class="label" x="236" y="532">codegraph-stop-sync/&lt;policy id&gt;</text>
+  <text class="text" x="482" y="532">when the index was last synced</text>
+  <rect class="ask" x="40" y="564" width="162" height="36" rx="8" />
+  <text class="title" x="54" y="587">Any hook call</text>
+  <path class="edge" d="M202,582 L220,582" />
+  <rect class="allow" x="224" y="564" width="496" height="36" rx="8" />
+  <text class="label" x="236" y="586">debug/&lt;time&gt;-&lt;event&gt;-&lt;n&gt;.log</text>
+  <text class="text" x="482" y="586">with HARNESS_KIT_DEBUG=1</text>
+  <text class="edge-label" x="40" y="624">A stop check reads touches/ to judge only touched branches, and stop/ to block once per state.</text>
+  <text class="edge-label" x="40" y="642">Beside the session&#x27;s folder, session-start-checked/ holds what every session of a linked worktree shares.</text>
 </svg>

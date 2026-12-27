@@ -6,7 +6,27 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 ## Each session keeps its own state, and a stop check judges only what it touched
 
-![Where a session's state lives and what writes it: touches/ after an edit, a commit or a push; stop/<policy id> when a stop check blocks; linters/ after each run of a linter; stop-output/ when stop-command or lint-on-stop fails; missing-formatters/ when format-on-edit tells the agent of a program that is not installed; keep-awake's PID file; debug/ with HARNESS_KIT_DEBUG](diagrams/session-state.svg)
+![Where a session's state lives and every entry in it, by when it is written: at a session's start, at a turn's start, before a Bash call, after a tool call, when the turn stops, and at any hook call; the table below lists them](diagrams/session-state.svg)
+
+Every entry the kit writes in a session's folder (a `<fingerprint>` is the first 16 hex digits of a SHA-256):
+
+| Entry                                                           | Written                                                                                      |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `toolchain/<policy id>.<tool>`                                  | by `toolchain` at a session's start, for a blocking pin on another version                   |
+| `keep-awake`                                                    | by `keep-awake` at a prompt and a blocked stop: the process it started; removed at a stop    |
+| `shell-marks/<fingerprint>`                                     | by `format-on-edit` and `shell-edits` before a `Bash` call; removed when it is read after it |
+| `touches/<fingerprint>`                                         | by `touchPolicy`, and whoever calls `recordTouch`: a working copy and the branch changed     |
+| `status-claims/<fingerprint>`                                   | by `status-sync` after a push or a pull request command: a branch it judges at a stop        |
+| `missing-formatters/<fingerprint>`                              | by `format-on-edit`, once per checkout, when it tells of a program not installed             |
+| `stop/<policy id>`                                              | by a stop check that blocks: the state it objected to; removed when it passes                |
+| `stop/<policy id>.blocks`, `stop/<policy id>.<agent id>.blocks` | by the same check: its blocks in a row, for the main agent and for each subagent             |
+| `linters/<fingerprint>`                                         | by `lint-on-stop` for each linter: what it passed or blocked on                              |
+| `stop-output/<policy id>.log`                                   | by `stop-command` and `lint-on-stop` while the check fails: the full output                  |
+| `pr-seen/<fingerprint>`                                         | by `pull-request` at a stop: when a branch was found with a pull request                     |
+| `codegraph-stop-sync/<policy id>`                               | by `codegraph` with `syncAtStop`: when the index was last synced                             |
+| `debug/<time>-<event>-<n>.log`                                  | by every hook call under `HARNESS_KIT_DEBUG=1`: its log                                      |
+
+Beside the sessions' folders, `session-start-checked/<policy id>` marks each check that ran for a linked worktree, for all its sessions.
 
 `SessionState` keeps text entries per session in `.git/harness-kit/<session>/` of the session's working copy (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`), which is each worktree's own git dir (ADR 0012); outside a repository in `$TMPDIR/harness-kit-<uid>/<first 16 hex digits of the folder's SHA-256>/<session>/`, a folder per user, so a `harness-kit` folder another user made in a shared `/tmp` does not stand in the way. The session id is cut to `[A-Za-z0-9_-]` and 64 characters, `shared` when nothing is left (`stateName`), so no id names a path.
 
