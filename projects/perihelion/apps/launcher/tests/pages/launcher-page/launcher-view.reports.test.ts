@@ -4,8 +4,8 @@ import { Array, Function, Option, Struct } from 'effect';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { type LauncherHeader, launcherView, type PageState } from '#src/pages/launcher-page/launcher-view.ts';
-import { DOWNLOADING, failedOnDisk, installing, LOST, READY, running, showing, shown, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
+import { type LauncherHeader, launcherView } from '#src/pages/launcher-page/launcher-view.ts';
+import { DOWNLOADING, failedOnDisk, installing, LOST, type PageState, READY, running, showing, shown, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
 
 /**
  * A screen of the Stage the settings are opened over.

@@ -5,7 +5,12 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { launcherView, type PageState } from '#src/pages/launcher-page/launcher-view.ts';
+import { launcherView } from '#src/pages/launcher-page/launcher-view.ts';
+
+/**
+ * What the page itself knows beside the Launcher.
+ */
+export type PageState = Parameters<typeof launcherView>[1];
 
 /**
  * A page on which nothing was pressed.
