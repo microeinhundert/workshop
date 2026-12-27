@@ -30,9 +30,10 @@ namespace Perihelion
 		constexpr const TCHAR* Loopback = TEXT("127.0.0.1");
 
 		/**
-		 * The text with every match of a pattern replaced by what a function makes of it.
+		 * The text with every match of a pattern replaced by what a function makes of it, which is given the matcher at
+		 * the match.
 		 */
-		FString Replaced(const FString& Text, const FRegexPattern& Pattern, const TFunctionRef<FString(const FString&)>& Replacement)
+		FString Replaced(const FString& Text, const FRegexPattern& Pattern, const TFunctionRef<FString(FRegexMatcher&)>& Replacement)
 		{
 			FRegexMatcher Matcher(Pattern, Text);
 			FString Result;
@@ -43,7 +44,7 @@ namespace Perihelion
 				const int32 Beginning = Matcher.GetMatchBeginning();
 				Result += Text.Mid(End, Beginning - End);
 				End = Matcher.GetMatchEnding();
-				Result += Replacement(Text.Mid(Beginning, End - Beginning));
+				Result += Replacement(Matcher);
 			}
 
 			return End == 0 ? Text : Result + Text.Mid(End);
@@ -54,7 +55,7 @@ namespace Perihelion
 		 */
 		FString Replaced(const FString& Text, const FRegexPattern& Pattern, const TCHAR* const Replacement)
 		{
-			return Replaced(Text, Pattern, [Replacement](const FString&) {
+			return Replaced(Text, Pattern, [Replacement](FRegexMatcher&) {
 				return FString(Replacement);
 			});
 		}
@@ -116,11 +117,12 @@ namespace Perihelion
 		}
 
 		/**
-		 * Whether two characters or more tell a name from any other word, or it stands in a script in which one does.
+		 * Whether two characters or more tell a name from any other word, or it stands in a script in which one does. A
+		 * sign alone, such as a dash, tells nothing.
 		 */
 		bool IsLookedFor(const FString& Name)
 		{
-			return !Name.IsEmpty() && (Name.Len() >= FewestLetters || !FCString::IsPureAnsi(*Name));
+			return !WordsOf(Name).IsEmpty() && (Name.Len() >= FewestLetters || !FCString::IsPureAnsi(*Name));
 		}
 
 		/**
@@ -199,7 +201,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * A person's whole name, each word of it, and the words joined, as in the name of an account.
+		 * A person's whole name, each word of it, and the words joined, as in the name of an account; no part without a
+		 * letter, since a number stands in too many other texts.
 		 */
 		TArray<FString> NamesOfPerson(const FString& WholeName)
 		{
@@ -213,6 +216,11 @@ namespace Perihelion
 				Names.Append({Part, FString::Join(Words, TEXT(""))});
 				Names.Append(Words);
 			}
+
+			static const FRegexPattern Letter(TEXT("\\p{L}"));
+			Names.RemoveAll([](const FString& Name) {
+				return !FRegexMatcher(Letter, Name).FindNext();
+			});
 
 			return Names;
 		}
@@ -279,20 +287,12 @@ namespace Perihelion
 
 	FString FTextCleaner::Clean(const FString& Text) const
 	{
+		static const FRegexPattern Page(TEXT("([a-z][a-z0-9+.\\-]*://)(?:[^\\s\"'/<>@]*@)?([^\\s\"'#<>?]*)(?:[#?][^\\s\"'<>)]*)?"), ERegexPatternFlags::CaseInsensitive);
 		static const FRegexPattern Home(TEXT("/(Users|home)/[^/\\s\"'<>:|]+"));
 		static const FRegexPattern Temporary(TEXT("(/private)?/var/folders/[^/\\s]+/[^/\\s]+"));
 		static const FRegexPattern Volume(TEXT("/Volumes/[^/\\n\"]+"));
 		static const FRegexPattern Address(TEXT("(?<![0-9.])(\\d{1,3}\\.){3}\\d{1,3}(?![0-9.])"));
-		static const FRegexPattern LongAddress(TEXT("(?<![0-9a-zA-Z:])([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![0-9a-zA-Z:])|(?<![0-9a-zA-Z:])([23]\\d[0-9a-fA-F]{2}|[fF][c-eC-E][0-9a-fA-F]{2}):(?=[0-9a-fA-F:]*:)[0-9a-fA-F:]+"));
-
-		FGuid Identifier;
-
-		// A group of an identifier's digits may read as a name, and a stack is not read without its modules'
-		// identifiers.
-		if (FGuid::ParseExact(Text, EGuidFormats::DigitsWithHyphens, Identifier))
-		{
-			return Text;
-		}
+		static const FRegexPattern LongAddress(TEXT("(?<![0-9a-zA-Z:])([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![0-9a-zA-Z:])|(?<![0-9a-zA-Z:])([23][0-9a-fA-F]{3}|[fF][c-eC-E][0-9a-fA-F]{2}):(?=[0-9a-fA-F:]*:)[0-9a-fA-F:]+"));
 
 		FString Result = Text;
 
@@ -301,11 +301,24 @@ namespace Perihelion
 			Result.ReplaceInline(*Place.Folder, *Place.Name, ESearchCase::IgnoreCase);
 		}
 
+		FGuid Identifier;
+
+		// A group of an identifier's digits may read as a name, and a stack is not read without its modules'
+		// identifiers.
+		if (FGuid::ParseExact(Result, EGuidFormats::DigitsWithHyphens, Identifier))
+		{
+			return Result;
+		}
+
+		Result = Replaced(Result, Page, [](FRegexMatcher& Found) {
+			return Found.GetCaptureGroup(1) + Found.GetCaptureGroup(2);
+		});
+
 		Result = Replaced(Result, Home, TEXT("~"));
 		Result = Replaced(Result, Temporary, TEXT("<temporary>"));
 		Result = Replaced(Result, Volume, TEXT("<volume>"));
-		Result = Replaced(Result, Address, [](const FString& Found) {
-			return Found == Loopback ? Found : FString(TEXT("<address>"));
+		Result = Replaced(Result, Address, [](FRegexMatcher& Found) {
+			return Found.GetCaptureGroup(0) == Loopback ? FString(Loopback) : FString(TEXT("<address>"));
 		});
 		Result = Replaced(Result, LongAddress, TEXT("<address>"));
 
