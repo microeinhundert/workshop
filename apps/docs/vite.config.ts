@@ -117,10 +117,11 @@ export default defineConfig(
     exemptions: PACKAGE_EXEMPTIONS,
     test: {
       // The pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead; `src/app/cli.ts`
-      // only runs the assembler on Node's file system, and the suites run the assembler itself.
+      // only runs the assembler on Node's file system and `src/app/build-if-stale.ts` only the pretest step, and the
+      // suites run the assembler and the step themselves.
       coverage: {
         ...HOUSE_COVERAGE,
-        exclude: ['src/app/cli.ts'],
+        exclude: ['src/app/build-if-stale.ts', 'src/app/cli.ts'],
       },
       // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
       // the list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).

@@ -11,10 +11,11 @@ import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools
  * "preset": "standardrb" }, { "preset": "rubocop" }, { "glob": "**\/*.ts", "run": ["node_modules/.bin/prettier",
  * "--write", "{file}"] }] } }` runs, after an `Edit`, `MultiEdit` or `Write`, the first formatter that takes the edited
  * file, on that one file and only inside the folder the Policy works in (`format-on-edit-rule.ts`). It never blocks: it
- * allows every call, and a formatter that is missing, fails to start or outlasts its deadline leaves a note on standard
- * error. With `shellWrites: true` it also formats the files a `Bash` call writes: it marks the working copy before the
- * call and formats what is new or newer after it. Its timeout covers the deadline its options give. It fails open, and
- * no change of its options loosens a guardrail, since it guards nothing.
+ * allows every call. A formatter that exits with a code other than 0 leaves a note for the agent in the call's answer,
+ * as one that is missing does once in a session; one that fails to start or outlasts its deadline leaves a note on
+ * standard error. With `shellWrites: true` it also formats the files a `Bash` call writes: it marks the working copy
+ * before the call and formats what is new or newer after it. Its timeout covers the deadline its options give. It fails
+ * open, and no change of its options loosens a guardrail, since it guards nothing.
  */
 export const FORMAT_ON_EDIT = builtInConstructor({
   afterVerdict: ({ formatOnEditRule }, options, entry) => {
@@ -25,7 +26,7 @@ export const FORMAT_ON_EDIT = builtInConstructor({
     return Array.empty<string>();
   },
   matchers: (options) => {
-    if (options.shellWrites === true) {
+    if (options.shellWrites) {
       return {
         events: ['PreToolUse', 'PostToolUse'],
         tools: [...TEXT_EDITING_TOOLS, 'Bash'],

@@ -1,5 +1,5 @@
 import { type Deadline, deadlineAfter, timeLeft } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, type Duration, Effect, Function, Match, Option, pipe, Predicate } from 'effect';
 
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { FailMode } from '#src/features/hook/model/policy.ts';
@@ -89,16 +89,12 @@ const outOfTime = (run: CheckRun, failMode: FailMode, had: Duration.Duration) =>
 const runPlanned = Effect.fnUntraced(function* (run: CheckRun, options: StopCommandOptions, { deadline, failMode, input }: CommandStop) {
   const had = yield* timeLeft(deadline);
 
-  // A timeout of zero may start the command before it stops it.
-  if (Duration.isZero(had)) {
-    return yield* outOfTime(run, failMode, had);
-  }
-
   const result = yield* runCheckCommand(run.root, {
     command: run.command,
+    deadline,
     envSetup: Option.fromUndefinedOr(options.envSetup),
     retryOn: options.retryOnExit,
-  }).pipe(Effect.timeoutOption(had));
+  });
 
   if (Option.isNone(result)) {
     return yield* outOfTime(run, failMode, had);

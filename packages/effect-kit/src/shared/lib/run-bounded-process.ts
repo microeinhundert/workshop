@@ -4,7 +4,7 @@ import { Duration, Effect, Match } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import { type ProcessLost, type ProcessNotStarted, type ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
-import { runProcessStaged } from '#src/shared/lib/run-process.ts';
+import { type ProcessReading, runProcessStaged } from '#src/shared/lib/run-process.ts';
 
 /**
  * How long a process that is being stopped gets to end after `SIGTERM` before it is killed, for a command that has no
@@ -73,9 +73,19 @@ const timedOut = (after: Duration.Duration) => {
  * passed; the process is stopped, and killed after the command's `forceKillAfter`, before the call ends). What a
  * non-zero exit code means is the caller's to decide; a caller maps the reasons, with its own error type and wording,
  * in one place.
+ *
+ * It reads both outputs to their end, so a process that exits and leaves a child holding a pipe runs into the deadline.
+ * With `readUntil: 'exit'` the exit of the process ends the run, with what that wrote, for a command the caller did not
+ * choose (a project's formatter, linter or test command), which may leave a program behind. What it left in its process
+ * group (a background job of a script) is stopped before the call ends, as at the deadline; only a program in a group
+ * of its own, as a daemon has, runs on. The pipe that one holds may keep this program's event loop alive, so a command
+ * line that reads so ends its process itself (`exitProcess` of `@microeinhundert/kit-foundation`).
+ *
+ * Several runs that share one deadline are each given the time left until it (`timeLeft`), and none is started once
+ * that is zero, since a deadline of zero may start the command before it stops it.
  */
-export const runBoundedProcess = Effect.fn('runBoundedProcess')(function* (command: ChildProcess.Command, deadline: Duration.Duration) {
-  return yield* runProcessStaged(command).pipe(
+export const runBoundedProcess = Effect.fn('runBoundedProcess')(function* (command: ChildProcess.Command, deadline: Duration.Duration, reading: ProcessReading = {}) {
+  return yield* runProcessStaged(command, reading).pipe(
     Effect.mapError(unfinished),
     Effect.timeoutOrElse({
       duration: deadline,

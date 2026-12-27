@@ -25,8 +25,8 @@ clang-format reads the `.clang-format` nearest to the file, so a folder with a s
 ## If it does not work
 
 - **Nothing is formatted, and no note appears.** The folder that holds `harness.config.ts` has no `.clang-format`. Without one your project has no style, so the kit leaves its files alone. To format a project whose `.clang-format` files are only in folders below, name a file that is always there, such as `whenFile: 'CMakeLists.txt'`, beside `preset`.
-- **A note says that `clang-format` is not on `PATH`.** The edit stands, unformatted. Install clang-format as the note says, and the next edit is formatted.
-- **The file stays as it was although clang-format is installed.** Your `.clang-format` may hold an option that your version does not know. Run `clang-format src/cart.cpp` to read the error.
+- **A note says that `clang-format` is not on `PATH`.** The agent reads it once in a session, and the edit stands, unformatted. Install clang-format as the note says, and the next edit is formatted.
+- **The file stays as it was although clang-format is installed.** Your `.clang-format` may hold an option that your version does not know. The agent reads the error clang-format wrote; run `clang-format src/cart.cpp` to read it yourself.
 
 ## Related
 

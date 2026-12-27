@@ -1,8 +1,8 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, type Duration, Function, Match, Option, Order, pipe, Schema, String } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, Order, pipe, Schema, String } from 'effect';
 
-import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
 /**
@@ -90,20 +90,18 @@ const TargetSchema = Schema.NonEmptyString.check(
  * site's option tables render.
  */
 export const RulesOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How long the sync may take, in milliseconds, before it says why it could not finish (6000 when absent).',
-    }),
-  ),
+  deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'How long the sync may take, in milliseconds, before it says why it could not finish.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(Duration.toMillis(SESSION_START_DEADLINE)))),
   sources: Schema.Array(RuleSourceSchema).annotate({
     description: 'The folders to copy `*.md` rules from, each `{ from, scope, into? }`, `scope` being `always`, `stack` (`{stack}` in the path) or `group` (`{group}`).',
   }),
-  target: Schema.optionalKey(
-    TargetSchema.annotate({
-      description: "The folder below `.claude/rules/`, relative to the project's root, that `harness-kit settings sync` writes its rules into, removing only the files it wrote before; `.claude/rules/harness` when absent.",
-      examples: ['.claude/rules/harness'],
-    }),
-  ),
+  target: TargetSchema.annotate({
+    description: "The folder below `.claude/rules/`, relative to the project's root, that `harness-kit settings sync` writes its rules into, removing only the files it wrote before.",
+    examples: ['.claude/rules/harness'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('.claude/rules/harness'))),
 });
 
 /**
@@ -112,18 +110,13 @@ export const RulesOptionsSchema = Schema.Struct({
 export type RulesOptions = typeof RulesOptionsSchema.Type;
 
 /**
- * The rules options with their defaults filled in, the sources in the order they are copied.
+ * The rules options as the Policy uses them, the sources in the order they are copied.
  */
 export interface RulesSettings {
   readonly deadline: Duration.Duration;
   readonly sources: readonly RuleSource[];
   readonly target: string;
 }
-
-/**
- * The target when the options name none.
- */
-const DEFAULT_TARGET = '.claude/rules/harness';
 
 /**
  * The rank of a scope in the copy order.
@@ -140,13 +133,13 @@ const BY_SCOPE: Order.Order<RuleSource> = Order.mapInput(Order.Number, (source: 
 });
 
 /**
- * The settings for the given options, defaults filled in.
+ * The settings for the given options.
  */
 export const rulesSettings = (options: RulesOptions): RulesSettings => {
   return {
-    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
+    deadline: Duration.millis(options.deadlineMillis),
     sources: Array.sort(options.sources, BY_SCOPE),
-    target: options.target ?? DEFAULT_TARGET,
+    target: options.target,
   };
 };
 

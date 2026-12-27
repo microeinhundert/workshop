@@ -5,14 +5,15 @@ description: format-on-edit formats each file the agent edits with the project's
 
 Get every file the agent edits formatted by your project's formatter, so diffs stay clean and lint does not fail at the end of the turn. `format-on-edit` runs the formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
 
-<Callout title="Never blocking">It allows every call and formats once the call is answered.</Callout>
+<Callout title="Never blocking">It allows every call, and an edit stands whatever the formatter does.</Callout>
 
 <Callout title="API reference">The defaults and every option, with its type: [`format-on-edit`](/docs/reference/policies/format-on-edit).</Callout>
 
 ## Format edited files
 
 <Callout type="warn" title="Vite+ projects">
-  A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
+  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`. To make it format as `vp fmt` does, export that block from a file `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a formatter
+  that runs `vp fmt`, as the example does.
 </Callout>
 
 Name the formatters your project uses. The first one that takes the edited file runs:
@@ -28,13 +29,36 @@ The formatter must be installed first: a program below `node_modules/` needs `np
 
 ## What the agent reads
 
-Nothing: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`, and the formatter's output and exit code are ignored.
+Nothing where the formatter exits with 0: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`.
 
-When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
+A formatter that exits with another code, as on a file it cannot parse, tells the agent so. The edit stands, and the agent reads the first lines of what the formatter wrote as <Decision kind="context" />:
 
-```text title="What the session shows"
+```text title="What the agent reads"
+format-on-edit: node_modules/.bin/vp exited with code 2 on `src/cart.ts`, so the file may not be formatted. The edit stands. What node_modules/.bin/vp wrote:
+
+  x Unexpected token
+   ,-[src/cart.ts:2:13]
+ 1 | export const total = (a, b) => {
+ 2 |   return a +;
+   :             ^
+ 3 | };
+   `----
+Error occurred when checking code style in the above files.
+```
+
+After a `Bash` call that wrote several such files, it reads this for the first three and the names of the rest.
+
+When the program is not installed, the agent is told once in a session for each program and each working copy, with what to do about it:
+
+```text title="What the agent reads"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
+
+Every other note is for you, not the agent. It goes to standard error, which Claude Code shows in its transcript view:
+
+- a program that is still missing at a later edit
+- a formatter that cannot start, that a signal ends, or that outlasts `deadlineMillis` (10 seconds)
+- a `Bash` call that wrote more files than `shellWritesLimit`
 
 A file in a linked worktree of the repository (`git worktree`) is formatted there, by the formatter installed in that worktree and with its configuration, wherever the session started.
 
@@ -91,16 +115,18 @@ What it still gets wrong:
 
 `formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file, or one of them where it names several.
 
-| Preset         | Runs                                                                | Takes                                                      |
-| -------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                                 |
-| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is             |
-| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file; reads only `.oxfmtrc.json` or `.oxfmtrc.jsonc` |
-| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                       |
-| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                      |
-| `gofmt`        | `gofmt -w`                                                          | Go files                                                   |
-| `ruff`         | `ruff format`                                                       | Python files                                               |
-| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is     |
+| Preset         | Runs                                                                | Takes                                                  |
+| -------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                             |
+| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is         |
+| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file                                             |
+| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                   |
+| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                  |
+| `gofmt`        | `gofmt -w`                                                          | Go files                                               |
+| `ruff`         | `ruff format`                                                       | Python files                                           |
+| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
+
+`oxfmt` reads `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`, and formats with its defaults where your project has none of them.
 
 No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
 
@@ -120,5 +146,5 @@ To write a formatter out:
 
 ## Related
 
-- [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` does not format, since formatting happens after the answer.
+- [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` does not format, since formatting happens after the decision.
 - [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Function, Option, Result } from 'effect';
+import { Array, Function, Option, Result } from 'effect';
 
 import { ownPlace } from '#src/features/config/model/config-place.ts';
+import { refusalNotes } from '#src/features/format/model/format-refusal.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { linterOf } from '#src/features/lint/model/configured-linter.ts';
 import { lintAnswer } from '#src/features/lint/model/lint-answer.ts';
@@ -151,6 +152,24 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
       ),
       what: 'editedNote',
     },
+    ...Array.map(
+      refusalNotes(
+        Array.makeBy(4, () => {
+          return {
+            exitCode: 1,
+            file: HOSTILE_NAME,
+            output: '',
+            program: 'tidy',
+          };
+        }),
+      ),
+      (says, index) => {
+        return {
+          says,
+          what: `note ${index + 1} of refusalNotes`,
+        };
+      },
+    ),
     {
       says: managerRefusal(Option.some(`${HOSTILE_NAME}@1`), []),
       what: 'the refusal of a package manager',

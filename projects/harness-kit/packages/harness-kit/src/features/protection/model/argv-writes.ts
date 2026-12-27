@@ -3,7 +3,7 @@ import { Array, Option, pipe, Result, String } from 'effect';
 
 import { COPYING_PROGRAMS, copyTargets, movedSources } from '#src/features/protection/model/copy-targets.ts';
 import { operandsOf } from '#src/features/protection/model/operand-words.ts';
-import { streamEdit } from '#src/features/protection/model/stream-edits.ts';
+import { SED_GRAMMAR, SED_SCRIPT_OPTIONS, streamEdit } from '#src/features/protection/model/stream-edits.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
@@ -75,26 +75,6 @@ const STREAM_EDITORS = ['gsed', 'sed'];
  * The interpreters whose `-i` (alone or in a cluster such as `-pi`) edits their files in place.
  */
 const IN_PLACE_INTERPRETERS = ['perl', 'ruby'];
-
-/**
- * The options of a stream editor that take its script or script file in the next word, or after `=`.
- */
-const SCRIPT_OPTIONS = ['-e', '-f', '--expression', '--file'];
-
-/**
- * The options of a stream editor that take a value in the next word: its script or script file, and its line length.
- */
-const STREAM_EDITOR_GRAMMAR = argumentGrammar([...SCRIPT_OPTIONS, '-l', '--line-length']);
-
-/**
- * Whether an argument of a stream editor gives its script: one of {@link SCRIPT_OPTIONS}, alone or with its value in
- * the same word (`-es/a/b/`, `--expression=s/a/b/`).
- */
-const givesScript = (arg: string) => {
-  return Array.some(SCRIPT_OPTIONS, (option) => {
-    return pipe(arg, String.startsWith(option));
-  });
-};
 
 /**
  * A file a command names to write, as written, with the form that writes it.
@@ -221,10 +201,10 @@ const streamEditorTargets = (args: readonly string[], program: string) => {
     return Array.empty<string>();
   }
 
-  const scripted = Array.some(args, givesScript);
-  const files = Array.filter(operandsOf(args, STREAM_EDITOR_GRAMMAR), String.isNonEmpty);
+  const { operands, options } = readArguments(args, SED_GRAMMAR);
+  const files = Array.filter(operands, String.isNonEmpty);
 
-  if (scripted) {
+  if (Array.isReadonlyArrayNonEmpty(optionsNamed(options, SED_SCRIPT_OPTIONS))) {
     return files;
   }
 

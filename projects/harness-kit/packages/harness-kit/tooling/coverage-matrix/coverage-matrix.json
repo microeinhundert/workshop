@@ -6319,11 +6319,11 @@
           "tests/features/format/lib/format-on-edit-rule.ruby.test.ts > a Standard repository with a Gemfile.lock runs bundle exec standardrb --fix on the edited file",
           "tests/features/format/lib/format-on-edit-rule.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
           "tests/features/format/lib/format-on-edit-rule.test.ts > the first formatter that takes the file runs and no other",
-          "tests/features/format/lib/format-on-edit-rule.test.ts > a formatter that fails is ignored: the call is allowed and nothing is written",
+          "tests/features/format/lib/format-on-edit-rule.refused.test.ts > tells the agent, with the file, the exit code and the formatter's output, and the edit stands",
           "tests/features/format/lib/format-on-edit-rule.process.test.ts > a formatter that outlasts its deadline is stopped and noted",
           "tests/features/format/lib/format-on-edit-rule.test.ts > a configuration refuses a formatter whose command has no {file}, so it never formats the whole repository",
           "tests/features/format/lib/format-on-edit-rule.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file",
-          "tests/tooling/reference-config/reference-harness.session.test.ts > P10: an edited file whose formatter is not installed is left as it is, with a note and never a block"
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P10: an edited file whose formatter is not installed is left as it is, with a note for the agent once and never a block"
         ]
       },
       "cases": [
@@ -6352,7 +6352,7 @@
               "tests/features/format/lib/format-on-edit-rule.test.ts > a file outside the repository is left alone without a word",
               "tests/features/format/lib/format-on-edit-rule.test.ts > a link inside the repository to a file outside it is left alone",
               "tests/features/format/lib/format-on-edit-rule.test.ts > an absent path, an empty one or a folder is left alone without a word",
-              "tests/features/format/lib/format-on-edit-rule.node.test.ts > a repository without node_modules notes that Prettier is missing and names the install command, and leaves the file"
+              "tests/features/format/lib/format-on-edit-rule.node.test.ts > a repository without node_modules tells the agent that Prettier is missing and names the install command, and leaves the file"
             ]
           }
         },

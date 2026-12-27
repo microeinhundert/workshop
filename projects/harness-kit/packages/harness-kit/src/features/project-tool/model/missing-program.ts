@@ -45,6 +45,7 @@ export const missingProgram = (tool: ProjectTool, program: string, context: { re
   return ToolProgramMissing.make({
     hint: Option.map(tool.missingHint, fillPlaceholder(INSTALL_PLACEHOLDER, installCommand(manager))),
     message: String.concat(where, lockfile),
+    program,
   });
 };
 

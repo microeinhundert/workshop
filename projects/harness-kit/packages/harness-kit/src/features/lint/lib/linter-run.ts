@@ -1,5 +1,5 @@
-import { type Deadline, timeLeft } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Equivalence, Option, String } from 'effect';
+import { type Deadline, type ProcessLost, type ProcessNotStarted, timeLeft } from '@microeinhundert/effect-kit';
+import { Array, type Duration, Effect, Equivalence, Function, Option, PlatformError, String } from 'effect';
 
 import type { FailMode } from '#src/features/hook/model/policy.ts';
 import { runLinter } from '#src/features/lint/api/linter-program.ts';
@@ -82,16 +82,40 @@ const brokenObjection = (ending: string, output: string) => {
 };
 
 /**
- * Runs a linter's command to its end and answers what it objects to: nothing when it passes.
+ * What a linter that had no time to end objects to, or none left to start in.
  */
-const runToEnd = (root: string, linter: Linter, command: ToolCommand) => {
-  return runLinter(root, command).pipe(
-    Effect.map(endedObjection(linter)),
+const unfinishedObjection = (had: Duration.Duration): Option.Option<RunObjection> => {
+  return Option.some((run) => {
+    return unfinishedProblem(run, had);
+  });
+};
+
+/**
+ * What a linter that could not be started, or not watched to its end, objects to. It names the platform's reason alone:
+ * the message of its error repeats the whole command, as long as its list of files is.
+ */
+const notRunObjection = ({ cause }: ProcessLost | ProcessNotStarted) => {
+  if (!PlatformError.isPlatformError(cause)) {
+    return brokenObjection('could not be run', '');
+  }
+
+  return brokenObjection(`could not be run (${cause.reason._tag})`, '');
+};
+
+/**
+ * Runs a linter's command in the time left until the deadline and answers what it objects to: nothing when it passes.
+ */
+const runToEnd = ({ deadline, root }: LintStop, { had, linter }: RunningLinter, command: ToolCommand) => {
+  return runLinter(root, command, deadline).pipe(
+    Effect.map(
+      Option.match({
+        onNone: Function.constant(unfinishedObjection(had)),
+        onSome: endedObjection(linter),
+      }),
+    ),
     Effect.catchTags({
-      // The reason alone: the error's message repeats the whole command, as long as its list of files is.
-      PlatformError: ({ reason }) => {
-        return brokenObjection(`could not be run (${reason._tag})`, '');
-      },
+      ProcessLost: notRunObjection,
+      ProcessNotStarted: notRunObjection,
       ProcessSignalled: ({ signal, stderr, stdout }) => {
         return brokenObjection(`was ended by ${signal}`, String.concat(stdout, stderr));
       },
@@ -100,27 +124,14 @@ const runToEnd = (root: string, linter: Linter, command: ToolCommand) => {
 };
 
 /**
- * Runs what answers a linter's objection within the time left until the deadline: one that has not ended then is
- * stopped, and none is started once the time is up, which are objections of their own.
- */
-const inTimeLeft = Effect.fnUntraced(function* <Failure, Requirements>(deadline: Deadline, had: Duration.Duration, run: Effect.Effect<Option.Option<RunObjection>, Failure, Requirements>) {
-  const left = yield* timeLeft(deadline);
-  const ended = Duration.isZero(left) ? Option.none() : yield* Effect.timeoutOption(run, left);
-
-  return Option.getOrElse(ended, () => {
-    return Option.some<RunObjection>((linterRun) => {
-      return unfinishedProblem(linterRun, had);
-    });
-  });
-});
-
-/**
  * Runs a linter once on the given files and answers what it objects to: nothing when it passes. Fails with
  * `ToolProgramMissing` when its program is not installed.
  */
-const lintOnce = Effect.fnUntraced(function* ({ commit, deadline, limits, root }: LintStop, { had, linter }: RunningLinter, files: LintedFiles) {
+const lintOnce = Effect.fnUntraced(function* (stop: LintStop, running: RunningLinter, files: LintedFiles) {
+  const { commit, limits, root } = stop;
+  const { linter } = running;
   const { command, program } = yield* readyCommand(linter, root, fillLinter(files, commit));
-  const objection = yield* inTimeLeft(deadline, had, runToEnd(root, linter, command));
+  const objection = yield* runToEnd(stop, running, command);
 
   return Option.map(objection, (problemOf) => {
     return problemOf({

@@ -22,6 +22,14 @@ export const CAFFEINATE = 'caffeinate -i -t 3600';
  */
 export const OPTIONS: KeepAwakeOptions = {
   command: ['caffeinate', '-i', '-t', '3600'],
+  rearmOnStopBlock: true,
+};
+
+/**
+ * The keep-awake options of an entry that writes none: the first default command the machine has.
+ */
+export const NO_COMMAND: KeepAwakeOptions = {
+  rearmOnStopBlock: true,
 };
 
 /**

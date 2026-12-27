@@ -165,7 +165,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Ruby', (it) => {
       );
 
       assert.deepStrictEqual(outcome.calls, []);
-      assert.deepStrictEqual(outcome.stderr, [`format-on-edit: bundle is not on PATH, so the edited file was not formatted; ${STANDARD_HINT}`]);
+      assert.deepStrictEqual(outcome.verdict.context, Option.some(`format-on-edit: bundle is not on PATH, so the edited file was not formatted; ${STANDARD_HINT}`));
     });
   });
 
@@ -185,7 +185,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Ruby', (it) => {
       );
 
       assert.deepStrictEqual(outcome.calls, []);
-      assert.deepStrictEqual(outcome.stderr, [`format-on-edit: standardrb is not on PATH and the folder has no Gemfile.lock, so the edited file was not formatted; ${STANDARD_HINT}`]);
+      assert.deepStrictEqual(outcome.verdict.context, Option.some(`format-on-edit: standardrb is not on PATH and the folder has no Gemfile.lock, so the edited file was not formatted; ${STANDARD_HINT}`));
     });
   });
 });

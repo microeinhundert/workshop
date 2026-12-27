@@ -14,7 +14,7 @@ const Tone = LookupTable.make({ error: 'red', info: 'blue' });
 Tone.lookup('info'); // Option.some('blue')
 ```
 
-A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `runProcessUntilExit`, `signalProcess`, `streamProcessLines`, `unfinishedReport`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
+A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `unfinishedReport`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
 
 ## Reference
 
@@ -94,13 +94,9 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`. `pid` is also the id of the process group the process leads (except on Windows), so `kill -- -<pid>` signals what it started. A stream the command does not pipe reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
-- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; run it with `runProcessUntilExit`, or bound the call with `runBoundedProcess`.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; run it with `runBoundedProcess` and `{ readUntil: 'exit' }`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
 - `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
-
-### runProcessUntilExit
-
-`runProcess` that returns once the command itself has exited, for a command the caller did not choose (a project's linter or test command), which may leave a daemon or a background job holding its output open. The run holds what the command wrote; what the other program writes later is not read. A program left in the command's process group is stopped as either call ends, and one that made a group of its own runs on. The pipe such a program holds may keep the caller's event loop alive, so a command line that uses this function ends its process itself, with `exitProcess` of `@microeinhundert/kit-foundation`.
 
 ### runBoundedProcess
 
@@ -125,7 +121,10 @@ run.pipe(
 
 - The unfinished outcome is in the error channel, so the success stays a `ProcessRun`. `ProcessUnfinished.message` words it (`had not finished after 10 seconds`).
 - At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. `PROCESS_GRACE` (one second) is the value to give it, and `WRITE_GRACE` (five seconds) the one for a command whose stop must not cut off a write it has begun (a push, a publish, a lockfile). `house/require-process-grace-constant` accepts no other value, and `house/require-child-process-force-kill` asks for one on every command.
-- Do not bound `runProcess(…)` with `Effect.timeout` yourself: `house/prefer-run-bounded-process` reports it. `runProcessUntilExit` has no bounded form: where several runs share one deadline, bound each by the time left with `Effect.timeoutOption`, which stops the process with the same grace.
+- It reads both outputs to their end, so a process that exits and leaves a child holding a pipe is stopped at the deadline as unfinished. For a command the caller did not choose (a project's formatter, linter or test command), which may leave one behind, pass `{ readUntil: 'exit' }` as the third argument: the exit of the process then ends the run, with what it wrote, and what the other program writes later is not read.
+- What a process read so left in its process group (a background job of a script) is stopped before the call ends; only a program in a group of its own, as a daemon has, runs on. The pipe that one holds may keep the caller's event loop alive, so a command line that reads so ends its process itself, with `exitProcess` of `@microeinhundert/kit-foundation`.
+- Several runs that share one deadline are each given the time left until it (`timeLeft`), and none is started once that is zero, since a deadline of zero may start the command before it stops it.
+- Do not bound `runProcess(…)` with `Effect.timeout` yourself: `house/prefer-run-bounded-process` reports it.
 
 ### unfinishedReport
 

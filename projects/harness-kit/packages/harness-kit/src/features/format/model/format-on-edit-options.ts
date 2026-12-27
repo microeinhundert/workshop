@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, Duration, Function, Option, Schema, String } from 'effect';
+import { Array, Duration, Effect, Schema, String } from 'effect';
 
 import { FORMATTER_PRESETS, FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
@@ -66,50 +66,38 @@ const PresetFormatterSchema = Schema.Struct({
 });
 
 /**
+ * How long a formatter may run by default before it is stopped.
+ */
+const DEFAULT_DEADLINE = Duration.seconds(10);
+
+/**
  * The options of `format-on-edit`, as a configuration writes them. Each option's meaning and default are on the option
  * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
  * site's option tables render.
  */
 export const FormatOnEditOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How long the formatter may run, in milliseconds, before it is stopped (10000 when absent).',
-    }),
-  ),
+  deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'How long the formatter may run, in milliseconds, before it is stopped.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(Duration.toMillis(DEFAULT_DEADLINE)))),
   formatters: Schema.NonEmptyArray(Schema.Union([CustomFormatterSchema, PresetFormatterSchema])).annotate({
     description: 'The formatters in the order they are tried, each a `preset` or a command; the first whose glob takes the edited file and whose `whenFile` the folder holds runs, and no other.',
   }),
-  shellWrites: Schema.optionalKey(
-    Schema.Boolean.annotate({
-      description: 'Whether the files a `Bash` call writes are formatted too: the files it adds or changes that a formatter takes and git does not ignore (false when absent).',
-    }),
-  ),
-  shellWritesLimit: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'The most files formatted after one `Bash` call; past it none is formatted and a note names the count (50 when absent). Only with `shellWrites`.',
-    }),
-  ),
+  shellWrites: Schema.Boolean.annotate({
+    description: 'Whether the files a `Bash` call writes are formatted too: the files it adds or changes that a formatter takes and git does not ignore.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  shellWritesLimit: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'The most files formatted after one `Bash` call; past it none is formatted and a note names the count. Only with `shellWrites`.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(50))),
 });
 
 /**
  * The decoded options of `format-on-edit`.
  */
 export type FormatOnEditOptions = typeof FormatOnEditOptionsSchema.Type;
-
-/**
- * How long a formatter may run by default before it is stopped.
- */
-const DEFAULT_DEADLINE = Duration.seconds(10);
-
-/**
- * The deadline of the formatter for the given options.
- */
-export const formatDeadline = (options: FormatOnEditOptions): Duration.Duration => {
-  return Option.match(Option.fromUndefinedOr(options.deadlineMillis), {
-    onNone: Function.constant(DEFAULT_DEADLINE),
-    onSome: Duration.millis,
-  });
-};
 
 /**
  * How many formatter deadlines the Policy's timeout holds with `shellWrites`, where a call's files are formatted
@@ -123,22 +111,10 @@ const SHELL_WRITES_DEADLINES = 3;
 export const SHELL_WRITES_CONCURRENCY = 4;
 
 /**
- * The most files formatted after one `Bash` call when the options give no limit.
- */
-const DEFAULT_SHELL_WRITES_LIMIT = 50;
-
-/**
- * The most files formatted after one `Bash` call under the given options.
- */
-export const shellWritesLimit = (options: FormatOnEditOptions): number => {
-  return options.shellWritesLimit ?? DEFAULT_SHELL_WRITES_LIMIT;
-};
-
-/**
  * How many formatter deadlines the Policy's timeout holds for the given options.
  */
 const deadlinesHeld = (options: FormatOnEditOptions) => {
-  if (options.shellWrites !== true) {
+  if (!options.shellWrites) {
     return 1;
   }
 
@@ -151,7 +127,7 @@ const deadlinesHeld = (options: FormatOnEditOptions) => {
  * not finish.
  */
 export const formatTimeout = (options: FormatOnEditOptions): Duration.Duration => {
-  return Duration.sum(Duration.times(formatDeadline(options), deadlinesHeld(options)), COMMAND_CLEANUP_ALLOWANCE);
+  return Duration.sum(Duration.times(Duration.millis(options.deadlineMillis), deadlinesHeld(options)), COMMAND_CLEANUP_ALLOWANCE);
 };
 
 /**

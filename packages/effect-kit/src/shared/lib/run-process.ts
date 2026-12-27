@@ -1,6 +1,6 @@
 // @node-only: runs or signals a child process, which only Node can.
 
-import { Duration, Effect, type PlatformError, Predicate, Stream } from 'effect';
+import { Duration, Effect, Predicate, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -25,11 +25,17 @@ export interface ProcessRun {
 type ProcessOutput = ChildProcessSpawner.ChildProcessHandle['stdout'];
 
 /**
- * Everything a stream of process output carried, as text.
+ * How far the outputs of a process are read: until both pipes have `closed`, or until its `exit`, whatever a program
+ * it left behind still holds.
  */
-const collectText = (stream: ProcessOutput) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
+type ReadUntil = 'closed' | 'exit';
+
+/**
+ * How a bounded run reads its process: until both pipes have closed where it does not say.
+ */
+export interface ProcessReading {
+  readonly readUntil?: ReadUntil;
+}
 
 /**
  * How long the outputs of a process that has exited are still read where something else holds them open. What the
@@ -43,21 +49,30 @@ const LAST_OUTPUT = Effect.sleep(Duration.millis(50)).pipe(
 );
 
 /**
- * What a stream of the given process's output carried, as text, until the stream ends or the process has exited,
- * whichever comes first. The bytes are cut and not the text, so what a character cut in two reads as does not depend on
- * what holds the output open.
+ * An output of the given process as far as the caller reads it: to its end, or until the process has exited, whichever
+ * comes first. The bytes are cut and not the text, so what a character cut in two reads as does not depend on what
+ * holds the output open.
  */
-const collectTextUntilExit = (handle: ChildProcessSpawner.ChildProcessHandle) => {
-  return (stream: ProcessOutput) => {
-    return collectText(Stream.interruptWhen(stream, Effect.andThen(handle.exitStatus, LAST_OUTPUT)));
-  };
+const readOutput = (handle: ChildProcessSpawner.ChildProcessHandle, stream: ProcessOutput, readUntil: ReadUntil) => {
+  if (readUntil !== 'exit') {
+    return stream;
+  }
+
+  return Stream.interruptWhen(stream, Effect.andThen(handle.exitStatus, LAST_OUTPUT));
 };
 
 /**
- * What a started process left: both outputs as the given function reads each, then its exit status.
+ * Everything a stream of process output carried, as text.
  */
-const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle, collect: (stream: ProcessOutput) => Effect.Effect<string, PlatformError.PlatformError>) {
-  const [stdout, stderr] = yield* Effect.all([collect(handle.stdout), collect(handle.stderr)], {
+const collectText = (stream: ProcessOutput) => {
+  return stream.pipe(Stream.decodeText, Stream.mkString);
+};
+
+/**
+ * What a started process left: both outputs, read at once and as far as the caller asks, then its exit status.
+ */
+const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle, readUntil: ReadUntil) {
+  const [stdout, stderr] = yield* Effect.all([collectText(readOutput(handle, handle.stdout, readUntil)), collectText(readOutput(handle, handle.stderr, readUntil))], {
     concurrency: 'unbounded',
   });
 
@@ -96,40 +111,23 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
  *
  * It returns when both pipes have closed, then reads the exit status, which says whether the process exited with a code
  * or a signal ended it. A tool that exits and leaves a descendant holding one of its pipes keeps the call waiting, as
- * it does a raw read: run a command of someone else's choosing with `runProcessUntilExit`, or bound the call with
- * `runBoundedProcess`. The service's own `exitCode` helper returns on exit, and discards the output.
+ * it does a raw read: run a command of someone else's choosing with `runBoundedProcess` and `readUntil: 'exit'`. The
+ * service's own `exitCode` helper returns on exit, and discards the output.
  */
 export const runProcess = Effect.fn('runProcess')(function* (command: ChildProcess.Command) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const handle = yield* childProcessSpawner.spawn(command);
 
-  return yield* finish(handle, collectText);
-}, Effect.scoped);
-
-/**
- * `runProcess` that returns once the command itself has exited, though a program it started and left behind (a daemon,
- * a background job) still holds one of its outputs open: what the command wrote is there, what the other program
- * writes afterwards is not read. For a command the caller did not choose, such as a linter or a test command of a
- * project.
- *
- * What it left behind in its own process group is stopped as the call ends, which is what the spawner does after every
- * command; a program that made a group of its own, as a daemon does, runs on. The pipe it holds may then keep this
- * program's event loop alive, so a command line that calls this ends its process itself (`exitProcess` of
- * `@microeinhundert/kit-foundation`).
- */
-export const runProcessUntilExit = Effect.fn('runProcessUntilExit')(function* (command: ChildProcess.Command) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const handle = yield* childProcessSpawner.spawn(command);
-
-  return yield* finish(handle, collectTextUntilExit(handle));
+  return yield* finish(handle, 'closed');
 }, Effect.scoped);
 
 /**
  * `runProcess` with the platform's failures told apart by when they happen, for `runBoundedProcess`: a command that
  * cannot be started fails with `ProcessNotStarted`, a started process whose end or output cannot be observed with
- * `ProcessLost`, and a signal with `ProcessSignalled`. Not exported by the package.
+ * `ProcessLost`, and a signal with `ProcessSignalled`. It reads the output as far as the caller asks. Not exported by
+ * the package.
  */
-export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command: ChildProcess.Command) {
+export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command: ChildProcess.Command, { readUntil = 'closed' }: ProcessReading) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const handle = yield* Effect.mapError(childProcessSpawner.spawn(command), (error) => {
@@ -139,7 +137,7 @@ export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command
     });
   });
 
-  return yield* finish(handle, collectText).pipe(
+  return yield* finish(handle, readUntil).pipe(
     Effect.catchTag('PlatformError', (error) => {
       return ProcessLost.make({
         cause: error,

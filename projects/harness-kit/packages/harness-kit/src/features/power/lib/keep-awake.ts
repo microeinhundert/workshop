@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -156,10 +156,9 @@ const allowEveryCall: Policy['run'] = Function.constant(Effect.succeed(DecisionS
  */
 export const keepAwakeAfterVerdict = (options: KeepAwakeOptions) => {
   const commands = commandsOf(options);
-  const rearm = Predicate.isUndefined(options.rearmOnStopBlock) || options.rearmOnStopBlock;
 
   return (input: HookInput, verdict: Verdict) => {
-    return Match.value(keepAwakeStep(input._tag, verdict, rearm)).pipe(
+    return Match.value(keepAwakeStep(input._tag, verdict, options.rearmOnStopBlock)).pipe(
       Match.when('arm', () => {
         return armKeepAwake(input, commands);
       }),
