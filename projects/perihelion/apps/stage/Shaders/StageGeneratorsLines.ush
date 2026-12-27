@@ -234,18 +234,27 @@ FStageInk StagePolygon(FStagePicturePoint Point, FStageLayer Layer)
 	const float Angle = atan2(Point.Place.y, Point.Place.x);
 	const float Run = 0.5 + 0.5 * cos(Angle + StageFullTurn * Layer.Cycle);
 	const int Outlines = int(min(float(Layer.Count), 6.0));
+	const float2 Folded = StageStarFolded(Point.Place, Tips);
 	float Light = 0.0;
 
 	for (int Outline = 0; Outline < Outlines; ++Outline)
 	{
 		const float Inward = float(Outline);
-		const float Distance = StageStarDistance(Point.Place, Tips, Notch, Size * pow(0.74, Inward)) + Ragged;
+		const float Distance = StageStarDistance(Folded, Tips, Notch, Size * pow(0.74, Inward)) + Ragged;
+		const float Thinned = HalfWidth * pow(0.7, Inward);
+
+		// An outline too far off gives no light.
+		if (abs(Distance) > StageStrokeReach(Thinned, Point.Footprint))
+		{
+			continue;
+		}
+
 		const float Level = pow(0.55, Inward) * (0.55 + 0.45 * cos(Angle + StageFullTurn * (Layer.Cycle - 0.12 * Inward)));
-		Light += (0.25 + Level) * pow(0.8, Inward) * StageStroke(Distance, HalfWidth * pow(0.7, Inward), Layer.Softness, Layer.Glow, Point.Footprint);
+		Light += (0.25 + Level) * pow(0.8, Inward) * StageStroke(Distance, Thinned, Layer.Softness, Layer.Glow, Point.Footprint);
 	}
 
-	const float Within = max(-StageStarDistance(Point.Place, Tips, Notch, Size) - Ragged, 0.0);
-	const float Echo = StageStarDistance(Point.Place, Tips, Notch, Size * (1.0 + 1.1 * Layer.Cycle)) + Ragged;
+	const float Within = max(-StageStarDistance(Folded, Tips, Notch, Size) - Ragged, 0.0);
+	const float Echo = StageStarDistance(Folded, Tips, Notch, Size * (1.0 + 1.1 * Layer.Cycle)) + Ragged;
 	const float Thrown = 0.8 * Kick * StageStroke(Echo, HalfWidth, 1.0, Layer.Glow, Point.Footprint);
 	const float Body = 0.16 * Layer.Glow * step(1e-6, Within) * exp(-9.0 * Within) * (0.4 + 0.6 * Run);
 	return StageInkOf(min(Light + Thrown + Body, 2.0), saturate(0.85 * Light * (0.45 + 0.55 * Run) + 0.4 * Thrown));
