@@ -126,7 +126,23 @@ The Launcher closes the Stage as it quits and waits for that, 18 seconds at most
 
 ### The design system
 
-The parts of its interface stand in the repository's [Storybook](../../../../apps/storybook/README.md), under Perihelion and Launcher: each with its states, its longest text, the smallest window, higher contrast, forced colours and reduced motion. `npm run storybook` in this folder opens the Launcher's alone, where the stories can also be run as tests.
+The Launcher's interface stands in the repository's [Storybook](../../../../apps/storybook/README.md), under Perihelion and Launcher. `npm run storybook` in this folder opens it alone, where the stories can also be run as tests.
+
+- **Foundations** shows the tokens: colour with its contrast, type, spacing, sizes, strokes and movement, and how the screens follow the gestalt principles. The pages read `src/shared/ui/tokens.css` itself, the names and the comments in it too.
+- **Parts** shows every part of `src/shared/ui/` in each of its states, with its shortest and longest text, and says when to use it.
+- **Screens** shows every screen, made of the app's own views. "All screens" has them side by side.
+
+Higher contrast and reduced motion can be switched on in the toolbar. Forced colours, which no page can switch on, are shown in the tests alone.
+
+#### Add a part
+
+Add one where the same thing is needed on a second screen, or where a thing has states of its own. Don't add one for a look that a part has already, for a single place on a single screen, or for a space: that is a token.
+
+1. Write the part and its stylesheet in `src/shared/ui/`. Every colour, size, stroke and duration is a token. One that is missing is added to `tokens.css`, under a comment that names it and, after a colon, says what it is for.
+2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
+3. Give the tag `picture` to the one story that says most about it, run the stories, and look at the picture before you commit it.
+
+A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts` or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.
 
 ## Limits
 
@@ -144,4 +160,4 @@ The parts of its interface stand in the repository's [Storybook](../../../../app
 
 `npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
 
-`npm test` also runs every story of `src/shared/ui/` in headless Chromium (`npx playwright install --only-shell chromium`, once), checks it with axe and compares its picture with the one in `tests/pictures/`; a part without stories fails. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).
+`npm test` also runs every story in headless Chromium (`npx playwright install --only-shell chromium`, once), checks it with axe, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).

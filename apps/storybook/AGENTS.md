@@ -19,7 +19,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 
 - `contributorFolders` finds the workspaces, and `titlePrefixOf` reads the names in the sidebar off their folders. A project's name here fails `workspace:check`.
 - **Each story brings its contributor's preview.** Storybook composes the preview a CSF 4 story was made from, so each contributor keeps its own toolbar values and stylesheet inside the one build. The preview of `.storybook/` here is for pages without a story.
-- **One stylesheet at a time.** A contributor passes its stylesheet as text (`?inline`), and `beforeEach` mounts it for the time its story is shown. An `import '…/app.css'` in a preview or a story would stay in the page and style every project's stories; `tests/app/cli/build.test.ts` holds both on a story and on a docs page.
+- **One stylesheet at a time.** A contributor passes its stylesheet as text (`?inline`), and `beforeEach` mounts it for the time its story is shown. An `import '…/app.css'` in a preview or a story would stay in the page and style every project's stories, as the stylesheet a part imports for itself does: its class names must be its own; `tests/app/cli/build.test.ts` holds both on a story and on a docs page.
 
 ## Traps
 

@@ -53,15 +53,15 @@ import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/v
 "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test"
 ```
 
-A story stands beside its part, in `<part>.stories.tsx`:
+A story stands beside its part, in `<part>.stories.tsx`. A page that belongs to no part, as one about the tokens, stands in `.storybook/pages/`. Storybook reads the `title` from the text, and the folders of the workspace come before it:
 
 ```tsx
 import preview from '#.storybook/preview.ts';
 import { ActionButton } from '#src/shared/ui/action-button.tsx';
 
-const meta = preview.meta({ args: { label: 'Start' }, component: ActionButton });
+const meta = preview.meta({ args: { label: 'Start' }, component: ActionButton, title: 'Parts/Action button' });
 
-export const Main = meta.story();
+export const Main = meta.story({ tags: ['picture'] });
 
 Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole('button'));
@@ -74,10 +74,10 @@ One test file registers the checks of the workspace's design system:
 ```ts
 import { designSystemSuite } from '@microeinhundert/storybook/testing';
 
-designSystemSuite({ directory: `${import.meta.dirname}/../..`, parts: 'src/shared/ui', styles: ['src/shared/ui/action-button.css'] });
+designSystemSuite({ directory: `${import.meta.dirname}/../..`, parts: 'src/shared/ui', tokens: 'src/shared/ui/tokens.css' });
 ```
 
-It fails on a part without stories, and on a colour, a size or a duration one of the `styles` writes out where a token belongs. Leave the file that defines the tokens out of `styles`.
+It fails on a part without stories, and on a colour, a size or a duration that a stylesheet in `parts` writes out where a token belongs. Only the stylesheet that defines the `tokens` may.
 
 The Storybook is online as a part of the documentation's site, at `/storybook/`, and is released with it. The workspace is listed under `bundles` in the site's release configuration (`apps/docs/release.config.ts`), and a change to it adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. The repository's release check refuses a pull request without it.
 
@@ -89,7 +89,7 @@ Every story is a test in headless Chromium, in the workspace's own `npm test`:
 
 - It renders, and its `play` and its `.test()`s pass.
 - [axe](https://github.com/dequelabs/axe-core) finds no problem of accessibility.
-- **Its picture is the one kept** in the workspace's `tests/pictures/`, pixel by pixel. Only a Mac compares pictures: another system draws the same text with other edges. A story without a picture gets one and fails once: look at it, then commit it. To accept a change, run the stories with `--update` (`npm test -- run --project stories --update`), look at what changed in `git diff`, and commit it. A `.test()` has no picture of its own.
+- **Its picture is the one kept**, where the story has the tag `picture`, in the workspace's `tests/pictures/`, pixel by pixel. Give the tag to the story that says most about a part, so that the pictures stay few. Only a Mac compares pictures: another system draws the same text with other edges. A tagged story without a picture gets one and fails once: look at it, then commit it. To accept a change, run the stories with `--update` (`npm test -- run --project stories --update`), look at what changed in `git diff`, and commit it. A `.test()` has no picture of its own.
 
 ### The toolbar
 
@@ -119,6 +119,8 @@ Nothing: no usage data, crash reports, version checks or news, and no fonts or p
 
 - The stories run as tests only in their own workspace, so the button that runs them is in that workspace's Storybook (`npm run storybook` in its folder) and not in the one of all.
 - On a docs page each story stands in a frame of its own, since a stylesheet styles the whole document it is in. The page therefore lists a part's props and has no controls; those are on the page of each story.
+- A part's stylesheet that the part imports itself stays in the page after its story, also in the Storybook of all projects. Two projects whose parts share a class name would style each other's.
+- A story that sets its window size in `globals` has it for good: the toolbar cannot change it there.
 - A picture is as good as the Mac that drew it: a new version of macOS may draw the system's face anew, and the pictures are then drawn again.
 
 ## Development
