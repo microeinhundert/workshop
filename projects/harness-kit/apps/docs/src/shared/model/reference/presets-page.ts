@@ -64,16 +64,28 @@ const formattersSection = (reference: HarnessKitReference) => {
  * A linter preset as a row of the linter table.
  */
 const linterRow = (linter: ReferenceLinterPreset) => {
-  return [...toolCells(linter), namesCell(linter.rerunOn, ', '), optionalCell(linter.findings), tableCell(linter.missingHint ?? '')];
+  return [...toolCells(linter), optionalCell(linter.findings), tableCell(linter.missingHint ?? '')];
 };
 
 /**
- * The linter presets' section: what `lint-on-stop` runs for each.
+ * What runs a linter preset again after it passed, as a row of a table of its own: one more column of globs makes the
+ * linter table wider than its page.
+ */
+const rerunRow = (linter: ReferenceLinterPreset) => {
+  return [inlineCode(linter.name), namesCell(linter.rerunOn, ', ')];
+};
+
+/**
+ * The linter presets' section: what `lint-on-stop` runs for each, and what runs each again.
  */
 const lintersSection = (reference: HarnessKitReference) => {
-  const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them. One that passed runs again once a file it takes, or one of the files below "Runs again on", changed.`;
+  const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them.`;
 
-  return Array.join(['## Linter presets', intro, table(['Linter', ...TOOL_HEADS, 'Runs again on', 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow))], '\n\n');
+  const linters = table(['Linter', ...TOOL_HEADS, 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow));
+  const rerunIntro = 'A linter that passed runs again in the same session once a file it takes changed, or a file it reads without being given it:';
+  const reruns = table(['Linter', 'Also runs again on'], Array.map(reference.presets.linter, rerunRow));
+
+  return Array.join(['## Linter presets', intro, linters, rerunIntro, reruns], '\n\n');
 };
 
 /**

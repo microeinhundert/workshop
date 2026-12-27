@@ -100,7 +100,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ### runProcessUntilExit
 
-`runProcess` that returns once the command itself has exited, for a command the caller did not choose (a project's linter or test command), which may leave a daemon or a background job holding its output open. The run holds what the command wrote; what the other program writes later is not read. The two differ in nothing else: a program left in the command's process group is stopped as either call ends, and one that made a group of its own runs on.
+`runProcess` that returns once the command itself has exited, for a command the caller did not choose (a project's linter or test command), which may leave a daemon or a background job holding its output open. The run holds what the command wrote; what the other program writes later is not read. A program left in the command's process group is stopped as either call ends, and one that made a group of its own runs on. The pipe such a program holds may keep the caller's event loop alive, so a command line that uses this function ends its process itself, with `exitProcess` of `@microeinhundert/kit-foundation`.
 
 ### runBoundedProcess
 

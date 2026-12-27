@@ -134,11 +134,7 @@ By default they run only in a session that edited or committed something (it hol
 
 A linter that passed runs again in the same session once its command or one of the changed files its `glob` takes is different. Until then its pass stands, so a slow linter costs its time once and not at every end of a turn. A linter that failed runs at every stop.
 
-For a linter without `{files}`, `glob` must name every file that can change its result, or an old pass stands though a new run would fail. For a linter with `{files}`, name in `rerunOn` the files it reads without being given them, such as headers and its configuration:
-
-```ts title="harness.config.ts"
-{ glob: 'src/**/*.cpp', rerunOn: ['**/*.h', '.clang-tidy'], run: ['clang-tidy', '-p', 'build', '{files}'] }
-```
+For a linter without `{files}`, `glob` must name every file that can change its result, or an old pass stands though a new run would fail: the type check of the [example above](#write-a-linter-out) takes `tsconfig.json` too. For a linter with `{files}`, name in `rerunOn` the files it reads without being given them, such as its configuration or headers, as the ESLint of that example does.
 
 The presets name these files themselves; the [presets reference](/docs/reference/presets#linter-presets) lists them. A change that git does not see, such as a new version of a tool or a file git ignores, runs no linter again.
 
