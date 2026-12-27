@@ -3,6 +3,7 @@ import { Array, Function, Option, Struct } from 'effect';
 import { combined, type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
 import { type FilesInLane, labelOf, npmFact, releaseFields } from '#src/features/plan/model/files-in-lane.ts';
 import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 
 /**
  * What a version of another commit without a Deployment waits for. Nobody knows what its commit declared, so even a
@@ -14,10 +15,10 @@ const undeployed = (version: FilesInLane) => {
   const lacked = lackedFiles(files);
 
   if (Array.isReadonlyArrayEmpty(lacked)) {
-    return `${labelOf(version)} carries every file the configuration names today, but it is tagged on another commit and no Deployment says which files it was drafted for, so it is not published: rerun the run that tagged ${tag.name}.`;
+    return `${labelOf(version)} carries every file the configuration names today, but it is tagged on another commit and no Deployment says which files it was drafted for, so it is not published: rerun the run that tagged ${tag.name}. ${RERUN_LIMIT}`;
   }
 
-  return `${labelOf(version)} lacks ${Array.join(lacked, ', ')} on its GitHub Release, and no Deployment says a run got as far as releasing it: where the run that tagged ${tag.name} was cut off, rerun it; where the tag is older than the files target, release a new version, since no run builds files for this one.`;
+  return `${labelOf(version)} lacks ${Array.join(lacked, ', ')} on its GitHub Release, and no Deployment says a run got as far as releasing it: where the run that tagged ${tag.name} was cut off, rerun it; where the tag is older than the files target, release a new version, since no run builds files for this one. ${RERUN_LIMIT}`;
 };
 
 /**
@@ -47,7 +48,7 @@ const awaitingFiles = (version: FilesInLane): FilePlan => {
   return Array.match(lackedFrom('workflow', files), {
     onEmpty: Function.constant(waiting),
     onNonEmpty: (names) => {
-      return combined(waiting, onlyNoting(`${labelOf(version)} still lacks ${Array.join(names, ', ')} on its GitHub Release: rerun the run that tagged ${tag.name}, whose commit its files are built from.`));
+      return combined(waiting, onlyNoting(`${labelOf(version)} still lacks ${Array.join(names, ', ')} on its GitHub Release: rerun the run that tagged ${tag.name}, whose commit its files are built from. ${RERUN_LIMIT}`));
     },
   });
 };

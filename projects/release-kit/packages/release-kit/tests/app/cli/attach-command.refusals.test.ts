@@ -65,7 +65,7 @@ layer(SCENARIO_SERVICES)('What release-kit attach refuses', (it) => {
     },
     {
       config: FILES_CONFIG,
-      text: '@acme/widgets 1.3.0 has no file a person attaches; the release workflow builds and attaches them all.\nLeave the files to the release workflow: where one is missing, rerun its run.',
+      text: '@acme/widgets 1.3.0 has no file a person attaches; the release workflow builds and attaches them all.\nLeave the files to the release workflow: where one is missing, rerun its run. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
       title: 'a version without a file of a person',
     },
     {
@@ -97,7 +97,7 @@ layer(SCENARIO_SERVICES)('What release-kit attach refuses', (it) => {
           releases: [],
         });
       },
-      text: 'The token sees no GitHub Release on widgets@1.3.0, draft or published, so there is nothing to attach the files of @acme/widgets 1.3.0 to.\nUse the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, rerun the run that tagged widgets@1.3.0, which drafts it again. Then run the command again.',
+      text: 'The token sees no GitHub Release on widgets@1.3.0, draft or published, so there is nothing to attach the files of @acme/widgets 1.3.0 to.\nUse the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, rerun the run that tagged widgets@1.3.0, which drafts it again. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible. Then run the command again.',
       title: 'a version whose draft the token does not see',
     },
     {

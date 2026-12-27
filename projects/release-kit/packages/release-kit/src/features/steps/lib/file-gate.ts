@@ -6,6 +6,7 @@ import type { FilePublication, FileRejection, FileRelease, WaitingFiles } from '
 import { opensGate } from '#src/features/plan/model/release-gate.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { sweepFiles } from '#src/features/steps/lib/file-rejection.ts';
 import { openedRelease, type OpenedRelease, recordWaiting } from '#src/features/steps/lib/file-waiting.ts';
@@ -32,7 +33,7 @@ const completeRelease = Effect.fn('completeRelease')(function* ({ files, tag }: 
 
   if (!isComplete || !Predicate.isTupleOf(found, 1)) {
     return yield* ReleaseConflict.make({
-      fix: `Check who changes the GitHub Release on ${tag}, leave one there, and rerun the whole workflow run that tagged it, which builds and attaches what it lacks; a file a person builds is attached again with \`release-kit attach\`.`,
+      fix: `Check who changes the GitHub Release on ${tag}, leave one there, and rerun the whole workflow run that tagged it, which builds and attaches what it lacks; a file a person builds is attached again with \`release-kit attach\`. ${RERUN_LIMIT}`,
       message: `The GitHub Release on ${tag} changed while this run was about to publish it: it is no longer one release with every file.`,
     });
   }

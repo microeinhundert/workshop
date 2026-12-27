@@ -7,6 +7,7 @@ import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { isTargeted, untargetedNotice } from '#src/features/plan/model/removed-files.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { attachHint } from '#src/features/plan/model/waiting-files.ts';
 import { lanesByName } from '#src/features/settings/model/lane-approvals.ts';
 
@@ -58,22 +59,22 @@ const lacked = (files: readonly ObservedFile[]) => {
  */
 const awaited = ({ deployment, npmPublished, tag }: ObservedFilesVersion, deploymentsRead: boolean) => {
   if (Option.isNone(tag.commit)) {
-    return `, but no tag ${tag.name}: put the tag on the commit its files are built from`;
+    return `, but no tag ${tag.name}: put the tag on the commit its files are built from.`;
   }
 
   if (!deploymentsRead) {
-    return '';
+    return '.';
   }
 
   if (Option.isNone(deployment)) {
-    return `, but its run was cut off before it published it: rerun the run that tagged ${tag.name}`;
+    return `, but its run was cut off before it published it: rerun the run that tagged ${tag.name}. ${RERUN_LIMIT}`;
   }
 
   if (npmPublished === false) {
-    return ', and it is published once the version is approved on npm';
+    return ', and it is published once the version is approved on npm.';
   }
 
-  return ', and a run of the release workflow publishes it';
+  return ', and a run of the release workflow publishes it.';
 };
 
 /**
@@ -111,7 +112,7 @@ const personHint = (configFile: string, workspace: string, observed: ObservedFil
 const draftLine = ({ configFile, deploymentsRead }: StatusSource, workspace: string, observed: ObservedFilesVersion) => {
   return Array.match(lacked(observed.files), {
     onEmpty: () => {
-      return `- ${observed.version} is not released: its draft GitHub Release has every file${awaited(observed, deploymentsRead)}.`;
+      return `- ${observed.version} is not released: its draft GitHub Release has every file${awaited(observed, deploymentsRead)}`;
     },
     onNonEmpty: (names) => {
       return `- ${observed.version} is not released: its draft GitHub Release lacks ${Array.join(names, ', ')}.${personHint(configFile, workspace, observed)}`;

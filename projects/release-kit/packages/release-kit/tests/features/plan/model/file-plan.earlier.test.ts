@@ -218,7 +218,9 @@ describe('File plan: earlier versions', () => {
       plan: {
         ...NO_FILES,
         fileReleases: [FILE_RELEASE],
-        notices: ['@acme/widgets 1.2.0 still lacks widgets-1.2.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.2.0, whose commit its files are built from.'],
+        notices: [
+          '@acme/widgets 1.2.0 still lacks widgets-1.2.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.2.0, whose commit its files are built from. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+        ],
       },
       title: 'never builds an earlier version’s files from a later commit, saying what it lacks',
     },

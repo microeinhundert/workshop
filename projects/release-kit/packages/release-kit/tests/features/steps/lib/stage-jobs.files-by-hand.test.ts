@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Ref, Struct } from 'effect';
 
 import { releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
-import { failureTag } from '#tests/helpers/approval-scenario.ts';
+import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
 import { changedAfterPlanning, changeFiles, changeRelease, checkoutNext, cutOffProject, deleteSchema, deployAlone, descriptionsOf, FILES_ATTACHED, filesProject, shownFiles } from '#tests/helpers/files-run.ts';
 import { factsOf, PUSH_TO_MAIN, summaryOf, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { inJob, SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
@@ -68,6 +68,7 @@ layer(SCENARIO_SERVICES)('Release of files changed by hand', (it) => {
 
       const shown = yield* shownFiles(world);
       assert.deepStrictEqual(failureTag(exit), Option.some('ReleaseConflict'));
+      assert.include(refusalText(exit), 'GitHub reruns no run older than 30 days: release a new version then');
       assert.deepStrictEqual(shown, {
         deployments: ['1.3.0: '],
         latest: null,

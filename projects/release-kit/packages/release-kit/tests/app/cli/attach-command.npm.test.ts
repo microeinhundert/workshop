@@ -46,7 +46,10 @@ layer(SCENARIO_SERVICES, {
       const text = yield* printed;
       assert.isTrue(Exit.isSuccess(exit), refusalText(exit));
       assert.include(text, 'The release waits for npm to publish the version: approve it with');
-      assert.include(text, 'The run that tagged widgets@1.3.0 has not recorded the Deployment of its files yet: where that run has ended, rerun it.');
+      assert.include(
+        text,
+        'The run that tagged widgets@1.3.0 has not recorded the Deployment of its files yet: where that run has ended, rerun it. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+      );
     });
   });
 

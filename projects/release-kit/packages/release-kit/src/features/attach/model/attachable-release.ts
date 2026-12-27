@@ -2,6 +2,7 @@ import { Array, Option, Predicate, Result } from 'effect';
 
 import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
 import type { ObservedFile, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 
 /**
@@ -45,7 +46,7 @@ const requireOneRelease = (label: string, { releases, tag }: ObservedFilesVersio
 
   return Result.fromOption(Array.head(releases), () => {
     return AttachRefused.make({
-      fix: `Use the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, rerun the run that tagged ${tag.name}, which drafts it again. Then run the command again.`,
+      fix: `Use the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, rerun the run that tagged ${tag.name}, which drafts it again. ${RERUN_LIMIT} Then run the command again.`,
       message: `The token sees no GitHub Release on ${tag.name}, draft or published, so there is nothing to attach the files of ${label} to.`,
     });
   });
@@ -99,7 +100,7 @@ export const requireChosen = (label: string, files: readonly ObservedFile[], cho
   if (Array.isReadonlyArrayEmpty(names)) {
     return Result.fail(
       AttachRefused.make({
-        fix: 'Leave the files to the release workflow: where one is missing, rerun its run.',
+        fix: `Leave the files to the release workflow: where one is missing, rerun its run. ${RERUN_LIMIT}`,
         message: `${label} has no file a person attaches; the release workflow builds and attaches them all.`,
       }),
     );

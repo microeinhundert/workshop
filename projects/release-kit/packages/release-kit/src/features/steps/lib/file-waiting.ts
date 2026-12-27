@@ -7,6 +7,7 @@ import type { ObservedFile, ObservedFilesVersion } from '#src/features/observe/m
 import type { FilePublication, FileRelease, WaitingFiles } from '#src/features/plan/model/file-work.ts';
 import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { waitingWords } from '#src/features/plan/model/waiting-files.ts';
 import { advance } from '#src/features/steps/lib/lane-deployment.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
@@ -103,7 +104,7 @@ const waitingRefusal = ({ tag, version, workspace }: FileRelease, opened: Opened
   if (Array.isReadonlyArrayNonEmpty(lacked)) {
     return Option.some(
       ReleaseConflict.make({
-        fix: 'Rerun the whole workflow run, which builds and attaches them again; check who deletes files from the draft.',
+        fix: `Rerun the whole workflow run, which builds and attaches them again; check who deletes files from the draft. ${RERUN_LIMIT}`,
         message: `The GitHub Release on ${tag} lacks ${Array.join(lacked, ', ')}, though the release job attached every file it builds, so ${workspace} ${version} is not published.`,
       }),
     );
@@ -115,7 +116,7 @@ const waitingRefusal = ({ tag, version, workspace }: FileRelease, opened: Opened
 
   return Option.some(
     ReleaseConflict.make({
-      fix: `Check who changes the GitHub Release on ${tag}, leave one draft there or none, and rerun the whole workflow run that tagged it, which drafts it where it is gone.`,
+      fix: `Check who changes the GitHub Release on ${tag}, leave one draft there or none, and rerun the whole workflow run that tagged it, which drafts it where it is gone. ${RERUN_LIMIT}`,
       message: `The GitHub Release on ${tag} changed since the release job drafted it: it is no longer one draft that waits for ${awaitedNames(opened)}.`,
     }),
   );

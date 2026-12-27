@@ -132,6 +132,7 @@ layer(SCENARIO_SERVICES)('A version waiting for a person, changed meanwhile', (i
 
       assert.deepStrictEqual(failureTag(exit), Option.some('ReleaseConflict'));
       assert.include(refusalText(exit), 'The GitHub Release on widgets@1.3.0 lacks schema.json, though the release job attached every file it builds');
+      assert.include(refusalText(exit), 'GitHub reruns no run older than 30 days: release a new version then');
     });
   });
 
@@ -150,6 +151,7 @@ layer(SCENARIO_SERVICES)('A version waiting for a person, changed meanwhile', (i
 
       const shown = yield* shownFiles(world);
       assert.include(refusalText(exit), 'it is no longer one draft that waits for widgets-1.3.0.tar.gz');
+      assert.include(refusalText(exit), 'GitHub reruns no run older than 30 days: release a new version then');
       assert.isTrue(Exit.isSuccess(again));
       assert.deepStrictEqual(shown, waitingFiles());
     });

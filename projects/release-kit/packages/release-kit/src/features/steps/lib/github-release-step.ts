@@ -1,6 +1,7 @@
 import { Array, Effect, Function, Option, Predicate } from 'effect';
 
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { readRunPlace, rerunWords, type RunPlace } from '#src/shared/api/run-place.ts';
@@ -115,7 +116,7 @@ const redraftFix = (place: RunPlace) => {
     return 'Rerun the job, which drafts the GitHub Release again; check who deleted it.';
   }
 
-  return 'Check who deleted it. Rerun the run that made its tag, which drafts it again, then run the command again.';
+  return `Check who deleted it. Rerun the run that made its tag, which drafts it again, then run the command again. ${RERUN_LIMIT}`;
 };
 
 /**

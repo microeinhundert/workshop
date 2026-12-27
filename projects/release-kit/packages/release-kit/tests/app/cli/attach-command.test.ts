@@ -164,7 +164,10 @@ layer(SCENARIO_SERVICES, {
       const { dispatches } = yield* Ref.get(world.state);
       assert.isTrue(Exit.isSuccess(exit), refusalText(exit));
       assert.deepStrictEqual(dispatches, []);
-      assert.include(lines, 'Every file is attached. The run that tagged widgets@1.3.0 publishes the release as it goes on; where that run has ended, rerun it.');
+      assert.include(
+        lines,
+        'Every file is attached. The run that tagged widgets@1.3.0 publishes the release as it goes on; where that run has ended, rerun it. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+      );
     });
   });
 
@@ -182,7 +185,10 @@ layer(SCENARIO_SERVICES, {
       const { dispatches } = yield* Ref.get(world.state);
       assert.isTrue(Exit.isSuccess(exit), refusalText(exit));
       assert.deepStrictEqual(dispatches, []);
-      assert.include(lines, 'The release still lacks 1 file: schema.json, which the release workflow builds and attaches: a run in progress goes on to publish it; otherwise rerun the run that tagged widgets@1.3.0, whose commit its files are built from.');
+      assert.include(
+        lines,
+        'The release still lacks 1 file: schema.json, which the release workflow builds and attaches: a run in progress goes on to publish it; otherwise rerun the run that tagged widgets@1.3.0, whose commit its files are built from. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+      );
     });
   });
 
