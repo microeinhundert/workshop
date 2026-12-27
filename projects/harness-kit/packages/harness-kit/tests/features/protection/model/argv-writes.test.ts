@@ -108,9 +108,21 @@ describe('argvTargets', () => {
     it.each([
       {
         args: ['-0777pi', '-e', 's/a/b/', 'one.json'],
-        name: 'takes the operands of an edit in place, the program of -e among them',
+        name: 'takes every operand of an edit in place for a file when -e gives the program, which is none',
         program: 'perl',
-        want: ['s/a/b/', 'one.json'],
+        want: ['one.json'],
+      },
+      {
+        args: ['-i', '-pE', 's/a/b/', '-e', 's/c/d/', '--', 'one.json', 'two.json'],
+        name: 'reads neither the program of -E nor a second one of -e as a file',
+        program: 'perl',
+        want: ['one.json', 'two.json'],
+      },
+      {
+        args: ['-pi.bak', 'fix.pl', 'one.json'],
+        name: 'takes the first operand for the script when no -e gives a program',
+        program: 'perl',
+        want: ['one.json'],
       },
       {
         args: ['-MList::Util=sum', '-ne', 'print', 'one.json'],
@@ -122,7 +134,13 @@ describe('argvTargets', () => {
         args: ['-W', '-i.bak', '-ne', 'print', 'one.json'],
         name: 'reads the option after a bare -W, whose level only its own word holds',
         program: 'ruby',
-        want: ['print', 'one.json'],
+        want: ['one.json'],
+      },
+      {
+        args: ['-E', 'ascii', '-pi', 'fix.rb', 'one.json'],
+        name: 'takes the first operand for the script beside -E, which names an encoding and no program',
+        program: 'ruby',
+        want: ['one.json'],
       },
       {
         args: ['report.rb', '-i', 'one.json'],
@@ -132,6 +150,42 @@ describe('argvTargets', () => {
       },
     ])('$program: $name', ({ args, program, want }) => {
       assert.deepStrictEqual(filesOf(program, args), want);
+    });
+  });
+
+  describe('of awk with its library inplace', () => {
+    it.each([
+      {
+        args: ['-i', 'inplace', '{ print }', 'one.json'],
+        name: 'takes the first operand for the program',
+        want: ['one.json'],
+      },
+      {
+        args: ['-i', 'inplace', '-e', '{ print }', 'one.json', 'two.json'],
+        name: 'takes every operand for a file when -e gives the program',
+        want: ['one.json', 'two.json'],
+      },
+      {
+        args: ['--include=inplace.awk', '-f', 'edit.awk', 'one.json'],
+        name: 'takes every operand for a file when -f gives the program',
+        want: ['one.json'],
+      },
+      {
+        args: ['-i', 'inplace', '-v', 'INPLACE_SUFFIX=.bak', '{ print n }', 'n=1', 'one.json'],
+        name: 'reads a variable set among the files as no file',
+        want: ['one.json'],
+      },
+      {
+        args: ['-i', 'join', '{ print }', 'one.json'],
+        name: 'writes nothing with another library',
+        want: [],
+      },
+    ])('$name', ({ args, want }) => {
+      assert.deepStrictEqual(filesOf('gawk', args), want);
+    });
+
+    it('reads awk as gawk', () => {
+      assert.deepStrictEqual(filesOf('awk', ['-i', 'inplace', '{ print }', 'one.json']), ['one.json']);
     });
   });
 

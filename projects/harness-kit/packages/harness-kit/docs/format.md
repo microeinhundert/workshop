@@ -43,7 +43,7 @@ The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_
 - **The mark** is format-on-edit's (`markWorkingCopy`, `src/features/format/lib/shell-marks.ts`): taken after the `PreToolUse` Verdict of a `Bash` call that runs, under the Policy's own id and folder, and read once by `writtenSince` after the call.
 - **The tracked files the call changed**: those `writtenSince` names that `git ls-files` lists (`trackedFiles`), so an untracked file and one git ignores, a build's outputs and an install, are never named, and none while a merge, a rebase or a cherry-pick is in progress.
 - **Through code**: where the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`) that may have written any file, all of them; otherwise those the line tells it writes (`editedFiles`): the files it gives `tee` or `sponge`, and those a redirection writes (`>`, `>>`, never `<`); otherwise none. The default `editors` (`DEFAULT_EDITORS`) are interpreters, stream editors, `tee` and `sponge`, and leave out formatters, git, package managers and builds, whose writes are meant.
-- **A stream editor that only filters writes no file**, so it does not count. Its arguments say which it does (`streamEdit`, which `new-file` reads too for the files a Bash call writes):
+- **A stream editor that only filters writes no file**, so it does not count. Its arguments say which it does (`onlyFilters`; the files it edits in place, never its program or script, are those of `filesInPlace`, which the Policies that judge what a Bash call writes read, such as `new-file`):
   - `sed`, `gsed`, `awk` and `gawk` count only with an in-place option: `-i`, `--in-place` or the BSD `-I` for `sed`, the library `inplace` for `awk` (`-i inplace`).
   - `perl` and `ruby` are a filter only with `-n` or `-p` (which the `-a` and `-F` of `perl` turn on) and without `-i`. A script or a bare `-e` runs a program of its own, which may write any file as one of `python3` or `node` may, so it counts. The letters of a value that only an option's own word carries are no options, also in a cluster (`perl -0xFF fix.pl`, `perl -wd:Trace fix.pl`, `ruby -Kn fix.rb`, `sed -i.bak`): `ownValue` of the argument grammar names those options for each program.
   - A filter counts all the same where the line redirects into a file, or gives `tee` or `sponge` one, and also moves or copies one, since that is how a filter edits a file without an in-place option (`sed … a.ts > tmp && mv tmp a.ts`).
@@ -84,5 +84,6 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `trackedFiles`          | `src/features/shell-edits/api/tracked-files.ts`         |
 | `DEFAULT_EDITORS`       | `src/features/shell-edits/model/shell-edits-options.ts` |
 | `screenedLine`          | `src/shared/model/screened-commands.ts`                 |
-| `streamEdit`            | `src/features/protection/model/stream-edits.ts`         |
+| `onlyFilters`           | `src/features/protection/model/stream-edits.ts`         |
+| `filesInPlace`          | `src/features/protection/model/stream-edits.ts`         |
 | `editedFiles`           | `src/features/shell-edits/model/edited-files.ts`        |
