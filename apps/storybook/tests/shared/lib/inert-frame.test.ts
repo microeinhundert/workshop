@@ -11,7 +11,7 @@ import { opened, previewOf } from '#tests/helpers/shown-storybook.ts';
  */
 const embed = (page: Page, attribute: string) => {
   return Effect.promise(() => {
-    return page.setContent(`<input autofocus><iframe ${attribute} name="storybook-preview-iframe" src="iframe.html?id=plain-note--main&viewMode=story"></iframe>`);
+    return page.setContent(`<input autofocus><iframe ${attribute} id="storybook-preview-iframe" src="iframe.html?id=plain-note--main&viewMode=story"></iframe>`);
   });
 };
 

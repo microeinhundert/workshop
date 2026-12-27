@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Path, pipe, String } from 'effect';
 
 import { indexedStoryIds } from '#src/shared/api/story-index.ts';
@@ -10,15 +11,6 @@ import { indexedStoryIds } from '#src/shared/api/story-index.ts';
  */
 const INDEX_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
-/**
- * The folder of a Storybook of the fixtures.
- */
-const fixture = Effect.fn('fixture')(function* (name: string) {
-  const path = yield* Path.Path;
-
-  return path.resolve(import.meta.dirname, '..', '..', 'fixtures', name);
-});
-
 // The live clock, so that the deadline of Storybook's list runs out.
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -27,7 +19,8 @@ layer(NodeServices.layer, {
     'lists the stories of every contributor by their ids, without their tests and the docs pages',
     () => {
       return Effect.gen(function* () {
-        const host = yield* fixture('host');
+        const path = yield* Path.Path;
+        const host = path.resolve(import.meta.dirname, '../../fixtures/host');
         const ids = yield* indexedStoryIds(host);
 
         assert.deepStrictEqual(pipe(ids, Array.sort(String.Order)), ['fixture-clipped-foundations-colour--colour', 'fixture-clipped-note--main', 'plain-note--main', 'plain-note--windowed']);
@@ -40,7 +33,9 @@ layer(NodeServices.layer, {
     'fails with what Storybook says where there is no Storybook',
     () => {
       return Effect.gen(function* () {
-        const folder = yield* fixture('repository');
+        const folder = yield* temporaryDirectory({
+          'package.json': '{}',
+        });
 
         const told = yield* indexedStoryIds(folder).pipe(
           Effect.as('a list of stories'),
