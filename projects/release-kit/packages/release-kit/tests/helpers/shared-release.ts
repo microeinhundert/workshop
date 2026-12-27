@@ -87,6 +87,34 @@ export const NPM_PROMOTED: ReleaseConfigInput = {
 };
 
 /**
+ * {@link NPM_AND_PERSON} with lanes of which none is `prod`: npm carries `stable` under `latest`, beside `next`.
+ */
+export const NPM_WITHOUT_PROD: ReleaseConfigInput = {
+  ...NPM_AND_PERSON,
+  lanes: {
+    next: {
+      approval: true,
+      source: 'release',
+    },
+    stable: {
+      approval: true,
+      source: 'release',
+    },
+  },
+  targets: [
+    {
+      distTags: {
+        stable: 'latest',
+      },
+      kind: 'npm',
+      tag: 'widgets@{version}',
+      workspace: '@acme/widgets',
+    },
+    ...PERSON_CONFIG.targets,
+  ],
+};
+
+/**
  * {@link NPM_AND_PERSON} in a `beta` prerelease train.
  */
 export const NPM_TRAIN: ReleaseConfigInput = {

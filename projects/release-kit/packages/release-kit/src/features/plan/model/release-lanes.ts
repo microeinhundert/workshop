@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Record, Result, String, Struct } from 'effect';
 
 import { carries, type FilesTarget, type Lane, laneDistTag, type LaneSource, type LaneSourceKind, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
@@ -274,15 +274,16 @@ export const prereleaseLaneNotice = (label: string) => {
 };
 
 /**
- * The lane a stable version of files goes to by default.
+ * The lane a stable version of files that shares its release with no npm target goes to by default.
  */
-const STABLE_LANE = 'prod';
+export const STABLE_LANE = 'prod';
 
 /**
- * The lane a `files` target's version is released into ({@link versionReleaseLanes}): a stable version's is `prod`
- * where the target carries it, else its only one. The notice that says why where there is none or no telling which.
+ * The lane a version of files that shares its release with no npm target is released into
+ * ({@link versionReleaseLanes}): a stable version's is {@link STABLE_LANE} where the target carries it, else its only
+ * one. The notice that says why where there is none or no telling which.
  */
-export const requireFilesLane = (config: ReleaseConfig, target: FilesTarget, version: string): Result.Result<string, readonly string[]> => {
+const requireOwnLane = (config: ReleaseConfig, target: FilesTarget, version: string): Result.Result<string, readonly string[]> => {
   const lanes = versionReleaseLanes(config, target, version);
 
   return Array.match(lanes, {
@@ -301,6 +302,22 @@ export const requireFilesLane = (config: ReleaseConfig, target: FilesTarget, ver
       return Result.fail([
         `${target.workspace} ${version} is a stable version, but the target carries several \`release\` lanes that start a chain (${Array.join(lanes, ', ')}) and none is \`${STABLE_LANE}\`, so release-kit cannot tell which one it goes to: call one \`${STABLE_LANE}\`, or name one in the target’s \`lanes\`.`,
       ]);
+    },
+  });
+};
+
+/**
+ * The lane a `files` target's version is released into: beside an npm target of its workspace the one npm's version is
+ * staged into ({@link requireReleaseLane}), since the two share one GitHub Release, else {@link requireOwnLane}. The
+ * notices that say why where there is none.
+ */
+export const requireFilesLane = (config: ReleaseConfig, target: FilesTarget, version: string): Result.Result<string, readonly string[]> => {
+  return Option.match(npmTargetOf(config, target.workspace), {
+    onNone: () => {
+      return requireOwnLane(config, target, version);
+    },
+    onSome: (sibling) => {
+      return Result.map(requireReleaseLane(config, sibling, version), Struct.get('lane'));
     },
   });
 };

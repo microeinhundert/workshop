@@ -2,7 +2,7 @@ import { Array, Function, Predicate, Record, Result } from 'effect';
 
 import { ofWorkspace, placedFiles, type PlacedFiles } from '#src/features/config/model/files-target-problems.ts';
 import { carries, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
-import { firstReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
+import { firstReleaseLanes, STABLE_LANE } from '#src/features/plan/model/release-lanes.ts';
 
 /**
  * The problem of a `files` target in a configuration without a lane it could be released into. A configuration without
@@ -45,6 +45,25 @@ const approvalProblems = ({ index, target }: PlacedFiles, config: ReleaseConfig)
 };
 
 /**
+ * The problem of a `files` target alone in its workspace whose stable versions could go to several lanes, none of them
+ * {@link STABLE_LANE}. Beside an npm target the version's lane there is the files' too, and a Pages target takes one
+ * lane only, which the files then share.
+ */
+const stableLaneProblems = ({ index, target }: PlacedFiles, config: ReleaseConfig): readonly string[] => {
+  const lanes = firstReleaseLanes(config, target);
+
+  const isShared = Array.some(config.targets, (other) => {
+    return other.kind !== 'files' && ofWorkspace(target)(other);
+  });
+
+  if (isShared || lanes.length < 2 || Array.contains(lanes, STABLE_LANE)) {
+    return [];
+  }
+
+  return [`\`targets[${index}]\` is a files target alone in its workspace, and its stable versions could go to ${Array.join(lanes, ' or ')}: call the lane they go to \`${STABLE_LANE}\`, or name only that one in \`targets[${index}].lanes\``];
+};
+
+/**
  * The lanes a target's versions are released into first, as a message names them.
  */
 const firstLanesText = (config: ReleaseConfig, target: Target) => {
@@ -78,10 +97,11 @@ const sharedLanesProblems = ({ index, target }: PlacedFiles, config: ReleaseConf
 
 /**
  * The problems of the lanes of the `files` targets, target by target: none to be released into, one whose approval
- * nobody could give, and others than those of the target its files are released with.
+ * nobody could give, several of which none is told to take the stable versions, and others than those of the target
+ * its files are released with.
  */
 export const filesLaneProblems = (config: ReleaseConfig): readonly string[] => {
   return Array.flatMap(placedFiles(config), (placed) => {
-    return [...releaseLaneProblems(placed, config.lanes), ...approvalProblems(placed, config), ...sharedLanesProblems(placed, config)];
+    return [...releaseLaneProblems(placed, config.lanes), ...approvalProblems(placed, config), ...stableLaneProblems(placed, config), ...sharedLanesProblems(placed, config)];
   });
 };

@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { approveStep, attachStep, NPM_AND_BUILT, NPM_AND_ONLY_PERSON, NPM_AND_PERSON, NPM_PROMOTED, NPM_TRAIN, PAGES_AND_BUILT, runStep, type ShownShared, type StoryStep } from '#tests/helpers/shared-release.ts';
+import { approveStep, attachStep, NPM_AND_BUILT, NPM_AND_ONLY_PERSON, NPM_AND_PERSON, NPM_PROMOTED, NPM_TRAIN, NPM_WITHOUT_PROD, PAGES_AND_BUILT, runStep, type ShownShared, type StoryStep } from '#tests/helpers/shared-release.ts';
 
 /**
  * A step of a version's way to its release, with how many writes it takes.
@@ -89,6 +89,33 @@ export const STORIES: readonly Story[] = [
       },
     ],
     title: 'npm, approved after the person’s file',
+    version: '1.3.0',
+  },
+  {
+    config: NPM_WITHOUT_PROD,
+    released: {
+      ...releasedWith('schema.json', 'widgets-1.3.0.tar.gz'),
+      deployments: ['files 1.3.0 in widgets/stable: success < in_progress < pending', 'package 1.3.0 in widgets/stable: inactive < success < in_progress < pending'],
+    },
+    steps: [
+      {
+        step: runStep('run-1'),
+        writes: 9,
+      },
+      {
+        step: attachStep,
+        writes: 1,
+      },
+      {
+        step: approveStep,
+        writes: 2,
+      },
+      {
+        step: runStep('run-2'),
+        writes: 5,
+      },
+    ],
+    title: 'npm, whose lane under `latest` is not `prod`',
     version: '1.3.0',
   },
   {
