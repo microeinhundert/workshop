@@ -5,9 +5,9 @@ const EXEMPTIONS = {
   ignore: {
     overrides: [
       {
-        // The few tags of one story are looked through once: React Doctor takes the callback of `Option.filter` for a
-        // loop.
-        files: ['src/shared/model/story-picture.ts'],
+        // The few tags and the id of one story are looked through once: React Doctor takes the callback of
+        // `Option.filter` for a loop.
+        files: ['src/shared/model/story-picture.ts', 'src/shared/model/tested-story.ts'],
         rules: ['react-doctor/js-set-map-lookups'],
       },
     ],
