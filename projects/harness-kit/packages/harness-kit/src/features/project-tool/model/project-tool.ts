@@ -26,20 +26,14 @@ export const ToolGlobsSchema = Schema.Union([
 
 /**
  * The files of the folder the Policy works in of which it must hold one for a tool to run: one name or several, each a
- * path relative to the folder; `example` is one an entry may name.
+ * path relative to the folder.
  */
-const toolMarkersSchema = (example: string) => {
-  const name = Schema.NonEmptyString.annotate({
-    examples: [example],
-  });
-
-  return Schema.Union([name, Schema.NonEmptyArray(name)]);
-};
+const ToolMarkersSchema = Schema.Union([Schema.NonEmptyString, Schema.NonEmptyArray(Schema.NonEmptyString)]);
 
 /**
  * The files of which a folder must hold one for a tool to run there, as an entry writes them.
  */
-export type ToolMarkers = readonly [string, ...string[]] | string;
+export type ToolMarkers = typeof ToolMarkersSchema.Type;
 
 /**
  * A prefix put before a tool's command where a file is in the folder the Policy works in, such as `bundle exec` with a
@@ -87,8 +81,9 @@ export const writtenToolFields = (kind: string) => {
       }),
     ),
     whenFile: Schema.optionalKey(
-      toolMarkersSchema('biome.json').annotate({
+      ToolMarkersSchema.annotate({
         description: `A file of the folder the Policy works in, without which the ${kind} is skipped; one name or several, of which the folder must hold one.`,
+        examples: ['biome.json'],
       }),
     ),
     wrapIf: Schema.optionalKey(
@@ -128,8 +123,9 @@ export const presetToolFields = ({ files, kind, marker }: PresetWording) => {
       }),
     ),
     whenFile: Schema.optionalKey(
-      toolMarkersSchema(marker).annotate({
+      ToolMarkersSchema.annotate({
         description: `A file of the folder the Policy works in, without which the ${kind} is skipped, replacing the preset's own; one name or several, of which the folder must hold one.`,
+        examples: [marker],
       }),
     ),
   };
