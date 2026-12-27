@@ -6,7 +6,7 @@ description: Run the project's own Prettier on each file the agent edits, right 
 **You'll:** format every file the agent edits with your project's Prettier, the moment the edit lands. No formatting noise in diffs, no lint failure at the end of the turn.
 
 <Callout title="Before you start">
-  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Prettier must be installed in the project. This recipe never blocks: `format-on-edit` allows every call and formats once the call is answered.
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Prettier must be installed in the project. This recipe never blocks: `format-on-edit` allows every call, and the edit stands whatever Prettier does.
 </Callout>
 
 ## Add the configuration
@@ -21,7 +21,7 @@ Ask the agent to change a file, such as `src/cart.ts`. When the edit lands, the 
 
 ## If it does not work
 
-The edit always stands. A formatter that takes more than 10 seconds is stopped and leaves a note; one that fails, as on a syntax error, leaves none. When Prettier is not installed, the file stays as it was and a note says why:
+The edit always stands. When Prettier refuses the file, as on a syntax error, the agent reads what Prettier wrote and can correct the file. A formatter that takes more than 10 seconds is stopped and leaves a note. When Prettier is not installed, the file stays as it was and a note says why:
 
 ```text title="What the session shows"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.

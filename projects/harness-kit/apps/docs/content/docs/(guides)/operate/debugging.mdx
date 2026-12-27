@@ -64,7 +64,7 @@ Fix: Generate it with bin/rails generate migration <name>.
 
 A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
 
-`explain` is a dry run of the kit: it records no session state, the built-in Policies start nothing and write no file (`codegraph` runs no sync, `rules` copies nothing), the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run. What it cannot hold back is code of your own: a Policy you wrote runs as written, a `stop-command` runs its command and `lint-on-stop` its linters, since the result is their answer. The kit's internal `touches` Policy runs too but is not listed.
+`explain` is a dry run of the kit: it records no session state, the built-in Policies start nothing and write no file (`codegraph` runs no sync, `rules` copies nothing), the tracker refuses every write, and the Policies that act after the decision, such as `format-on-edit`, do not run. What it cannot hold back is code of your own: a Policy you wrote runs as written, a `stop-command` runs its command and `lint-on-stop` its linters, since the result is their answer. The kit's internal `touches` Policy runs too but is not listed.
 
 ## What happened in a real session?
 

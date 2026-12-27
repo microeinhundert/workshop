@@ -6319,7 +6319,7 @@
           "tests/features/format/lib/format-on-edit-rule.ruby.test.ts > a Standard repository with a Gemfile.lock runs bundle exec standardrb --fix on the edited file",
           "tests/features/format/lib/format-on-edit-rule.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
           "tests/features/format/lib/format-on-edit-rule.test.ts > the first formatter that takes the file runs and no other",
-          "tests/features/format/lib/format-on-edit-rule.test.ts > a formatter that fails is ignored: the call is allowed and nothing is written",
+          "tests/features/format/lib/format-on-edit-rule.refused.test.ts > tells the agent, with the file, the exit code and the formatter's output, and the edit stands",
           "tests/features/format/lib/format-on-edit-rule.process.test.ts > a formatter that outlasts its deadline is stopped and noted",
           "tests/features/format/lib/format-on-edit-rule.test.ts > a configuration refuses a formatter whose command has no {file}, so it never formats the whole repository",
           "tests/features/format/lib/format-on-edit-rule.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file",

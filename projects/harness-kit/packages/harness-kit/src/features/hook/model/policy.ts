@@ -84,8 +84,8 @@ export interface ProjectKindCheck {
 export interface Policy<Requirements = never> {
   /**
    * What it does once every Policy of the call has decided, with their merged Verdict, such as keeping the machine
-   * awake only for a turn that goes on; it cannot change the answer. It runs under `timeout` too, and a failure, a
-   * defect or a timeout of it is logged as `policy_after_verdict_failed`.
+   * awake only for a turn that goes on; it cannot change what they decided. It runs under `timeout` too, and a failure,
+   * a defect or a timeout of it is logged as `policy_after_verdict_failed`.
    */
   readonly afterVerdict?: (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, Requirements>;
   /**

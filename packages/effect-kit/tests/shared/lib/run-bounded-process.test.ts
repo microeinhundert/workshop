@@ -6,7 +6,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 import { runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
-import { failingExitSpawner } from '#tests/helpers/failing-exit-spawner.ts';
+import { failingExitSpawner, failingOutputSpawner } from '#tests/helpers/failing-exit-spawner.ts';
 
 /**
  * How long a case gets before it counts as a hang.
@@ -62,6 +62,40 @@ layer(NodeServices.layer, {
     },
   );
 
+  it.effect(
+    'returns once the process has exited, with what it wrote, though a child it left holds its output, when it reads until the exit',
+    () => {
+      return Effect.gen(function* () {
+        const leaving = ChildProcess.make('sh', ['-c', 'echo out; echo err >&2; sleep 20 &'], {
+          forceKillAfter: PROCESS_GRACE,
+          stdin: 'ignore',
+        });
+
+        const [elapsed, run] = yield* runBoundedProcess(leaving, Duration.seconds(15), {
+          readUntil: 'exit',
+        }).pipe(Effect.timed);
+
+        assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [ChildProcessSpawner.ExitCode(0), 'out\n', 'err\n']);
+        assert.isBelow(Duration.toMillis(elapsed), Duration.toMillis(Duration.seconds(10)));
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect('returns the whole output of a process that fills both pipes, when it reads until the exit', () => {
+    return Effect.gen(function* () {
+      const size = 200_000;
+
+      const run = yield* runBoundedProcess(node(`process.stdout.write('o'.repeat(${size})); process.stderr.write('e'.repeat(${size})); process.exitCode = 3;`), Duration.seconds(20), {
+        readUntil: 'exit',
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout.length, run.stderr.length], [ChildProcessSpawner.ExitCode(3), size, size]);
+    });
+  });
+
   it.effect('fails as signalled, naming the signal and what the process wrote', () => {
     return Effect.gen(function* () {
       const failure = yield* runBoundedProcess(node(`process.stdout.write('before', () => process.kill(process.pid, 'SIGTERM')); setInterval(() => {}, 1000);`), Duration.seconds(20)).pipe(Effect.flip);
@@ -104,6 +138,24 @@ layer(NodeServices.layer, {
       assert.instanceOf(failure.reason, ProcessLost);
       assert.strictEqual(failure.reason.cause, lost);
       assert.include(failure.message, lost.message);
+    });
+  });
+
+  it.effect('fails as lost at once, not at the deadline, when the output of a process that still runs cannot be read until its exit', () => {
+    return Effect.gen(function* () {
+      const lost = PlatformError.systemError({
+        _tag: 'Unknown',
+        cause: new Error('Pipe was lost'),
+        method: 'stdout',
+        module: 'ChildProcess',
+      });
+
+      const failure = yield* runBoundedProcess(node(''), Duration.seconds(2), {
+        readUntil: 'exit',
+      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, failingOutputSpawner(lost)), Effect.flip);
+
+      assert.instanceOf(failure.reason, ProcessLost);
+      assert.strictEqual(failure.reason.cause, lost);
     });
   });
 });

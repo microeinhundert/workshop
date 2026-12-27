@@ -1,11 +1,12 @@
 import { causeProblem } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Match, MutableHashMap, MutableHashSet, Option, PlatformError, Predicate } from 'effect';
+import { Array, Duration, Effect, Match, MutableHashMap, MutableHashSet, Option, PlatformError, Predicate, Ref } from 'effect';
 
+import { AgentNotes } from '#src/features/hook/model/agent-notes.ts';
 import { CallTranscripts } from '#src/features/hook/model/call-transcripts.ts';
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy, type PolicyId } from '#src/features/hook/model/policy.ts';
-import { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
+import { mergeDecisions, paragraphs, type Verdict } from '#src/features/hook/model/verdict.ts';
 import { shownLines } from '#src/shared/model/printed-text.ts';
 
 /**
@@ -230,6 +231,18 @@ const settle = <Requirements>(policy: Policy<Requirements>, input: HookInput, ve
 };
 
 /**
+ * What one Policy tells the agent after the Verdict ({@link settle}, `tellAgent`), up to where a failure or its timeout
+ * ended it.
+ */
+const settledNotes = Effect.fnUntraced(function* <Requirements>(policy: Policy<Requirements>, input: HookInput, verdict: Verdict) {
+  const notes = yield* Ref.make<readonly string[]>([]);
+
+  yield* settle(policy, input, verdict).pipe(Effect.provideService(AgentNotes, Option.some(notes)));
+
+  return yield* Ref.get(notes);
+});
+
+/**
  * What one Policy decided for a hook call, and how long it took.
  */
 export interface PolicyOutcome {
@@ -286,7 +299,8 @@ export const decideEach = Effect.fn('decideEach')(function* <Requirements>(polic
 /**
  * Answers a hook call: runs every Policy that applies to it concurrently, each under its own timeout, and merges their
  * Decisions in the order the Policies are given, so the first deny is that of the first Policy listed. Then each Policy
- * that acts after the Verdict (`afterVerdict`) gets it, concurrently, before the call is answered.
+ * that acts after the Verdict (`afterVerdict`) gets it, concurrently, before the call is answered; what these tell the
+ * agent (`tellAgent`) joins the context, in the order the Policies are given, and changes nothing else of the Verdict.
  */
 export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
   const applying = Array.filter(policies, (policy) => {
@@ -301,18 +315,22 @@ export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(p
     }),
   );
 
-  yield* Effect.forEach(
+  const notes = yield* Effect.forEach(
     applying,
     (policy) => {
-      return settle(policy, input, verdict);
+      return settledNotes(policy, input, verdict);
     },
     {
       concurrency: 'unbounded',
-      discard: true,
     },
   );
 
-  return verdict;
+  const answer: Verdict = {
+    ...verdict,
+    context: paragraphs([...Option.toArray(verdict.context), ...Array.flatten(notes)]),
+  };
+
+  return answer;
 });
 
 /**

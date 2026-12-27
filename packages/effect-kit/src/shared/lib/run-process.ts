@@ -1,6 +1,6 @@
 // @node-only: runs or signals a child process, which only Node can.
 
-import { Effect, Predicate, Stream } from 'effect';
+import { Duration, Effect, Predicate, Ref, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -27,13 +27,82 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
- * What a started process left: both outputs to their end, then its exit status.
+ * How long the output of a process is read on after it exited where a child it left still holds a pipe: long enough for
+ * what the process itself wrote, which waits in the pipe, and short enough to be no wait.
  */
-const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle) {
-  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
+const DRAIN_LIMIT = Duration.millis(250);
+
+/**
+ * Both outputs of a started process, to their end.
+ */
+const outputsUntilClosed = (handle: ChildProcessSpawner.ChildProcessHandle) => {
+  return Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
     concurrency: 'unbounded',
   });
+};
 
+/**
+ * Appends everything a stream of process output carries to the given text, as it comes.
+ */
+const appendText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout'], text: Ref.Ref<string>) => {
+  return stream.pipe(
+    Stream.decodeText,
+    Stream.runForEach((chunk) => {
+      return Ref.update(text, String.concat(chunk));
+    }),
+  );
+};
+
+/**
+ * Both outputs of a started process as far as they were written when it exited: to their end where they close, else
+ * what {@link DRAIN_LIMIT} after the exit gives, since a child the process left may hold a pipe for as long as it runs.
+ */
+const outputsUntilExit = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle) {
+  const stdout = yield* Ref.make('');
+  const stderr = yield* Ref.make('');
+
+  const reading = Effect.all([appendText(handle.stdout, stdout), appendText(handle.stderr, stderr)], {
+    concurrency: 'unbounded',
+    discard: true,
+  });
+
+  // The first to end decides, a failed read too: the process could else fill the pipe nobody reads and never exit.
+  yield* Effect.raceFirst(reading, Effect.andThen(handle.exitStatus, Effect.sleep(DRAIN_LIMIT)));
+
+  return yield* Effect.all([Ref.get(stdout), Ref.get(stderr)], {
+    concurrency: 1,
+  });
+});
+
+/**
+ * How far the output of a process is read: until both pipes have `closed`, or until its `exit`, whatever a child it
+ * left behind still holds.
+ */
+type ReadUntil = 'closed' | 'exit';
+
+/**
+ * How a bounded run reads its process.
+ */
+export interface ProcessReading {
+  readonly readUntil?: ReadUntil;
+}
+
+/**
+ * Both outputs of a started process, read as far as the caller asks.
+ */
+const outputsOf = (handle: ChildProcessSpawner.ChildProcessHandle, readUntil: ReadUntil) => {
+  if (readUntil !== 'exit') {
+    return outputsUntilClosed(handle);
+  }
+
+  return outputsUntilExit(handle);
+};
+
+/**
+ * What a started process left: both outputs, read as far as the caller asks, then its exit status.
+ */
+const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle, readUntil: ReadUntil) {
+  const [stdout, stderr] = yield* outputsOf(handle, readUntil);
   const status = yield* handle.exitStatus;
 
   if (Predicate.isTagged(status, 'Signaled')) {
@@ -76,15 +145,16 @@ export const runProcess = Effect.fn('runProcess')(function* (command: ChildProce
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const handle = yield* childProcessSpawner.spawn(command);
 
-  return yield* finish(handle);
+  return yield* finish(handle, 'closed');
 }, Effect.scoped);
 
 /**
  * `runProcess` with the platform's failures told apart by when they happen, for `runBoundedProcess`: a command that
  * cannot be started fails with `ProcessNotStarted`, a started process whose end or output cannot be observed with
- * `ProcessLost`, and a signal with `ProcessSignalled`. Not exported by the package.
+ * `ProcessLost`, and a signal with `ProcessSignalled`. It reads the output as far as the caller asks. Not exported by
+ * the package.
  */
-export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command: ChildProcess.Command) {
+export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command: ChildProcess.Command, { readUntil = 'closed' }: ProcessReading) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const handle = yield* Effect.mapError(childProcessSpawner.spawn(command), (error) => {
@@ -94,7 +164,7 @@ export const runProcessStaged = Effect.fn('runProcessStaged')(function* (command
     });
   });
 
-  return yield* finish(handle).pipe(
+  return yield* finish(handle, readUntil).pipe(
     Effect.catchTag('PlatformError', (error) => {
       return ProcessLost.make({
         cause: error,

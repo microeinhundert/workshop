@@ -8,7 +8,9 @@ import { formatWith, skipNote } from '#src/features/format/lib/formatter-run.ts'
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
 import { formatDeadline, type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/format-on-edit-options.ts';
+import { refusalNotes } from '#src/features/format/model/format-refusal.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
+import { tellAgent } from '#src/features/hook/lib/agent-notes.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
@@ -56,6 +58,10 @@ const chosenFormatter = (formatters: readonly ProjectTool[], root: string, relat
 interface TakenFile {
   readonly file: string;
   readonly formatter: ProjectTool;
+  /**
+   * The file's path relative to the folder.
+   */
+  readonly relative: string;
 }
 
 /**
@@ -79,6 +85,7 @@ const takenFiles = (formatters: readonly ProjectTool[], root: string) => {
           return {
             file,
             formatter: found,
+            relative: relative.value,
           };
         });
       }),
@@ -92,16 +99,18 @@ const takenFiles = (formatters: readonly ProjectTool[], root: string) => {
 };
 
 /**
- * Formats the given files, each with its formatter, a few at a time.
+ * Formats the given files, each with its formatter, a few at a time, and tells the agent which of them a formatter
+ * refused.
  */
-const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration.Duration) => {
-  return Effect.forEach(
+const formatAll = Effect.fnUntraced(function* (taken: readonly TakenFile[], root: string, deadline: Duration.Duration) {
+  const refusals = yield* Effect.forEach(
     taken,
-    ({ file, formatter }) => {
+    ({ file, formatter, relative }) => {
       return formatWith(
         formatter,
         {
           file,
+          relative,
           root,
         },
         deadline,
@@ -109,10 +118,14 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
     },
     {
       concurrency: SHELL_WRITES_CONCURRENCY,
-      discard: true,
     },
   );
-};
+
+  yield* Effect.forEach(refusalNotes(Array.getSomes(refusals)), tellAgent, {
+    concurrency: 1,
+    discard: true,
+  });
+});
 
 /**
  * Formats the file an editing call changed in the folder the Policy works in for it (`folderForFile`), so a linked
