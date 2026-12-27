@@ -7,7 +7,7 @@ import { WireScreenLayer } from '#src/shared/api/screen-layer-wire.ts';
 import { GENERATOR_DEFAULTS } from '#src/shared/model/generator-defaults.ts';
 import { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
-import type { StageField } from '#src/shared/model/stage-field.ts';
+import { type StageField, StageValue } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 import { effectDefaults, effectRanges, generatorTable, layerStarts } from '#tests/helpers/screen-tables.ts';
 import { stageSources } from '#tests/helpers/stage-sources.ts';
@@ -18,6 +18,11 @@ import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
  * The fields of a layer the client keeps for each generator, by the stage's names.
  */
 const HANGS_ON_GENERATOR = ['Beats', 'Count', 'Density', 'Detail', 'Distortion', 'First', 'Glow', 'Second', 'Softness', 'Width'];
+
+/**
+ * The fields of a layer that its mask has too, by the stage's names.
+ */
+const OF_MASKS = ['Draw', 'DrawOrder', 'Fill', 'Level', 'Outline', 'PositionAcross', 'PositionUp', 'Reveal', 'RevealAngle', 'RevealKind', 'Rotation', 'Scale', 'Stretch', 'Trace'];
 
 /**
  * The fields of an effect of a range of its kind's own, by the stage's names.
@@ -135,10 +140,41 @@ layer(NodeServices.layer)('The client against the stage’s tables of the screen
         }),
       );
 
-      const starts = Struct.omit(layerStarts(sources), ['Generator', ...HANGS_ON_GENERATOR]);
+      // The stage draws a mask from its layer's own `bIsMaskInverted`, which a request writes as the mask's
+      // `bIsInverted`.
+      const starts = Struct.omit(layerStarts(sources), ['Generator', 'bIsMaskInverted', ...HANGS_ON_GENERATOR]);
 
       assert.lengthOf(Record.keys(starts), 26);
       assert.deepStrictEqual(fallbacksOf(fields), starts);
+    });
+  });
+
+  it.effect('gives a mask the defaults the stage gives a layer that shows its drawing, and leaves it upright', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+      const starts = layerStarts(sources);
+
+      const fields = yield* Effect.fromResult(
+        requireStageFields({
+          client: ScreenLayer,
+          wire: WireScreenLayer,
+        }),
+      );
+
+      const ofMask = Array.flatMap(fields, ({ value, wireName }) => {
+        if (wireName !== 'Mask' || !StageValue.$is('Group')(value)) {
+          return [];
+        }
+
+        return value.fields;
+      });
+
+      assert.deepStrictEqual(
+        fallbacksOf(ofMask),
+        Struct.assign(Struct.pick(starts, OF_MASKS), {
+          bIsInverted: starts.bIsMaskInverted,
+        }),
+      );
     });
   });
 

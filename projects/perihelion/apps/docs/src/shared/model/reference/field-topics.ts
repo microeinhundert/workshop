@@ -68,6 +68,7 @@ const LAYER_TOPICS = LookupTable.make<keyof ScreenLayer, string>({
   isMirroredAcross: 'Place and size',
   isMirroredUp: 'Place and size',
   level: 'Light and colour',
+  mask: 'The mask',
   name: 'What it draws',
   outline: 'The drawing',
   paint: 'The drawing',

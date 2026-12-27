@@ -631,7 +631,12 @@ struct FStageDrawingLook
 	int FirstGroup;
 
 	/**
+	 * Whether the layer that it masks shows where the drawing is not, 1 or 0: read only of a mask's present look.
+	 */
+	int IsInverted;
+
+	/**
 	 * Fills the struct to whole 16 bytes.
 	 */
-	float2 Filler;
+	float Filler;
 };

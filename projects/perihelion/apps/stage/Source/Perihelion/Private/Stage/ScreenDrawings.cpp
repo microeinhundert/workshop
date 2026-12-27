@@ -39,10 +39,10 @@ namespace Perihelion
 	bool FScreenDrawings::IsNamedIn(const TConstArrayView<FPerihelionScreenLayer> Layers, const TConstArrayView<FPerihelionScreenOverride> Overrides, const FStringView Name)
 	{
 		/**
-		 * Whether a layer or an override names it.
+		 * Whether a layer or an override names it, to show or to mask with.
 		 */
 		const auto Names = [Name](const FPerihelionScreenLayerParameters& Asked) {
-			return Name.Equals(Asked.Drawing, ESearchCase::IgnoreCase);
+			return Name.Equals(Asked.Drawing, ESearchCase::IgnoreCase) || Name.Equals(Asked.Mask.Drawing, ESearchCase::IgnoreCase);
 		};
 
 		return Algo::AnyOf(Layers, Names) || Algo::AnyOf(Overrides, Names);

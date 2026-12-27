@@ -183,6 +183,24 @@ void FStateSubscriptionsSpec::Define()
 		TestHolds(TEXT("Its crossing"), TEXT("\"Crossing\":{\"Kind\":\"Cut\",\"Beats\":4,\"Start\":\"Now\"}"));
 	});
 
+	It(TEXT("leaves out the mask of a layer and of an override that have none, and pushes one with what it gives"), [this]() {
+		FPerihelionStageState State;
+		FPerihelionScreenUse& Use = State.Screens.AddDefaulted_GetRef().Use;
+		Use.Layers.AddDefaulted_GetRef().Name = TEXT("Base");
+		Use.Overrides.AddDefaulted_GetRef().Name = TEXT("Base");
+		FClient Client;
+		Client.Take(StatePush::WholeOf(State));
+		TestFalse(TEXT("No mask"), Client.Pushes[0].Contains(TEXT("\"Mask\"")));
+
+		Use.Layers[0].Mask.Drawing = TEXT("Lamp");
+		Use.Overrides[0].Mask.bIsInverted = true;
+		Client.Take(StatePush::WholeOf(State));
+		TestTrue(TEXT("The layer's"), Client.Pushes[1].Contains(TEXT("\"Mask\":{\"Drawing\":\"Lamp\"}"), ESearchCase::CaseSensitive));
+		TestTrue(TEXT("The override's"), Client.Pushes[1].Contains(TEXT("\"Mask\":{\"bIsInverted\":{\"bIsInverted\":true}}"), ESearchCase::CaseSensitive));
+		const TOptional<FPerihelionStageState> ReadBack = Client.State();
+		TestTrue(TEXT("The same state"), ReadBack && *ReadBack == State);
+	});
+
 	It(TEXT("pushes a client nothing but the fields that changed, one that became empty as such"), [this]() {
 		FPerihelionStageState State;
 		State.ScreenPresets = Stored(TEXT("Tide"), 0.5).Presets;

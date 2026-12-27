@@ -12,6 +12,7 @@
 #include "PerihelionScreenDrawingElement.h"
 #include "PerihelionScreenDrawingPaint.h"
 #include "PerihelionScreenEffect.h"
+#include "PerihelionScreenMask.h"
 #include "PerihelionScreenReveal.h"
 
 #include "PerihelionScreenLayerParameters.generated.h"
@@ -263,6 +264,13 @@ struct PERIHELION_API FPerihelionScreenLayerParameters
 	 */
 	UPROPERTY()
 	TArray<FPerihelionScreenDrawingElement> Elements;
+
+	/**
+	 * The drawing that masks it, whatever its generator, after its own effects: where the drawing is not, what lies
+	 * beneath the layer stays as it is. Left out, it has none.
+	 */
+	UPROPERTY()
+	FPerihelionScreenMask Mask;
 
 	/**
 	 * How it goes over what lies beneath: added, where left out.

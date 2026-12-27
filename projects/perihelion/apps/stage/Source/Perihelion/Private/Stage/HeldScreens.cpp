@@ -1,5 +1,6 @@
 #include "Stage/HeldScreens.h"
 
+#include "Algo/AllOf.h"
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
 
@@ -62,6 +63,14 @@ namespace Perihelion
 			const double Spacing = SpacingOf(Start);
 
 			return Spacing > 0.0 ? FMath::Max(FMath::CeilToDouble((Beat - SameBeat) / Spacing) * Spacing - Beat, 0.0) : 0.0;
+		}
+
+		/**
+		 * Whether a layer and its mask have the drawings they are to show.
+		 */
+		bool HasDrawings(const FScreenLayer& Layer)
+		{
+			return (Layer.Generator != EScreenGenerator::Drawing || Layer.Drawing.IsValid()) && Algo::AllOf(Layer.Mask, &HasDrawings);
 		}
 	}
 
@@ -307,7 +316,7 @@ namespace Perihelion
 				FScreenLayer Shown = Layer.At(Moment, ScreenColors, Drawings);
 
 				// The guard takes no layer without a drawing the desk holds, and the desk keeps one while it is named.
-				if (Shown.Generator != EScreenGenerator::Drawing || ensure(Shown.Drawing.IsValid()))
+				if (ensure(HasDrawings(Shown)))
 				{
 					Use.Layers.Add(MoveTemp(Shown));
 				}

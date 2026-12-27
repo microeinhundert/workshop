@@ -3,43 +3,16 @@ import { Predicate, Schema } from 'effect';
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { DESK_NAME_FORM } from '#src/shared/model/desk-name.ts';
 import { repeatedIdRefusal } from '#src/shared/model/repeated-name.ts';
+import { DRAWN_FIELDS_BY_DEFAULT } from '#src/shared/model/screen-drawn-fields.ts';
 import { ScreenLayerParameters } from '#src/shared/model/screen-layer-parameters.ts';
-import { CycleDegrees, type DrawingName, LayerName, LightPower, OutlineWidth, PictureScale, PictureStretch, PictureTurn, PictureUnits, RepeatCount, RevealDegrees, SegmentCount, VariationSeed } from '#src/shared/model/screen-measures.ts';
+import { ScreenMask } from '#src/shared/model/screen-mask.ts';
+import { CycleDegrees, type DrawingName, LayerName, LightPower, RepeatCount, SegmentCount, VariationSeed } from '#src/shared/model/screen-measures.ts';
 import { ScreenGenerator } from '#src/shared/model/screen-words.ts';
 
 /**
  * The fields a layer and an override share, each without what a layer takes where it leaves the field out.
  */
-const {
-  blend,
-  contrast,
-  curve,
-  direction,
-  draw,
-  drawOrder,
-  fill,
-  isMirroredAcross,
-  isMirroredUp,
-  level,
-  outline,
-  paint,
-  palette,
-  paletteShift,
-  phase,
-  positionAcross,
-  positionUp,
-  repeatAcross,
-  repeatUp,
-  reveal,
-  revealAngle,
-  revealKind,
-  rotation,
-  scale,
-  seed,
-  segments,
-  stretch,
-  trace,
-} = ScreenLayerParameters.fields;
+const { blend, contrast, curve, direction, isMirroredAcross, isMirroredUp, level, paint, palette, paletteShift, phase, repeatAcross, repeatUp, seed, segments } = ScreenLayerParameters.fields;
 
 /**
  * What draws a layer, and the drawing it names.
@@ -76,6 +49,7 @@ const drawingRefusal = ({ drawing, generator }: Drawn) => {
  */
 export const ScreenLayer = Schema.Struct({
   ...ScreenLayerParameters.fields,
+  ...DRAWN_FIELDS_BY_DEFAULT,
   blend: blend.annotate({
     default: 'add',
   }),
@@ -87,15 +61,6 @@ export const ScreenLayer = Schema.Struct({
   }),
   direction: direction.annotate({
     default: 'forward',
-  }),
-  draw: draw.annotate({
-    default: Level.make(1),
-  }),
-  drawOrder: drawOrder.annotate({
-    default: 'together',
-  }),
-  fill: fill.annotate({
-    default: Level.make(1),
   }),
   generator: ScreenGenerator.annotate({
     description: 'What draws it. Every layer gives one.',
@@ -109,11 +74,12 @@ export const ScreenLayer = Schema.Struct({
   level: level.annotate({
     default: Level.make(1),
   }),
+  mask: ScreenMask.annotate({
+    description:
+      'The drawing that masks it, after its own effects: the layer shows where the drawing is, and what lies beneath shows everywhere else. How much the drawing covers counts, not its colours. The mask stands in the frame by itself and runs in the layer’s cycle. Left out, the layer has none.',
+  }).pipe(Schema.optionalKey),
   name: LayerName.annotate({
     description: `Its name. Every layer gives one, which no other layer of the picture has. ${DESK_NAME_FORM}`,
-  }),
-  outline: outline.annotate({
-    default: OutlineWidth.make(0),
   }),
   paint: paint.annotate({
     description:
@@ -128,44 +94,17 @@ export const ScreenLayer = Schema.Struct({
   phase: phase.annotate({
     default: CycleDegrees.make(0),
   }),
-  positionAcross: positionAcross.annotate({
-    default: PictureUnits.make(0),
-  }),
-  positionUp: positionUp.annotate({
-    default: PictureUnits.make(0),
-  }),
   repeatAcross: repeatAcross.annotate({
     default: RepeatCount.make(1),
   }),
   repeatUp: repeatUp.annotate({
     default: RepeatCount.make(1),
   }),
-  reveal: reveal.annotate({
-    default: Level.make(1),
-  }),
-  revealAngle: revealAngle.annotate({
-    default: RevealDegrees.make(0),
-  }),
-  revealKind: revealKind.annotate({
-    default: 'across',
-  }),
-  rotation: rotation.annotate({
-    default: PictureTurn.make(0),
-  }),
-  scale: scale.annotate({
-    default: PictureScale.make(1),
-  }),
   seed: seed.annotate({
     default: VariationSeed.make(0),
   }),
   segments: segments.annotate({
     default: SegmentCount.make(0),
-  }),
-  stretch: stretch.annotate({
-    default: PictureStretch.make(1),
-  }),
-  trace: trace.annotate({
-    default: Level.make(1),
   }),
 }).check(
   Schema.makeFilter(drawingRefusal),

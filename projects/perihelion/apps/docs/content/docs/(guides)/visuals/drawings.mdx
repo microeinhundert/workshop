@@ -167,6 +167,75 @@ An `Echo` repeats the drawing as it was a moment before: where it stood, how muc
 
 A drawing counts for one to eight of the [24 pictures](/docs/visuals/pictures#stay-within-24-pictures) the layers may draw, and `Glow`, `Outline`, repeats and groups you dim can raise that. The more shapes lie over each other, the more it counts, and a group with an `opacity` counts like one more shape. A simple logo has room for a `Split` or a `Glitch`, which draw it three times.
 
+## Mask a layer with it
+
+A drawing can also cut the shape of another layer. Give any layer a `Mask` that names the drawing, and the layer shows only where the drawing is. This fills the lamp with bands from orange to pink, over dim curtains of light:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/fill-the-lamp.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fill-the-lamp.ts"'>../../../../examples/client/fill-the-lamp.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Curtains", "generator": "aurora", "level": 0.1}' --layer '{"name": "Haze", "generator": "plasma", "palette": [{"red": 1, "green": 0.25, "blue": 0.05}, {"red": 1, "green": 0.05, "blue": 0.6}], "width": 1, "contrast": 0.3, "mask": {"drawing": "Lamp"}}'
+```
+
+</Tab>
+</Tabs>
+
+<Capture name="lamp-fill">The bands show only in the lamp, and the dim curtains round it.</Capture>
+
+The shape is only as clear as the layer in it is light: where the layer is dark, a piece of the lamp is missing. That is why the bands have full `Width` and a low `Contrast`, which lifts their dark parts.
+
+The mask cuts this one layer, with its glow, after its effects and in whatever `Blend` it has. The colours of the drawing do not matter, only how much it covers, so a black logo masks as well as a white one.
+
+The mask has a place of its own: `PositionAcross`, `PositionUp`, `Scale`, `Stretch` and `Rotation` of the layer leave it where it is, and the same fields inside `Mask` move it. It also takes `Draw`, `DrawOrder`, `Trace`, `Outline`, `Fill` and the `Reveal` fields, which work as they do on a layer that shows the drawing. Every number takes a phaser.
+
+### Cut the drawing out
+
+`bIsInverted` turns the mask round: the layer shows everywhere but in the drawing. Here the lamp is a dark gap in the bands. It grows and shrinks once in two beats, and a light `Glitch` tears its edges:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/cut-out-the-lamp.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="cut-out-the-lamp.ts"'>../../../../examples/client/cut-out-the-lamp.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Haze", "generator": "plasma", "palette": [{"red": 1, "green": 0.25, "blue": 0.05}, {"red": 1, "green": 0.05, "blue": 0.6}], "width": 1, "contrast": 0.3, "mask": {"drawing": "Lamp", "isInverted": true, "scale": {"phaser": {"beats": 2, "steps": [{"value": 0.9}, {"value": 1.1}]}}, "effects": [{"kind": "glitch", "amount": 0.15}]}}'
+```
+
+</Tab>
+</Tabs>
+
+<Capture name="lamp-cut-out">The bands fill the wall but for the lamp, which the glitch has just thrown apart.</Capture>
+
+A mask takes the effects that move the drawing or repeat it: `Pixelate`, `Twirl`, `Warp`, `Glitch`, `ZoomPulse` and `Echo`. To fade the mask itself, set its `Level`: at 0 the layer shows whole.
+
+### Choose between a mask and `Blend` `Mask`
+
+Both cut shapes, but not out of the same thing:
+
+- **`Mask` on a layer** cuts that one layer, and the layers beneath show round it. Use it to fill a logo with a moving picture, or to keep one layer out of a shape.
+- **`Blend` set to `Mask`** makes a layer a window onto everything beneath it. The layers below show only where it is light, and the rest goes dark. Use it when any generator should do the cutting, such as rings or smoke, or when one shape should cut the whole picture.
+
+A mask counts towards the 24 pictures as its drawing does on a layer, times its own `Echo`. A `Glitch` does not raise it, because a mask has no colours to pull apart.
+
 ## Remove it
 
 <Tabs groupId="call" items={['JSON', 'Shell']} persist>
@@ -184,7 +253,7 @@ npm run unreal:remote -- remove-screen-drawings --name Lamp
 </Tab>
 </Tabs>
 
-Layers that show it go on showing it, but no new layer can name it. All drawings are gone when the Stage stops, so store them again when you start it.
+Layers that show it or have it as their mask keep it, but no new layer can name it. All drawings are gone when the Stage stops, so store them again when you start it.
 
 ## What the file may hold
 
@@ -207,6 +276,8 @@ A drawing has at most 512 elements and 256 painted shapes. One with too many edg
 - **403, `wait for their answers before you send more`.** The Stage still reads the drawings you sent before. Send the next once those are answered.
 - **403, `the desk holds no drawing of that name`.** The drawing is not stored yet, was removed, or went with a restart of the Stage. Store it, wait for the answer and send the layer again.
 - **403, `gives no Drawing to show`.** The layer has the generator `Drawing` and no `Drawing`. Name one you stored.
+- **403, `gives no Drawing to mask with`.** The `Mask` of the layer names no drawing. Add one you stored.
+- **403, `which works on colours or light`.** The `Mask` has an effect it does not take. Put that effect on the layer itself.
 - **403, `a stack draws 24 at most`.** The message names the layer that draws the most and what to take out.
 - **The drawing shows in one colour.** `Paint` is `Palette`, or the file has one colour. Set `Paint` to `Own`.
 - **A part does not change.** `Elements` tells upper and lower case apart, unlike the names of the API. Compare the `id` with the one in the SVG. The Stage takes an `id` the drawing does not have, and changes nothing.

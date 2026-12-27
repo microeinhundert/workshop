@@ -52,6 +52,17 @@ const each = (names: readonly string[], value: Schema.Json) => {
 };
 
 /**
+ * The mask of a layer whose command gives none, as the engine writes `FPerihelionScreenMask`.
+ */
+export const NO_MASK: Schema.JsonObject = {
+  ...each(['bIsInverted', 'DrawOrder', 'RevealKind'], {}),
+  ...each(['Level', 'PositionAcross', 'PositionUp', 'Rotation', 'Scale', 'Stretch'], NO_NUMBERS),
+  ...each(['Draw', 'Fill', 'Outline', 'Reveal', 'RevealAngle', 'Trace'], NO_NUMBERS),
+  Drawing: '',
+  Effects: [],
+};
+
+/**
  * The parameters of a layer whose command gives none, as the engine writes `FPerihelionScreenLayerParameters`.
  */
 export const NO_PARAMETERS: Schema.JsonObject = {
@@ -62,6 +73,7 @@ export const NO_PARAMETERS: Schema.JsonObject = {
   ...each(['Count', 'Detail', 'RepeatAcross', 'RepeatUp', 'Segments'], NO_COUNTS),
   ...each(['Effects', 'Elements', 'Palette'], []),
   Drawing: '',
+  Mask: NO_MASK,
 };
 
 /**

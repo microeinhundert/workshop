@@ -16,6 +16,8 @@ namespace Perihelion::ScreenStackCost
 	 *
 	 * A drawing is counted by the panels the use covers: one that each of them shows whole costs more a texel the
 	 * coarser they are, and counts by the mean over their texels. One the desk does not hold counts as one picture.
+	 *
+	 * A layer's mask counts beside it, by what its drawing costs times its own echoes: it has no colours to part.
 	 */
 	TArray<int32> PicturesOf(TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings);
 }

@@ -40,6 +40,14 @@ const DRAWN = [
     text: '{"uses": [{"layers": [{"name": "A", "generator": "drawing", "drawing": "Logo", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}]}]}',
     why: 'a drawing counts as the one picture it takes at least, since only the stage knows how many',
   },
+  {
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 7}, {"kind": "split"}], "mask": {"drawing": "Logo", "effects": [{"kind": "echo", "count": 2}, {"kind": "glitch"}]}}]}]}',
+    why: 'a mask counts beside its layer, and a glitch parts nothing of it',
+  },
+  {
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}], "overrides": [{"name": "A", "mask": {"level": 0.5}}]}]}',
+    why: 'an override gives a layer without a mask none where it names no drawing',
+  },
 ];
 
 /**
@@ -81,6 +89,21 @@ const REFUSED = [
     pictures: 25,
     text: '{"uses": [{"layers": [{"name": "A", "generator": "drawing", "drawing": "Logo", "effects": [{"kind": "echo", "count": 8}, {"kind": "glitch"}]}, {"name": "B", "generator": "drawing", "drawing": "Logo"}]}]}',
     why: 'a drawing, by its echoes and its glitch',
+  },
+  {
+    pictures: 25,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}], "mask": {"drawing": "Logo"}}]}]}',
+    why: 'a mask',
+  },
+  {
+    pictures: 27,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}], "mask": {"drawing": "Logo"}}], "overrides": [{"name": "a", "mask": {"effects": [{"kind": "echo", "count": 3}]}}]}]}',
+    why: 'the echoes an override gives a mask',
+  },
+  {
+    pictures: 25,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}], "overrides": [{"name": "A", "mask": {"drawing": "Logo"}}]}]}',
+    why: 'the mask an override gives',
   },
 ];
 

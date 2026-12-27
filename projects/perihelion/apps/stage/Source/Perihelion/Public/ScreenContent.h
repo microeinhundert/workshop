@@ -666,6 +666,17 @@ namespace Perihelion
 		TArray<FScreenDrawingMoment> DrawingBefore;
 
 		/**
+		 * What masks it, after its effects and with its blend: a layer of the generator `Drawing` that only its cover is
+		 * read of, or none.
+		 */
+		TArray<FScreenLayer> Mask;
+
+		/**
+		 * Whether it shows where the mask's drawing is not.
+		 */
+		bool bIsMaskInverted = false;
+
+		/**
 		 * How it goes over what lies beneath.
 		 */
 		EScreenBlend Blend = EScreenBlend::Add;

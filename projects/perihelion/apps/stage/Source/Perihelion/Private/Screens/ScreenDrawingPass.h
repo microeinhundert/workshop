@@ -26,6 +26,11 @@ namespace Perihelion
 		 */
 		void Draw(FRDGBuilder& GraphBuilder, ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Layer, FRDGTexture& Stack);
 
+		/**
+		 * Leaves of the layer drawn last into a stack what its mask lets show, given the stack as it was beneath it.
+		 */
+		void Mask(FRDGBuilder& GraphBuilder, ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Mask, FRDGTexture& Beneath, FRDGTexture& Stack);
+
 	private:
 		/**
 		 * An SVG's arrays on the graphics card.
@@ -82,6 +87,12 @@ namespace Perihelion
 			 */
 			TRefCountPtr<FRDGPooledBuffer> Field;
 		};
+
+		/**
+		 * Runs the shader over a layer's SVG: to draw it, or to mask with it where it is given the stack beneath the
+		 * layer it masks.
+		 */
+		void Run(FRDGBuilder& GraphBuilder, ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Layer, FRDGTexture* Beneath, FRDGTexture& Stack);
 
 		/**
 		 * An SVG's arrays, handed to the graphics card the first time it is shown.

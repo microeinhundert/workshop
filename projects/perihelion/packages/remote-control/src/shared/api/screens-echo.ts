@@ -15,7 +15,18 @@ const isObject = (value: Schema.Json): value is Schema.JsonObject => {
 };
 
 /**
- * Whether a value is how the stage writes a field that was left out: an empty text, list or object.
+ * Whether nothing is in an object but the flag of a channel, which says how its values are laid out and nothing where
+ * it has none.
+ */
+const isUnsaid = (value: Schema.JsonObject) => {
+  return Record.every(value, (_field, name) => {
+    return name === 'bIsStepped';
+  });
+};
+
+/**
+ * Whether a value is how the stage writes a field that was left out: an empty text, list or object, or a channel
+ * without values.
  */
 const isLeftOut = (value: Schema.Json) => {
   if (isList(value)) {
@@ -23,7 +34,7 @@ const isLeftOut = (value: Schema.Json) => {
   }
 
   if (isObject(value)) {
-    return Record.isEmptyReadonlyRecord(value);
+    return isUnsaid(value);
   }
 
   return Predicate.isString(value) && String.isEmpty(value);
