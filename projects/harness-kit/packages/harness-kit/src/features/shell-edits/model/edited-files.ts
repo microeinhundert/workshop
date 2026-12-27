@@ -86,11 +86,10 @@ const givenFiles = ({ cwd, values, words }: ScreenedCommand) => {
 };
 
 /**
- * The files a command writes here because it is given them; none for a program that is no {@link GIVEN_FILE_WRITERS}
- * and for one that runs on a remote host.
+ * The files a command writes because it is given them; none for a program that is no {@link GIVEN_FILE_WRITERS}.
  */
 const givenTo = (program: string, command: ScreenedCommand) => {
-  if (command.remote || !Array.contains(GIVEN_FILE_WRITERS, program)) {
+  if (!Array.contains(GIVEN_FILE_WRITERS, program)) {
     return [];
   }
 
@@ -98,10 +97,15 @@ const givenTo = (program: string, command: ScreenedCommand) => {
 };
 
 /**
- * The commands a line runs, each with its program.
+ * The commands a line runs here, each with its program: one that runs on a remote host (`ssh host 'sed -i …'`) changes
+ * no file of this checkout.
  */
 const programsOf = (line: EditingLine) => {
-  return Array.filterMap(line.commands, (command) => {
+  const local = Array.filter(line.commands, ({ remote }) => {
+    return !remote;
+  });
+
+  return Array.filterMap(local, (command) => {
     return pipe(
       Array.head(command.words),
       Option.map((word): RunProgram => {

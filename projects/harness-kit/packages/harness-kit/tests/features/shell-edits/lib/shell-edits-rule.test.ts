@@ -137,6 +137,22 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
     });
   });
 
+  it.effect('says nothing of what a formatter wrote on a line that edits or moves files on another host', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(["ssh host 'sed -i s/1/2/ src/a.ts' && npx vp fmt src", "ssh host 'python3 fix.py'; npx vp fmt src", "npx vp fmt src | sed -n 1,5p > fmt.log; ssh host 'mv old.conf app.conf'"], A_CHANGED);
+
+      assert.deepStrictEqual(notes, [NONE, NONE, NONE]);
+    });
+  });
+
+  it.effect('names a file an editor here changed on a line that also runs one on another host', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(["ssh host 'python3 fix.py' && sed -i s/1/2/ src/a.ts", "ssh host 'cat app.ts' > src/a.ts"], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), [namesA('sed'), 'This Bash call changed a tracked file through a redirection: `src/a.ts`']);
+    });
+  });
+
   it.effect('says nothing of a tracked file the line only reads through a redirection', () => {
     return Effect.gen(function* () {
       const note = yield* noteText('npx vp fmt src && wc -l < src/a.ts', A_CHANGED);
