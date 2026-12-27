@@ -94,7 +94,7 @@ describe('foldFindings', () => {
         'api:lint:   The expected type comes from here.',
       ]);
 
-      assert.deepStrictEqual(shown.lines, ['web:lint: src/form.ts(1,5): error TS2345: Argument is not assignable. [+1 more locations, same message]', 'web:lint:   The expected type comes from here.', 'web:lint:   And from there.']);
+      assert.deepStrictEqual(shown.lines, ['web:lint: src/form.ts(1,5): error TS2345: Argument is not assignable. [+1 more location, same message]', 'web:lint:   The expected type comes from here.', 'web:lint:   And from there.']);
     });
 
     it('identical stylish lines under different headings all survive', () => {

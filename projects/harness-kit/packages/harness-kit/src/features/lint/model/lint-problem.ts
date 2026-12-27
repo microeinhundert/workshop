@@ -6,6 +6,7 @@ import { missingProgramText } from '#src/features/project-tool/model/missing-pro
 import type { ToolProgramMissing } from '#src/features/project-tool/model/project-tool-failures.ts';
 import type { ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
 import { limitOutput, type OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
+import { countedNoun } from '#src/shared/model/counted-noun.ts';
 import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
@@ -95,7 +96,7 @@ const shownCommand = (command: ToolCommand) => {
     return commandSpan(Array.join(words, ' '));
   }
 
-  return `${commandSpan(Array.join(Array.take(words, SHOWN_WORDS), ' '))} [${more} more arguments cut]`;
+  return `${commandSpan(Array.join(Array.take(words, SHOWN_WORDS), ' '))} [${countedNoun(more, 'more argument')} cut]`;
 };
 
 /**

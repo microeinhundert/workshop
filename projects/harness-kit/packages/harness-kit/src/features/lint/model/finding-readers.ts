@@ -3,6 +3,8 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, type Predicate, Schema, String } from 'effect';
 
+import { countedNoun } from '#src/shared/model/counted-noun.ts';
+
 /**
  * A line a linter printed, as a finding reader takes it.
  */
@@ -102,7 +104,7 @@ export const FINDING_READERS = LookupTable.make<FindingReaderName, FindingReader
       return pipe(body, String.match(TSC_FINDING), Option.flatMap(Array.get(1)));
     },
     mark: (repeats) => {
-      return Option.some(`[+${repeats} more locations, same message]`);
+      return Option.some(`[+${countedNoun(repeats, 'more location')}, same message]`);
     },
     shows: 'shows a message once that several places have, with how many more there are',
   },
