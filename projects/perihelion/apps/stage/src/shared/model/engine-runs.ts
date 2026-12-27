@@ -46,8 +46,8 @@ const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
 
 /**
  * The switches of every run but the editor a person opens, the game a person plays included: those of every run, and,
- * for this run alone, none of the three things an editor run that is no commandlet reaches the internet for (issue
- * #2491, ADR 0037):
+ * for this run alone, none of the four things an engine run reaches the internet for (issues #2491 and #2698,
+ * ADR 0037), the first three of them where it is no commandlet:
  *
  * - The editor's usage data, which it sends to `datarouter.ol.epicgames.com` (`FEngineAnalytics::Initialize`, gated on
  *   `UEditorEngine::AreEditorAnalyticsEnabled`, which reads `bSendUsageData` of `UAnalyticsPrivacySettings` in
@@ -56,11 +56,22 @@ const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
  *   configuration from Epic and starting an EOS analytics session; nothing of the stage uses it.
  * - The home panel, which asks `www.google.com/generate_204` every few seconds whether the internet answers
  *   (`SHomeScreen::CheckInternetConnection`), behind the read-only `HomeScreen.EnableHomeScreen`.
+ * - The report of a crash or an ensure that nobody is asked about, the log and the command line with it, which the
+ *   engine's crash program posts to `datarouter.ol.epicgames.com` where `bSendUnattendedBugReports` of
+ *   `UCrashReportsPrivacySettings` allows it, as it does by default; off, the program does not start, and the engine
+ *   writes no folder for it (`FMacCrashContext::GenerateInfoAndLaunchCrashReporter`). An ensure asks nobody in a game a
+ *   person plays either.
  *
  * None of them is saved: the editor a person opens keeps the owner's own choices (Editor Preferences, Privacy, Usage
- * Data; the Fab plugin; the home panel).
+ * Data and Send Unattended Bug Reports; the Fab plugin; the home panel).
  */
-const OFFLINE_SWITCHES = [...ENGINE_SWITCHES, '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
+const OFFLINE_SWITCHES = [
+  ...ENGINE_SWITCHES,
+  '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False',
+  '-ini:EditorSettings:[/Script/UnrealEd.CrashReportsPrivacySettings]:bSendUnattendedBugReports=False',
+  '-DisablePlugins=Fab',
+  '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0',
+];
 
 /**
  * The environment of a run that adds nothing to what it inherits.

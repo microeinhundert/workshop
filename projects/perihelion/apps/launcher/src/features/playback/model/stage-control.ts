@@ -19,6 +19,17 @@ export interface Transport {
 }
 
 /**
+ * A Stage on this machine that can be started.
+ */
+export interface StageProgram {
+  /**
+   * The path of its program.
+   */
+  readonly executable: string;
+  readonly version: string;
+}
+
+/**
  * Runs the Stage and plays its Show.
  */
 interface StageControlPort {
@@ -32,9 +43,9 @@ interface StageControlPort {
   readonly changes: Stream.Stream<StageRun>;
   readonly setTransport: (transport: Transport) => Effect.Effect<void, StageCommandRefused>;
   /**
-   * Starts the Stage from the path of its program. It does nothing while the Stage is starting or runs.
+   * Starts the Stage. It does nothing while the Stage is starting or runs.
    */
-  readonly start: (executable: string) => Effect.Effect<void>;
+  readonly start: (program: StageProgram) => Effect.Effect<void>;
   /**
    * Closes the Stage and waits until its process has ended.
    */

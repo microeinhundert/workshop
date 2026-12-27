@@ -1,6 +1,10 @@
 import { signalProcess, streamProcessLines, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Deferred, Duration, Effect, Fiber, Schedule, Stream } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Schedule, Stream, Struct } from 'effect';
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
+
+import type { StageProgram } from '#src/features/playback/model/stage-control.ts';
+import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
+import { sentryFreeEnvironment } from '#src/shared/api/sentry-free-environment.ts';
 
 /**
  * The switches of a packaged Stage: a window of its own, its Remote Control servers, and no trace server, which would
@@ -41,14 +45,18 @@ export const isAlive = Effect.fnUntraced(function* (pid: ChildProcessSpawner.Pro
 });
 
 /**
- * Starts the Stage from the path of its program, for the scope: closing it asks the Stage and everything it started to
+ * Starts the Stage, for the scope: closing it asks the Stage and everything it started to
  * end, and kills what is left of them after a grace. Its output is read and dropped, so that it never waits for a
  * reader.
  */
-export const startStage = Effect.fn('startStage')(function* (executable: string) {
+export const startStage = Effect.fn('startStage')(function* ({ executable, version }: StageProgram) {
+  const stageEnvironment = yield* StageEnvironment;
+  const variables = yield* stageEnvironment(version);
   const started = yield* Deferred.make<ChildProcessSpawner.ProcessId>();
 
   const command = ChildProcess.make(executable, STAGE_SWITCHES, {
+    env: Struct.assign(sentryFreeEnvironment(), variables),
+    extendEnv: false,
     forceKillAfter: WRITE_GRACE,
     stdin: 'ignore',
   });

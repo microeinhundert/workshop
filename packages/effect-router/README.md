@@ -63,6 +63,7 @@ A handler is interrupted when its visitor leaves, and every handler and live rou
 - `RouteRedirect`, `RouteNotFound` and `RouteInputInvalid` need no declaration: React Router answers them with a redirect, a 404 and a 400, the last two in the error boundary.
 - `outcomeOf(schema)` turns the failures the schema describes into data for the component.
 - A defect a handler or a middleware ends with, thrown before it returned its Effect or raised by a finalizer included, is reported to Effect's `ErrorReporter`, and the error boundary receives a 500 that says nothing of its cause. A defect a live route ends with, or a value its schema cannot write, is reported too and breaks the answer off. A defect in a fiber whose end Effect itself drops, such as the loser of `Effect.race`, reaches nobody.
+- An error React Router catches by itself, such as the crash of a component as its page is rendered, is reported too, unless the build's server entry has a `handleError` of its own.
 - Effect has no error reporter by default, and without one a defect leaves no trace but the 500: provide `ErrorReporter.layer([reporter])` to the effect that asks for `requestHandler`.
 
 ### `./client`

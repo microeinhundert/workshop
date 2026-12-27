@@ -46,6 +46,47 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Only Node says who is signed in and what the machine is called, which no report may hold.
+    files: ['src/features/reports/api/this-machine.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:os'],
+        },
+      ],
+    },
+  },
+  {
+    // The names are only known as the Launcher starts, and every character of them is escaped before it is looked for.
+    files: ['src/features/reports/lib/clean-text.ts'],
+    rules: {
+      'house/no-unchecked-dynamic-regexp': 'off',
+    },
+  },
+  {
+    // A program that is started takes a whole environment, and `Config` lists none of the names it holds.
+    files: ['src/shared/api/sentry-free-environment.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
+    // Node tells only its own process of an error nobody caught.
+    files: ['src/app/lib/open-launcher.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
+    // The package names its layer `layer`, as the test's own runner does.
+    files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts'],
+    rules: {
+      'import/no-namespace': 'off',
+    },
+  },
+  {
     // The machine a release fits is the one Node names, which neither `Config` nor `effect/process` says.
     files: ['src/features/install/api/this-platform.ts'],
     rules: {
@@ -86,9 +127,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite reads the build's settings, and React runs a component's effect and calls its handlers, each outside any
-    // runtime.
-    files: ['src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts'],
+    // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
+    // handlers, each outside any runtime.
+    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },
@@ -101,9 +142,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: the title of a
-    // screen takes the focus as it appears.
-    files: ['src/app/lib/launcher-window.ts', 'src/pages/launcher-page/screen-panel.tsx'],
+    // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
+    // the whole document, and the title of a screen and the reports take the focus as they appear.
+    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/reports-focus.ts', 'src/pages/launcher-page/screen-panel.tsx'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -160,9 +201,14 @@ const CHECKS = packageConfig({
         // Only a build reads the settings of a build and the table of the routes: the same test runs one.
         'src/app/vite/launcher-build.ts',
         'src/app/routes.ts',
-        // React's hooks only run in a page, which the same test opens.
+        // React's hooks and what brings the page to life only run in a page, which the same test opens.
+        'src/app/entry.client.tsx',
         'src/pages/**/use-*.ts',
       ],
+    },
+    env: {
+      // As a developer's shell may have it: no test's Stage may inherit it.
+      SENTRY_DSN: 'https://shell@sentry.test/9',
     },
     // The test that opens the Launcher asks for Electron's program, once, before the files load.
     globalSetup: ['tests/helpers/electron-probe.ts'],

@@ -8,10 +8,12 @@ import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import { currentSnapshot, LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LeavingPanel } from '#src/pages/launcher-page/leaving-panel.tsx';
 import { RefusalNotice } from '#src/pages/launcher-page/refusal-notice.tsx';
+import { ReportsPanel } from '#src/pages/launcher-page/reports-panel.tsx';
 import { ScreenPanel } from '#src/pages/launcher-page/screen-panel.tsx';
 import { litPart } from '#src/pages/launcher-page/screen-parts.ts';
 import { useCommand } from '#src/pages/launcher-page/use-command.ts';
 import { useLeavingScreen } from '#src/pages/launcher-page/use-leaving-screen.ts';
+import { useReportsPlace } from '#src/pages/launcher-page/use-reports-place.ts';
 import { StageName } from '#src/shared/ui/stage-name.tsx';
 
 /**
@@ -53,13 +55,15 @@ const LauncherPage = (): ReactElement => {
   }, [isStopAsked, latest]);
 
   const leaving = useLeavingScreen(screen);
+  const place = useReportsPlace(latest.reports, screen.key);
 
   return (
-    <main data-live={isLive}>
+    <main data-live={isLive} data-reports={place.isOpen}>
       <StageName light={screen.light} lit={litPart(screen.progress)} />
       {Option.isSome(leaving) && <LeavingPanel key={leaving.value.key} screen={leaving.value} />}
       <ScreenPanel commands={commands} key={`shown-${screen.key}`} screen={screen} />
       <RefusalNotice refusal={refusal} screen={screen} />
+      {latest.reports !== 'unavailable' && <ReportsPanel place={place} reports={latest.reports} />}
     </main>
   );
 };

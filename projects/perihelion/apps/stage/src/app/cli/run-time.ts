@@ -3,10 +3,10 @@ import { Array, Clock, Console, Duration, Effect, Option, Stdio } from 'effect';
 import { spokenDuration } from '#src/shared/model/spoken-duration.ts';
 
 /**
- * The commands whose time is told, those that start the engine or a tool of it or drive the engine they started, each
+ * The commands whose time is told, those that start the engine or a tool of it, fetch a plugin for it or drive it, each
  * under the name of its script in the workspace: `unreal:<command>`.
  */
-const UNREAL_COMMANDS = ['bench', 'build', 'capture', 'editor', 'game', 'generate', 'lint', 'mcp', 'remote', 'test'];
+const UNREAL_COMMANDS = ['bench', 'build', 'capture', 'editor', 'game', 'generate', 'lint', 'mcp', 'remote', 'sentry', 'test'];
 
 /**
  * The script a command line belongs to whose time is told, none for a command whose is not.

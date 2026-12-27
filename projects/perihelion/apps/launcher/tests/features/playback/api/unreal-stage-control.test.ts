@@ -34,7 +34,7 @@ describe(
           const stageControl = yield* controlAt(stage.endpoint);
           const before = yield* runWhere(stageControl, StageRun.guards.Stopped);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const starting = yield* runWhere(stageControl, StageRun.guards.Starting);
           const running = yield* runWhere(stageControl, StageRun.guards.Running);
@@ -166,7 +166,7 @@ describe(
           const other = yield* standIn();
           const { pid, stageControl } = yield* startedStage();
 
-          yield* stageControl.start(other.executable);
+          yield* stageControl.start(other);
           yield* Effect.sleep(Duration.millis(500));
 
           const hasOtherRun = yield* other.hasRun;
@@ -186,7 +186,7 @@ describe(
           const isLeft = yield* isGroupLeft(pid);
           const run = yield* stageControl.changes.pipe(Stream.runHead);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const again = yield* runWhere(stageControl, StageRun.guards.Running);
 
@@ -204,7 +204,7 @@ describe(
 
           const stageControl = yield* controlAt(stage.endpoint);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
           const pid = yield* stage.pid;
 
           yield* stageControl.stop;

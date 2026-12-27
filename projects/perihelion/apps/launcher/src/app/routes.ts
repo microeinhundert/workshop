@@ -1,8 +1,8 @@
 import { index, route, type RouteConfig } from '@react-router/dev/routes';
 
 /**
- * The routes of the Launcher, by module path relative to `src/app/`: its one page, the live route the page follows and
- * the commands its buttons send.
+ * The routes of the Launcher, by module path relative to `src/app/`: its one page, the live route the page follows,
+ * the commands its buttons send, and where it tells of its own errors.
  */
 const ROUTES: RouteConfig = [
   index('../pages/launcher-page/launcher-page.tsx'),
@@ -12,6 +12,8 @@ const ROUTES: RouteConfig = [
   route('stage/stop', 'http/stop-stage.ts'),
   route('show/transport', 'http/set-transport.ts'),
   route('show/flash-warning', 'http/answer-flash-warning.ts'),
+  route('reports/choice', 'http/choose-reports.ts'),
+  route('reports/page-fault', 'http/take-page-fault.ts'),
 ];
 
 export default ROUTES;

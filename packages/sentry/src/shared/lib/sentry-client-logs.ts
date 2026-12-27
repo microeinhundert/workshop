@@ -5,7 +5,6 @@ import { annotationsOf, type AnyFiber, type ClientState, nowSeconds, sentAt, spa
 import { SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
 import { SentrySpanIdSchema, SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
 import { logAttribute, type SentryLog, type SentryLogLevel, SEVERITY_NUMBERS } from '#src/shared/lib/sentry-log.ts';
-import type { ResolvedSentryOptions } from '#src/shared/lib/sentry-options.ts';
 
 /**
  * The most logs a batch holds; one more sends the batch at once.
@@ -102,28 +101,10 @@ export const captureLog = (state: ClientState) => {
 };
 
 /**
- * The attributes every log of a client carries.
- */
-export const clientAttributesOf = (options: ResolvedSentryOptions) => {
-  return {
-    ...optionalField('sentry.environment', options.environment),
-    ...optionalField('sentry.release', options.release),
-    'sentry.sdk.name': options.sdk.name,
-    'sentry.sdk.version': options.sdk.version,
-  };
-};
-
-/**
- * Sends the logs collected so far, on the client's interval and when its scope closes.
+ * Sends the logs collected so far on the client's interval, until its scope closes.
  */
 export const flushLogsPeriodically = (state: ClientState) => {
-  const flushNow = Effect.sync(() => {
+  return Effect.sync(() => {
     flushLogs(state);
-  });
-
-  return Effect.gen(function* () {
-    yield* flushNow.pipe(Function.constant, Effect.addFinalizer);
-
-    yield* flushNow.pipe(Effect.repeat(Schedule.spaced(LOG_FLUSH_INTERVAL)), Effect.withTracerEnabled(false), Effect.forkScoped);
-  });
+  }).pipe(Effect.repeat(Schedule.spaced(LOG_FLUSH_INTERVAL)), Effect.withTracerEnabled(false), Effect.forkScoped);
 };

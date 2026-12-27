@@ -15,6 +15,18 @@ public class Perihelion : ModuleRules
 		// The layout the shaders and the C++ share (`LightReachLayout.ush`).
 		PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "..", "Shaders"));
 
+		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout by itself, so the module is
+		// built without it too, and then reports nothing.
+		string SentryPlugin = Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin");
+		bool bHasSentry = Target.Platform == UnrealTargetPlatform.Mac && File.Exists(SentryPlugin);
+		PrivateDefinitions.Add($"WITH_PERIHELION_SENTRY={(bHasSentry ? 1 : 0)}");
+		ExternalDependencies.Add(SentryPlugin);
+
+		if (bHasSentry)
+		{
+			PrivateDependencyModuleNames.Add("Sentry");
+		}
+
 		if (Target.bBuildEditor)
 		{
 			// The meshes' collision, which the check of the lights' reaches asks (`FLightStops`).

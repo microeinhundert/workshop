@@ -5,10 +5,17 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
  * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's usage
- * data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the Fab
- * plugin's sign-in through the EOS SDK, and the home panel's check of the connection.
+ * data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the reports
+ * of a crash or an ensure nobody is asked about (`UCrashReportsPrivacySettings::bSendUnattendedBugReports`, read by
+ * `FMacCrashContext::GenerateInfoAndLaunchCrashReporter`), the Fab plugin's sign-in through the EOS SDK, and the home
+ * panel's check of the connection.
  */
-export const OFFLINE = ['-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
+export const OFFLINE = [
+  '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False',
+  '-ini:EditorSettings:[/Script/UnrealEd.CrashReportsPrivacySettings]:bSendUnattendedBugReports=False',
+  '-DisablePlugins=Fab',
+  '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0',
+];
 
 /**
  * A stage project at a fixed folder, for the run builders, which read no file.
@@ -18,7 +25,6 @@ export const STAGE: StageLayout = {
   buildFiles: '/stage/Intermediate/Build',
   captures: '/stage/Saved/Agent',
   content: '/stage/Content',
-  crashReports: '/stage/Saved/Crashes',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
   engineLine: '/stage/Saved/EngineLine',
   firstRunContent: '/stage/Saved/Generator/FirstRun',

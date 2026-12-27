@@ -15,6 +15,7 @@ const screenOf = (run: StageRun, isStopAsked: boolean) => {
       install: InstallState.cases.Installed.make({
         version: StageVersion.make('1.4.0'),
       }),
+      reports: 'declined',
       run,
     },
     {

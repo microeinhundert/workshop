@@ -112,6 +112,30 @@ describe('Effect routes that crash', () => {
       });
     });
 
+    it.effect('reports what React Router caught itself, as the crash of a component is', () => {
+      return Effect.gen(function* () {
+        const { answer, messages } = yield* askedOnce({
+          loader: throwing,
+        });
+
+        assert.strictEqual(answer.status, 500);
+        assert.deepStrictEqual(messages, ['the key is 1234']);
+      });
+    });
+
+    it.effect('reports nothing where a route answers that it has nothing', () => {
+      return Effect.gen(function* () {
+        const { answer, messages } = yield* askedOnce({
+          loader: routes.handler(() => {
+            return Effect.fail(RouteNotFound.make({}));
+          }),
+        });
+
+        assert.strictEqual(answer.status, 404);
+        assert.deepStrictEqual(messages, []);
+      });
+    });
+
     it.effect('reports every defect of a crash with the trace of the call that raised it', () => {
       return Effect.gen(function* () {
         const { errors, messages } = yield* askedOnce({

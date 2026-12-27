@@ -27,6 +27,7 @@
 #include "PerihelionViewCommand.h"
 #include "RigLayout.h"
 #include "ShowFrame.h"
+#include "StageMoment.h"
 #include "Views.h"
 
 #include "PerihelionStage.generated.h"
@@ -77,6 +78,11 @@ public:
 	 * from then on.
 	 */
 	void ShowAgain();
+
+	/**
+	 * What the stage showed last, in the few words a report of a fault needs.
+	 */
+	Perihelion::FStageMoment Moment() const;
 
 	/**
 	 * The presets and the drawings the desk holds and the uses that show them, by which the guard knows the names a

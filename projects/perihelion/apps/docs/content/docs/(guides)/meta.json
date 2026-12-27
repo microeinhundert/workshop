@@ -34,6 +34,7 @@
     "clients/client",
     "clients/shell",
     "---Help---",
-    "troubleshooting"
+    "troubleshooting",
+    "reports"
   ]
 }

@@ -59,6 +59,7 @@ const screenOfInstall = (install: InstallState) => {
   return launcherScreen(
     {
       install,
+      reports: 'declined',
       run: STOPPED,
     },
     {
@@ -87,6 +88,7 @@ const screenOfRun = (run: StageRun) => {
       install: InstallState.cases.Installed.make({
         version: StageVersion.make('1.4.0'),
       }),
+      reports: 'declined',
       run,
     },
     {

@@ -1,5 +1,6 @@
 import { Effect, ErrorReporter, Option } from 'effect';
 
+import { reportedSeverity } from '#src/shared/lib/asked-severity.ts';
 import { draftOfExceptions } from '#src/shared/lib/sentry-capture.ts';
 import { SentryClient } from '#src/shared/lib/sentry-client.ts';
 import type { SentryMechanism } from '#src/shared/lib/sentry-event.ts';
@@ -15,19 +16,25 @@ const REPORTED_MECHANISM: SentryMechanism = {
 
 /**
  * An error reporter that captures every error Effect reports (an `Effect.withErrorReporting` failure, a fiber's
- * unhandled cause) as an error event of its own, at the level of the severity its class asks for. Effect reports each
- * failure and defect of a cause on its own, so each event describes only the error it was reported for; the whole cause
- * stays in the hint.
+ * unhandled cause) as an error event of its own, at the level of the severity its class asks for and else as an error.
+ * Effect reports each failure and defect of a cause on its own, so each event describes only the error it was reported
+ * for; the whole cause stays in the hint.
  */
-const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (client) => {
+const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (holder) => {
   return ErrorReporter.make((report) => {
+    const client = holder.current();
+
+    if (Option.isNone(client)) {
+      return;
+    }
+
     const hint = {
       cause: Option.some(report.cause),
       error: Option.some(report.error),
-      severity: Option.some(report.severity),
+      severity: reportedSeverity(report.cause, report.severity),
     };
 
-    client.captureEvent(report.fiber, draftOfExceptions(exceptionChainOf(report.error, REPORTED_MECHANISM), hint), hint);
+    client.value.captureEvent(report.fiber, draftOfExceptions(exceptionChainOf(report.error, REPORTED_MECHANISM), hint), hint);
   });
 });
 

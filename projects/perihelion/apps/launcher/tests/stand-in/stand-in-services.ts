@@ -35,9 +35,15 @@ const SIZE = ByteSize.toNumberUnsafe(ByteSize.gibibytes(2));
 const ARRIVED = [0, 0.25, 0.5, 0.75, 1];
 
 /**
+ * What the stand-in is held in, as JSON: what the page shows but for the reports, which are the Launcher's own here
+ * too.
+ */
+export const HeldState = Schema.fromJsonString(LauncherSnapshot.mapFields(Struct.omit(['reports'])));
+
+/**
  * The one state the stand-in begins in and stays in, for a picture of it; none where it plays its part from the start.
  */
-const heldSnapshot = Config.option(Config.schema(Schema.fromJsonString(LauncherSnapshot), 'STAND_IN_STATE'));
+const heldSnapshot = Config.option(Config.schema(HeldState, 'STAND_IN_STATE'));
 
 /**
  * The states an installation passes through, each for a step.

@@ -20,7 +20,7 @@ export const action = routes.handler(() => {
         return yield* StageNotInstalled.make({});
       }
 
-      return yield* stageControl.start(installed.value.executable);
+      return yield* stageControl.start(installed.value);
     }),
   );
 });

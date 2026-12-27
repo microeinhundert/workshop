@@ -5,10 +5,10 @@ import { Duration, Effect, FileSystem, Option, Schema } from 'effect';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { holdStopInPage, screenInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, screenShown, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
  * How long the build, Electron's start and the run may take together on a loaded machine.
@@ -18,7 +18,7 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 /**
  * Writes the state the stand-in is held in.
  */
-const encodeSnapshot = Schema.encodeEffect(Schema.fromJsonString(LauncherSnapshot));
+const encodeSnapshot = Schema.encodeEffect(HeldState);
 
 /**
  * The state of a Launcher whose Show plays, and whose Stage refuses to pause it.

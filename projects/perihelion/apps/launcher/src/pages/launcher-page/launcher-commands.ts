@@ -3,6 +3,7 @@ import { Function, Match, Schema, SchemaTransformation } from 'effect';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { CommandFailure } from '#src/pages/launcher-page/launcher-failures.ts';
+import { CHOICE_NOT_KEPT } from '#src/pages/launcher-page/reports-words.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
@@ -63,6 +64,18 @@ export const FlashWarningForm = Schema.Struct({
 type FlashWarningFields = (typeof FlashWarningForm)['Encoded'];
 
 /**
+ * What the page sends to choose whether reports are sent.
+ */
+export const ReportsForm = Schema.Struct({
+  areSent: FormBoolean,
+});
+
+/**
+ * The fields of the form that chooses whether reports are sent.
+ */
+type ReportsFields = (typeof ReportsForm)['Encoded'];
+
+/**
  * A form the page sends: the path of its route and its fields.
  */
 export interface CommandForm {
@@ -96,6 +109,20 @@ const flashWarningForm = (areSoftened: boolean): CommandForm => {
   return {
     fields,
     path: '/show/flash-warning',
+  };
+};
+
+/**
+ * The form that chooses whether reports are sent.
+ */
+export const reportsForm = (areSent: boolean): CommandForm => {
+  const fields: ReportsFields = {
+    areSent: `${areSent}`,
+  };
+
+  return {
+    fields,
+    path: '/reports/choice',
   };
 };
 
@@ -138,6 +165,7 @@ export const commandForm = (command: ScreenCommand): CommandForm => {
  */
 export const refusalText = (failure: (typeof CommandFailure)['Encoded']): string => {
   return Match.valueTags(failure, {
+    ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
     StageCommandRefused: Function.constant('That didn’t work. Try again, or close the Stage and start it again.'),
     StageNotInstalled: Function.constant('The Stage is no longer on this computer. Close the Launcher and open it again to download it.'),
   });

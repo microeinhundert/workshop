@@ -9,10 +9,10 @@ const MAX_CHILD_SPANS = 1000;
 
 /**
  * What the spans of one transaction share: its name, how it was sampled, the sampling context a service before it
- * fixed, the children ended so far, and where the root goes once it ends.
+ * fixed, the children ended so far, none once the root has ended, and where the root goes then.
  */
 interface SentryTransactionState {
-  readonly children: MutableRef.MutableRef<readonly TransactionSpan[]>;
+  readonly children: MutableRef.MutableRef<Option.Option<readonly TransactionSpan[]>>;
   readonly incoming: Option.Option<DynamicSamplingContext>;
   readonly name: string;
   readonly onRootEnd: (root: TransactionSpan) => void;
@@ -47,7 +47,8 @@ const TRANSACTION_SPAN = Symbol.for('@microeinhundert/sentry/TransactionSpan');
 
 /**
  * A span of a Sentry transaction: a child records itself on the transaction once it ends, and the root, once it ends,
- * sends the transaction with every child ended before it. An unsampled span records nothing.
+ * sends the transaction with every child ended before it. An unsampled span records nothing, and neither does a child
+ * that ends after the root, so work that outlives the span it began in never collects any.
  */
 export class TransactionSpan extends Tracer.NativeSpan {
   readonly isRoot: boolean;
@@ -81,17 +82,21 @@ export class TransactionSpan extends Tracer.NativeSpan {
 
     if (this.isRoot) {
       this.transaction.onRootEnd(this);
+      MutableRef.set(this.transaction.children, Option.none());
 
       return;
     }
 
-    MutableRef.update(this.transaction.children, (children) => {
-      if (children.length >= MAX_CHILD_SPANS) {
-        return children;
-      }
+    MutableRef.update(
+      this.transaction.children,
+      Option.map((children) => {
+        if (children.length >= MAX_CHILD_SPANS) {
+          return children;
+        }
 
-      return Array.append(children, this);
-    });
+        return Array.append(children, this);
+      }),
+    );
   }
 }
 

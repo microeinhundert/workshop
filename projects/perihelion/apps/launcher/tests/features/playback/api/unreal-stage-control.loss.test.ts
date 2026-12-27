@@ -7,7 +7,7 @@ import { Array, Duration, Effect, ErrorReporter, FileSystem, Layer, Path, Ref, S
 import { ChildProcessSpawner } from 'effect/process';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, programOf, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
 
 describe(
   'The control of a Stage that is lost',
@@ -36,7 +36,7 @@ describe(
             }),
           );
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const again = yield* runWhere(stageControl, StageRun.guards.Running);
 
@@ -66,7 +66,7 @@ describe(
 
           const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4));
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const pid = yield* stage.pid;
 
@@ -86,7 +86,7 @@ describe(
 
           const stageControl = yield* controlAt(stage.endpoint);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
           yield* runWhere(stageControl, StageRun.guards.VersionMismatch);
 
           const pid = yield* stage.pid;
@@ -126,7 +126,10 @@ describe(
           const stage = yield* standIn();
           const stageControl = yield* controlAt(stage.endpoint);
 
-          yield* stageControl.start(`${stage.executable}-missing`);
+          yield* stageControl.start({
+            executable: `${stage.executable}-missing`,
+            version: STAND_IN_VERSION,
+          });
 
           const run = yield* runWhere(stageControl, StageRun.guards.Lost);
 
@@ -154,7 +157,7 @@ describe(
 
           const reporters = yield* Layer.build(reporter);
 
-          yield* stageControl.start(stage.executable).pipe(Effect.provideContext(reporters));
+          yield* stageControl.start(stage).pipe(Effect.provideContext(reporters));
           yield* runWhere(stageControl, StageRun.guards.Lost);
 
           const errors = yield* Ref.get(reported);
@@ -176,7 +179,10 @@ describe(
             sleep 60 &
           `);
 
-          yield* stageControl.start(executable);
+          yield* stageControl.start({
+            executable,
+            version: STAND_IN_VERSION,
+          });
 
           const [took] = yield* Effect.timed(runWhere(stageControl, StageRun.guards.Lost));
 

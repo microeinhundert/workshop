@@ -43,6 +43,14 @@ export const EngineResult = Schema.Struct({
 export type EngineResult = typeof EngineResult.Type;
 
 /**
+ * What the result file of a run that crashed says, the whole one and the short one the engine writes before it
+ * (`WriteCrashRecordNoAlloc`, `RunResult.cpp`).
+ */
+export const CrashRecord = Schema.Struct({
+  reason: Schema.Literal('fatal_or_crash'),
+});
+
+/**
  * The reason of a run that ended as it should.
  */
 const OK_REASON = 'ok';

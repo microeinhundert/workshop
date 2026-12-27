@@ -99,23 +99,40 @@ const closeFailed = (scope: Scope.Closeable) => {
 };
 
 /**
- * Runs an attempt whose resources last as long as the scope of the caller where it succeeds, and end with it where it
- * fails.
+ * A connection to the Stage, which lasts until it is closed, and as long as the scope of its caller at most.
  */
-const attempted = <Success, Failure, Requirements>(attempt: Effect.Effect<Success, Failure, Requirements>) => {
+export interface StageConnection {
+  readonly close: Effect.Effect<void>;
+  readonly stageRemote: StageRemote['Service'];
+  /**
+   * The Stage's state, now and from now on.
+   */
+  readonly states: Stream.Stream<Stream.Success<typeof stateChanges>, Stream.Error<typeof stateChanges>>;
+}
+
+/**
+ * Runs an attempt whose resources last until its result is closed where it succeeds, and as long as the scope of the
+ * caller at most. They end with it where it fails.
+ */
+const attempted = <Success extends object, Failure, Requirements>(attempt: Effect.Effect<Success, Failure, Requirements>) => {
   return Effect.uninterruptibleMask(
     Effect.fnUntraced(function* (restore) {
       const outer = yield* Effect.scope;
       const scope = yield* Scope.fork(outer);
 
-      return yield* restore(attempt).pipe(Scope.provide(scope), Effect.onExit(closeFailed(scope)));
+      const opened = yield* restore(attempt).pipe(Scope.provide(scope), Effect.onExit(closeFailed(scope)));
+
+      return {
+        ...opened,
+        close: Scope.close(scope, Exit.void),
+      };
     }),
   );
 };
 
 /**
- * Connects to the Stage of the process, for the scope, trying again until it answers or the limit has passed. What an
- * attempt opened is closed before the next one.
+ * Connects to the Stage of the process, trying again until it answers or the limit has passed. What an attempt opened
+ * is closed before the next one.
  */
 export const dialStage = Effect.fn('dialStage')(function* (pid: ChildProcessSpawner.ProcessId, limit: Duration.Duration) {
   const stageEndpoint = yield* StageEndpoint;

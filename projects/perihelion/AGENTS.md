@@ -33,7 +33,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 - **The engine runs through the workspace's `unreal:*` scripts**, one run at a time on the host's engine line, and unattended ones in agent mode.
 - **A zero exit is not success.** Read the run's result file, and generate until it ends clean before you test.
-- **Nothing goes to the internet**, and what listens stays on the loopback address.
+- **Nothing goes to the internet**, and what listens stays on the loopback address. No proof of a report runs against sentry.io.
 - **The docs follow the stage** in the same change: its API, its behaviour and its look.
 - **One saturating step at a time**: `unreal:build` and `unreal:lint` each take every core of the Mac.
 - **A failing `git` or other `/usr/bin` tool** can mean that Xcode's license is not accepted: report it and stop ([Gates](docs/agents/gates.md)).

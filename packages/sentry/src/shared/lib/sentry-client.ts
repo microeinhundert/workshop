@@ -2,9 +2,10 @@ import { Clock, Context, type Duration, Effect, FiberSet, Function, Layer, Mutab
 
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import { CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
+import { clientAttributesOf } from '#src/shared/lib/own-words.ts';
+import { breadcrumbsIn, CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import { guardCallbacks, logCallbackThrew } from '#src/shared/lib/sentry-callbacks.ts';
-import { captureLog, clientAttributesOf, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
+import { captureLog, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
 import { annotationTagsOf, type AnyFiber, type ClientState, LONG_ID_DIGITS, newEventId, nowSeconds, sentAt, spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { parseSentryDsn, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
 import { SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
@@ -38,9 +39,28 @@ export interface SentryClientPort {
 }
 
 /**
- * The Sentry client of the running program; without it, every capture does nothing.
+ * Where a program's client is held. Whoever has something to send asks for the client at that moment, so one that was
+ * taken away is reached by nothing.
  */
-export class SentryClient extends Context.Service<SentryClient, SentryClientPort>()('@microeinhundert/sentry/shared/lib/sentry-client/SentryClient') {}
+interface SentryClientHolder {
+  readonly current: () => Option.Option<SentryClientPort>;
+}
+
+/**
+ * The holder of the Sentry client of the running program; without it, or while it holds none, every capture does
+ * nothing.
+ */
+export class SentryClient extends Context.Service<SentryClient, SentryClientHolder>()('@microeinhundert/sentry/shared/lib/sentry-client/SentryClient') {}
+
+/**
+ * The client of the running program, if it has one now.
+ */
+export const currentClient = Effect.map(
+  Effect.serviceOption(SentryClient),
+  Option.flatMap((holder) => {
+    return holder.current();
+  }),
+);
 
 /**
  * The breadcrumbs a fiber records into: its isolation scope's, else the client's.
@@ -105,10 +125,11 @@ const captureEvent = (state: ClientState) => {
         release: state.options.release,
         sdk: state.options.sdk,
         serverName: state.options.serverName,
+        tags: state.options.tags,
         timestamp: nowSeconds(state),
       },
       {
-        breadcrumbs: MutableRef.get(breadcrumbsOf(state, fiber)),
+        breadcrumbs: breadcrumbsIn(breadcrumbsOf(state, fiber), state.fallbackTraceId),
         scope: fiber.getRef(CurrentSentryScope),
         span,
         tags: annotationTagsOf(fiber),
@@ -135,7 +156,10 @@ const addBreadcrumb = (state: ClientState, fiber: AnyFiber, breadcrumb: SentryBr
     return;
   }
 
-  recordBreadcrumb(breadcrumbsOf(state, fiber), kept.value, state.options.maxBreadcrumbs);
+  recordBreadcrumb(breadcrumbsOf(state, fiber), kept.value, {
+    client: state.fallbackTraceId,
+    maxBreadcrumbs: state.options.maxBreadcrumbs,
+  });
 };
 
 /**
@@ -149,6 +173,7 @@ const sendTransaction = (state: ClientState, root: TransactionSpan) => {
       release: state.options.release,
       sdk: state.options.sdk,
       serverName: state.options.serverName,
+      tags: state.options.tags,
     }),
   );
 
@@ -185,8 +210,8 @@ const flush = (state: ClientState, timeout: Duration.Input) => {
 /**
  * The client's calls over its state.
  */
-const clientOf = (state: ClientState) => {
-  return SentryClient.of({
+const clientOf = (state: ClientState): SentryClientPort => {
+  return {
     /**
      * Records a breadcrumb.
      */
@@ -216,21 +241,19 @@ const clientOf = (state: ClientState) => {
     sendTransaction: (root) => {
       sendTransaction(state, root);
     },
-  });
+  };
 };
 
 /**
- * Builds the client of a set of options, with its transport in the scope it is built in: closing the scope sends the
- * logs collected so far and waits up to the shutdown timeout for the envelopes in flight.
+ * Builds the client of a set of options in the scope it is built in: closing the scope throws away the logs collected
+ * so far and stops the envelopes in flight, and nothing is sent after it. Flush the client before to send them.
  */
-const makeSentryClient = Effect.fnUntraced(function* (input: SentryOptions) {
+export const makeSentryClient = Effect.fnUntraced(function* (input: SentryOptions) {
   const resolved = resolveSentryOptions(input);
   const dsn = yield* parseSentryDsn(input.dsn);
   const random = yield* Random.Random;
-  // Made before the transport, so its scope closes after the transport's final flush and a callback that throws during
-  // that flush is still logged.
   const runInternal = yield* FiberSet.makeRuntime<never, void, never>();
-  const transport = yield* makeSentryTransport(dsn, resolved.sdk, resolved.shutdownTimeout);
+  const transport = yield* makeSentryTransport(dsn, resolved);
 
   const options = guardCallbacks(resolved, (callback) => {
     runInternal(logCallbackThrew(callback));
@@ -259,8 +282,22 @@ const makeSentryClient = Effect.fnUntraced(function* (input: SentryOptions) {
 });
 
 /**
- * The client of a set of options, built in the layer's scope.
+ * The client of a set of options, held for as long as the layer lives: closing the layer sends the logs collected so
+ * far and waits up to the shutdown timeout for the envelopes in flight.
  */
 export const layerClient = (options: SentryOptions) => {
-  return Layer.effect(SentryClient, makeSentryClient(options));
+  return Layer.effect(
+    SentryClient,
+    Effect.gen(function* () {
+      const client = yield* makeSentryClient(options);
+
+      yield* Effect.addFinalizer(() => {
+        return client.flush(client.options.shutdownTimeout);
+      });
+
+      return SentryClient.of({
+        current: Function.constant(Option.some(client)),
+      });
+    }),
+  );
 };

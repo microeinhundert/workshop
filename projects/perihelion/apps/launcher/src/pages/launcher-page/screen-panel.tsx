@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { commandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { PanelControls, PanelWords, ShowPlayer } from '#src/pages/launcher-page/panel-parts.tsx';
+import { isAtReports } from '#src/pages/launcher-page/reports-focus.ts';
 import { type LauncherScreen, ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { ShowTimeline } from '#src/pages/launcher-page/show-timeline.tsx';
 import type { CommandSender } from '#src/pages/launcher-page/use-command.ts';
@@ -35,10 +36,13 @@ interface ShowPanelProps extends ScreenPanelProps {
 
 /**
  * Moves the focus to the title of a screen as it appears, so the keyboard and a screen reader follow the change: the
- * button that led to it is gone by then.
+ * button that led to it is gone by then. A person who is at the reports stays there: the screen changes by itself
+ * below them.
  */
 const focusTitle = (title: HTMLHeadingElement | null) => {
-  title?.focus();
+  if (!isAtReports()) {
+    title?.focus();
+  }
 };
 
 /**

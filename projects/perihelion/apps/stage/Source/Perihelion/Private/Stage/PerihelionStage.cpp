@@ -510,6 +510,11 @@ FPerihelionApi APerihelionStage::GetApi() const
 	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage, FDrawingMessage::Name}};
 }
 
+FStageMoment APerihelionStage::Moment() const
+{
+	return {.ApiVersion = ApiVersion, .Act = Frame.Show.Clock.Act, .View = View, .Seconds = Seconds};
+}
+
 FStoredPresets APerihelionStage::StoredPresets() const
 {
 	return {.Colors = Desk->ColorPresets(), .Screens = Desk->ScreenPresets(), .ScreenUses = Desk->ScreenUses(), .Drawings = Desk->ScreenDrawings(), .DrawingsToCome = Drawings ? Drawings->NamesToCome() : TArray<FString>()};

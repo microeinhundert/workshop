@@ -3,7 +3,9 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { removeScreenDrawingsOn, removeScreenPresetsOn, setScreenDrawingsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
+import { functionSpan, OPERATION_SPAN } from '#src/shared/api/sentry-operations.ts';
 import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
 import { WireControlSource, WireFlashes, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
@@ -144,18 +146,18 @@ const encodeFlashes = commandEncoder(WireFlashes);
  * Moves the transport to a moment of the Score, held or playing (`SetTransport`).
  */
 const setTransportOn = (stageConnection: StageConnection) => {
-  return Effect.fn('StageRemote.setTransport')(function* (transport: StageTransport) {
+  return Effect.fn('StageRemote.setTransport', functionSpan('SetTransport'))(function* (transport: StageTransport) {
     yield* sendCommand(stageConnection, 'SetTransport', encodeTransport(transport));
-  });
+  }, withOutcome);
 };
 
 /**
  * Shows the stage from a View, turned, tilted and zoomed (`SetView`).
  */
 const setViewOn = (stageConnection: StageConnection) => {
-  return Effect.fn('StageRemote.setView')(function* (view: ViewCommand) {
+  return Effect.fn('StageRemote.setView', functionSpan('SetView'))(function* (view: ViewCommand) {
     yield* sendCommand(stageConnection, 'SetView', encodeViewCommand(view));
-  });
+  }, withOutcome);
 };
 
 /**
@@ -163,36 +165,36 @@ const setViewOn = (stageConnection: StageConnection) => {
  * (`SetFlashes`).
  */
 const setFlashesOn = (stageConnection: StageConnection) => {
-  return Effect.fn('StageRemote.setFlashes')(function* (command: FlashesCommand) {
+  return Effect.fn('StageRemote.setFlashes', functionSpan('SetFlashes'))(function* (command: FlashesCommand) {
     yield* sendCommand(stageConnection, 'SetFlashes', encodeFlashes(command));
-  });
+  }, withOutcome);
 };
 
 /**
  * The stage's state, read from what `GetState` returns.
  */
-const state = Effect.fn('StageRemote.state')(function* (stageConnection: StageConnection) {
+const state = Effect.fn('StageRemote.state', functionSpan('GetState'))(function* (stageConnection: StageConnection) {
   const body = yield* accepted(stageConnection, 'GetState', stageCall('GetState', {}));
   const answer = yield* readAnswer('GetState', decodeState, body);
 
   return answer.ReturnValue;
-});
+}, withOutcome);
 
 /**
  * What the stage's API is, read from what `GetApi` returns: its version and the stage's own WebSocket messages. A stage
  * of any version is asked, so a caller can say which one it met.
  */
-const api = Effect.fn('StageRemote.api')(function* (remoteControl: RemoteControlPort) {
+const api = Effect.fn('StageRemote.api', functionSpan('GetApi'))(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, 'GetApi', stageCall('GetApi', {}));
   const answer = yield* readAnswer('GetApi', decodeApi, body);
 
   return answer.ReturnValue;
-});
+}, withOutcome);
 
 /**
  * The routes Remote Control serves, from `/remote/info`: Unreal's own answer, whatever the version of the stage's API.
  */
-const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
+const info = Effect.fn('StageRemote.info', OPERATION_SPAN)(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, '/remote/info', {
     body: Option.none(),
     route: '/remote/info',
@@ -200,7 +202,7 @@ const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteContr
   });
 
   return yield* readAnswer('/remote/info', decodeInfo, body);
-});
+}, withOutcome);
 
 /**
  * Reads a property of the stage's state on the stage actor, as the stage's state holds it (`Seconds` a moment of the
@@ -209,11 +211,13 @@ const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteContr
  * neither.
  */
 const readPropertyOn = (stageConnection: StageConnection) => {
-  return Effect.fn('StageRemote.readProperty')(function* <Property extends StageProperty>(property: Property) {
+  return Effect.fn('StageRemote.readProperty', OPERATION_SPAN)(function* <Property extends StageProperty>(property: Property) {
+    yield* Effect.annotateCurrentSpan('stage.property', property);
+
     const body = yield* accepted(stageConnection, `${STAGE_ACTOR_NAME}.${property}`, propertyRead(property));
 
     return yield* readAnswer(property, PROPERTY_DECODERS.get(property), body);
-  });
+  }, withOutcome);
 };
 
 /**

@@ -1,14 +1,21 @@
-import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { type Config, Effect, type Layer, type Option, Path, Runtime, type Scope } from 'effect';
+import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
+import { type Config, Effect, Layer, type Option, Path, Runtime, type Scope } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
 import * as build from 'virtual:react-router/server-build';
 
+import manifest from '#package.json' with { type: 'json' };
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
+import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
 import type { StageSource } from '#src/features/install/model/stage-source.ts';
-import type { LauncherServices } from '#src/pages/launcher-page/launcher-routes.ts';
+import { thisMachine } from '#src/features/reports/api/this-machine.ts';
+import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
+import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
+import type { Reports } from '#src/features/reports/model/reports.ts';
+import type { StageServices } from '#src/pages/launcher-page/launcher-routes.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -19,7 +26,7 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
  */
 interface LauncherOptions {
   readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
-  readonly services: (source: Option.Option<StageSource>) => Layer.Layer<LauncherServices, never, LauncherPlatform>;
+  readonly services: (source: Option.Option<StageSource>) => Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
 }
 
 /**
@@ -30,6 +37,7 @@ const SHELL: LauncherShell = {
   openWindow: () => {
     return new BrowserWindow(WINDOW_OPTIONS);
   },
+  process: globalThis.process,
   protocol,
 };
 
@@ -86,7 +94,8 @@ const PRIVILEGED_SCHEME: CustomScheme = {
  */
 const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, services }: LauncherOptions) {
   const path = yield* Path.Path;
-  const source = yield* stageSourceOfLauncher(import.meta.env.STAGE_SOURCE, app.isPackaged);
+  const source = yield* stageSourceOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
+  const address = yield* sentryAddressOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
   const name = yield* folder;
   const launcherFolder = path.resolve(app.getPath('appData'), name);
 
@@ -96,6 +105,14 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
   yield* runLauncher(SHELL, {
     build,
     clientFolder: path.join(import.meta.dirname, '..', 'client'),
+    reports: consentedReportsLayer(
+      sentryReportServiceLayer({
+        address,
+        environment: app.isPackaged ? 'production' : 'development',
+        names: thisMachine,
+        version: manifest.version,
+      }),
+    ).pipe(Layer.provide([NodeHttpClient.layerUndici, SecureRandom.layerWebCrypto])),
     services: services(source),
   }).pipe(Effect.provideService(LauncherFolder, launcherFolder));
 }, Effect.scoped);

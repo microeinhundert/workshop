@@ -222,7 +222,7 @@ export class AutomationTestsCrashed extends Schema.TaggedError<
   override readonly [Runtime.errorExitCode] = 3;
 
   /**
-   * What a person reads when the command stops, below what the crash reporter printed: the message, which names the
+   * What a person reads when the command stops, below what the engine printed: the message, which names the
    * Spec, the assertion or the fatal error, and the log.
    */
   override get [CliError.userMessage]() {
@@ -245,7 +245,7 @@ export class AutomationTestsUnreported extends Schema.TaggedError<
 }) {
   /**
    * What a person reads when the command stops: the message, which names how the engine ended, that there is no report,
-   * the crash report where there is one, and the log.
+   * the result file where it tells of a crash, and the log.
    */
   override get [CliError.userMessage]() {
     return this.message;

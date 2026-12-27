@@ -2,6 +2,8 @@ import { Context, Deferred, Duration, Effect, Function, HashMap, Layer, Number, 
 import { Socket } from 'effect/socket';
 
 import { unreachableAt } from '#src/shared/api/remote-unreachable.ts';
+import { WEB_SOCKET_SPAN } from '#src/shared/api/sentry-operations.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { StageStateFeed, stageStateFeedOf } from '#src/shared/api/stage-state-feed.ts';
 import { versionCheckOf } from '#src/shared/api/stage-version.ts';
 import type { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
@@ -213,7 +215,7 @@ const awaitingAnswer = (connection: Connection, requestId: number, answer: Defer
  * Sends a request over the connection and waits for the answer that carries its id, or for the connection to close.
  */
 const sendOver = (connection: Connection) => {
-  return Effect.fn('WebSocketRemoteControl.send')(
+  return Effect.fn('WebSocketRemoteControl.send', WEB_SOCKET_SPAN)(
     function* (request: RemoteRequest) {
       const requestId = yield* Ref.getAndUpdate(connection.nextId, Number.increment);
       const answer = yield* Deferred.make<RemoteResponse>();
@@ -236,6 +238,7 @@ const sendOver = (connection: Connection) => {
         return Effect.fail(connection.unreachable(`gave no answer within ${Duration.format(REMOTE_ANSWER_DEADLINE)}`));
       },
     }),
+    withOutcome,
   );
 };
 
@@ -244,7 +247,9 @@ const sendOver = (connection: Connection) => {
  * connection that closed it fails at once, so a finalizer that posts never waits on it.
  */
 const postOver = (connection: Connection) => {
-  return Effect.fn('WebSocketRemoteControl.post')(function* (messageName: string) {
+  return Effect.fn('WebSocketRemoteControl.post', WEB_SOCKET_SPAN)(function* (messageName: string) {
+    yield* Effect.annotateCurrentSpan('stage.message', messageName);
+
     // A JSON value always serialises, so a failure is a defect.
     const message = yield* Effect.orDie(
       encodePosted({
@@ -261,7 +266,7 @@ const postOver = (connection: Connection) => {
 
     // A connection that closed refuses at once, for the reason it closed.
     yield* Effect.raceFirst(Deferred.await(connection.closed), written);
-  });
+  }, withOutcome);
 };
 
 /**

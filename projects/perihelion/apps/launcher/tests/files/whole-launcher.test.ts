@@ -1,13 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, MutableRef, Option, Schema } from 'effect';
+import { Array, Duration, Effect, MutableRef, Option } from 'effect';
 import type { ElectronApplication, Page } from 'playwright';
 
-import { StageSource } from '#src/features/install/model/stage-source.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { freshLauncher, INSTALL_PLATFORM, offer } from '#tests/helpers/install-runs.ts';
-import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
-import { packagedStage } from '#tests/helpers/packaged-stage.ts';
-import { freePort, isGroupLeft, standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
+import { INSTALL_PLATFORM } from '#tests/helpers/install-runs.ts';
+import { pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
+import { freePort, isGroupLeft } from '#tests/helpers/playback/stage-fixtures.ts';
+import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
 import { FIRST_PART } from '#tests/helpers/stage-server.ts';
 
 /**
@@ -19,49 +18,6 @@ const WHOLE = 'tests/whole';
  * How long the build, Electron's starts, the whole run and its end may take together on a loaded machine.
  */
 const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(3));
-
-/**
- * The only folders of programs an app that the Finder opens knows.
- */
-const FINDER_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
-
-/**
- * Writes a source as the texts of its setting.
- */
-const encodeSource = Schema.encodeEffect(StageSource);
-
-/**
- * A Launcher nobody has opened, whose source offers a stand-in for the Stage: its server, the process of the stand-in,
- * and what opens it, with the address of its list where that is another one.
- */
-const readyToOpen = Effect.gen(function* () {
-  const build = yield* buildLauncher(WHOLE);
-  const launcher = yield* freshLauncher;
-  const { endpoint, pid, script } = yield* standInScript();
-
-  const stage = yield* packagedStage({
-    program: script,
-  });
-
-  yield* offer(launcher, stage);
-
-  const source = yield* Effect.fromOption(MutableRef.get(launcher.source));
-  const { list, publicKey } = yield* encodeSource(source);
-
-  return {
-    open: (address = list) => {
-      return openedLauncher(build, {
-        PATH: FINDER_PATH,
-        PERIHELION_STAGE_KEY: publicKey,
-        PERIHELION_STAGE_RELEASES: address,
-        WHOLE_FOLDER: launcher.folder,
-        WHOLE_STAGE_PORT: `${endpoint.webSocketPort}`,
-      });
-    },
-    pid,
-    server: launcher.server,
-  };
-});
 
 /**
  * Starts the Stage and answers its warning, which begins the Show.
@@ -94,7 +50,7 @@ layer(INSTALL_PLATFORM, {
     'downloads the Stage and plays it, leaves no process, and is ready without its source from then on',
     () => {
       return Effect.gen(function* () {
-        const { open, pid, server } = yield* readyToOpen;
+        const { open, pid, server } = yield* readyToOpen(WHOLE);
         const { application, page } = yield* open();
 
         yield* screenShown(page, 'The Stage is ready');
@@ -128,7 +84,10 @@ layer(INSTALL_PLATFORM, {
         });
 
         const gonePort = yield* freePort;
-        const again = yield* open(`http://127.0.0.1:${gonePort}/list.json`);
+
+        const again = yield* open({
+          PERIHELION_STAGE_RELEASES: `http://127.0.0.1:${gonePort}/list.json`,
+        });
 
         yield* screenShown(again.page, 'The Stage is ready');
 
@@ -145,7 +104,7 @@ layer(INSTALL_PLATFORM, {
     'goes on where the connection broke once the person tries again',
     () => {
       return Effect.gen(function* () {
-        const { open, server } = yield* readyToOpen;
+        const { open, server } = yield* readyToOpen(WHOLE);
 
         MutableRef.set(server.manner, 'breaks');
 

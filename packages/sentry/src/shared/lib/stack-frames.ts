@@ -3,9 +3,10 @@ import { Array, Function, Number, Option, pipe, Predicate, String } from 'effect
 import type { SentryStackFrame } from '#src/shared/lib/sentry-event.ts';
 
 /**
- * One frame of a V8 stack: `at function (file:line:column)` or `at file:line:column`.
+ * One frame of a V8 stack: `at function (file:line:column)` or `at file:line:column`. Effect adds frames of
+ * where a function was defined, `at function (definition) (file:line:column)`.
  */
-const V8_FRAME = /^\s*at (?:(?<name>.+?) \()?(?<filename>.*?):(?<lineno>\d+):(?<colno>\d+)\)?\s*$/u;
+const V8_FRAME = /^\s*at (?:(?<name>.+?(?: \(definition\))?) \()?(?<filename>.*?):(?<lineno>\d+):(?<colno>\d+)\)?\s*$/u;
 
 /**
  * One frame of a Gecko or WebKit stack: `function@file:line:column`, or `@file:line:column` for an anonymous one.

@@ -1,9 +1,10 @@
 import type { Config } from '@react-router/dev/config';
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 import type { UserConfig } from 'vite-plus';
 
+import { sentryAddressOfBuild } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfBuild } from '#src/app/lib/stage-source-setting.ts';
 
 /**
@@ -17,12 +18,14 @@ const APP_DIRECTORY = `${import.meta.dirname}/..`;
 const encodeVariables = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * Where the Stage is downloaded from, as the expression a build writes into the main program.
+ * The settings of the Launcher, where the Stage is downloaded from and where reports go, as the expression a build
+ * writes into the main program.
  */
-const stageSourceText = Effect.gen(function* () {
-  const built = yield* stageSourceOfBuild;
+const settingsText = Effect.gen(function* () {
+  const stageSource = yield* stageSourceOfBuild;
+  const sentryAddress = yield* sentryAddressOfBuild;
 
-  return yield* encodeVariables(built);
+  return yield* encodeVariables(Struct.assign(stageSource, sentryAddress));
 });
 
 /**
@@ -41,7 +44,7 @@ export const launcherBuild = (main: string): UserConfig => {
         },
         define: {
           // Read here, so the page's own files never hold it.
-          'import.meta.env.STAGE_SOURCE': Effect.runSync(stageSourceText),
+          'import.meta.env.LAUNCHER_SETTINGS': Effect.runSync(settingsText),
           'process.env.NODE_ENV': '"production"',
         },
         resolve: {
