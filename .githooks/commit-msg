@@ -12,16 +12,20 @@ unchecked() {
   exit 0
 }
 
-# The subject as git will read it: without the diff that `git commit --verbose` shows below its scissors line, and
-# without comments.
-subject="$(sed '/^[^ ]* -* >8 -*$/,$d' "$1" | git stripspace --strip-comments | sed -n 1p)"
+# The message as git will read it. Where no editor ran (`-m`, `-F`), for which git sets GIT_EDITOR to `:`, it keeps a line
+# that starts like a comment (`#12 …`). After an editor it drops the comments, and the diff that `git commit --verbose`
+# shows below its scissors line.
+message() {
+  if [ "${GIT_EDITOR:-}" = ':' ]; then
+    git stripspace < "$1"
+  else
+    sed '/^[^ ]* -* >8 -*$/,$d' "$1" | git stripspace --strip-comments
+  fi
+}
 
-# Without an editor, for which git sets GIT_EDITOR to `:`, git keeps a line that starts like a comment (`#12 …`).
-if [ -z "$subject" ] && [ "${GIT_EDITOR:-}" = ':' ]; then
-  subject="$(git stripspace < "$1" | sed -n 1p)"
-fi
+subject="$(message "$1" | sed -n 1p)"
 
-# A message emptied in the editor gives the commit up, which git says itself.
+# An empty message, as one emptied in the editor, gives the commit up, which git says itself.
 [ -n "$subject" ] || exit 0
 
 [ -d node_modules ] || unchecked "the packages are not installed here (npm ci --prefix $PWD)"

@@ -80,7 +80,7 @@ layer(NodeServices.layer, {
         GIT_EDITOR: `sh ${editor}`,
       });
 
-      const numbered = yield* commit(root, ['--message', '#12 turn the gears']);
+      const numbered = yield* commit(root, ['--message', '#12 turn the gears', '--message', 'feat: body text']);
 
       const emptied = yield* commit(root, ['--all', '--verbose'], {
         GIT_EDITOR: 'true',
