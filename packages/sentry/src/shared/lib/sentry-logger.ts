@@ -1,4 +1,4 @@
-import { Array, Effect, Formatter, Function, Logger, Match, pipe, Predicate, References } from 'effect';
+import { Array, Effect, Formatter, Function, Logger, Match, Option, pipe, Predicate, References } from 'effect';
 
 import { SentryClient } from '#src/shared/lib/sentry-client.ts';
 import { SENTRY_INTERNAL_ANNOTATION } from '#src/shared/lib/sentry-internal.ts';
@@ -25,24 +25,25 @@ export const logBodyOf = (parts: readonly unknown[]) => {
  * A logger that records every log as a breadcrumb and, with `enableLogs`, sends it as a Sentry log; a log the package
  * writes about itself, annotated `sentry.internal`, is left out so it cannot loop.
  */
-const makeSentryLogger = Effect.map(Effect.service(SentryClient), (client) => {
+const makeSentryLogger = Effect.map(Effect.service(SentryClient), (holder) => {
   return Logger.make((options) => {
     const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
+    const client = holder.current();
 
-    if (Predicate.hasProperty(annotations, SENTRY_INTERNAL_ANNOTATION)) {
+    if (Option.isNone(client) || Predicate.hasProperty(annotations, SENTRY_INTERNAL_ANNOTATION)) {
       return;
     }
 
     const body = logBodyOf(Array.ensure(options.message));
 
-    client.addBreadcrumb(options.fiber, {
+    client.value.addBreadcrumb(options.fiber, {
       category: 'log',
       level: EVENT_LEVELS_BY_LOG_LEVEL.get(options.logLevel),
       message: body,
       timestamp: options.date.getTime() / 1000,
       type: 'default',
     });
-    client.captureLog(options.fiber, LOG_LEVELS_BY_LOG_LEVEL.get(options.logLevel), body);
+    client.value.captureLog(options.fiber, LOG_LEVELS_BY_LOG_LEVEL.get(options.logLevel), body);
   });
 });
 

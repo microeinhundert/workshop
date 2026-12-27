@@ -3,7 +3,7 @@ import { Array, Match, MutableRef, Option, pipe } from 'effect';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import type { SentryEvent, SentrySpan } from '#src/shared/lib/sentry-event.ts';
 import type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
-import type { SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
+import { eventSdkOf, type SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
 import type { TransactionSpan } from '#src/shared/lib/sentry-span.ts';
 import { operationOf, secondsOf, SENTRY_SPAN_ORIGIN, spanDataOf, statusOf, traceContextOf } from '#src/shared/lib/sentry-trace-context.ts';
 
@@ -79,7 +79,7 @@ export const transactionEventOf = (root: TransactionSpan, base: TransactionEvent
     },
     eventId: base.eventId,
     platform: 'javascript',
-    sdk: base.sdk,
+    sdk: eventSdkOf(base.sdk),
     spans: pipe(MutableRef.get(root.transaction.children), Array.map(childSpanOf)),
     startTimestamp: times.startTime,
     timestamp: times.endTime,

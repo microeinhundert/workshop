@@ -19,15 +19,21 @@ const REPORTED_MECHANISM: SentryMechanism = {
  * failure and defect of a cause on its own, so each event describes only the error it was reported for; the whole cause
  * stays in the hint.
  */
-const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (client) => {
+const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (holder) => {
   return ErrorReporter.make((report) => {
+    const client = holder.current();
+
+    if (Option.isNone(client)) {
+      return;
+    }
+
     const hint = {
       cause: Option.some(report.cause),
       error: Option.some(report.error),
       severity: Option.some(report.severity),
     };
 
-    client.captureEvent(report.fiber, draftOfExceptions(exceptionChainOf(report.error, REPORTED_MECHANISM), hint), hint);
+    client.value.captureEvent(report.fiber, draftOfExceptions(exceptionChainOf(report.error, REPORTED_MECHANISM), hint), hint);
   });
 });
 

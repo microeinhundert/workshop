@@ -1,5 +1,5 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, Function, Layer, Match, Option, pipe, Redacted, Ref, String } from 'effect';
+import { Array, type Duration, Effect, Function, Layer, Match, Number, Option, pipe, Redacted, Ref, String } from 'effect';
 import { HttpClient, HttpClientError, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { layer } from '#src/app/sentry.ts';
@@ -121,33 +121,29 @@ const ACCEPTED: SentryAnswer = {
 
 /**
  * A stand-in Sentry: an HTTP client that records every envelope it gets and answers each with the given answer, after
- * the given delay when one is given.
+ * the given delay when one is given; `answered` counts the answers a sender waited for.
  */
 export const makeRecordingSentry = Effect.fnUntraced(function* (answer: SentryAnswer = ACCEPTED, delay: Option.Option<Duration.Input> = Option.none()) {
+  const answered = yield* Ref.make(0);
   const sent = yield* Ref.make<readonly SentEnvelope[]>([]);
 
+  const pause = Option.match(delay, {
+    onNone: Function.constant(Effect.void),
+    onSome: Effect.sleep,
+  });
+
   const client = HttpClient.make((request, url) => {
-    return Effect.andThen(
-      Ref.update(
-        sent,
-        Array.append({
-          auth: request.headers['x-sentry-auth'] ?? '',
-          body: bodyOf(request),
-          url: url.href,
-        }),
-      ),
-      Option.match(delay, {
-        onNone: () => {
-          return respond(request, answer);
-        },
-        onSome: (duration) => {
-          return Effect.delay(respond(request, answer), duration);
-        },
-      }),
-    );
+    const received = Array.append({
+      auth: request.headers['x-sentry-auth'] ?? '',
+      body: bodyOf(request),
+      url: url.href,
+    });
+
+    return Ref.update(sent, received).pipe(Effect.andThen(pause), Effect.andThen(respond(request, answer)), Effect.tap(Ref.update(answered, Number.increment)));
   });
 
   return {
+    answered: Ref.get(answered),
     client,
     sent: Ref.get(sent),
   };

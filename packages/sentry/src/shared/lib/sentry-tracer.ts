@@ -1,7 +1,7 @@
-import { Context, Function, Match, MutableRef, Option, type Random, Schema, SchemaTransformation, Struct, Tracer } from 'effect';
+import { Context, Function, Match, MutableRef, Option, Schema, SchemaTransformation, Struct, Tracer } from 'effect';
 
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
-import type { SentrySamplingContext } from '#src/shared/lib/sentry-options.ts';
+import type { SentryClient, SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import { isSampledBy } from '#src/shared/lib/sentry-random.ts';
 import { IncomingSampled, IncomingSamplingContext, isTransactionSpan, TransactionSpan } from '#src/shared/lib/sentry-span.ts';
 
@@ -41,15 +41,6 @@ const incomingOf = (parent: Option.Option<Tracer.AnySpan>): Option.Option<Dynami
 };
 
 /**
- * What a tracer samples new traces with and where it sends a transaction once its root ends.
- */
-interface SentryTracerOptions {
-  readonly onTransactionEnd: (root: TransactionSpan) => void;
-  readonly random: Random.Random;
-  readonly tracesSampler: (context: SentrySamplingContext) => number;
-}
-
-/**
  * What a span is built from, as a `Tracer` is handed it.
  */
 type SpanOptions = Parameters<Tracer.Tracer['span']>[0];
@@ -83,18 +74,19 @@ const incomingSampleRandOf = (incoming: Option.Option<DynamicSamplingContext>) =
 };
 
 /**
- * Starts a transaction with a span as its root, sampled as the trace it continues decided or by the sampler.
+ * Starts a transaction of a client with a span as its root, sampled as the trace it continues decided or by the
+ * client's sampler.
  */
-const startTransaction = (options: SentryTracerOptions, spanOptions: SpanOptions) => {
+const startTransaction = (client: SentryClientPort, spanOptions: SpanOptions) => {
   const incoming = incomingOf(spanOptions.parent);
 
   const parentSampled = parentSampledOf(spanOptions.parent);
 
   const sampleRand = Option.getOrElse(incomingSampleRandOf(incoming), () => {
-    return options.random.nextDoubleUnsafe();
+    return client.random.nextDoubleUnsafe();
   });
 
-  const sampleRate = options.tracesSampler({
+  const sampleRate = client.options.tracesSampler({
     name: spanOptions.name,
     parentSampled,
   });
@@ -113,7 +105,7 @@ const startTransaction = (options: SentryTracerOptions, spanOptions: SpanOptions
       children: MutableRef.make<readonly TransactionSpan[]>([]),
       incoming,
       name: spanOptions.name,
-      onRootEnd: options.onTransactionEnd,
+      onRootEnd: client.sendTransaction,
       sampleRand,
       sampleRate,
     },
@@ -122,24 +114,45 @@ const startTransaction = (options: SentryTracerOptions, spanOptions: SpanOptions
 };
 
 /**
- * A tracer whose spans form Sentry transactions: a span under a transaction's span joins it, and any other starts one,
- * continuing the trace of an external parent. A new trace is sampled by the sampler, from the draw its incoming
- * sampling context names or a fresh one; a continued trace keeps its parent's decision, and a span asked unsampled
- * stays so.
+ * A span that is part of no transaction, unsampled so that no span below it is either.
  */
-export const makeSentryTracer = (options: SentryTracerOptions) => {
+const unrecordedSpan = (spanOptions: SpanOptions) => {
+  return new Tracer.NativeSpan(
+    Struct.assign(spanOptions, {
+      sampled: false,
+    }),
+  );
+};
+
+/**
+ * A tracer whose spans form the transactions of the client a program has as each begins: a span under a transaction's
+ * span joins it, and any other starts one, continuing the trace of an external parent. A new trace is sampled by the
+ * sampler, from the draw its incoming sampling context names or a fresh one; a continued trace keeps its parent's
+ * decision, and a span asked unsampled stays so. Without a client, or below a span of a client that was taken away, a
+ * span is part of no transaction.
+ */
+export const makeSentryTracer = (holder: (typeof SentryClient)['Service']) => {
   return Tracer.make({
     /**
      * Joins the transaction of a parent span, else starts one.
      */
     span(spanOptions) {
+      const client = holder.current();
       const parent = Option.filter(spanOptions.parent, isTransactionSpan);
 
-      if (Option.isSome(parent)) {
-        return new TransactionSpan(spanOptions, parent.value.transaction, false);
+      if (Option.isNone(client)) {
+        return unrecordedSpan(spanOptions);
       }
 
-      return startTransaction(options, spanOptions);
+      if (Option.isNone(parent)) {
+        return startTransaction(client.value, spanOptions);
+      }
+
+      if (parent.value.transaction.onRootEnd !== client.value.sendTransaction) {
+        return unrecordedSpan(spanOptions);
+      }
+
+      return new TransactionSpan(spanOptions, parent.value.transaction, false);
     },
   });
 };

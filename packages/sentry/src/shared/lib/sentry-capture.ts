@@ -1,7 +1,7 @@
 import { Array, Cause, type Duration, Effect, ErrorReporter, Function, Option, pipe, Predicate } from 'effect';
 
 import type { SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
-import { SentryClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
+import { currentClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import type { SentryEventDraft } from '#src/shared/lib/sentry-event-builder.ts';
 import type { SentryException, SentryLevel, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
 import { exceptionsOfCause } from '#src/shared/lib/sentry-exception.ts';
@@ -30,17 +30,15 @@ const MESSAGE_HINT: SentryEventHint = {
  * Runs a capture with the client and the running fiber; without a client it does nothing and answers `none`.
  */
 const withClient = <Value>(capture: (client: SentryClientPort, fiber: Parameters<SentryClientPort['addBreadcrumb']>[0]) => Option.Option<Value>) => {
-  return Effect.flatMap(
-    Effect.serviceOption(SentryClient),
-    Option.match({
-      onNone: Function.constant(Effect.succeedNone),
-      onSome: (client) => {
-        return Effect.withFiber((fiber) => {
-          return Effect.succeed(capture(client, fiber));
-        });
-      },
-    }),
-  );
+  return Effect.flatMap(currentClient, (client) => {
+    return Effect.withFiber((fiber) => {
+      return Effect.succeed(
+        Option.flatMap(client, (sentry) => {
+          return capture(sentry, fiber);
+        }),
+      );
+    });
+  });
 };
 
 /**
@@ -167,7 +165,7 @@ export const addBreadcrumb = (breadcrumb: SentryBreadcrumbInput): Effect.Effect<
  */
 export const flush = (timeout: Duration.Input): Effect.Effect<boolean> => {
   return Effect.flatMap(
-    Effect.serviceOption(SentryClient),
+    currentClient,
     Option.match({
       onNone: Function.constant(Effect.succeed(true)),
       onSome: (client) => {

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { SentryEventIdSchema, SentrySpanIdSchema, SentryTraceIdSchema, SentryUserIdSchema } from '#src/shared/lib/sentry-ids.ts';
-import { SentrySdkSchema } from '#src/shared/lib/sentry-sdk.ts';
+import { SentryEventSdkSchema } from '#src/shared/lib/sentry-sdk.ts';
 
 /**
  * How severe an event is.
@@ -201,7 +201,7 @@ export const SentryEventSchema = Schema.Struct({
   ),
   platform: Schema.Literal('javascript'),
   release: Schema.optionalKey(Schema.String),
-  sdk: Schema.optionalKey(SentrySdkSchema),
+  sdk: Schema.optionalKey(SentryEventSdkSchema),
   serverName: Schema.optionalKey(Schema.String),
   spans: Schema.Array(SentrySpanSchema).pipe(Schema.optionalKey),
   startTimestamp: Schema.optionalKey(Schema.Finite),
