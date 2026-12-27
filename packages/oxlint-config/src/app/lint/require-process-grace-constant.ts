@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { MAKE, optionsArgument } from '../../shared/lib/child-process-options.ts';
+import { MAKE, optionsArgument } from '../../shared/lib/effect/child-process-options.ts';
 import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';

@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { serviceTypeCall } from '../../shared/lib/effect/service-class.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
-import { serviceTypeCall } from '../../shared/lib/service-class.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**

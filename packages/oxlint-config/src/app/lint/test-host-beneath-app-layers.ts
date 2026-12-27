@@ -3,8 +3,8 @@ import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-p
 
 import { isStableConst } from '../../shared/lib/const-initializers.ts';
 import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
+import { isPipeFunction, isPipeMethod } from '../../shared/lib/effect/pipe-calls.ts';
 import { containsNode, listContainsNode } from '../../shared/lib/node-types.ts';
-import { isPipeFunction, isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
 

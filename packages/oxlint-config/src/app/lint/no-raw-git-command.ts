@@ -1,8 +1,8 @@
 import { Array, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { MAKE } from '../../shared/lib/child-process-options.ts';
 import { constInitializer } from '../../shared/lib/const-initializers.ts';
+import { MAKE } from '../../shared/lib/effect/child-process-options.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticString } from '../../shared/lib/static-name.ts';

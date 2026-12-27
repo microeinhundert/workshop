@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**

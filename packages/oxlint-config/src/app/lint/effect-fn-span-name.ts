@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/
 
 import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
-import { bodyIndex } from '../../shared/lib/effect-fn-body.ts';
+import { bodyIndex } from '../../shared/lib/effect/effect-fn-body.ts';
 import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';

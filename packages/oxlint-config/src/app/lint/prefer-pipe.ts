@@ -1,10 +1,10 @@
 import { Array, Function, HashMap, HashSet, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
-import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
+import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect/effect-helpers.ts';
+import { HELPER_PACKAGES } from '../../shared/lib/effect/effect-packages.ts';
+import { isPipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

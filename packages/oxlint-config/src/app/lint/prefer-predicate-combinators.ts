@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { nestsSearch } from '../../shared/lib/effect/nested-searches.ts';
 import { type GuardCall, guardCallOn } from '../../shared/lib/guard-calls.ts';
-import { nestsSearch } from '../../shared/lib/nested-searches.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
 import { soleParameter } from '../../shared/lib/sole-parameters.ts';

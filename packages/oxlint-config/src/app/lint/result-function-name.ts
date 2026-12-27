@@ -1,11 +1,11 @@
 import { Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
+import { isEffectFnCall } from '../../shared/lib/effect/effect-fn-body.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { createScope, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/effect/result-functions.ts';
 import { annotatedReturnType } from '../../shared/lib/function-signatures.ts';
 import { identifierName } from '../../shared/lib/identifier-name.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
 
 /**

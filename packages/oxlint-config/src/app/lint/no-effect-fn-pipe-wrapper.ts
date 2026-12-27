@@ -2,8 +2,8 @@ import { Array, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import { constInitializer } from '../../shared/lib/const-initializers.ts';
-import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isEffectFnCall } from '../../shared/lib/effect/effect-fn-body.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isReferenceStartingWith, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';

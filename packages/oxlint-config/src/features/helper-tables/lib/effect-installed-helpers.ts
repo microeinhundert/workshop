@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 
-import { ALIAS_PACKAGES, HELPER_PACKAGES, type HelperPackage } from '../../../shared/lib/effect-packages.ts';
+import { ALIAS_PACKAGES, HELPER_PACKAGES, type HelperPackage } from '../../../shared/lib/effect/effect-packages.ts';
 import type { ModuleFile, Resolve } from '../../../shared/lib/parsed-module.ts';
 import { type Classification, helpersOf } from './effect-signatures.ts';
 import { PackageUnresolved } from './package-resolution-failures.ts';

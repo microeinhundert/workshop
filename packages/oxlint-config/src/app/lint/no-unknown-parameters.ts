@@ -1,7 +1,7 @@
 import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isCatchHandler } from '../../shared/lib/catch-handlers.ts';
+import { isCatchHandler } from '../../shared/lib/effect/catch-handlers.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';

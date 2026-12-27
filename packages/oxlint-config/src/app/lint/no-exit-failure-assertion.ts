@@ -3,10 +3,10 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
-import { isNarrowedForAssertion } from '../../shared/lib/failure-reads.ts';
+import { isNarrowedForAssertion } from '../../shared/lib/effect/failure-reads.ts';
+import { assertedTag, conditionTag, type TagComparison } from '../../shared/lib/effect/tag-comparisons.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
-import { assertedTag, conditionTag, type TagComparison } from '../../shared/lib/tag-comparisons.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { assertedComparison, assertsFalse, isAssertion, literalBoolean } from '../../shared/lib/vitest/assertion-calls.ts';
 

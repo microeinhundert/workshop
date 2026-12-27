@@ -4,12 +4,12 @@ import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
 import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
+import { pipedSteps } from '../../shared/lib/effect/pipe-calls.ts';
+import { conditionTag } from '../../shared/lib/effect/tag-comparisons.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { pipedSteps } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
-import { conditionTag } from '../../shared/lib/tag-comparisons.ts';
 
 /**
  * The function that hands over an effect's outcome as a value.

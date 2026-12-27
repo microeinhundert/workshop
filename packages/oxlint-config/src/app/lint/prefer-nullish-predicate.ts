@@ -1,8 +1,8 @@
 import { Array, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { type PipeCall, pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { containsNode, isNodeOfType } from '../../shared/lib/node-types.ts';
-import { type PipeCall, pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
 import { booleanSoleParameter } from '../../shared/lib/sole-parameters.ts';
