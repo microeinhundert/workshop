@@ -1,4 +1,4 @@
-import { Config, Function } from 'effect';
+import { Config } from 'effect';
 
 import { launcherServices } from '#src/app/lib/launcher-services.ts';
 import { openLauncher } from '#src/app/lib/open-launcher.ts';
@@ -8,5 +8,5 @@ import { openLauncher } from '#src/app/lib/open-launcher.ts';
  */
 openLauncher({
   folder: Config.succeed('Perihelion'),
-  services: Function.constant(launcherServices),
+  services: launcherServices,
 });

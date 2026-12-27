@@ -9,18 +9,23 @@ import { stageSourceOfBuild, stageSourceOfLauncher } from '#src/app/lib/stage-so
 type Variables = { readonly [Name in string]: string };
 
 /**
+ * A public key of 32 bytes that are all 1, as the setting holds it.
+ */
+const KEY = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
+
+/**
  * The variables of a build that knows where the Stage is downloaded from.
  */
 const VARIABLES = {
-  PERIHELION_STAGE_KEY: 'AQID',
+  PERIHELION_STAGE_KEY: KEY,
   PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
 };
 
 /**
- * The variables of a developer who downloads it from elsewhere.
+ * The variables of a developer who downloads it from elsewhere, with a key of bytes that are all 2.
  */
 const OTHER_VARIABLES = {
-  PERIHELION_STAGE_KEY: 'BAUG',
+  PERIHELION_STAGE_KEY: 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
   PERIHELION_STAGE_RELEASES: 'https://other.test/releases.json',
 };
 
@@ -32,14 +37,15 @@ const inEnvironment = (variables: Variables) => {
 };
 
 /**
- * The address and the key a Launcher downloads with, none where it has none, with the developer's variables around it.
+ * The address and the key's first byte a Launcher downloads with, none where it has none, with the developer's
+ * variables around it.
  */
 const sourceOf = Effect.fnUntraced(function* (built: Variables, isPackaged: boolean) {
   const source = yield* stageSourceOfLauncher(built, isPackaged);
 
   return Option.map(source, ({ list, publicKey }) => {
     return {
-      key: [...publicKey],
+      key: publicKey[0],
       list: list.href,
     };
   });
@@ -54,19 +60,52 @@ describe('the setting of where the Stage is downloaded from', () => {
     }).pipe(inEnvironment(VARIABLES));
   });
 
-  it.effect('leaves a build empty where neither variable is set', () => {
+  it.effect.each([
+    {
+      name: 'set',
+      variables: {},
+    },
+    {
+      name: 'more than empty',
+      variables: {
+        PERIHELION_STAGE_KEY: '',
+        PERIHELION_STAGE_RELEASES: '',
+      },
+    },
+  ])('leaves a build empty where neither variable is $name', ({ variables }) => {
     return Effect.gen(function* () {
       const built = yield* stageSourceOfBuild;
 
       assert.deepStrictEqual(built, {});
-    }).pipe(inEnvironment({}));
+    }).pipe(inEnvironment(variables));
   });
 
   it.effect.each([
     {
       name: 'a key alone',
       variables: {
+        PERIHELION_STAGE_KEY: KEY,
+      },
+    },
+    {
+      name: 'a key beside an empty address',
+      variables: {
+        PERIHELION_STAGE_KEY: KEY,
+        PERIHELION_STAGE_RELEASES: '',
+      },
+    },
+    {
+      name: 'an address beside an empty key',
+      variables: {
+        PERIHELION_STAGE_KEY: '',
+        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+      },
+    },
+    {
+      name: 'a key that is too short',
+      variables: {
         PERIHELION_STAGE_KEY: 'AQID',
+        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
       },
     },
     {
@@ -78,7 +117,7 @@ describe('the setting of where the Stage is downloaded from', () => {
     {
       name: 'an address that is none',
       variables: {
-        PERIHELION_STAGE_KEY: 'AQID',
+        PERIHELION_STAGE_KEY: KEY,
         PERIHELION_STAGE_RELEASES: 'no address',
       },
     },
@@ -97,7 +136,7 @@ describe('the setting of where the Stage is downloaded from', () => {
       assert.deepStrictEqual(
         source,
         Option.some({
-          key: [4, 5, 6],
+          key: 2,
           list: 'https://other.test/releases.json',
         }),
       );
@@ -136,7 +175,7 @@ describe('the setting of where the Stage is downloaded from', () => {
       assert.deepStrictEqual(
         source,
         Option.some({
-          key: [1, 2, 3],
+          key: 1,
           list: 'https://stage.test/releases.json',
         }),
       );

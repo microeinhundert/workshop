@@ -1,22 +1,57 @@
-import { Config, ConfigProvider, Effect, Option, Schema } from 'effect';
+import { Array, Config, ConfigProvider, Effect, Option, Schema, String, Struct } from 'effect';
 
 import { StageSource } from '#src/features/install/model/stage-source.ts';
 
 /**
- * The source of the Stage under the names of its two variables, by what follows `PERIHELION_STAGE_` in them.
+ * How many bytes an Ed25519 public key has.
  */
-const StageSourceVariables = StageSource.pipe(
-  Schema.encodeKeys({
-    list: 'RELEASES',
-    publicKey: 'KEY',
-  }),
-);
+const KEY_BYTES = 32;
+
+/**
+ * The source of the Stage under the names of its two variables, by what follows `PERIHELION_STAGE_` in them. A key of
+ * another length would only fail once a person opens the Launcher, as a signature that is wrong.
+ */
+const StageSourceVariables = Schema.Struct({
+  KEY: StageSource.fields.publicKey.check(
+    Schema.makeFilter(({ length }) => {
+      return length === KEY_BYTES || 'an Ed25519 public key, as create-key prints it';
+    }),
+  ),
+  RELEASES: StageSource.fields.list,
+});
+
+/**
+ * The text of a variable, empty where it is not set. None of them is a secret: the key is the public one.
+ */
+const textOf = (name: string) => {
+  return Config.withDefault(Config.String(name), '');
+};
+
+/**
+ * Whether neither variable is set. An empty one counts as not set, as a CI writes a variable that has no value.
+ */
+const isUnset = Config.map(Config.all(Array.map(Struct.keys(StageSourceVariables.fields), textOf)), Array.every(String.isEmpty));
 
 /**
  * Where the Stage is downloaded from: `PERIHELION_STAGE_RELEASES` and `PERIHELION_STAGE_KEY`, none where neither is
  * set. One of them alone, or one that cannot be read, fails.
  */
-const stageSourceSetting = Config.option(Config.schema(StageSourceVariables, ['PERIHELION', 'STAGE']));
+const stageSourceSetting = isUnset.pipe(
+  Config.flatMap((isNone): Config.Config<Option.Option<StageSource>> => {
+    if (isNone) {
+      return Config.succeed(Option.none());
+    }
+
+    return Config.map(Config.schema(StageSourceVariables), ({ KEY, RELEASES }) => {
+      return Option.some({
+        list: RELEASES,
+        publicKey: KEY,
+      });
+    });
+  }),
+  Config.nested('STAGE'),
+  Config.nested('PERIHELION'),
+);
 
 /**
  * Writes the setting as the texts it was read from.
@@ -40,7 +75,10 @@ export const stageSourceOfBuild = Effect.gen(function* () {
     return {};
   }
 
-  const { KEY, RELEASES } = yield* encodeVariables(setting.value);
+  const { KEY, RELEASES } = yield* encodeVariables({
+    KEY: setting.value.publicKey,
+    RELEASES: setting.value.list,
+  });
 
   return {
     PERIHELION_STAGE_KEY: KEY,

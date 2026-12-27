@@ -1,55 +1,30 @@
-import { Effect, Function, Layer, Stream } from 'effect';
+import { NodeHttpClient } from '@effect/platform-node';
+import { Layer, type Option } from 'effect';
+import { SecureRandom, Signature } from 'effect/crypto';
+import { Socket } from 'effect/socket';
 
-import { SourceUnknown } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { StageControl } from '#src/features/playback/model/stage-control.ts';
-import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
+import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
+import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
+import { FreeSpace } from '#src/shared/api/free-space.ts';
 
 /**
- * An installation that has nowhere to download the Stage from.
+ * What an installation needs beside the Launcher's folder and its source: the network, the room of the disk, and
+ * signatures.
  */
-const sourceUnknown = () => {
-  return InstallState.cases.Failed.make({
-    failure: SourceUnknown.make({}),
-  });
+const INSTALL_PLATFORM = Layer.mergeAll(NodeHttpClient.layerUndici, FreeSpace.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)));
+
+/**
+ * The control of the Stage over the WebSocket of Electron's own Node.
+ */
+const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal));
+
+/**
+ * The services of the Launcher: an installation that downloads the Stage from the source, and the control of the Stage
+ * it installs.
+ */
+export const launcherServices = (source: Option.Option<StageSource>) => {
+  const stageInstallLayer = stageInstallLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, Layer.succeed(LauncherStageSource, source)]));
+
+  return Layer.merge(stageInstallLayer, stageControlLayer);
 };
-
-/**
- * One value now, and none after it.
- */
-const always = <Value>(value: () => Value) => {
-  return Stream.concat(Stream.sync(value), Stream.never);
-};
-
-/**
- * An installation that has nowhere to download the Stage from, and says so, until the one that downloads it takes its
- * place.
- */
-const stageInstallLayer = Layer.succeed(
-  StageInstall,
-  StageInstall.of({
-    changes: always(sourceUnknown),
-    installed: Effect.succeedNone,
-    retry: Effect.void,
-  }),
-);
-
-/**
- * A control with no Stage to run, until the one that runs it takes its place.
- */
-const stageControlLayer = Layer.succeed(
-  StageControl,
-  StageControl.of({
-    answerFlashWarning: Function.constant(Effect.void),
-    changes: always(Function.constant(StageRun.cases.Stopped.make({}))),
-    setTransport: Function.constant(Effect.void),
-    start: Function.constant(Effect.void),
-    stop: Effect.void,
-  }),
-);
-
-/**
- * The services of the Launcher people download.
- */
-export const launcherServices = Layer.merge(stageInstallLayer, stageControlLayer);
