@@ -73,7 +73,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The app people download holds its build and no package, so nothing is a dependency at run time: Electron is the
     // program that runs the build, and the rest makes the build and the app.
-    files: ['src/app/lib/launcher-fuses.ts', 'src/app/lib/open-launcher.ts', 'src/app/package-main.ts', 'src/app/routes.ts', 'src/app/vite/launcher-build.ts'],
+    files: ['src/app/lib/electron-fuses.ts', 'src/app/lib/open-launcher.ts', 'src/app/package-main.ts', 'src/app/routes.ts', 'src/app/vite/launcher-build.ts'],
     rules: {
       'house/declared-dependencies': 'off',
     },
