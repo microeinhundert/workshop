@@ -6757,7 +6757,7 @@
               "tests/features/stop-command/lib/stop-command-constructor.test.ts > a commit inherited before the session start is not checked; a commit during the session is",
               "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
               "tests/features/stop-command/lib/stop-command-constructor.test.ts > an unparseable start date falls back to the merge base, and the check fires",
-              "tests/features/stop-command/model/session-start.test.ts > an unparseable first date gives none, so the base falls back"
+              "tests/features/stop-command/model/transcript-start-time.test.ts > an unparseable first date gives none, so the base falls back"
             ]
           }
         },

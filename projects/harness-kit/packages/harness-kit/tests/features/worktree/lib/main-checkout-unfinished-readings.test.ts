@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { readingStopped } from '#src/features/worktree/lib/main-checkout-stops.ts';
+import { readingStopped } from '#src/features/worktree/lib/main-checkout-unfinished-readings.ts';
 
 describe('Why a reading stopped', () => {
   it('is a line too deep where the engine threw a limit of its own, and holds what it threw', () => {

@@ -3,7 +3,7 @@ import { Array, type Duration, Effect, FileSystem, Option, Path, pipe, String } 
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
-import { writtenSince } from '#src/features/format/api/shell-writes.ts';
+import { writtenSince } from '#src/features/format/api/shell-mark-store.ts';
 import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';

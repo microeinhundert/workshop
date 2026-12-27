@@ -62,9 +62,9 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
   });
 
   it('reads the boundary from the side of a module of the chunk too', () => {
-    const source = "import { resolvePath } from '#src/features/protection/model/file-write.ts';\n\nconst HOME = resolvePath('/', 'home');";
+    const source = "import { resolvedPath } from '#src/shared/model/resolved-path.ts';\n\nconst HOME = resolvedPath('/', 'home');";
 
-    assert.deepStrictEqual(loadTimeBoundaryUses('projects/harness-kit/packages/harness-kit/src/features/protection/model/shell-writes.ts', source), ['resolvePath']);
+    assert.deepStrictEqual(loadTimeBoundaryUses('projects/harness-kit/packages/harness-kit/src/features/protection/model/shell-writes.ts', source), ['resolvedPath']);
   });
 
   it.effect('uses nothing a module imports across the boundary while it loads, since the two chunks import each other', () => {
