@@ -16,7 +16,7 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
   - **What such a step finds out for the agent** it says with `tellAgent`, and the dispatcher adds it to the context of the answer, in the configured order (`AgentNotes`, one list for each Policy of the call); a `Stop` drops it, as it drops any context.
   - **The Policies of one call share** each read of a transcript (`CallTranscripts`, which `transcriptText` reads through).
   - **After a session start's Policies have decided**, the hook sweeps old session state ([Each session keeps its own state](session.md#each-session-keeps-its-own-state-and-a-stop-check-judges-only-what-it-touched)).
-- **A Policy that fails, dies or runs out of time** follows its fail mode: `open` allows and logs `policy_failed_open` on standard error, annotated with the Policy and the problem (the error, the defect or the timeout), `closed` denies with the Policy's id and the problem. When the payload names the hook's event but lacks fields the Policies read, the dispatcher degrades (`dispatchUnreadHook`): no Policy runs, every `closed` Policy of the event denies and the `open` ones allow.
+- **A Policy that fails, dies or runs out of time** follows its fail mode: `open` allows and logs `policy_failed_open` on standard error (which, for a call that exits 0, reaches only Claude Code's debug log), annotated with the Policy and the problem (the error, the defect or the timeout), `closed` denies with the Policy's id and the problem. When the payload names the hook's event but lacks fields the Policies read, the dispatcher degrades (`dispatchUnreadHook`): no Policy runs, every `closed` Policy of the event denies and the `open` ones allow.
 
 ## Only the codec knows Claude Code's wire format
 

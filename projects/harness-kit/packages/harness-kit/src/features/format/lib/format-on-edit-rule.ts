@@ -158,7 +158,7 @@ const formatEdited = (formatters: readonly ProjectTool[], deadline: Duration.Dur
 
 /**
  * Formats the files a `Bash` call wrote (`writtenSince`) in the checkout it ran in: none past `shellWritesLimit`, where
- * a note names the count.
+ * a skip note names the count (`skipNote`).
  */
 const formatWritten = (formatters: readonly ProjectTool[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
   const deadline = Duration.millis(options.deadlineMillis);

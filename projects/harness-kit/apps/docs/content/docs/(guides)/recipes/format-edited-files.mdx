@@ -21,13 +21,13 @@ Ask the agent to change a file, such as `src/cart.ts`. When the edit lands, the 
 
 ## If it does not work
 
-The edit always stands. When Prettier refuses the file, as on a syntax error, the agent reads what Prettier wrote and can correct the file. A formatter that takes more than 10 seconds is stopped and leaves a note in the transcript view. When Prettier is not installed, the file stays as it was, and the agent is told why at its first edit:
+The edit always stands. When Prettier refuses the file, as on a syntax error, the agent reads what Prettier wrote and can correct the file. A formatter that takes more than 10 seconds is stopped; neither you nor the agent is told, and the note is in Claude Code's debug log (`claude --debug`). When Prettier is not installed, the file stays as it was, and the agent is told why at its first edit:
 
 ```text title="What the agent reads"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-Run `npm ci`, and the next edit is formatted. If nothing is formatted and no note appears, run `npx harness-kit config check` and `npx harness-kit settings sync`.
+Run `npm ci`, and the next edit is formatted. If nothing is formatted and neither the agent nor the debug log says why, run `npx harness-kit config check` and `npx harness-kit settings sync`.
 
 ## Use another formatter
 

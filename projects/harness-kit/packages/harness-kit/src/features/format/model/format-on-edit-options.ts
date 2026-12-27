@@ -89,7 +89,7 @@ export const FormatOnEditOptionsSchema = Schema.Struct({
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   shellWritesLimit: Schema.Int.check(Schema.isGreaterThan(0))
     .annotate({
-      description: 'The most files formatted after one `Bash` call; past it none is formatted and a note names the count. Only with `shellWrites`.',
+      description: "The most files formatted after one `Bash` call; past it none is formatted and a note in Claude Code's debug log names the count. Only with `shellWrites`.",
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(50))),
 });

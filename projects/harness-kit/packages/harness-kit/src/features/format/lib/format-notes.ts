@@ -14,8 +14,8 @@ const noteText = (note: string) => {
 };
 
 /**
- * Writes a skip note on standard error, which Claude Code keeps in the session's transcript for the user: a hook that
- * exits with 0 hands none of it to the agent.
+ * Writes a skip note on standard error, for whoever reads Claude Code's debug log to find out why a file was not
+ * formatted: of a hook that exits with 0 Claude Code shows it nowhere else, and hands the agent none of it.
  */
 export const skipNote = (note: string) => {
   return Console.error(noteText(note));

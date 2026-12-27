@@ -79,7 +79,7 @@ The log never reaches the agent, and a log that cannot be written is dropped wit
 
 ## Why did it behave this way?
 
-- **A call went through that should not have, and you see `policy_failed_open` on standard error.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
+- **A call went through that should not have, and the debug log holds `policy_failed_open`.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Claude Code shows it nowhere else, so look in the kit's debug log ([below](#what-happened-in-a-real-session)) or in Claude Code's (`claude --debug`). Fix the cause, or raise the entry's `timeoutMillis`.
 - **A call is refused and no Policy decided it.** A `permissions` rule did: Claude Code refuses a call a deny rule matches. Look in `.claude/settings.json` for the rule, and in your configuration for where it comes from ([Permissions and the sandbox](/docs/policies/permissions)).
 - **Claude Code asks you about a command.** An `ask` rule matched it, or Claude Code's own permission mode does.
 - **A rule did not catch a command.** A `Bash` rule matches the text of a command, so `sh -c '…'` does not match it.
