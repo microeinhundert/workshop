@@ -3,8 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, type Schema } from 'effect';
 
 import { CheckIdSchema } from '#src/features/check/model/check.ts';
-import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 
 /**
  * The `vite` alias the installed vite-plus of the fixtures pins.

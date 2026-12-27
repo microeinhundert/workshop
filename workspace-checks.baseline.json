@@ -178,8 +178,6 @@
     "projects/workspace-checks/packages/workspace-checks/src/features/config/model/define-config.ts: test-only export ConstructorEntryInput",
     "projects/workspace-checks/packages/workspace-checks/src/features/structure/lib/project-files.ts: test-only export ProjectFilesScope",
     "projects/workspace-checks/packages/workspace-checks/src/features/structure/lib/project-files.ts: test-only export mapTargets",
-    "projects/workspace-checks/packages/workspace-checks/src/features/workspace/lib/vite-plus-pins.ts: test-only export mismatchFinding",
-    "projects/workspace-checks/packages/workspace-checks/src/features/workspace/lib/vite-plus-pins.ts: test-only export vitePlusPinMismatches",
     "projects/workspace-checks/packages/workspace-checks/tooling/reference/reference-model.ts: test-only export rootCommand"
   ]
 }

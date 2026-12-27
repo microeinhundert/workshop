@@ -4,8 +4,8 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect } from 'effect';
 
 import { CheckIdSchema } from '#src/features/check/model/check.ts';
-import { runCheck, runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { runCheck, runConfig } from '#src/features/testing/lib/test-runs.ts';
 
 /**
  * A Check written in code that requires a license file at the root.

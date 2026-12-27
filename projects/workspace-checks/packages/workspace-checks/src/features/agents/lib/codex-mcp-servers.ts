@@ -1,52 +1,7 @@
 import { Array, Effect, Filter, Function, Option, pipe, Record, Schema, String } from 'effect';
 
-import { McpConfigInvalid } from '#src/features/agents/lib/mcp-server-failures.ts';
-
-/**
- * An MCP server as both agent configurations declare it, reduced to what decides how it starts: the address of a remote
- * server, or the command and arguments of a local one. Fields only one agent reads (Claude Code's `type` and
- * `alwaysLoad`) are left out when decoding.
- */
-export const McpServerSchema = Schema.Union([
-  Schema.Struct({
-    url: Schema.String,
-  }),
-  Schema.Struct({
-    args: Schema.Array(Schema.String).pipe(Schema.optionalKey),
-    command: Schema.String,
-  }),
-]);
-
-/**
- * The servers of a configuration by name.
- */
-const McpServersSchema = Schema.Record(Schema.String, McpServerSchema);
-
-/**
- * The MCP servers of a configuration by name.
- */
-export type McpServers = typeof McpServersSchema.Type;
-
-/**
- * Claude Code's `.mcp.json`: a JSON document whose `mcpServers` member holds the servers by name.
- */
-const ClaudeConfigSchema = Schema.Struct({
-  mcpServers: McpServersSchema,
-});
-
-/**
- * Decodes the text of `.mcp.json`.
- */
-const decodeClaude = Schema.decodeEffect(Schema.fromJsonString(ClaudeConfigSchema));
-
-/**
- * The servers `.mcp.json` declares.
- */
-export const claudeServers = (text: string) => {
-  return Effect.map(decodeClaude(text), ({ mcpServers }) => {
-    return mcpServers;
-  });
-};
+import { McpConfigInvalid } from '#src/features/agents/lib/codex-config-failures.ts';
+import { McpServersSchema } from '#src/features/agents/lib/mcp-server.ts';
 
 /**
  * The header of a table of one server, `[mcp_servers.<name>]`.

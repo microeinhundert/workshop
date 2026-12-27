@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { mismatchFinding, vitePlusPinMismatches } from '#src/features/workspace/lib/vite-plus-pins.ts';
+import { mismatchFinding, vitePlusPinMismatches } from '#src/features/vite-plus/lib/vite-plus-pins.ts';
 
 /**
  * The `vite` alias that the vite-plus of the fixtures pins.

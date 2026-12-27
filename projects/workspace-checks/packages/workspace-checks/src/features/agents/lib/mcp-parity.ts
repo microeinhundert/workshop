@@ -1,6 +1,8 @@
 import { Array, Effect, FileSystem, Option, pipe, Record, Schema, String } from 'effect';
 
-import { claudeServers, codexServers, type McpServers, McpServerSchema } from '#src/features/agents/lib/mcp-servers.ts';
+import { claudeServers } from '#src/features/agents/lib/claude-mcp-servers.ts';
+import { codexServers } from '#src/features/agents/lib/codex-mcp-servers.ts';
+import { type McpServers, McpServerSchema } from '#src/features/agents/lib/mcp-server.ts';
 import type { Finding } from '#src/features/check/model/check.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 import { declaredFile, type OptionsBase } from '#src/shared/lib/declared-file.ts';
