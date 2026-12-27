@@ -24,6 +24,10 @@ interface StageAnswers {
   readonly apiVersion: number;
   readonly files: FileTree;
   readonly platform: StagePlatform;
+  /**
+   * The text of its program, where the test names no files.
+   */
+  readonly program: string;
   readonly version: string;
 }
 
@@ -70,27 +74,28 @@ const packedArchive = Effect.fnUntraced(function* (name: string, files: FileTree
 });
 
 /**
- * The files of a stand-in for the packaged Stage: a program that prints its version, and filler.
+ * The files of a stand-in for the packaged Stage: its program, and filler.
  */
-const stageFiles = Effect.fnUntraced(function* (version: string) {
+const stageFiles = Effect.fnUntraced(function* (program: string) {
   const filler = yield* Effect.replicateEffect(Random.nextInt, FILLER_NUMBERS, {
     concurrency: 1,
   });
 
   const files: FileTree = {
     'Stage.app/Contents/Resources/filler.txt': Array.join(Array.map(filler, String), ' '),
-    [STAGE_EXECUTABLE]: `#!/bin/sh\necho ${version}\n`,
+    [STAGE_EXECUTABLE]: program,
   };
 
   return files;
 });
 
 /**
- * A packaged Stage for this machine that speaks the client's version of the API, but for what a test says otherwise.
+ * A packaged Stage for this machine that speaks the client's version of the API and whose program prints its own, but
+ * for what a test says otherwise.
  */
 export const packagedStage = Effect.fnUntraced(function* (answers: Partial<StageAnswers> = {}) {
   const version = answers.version ?? '1.0.0';
-  const files = answers.files ?? (yield* stageFiles(version));
+  const files = answers.files ?? (yield* stageFiles(answers.program ?? `#!/bin/sh\necho ${version}\n`));
   const file = yield* packedArchive(`stage-${version}.tar.gz`, files);
 
   const stage: PackagedStage = {

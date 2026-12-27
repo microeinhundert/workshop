@@ -9,7 +9,7 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
-import { buildLauncher, openedLauncher, pressed, quit, screenShown, timelineOf } from '#tests/helpers/opened-launcher.ts';
+import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf } from '#tests/helpers/opened-launcher.ts';
 
 /**
  * The folder of the Launcher with stand-ins.
@@ -57,25 +57,6 @@ const soughtWhilePlaying = (page: Page) => {
     });
   });
 };
-
-/**
- * Moves the paused Show to its end from the keyboard, and loads the page again once that is answered, which then shows
- * what the Stage was told and not what the page still held. A page that loads again breaks off a command under way.
- */
-const soughtToEnd = Effect.fnUntraced(function* (page: Page) {
-  const timeline = timelineOf(page);
-  const atEnd = timeline.and(page.locator('[aria-valuetext="1:30 of 1:30"]'));
-
-  yield* Effect.promise(() => {
-    return Promise.all([page.waitForResponse(/\/show\/transport/u), timeline.press('End')]);
-  });
-  yield* Effect.promise(() => {
-    return page.reload();
-  });
-  yield* Effect.promise(() => {
-    return atEnd.waitFor();
-  });
-});
 
 // The live clock, so that a build or a program that hangs is ended.
 layer(NodeServices.layer, {

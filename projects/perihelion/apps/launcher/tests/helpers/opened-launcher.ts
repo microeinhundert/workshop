@@ -95,6 +95,25 @@ export const timelineOf = (page: Page) => {
 };
 
 /**
+ * Moves the paused Show to its end from the keyboard, and loads the page again once that is answered, which then shows
+ * what the Stage was told and not what the page still held. A page that loads again breaks off a command under way.
+ */
+export const soughtToEnd = Effect.fnUntraced(function* (page: Page) {
+  const timeline = timelineOf(page);
+  const atEnd = timeline.and(page.locator('[aria-valuetext="1:30 of 1:30"]'));
+
+  yield* Effect.promise(() => {
+    return Promise.all([page.waitForResponse(/\/show\/transport/u), timeline.press('End')]);
+  });
+  yield* Effect.promise(() => {
+    return page.reload();
+  });
+  yield* Effect.promise(() => {
+    return atEnd.waitFor();
+  });
+});
+
+/**
  * Waits until the Launcher's process has ended: gives its exit code.
  */
 const processEnded = (application: ElectronApplication) => {
