@@ -8,16 +8,33 @@ import { String } from 'effect';
 const PACKAGED = /^\/(?:package\.json|dist)(?:\/|$)/u;
 
 /**
- * How the Launcher in a folder becomes an app for Apple silicon, in `release/` of that folder. It is signed ad hoc, as
- * the Mac asks of every program for Apple silicon: that names no developer, so Gatekeeper stops a downloaded copy
- * until the person allows it.
+ * How the app is signed: ad hoc, as the Mac asks of every program for Apple silicon. That names no developer, so
+ * Gatekeeper stops a downloaded copy until the person allows it.
+ */
+const SIGNING: Options['osxSign'] = {
+  // Without it the packager only warns of an app it could not sign, and makes it all the same.
+  continueOnError: false,
+  identity: '-',
+  identityValidation: false,
+  optionsForFile: () => {
+    return {
+      // The hardened runtime loads only libraries of the program's own developer, and an ad hoc signature has none.
+      hardenedRuntime: false,
+    };
+  },
+};
+
+/**
+ * How the Launcher in a folder becomes an app for Apple silicon, in `release/` of that folder.
  */
 export const packageOptions = (launcherFolder: string, electronVersion: string): Options => {
   return {
     appBundleId: 'com.microeinhundert.perihelion',
     appCategoryType: 'public.app-category.entertainment',
     arch: 'arm64',
+    // The app starts only from this archive, and only with the hash the packager writes of it (`launcher-fuses.ts`).
     asar: true,
+    asarIntegrityDigest: true,
     dir: launcherFolder,
     electronVersion,
     executableName: 'Perihelion',
@@ -27,16 +44,7 @@ export const packageOptions = (launcherFolder: string, electronVersion: string):
       return String.isNonEmpty(path) && !PACKAGED.test(path);
     },
     name: 'Perihelion',
-    osxSign: {
-      identity: '-',
-      identityValidation: false,
-      optionsForFile: () => {
-        return {
-          // The hardened runtime loads only libraries of the program's own developer, and an ad hoc signature has none.
-          hardenedRuntime: false,
-        };
-      },
-    },
+    osxSign: SIGNING,
     out: `${launcherFolder}/release`,
     overwrite: true,
     platform: 'darwin',

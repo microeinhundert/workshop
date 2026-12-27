@@ -27,4 +27,16 @@ describe('packageOptions', () => {
     assert.deepStrictEqual([platform, arch], ['darwin', 'arm64']);
     assert.propertyVal(osxSign, 'identity', '-');
   });
+
+  it('makes no app that is not signed', () => {
+    const { osxSign } = packageOptions('/launcher', '45.0.0');
+
+    assert.propertyVal(osxSign, 'continueOnError', false);
+  });
+
+  it('puts the Launcher into an archive whose hash the app holds, which its fuses ask for', () => {
+    const { asar, asarIntegrityDigest } = packageOptions('/launcher', '45.0.0');
+
+    assert.deepStrictEqual([asar, asarIntegrityDigest], [true, true]);
+  });
 });
