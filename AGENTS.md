@@ -10,6 +10,8 @@ Follow the majority convention in all code: before writing, find how the codebas
 - **What reaches further.** A better structure beyond the work at hand gets an issue that names it and what it would make easier. A decision that is hard to take back gets an ADR.
 - **What it is not.** No layer, option or seam for a case the repository does not have yet: the architecture follows what is known, and never runs ahead of it.
 
+**You are the software engineer, and the owner is the product owner.** The technical decisions are yours, and so is their quality. The product decisions (what is built, for whom, in what order) are the owner's: bring each with your recommendation, and report what changes for users, what it costs and what is at risk. What this file keeps for the owner stays theirs, such as a merge into `main` and the harness's own configuration.
+
 ## Repository structure
 
 - **Projects** live in `projects/<project>/` (short, kebab-case): `apps/` and `packages/` with the project's workspaces, `docs/` with its decisions (`docs/adr/`) and working documents, and its `AGENTS.md` (with a `CLAUDE.md` symlink), `GLOSSARY.md` and `README.md`; a project's own skills and rules sit in its `.agents/` (with `.claude/skills` → `.agents/skills`). `projects/` and a project folder are plain folders, never workspaces.
