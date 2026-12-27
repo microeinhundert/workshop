@@ -85,8 +85,8 @@ const labelledName = (source: SourceText, index: number): Option.Option<CommentF
 };
 
 /**
- * The names of specifications, groups and cases that carry an issue's number, which `docs/conventions.md#tests` has no
- * test's name do.
+ * The names of specifications, groups and cases that carry an issue's number, which
+ * `docs/conventions/tests.md#what-a-test-states` has no test's name do.
  */
 export const labelledSpecs = ({ source }: CommentedSource): readonly CommentFinding[] => {
   return Array.flatMap(source.code, (_token, index) => {
