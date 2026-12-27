@@ -4,7 +4,7 @@ import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
 import { answerNext, failing, printing, respondWith } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option, pipe, String } from 'effect';
 
-import { DIST_TAG_FIX } from '#src/shared/api/npm-staging.ts';
+import { DIST_TAG_FIX } from '#src/shared/api/npm-dist-tags.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';

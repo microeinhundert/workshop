@@ -6,8 +6,8 @@ import { downloadSite } from '#src/features/kinds/lib/site-download.ts';
 import { pagesBasePath, siteAssetName, siteHandle } from '#src/features/kinds/model/target-kind.ts';
 import { newestState, signOffDescription } from '#src/features/observe/model/deployments.ts';
 import { newestDeployment, openDeployment } from '#src/features/plan/model/lane-history.ts';
-import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
+import type { SiteDeploy } from '#src/features/plan/model/site-deploy.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
 import { advance, historyOf, laneDeployments, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
@@ -15,7 +15,7 @@ import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import { type BuiltArtifact, requireBuiltArtifact, type SiteArtifact } from '#src/features/steps/model/artifact.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
 import { SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
-import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
@@ -120,7 +120,7 @@ export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder 
   }
 
   const built = yield* Effect.fromResult(requireBuiltArtifact(artifacts, 'pages', release));
-  const body = yield* changelogEntry(folder, release.version);
+  const body = yield* releaseBody(folder, release.version);
 
   const made = yield* githubReleaseStep(
     release,

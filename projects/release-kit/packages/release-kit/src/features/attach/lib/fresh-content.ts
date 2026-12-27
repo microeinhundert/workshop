@@ -2,7 +2,7 @@ import { Array, type DateTime, Effect, FileSystem, HashSet, Option, Path, pipe, 
 
 import type { CheckedOutVersion } from '#src/features/attach/lib/checked-out-version.ts';
 import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
-import { shownTime } from '#src/features/attach/model/attach-words.ts';
+import { shownTime } from '#src/features/attach/model/attach-report.ts';
 import { staleEntry } from '#src/features/attach/model/stale-entry.ts';
 import { type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
 import type { BuiltContent } from '#src/features/kinds/model/built-content.ts';

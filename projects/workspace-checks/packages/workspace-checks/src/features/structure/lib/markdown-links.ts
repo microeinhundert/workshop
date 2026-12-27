@@ -1,7 +1,8 @@
-import { Array, Function, Match, Option, pipe, Record, String } from 'effect';
+import { Array, Function, Option, pipe, Record, String } from 'effect';
 
 import type { Finding } from '#src/features/check/model/check.ts';
 import { fileLines } from '#src/features/structure/lib/name-lines.ts';
+import { segmentsFrom } from '#src/shared/lib/path-segments.ts';
 import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
@@ -146,30 +147,6 @@ const linksOf = (text: string): readonly Link[] => {
   const [, links] = Array.mapAccum(String.split(text, '\n'), Option.none<string>(), step);
 
   return Array.flatten(links);
-};
-
-/**
- * The segments of a path below the root that a relative path names from a folder, or none when it climbs out of the
- * root.
- */
-export const segmentsFrom = (folder: readonly string[], relative: string): Option.Option<readonly string[]> => {
-  return pipe(
-    relative,
-    String.split('/'),
-    Array.reduce(Option.some(folder), (current, segment) => {
-      return Option.flatMap(current, (segments) => {
-        return Match.value(segment).pipe(
-          Match.when('..', () => {
-            return Array.init(segments);
-          }),
-          Match.whenOr('.', '', Function.constant(Option.some(segments))),
-          Match.orElse(() => {
-            return Option.some(Array.append(segments, segment));
-          }),
-        );
-      });
-    }),
-  );
 };
 
 /**

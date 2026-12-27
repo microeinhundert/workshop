@@ -7,7 +7,7 @@ import { FetchHttpClient } from 'effect/http';
 import manifest from '#package.json' with { type: 'json' };
 import { withFailureAnnotation } from '#src/app/cli/failure-annotation.ts';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
-import { UPLOAD_CLIENT } from '#src/app/upload-client-layer.ts';
+import { UPLOAD_CLIENT } from '#src/app/github-upload-client-layer.ts';
 import { Archiver } from '#src/shared/api/archiver.ts';
 import { BuildScripts } from '#src/shared/api/build-scripts.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';

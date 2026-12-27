@@ -1,7 +1,7 @@
 import { Array, Function, Option, Order, pipe, Predicate, Schema, Struct } from 'effect';
 
 import type { NpmTokenSecrets } from '#src/features/config/model/release-config.ts';
-import { isToBeMade } from '#src/features/plan/model/file-work.ts';
+import { isToBeMade } from '#src/features/plan/model/files-plan.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
 /**

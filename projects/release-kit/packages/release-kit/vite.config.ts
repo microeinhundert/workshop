@@ -67,13 +67,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
-  {
-    // Two adapters of Changesets that do not say so in their names; they wait for their renames (#3021).
-    files: ['src/shared/api/changelog-file.ts', 'src/shared/api/version-script.ts'],
-    rules: {
-      'house/vendor-module-name': 'off',
-    },
-  },
 ];
 
 /**

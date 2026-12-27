@@ -1,8 +1,8 @@
 import { Array, Effect, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
+import { listing, readCall, withParams } from '#src/shared/api/github-calls.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
-import { listing, readCall, withParams } from '#src/shared/api/github-reads.ts';
 import { currentRepositoryOf, exchange, type GitHubCall, onSuccess, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
 import type { PullRequest, PullRequestDraft, PullRequestText } from '#src/shared/model/github-records.ts';
 

@@ -8,7 +8,7 @@ import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { isTargeted, untargetedNotice } from '#src/features/plan/model/removed-files.ts';
 import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
-import { attachHint } from '#src/features/plan/model/waiting-files.ts';
+import { attachHint } from '#src/features/plan/model/waiting-text.ts';
 import { lanesByName } from '#src/features/settings/model/lane-approvals.ts';
 
 /**

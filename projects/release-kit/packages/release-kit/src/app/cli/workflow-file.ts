@@ -2,7 +2,7 @@ import { Effect, FileSystem, Option } from 'effect';
 import { Command } from 'effect/cli';
 
 import manifest from '#package.json' with { type: 'json' };
-import { readSetVariable } from '#src/shared/api/set-variable.ts';
+import { readOptionalVariable } from '#src/shared/api/environment-variable.ts';
 import { shippedWorkflow, WRITE_COPY } from '#src/shared/api/shipped-workflow.ts';
 import { WorkflowSkew } from '#src/shared/model/workflow-failures.ts';
 
@@ -12,7 +12,7 @@ import { WorkflowSkew } from '#src/shared/model/workflow-failures.ts';
  * workflow (a maintainer's machine, a test) the variable is unset or empty and nothing is checked.
  */
 const checkWorkflowFile = Effect.fn('checkWorkflowFile')(function* () {
-  const workflow = yield* readSetVariable('RELEASE_KIT_WORKFLOW');
+  const workflow = yield* readOptionalVariable('RELEASE_KIT_WORKFLOW');
 
   if (Option.isNone(workflow)) {
     return;

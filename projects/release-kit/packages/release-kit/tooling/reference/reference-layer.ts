@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
-import { UPLOAD_CLIENT } from '#src/app/upload-client-layer.ts';
+import { UPLOAD_CLIENT } from '#src/app/github-upload-client-layer.ts';
 import { Archiver } from '#src/shared/api/archiver.ts';
 import { BuildScripts } from '#src/shared/api/build-scripts.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';

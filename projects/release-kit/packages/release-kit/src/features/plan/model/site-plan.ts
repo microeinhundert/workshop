@@ -6,11 +6,11 @@ import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedSiteDeploy } from '#src/features/plan/model/deploy-request.ts';
 import { finishedIn, intendedVersion, type LaneOfTarget, rejectedIn } from '#src/features/plan/model/lane-history.ts';
-import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
+import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { pagesTargetOf, prereleaseLaneNotice, releasesVersions, versionReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
-import { heldNotice, trainNotice } from '#src/features/plan/model/version-decision.ts';
+import type { SiteDeploy } from '#src/features/plan/model/site-deploy.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { carriesAsset } from '#src/shared/model/github-records.ts';
 

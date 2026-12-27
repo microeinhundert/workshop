@@ -8,10 +8,10 @@ import { causeProblem } from '@microeinhundert/effect-kit';
 import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { emptyBlankLines, writtenChangelog } from '#src/shared/api/changelog-file.ts';
+import { emptyBlankLines, writtenChangelog } from '#src/shared/api/changesets-changelog.ts';
+import { refreshLockfile, runVersionScript } from '#src/shared/api/changesets-commands.ts';
 import { preState } from '#src/shared/api/changesets-pre-state.ts';
-import { refreshLockfile, runVersionScript } from '#src/shared/api/version-script.ts';
-import { changelogEntry } from '#src/shared/model/changelog-entry.ts';
+import { changelogSection } from '#src/shared/model/changelog.ts';
 import type { PendingChangeset, VersionBump, VersionedRelease } from '#src/shared/model/changeset.ts';
 import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
 import { isThrownDefect } from '#src/shared/model/thrown-defect.ts';
@@ -270,7 +270,7 @@ const versionedRelease = Effect.fn('versionedRelease')(function* (root: string, 
 
   const release: VersionedRelease = {
     ...bump,
-    changelog: changelogEntry(changelog, bump.newVersion),
+    changelog: Option.getOrElse(changelogSection(changelog, bump.newVersion), Function.constant('')),
     folder: path.relative(root, workspace.dir),
   };
 

@@ -2,15 +2,11 @@ import { ghRun, originUrl, parseRepositorySlug, repositorySlugText } from '@micr
 import { Duration, Effect, Option, pipe, Redacted, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import type { Spawner } from '#src/shared/api/bounded-command.ts';
 import { currentRepository } from '#src/shared/api/current-repository.ts';
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
 import { setRunPlace } from '#src/shared/api/run-place.ts';
-import { setVariable } from '#src/shared/api/set-variable.ts';
 import { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
-
-/**
- * The process spawner the lookups run on.
- */
-type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 
 /**
  * How long a lookup on a maintainer's machine (`gh auth token`, `git remote get-url origin`) may take: both answer at
@@ -114,7 +110,7 @@ export const repositoryOn = (spawner: Spawner, inJob: boolean) => {
  */
 export const gitHubIdentity = Effect.fnUntraced(function* (spawner: Spawner) {
   const place = yield* setRunPlace;
-  const givenToken = yield* setVariable('GITHUB_TOKEN');
+  const givenToken = yield* optionalVariable('GITHUB_TOKEN');
   const inJob = place === 'job';
   const workflowToken = Option.map(givenToken, Redacted.make);
   const token = inJob || Option.isSome(workflowToken) ? Effect.succeed(workflowToken) : ghToken(spawner);

@@ -1,6 +1,6 @@
 import { Effect, Option, String } from 'effect';
 
-import { setVariable } from '#src/shared/api/set-variable.ts';
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
 
 /**
  * Where release-kit runs: a GitHub Actions job (`GITHUB_ACTIONS=true`) or a person's machine. A failure's fix hangs on
@@ -11,7 +11,7 @@ export type RunPlace = 'job' | 'machine';
 /**
  * Where release-kit runs, as a service's `make` reads it.
  */
-export const setRunPlace = Effect.map(setVariable('GITHUB_ACTIONS'), (actions): RunPlace => {
+export const setRunPlace = Effect.map(optionalVariable('GITHUB_ACTIONS'), (actions): RunPlace => {
   if (Option.contains(actions, 'true')) {
     return 'job';
   }
