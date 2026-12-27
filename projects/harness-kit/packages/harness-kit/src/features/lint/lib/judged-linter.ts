@@ -15,8 +15,8 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 const FILE_READS_CONCURRENCY = 8;
 
 /**
- * What tells a changed file from every other state of it: its name and the fingerprint of what it holds, or its name
- * alone for one that is gone or cannot be read.
+ * What tells a file from every other state of it: its name and the fingerprint of what it holds, or its name alone for
+ * one that is not there or cannot be read.
  */
 const fileState = (root: string) => {
   return Effect.fnUntraced(function* (file: string) {

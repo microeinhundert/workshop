@@ -20,7 +20,7 @@ clang-tidy looks for the compile database in the folder of the source it checks 
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-cpp.config.ts</include>
 
-CMake writes the database into its build folder, where clang-tidy does not find it by itself. Write the linter out then, and name the folder after `-p`:
+CMake writes the database into its build folder, where clang-tidy does not find it by itself. Write the linter out then. Name the folder after `-p`, and the database in `rerunOn`, so that sources that passed are checked again once CMake has written it anew:
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-cpp-build-folder.config.ts</include>
 
