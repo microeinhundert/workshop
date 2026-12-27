@@ -32,12 +32,15 @@ npm run package
 
 2. **Pack the Stage** as a `.tar.gz` that holds the packaged Unreal app, under a name with its version, such as `stage-1.4.0.tar.gz`. `--executable` below is the path of the app's program inside it.
 
-3. **Sign the list** that names it. The command unpacks the archive once, to prove that the Launcher can:
+3. **Attach the archive to a GitHub Release** of this repository, and publish the release: the files of a draft are not public. GitHub takes files of less than 2 GiB.
+
+4. **Sign the list** that names it, with the address of the attached file, as the release's page links it. The command reads the archive on your disk, unpacks it once to prove that the Launcher can, and asks nothing of the address:
 
    ```sh
    node src/app/cli.ts sign-release \
      --private-key ~/perihelion-stage.key \
      --archive stage-1.4.0.tar.gz \
+     --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/stage-1.4.0.tar.gz" \
      --executable Perihelion.app/Contents/MacOS/Perihelion \
      --stage-version 1.4.0 \
      --api-version 8 \
@@ -47,7 +50,11 @@ npm run package
 
    `--api-version` is the version of the Remote Control API that Stage speaks, which `npm run unreal:remote -- get-api` prints in the [Stage's workspace](../stage/README.md) while it runs. A Launcher downloads only a Stage that speaks its own version.
 
-4. **Upload both files into one folder**, the archive first and the list after it. The address of the list is the value of `PERIHELION_STAGE_RELEASES`. The server should answer range requests, so that a broken download goes on where it stopped.
+   Sign the very file you attached. A Launcher throws away an archive with other bytes, and the same Stage packed again has others.
+
+5. **Commit the list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub: a Launcher that reads the list earlier cannot install the Stage. The value of `PERIHELION_STAGE_RELEASES` is the list's address there, `https://raw.githubusercontent.com/<owner>/<repository>/main/<path of the list>`.
+
+Both files can also lie in one folder of any server: leave `--archive-address` out, and upload the archive first and the list after it. The server should answer range requests, so that a broken download goes on where it stopped.
 
 ## Reference
 
