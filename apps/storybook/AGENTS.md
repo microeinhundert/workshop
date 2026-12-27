@@ -1,0 +1,35 @@
+# @microeinhundert/storybook: agent instructions
+
+These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to take part is the [`README.md`](README.md).
+
+## Working on stories, in any workspace
+
+- **The guides.** The skills `write-stories`, `test-stories`, `component-docs` and `ui-review` print Storybook's own guides, which fit the installed version. Read the one for the task before writing a story.
+- **The commands.** A guide says `npx storybook tools …`. Run `npm run -s storybook:tools -- …` in the workspace's folder: the script turns telemetry off. A guide itself is printed with `STORYBOOK_DISABLE_TELEMETRY=1 npx --no-install storybook skills <name>` there. What the tools find and a review shows stays on this machine.
+- **Upgrades are the owner's.** `storybook init`, `add`, `upgrade` and `automigrate` rewrite manifests and settings, so they run only on the owner's word. The skills `storybook-setup` and `storybook-upgrade` are for that day.
+- **Our rules win over a guide's** where they differ:
+  - A story is made with `preview.meta` and `meta.story` (CSF 4), never `Meta`, `StoryObj` or a default export.
+  - Colour schemes, contrast and motion are the shell's globals; a network answer is passed in as a prop. No MSW, `mockdate` or `addon-themes` is added.
+  - The tags `ai-generated` and `needs-work` and the `CssCheck` story stay out: a story that is not right is not committed.
+  - Names, comments and types follow [`docs/conventions.md`](../../docs/conventions.md), and every story says in its comment what it shows.
+  - Stop a server you started once you have looked, and end the report as your brief says, with the review's address in it where a review was asked for.
+- **A picture that changed** is looked at before it is kept: `--update` is the last step of a change of look, never the way to a green test.
+
+## The shell names no project
+
+- `contributorFolders` finds the workspaces, and `titlePrefixOf` reads the names in the sidebar off their folders. A project's name here fails `workspace:check`.
+- **Each story brings its contributor's preview.** Storybook composes the preview a CSF 4 story was made from, so each contributor keeps its own toolbar values and stylesheet inside the one build. The preview of `.storybook/` here is for pages without a story.
+- **One stylesheet at a time.** A contributor passes its stylesheet as text (`?inline`), and `beforeEach` mounts it for the time its story is shown. An `import '…/app.css'` in a preview or a story would stay in the page and style every project's stories, as the stylesheet a part imports for itself does: its class names must be its own; `tests/app/cli/build.test.ts` holds both on a story and on a docs page.
+
+## Traps
+
+- **Storybook reads `.storybook/` as text.** It takes `tags` only from a call of a function named `definePreview`, imported from a path with `storybook` in it, and only where the value is written there. So the shell's functions keep Storybook's names, and each preview writes `tags: ['autodocs']` itself.
+- **`storybook.lock`** in a `.storybook/` is written by Storybook and committed as it is.
+- **The build sets `NODE_ENV` itself.** Under a test run's, React's JSX writes the path of every source file into the pages, which are public.
+- **A build is never cached.** The contributors depend on the shell, so the shell's task cannot depend on them, and Turborepo would restore a Storybook of older stories. It takes about two seconds.
+- **`dist/sources.json`** records what the pages were built from, hashed before the build; the assembler of the site refuses pages whose sources have changed since. It knows the workspaces that took part then, so one that has joined since goes unnoticed; the site's own build always builds the Storybook first.
+- **`@typescript/native`** is TypeScript 7.1 for `docgenSpecifier` alone: 7.0, which checks the workspace, has no API to read a part's props with. It goes once the workspace is on 7.1.
+
+## Raising the version
+
+Every `storybook` and `@storybook/*` package has one exact version, here and in each contributor, and the Storybook skills are pinned to its tag ([`.agents/VENDORED.md`](../../.agents/VENDORED.md)): raise all of them together. Done when the suites here and every contributor's stories pass, and a run of `dev` and of `build` with its connections watched still reaches only this machine.

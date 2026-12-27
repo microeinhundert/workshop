@@ -81,6 +81,16 @@ const showing = (isFlashWarningGiven: boolean, isPlaying: boolean): HeldStateMak
 };
 
 /**
+ * A download that has come a third of the way.
+ */
+const DOWNLOADING_A_THIRD = installing(
+  InstallState.cases.Downloading.make({
+    received: 37_700_000_000,
+    size: 110_800_000_000,
+  }),
+);
+
+/**
  * A download with the longest amounts there are.
  */
 export const DOWNLOADING = installing(
@@ -176,6 +186,10 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.appendAll(
     },
     {
       name: 'a download',
+      state: DOWNLOADING_A_THIRD,
+    },
+    {
+      name: 'a download that is nearly there',
       state: DOWNLOADING,
     },
     {

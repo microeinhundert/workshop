@@ -1,0 +1,92 @@
+import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
+import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
+import { Array } from 'effect';
+import { defineConfig } from 'vite-plus';
+
+import { STORIES_EXEMPTIONS } from '#src/app/vite.ts';
+
+/**
+ * Where a house rule does not apply in this package, with its reason.
+ */
+const PACKAGE_EXEMPTIONS: Exemptions = [
+  ...STORIES_EXEMPTIONS,
+  {
+    // Workspaces of a repository of their own, as small as Storybook lets them be, and the configuration that shows
+    // them.
+    files: ['tests/fixtures/**'],
+    rules: {
+      'house/package-layout': 'off',
+      'import/no-default-export': 'off',
+    },
+  },
+  {
+    // Storybook reads a contributor's `.storybook/` as text and knows its configuration by the names `defineMain` and
+    // `definePreview`, so the shell's functions carry them too.
+    files: ['src/app/main.ts', 'src/app/preview.ts'],
+    rules: {
+      'house/no-rename-alias': 'off',
+    },
+  },
+  {
+    // Storybook loads its configuration and runs a preview's hooks outside any runtime.
+    files: ['src/app/main.ts', 'src/app/preview.ts'],
+    rules: {
+      'house/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // What a contributor's stylesheet styles is the document, and its rules are the document's.
+    files: ['src/app/preview.ts', 'src/shared/lib/mounted-styles.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
+    // The setup file of the stories' tests, whose cases Storybook writes: a hook is the only place left to compare the
+    // picture of each, the document's, and Vitest awaits its promise.
+    files: ['src/app/picture-setup.ts'],
+    rules: {
+      'effecttsgo/async-function': 'off',
+      'house/no-dom-outside-primitives': 'off',
+      'vitest/no-hooks': 'off',
+      'vitest/no-standalone-expect': 'off',
+      'vitest/require-top-level-describe': 'off',
+    },
+  },
+  {
+    // The condition of a stylesheet's rule is changed by writing it, so the type of one lets it be written.
+    files: ['src/shared/lib/media-emulation.ts'],
+    rules: {
+      'eslint/no-param-reassign': 'off',
+      'house/no-mutation': 'off',
+      'house/readonly-types': 'off',
+    },
+  },
+  {
+    // Vite reads the settings of the stories' tests at once, outside any runtime, and only Node's process says which
+    // system this is.
+    files: ['src/app/vite.ts'],
+    rules: {
+      'eslint/no-restricted-globals': [
+        'error',
+        ...Array.filter(RESTRICTED_GLOBALS, ({ name }) => {
+          return name !== 'process';
+        }),
+      ],
+    },
+  },
+];
+
+export default defineConfig(
+  packageConfig({
+    exemptions: PACKAGE_EXEMPTIONS,
+    test: {
+      coverage: {
+        ...HOUSE_COVERAGE,
+        // What only runs inside a Storybook, or in the browser of the stories' tests, which the suites of the built
+        // Storybook and every contributor's stories do; and `cli.ts`, which only runs the build on Node's platform.
+        exclude: ['src/app/cli.ts', 'src/app/picture-setup.ts', 'src/app/preview.ts', 'src/app/vite.ts', 'src/app/vite/emulate-media-features.ts', 'src/shared/lib/mounted-styles.ts', 'src/shared/lib/test-browser.ts'],
+      },
+    },
+  }),
+);
