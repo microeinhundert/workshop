@@ -1,4 +1,4 @@
-import { Array, Cause, type Duration, Effect, ErrorReporter, Function, Option, pipe, Predicate } from 'effect';
+import { Array, Cause, type Duration, Effect, Function, Option, pipe } from 'effect';
 
 import { askedSeverity } from '#src/shared/lib/asked-severity.ts';
 import type { SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
@@ -47,16 +47,10 @@ const withClient = <Value>(capture: (client: SentryClientPort, fiber: Parameters
  * asks for.
  */
 const hintOfCause = (cause: Cause.Cause<unknown>): SentryEventHint => {
-  const squashed = Cause.squash(cause);
-
   return {
     cause: Option.some(cause),
     error: cause.pipe(Cause.prettyErrors, Array.head),
-    severity: Option.liftPredicate(squashed, Predicate.isObject).pipe(
-      Option.flatMap((error) => {
-        return askedSeverity(cause, ErrorReporter.getSeverity(error));
-      }),
-    ),
+    severity: askedSeverity(Cause.squash(cause)),
   };
 };
 

@@ -1,6 +1,6 @@
 import { Effect, ErrorReporter, Option } from 'effect';
 
-import { askedSeverity } from '#src/shared/lib/asked-severity.ts';
+import { reportedSeverity } from '#src/shared/lib/asked-severity.ts';
 import { draftOfExceptions } from '#src/shared/lib/sentry-capture.ts';
 import { SentryClient } from '#src/shared/lib/sentry-client.ts';
 import type { SentryMechanism } from '#src/shared/lib/sentry-event.ts';
@@ -31,7 +31,7 @@ const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (holder
     const hint = {
       cause: Option.some(report.cause),
       error: Option.some(report.error),
-      severity: askedSeverity(report.cause, report.severity),
+      severity: reportedSeverity(report.cause, report.severity),
     };
 
     client.value.captureEvent(report.fiber, draftOfExceptions(exceptionChainOf(report.error, REPORTED_MECHANISM), hint), hint);
