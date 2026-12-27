@@ -1,11 +1,11 @@
 import { commandRuns } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, Ref, Struct } from 'effect';
+import { Array, DateTime, Effect, FileSystem, Path, Record, Ref, Struct } from 'effect';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
-import { type FakeWorld, makeWorld, runExit, type World } from '#tests/helpers/fake-world.ts';
+import { COMMITTED_AT, type FakeWorld, makeWorld, runExit, type World } from '#tests/helpers/fake-world.ts';
 import { filesRepository } from '#tests/helpers/files-scenario.ts';
 import { HANDMADE_ARCHIVE, PERSON_CONFIG, releasing } from '#tests/helpers/person-files.ts';
 import { onMaintainersMachine, workflowRun } from '#tests/helpers/release-scenario.ts';
@@ -64,6 +64,45 @@ export const writeBuilt = Effect.fnUntraced(function* (configFile: string, name:
 
   return file;
 }, Effect.orDie);
+
+/**
+ * An hour before the commit a world's checkout is on.
+ */
+export const BEFORE_COMMIT = DateTime.subtract(COMMITTED_AT, {
+  hours: 1,
+});
+
+/**
+ * An hour after the commit a world's checkout is on.
+ */
+export const AFTER_COMMIT = DateTime.add(COMMITTED_AT, {
+  hours: 1,
+});
+
+/**
+ * Dates a built file.
+ */
+export const dateBuilt = Effect.fnUntraced(function* (file: string, at: DateTime.Utc) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const date = DateTime.toDate(at);
+
+  yield* fileSystem.utimes(file, date, date);
+}, Effect.orDie);
+
+/**
+ * The world with files of its checkout tracked, by their paths from the repository's root.
+ */
+export const withTracked = (...tracked: readonly string[]) => {
+  return (state: World): World => {
+    const tree = Record.fromIterableWith(tracked, (file) => {
+      return [file, 'built by hand'];
+    });
+
+    return Struct.assign(state, {
+      trees: Record.set(state.trees, state.commit, tree),
+    });
+  };
+};
 
 /**
  * The world with files changed in its checkout.

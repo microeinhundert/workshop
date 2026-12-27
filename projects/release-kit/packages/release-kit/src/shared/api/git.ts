@@ -70,6 +70,12 @@ export interface GitPort {
    */
   readonly tagsSince: (pattern: string, since: string) => Effect.Effect<readonly string[], GitCommandFailed>;
   /**
+   * The files git tracks in the repository at the given root, those of its submodules included, that are as the commit
+   * checked out has them, relative to that root: what `release-kit attach` needs no other proof of. Left out are the
+   * files git was told not to look at for changes, and every file of a submodule that one tracked file changed in.
+   */
+  readonly unchangedFiles: (root: string) => Effect.Effect<readonly string[], GitCommandFailed>;
+  /**
    * The commit checked out in the repository at the given root, and every file there that differs from it, an untracked
    * one included and an ignored one left out: what `release-kit attach` holds a person's build against.
    */

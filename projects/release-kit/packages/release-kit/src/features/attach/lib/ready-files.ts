@@ -1,11 +1,11 @@
-import { Array, ByteSize, Console, DateTime, Effect, Equal, FileSystem, Option, Path, Predicate, Struct } from 'effect';
+import { Array, ByteSize, Console, type DateTime, Effect, Equal, FileSystem, type HashSet, Option, Path, Struct } from 'effect';
 
 import { type CheckedOutVersion, workspaceFolder } from '#src/features/attach/lib/checked-out-version.ts';
-import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
-import { shownTime } from '#src/features/attach/model/attach-words.ts';
+import { freshContent, provenFiles } from '#src/features/attach/lib/fresh-content.ts';
 import { type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
-import type { BuiltContent, ReadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
+import type { ReadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
 import { builtContent, isPacked, readyReleaseFile, RELEASE_FILE_LIMIT } from '#src/features/kinds/lib/release-file.ts';
+import type { BuiltContent } from '#src/features/kinds/model/built-content.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 import { type FileGroup, fileGroups } from '#src/features/steps/lib/file-build.ts';
 import { BuildScripts } from '#src/shared/api/build-scripts.ts';
@@ -22,17 +22,6 @@ const sourceWords = (file: ReleaseFile, version: string) => {
 };
 
 /**
- * The step that builds a file anew whose build left an old one where it lies.
- */
-const rebuildFix = ({ buildScript }: ReleaseFile) => {
-  if (Predicate.isUndefined(buildScript)) {
-    return 'Build it again from this checkout, deleting the old one first where the build takes it as up to date, then run the command again.';
-  }
-
-  return `\`npm run ${buildScript}\` ran and left it as it was: delete the old one, so that the script writes it anew, then run the command again.`;
-};
-
-/**
  * The files of a version to make ready, and when the commit it was released from was committed.
  */
 interface UnbuiltFiles {
@@ -40,24 +29,6 @@ interface UnbuiltFiles {
   readonly committedAt: DateTime.Utc;
   readonly files: readonly ReleaseFile[];
 }
-
-/**
- * Refuses a file whose newest content is older than the released commit: it was built from an earlier one.
- */
-const freshContent = Effect.fnUntraced(function* ({ checkedOut, committedAt }: UnbuiltFiles, file: ReleaseFile, { written }: BuiltContent) {
-  const { version, workspace } = checkedOut;
-
-  const stale = Option.filter(written, (time) => {
-    return DateTime.isLessThan(time, committedAt);
-  });
-
-  if (Option.isSome(stale)) {
-    return yield* AttachRefused.make({
-      fix: rebuildFix(file),
-      message: `${sourceWords(file, version)}, which ${withVersion(file.name, version)} is made of, was last written on ${shownTime(stale.value)}, before the commit of ${workspace.name} ${version} (${shownTime(committedAt)}), so it was built from something else.`,
-    });
-  }
-});
 
 /**
  * A copy of a file attached as it is, in a temporary folder that is removed with the scope: what is uploaded is then
@@ -114,12 +85,17 @@ const readyCopy = Effect.fnUntraced(function* ({ checkedOut }: UnbuiltFiles, fil
 /**
  * Makes one built file ready, saying what is packed and what came of it: a large folder takes minutes.
  */
-const readyFile = Effect.fnUntraced(function* (unbuilt: UnbuiltFiles, file: ReleaseFile) {
+const readyFile = Effect.fnUntraced(function* (unbuilt: UnbuiltFiles, file: ReleaseFile, proven: HashSet.HashSet<string>) {
   const { version } = unbuilt.checkedOut;
   const folder = yield* workspaceFolder(unbuilt.checkedOut);
   const content = yield* builtContent(folder, file, version);
 
-  yield* freshContent(unbuilt, file, content);
+  yield* freshContent({
+    ...unbuilt,
+    content,
+    file,
+    proven,
+  });
 
   if (!isPacked(file)) {
     return yield* readyCopy(unbuilt, file, content);
@@ -146,10 +122,13 @@ const readyGroup = Effect.fnUntraced(function* (unbuilt: UnbuiltFiles, { files, 
     yield* buildScripts.run(folder, script.value);
   }
 
+  // Read once the script ran, which may have changed what git tracks.
+  const proven = yield* provenFiles(unbuilt.checkedOut);
+
   return yield* Effect.forEach(
     files,
     (file) => {
-      return readyFile(unbuilt, file);
+      return readyFile(unbuilt, file, proven);
     },
     {
       concurrency: 1,
@@ -158,9 +137,9 @@ const readyGroup = Effect.fnUntraced(function* (unbuilt: UnbuiltFiles, { files, 
 });
 
 /**
- * A version's files built, where the configuration names the script that builds them, checked to be no older than the
- * released commit, packed and within GitHub's limit; each lies ready until the scope ends. All of them are ready before
- * the first is attached, so what is refused here leaves the draft as it was.
+ * A version's files built, where the configuration names the script that builds them, what git does not track of them
+ * checked to be no older than the released commit, packed and within GitHub's limit; each lies ready until the scope
+ * ends. All of them are ready before the first is attached, so what is refused here leaves the draft as it was.
  */
 export const readyFiles = Effect.fn('readyFiles')(function* (unbuilt: UnbuiltFiles) {
   const ready = yield* Effect.forEach(

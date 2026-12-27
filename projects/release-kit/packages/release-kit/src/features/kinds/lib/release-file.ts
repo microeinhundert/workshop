@@ -1,8 +1,9 @@
 import { ByteSize, Effect, FileSystem, Path, Predicate, Struct } from 'effect';
 
 import { type PackedFile, type PlainFile, type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
-import { buildFix, type BuiltContent, foundAt, type ReadyReleaseFile, type UnreadyReleaseFile, writtenAt } from '#src/features/kinds/lib/built-file.ts';
+import { buildFix, foundAt, type ReadyReleaseFile, type UnreadyReleaseFile, writtenAt } from '#src/features/kinds/lib/built-file.ts';
 import { packedContent, packedFile } from '#src/features/kinds/lib/packed-file.ts';
+import type { BuiltContent } from '#src/features/kinds/model/built-content.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 
 /**
@@ -36,7 +37,7 @@ const kindWords = (type: FileSystem.File.Type) => {
 };
 
 /**
- * A file attached as it is, with when it was last written.
+ * A file attached as it is, with its path as the configuration writes it and when it was last written.
  */
 const plainFile = Effect.fnUntraced(function* ({ file, folder, name, version }: UnreadyReleaseFile<PlainFile>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -62,6 +63,7 @@ const plainFile = Effect.fnUntraced(function* ({ file, folder, name, version }: 
   return {
     file: source,
     name,
+    shown,
     size: info.size,
     written: writtenAt(info),
   };
@@ -95,8 +97,25 @@ export const builtContent = Effect.fn('builtContent')(function* (folder: string,
     return yield* packedContent(unreadyFile(folder, file, version));
   }
 
+  const fileSystem = yield* FileSystem.FileSystem;
   const plain = yield* plainFile(unreadyFile(folder, file, version));
-  const content: BuiltContent = Struct.pick(plain, ['size', 'written']);
+  // What is attached is what a link leads to, so that is what tells when it was built.
+  const source = yield* fileSystem.realPath(plain.file).pipe(foundAt(file, plain.file, `\`${plain.shown}\`, which \`${plain.name}\` is, is not there.`));
+
+  const content: BuiltContent = {
+    entries: [
+      {
+        places: [
+          {
+            source,
+            written: plain.written,
+          },
+        ],
+        shown: plain.shown,
+      },
+    ],
+    size: plain.size,
+  };
 
   return content;
 });
