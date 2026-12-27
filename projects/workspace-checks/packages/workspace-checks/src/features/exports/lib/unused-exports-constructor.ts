@@ -23,6 +23,11 @@ const DECLARATION_FILE = /\.d\.[cm]?ts$/u;
 const CONFIG_FILE = /\.config\.[cm]?[jt]s$/u;
 
 /**
+ * A module Storybook loads: the stories of a part (`button.stories.tsx`) and its own configuration: a root.
+ */
+const STORYBOOK_FILE = /(?:\.stories\.[cm]?[jt]sx?$|(?:^|\/)\.storybook\/)/u;
+
+/**
  * A test module by its name (`a.test.ts`, `a.spec.ts`).
  */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
@@ -34,7 +39,7 @@ const UnusedExportsOptionsSchema = Schema.Struct({
   roots: Schema.Array(Schema.NonEmptyString)
     .annotate({
       description:
-        "Files and folders whose exports something outside the repository uses, beside the targets of each workspace's `exports`, its `bin` and the `*.config.*` files, which are always roots: a file, or a folder that holds them, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.",
+        "Files and folders whose exports something outside the repository uses, beside the targets of each workspace's `exports`, its `bin`, the `*.config.*` files, and the `*.stories.*` files and `.storybook/` folders of Storybook, which are always roots: a file, or a folder that holds them, relative to the repository root, or to the folder of the configuration file that writes the entry when it starts with `./` or `../`.",
       examples: [['scripts']],
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
@@ -133,7 +138,8 @@ const linkedModules = (scope: ResolveScope, options: UnusedExportsOptions, conte
 };
 
 /**
- * The roots among the modules: configuration modules, the ones the options name and the ones a package publishes.
+ * The roots among the modules: configuration modules, the ones Storybook loads, the ones the options name and the ones
+ * a package publishes.
  */
 const rootPaths = (scope: ResolveScope, modules: readonly LinkedModule[], extraRoots: readonly string[]): readonly string[] => {
   const published = HashSet.fromIterable(
@@ -143,7 +149,7 @@ const rootPaths = (scope: ResolveScope, modules: readonly LinkedModule[], extraR
   );
 
   return Array.filterMap(modules, ({ path }) => {
-    if (Boolean.some([CONFIG_FILE.test(path), isUnder(extraRoots, path), HashSet.has(published, path)])) {
+    if (Boolean.some([CONFIG_FILE.test(path), STORYBOOK_FILE.test(path), isUnder(extraRoots, path), HashSet.has(published, path)])) {
       return Result.succeed(path);
     }
 
@@ -206,9 +212,9 @@ const optionRoots = (options: UnusedExportsOptions, entry: ConstructedCheckEntry
 /**
  * `unused-exports`: every export of a workspace's source that no module outside its own file imports (`unused export`),
  * or that only tests import (`test-only export`). The roots are the targets of each workspace's `exports`, its `bin`
- * entries, the `*.config.*` files and the options' roots. An import reaches an export through the barrels in between: a
- * barrel's re-export counts where something imports that name from the barrel, and `export *` forwards the names its
- * importers ask for.
+ * entries, the `*.config.*` files, the files Storybook loads and the options' roots. An import reaches an export
+ * through the barrels in between: a barrel's re-export counts where something imports that name from the barrel, and
+ * `export *` forwards the names its importers ask for.
  */
 export const UNUSED_EXPORTS_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {

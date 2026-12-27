@@ -10,6 +10,18 @@ const EXEMPTIONS = {
         files: ['src/shared/lib/use-mutable-ref.ts'],
         rules: ['react-doctor/hook-use-state'],
       },
+      {
+        // The router and the screen a story holds are made once for each story and never replaced, so there is no setter
+        // to name.
+        files: ['.storybook/held-launcher.tsx'],
+        rules: ['react-doctor/hook-use-state'],
+      },
+      {
+        // A story hands its part the props Storybook gives it whole, so that its controls reach every one of them, and
+        // gives a handler that nothing depends on as `constVoid`, which says so.
+        files: ['.storybook/**/*.tsx', 'src/**/*.stories.tsx'],
+        rules: ['react-doctor/jsx-handler-names', 'react-doctor/jsx-props-no-spreading'],
+      },
     ],
   },
   rules: {

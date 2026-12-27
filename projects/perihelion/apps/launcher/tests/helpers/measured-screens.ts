@@ -11,7 +11,7 @@ export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
 /**
  * A press on the way to a screen: the words of the button, and those that show once it was answered.
  */
-interface PressedButton {
+export interface PressedButton {
   readonly button: string;
   readonly shown: string;
 }

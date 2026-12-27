@@ -57,10 +57,10 @@
   color: var(--color-unlit);
   font: 700 var(--size) / 1 var(--face-display);
   font-stretch: calc(var(--stretch) * 1%);
-  inset-block-start: -0.02em;
-  inset-inline-start: calc(var(--bearing) * -1em);
-  letter-spacing: calc((var(--wide) - var(--drawn)) / 9 * 1em);
-  padding-block: 0.02em;
+  inset-block-start: calc(-1 * var(--name-overhang));
+  inset-inline-start: calc(-1 * var(--bearing) * var(--size));
+  letter-spacing: calc((var(--wide) - var(--drawn)) / 9 * var(--size));
+  padding-block: var(--name-overhang);
   position: absolute;
   text-box: trim-both cap alphabetic;
   text-transform: uppercase;
@@ -74,7 +74,7 @@
  */
 .name-letters::after {
   --lit: 1;
-  --reach: calc(var(--bearing) * 1em + var(--lit) * (100% - 2 * var(--bearing) * 1em));
+  --reach: calc(var(--bearing) * var(--size) + var(--lit) * (100% - 2 * var(--bearing) * var(--size)));
   background: url('#src/shared/ui/stage-light.webp') 50% 46% / cover;
   background-clip: text;
   color: transparent;
@@ -99,7 +99,7 @@
   --cap: var(--name-low-cap);
   opacity: clamp(0, 2 * var(--sunk), 1);
   scale: 1 calc(1 / var(--low));
-  transform-origin: 0 0.02em;
+  transform-origin: 0 var(--name-overhang);
 }
 
 .name[data-light='fill'] > .name-letters::after,
