@@ -175,10 +175,18 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 		const float2 Upright = StageTurned(Point.Place, Twist * Grown);
 		const float Outside = max(abs(Upright.x) - Shape * Size, abs(Upright.y) - Size) + Ragged * Size * Growth;
 		const float HalfWidth = clamp(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth, max(StageMostFrameWidth * Layer.Width, StageLeastHalfWidth));
+		const float Accent = StageAccent(Form, Layer);
+
+		// A frame that is missing gives no light, nor does one too far off.
+		if (Accent <= 0.0 || abs(Outside) > StageStrokeReach(HalfWidth, Point.Footprint))
+		{
+			continue;
+		}
+
 		// Lights climb both sides at once, so the two halves of a frame are alike.
 		const float Run = cos(2.0 * atan2(Upright.y, abs(Upright.x) / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
 		const float Near = smoothstep(1.0, 7.0, Grown + 5.0);
-		const float Line = StageAccent(Form, Layer) * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+		const float Line = Accent * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 		Light += 1.25 * Line;
 		Heat = max(Heat, saturate(1.6 * Line) * (0.55 + 0.45 * Run));
 	}
@@ -187,16 +195,24 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * How far a point lies outside a star of a number of tips, in picture space: a regular polygon where its notches lie on
- * the straight line between two tips, `Notch` 1, and the sharper a star the lower that is.
+ * A point folded into the half of a star's tip it lies in, the tip straight up: the same for stars of every size.
  */
-float StageStarDistance(float2 Place, float Tips, float Notch, float Size)
+float2 StageStarFolded(float2 Place, float Tips)
 {
 	const float Sector = StageFullTurn / Tips;
 	const float Turned = atan2(Place.x, Place.y) / Sector;
 	const float Aside = abs(Turned - floor(Turned + 0.5)) * Sector;
 	const float Radius = length(Place);
-	const float2 Folded = float2(Radius * sin(Aside), Radius * cos(Aside));
+	return float2(Radius * sin(Aside), Radius * cos(Aside));
+}
+
+/**
+ * How far a folded point lies outside a star of a number of tips, in picture space: a regular polygon where its notches
+ * lie on the straight line between two tips, `Notch` 1, and the sharper a star the lower that is.
+ */
+float StageStarDistance(float2 Folded, float Tips, float Notch, float Size)
+{
+	const float Sector = StageFullTurn / Tips;
 	const float Inner = Size * cos(0.5 * Sector) * Notch;
 	const float2 Edge = float2(Inner * sin(0.5 * Sector), Inner * cos(0.5 * Sector) - Size);
 	return dot(Folded - float2(0.0, Size), float2(-Edge.y, Edge.x)) / length(Edge);
