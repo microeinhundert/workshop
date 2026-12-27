@@ -1104,6 +1104,56 @@ void FRemoteControlGuardSpec::Define()
 			TestRefusedField(TEXT("SetScreens"), Drawing(TEXT("\"Drawing\": \"Few\"")), TEXT("Command.Uses[0].Layers[0].Drawing"));
 		});
 
+		It(TEXT("masks a layer of any generator that names one the desk holds, with what moves its shape"), [this]() {
+			/**
+			 * The parameters that mask a layer, the mask's fields as JSON.
+			 */
+			const auto Masking = [](const FString& Fields) {
+				return Drawing(FString::Printf(TEXT("\"Mask\": {%s}"), *Fields));
+			};
+			const FString Mask = TEXT("Command.Uses[0].Layers[0].Mask");
+
+			TestTaken(TEXT("SetScreens"),
+				Masking(TEXT("\"Drawing\": \"few\", \"bIsInverted\": {\"bIsInverted\": true}, \"Level\": {\"Values\": [0.5]}, \"Scale\": {\"Values\": [1.2]}, \"Rotation\": {\"Phaser\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 90}]}}, \"DrawOrder\": {\"DrawOrder\": "
+							 "\"InTurn\"}, \"RevealKind\": {\"RevealKind\": \"FromCentre\"}, \"Trace\": {\"Values\": [0.5], \"Swing\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 0.2}]}}")));
+			TestTaken(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Few\", \"Mask\": {\"Drawing\": \"Few\"}")));
+
+			for (const TCHAR* const Kind : {TEXT("Pixelate"), TEXT("Twirl"), TEXT("Warp"), TEXT("Glitch"), TEXT("ZoomPulse"), TEXT("Echo")})
+			{
+				TestTaken(TEXT("SetScreens"), Masking(FString::Printf(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"%s\"}]"), Kind)));
+			}
+
+			for (const TCHAR* const Kind : {TEXT("HueShift"), TEXT("Threshold"), TEXT("Posterise"), TEXT("Invert"), TEXT("Strobe"), TEXT("Split")})
+			{
+				TestRefused(TEXT("SetScreens"), Masking(FString::Printf(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"Echo\"}, {\"Kind\": \"%s\"}]"), Kind)),
+					FString::Printf(TEXT("%s.Effects[1].Kind is %s, which changes colours only: a mask has none. It takes Pixelate, Twirl, Warp, Glitch, ZoomPulse and Echo."), *Mask, Kind));
+			}
+
+			TestRefused(TEXT("SetScreens"), Masking(TEXT("\"Scale\": {\"Values\": [1.2]}")), Mask + TEXT(" gives no Drawing to mask with: it names one that SetScreenDrawings stored."));
+			TestRefused(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Logo\"")), Mask + TEXT(".Drawing is Logo, and the desk holds no drawing of that name."));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Level\": {\"Values\": [1.5]}")), Mask + TEXT(".Level.Values[0]"));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Scale\": {\"Values\": [1, 2]}")), Mask + TEXT(".Scale.Values"));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Glow\": {\"Values\": [1]}")), Mask + TEXT(".Glow"));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}]")), Mask + TEXT(".Effects"));
+		});
+
+		It(TEXT("masks a layer from an override too, which may leave it out, and in a preset"), [this]() {
+			const FString Haze = TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}], \"Overrides\": [{\"Name\": \"Base\", \"Mask\": {%s}}]");
+			TestTaken(TEXT("SetScreens"), Showing(Haze.Replace(TEXT("%s"), TEXT("\"Drawing\": \"Few\""))));
+			TestTaken(TEXT("SetScreens"), Showing(Haze.Replace(TEXT("%s"), TEXT("\"Level\": {\"Values\": [0.5]}"))));
+			TestRefusedField(TEXT("SetScreens"), Showing(Haze.Replace(TEXT("%s"), TEXT("\"Effects\": [{\"Kind\": \"Split\"}]"))), TEXT("Command.Uses[0].Overrides[0].Mask.Effects[0].Kind"));
+
+			const FString Preset = TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", \"Mask\": {%s}}]}]}}");
+			TestTaken(TEXT("SetScreenPresets"), Preset.Replace(TEXT("%s"), TEXT("\"Drawing\": \"Few\"")));
+			TestRefusedField(TEXT("SetScreenPresets"), Preset.Replace(TEXT("%s"), TEXT("\"Drawing\": \"Logo\"")), TEXT("Command.Presets[0].Layers[0].Mask.Drawing"));
+		});
+
+		It(TEXT("counts in the pictures of the stack it masks a layer of, and the refusal names the mask"), [this]() {
+			TestRefused(TEXT("SetScreens"), Drawing(TEXT("\"Mask\": {\"Drawing\": \"Many\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [4]}}]}")),
+				TEXT("Command.Uses[0].Layers draws 29 pictures a texel with its overrides, 29 of them in the layer Base, which a drawing masks; a stack draws 24 at most. Take out the Mask or the Echo of the Mask of Base, or have the Mask of Base show a "
+					 "simpler drawing."));
+		});
+
 		It(TEXT("has elements changed that are named, each once, 32 of them at most"), [this]() {
 			/**
 			 * The parameters that change elements, the entries as JSON.

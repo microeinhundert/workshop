@@ -167,9 +167,10 @@ FStageScreenLayer StageDrawingPlaced(FStageScreenLayer Drawn, FStageDrawingLook 
 }
 
 /**
- * What a layer's drawing gives a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ * What a layer's drawing gives a point of a use's picture, asked as told, on a face that runs a number of cycles ahead
+ * of the others.
  */
-FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLayer Drawn, FStageAsks Asks, float Phase)
 {
 	int EchoCount = 1;
 	float EchoSpacing = 0.0;
@@ -185,7 +186,6 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 		EchoKept = bIsEcho ? Effect.Wet * Effect.Amount : EchoKept;
 	}
 
-	const FStageAsks Asks = StageLayerAsks(Drawn);
 	FStageDrawingLight Light = StageDrawingDark();
 	FStageDrawingLight One = StageDrawingDark();
 	FStageDrawingInk Ink = StageDrawingNone();
@@ -237,7 +237,7 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
  */
 float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
 {
-	const FStageDrawingLight Light = StageDrawingLightAt(Point, Drawn, Phase);
+	const FStageDrawingLight Light = StageDrawingLightAt(Point, Drawn, StageLayerAsks(Drawn), Phase);
 	const float3 Colour = Light.Colour + Light.Glow;
 
 	if (Drawn.Blend == StageBlendNormal)
@@ -247,4 +247,20 @@ float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScree
 	}
 
 	return StageBlended(Beneath, Colour, Drawn.Blend, Drawn.Level);
+}
+
+/**
+ * A stack with a layer in it only where that layer's mask lets it show at a point of a use's picture, and as it was
+ * beneath the layer elsewhere. The mask is a layer that shows a drawing, of which only the cover counts.
+ */
+float3 StageDrawingMasked(float3 Beneath, float3 Whole, FStagePicturePoint Point, FStageScreenLayer Mask, float Phase)
+{
+	// A cover has no colours to part, so it is asked once, whatever the effects.
+	FStageAsks Once;
+	Once.Count = 1;
+	Once.Apart = float2(0.0, 0.0);
+	const float Cover = StageDrawingLightAt(Point, Mask, Once, Phase).Cover.x;
+	const float Open = StageDrawingLooks[0].IsInverted == 1 ? 1.0 - Cover : Cover;
+	const float Shown = Mask.Level * Open + (1.0 - Mask.Level);
+	return Shown * Whole + (1.0 - Shown) * Beneath;
 }

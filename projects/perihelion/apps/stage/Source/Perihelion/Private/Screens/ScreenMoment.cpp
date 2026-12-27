@@ -333,6 +333,14 @@ namespace Perihelion::ScreenMoment
 			ScreenDrawingMoment::Take(Drawn, Layer);
 		}
 
+		for (const FScreenLayer& Mask : Layer.Mask)
+		{
+			if (Mask.Level > 0.0)
+			{
+				Drawn.Mask.Add_GetRef(LayerAt(Mask, Beat)).Looks[0].IsInverted = Layer.bIsMaskInverted ? 1 : 0;
+			}
+		}
+
 		return Drawn;
 	}
 }

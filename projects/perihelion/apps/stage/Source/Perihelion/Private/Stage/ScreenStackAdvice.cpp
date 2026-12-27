@@ -2,6 +2,7 @@
 
 #include "Algo/Accumulate.h"
 
+#include "Stage/ScreenMasks.h"
 #include "Stage/ScreenStackCost.h"
 
 namespace Perihelion::ScreenStackAdvice
@@ -17,6 +18,11 @@ namespace Perihelion::ScreenStackAdvice
 		 * What is taken out of a layer, and of the override over it.
 		 */
 		using FChange = TFunctionRef<void(FParameters&)>;
+
+		/**
+		 * What no drawing is named, since a name begins with a letter: a mask with it costs as little as one can.
+		 */
+		constexpr const TCHAR* NoDrawing = TEXT("-");
 
 		/**
 		 * Things to choose from, as a sentence lists them.
@@ -177,6 +183,20 @@ namespace Perihelion::ScreenStackAdvice
 					Element.Level = {};
 				}
 			});
+			Add(TEXT("the Mask"), Without(&FParameters::Mask));
+
+			for (const EPerihelionScreenEffectKind Kind : ScreenMasks::Effects)
+			{
+				Add(*FString::Printf(TEXT("the %s of the Mask"), *StaticEnum<EPerihelionScreenEffectKind>()->GetNameStringByValue(static_cast<int64>(Kind))), [Kind](FParameters& Parameters) {
+					Parameters.Mask.Effects.RemoveAll([Kind](const FPerihelionScreenEffect& Effect) {
+						return Effect.Kind == Kind;
+					});
+				});
+			}
+
+			Add(TEXT("the Outline of the Mask"), [](FParameters& Parameters) {
+				Parameters.Mask.Outline = {};
+			});
 
 			return Ways;
 		}
@@ -200,6 +220,13 @@ namespace Perihelion::ScreenStackAdvice
 			}))
 			{
 				Drawn.Add(Stack[Layer].Name);
+			}
+
+			if (Whole.DrawsLessWith(Layer, [](FParameters& Parameters) {
+				Parameters.Mask.Drawing = Parameters.Mask.Drawing.IsEmpty() ? FString() : FString(NoDrawing);
+			}))
+			{
+				Drawn.Add(TEXT("the Mask of ") + Stack[Layer].Name);
 			}
 		}
 

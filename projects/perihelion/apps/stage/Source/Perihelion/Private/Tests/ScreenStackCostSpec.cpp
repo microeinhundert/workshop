@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Stage/ScreenDefaults.h"
 #include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenStackCost.h"
 #include "Svg/SvgBuild.h"
@@ -16,6 +17,16 @@ BEGIN_DEFINE_SPEC(FScreenStackCostSpec, "Perihelion.ScreenStackCost", EAutomatio
 
 private:
 /**
+ * A drawing of some elements in a view box of 64 by 64.
+ */
+static Perihelion::FScreenDrawings::FShared DrawingOf(const FString& Elements)
+{
+	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+
+	return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+}
+
+/**
  * A drawing of so many lines that lie close to one another, which costs more the more they are.
  */
 static Perihelion::FScreenDrawings::FShared Lines(const int32 Count)
@@ -27,13 +38,27 @@ static Perihelion::FScreenDrawings::FShared Lines(const int32 Count)
 		Elements += FString::Printf(TEXT("<path fill=\"none\" stroke=\"red\" stroke-width=\".2\" d=\"M4 %.2fH60\"/>"), 31.0 + 0.1 * Line);
 	}
 
-	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
-
-	return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+	return DrawingOf(Elements);
 }
 
 /**
- * The drawings the stacks name: Few and Many.
+ * A drawing of so many surfaces with their edges close to one another, whose outline costs more the more they are: a
+ * line has none.
+ */
+static Perihelion::FScreenDrawings::FShared Surfaces(const int32 Count)
+{
+	FString Elements;
+
+	for (int32 Surface = 0; Surface < Count; ++Surface)
+	{
+		Elements += FString::Printf(TEXT("<rect x=\"4\" y=\"%.2f\" width=\"56\" height=\"20\"/>"), 20.0 + 0.1 * Surface);
+	}
+
+	return DrawingOf(Elements);
+}
+
+/**
+ * The drawings the stacks name: Few, Many and Plates.
  */
 Perihelion::FScreenDrawings Drawings;
 
@@ -84,11 +109,11 @@ int32 Count(const FPerihelionScreenLayer& Layer, const FPerihelionScreenUse& Use
 }
 
 /**
- * How many the drawing named Many costs by itself in a way it is used.
+ * How many a drawing, named Many where no other is, costs by itself in a way it is used.
  */
-int32 Cost(const Perihelion::SvgCost::FUse& Use = {}) const
+int32 Cost(const Perihelion::SvgCost::FUse& Use = {}, const TCHAR* const Drawing = TEXT("Many")) const
 {
-	return Perihelion::SvgCost::PicturesAt(*Drawings.Find(TEXT("Many")), Use);
+	return Perihelion::SvgCost::PicturesAt(*Drawings.Find(Drawing), Use);
 }
 
 END_DEFINE_SPEC(FScreenStackCostSpec)
@@ -101,6 +126,7 @@ void FScreenStackCostSpec::Define()
 		Drawings = {};
 		Drawings.Store({TEXT("Few"), Lines(1)});
 		Drawings.Store({TEXT("Many"), Lines(12)});
+		Drawings.Store({TEXT("Plates"), Surfaces(12)});
 	});
 
 	It(TEXT("counts a drawing by what it costs, times its echoes and the parts of its colours, and one that is not there once"), [this]() {
@@ -116,15 +142,59 @@ void FScreenStackCostSpec::Define()
 		TestEqual(TEXT("Twice in three parts"), Count(Layer), 6 * Cost());
 	});
 
+	It(TEXT("counts a mask by what its drawing costs, times its own echoes, beside its layer"), [this]() {
+		FPerihelionScreenLayer Layer;
+		Layer.Name = TEXT("Haze");
+		Layer.Generator = EPerihelionScreenGenerator::Smoke;
+		Layer.Effects = {Of(EPerihelionScreenEffectKind::Split)};
+		Layer.Mask.Drawing = TEXT("many");
+		TestEqual(TEXT("Beside the layer's three parts"), Count(Layer), 3 + Cost());
+
+		Layer.Mask.Drawing = TEXT("Plates");
+		Layer.Mask.Outline = FPerihelionNumbers::Hard(2.0);
+		TestEqual(TEXT("With its outline"), Count(Layer), 3 + Cost({.bHasOutline = true}, TEXT("Plates")));
+
+		Layer.Mask = {.Drawing = TEXT("Many")};
+		Layer.Mask.Effects = {Of(EPerihelionScreenEffectKind::Echo)};
+		Layer.Mask.Effects[0].Count.Values = {2};
+		TestEqual(TEXT("Its own echo, which the layer does not repeat"), Count(Layer), 3 + 2 * Cost());
+
+		Layer.Mask.Effects = {Of(EPerihelionScreenEffectKind::Glitch, FPerihelionNumbers::Hard(0.1))};
+		const FScreenEffect Glitch[] = {{.Kind = EScreenEffect::Glitch, .Wet = 1.0, .Amount = 0.1, .Size = ScreenDefaults::EffectOf(EScreenEffect::Glitch).Size}};
+		TestEqual(TEXT("A glitch, which parts no colours of a mask"), Count(Layer), 3 + Cost({.Effects = Glitch}));
+
+		FPerihelionScreenLayer Drawing = Showing(TEXT("Few"));
+		Drawing.Mask.Drawing = TEXT("Many");
+		TestEqual(TEXT("On a drawing"), Count(Drawing), SvgCost::PicturesAt(*Drawings.Find(TEXT("Few")), {}) + Cost());
+		Drawing.Mask.Drawing = TEXT("Other");
+		TestEqual(TEXT("One that is not there"), Count(Drawing), SvgCost::PicturesAt(*Drawings.Find(TEXT("Few")), {}) + 1);
+	});
+
+	It(TEXT("lays the mask of an override over the layer's, and counts none without a drawing"), [this]() {
+		FPerihelionScreenLayer Layer;
+		Layer.Name = TEXT("Haze");
+		Layer.Generator = EPerihelionScreenGenerator::Smoke;
+		FPerihelionScreenUse Use;
+		FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+		Override.Name = TEXT("HAZE");
+		Override.Mask.Outline = FPerihelionNumbers::Hard(2.0);
+		TestEqual(TEXT("None"), Count(Layer, Use), 1);
+		Layer.Mask.Drawing = TEXT("Plates");
+		TestEqual(TEXT("The layer's, with the override's outline"), Count(Layer, Use), 1 + Cost({.bHasOutline = true}, TEXT("Plates")));
+		Override.Mask = {.Drawing = TEXT("Few")};
+		TestEqual(TEXT("The override's drawing"), Count(Layer, Use), 1 + SvgCost::PicturesAt(*Drawings.Find(TEXT("Few")), {}));
+	});
+
 	It(TEXT("counts an outline and a glow a layer may come to have"), [this]() {
-		FPerihelionScreenLayer Outlined = Showing(TEXT("Many"));
+		FPerihelionScreenLayer Outlined = Showing(TEXT("Plates"));
 		Outlined.Outline.Phaser = Between(0.0, 2.0);
 		FPerihelionScreenLayer Glowing = Showing(TEXT("Many"));
 		Glowing.Glow.Swing = Between(0.0, 0.5);
 
-		TestEqual(TEXT("An outline"), Count(Outlined), Cost({.bHasOutline = true}));
+		TestEqual(TEXT("An outline"), Count(Outlined), Cost({.bHasOutline = true}, TEXT("Plates")));
+		TestTrue(TEXT("Which costs"), Cost({.bHasOutline = true}, TEXT("Plates")) > Cost({}, TEXT("Plates")));
 		TestEqual(TEXT("A glow"), Count(Glowing), Cost({.bHasGlow = true}));
-		TestTrue(TEXT("Which costs"), Cost({.bHasGlow = true}) > Cost());
+		TestTrue(TEXT("Which costs too"), Cost({.bHasGlow = true}) > Cost());
 	});
 
 	Describe(TEXT("counts an element that fades as one"), [this]() {
@@ -139,9 +209,7 @@ void FScreenStackCostSpec::Define()
 				Elements += FString::Printf(TEXT("<g id=\"e%d\" stroke=\"red\" transform=\"translate(0 %g)\"><path d=\"M4 0H60\"/><path d=\"M32-2V2\"/></g>"), Index, 6.0 + Apart * Index);
 			}
 
-			const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
-
-			return MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+			return DrawingOf(Elements);
 		};
 
 		/**

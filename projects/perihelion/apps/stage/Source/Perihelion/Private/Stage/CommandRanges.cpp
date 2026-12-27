@@ -336,39 +336,48 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * What a layer of the screens' content does with a drawing under a path, but the colours of its elements.
+		 * What a layer of the screens' content and the mask of one both have under a path: the drawing and how it
+		 * shows, the place, the level and the effects. An effect's strength, size and count are declared as wide as the
+		 * widest kind takes them; the guard holds each to its own kind's (`FScreenEffectFields`).
 		 */
 		void AddDrawing(TArray<FDeclared>& Table, const FString& Path)
 		{
 			Table.Add(PresetName(Path + TEXT(".Drawing"), EPresetKind::Drawing, EPresetUse::Follows));
-			Table.Add(FreeText(Path + TEXT(".Elements[].Id"), ScreenLimits::LongestElementId));
-			AddNumbers(Table, Path + TEXT(".Outline"), 0.0, WidestOutline);
-			AddNumbers(Table, Path + TEXT(".RevealAngle"), -360.0, 360.0);
-
-			// The shares, each 0 to 1.
-			for (const TCHAR* const Share : {TEXT(".Draw"), TEXT(".Trace"), TEXT(".Fill"), TEXT(".Reveal"), TEXT(".Elements[].Level"), TEXT(".Elements[].Draw")})
-			{
-				AddNumbers(Table, Path + Share, 0.0, 1.0);
-			}
-		}
-
-		/**
-		 * The parameters of a layer of the screens' content under a path, but its colours. An effect's strength, size
-		 * and count are declared as wide as the widest kind takes them; the guard holds each to its own kind's
-		 * (`FScreenEffectFields`).
-		 */
-		void AddLayerParameters(TArray<FDeclared>& Table, const FString& Path)
-		{
-			Table.Add(RangedOrOff(Path + TEXT(".Beats"), ShortestCycle, LongestCycle));
-			Table.Add(Ranged(Path + TEXT(".Seed"), 0.0, HighestSeed));
-			AddNumbers(Table, Path + TEXT(".Phase"), -360.0, 360.0);
-			AddNumbers(Table, Path + TEXT(".Distortion"), 0.0, 2.0);
-			AddNumbers(Table, Path + TEXT(".Contrast"), 0.25, 8.0);
 			AddNumbers(Table, Path + TEXT(".PositionAcross"), -FurthestAway, FurthestAway);
 			AddNumbers(Table, Path + TEXT(".PositionUp"), -FurthestAway, FurthestAway);
 			AddNumbers(Table, Path + TEXT(".Scale"), 0.05, 20.0);
 			AddNumbers(Table, Path + TEXT(".Stretch"), 0.1, 10.0);
 			AddNumbers(Table, Path + TEXT(".Rotation"), -3600.0, 3600.0);
+			AddNumbers(Table, Path + TEXT(".Outline"), 0.0, WidestOutline);
+			AddNumbers(Table, Path + TEXT(".RevealAngle"), -360.0, 360.0);
+
+			// The shares, each 0 to 1.
+			for (const TCHAR* const Share : {TEXT(".Level"), TEXT(".Draw"), TEXT(".Trace"), TEXT(".Fill"), TEXT(".Reveal"), TEXT(".Effects[].Wet")})
+			{
+				AddNumbers(Table, Path + Share, 0.0, 1.0);
+			}
+
+			AddNumbers(Table, Path + TEXT(".Effects[].Amount"), -720.0, 720.0);
+			AddNumbers(Table, Path + TEXT(".Effects[].Angle"), -360.0, 360.0);
+			AddNumbers(Table, Path + TEXT(".Effects[].Size"), 0.0, 4.0);
+			AddCounts(Table, Path + TEXT(".Effects[].Count"), 1.0, MostForms);
+			Table.Add(Ranged(Path + TEXT(".Effects[].Seed"), 0.0, HighestSeed));
+			Table.Add(RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle));
+		}
+
+		/**
+		 * The parameters of a layer of the screens' content under a path, but its colours.
+		 */
+		void AddLayerParameters(TArray<FDeclared>& Table, const FString& Path)
+		{
+			AddDrawing(Table, Path);
+			AddDrawing(Table, Path + TEXT(".Mask"));
+			Table.Add(RangedOrOff(Path + TEXT(".Beats"), ShortestCycle, LongestCycle));
+			Table.Add(Ranged(Path + TEXT(".Seed"), 0.0, HighestSeed));
+			AddNumbers(Table, Path + TEXT(".Phase"), -360.0, 360.0);
+			AddNumbers(Table, Path + TEXT(".Distortion"), 0.0, 2.0);
+			AddNumbers(Table, Path + TEXT(".Contrast"), 0.25, 8.0);
+			Table.Add(FreeText(Path + TEXT(".Elements[].Id"), ScreenLimits::LongestElementId));
 			AddCounts(Table, Path + TEXT(".Count"), 1.0, MostForms);
 			AddCounts(Table, Path + TEXT(".Detail"), 1.0, 5.0);
 			AddCounts(Table, Path + TEXT(".RepeatAcross"), 1.0, 16.0);
@@ -376,18 +385,10 @@ namespace Perihelion::CommandRanges
 			AddCountsOrOff(Table, Path + TEXT(".Segments"), 2.0, 24.0);
 
 			// The shares, each 0 to 1.
-			for (const TCHAR* const Share : {TEXT(".PaletteShift"), TEXT(".Density"), TEXT(".Width"), TEXT(".Softness"), TEXT(".Glow"), TEXT(".First"), TEXT(".Second"), TEXT(".Level"), TEXT(".Effects[].Wet")})
+			for (const TCHAR* const Share : {TEXT(".PaletteShift"), TEXT(".Density"), TEXT(".Width"), TEXT(".Softness"), TEXT(".Glow"), TEXT(".First"), TEXT(".Second"), TEXT(".Elements[].Level"), TEXT(".Elements[].Draw")})
 			{
 				AddNumbers(Table, Path + Share, 0.0, 1.0);
 			}
-
-			AddDrawing(Table, Path);
-			AddNumbers(Table, Path + TEXT(".Effects[].Amount"), -720.0, 720.0);
-			AddNumbers(Table, Path + TEXT(".Effects[].Angle"), -360.0, 360.0);
-			AddNumbers(Table, Path + TEXT(".Effects[].Size"), 0.0, 4.0);
-			AddCounts(Table, Path + TEXT(".Effects[].Count"), 1.0, MostForms);
-			Table.Add(Ranged(Path + TEXT(".Effects[].Seed"), 0.0, HighestSeed));
-			Table.Add(RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle));
 		}
 
 		/**

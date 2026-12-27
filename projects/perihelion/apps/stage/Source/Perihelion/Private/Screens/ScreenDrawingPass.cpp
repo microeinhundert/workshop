@@ -11,12 +11,22 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * Draws one layer that shows an SVG.
+	 * Draws one layer that shows an SVG, or masks the layer drawn last with one.
 	 */
 	class FScreenDrawingCS final : public FScreenShader
 	{
 		DECLARE_GLOBAL_SHADER(FScreenDrawingCS);
 		SHADER_USE_PARAMETER_STRUCT(FScreenDrawingCS, FScreenShader);
+
+		/**
+		 * Whether it masks.
+		 */
+		class FIsMask : SHADER_PERMUTATION_BOOL("SCREEN_MASK");
+
+		/**
+		 * A shader for each of the two, so one that draws reads no texture.
+		 */
+		using FPermutationDomain = TShaderPermutationDomain<FIsMask>;
 
 		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageScreenLayer>, Layers)
@@ -34,6 +44,7 @@ namespace
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingLook>, StageDrawingLooks)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingChange>, StageDrawingChanges)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingGroup>, StageDrawingFades)
+		SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, Beneath)
 		SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, Stack)
 		END_SHADER_PARAMETER_STRUCT()
 	};
@@ -62,6 +73,16 @@ namespace Perihelion
 
 	void FScreenDrawingPass::Draw(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Layer, FRDGTexture& Stack)
 	{
+		Run(GraphBuilder, Level, Places, Layer, nullptr, Stack);
+	}
+
+	void FScreenDrawingPass::Mask(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Mask, FRDGTexture& Beneath, FRDGTexture& Stack)
+	{
+		Run(GraphBuilder, Level, Places, Mask, &Beneath, Stack);
+	}
+
+	void FScreenDrawingPass::Run(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Layer, FRDGTexture* const Beneath, FRDGTexture& Stack)
+	{
 		const FKept& Drawing = KeptOf(GraphBuilder, Layer.Drawing);
 		/**
 		 * A kept list as the shader reads it.
@@ -87,8 +108,11 @@ namespace Perihelion
 		Parameters->StageDrawingLooks = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Look"), MakeConstArrayView(Layer.Looks)));
 		Parameters->StageDrawingChanges = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Changes"), MakeConstArrayView(Layer.Changes)));
 		Parameters->StageDrawingFades = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Fades"), MakeConstArrayView(Layer.Fades)));
+		Parameters->Beneath = Beneath;
 		Parameters->Stack = GraphBuilder.CreateUAV(&Stack);
-		FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Drawing of %d parts", Layer.Drawing->Parts.Num()), TShaderMapRef<FScreenDrawingCS>(GetGlobalShaderMap(Level)), Parameters, Places.Groups);
+		FScreenDrawingCS::FPermutationDomain Permutation;
+		Permutation.Set<FScreenDrawingCS::FIsMask>(Beneath != nullptr);
+		FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("%s of %d parts", Beneath ? TEXT("Mask") : TEXT("Drawing"), Layer.Drawing->Parts.Num()), TShaderMapRef<FScreenDrawingCS>(GetGlobalShaderMap(Level), Permutation), Parameters, Places.Groups);
 	}
 
 	const FScreenDrawingPass::FKept& FScreenDrawingPass::KeptOf(FRDGBuilder& GraphBuilder, const TSharedPtr<const FSvgDrawing>& Drawing)
