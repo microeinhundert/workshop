@@ -34,7 +34,7 @@ const ranLine = (input: HookInput) => {
 
 /**
  * What the Policy reads of a command line run from a folder: the words of each command and the files its redirections
- * open.
+ * write.
  */
 const editingLine = Effect.fnUntraced(function* (line: string, cwd: string) {
   const start = yield* commandStart(cwd);
@@ -44,7 +44,7 @@ const editingLine = Effect.fnUntraced(function* (line: string, cwd: string) {
     commands: Array.map(screened.commands, ({ words }) => {
       return words;
     }),
-    redirected: screened.files,
+    writes: screened.writes,
   };
 
   return read;

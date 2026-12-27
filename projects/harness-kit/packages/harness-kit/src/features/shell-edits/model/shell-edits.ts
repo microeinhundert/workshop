@@ -1,15 +1,17 @@
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Result, Struct } from 'effect';
 
+import { replacesFiles } from '#src/features/protection/model/copy-targets.ts';
+import { streamEdit } from '#src/features/protection/model/stream-edits.ts';
 import { codeSpan } from '#src/shared/model/printed-text.ts';
 
 /**
  * What the Policy reads of a Bash line: the words of each command it runs, the program first, and the files its
- * redirections open, by absolute path.
+ * redirections write, by absolute path, none for one whose path the parser does not know.
  */
 export interface EditingLine {
   readonly commands: readonly (readonly string[])[];
-  readonly redirected: readonly string[];
+  readonly writes: readonly Option.Option<string>[];
 }
 
 /**
@@ -21,14 +23,72 @@ interface EditedFiles {
 }
 
 /**
- * The name, without a folder, of the first program of the line that is one of the editors.
+ * A command of a line: its program, by its name without a folder, and its arguments.
+ */
+interface RunProgram {
+  readonly args: readonly string[];
+  readonly program: string;
+}
+
+/**
+ * The commands a line runs, each with its program.
+ */
+const programsOf = (line: EditingLine) => {
+  return Array.filterMap(line.commands, (words) => {
+    return pipe(
+      Array.head(words),
+      Option.map((program): RunProgram => {
+        return {
+          args: Array.drop(words, 1),
+          program: programName(program),
+        };
+      }),
+      Result.fromOption(Function.constVoid),
+    );
+  });
+};
+
+/**
+ * Whether a program only filters, as its arguments say (`streamEdit`), so it writes no file itself.
+ */
+const onlyFilters = ({ args, program }: RunProgram) => {
+  return Option.contains(streamEdit(program, args), 'filter');
+};
+
+/**
+ * Whether a line may put what a filter printed in the place of a file: it redirects into a file, and moves or copies
+ * one (`sed … a.ts > tmp && mv tmp a.ts`).
+ */
+const placesOutput = (line: EditingLine, programs: readonly RunProgram[]) => {
+  return (
+    Array.isReadonlyArrayNonEmpty(line.writes) &&
+    Array.some(programs, ({ program }) => {
+      return replacesFiles(program);
+    })
+  );
+};
+
+/**
+ * The programs of a line that may have written a file: all but those that only filter, and these too where the line
+ * puts their output in a file's place.
+ */
+const writersOf = (line: EditingLine) => {
+  const programs = programsOf(line);
+
+  if (placesOutput(line, programs)) {
+    return programs;
+  }
+
+  return Array.filter(programs, Predicate.not(onlyFilters));
+};
+
+/**
+ * The name, without a folder, of the first program of the line that is one of the editors and may have written a file.
  */
 const editorOf = (line: EditingLine, editors: readonly string[]) => {
   return pipe(
-    line.commands,
-    Array.flatMap((words) => {
-      return pipe(Array.head(words), Option.map(programName), Option.toArray);
-    }),
+    writersOf(line),
+    Array.map(Struct.get('program')),
     Array.findFirst((program) => {
       return Array.contains(editors, program);
     }),
@@ -36,8 +96,8 @@ const editorOf = (line: EditingLine, editors: readonly string[]) => {
 };
 
 /**
- * The tracked files a Bash call changed that the line edited through code: all of them where it runs an editor, else
- * those a redirection of the line opens; none where neither holds.
+ * The tracked files a Bash call changed that the line edited through code: all of them where it runs an editor that may
+ * have written them, else those a redirection of the line writes; none where neither holds.
  */
 export const editedFiles = (changed: readonly string[], line: EditingLine, editors: readonly string[]): Option.Option<EditedFiles> => {
   const editor = editorOf(line, editors);
@@ -49,7 +109,7 @@ export const editedFiles = (changed: readonly string[], line: EditingLine, edito
     });
   }
 
-  const redirected = Array.intersection(changed, line.redirected);
+  const redirected = Array.intersection(changed, Array.getSomes(line.writes));
 
   if (!Array.isReadonlyArrayNonEmpty(redirected)) {
     return Option.none();

@@ -34,10 +34,14 @@ The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_
 
 - **The mark** is format-on-edit's (`markWorkingCopy`, `src/features/format/lib/shell-marks.ts`): taken after the `PreToolUse` Verdict of a `Bash` call that runs, under the Policy's own id and folder, and read once by `writtenSince` after the call.
 - **The tracked files the call changed**: those `writtenSince` names that `git ls-files` lists (`trackedFiles`), so an untracked file and one git ignores, a build's outputs and an install, are never named, and none while a merge, a rebase or a cherry-pick is in progress.
-- **Through code**: where the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`), all of them; otherwise those a redirection of the line opens (`>`, `>>`); otherwise none. The default `editors` (`DEFAULT_EDITORS`) are interpreters, stream editors and `tee`, and leave out formatters, git, package managers and builds, whose writes are meant.
+- **Through code**: where the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`) that may have written a file, all of them; otherwise those a redirection of the line writes (`>`, `>>`, never `<`); otherwise none. The default `editors` (`DEFAULT_EDITORS`) are interpreters, stream editors, `tee` and `sponge`, and leave out formatters, git, package managers and builds, whose writes are meant.
+- **A stream editor that only filters writes no file**, so it does not count. Its arguments say which it does (`streamEdit`, which `new-file` reads too for the files a Bash call writes):
+  - `sed`, `gsed`, `awk` and `gawk` count only with an in-place option: `-i`, `--in-place` or the BSD `-I` for `sed`, the library `inplace` for `awk` (`-i inplace`).
+  - `perl` and `ruby` are a filter only with `-n` or `-p` (which the `-a` and `-F` of `perl` turn on) and without `-i`. A script or a bare `-e` runs a program of its own, which may write any file as one of `python3` or `node` may, so it counts.
+  - A filter counts all the same where the line redirects into a file and also moves or copies one, since that is how a filter edits a file without an in-place option (`sed … a.ts > tmp && mv tmp a.ts`).
 - **The note** is a `Context` Decision of the call's `PostToolUse`, which Claude Code hands the agent: the first ten files relative to the folder the Policy works in (its counterpart in the checkout the call ran in) and the count of the rest, the editor or the redirection, and the step, which `hint` replaces. It refuses nothing and fails open.
 
-What it still gets wrong: a line that runs an editor is blamed for every tracked file it changed, a formatter's writes on the same line included; an editor that another program starts (`npm run codemod`) is not seen unless its name is in `editors`; a file another process changed in the same checkout while the call ran counts as the call's; a file the line changed in another checkout than the one it ran in (`sed -i … <main checkout>/a.ts` from a worktree) is not seen.
+What it still gets wrong: a line that runs an editor which may write (`sed -i`, `node check.mjs`, `tee fmt.log`) is blamed for every tracked file it changed, a formatter's writes on the same line included; a file that the program of a filter names itself (`sed 'w a.ts'`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from a filter's output (`sed … a.ts | dd of=a.ts`) and an in-place option the line holds in a variable (`sed $FLAGS …`) are not seen; an editor that another program starts (`npm run codemod`) is not seen unless its name is in `editors`; a file another process changed in the same checkout while the call ran counts as the call's; a file the line changed in another checkout than the one it ran in (`sed -i … <main checkout>/a.ts` from a worktree) is not seen.
 
 ## Where it lives
 
@@ -65,3 +69,4 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `trackedFiles`          | `src/features/shell-edits/api/tracked-files.ts`         |
 | `DEFAULT_EDITORS`       | `src/features/shell-edits/model/shell-edits-options.ts` |
 | `screenedLine`          | `src/shared/model/screened-commands.ts`                 |
+| `streamEdit`            | `src/features/protection/model/stream-edits.ts`         |
