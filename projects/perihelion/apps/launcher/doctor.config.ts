@@ -11,8 +11,8 @@ const EXEMPTIONS = {
         rules: ['react-doctor/hook-use-state'],
       },
       {
-        // The router and the screen a story holds are made once for each story and never replaced, so there is no setter
-        // to name.
+        // The router and the screen a story holds are made once for each story and never replaced, so there is no
+        // setter to name.
         files: ['.storybook/held-launcher.tsx'],
         rules: ['react-doctor/hook-use-state'],
       },
