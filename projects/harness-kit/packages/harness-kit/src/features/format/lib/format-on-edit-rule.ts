@@ -6,7 +6,9 @@ import type { ConstructedEntry, ConstructorServices } from '#src/features/config
 import { writtenSince } from '#src/features/format/api/shell-writes.ts';
 import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
-import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
+import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
+import { formatDeadline, type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/format-on-edit-options.ts';
+import type { Formatter } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';

@@ -4,7 +4,7 @@ import { Array, ByteSize, Duration, Function, Option, pipe, Predicate, Schema, S
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
-import type { MissingPackages } from '#src/features/worktree/api/locked-packages.ts';
+import type { MissingPackages } from '#src/features/worktree/api/npm-locked-packages.ts';
 import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 

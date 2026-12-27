@@ -6,7 +6,8 @@ import { PROTOCOL_CONTRACTS } from '#src/app/cli/protocol-command.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { BuiltInAdapterNameSchema, HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import { formatterOf, type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
+import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
+import { type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 

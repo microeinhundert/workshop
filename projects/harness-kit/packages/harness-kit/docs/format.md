@@ -53,7 +53,8 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | Symbol                  | File                                                    |
 | ----------------------- | ------------------------------------------------------- |
 | `BUILT_IN_CONSTRUCTORS` | `src/features/format/lib/format-on-edit-constructor.ts` |
-| —                       | `src/features/format/model/formatter.ts`                |
+| its options             | `src/features/format/model/format-on-edit-options.ts`   |
+| the presets             | `src/features/format/model/formatter-presets.ts`        |
 | `findProgram`           | `src/features/format/api/formatter-program.ts`          |
 | `takeMark`              | `src/features/format/api/shell-writes.ts`               |
 | `markWorkingCopy`       | `src/features/format/lib/shell-marks.ts`                |

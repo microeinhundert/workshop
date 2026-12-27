@@ -180,8 +180,7 @@ layer(SESSION_STATE_LAYER)('pull request body', (it) => {
         title: 'Fix the login',
       });
 
-      assert.include(refusal(guessed.decision), 'put https://tracker.example/browse/HAP-12 alone on its first line');
-      assert.include(refusal(guessed.decision), 'gh pr edit 7 --body-file pr-7-body.md');
+      assert.include(refusal(guessed.decision), 'gh pr view 7 --json body -q .body > pr-7-body.md, put https://tracker.example/browse/HAP-12 alone on its first line, then gh pr edit 7 --body-file pr-7-body.md');
       assert.include(refusal(unguessed.decision), 'the title names no key to guess it from');
     }).pipe(withEnvironment({}));
   });

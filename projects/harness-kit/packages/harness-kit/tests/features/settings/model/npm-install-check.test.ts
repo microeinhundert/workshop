@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { installCheckStep } from '#src/features/settings/model/install-record.ts';
+import { installCheckStep } from '#src/features/settings/model/npm-install-check.ts';
 
 /**
  * An npm project's install check, as the settings of a checkout name it.
