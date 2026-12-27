@@ -1,15 +1,14 @@
-import { Array, Context, Duration, Effect, Layer, Tuple } from 'effect';
+import { Context, Duration, Effect, Layer, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { exitedOutputs, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
-import { BUILD_TIMED_OUT_FIX, buildTimeLeft } from '#src/shared/api/build-deadline.ts';
+import type { Spawner } from '#src/shared/api/bounded-command.ts';
+import { runBuildCommand } from '#src/shared/api/build-command.ts';
 import { readRunPlace, rerunWords } from '#src/shared/api/run-place.ts';
-import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { BuildScriptFailed } from '#src/shared/model/build-script-failures.ts';
 
 /**
  * How long a script may take before it is stopped, outside the workflow's build job, whose own limit says it there
- * ({@link buildTimeLeft}): a native build takes many minutes, and whoever started it can stop it.
+ * (`buildTimeLeft`): a native build takes many minutes, and whoever started it can stop it.
  */
 const SCRIPT_TIMEOUT = Duration.hours(6);
 
@@ -18,7 +17,8 @@ const SCRIPT_TIMEOUT = Duration.hours(6);
  */
 interface BuildScriptsPort {
   /**
-   * Runs a script of the manifest in an absolute folder, there.
+   * Runs a script of the manifest in an absolute folder, there, its output on standard error as it comes. A helper the
+   * script leaves running is not waited for.
    */
   readonly run: (folder: string, script: string) => Effect.Effect<void, BuildScriptFailed>;
 }
@@ -39,37 +39,24 @@ const optionsIn = (folder: string) => {
 };
 
 /**
- * Runs a script with `npm run`, silenced so that a failure shows what the script printed and not npm's own lines.
+ * Runs a script with `npm run`, silenced so that its output is what the script printed, without npm's own lines.
  */
 const runScript = (spawner: Spawner) => {
   return Effect.fn('BuildScripts.run')(function* (folder: string, script: string) {
     const line = Tuple.make('npm', 'run', '--silent', '--', script);
-    const timeout = yield* buildTimeLeft(SCRIPT_TIMEOUT);
     const place = yield* readRunPlace;
 
-    const run = yield* runBoundedCommand(spawner, {
+    yield* runBuildCommand(spawner, {
+      failed: (words) => {
+        return BuildScriptFailed.make(words);
+      },
+      fix: `Run \`npm run ${script}\` in ${folder} and correct what it reports, then ${rerunWords(place)}.`,
       line,
       options: optionsIn(folder),
-      timeout,
-    }).pipe(
-      Effect.mapError((error) => {
-        return BuildScriptFailed.make(
-          unfinishedWords({
-            line: Array.join(line, ' '),
-            place,
-            timedOut: BUILD_TIMED_OUT_FIX,
-            tool: 'npm',
-          })(error),
-        );
-      }),
-    );
-
-    if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-      return yield* BuildScriptFailed.make({
-        fix: `Run \`npm run ${script}\` in ${folder} and correct what it reports, then ${rerunWords(place)}.`,
-        message: exitedOutputs(line, run),
-      });
-    }
+      place,
+      tool: 'npm',
+      usual: SCRIPT_TIMEOUT,
+    });
   });
 };
 

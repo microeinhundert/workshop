@@ -97,11 +97,11 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     });
   });
 
-  it.effect('fails with what the build printed where it fails', () => {
+  it.effect('fails with the exit code where the build fails', () => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(failing('the docs do not compile\n'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` exited with 1: the docs do not compile'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` exited with 1. Anything it printed is above.'));
     });
   });
 
@@ -117,7 +117,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(signalled('SIGKILL'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished. Anything it printed is above.'));
     });
   });
 
@@ -142,7 +142,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
           return [error.message, error.fix];
         }),
         Option.some([
-          '`npx --no-install turbo run build --filter=@acme/site` had not finished after 1m and was stopped.',
+          '`npx --no-install turbo run build --filter=@acme/site` had not finished after 1m and was stopped. Anything it printed is above.',
           'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
         ]),
       );
