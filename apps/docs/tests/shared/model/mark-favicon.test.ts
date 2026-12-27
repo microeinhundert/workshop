@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { markFavicon } from '#src/shared/model/brand.ts';
+import { markFavicon } from '#src/shared/model/mark-favicon.ts';
 
 describe('markFavicon', () => {
   const favicon = markFavicon({

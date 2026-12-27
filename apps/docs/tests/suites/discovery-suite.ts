@@ -62,7 +62,7 @@ const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
  * every page's head, the social card, the sitemap, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the
  * docs source lists must be built.
  */
-export const findableSuite = () => {
+export const discoverySuite = () => {
   layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link previews and agents', (it) => {
     it.effect('gives every page a description, Open Graph tags and its canonical URL on GitHub Pages', () => {
       return Effect.gen(function* () {

@@ -5,7 +5,7 @@ import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { docsBuildEnd } from '#src/app/vite/react-router-site.ts';
 import { recordSourcesAtStart } from '#src/app/vite/source-record-plugin.ts';
-import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
+import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 

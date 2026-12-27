@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { commandLinePage } from '#src/shared/model/command-line-reference.ts';
+import { commandLinePage } from '#src/shared/model/command-line-page.ts';
 import { demoReference } from '#tests/helpers/demo-command-line.ts';
 
 /**

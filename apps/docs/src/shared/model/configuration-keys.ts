@@ -1,6 +1,6 @@
 import { Array, Option, pipe, Record, type Schema, String } from 'effect';
 
-import { codeTexts } from '#src/shared/model/command-line-reference.ts';
+import { codeTexts } from '#src/shared/model/code-texts.ts';
 import { alternatives, itemsOf, type Keywords, keywordsOf, propertiesOf, recordValueOf } from '#src/shared/model/schema-reference.ts';
 
 /**
