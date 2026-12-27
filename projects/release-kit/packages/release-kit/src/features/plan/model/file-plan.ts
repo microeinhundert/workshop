@@ -112,7 +112,7 @@ export const planFiles = (config: ReleaseConfig, state: ObservedState, event: Re
 };
 
 /**
- * A plan with a file plan's releases, publications and notices added.
+ * A plan with a file plan's releases, publications, waiting versions and notices added.
  */
 export const withFiles = <Plan extends FilePlan>(plan: Plan, files: FilePlan): Plan => {
   const added = combined(plan, files);
@@ -123,5 +123,6 @@ export const withFiles = <Plan extends FilePlan>(plan: Plan, files: FilePlan): P
     fileReleases: added.fileReleases,
     notices: added.notices,
     rejectedFiles: added.rejectedFiles,
+    waitingFiles: added.waitingFiles,
   };
 };

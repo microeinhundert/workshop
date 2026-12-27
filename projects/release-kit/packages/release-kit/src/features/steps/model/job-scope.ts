@@ -66,5 +66,6 @@ export const scopedPlan = (plan: ReleasePlan, scope: JobScope): ReleasePlan => {
     siteDeploys: Array.filter(kept),
     siteReleases: Array.filter(kept),
     superseded: Array.filter(kept),
+    waitingFiles: Array.filter(kept),
   });
 };

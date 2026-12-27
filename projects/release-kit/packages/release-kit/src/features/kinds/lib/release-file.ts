@@ -1,14 +1,14 @@
 import { ByteSize, Effect, FileSystem, Path, Predicate, Struct } from 'effect';
 
 import { type PackedFile, type PlainFile, type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
-import { buildFix, foundAt, type ReadyReleaseFile, type UnreadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
-import { packedFile } from '#src/features/kinds/lib/packed-file.ts';
+import { buildFix, type BuiltContent, foundAt, type ReadyReleaseFile, type UnreadyReleaseFile, writtenAt } from '#src/features/kinds/lib/built-file.ts';
+import { packedContent, packedFile } from '#src/features/kinds/lib/packed-file.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 
 /**
  * The size GitHub takes no release file of: each must be smaller.
  */
-const RELEASE_FILE_LIMIT = ByteSize.gibibytes(2);
+export const RELEASE_FILE_LIMIT = ByteSize.gibibytes(2);
 
 /**
  * Refuses a file GitHub would not take for its size.
@@ -36,7 +36,7 @@ const kindWords = (type: FileSystem.File.Type) => {
 };
 
 /**
- * A file attached as it is.
+ * A file attached as it is, with when it was last written.
  */
 const plainFile = Effect.fnUntraced(function* ({ file, folder, name, version }: UnreadyReleaseFile<PlainFile>) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -63,15 +63,43 @@ const plainFile = Effect.fnUntraced(function* ({ file, folder, name, version }: 
     file: source,
     name,
     size: info.size,
+    written: writtenAt(info),
   };
 });
 
 /**
  * Whether a release file is packed from files and folders, not attached as it is.
  */
-const isPacked = (file: ReleaseFile): file is PackedFile => {
+export const isPacked = (file: ReleaseFile): file is PackedFile => {
   return Predicate.isNotUndefined(file.pack);
 };
+
+/**
+ * A release file of the workspace in a folder at a version, to be made ready.
+ */
+const unreadyFile = <File extends ReleaseFile>(folder: string, file: File, version: string): UnreadyReleaseFile<File> => {
+  return {
+    file,
+    folder,
+    name: withVersion(file.name, version),
+    version,
+  };
+};
+
+/**
+ * What a release file of the workspace in a folder is made of at a version, before it is made ready. Refused is what
+ * is missing, empty or of the wrong kind, and a link that would be broken on another machine.
+ */
+export const builtContent = Effect.fn('builtContent')(function* (folder: string, file: ReleaseFile, version: string) {
+  if (isPacked(file)) {
+    return yield* packedContent(unreadyFile(folder, file, version));
+  }
+
+  const plain = yield* plainFile(unreadyFile(folder, file, version));
+  const content: BuiltContent = Struct.pick(plain, ['size', 'written']);
+
+  return content;
+});
 
 /**
  * Readies a release file of the workspace in a folder at a version: a `file` is taken where it lies, and `pack` is
@@ -79,27 +107,13 @@ const isPacked = (file: ReleaseFile): file is PackedFile => {
  * kind, a link that would be broken on another machine, and a file of GitHub's limit or more.
  */
 export const readyReleaseFile = Effect.fn('readyReleaseFile')(function* (folder: string, file: ReleaseFile, version: string) {
-  const at = {
-    folder,
-    name: withVersion(file.name, version),
-    version,
-  };
-
   if (isPacked(file)) {
-    const packed = yield* packedFile(
-      Struct.assign(at, {
-        file,
-      }),
-    );
+    const packed = yield* packedFile(unreadyFile(folder, file, version));
 
     return yield* withinLimit(packed);
   }
 
-  const plain = yield* plainFile(
-    Struct.assign(at, {
-      file,
-    }),
-  );
+  const plain = yield* plainFile(unreadyFile(folder, file, version));
 
-  return yield* withinLimit(plain);
+  return yield* withinLimit(Struct.pick(plain, ['file', 'name', 'size']));
 });

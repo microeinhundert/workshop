@@ -89,9 +89,18 @@ export const heldBy = (files: readonly RecordedFile[], releases: readonly GitHub
 };
 
 /**
+ * Those of the given Deployments that are of a workspace's `files` target.
+ */
+export const filesDeployments = (deployments: readonly Deployment[], workspace: string) => {
+  return Array.filter(deployments, (deployment) => {
+    return isFilesDeployment(deployment) && deployment.payload.target === workspace;
+  });
+};
+
+/**
  * A `files` target's release facts at one version under its tag ({@link filesTagOf}).
  */
-const observeFilesVersion = Effect.fn('observeFilesVersion')(function* ({ deployments, target, workspace }: DeployedFiles, version: string) {
+export const observeFilesVersion = Effect.fn('observeFilesVersion')(function* ({ deployments, target, workspace }: DeployedFiles, version: string) {
   const gitHub = yield* GitHub;
   const deployment = deploymentOf(deployments, workspace.name, version);
   const name = filesTagOf(target, version, deployment);
@@ -195,9 +204,7 @@ const deployedFiles = (targets: readonly TargetWorkspace[], deployments: readonl
     }
 
     return Result.succeed<DeployedFiles>({
-      deployments: Array.filter(deployments, (deployment) => {
-        return isFilesDeployment(deployment) && deployment.payload.target === workspace.name;
-      }),
+      deployments: filesDeployments(deployments, workspace.name),
       target,
       workspace,
     });

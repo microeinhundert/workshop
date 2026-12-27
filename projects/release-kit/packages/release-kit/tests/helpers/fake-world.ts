@@ -1,4 +1,4 @@
-import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
+import { DateTime, Deferred, Effect, Fiber, Function, Option, pipe, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
 
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
@@ -182,6 +182,13 @@ export interface World {
    */
   readonly trees: { readonly [Commit in string]: { readonly [Path in string]: string } };
   /**
+   * The checkout as a person's machine has it: when its commit was committed, and the files that differ from it.
+   */
+  readonly workingTree: {
+    readonly changed: readonly string[];
+    readonly committedAt: DateTime.Utc;
+  };
+  /**
    * The checkout's workspaces by package name, which the fake Changesets versions.
    */
   readonly workspaces: { readonly [Name in string]: WorldWorkspace };
@@ -207,6 +214,12 @@ export interface FakeWorld {
  * The commit a world's checkout is on unless a case names another.
  */
 export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
+
+/**
+ * When a world's commit was committed unless a case says otherwise: before any test runs, so that a file a case writes
+ * is newer.
+ */
+export const COMMITTED_AT = pipe(DateTime.make('2026-12-01T09:00:00Z'), Option.getOrThrow);
 
 /**
  * A world on {@link RELEASED_COMMIT} with `main` as the default branch and nothing in it.
@@ -257,6 +270,10 @@ const EMPTY_WORLD: World = {
   siteBuilds: [],
   tags: {},
   trees: {},
+  workingTree: {
+    changed: [],
+    committedAt: COMMITTED_AT,
+  },
   workspaces: {},
 };
 

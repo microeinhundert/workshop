@@ -3,7 +3,8 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { assetOf, decodeAsset, decodeRelease } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
-import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
+import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable, wordedFor } from '#src/shared/api/github-rest.ts';
+import { rerunSentence, rerunWords } from '#src/shared/api/run-place.ts';
 import { openUpload, type SentContent, type UploadBody } from '#src/shared/api/upload-body.ts';
 import { AssetAlreadyExists, GitHubRequestFailed, GitHubUploadAltered } from '#src/shared/model/github-failures.ts';
 import { type AssetUpload, isUploaded, type ReleaseAsset, type UploadProgress } from '#src/shared/model/github-records.ts';
@@ -138,14 +139,14 @@ const discardAltered = Effect.fnUntraced(function* (connection: GitHubConnection
 
   yield* Effect.mapError(deleteAsset(connection)(recorded.id), (failure) => {
     return GitHubRequestFailed.make({
-      fix: `Delete the asset ${recorded.name} from its GitHub Release by hand before you rerun the job, since a run takes it as attached.`,
+      fix: `Delete the asset ${recorded.name} from its GitHub Release by hand before you ${rerunWords(connection.place)}, since a run takes it as attached.`,
       message: `${difference}. It could not be deleted: ${failure.message}`,
       reason: GitHubUploadAltered.make({}),
     });
   });
 
   return yield* GitHubRequestFailed.make({
-    fix: 'Rerun the job, which uploads the file again; should it happen again, check what stands between the machine and GitHub, such as a proxy.',
+    fix: `${rerunSentence(connection.place)}, which uploads the file again; should it happen again, check what stands between the machine and GitHub, such as a proxy.`,
     message: `${difference}, so release-kit deleted it.`,
     reason: GitHubUploadAltered.make({}),
   });
@@ -181,7 +182,7 @@ export const uploadAsset = (connection: GitHubConnection, fileSystem: FileSystem
       doing,
       onProgress,
       upload,
-    });
+    }).pipe(Effect.mapError(wordedFor(connection.place)));
 
     const call: GitHubCall = {
       doing,

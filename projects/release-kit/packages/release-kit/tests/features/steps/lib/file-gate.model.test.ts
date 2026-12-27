@@ -10,11 +10,24 @@ import { type BrokenVariant, CHECK_TIMEOUT, modelCheck } from '#tests/helpers/mo
 const MODEL = 'ReleaseFiles.tla';
 
 layer(NodeServices.layer)('The model of files and their gate', (it) => {
-  it.effect(
-    'every reachable state of the design keeps its promises, and every version settles, while nobody deletes a file as its draft is published',
-    () => {
+  it.effect.each([
+    {
+      configuration: 'ReleaseFiles.cfg',
+      title: 'with a person who attaches one of the files and a run or an attach cut off',
+    },
+    {
+      configuration: 'ReleaseFilesDeleted.cfg',
+      title: 'with a person who attaches one of the files and a file deleted from a draft',
+    },
+    {
+      configuration: 'ReleaseFilesByWorkflow.cfg',
+      title: 'where the workflow attaches every file, with two cuts and a deleted file',
+    },
+  ])(
+    'every reachable state of the design keeps its promises, and every version settles, $title ($configuration)',
+    ({ configuration }) => {
       return Effect.gen(function* () {
-        const run = yield* modelCheck(MODEL, 'ReleaseFiles.cfg');
+        const run = yield* modelCheck(MODEL, configuration);
 
         assert.strictEqual(run.exitCode, 0, run.stdout);
         assert.include(run.stdout, 'No error has been found');
@@ -65,6 +78,18 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
       exitCode: 13,
       report: 'Temporal property FilesConverge was violated',
       title: 'a half-uploaded file that is not replaced keeps its version from ever being released',
+    },
+    {
+      configuration: 'ReleaseFilesReplaced.cfg',
+      exitCode: 12,
+      report: 'Invariant PublishedWhole is violated',
+      title: 'an attach that replaces a whole file takes it from under its publication',
+    },
+    {
+      configuration: 'ReleaseFilesForgotten.cfg',
+      exitCode: 12,
+      report: 'Invariant NoneForgotten is violated',
+      title: 'a deploy job that does not read an incomplete draft again leaves the last file attached meanwhile to nobody',
     },
     {
       configuration: 'ReleaseFilesPublishGap.cfg',

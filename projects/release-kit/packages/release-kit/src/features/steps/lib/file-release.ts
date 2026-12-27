@@ -1,5 +1,7 @@
+import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Path } from 'effect';
 
+import { declaredFiles } from '#src/features/observe/lib/observe-files.ts';
 import type { FileRelease } from '#src/features/plan/model/file-work.ts';
 import { filesWorkspace } from '#src/features/steps/lib/file-build.ts';
 import { attachAsset, draftRelease } from '#src/features/steps/lib/github-release-step.ts';
@@ -32,9 +34,8 @@ export const builtFiles = (artifacts: readonly BuiltArtifact[], releases: readon
  * Tags a release of files on the released commit and finds or makes its draft GitHub Release, with the version's
  * changelog entry. A GitHub Release somebody published meanwhile is refused, since a published one never changes.
  */
-const openDraft = Effect.fn('openDraft')(function* ({ root, targets }: Pick<ReleasedProject, 'root' | 'targets'>, release: FileRelease) {
+const openDraft = Effect.fn('openDraft')(function* (root: string, workspace: Workspace, release: FileRelease) {
   const path = yield* Path.Path;
-  const { workspace } = yield* filesWorkspace(targets, release.workspace);
   const body = yield* changelogEntry(path.join(root, workspace.folder), release.version);
 
   yield* tagStep(release);
@@ -44,7 +45,7 @@ const openDraft = Effect.fn('openDraft')(function* ({ root, targets }: Pick<Rele
   if (!found.draft) {
     return yield* ReleaseConflict.make({
       fix: `Check who published it, then release a new version of ${release.workspace}, which carries every file.`,
-      message: `The GitHub Release on ${release.tag} was published without ${Array.join(release.files, ', ')}, and nothing is attached to a published GitHub Release.`,
+      message: `The GitHub Release on ${release.tag} was published without ${Array.join([...release.files, ...release.awaited], ', ')}, and nothing is attached to a published GitHub Release.`,
     });
   }
 
@@ -53,12 +54,13 @@ const openDraft = Effect.fn('openDraft')(function* ({ root, targets }: Pick<Rele
 
 /**
  * The `Tag` and `GitHubRelease` steps of a release of files: the tag and the draft ({@link openDraft}), then each file
- * the draft lacks attached, a half-uploaded one replaced and a whole one kept. Answers with the files the draft then
- * carries; the deploy job publishes it.
+ * of the workflow the draft lacks attached, a half-uploaded one replaced and a whole one kept. Answers with the files
+ * the draft then carries; the deploy job publishes it, once a person attached theirs where the version has some.
  */
-const draftFiles = Effect.fn('draftFiles')(function* (project: Pick<ReleasedProject, 'root' | 'targets'>, { files, release }: BuiltFiles) {
+const draftFiles = Effect.fn('draftFiles')(function* ({ root, targets }: Pick<ReleasedProject, 'root' | 'targets'>, { files, release }: BuiltFiles) {
   const gitHub = yield* GitHub;
-  const found = yield* openDraft(project, release);
+  const { target, workspace } = yield* filesWorkspace(targets, release.workspace);
+  const found = yield* openDraft(root, workspace, release);
 
   yield* Effect.forEach(
     files,
@@ -77,6 +79,7 @@ const draftFiles = Effect.fn('draftFiles')(function* (project: Pick<ReleasedProj
     assets: Array.flatMap(releases, ({ assets }) => {
       return assets;
     }),
+    files: declaredFiles(target, release.version),
     release,
   };
 

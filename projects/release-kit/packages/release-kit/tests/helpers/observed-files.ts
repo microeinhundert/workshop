@@ -186,6 +186,7 @@ export const observedFiles = (current: ObservedFilesVersion, deployments: readon
  * The release of `@acme/widgets` 1.3.0 into `prod` with both its files.
  */
 export const FILE_RELEASE: FileRelease = {
+  awaited: [],
   commit: RELEASED_COMMIT,
   files: ['schema.json', 'widgets-1.3.0.tar.gz'],
   lane: 'prod',

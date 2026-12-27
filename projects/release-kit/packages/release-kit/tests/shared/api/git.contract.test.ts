@@ -1,14 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/git/testing';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, Option, Predicate, Struct } from 'effect';
+import { Effect, FileSystem, Option, Path, Predicate, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { Git } from '#src/shared/api/git.ts';
 import { committedRepository } from '#tests/helpers/changesets-repository.ts';
-import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
-import { CHANGED_CHANGELOG, CHANGED_SOURCE, GIT_READ_CONTRACT, type GitFacts, RELEASED_CHANGELOG } from '#tests/helpers/platform-contracts.ts';
+import { COMMITTED_AT, makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { CHANGED_CHANGELOG, CHANGED_SOURCE, GIT_READ_CONTRACT, type GitFacts, LEFT_CHANGES, RELEASED_CHANGELOG, secondsOf } from '#tests/helpers/platform-contracts.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**
@@ -20,11 +21,39 @@ const CHANGED_COMMIT = 'c0ffee0000000000000000000000000000000002';
  * The facts of the fake's checkout, at the root the world holds it in.
  */
 const WORLD_FACTS: GitFacts = {
+  committedAt: secondsOf(COMMITTED_AT),
   head: CHANGED_COMMIT,
   outside: '/elsewhere',
   released: RELEASED_COMMIT,
   root: '/repository',
 };
+
+/**
+ * A signing program in place of `gpg`: it signs with an empty signature, and says so when it is to verify one.
+ */
+const SIGNER = unindent`
+  #!/bin/sh
+  echo '[GNUPG:] SIG_CREATED ' >&2
+  echo '-----BEGIN PGP SIGNATURE-----'
+  echo '-----END PGP SIGNATURE-----'
+`;
+
+/**
+ * Has a repository sign its commits and show each signature with it, as somebody who signs may have set git up for
+ * every repository of theirs: `git log` then prints what the signing program says of a commit before the commit.
+ */
+const showSignatures = Effect.fnUntraced(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const signer = path.join(root, '.git', 'signer');
+
+  yield* fileSystem.writeFileString(signer, SIGNER);
+  yield* fileSystem.chmod(signer, 0o755);
+  yield* git(root, ['config', 'gpg.program', signer]);
+  yield* git(root, ['config', 'commit.gpgSign', 'true']);
+  yield* git(root, ['config', 'user.signingKey', 'widgets']);
+  yield* git(root, ['config', 'log.showSignature', 'true']);
+}, Effect.orDie);
 
 /**
  * A temporary repository of the contract's facts, read by git itself.
@@ -34,6 +63,7 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
     'CHANGELOG.md': RELEASED_CHANGELOG,
   });
 
+  yield* showSignatures(root);
   yield* git(root, ['tag', 'widgets@1.0.0']);
 
   const released = yield* git(root, ['rev-parse', 'HEAD']);
@@ -46,8 +76,18 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
   yield* git(root, ['add', '--all']);
   yield* git(root, ['commit', '--quiet', '--message', 'Change']);
   yield* git(root, ['tag', 'widgets@1.0.1']);
+  yield* git(root, ['mv', 'CHANGELOG.md', 'HISTORY.md']);
+
+  yield* writeFiles(root, {
+    '.git/info/exclude': 'dist/\n',
+    'dist/widgets': 'built',
+    'notes/a "first" draft.txt': 'Widgets',
+  }).pipe(Effect.orDie);
+
+  const committed = yield* git(root, ['show', '--no-patch', '--no-show-signature', '--format=%ct', 'HEAD']);
 
   const facts: GitFacts = {
+    committedAt: committed,
     head: yield* git(root, ['rev-parse', 'HEAD']),
     outside: yield* temporaryDirectory().pipe(Effect.orDie),
     released,
@@ -102,6 +142,10 @@ describe('the git reads contract', () => {
               [RELEASED_COMMIT]: {
                 'CHANGELOG.md': RELEASED_CHANGELOG,
               },
+            },
+            workingTree: {
+              changed: LEFT_CHANGES,
+              committedAt: COMMITTED_AT,
             },
           });
         });

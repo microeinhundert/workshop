@@ -85,6 +85,8 @@ From changeset to release:
 
 The `deploy` job makes the Deployment before it publishes, so that a version is known from the first write of that job on, and reads the draft once more right before it publishes. A file of the workflow that is missing there was deleted by a person since the release job attached it: the Deployment is `pending` and the job fails, since only a run of the version's own commit builds the file again. A Deployment that failed is tried again by the next run, never forgotten. No version waits for another: the job tries each, reports what it settled and then fails with the first failure.
 
+A file may be attached while that job runs. So for a version it found incomplete, the job makes the Deployment first and only then reads the draft again, and publishes where every file is there by now. `attach` does the two the other way round: it uploads, then looks for the Deployment, and starts the workflow where there is one. One of the two therefore always sees the other, and no complete draft is left that nobody publishes. All versions of the job, the incomplete one among them, are settled oldest first, so that the newest one published ends with the latest badge.
+
 A draft without a Deployment is published by a run of the tagged commit alone, though a later run finds every file it knows of on it: the tagged commit may have declared more, and nothing else says so. A version keeps the lane and the tag its Deployment names, for its rejection too, whatever the configuration says since.
 
 A version whose release was published before its workspace had the target is left alone: its files start with the next version. It is told by its release, which carries none of the declared files, and the missing Deployment. One published with every file and no Deployment is a draft that a person published while its run was cut off, and its Deployment is recorded; one published with some of the files is named in the plan, since nothing is attached to a published release. A draft published by hand before any file was on it looks like the first case, and is left alone too.
@@ -102,11 +104,11 @@ Run in a checkout of the release's tag. `--file` picks files by asset name, for 
 Checks, all before the first upload, each refusal naming its next step:
 
 1. The version is this Project's `files` target at the checked-out manifest, and each `--file` is one of its files for a person.
-2. The tag exists on GitHub and `HEAD` is its commit. The next step is `git switch --detach <tag>`.
-3. The checkout has no changed file and no untracked one, but for the declared files themselves. Ignored files are not looked at, since built content usually is one.
+2. The tag exists on GitHub and `HEAD` is its commit. The next step is `git fetch origin tag <tag> && git switch --detach <tag>`.
+3. The checkout has no changed file and no untracked one, but for the declared files of a person themselves: a file of the workflow that lies there changed may have gone into the build. Looked at only where a file is still to be attached. Ignored files are not looked at, since built content usually is one.
 4. A draft is on the tag and the version waits. Published with the file: done. Published without it, or rejected: refused, release a new version.
 5. `buildScript` is run where there is one. Then the file exists, and its newest content is not older than the released commit: an older one was built from something else.
-6. The files are packed, and each is under 2 GiB as it will be sent.
+6. The files are packed, a `file` that is attached as it is copied, and each is under 2 GiB as it will be sent. What is uploaded is thus what was checked, though a later `buildScript` cleans the folder or writes the file anew.
 
 Then each file, one after another:
 
@@ -114,7 +116,7 @@ Then each file, one after another:
 - **Half uploaded** (any state but `uploaded`): deleted, then uploaded.
 - **There**: kept, and neither packed nor uploaded again. The command says when it was attached, by whom and with which digest, and that it was not compared with the build at hand: a second build rarely has the same bytes. So a rerun ends where the first run would have.
 
-After each upload the digest GitHub recorded is compared with the one computed while sending; a difference deletes the asset and fails. There is no `--replace`: replacing a file on a draft a run may be publishing can publish the release without it (see "Evidence"). A wrong file is removed by a person on the draft's page while no run is in progress, and attached again.
+The draft is read again right before each upload, since packing and the uploads before it may take an hour: a version rejected or published meanwhile is refused then, and a file somebody else attached is kept. After each upload the digest GitHub recorded is compared with the one computed while sending; a difference deletes the asset and fails. There is no `--replace`: replacing a file on a draft a run may be publishing can publish the release without it (see "Evidence"). A wrong file is removed by a person on the draft's page while no run is in progress, and attached again.
 
 ```text
 $ release-kit attach @acme/studio@1.4.0 --config packages/studio/release.config.ts
@@ -173,17 +175,17 @@ What stays: nobody can prove that a file built by a person came from the commit.
 - **Rejection.** With an npm sibling, npm's rejection deletes the draft, its files with it, and closes the files' Deployment. A `files` target with no sibling that will never get its file is given up with the manual run's `reject` input, which records the rejection inside the lane's concurrency group and deletes the draft; `release-kit reject` refuses it and names that run, since outside the group it can race a publication. A version that is published, or that no run ever tagged, is refused. A draft a run in flight still makes of a rejected version is deleted by the next deploy job.
 - **Verification** is as for every release, once, before anything is built.
 - **A dry run** builds and packs every file of the workflow, checks names and sizes, and attaches nothing.
-- **Concurrency.** The release job still is the only maker of drafts, in the Project's release group; publishing and rejecting are in the target × lane group. `attach` is in no group and needs none: it never makes a draft, and release-kit never takes an attached file away, so an open gate stays open. Only a person's deletion between the deploy job's last read and its publication gets past the gate, since GitHub publishes a draft whatever it holds.
+- **Concurrency.** The release job still is the only maker of drafts, in the Project's release group; publishing and rejecting are in the target × lane group. `attach` is in no group and needs none: it never makes a draft, and release-kit never takes an attached file away, so an open gate stays open. Only a person's deletion between the deploy job's last read and its publication gets past the gate, since GitHub publishes a draft whatever it holds. Two people who attach one file at the same time have a gap of the same kind: the second takes the first's upload in progress for one that broke off, and deletes it. Where it ended in the moment before, a whole file is gone until the second's own upload ends.
 
 ### Evidence
 
 A TLA+ sketch of this protocol (two runs, two cuts, one file from the workflow, one from a person, with and without an npm sibling) passes: no release is published incomplete, unapproved or rejected, a tag has one release, and every version ends published or rejected. It fails for each variant left out above: assets counted by name (a half-uploaded file is published), a file replaced on the draft (the release is published without it), a rejection recorded outside the group (a rejected version is published), and an unserialized release job (two drafts).
 
-The build brought it in as a second model beside `ReleaseSteps.tla`, which keeps describing npm: `ReleaseFiles.tla` ([its README](../../packages/release-kit/tooling/models/README.md)) has the workflow's files, a person who deletes one, and the rejection; a person's own file and the npm sibling join it with the tickets that build them. It found that an older version could take the latest badge from a newer one whose run was cut off before its last status, which the rule above now rules out.
+The build brought it in as a second model beside `ReleaseSteps.tla`, which keeps describing npm: `ReleaseFiles.tla` ([its README](../../packages/release-kit/tooling/models/README.md)) has the workflow's files, a person's file with `attach`, a person who deletes one, and the rejection; the npm sibling joins it with the ticket that builds it. It found that an older version could take the latest badge from a newer one whose run was cut off before its last status, and, once a person's file was in it, from a newer one the same deploy job had just published; the rules above now rule both out. It also fails where the deploy job does not read an incomplete draft again: the last file is attached, and nothing publishes the release.
 
 ## What is built so far
 
-The files the workflow builds, in its build job or on a runner of their own, alone in their workspace, are released. Refused as the configuration loads, each with its own message, until the ticket that builds it: `builder: 'person'` with `release-kit attach`, and a `files` target beside an npm or Pages target of its workspace. So no file is ever left out in silence.
+A `files` target alone in its workspace is released with every builder: the build job, a runner of its own, and a person with `release-kit attach`. Refused as the configuration loads, until the ticket that builds it, is a `files` target beside an npm or Pages target of its workspace. So no file is ever left out in silence.
 
 ## What the first version builds, and what it leaves room for
 

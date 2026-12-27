@@ -2,6 +2,7 @@ import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
 import { Duration, Effect, flow, Function, Option, pipe, Predicate, type Redacted, Schedule, Schema, String } from 'effect';
 import { Headers, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
+import type { RunPlace } from '#src/shared/api/run-place.ts';
 import { HTTP_PAUSES, isStatusCodeFailure, LONGEST_WAIT, REQUEST_TIMEOUT, type StatusCodeFailure, TRANSIENT_TRIES, withResponsesFailed } from '#src/shared/api/transient-retry.ts';
 import type { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
 
@@ -79,11 +80,6 @@ const signedWith = (token: Effect.Effect<Option.Option<Redacted.Redacted>>) => {
     });
   };
 };
-
-/**
- * Where release-kit runs: a GitHub Actions job (`GITHUB_ACTIONS=true`) or a maintainer's machine.
- */
-export type RunPlace = 'job' | 'machine';
 
 /**
  * What the connection is built from: the HTTP client, the one files are uploaded with, the API's address, the token

@@ -1,13 +1,15 @@
 import { Array, ByteSize, Function, Option } from 'effect';
 
 import type { FilePublication, FileRejection, FileRelease } from '#src/features/plan/model/file-work.ts';
-import type { ReleaseAsset } from '#src/shared/model/github-records.ts';
+import type { RecordedFile, ReleaseAsset } from '#src/shared/model/github-records.ts';
 
 /**
- * A release of files the release job drafted, with every file its draft then carried.
+ * A release of files the release job drafted, with the files the version is made of and every one its draft then
+ * carried.
  */
 export interface DraftedFiles {
   readonly assets: readonly ReleaseAsset[];
+  readonly files: readonly RecordedFile[];
   readonly release: FileRelease;
 }
 
@@ -20,28 +22,44 @@ export interface PublishedFiles {
 }
 
 /**
- * A file on a GitHub Release as a summary lists it under its release: its size, the digest GitHub recorded and who
- * uploaded it, so that a file nobody expected stands out.
+ * A file on a GitHub Release as a summary lists it under its release: its size, the digest GitHub recorded, that a
+ * person built it where one did, and who uploaded it, so that a file nobody expected stands out.
  */
-const assetItem = ({ digest, name, size, uploader }: ReleaseAsset) => {
-  const recorded = Option.getOrElse(digest, Function.constant('no digest recorded'));
-  const by = Option.getOrElse(uploader, Function.constant('a deleted account'));
+const assetItem = (files: readonly RecordedFile[]) => {
+  return ({ digest, name, size, uploader }: ReleaseAsset) => {
+    const recorded = Option.getOrElse(digest, Function.constant('no digest recorded'));
+    const by = Option.getOrElse(uploader, Function.constant('a deleted account'));
 
-  return `  - ${name}: ${ByteSize.format(ByteSize.bytes(size))}, ${recorded}, uploaded by ${by}`;
+    const isOfPerson = Array.some(files, (file) => {
+      return file.name === name && file.builder === 'person';
+    });
+
+    const built = isOfPerson ? ', built by a person' : '';
+
+    return `  - ${name}: ${ByteSize.format(ByteSize.bytes(size))}, ${recorded}${built}, uploaded by ${by}`;
+  };
 };
 
 /**
- * A line with the files of its release under it.
+ * A line with what a GitHub Release carries under it, told apart by the release files the version is made of.
  */
-const withAssets = (line: string, assets: readonly ReleaseAsset[]) => {
-  return Array.join([line, ...Array.map(assets, assetItem)], '\n');
+const withAssets = (line: string, files: readonly RecordedFile[], assets: readonly ReleaseAsset[]) => {
+  return Array.join([line, ...Array.map(assets, assetItem(files))], '\n');
 };
 
 /**
- * The lines of a release of files the release job made ready.
+ * The lines of a release of files the release job made ready: the deploy job publishes it, or it waits for the files a
+ * person attaches.
  */
-export const draftedLine = ({ assets, release }: DraftedFiles) => {
-  return withAssets(`- ${release.workspace} ${release.version}: tagged ${release.tag} with a draft GitHub Release of its files, which the deploy job publishes.`, assets);
+export const draftedLine = ({ assets, files, release }: DraftedFiles) => {
+  const next = Array.match(release.awaited, {
+    onEmpty: Function.constant('which the deploy job publishes'),
+    onNonEmpty: (names) => {
+      return `which waits for a person to attach ${Array.join(names, ', ')}`;
+    },
+  });
+
+  return withAssets(`- ${release.workspace} ${release.version}: tagged ${release.tag} with a draft GitHub Release of its files, ${next}.`, files, assets);
 };
 
 /**
@@ -59,6 +77,7 @@ export const publishedLine = ({ assets, publication }: PublishedFiles) => {
         return `${released} without the latest badge, since ${newer} is the newer release.`;
       },
     }),
+    publication.files,
     assets,
   );
 };

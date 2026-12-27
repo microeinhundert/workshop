@@ -28,5 +28,12 @@ export const projectStatus = Effect.fn('projectStatus')(function* (configFlag: s
 
   const check = yield* settingsCheck(config);
 
-  return statusReport(config, state, check);
+  return statusReport(
+    {
+      config,
+      configFile: configFlag,
+    },
+    state,
+    check,
+  );
 });

@@ -55,7 +55,7 @@ layer(NodeServices.layer, {
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
         assert.strictEqual(
           run.stdout,
-          '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"rejectedFiles":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}\n',
+          '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"rejectedFiles":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[],"waitingFiles":[]}\n',
         );
       });
     },

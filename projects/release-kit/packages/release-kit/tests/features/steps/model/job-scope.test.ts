@@ -4,6 +4,7 @@ import { Option, Struct } from 'effect';
 import { scopedPlan } from '#src/features/steps/model/job-scope.ts';
 import { FILE_RELEASE, publicationOf } from '#tests/helpers/observed-files.ts';
 import { planOf } from '#tests/helpers/observed-widgets.ts';
+import { waitingArchive } from '#tests/helpers/person-files.ts';
 
 /**
  * The deploy job of `@acme/widgets` in `prod`.
@@ -43,6 +44,13 @@ describe('Job scope', () => {
           lane: 'next',
         },
       ],
+      waitingFiles: [
+        waitingArchive('1.2.0'),
+        {
+          ...waitingArchive('1.2.0'),
+          workspace: '@acme/gadgets',
+        },
+      ],
     };
 
     assert.deepStrictEqual(scopedPlan(plan, WIDGETS_PROD), {
@@ -50,6 +58,7 @@ describe('Job scope', () => {
       filePublications: [publicationOf('1.2.0')],
       fileReleases: [FILE_RELEASE],
       rejectedFiles: [REJECTED],
+      waitingFiles: [waitingArchive('1.2.0')],
     });
   });
 });

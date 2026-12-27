@@ -2,9 +2,10 @@ import { Array, Function, Option, Order, Predicate, Result, Struct } from 'effec
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
-import type { ObservedFile, ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import type { ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { combined, type FilePlan, type FilePublication, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
 import { requireVersionLane } from '#src/features/plan/model/files-lane.ts';
+import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { opensGate } from '#src/features/plan/model/release-gate.ts';
@@ -27,19 +28,6 @@ interface VersionInLane {
  */
 const labelOf = ({ observed, target }: VersionInLane) => {
   return `${target.workspace} ${observed.version}`;
-};
-
-/**
- * The names of the files a release lacks, in the order of the configuration.
- */
-const lackedFiles = (files: readonly ObservedFile[]) => {
-  return Array.filterMap(files, ({ name, whole }) => {
-    if (whole) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(name);
-  });
 };
 
 /**
@@ -266,11 +254,42 @@ const undeployed = (version: VersionInLane) => {
 };
 
 /**
- * What an unfinished version waits for that the run cannot do: its tag, where it has none, or the files it lacks, which
- * only the run of its own commit builds; without a Deployment, {@link undeployed} says it.
+ * The plan of a version of another commit whose Deployment says which files it was drafted for: it waits for the files
+ * of a person it lacks (`waitingFiles`), and those of the workflow only the run of its own commit builds, which a
+ * notice says. It may lack some of both.
+ */
+const awaitingFiles = (version: VersionInLane): FilePlan => {
+  const { files, tag } = version.observed;
+
+  const waiting = Array.match(lackedFrom('person', files), {
+    onEmpty: Function.constant(NO_FILES),
+    onNonEmpty: (names): FilePlan => {
+      return {
+        ...NO_FILES,
+        waitingFiles: [
+          {
+            ...releaseFields(version),
+            files: names,
+          },
+        ],
+      };
+    },
+  });
+
+  return Array.match(lackedFrom('workflow', files), {
+    onEmpty: Function.constant(waiting),
+    onNonEmpty: (names) => {
+      return combined(waiting, onlyNoting(`${labelOf(version)} still lacks ${Array.join(names, ', ')} on its GitHub Release: rerun the run that tagged ${tag.name}, whose commit its files are built from.`));
+    },
+  });
+};
+
+/**
+ * What an unfinished version waits for that the run cannot do: its tag, where it has none, or the files it lacks
+ * ({@link awaitingFiles}); without a Deployment, {@link undeployed} says it.
  */
 const unfinished = (version: VersionInLane) => {
-  const { deployment, files, tag } = version.observed;
+  const { deployment, tag } = version.observed;
 
   if (Option.isNone(tag.commit)) {
     return onlyNoting(`${labelOf(version)} was begun but has no tag ${tag.name}, so it is not published: put the tag on the commit its files are built from.`);
@@ -280,7 +299,7 @@ const unfinished = (version: VersionInLane) => {
     return onlyNoting(undeployed(version));
   }
 
-  return onlyNoting(`${labelOf(version)} still lacks ${Array.join(lackedFiles(files), ', ')} on its GitHub Release: rerun the run that tagged ${tag.name}, whose commit its files are built from.`);
+  return awaitingFiles(version);
 };
 
 /**
@@ -317,9 +336,11 @@ export const planCurrent = (version: VersionInLane, bumped: readonly string[]): 
           ...NO_FILES,
           fileReleases: [
             {
+              ...newerReleased(version),
               ...releaseFields(version),
+              awaited: lackedFrom('person', version.observed.files),
               commit: version.commit,
-              files: lackedFiles(version.observed.files),
+              files: lackedFrom('workflow', version.observed.files),
             },
           ],
         };
@@ -331,7 +352,7 @@ export const planCurrent = (version: VersionInLane, bumped: readonly string[]): 
 
 /**
  * What the plan does about a version older than the manifest's that no Deployment says is released:
- * {@link planSettled}, or a notice of what keeps it from being published ({@link unfinished}). A rejected one of which
+ * {@link planSettled}, or what keeps it from being published ({@link unfinished}). A rejected one of which
  * no draft is left is history, and nothing is said of it.
  */
 export const planEarlier = (version: VersionInLane): FilePlan => {

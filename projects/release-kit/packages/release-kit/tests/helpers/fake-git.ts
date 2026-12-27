@@ -1,4 +1,4 @@
-import { Array, Effect, Equal, Function, Option, Order, pipe, Predicate, Record, Result, String, Struct, Tuple } from 'effect';
+import { Array, Effect, Equal, flow, Function, Option, Order, pipe, Predicate, Record, Result, String, Struct, Tuple } from 'effect';
 
 import type { GitPort } from '#src/shared/api/git.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
@@ -271,6 +271,15 @@ const nearestTag = (pattern: string) => {
 };
 
 /**
+ * The world's checkout as it stands.
+ */
+const checkoutOf = ({ commit, workingTree }: World) => {
+  return Struct.assign(workingTree, {
+    commit,
+  });
+};
+
+/**
  * Nothing in the world's checkout folder, or where the world names none; the failure git gives outside a checkout in
  * any other folder.
  */
@@ -329,6 +338,9 @@ export const fakeGit = (world: FakeWorld): GitPort => {
     },
     tagsSince: (pattern, since) => {
       return Effect.flatMap(readWorld(world, tagsSince(pattern, since)), Effect.fromResult);
+    },
+    workingTree: (root) => {
+      return readHistoryIn(world, root, flow(checkoutOf, Result.succeed));
     },
   };
 };

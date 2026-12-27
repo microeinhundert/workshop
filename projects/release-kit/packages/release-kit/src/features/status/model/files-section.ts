@@ -3,8 +3,10 @@ import { Array, Function, Match, Option, Result, Struct } from 'effect';
 import { carries, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
 import type { ObservedFile, ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { attachHint } from '#src/features/plan/model/waiting-files.ts';
 import { lanesByName } from '#src/features/settings/model/lane-approvals.ts';
 
 /**
@@ -69,15 +71,41 @@ const awaited = ({ deployment, tag }: ObservedFilesVersion, deploymentsRead: boo
 };
 
 /**
- * What is said of an unfinished draft.
+ * What the status says of a target's files is read from: the Project's configuration and its file as the command was
+ * given it, and whether the Deployments could be read.
  */
-const draftLine = (observed: ObservedFilesVersion, deploymentsRead: boolean) => {
+interface StatusSource {
+  readonly config: ReleaseConfig;
+  readonly configFile: string;
+  readonly deploymentsRead: boolean;
+}
+
+/**
+ * What a person does about a draft that lacks files of theirs, none where it lacks none or has no tag to build them
+ * from.
+ */
+const personHint = (configFile: string, workspace: string, { files, tag, version }: ObservedFilesVersion) => {
+  if (Option.isNone(tag.commit) || Array.isReadonlyArrayEmpty(lackedFrom('person', files))) {
+    return '';
+  }
+
+  return ` ${attachHint(configFile, {
+    tag: tag.name,
+    version,
+    workspace,
+  })}`;
+};
+
+/**
+ * What is said of an unfinished draft of a workspace's version.
+ */
+const draftLine = ({ configFile, deploymentsRead }: StatusSource, workspace: string, observed: ObservedFilesVersion) => {
   return Array.match(lacked(observed.files), {
     onEmpty: () => {
       return `- ${observed.version} is not released: its draft GitHub Release has every file${awaited(observed, deploymentsRead)}.`;
     },
     onNonEmpty: (names) => {
-      return `- ${observed.version} is not released: its draft GitHub Release lacks ${Array.join(names, ', ')}.`;
+      return `- ${observed.version} is not released: its draft GitHub Release lacks ${Array.join(names, ', ')}.${personHint(configFile, workspace, observed)}`;
     },
   });
 };
@@ -122,7 +150,7 @@ const unseenVersion = ({ tag, version }: ObservedFilesVersion) => {
 /**
  * The line of a version that is begun and not finished, none of a released, a rejected or an untouched one.
  */
-const unfinishedLine = (target: ObservedFiles, deploymentsRead: boolean) => {
+const unfinishedLine = (source: StatusSource, target: ObservedFiles) => {
   return (observed: ObservedFilesVersion): Option.Option<string> => {
     if (observed.rejected || releasedOnce(target.deployments, observed.version)) {
       return Option.none();
@@ -130,10 +158,10 @@ const unfinishedLine = (target: ObservedFiles, deploymentsRead: boolean) => {
 
     return Match.value(pointOf(observed)).pipe(
       Match.when('draft', () => {
-        return Option.some(draftLine(observed, deploymentsRead));
+        return Option.some(draftLine(source, target.workspace, observed));
       }),
       Match.when('published', () => {
-        return publishedVersion(observed, deploymentsRead);
+        return publishedVersion(observed, source.deploymentsRead);
       }),
       Match.when('unseen', () => {
         return unseenVersion(observed);
@@ -146,7 +174,7 @@ const unfinishedLine = (target: ObservedFiles, deploymentsRead: boolean) => {
 /**
  * A line per lane the target carries: the version released there, the newest one, since files are never rolled back.
  */
-const laneLines = (config: ReleaseConfig, observed: ObservedFiles, deploymentsRead: boolean) => {
+const laneLines = ({ config, deploymentsRead }: StatusSource, observed: ObservedFiles) => {
   const target = filesTargetOf(config, observed.workspace);
 
   return Array.filterMap(lanesByName(config), ([name, lane]) => {
@@ -173,12 +201,13 @@ const laneLines = (config: ReleaseConfig, observed: ObservedFiles, deploymentsRe
 
 /**
  * An observed `files` target's section of the status: its heading, a line per lane it carries, and a line per version
- * that is begun and not finished, its manifest's first, naming the files it still lacks and who builds each.
+ * that is begun and not finished, its manifest's first, naming the files it still lacks and who builds each, with the
+ * command that attaches a person's.
  */
-export const filesSection = (config: ReleaseConfig, deploymentsRead: boolean) => {
+export const filesSection = (source: StatusSource) => {
   return (observed: ObservedFiles) => {
-    const unfinished = Array.getSomes(Array.map([observed, ...observed.earlier], unfinishedLine(observed, deploymentsRead)));
+    const unfinished = Array.getSomes(Array.map([observed, ...observed.earlier], unfinishedLine(source, observed)));
 
-    return [`### Files of \`${observed.workspace}\``, '', ...laneLines(config, observed, deploymentsRead), ...unfinished, ''];
+    return [`### Files of \`${observed.workspace}\``, '', ...laneLines(source, observed), ...unfinished, ''];
   };
 };

@@ -1,4 +1,4 @@
-import { Array, Schema, String } from 'effect';
+import { Array, Option, Schema, String } from 'effect';
 
 /**
  * A git tag of the repository as GitHub holds it: its name and the commit it points at.
@@ -16,9 +16,11 @@ export type TagRef = typeof TagRefSchema.Type;
 /**
  * A file attached to a GitHub Release, by the name GitHub shows it under, whether whole or not ({@link isUploaded}):
  * its size in bytes, the content digest GitHub recorded at its upload (`sha256:<hex>`), none for an asset uploaded
- * before GitHub recorded digests, and the login of who uploaded it, none where the account is gone.
+ * before GitHub recorded digests, when it was uploaded, and the login of who uploaded it, none where the account is
+ * gone.
  */
 const ReleaseAssetSchema = Schema.Struct({
+  createdAt: Schema.DateTimeUtc,
   digest: Schema.Option(Schema.NonEmptyString),
   id: Schema.Int,
   name: Schema.NonEmptyString,
@@ -60,12 +62,19 @@ export const GitHubReleaseSchema = Schema.Struct({
 export type GitHubRelease = typeof GitHubReleaseSchema.Type;
 
 /**
- * Whether a release carries a file of a name whole; a half-uploaded one does not count.
+ * The file of a name a release carries whole; none where it has none of that name, or only a half-uploaded one.
  */
-export const carriesAsset = (release: GitHubRelease, name: string) => {
-  return Array.some(release.assets, (asset) => {
+export const wholeAsset = (release: GitHubRelease, name: string) => {
+  return Array.findFirst(release.assets, (asset) => {
     return asset.name === name && isUploaded(asset);
   });
+};
+
+/**
+ * Whether a release carries a file of a name whole ({@link wholeAsset}).
+ */
+export const carriesAsset = (release: GitHubRelease, name: string) => {
+  return Option.isSome(wholeAsset(release, name));
 };
 
 /**

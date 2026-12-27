@@ -1,8 +1,18 @@
-import { Context, Effect, Layer, type Option } from 'effect';
+import { Context, type DateTime, Effect, Layer, type Option } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gitOverCli } from '#src/shared/api/git-cli.ts';
 import type { GitCommandFailed } from '#src/shared/model/git-failures.ts';
+
+/**
+ * A checkout as it stands: the commit it is on, when that was committed, and the files that differ from it, relative to
+ * the repository's root.
+ */
+export interface WorkingTree {
+  readonly changed: readonly string[];
+  readonly commit: string;
+  readonly committedAt: DateTime.Utc;
+}
 
 /**
  * What release-kit reads from git and the branch it pushes. Two kinds of operation, which is why only some take a root:
@@ -59,6 +69,11 @@ export interface GitPort {
    * checkout lacks the given tag. A stage's operation: it acts on the job's checkout.
    */
   readonly tagsSince: (pattern: string, since: string) => Effect.Effect<readonly string[], GitCommandFailed>;
+  /**
+   * The commit checked out in the repository at the given root, and every file there that differs from it, an untracked
+   * one included and an ignored one left out: what `release-kit attach` holds a person's build against.
+   */
+  readonly workingTree: (root: string) => Effect.Effect<WorkingTree, GitCommandFailed>;
 }
 
 /**

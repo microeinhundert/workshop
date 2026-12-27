@@ -1,5 +1,5 @@
 import { changedPaths, type GitFailed, gitRun, gitStdout, gitText, mergeBase } from '@microeinhundert/git';
-import { Duration, Effect, Option, String } from 'effect';
+import { Array, Duration, Effect, Option, Result, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gitCommandFailed, refusedWords } from '#src/shared/api/git-failure-words.ts';
@@ -88,7 +88,7 @@ const changedPathsRead = (spawner: Spawner) => {
  */
 const addedWith = (spawner: Spawner) => {
   return Effect.fn('Git.addedWith')(function* (root: string, since: string, path: string) {
-    const commit = yield* onSpawner(spawner, gitText(root, ['log', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path], GIT_TIMEOUT));
+    const commit = yield* onSpawner(spawner, gitText(root, ['log', '--no-show-signature', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path], GIT_TIMEOUT));
 
     if (!String.isNonEmpty(commit)) {
       return Option.none<readonly string[]>();
@@ -148,16 +148,78 @@ const nearestTag = (spawner: Spawner) => {
 };
 
 /**
- * git's reads of the checkout's history (merge base, changed paths, the changes a file was added with, a file at a
- * revision, the nearest tag), through its command line in the repository's root. They reach no remote, so nothing is
- * retried.
+ * A working tree's read as release-kit words its failure: only a person's command makes it.
  */
-export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag'> => {
+const failedOnMachine = gitCommandFailed(refusedWords('Run release-kit in a git checkout of the repository, with git on the PATH.'), 'machine');
+
+/**
+ * The commit checked out and when it was committed, as `git log --format=%H%n%cI` prints them on two lines.
+ */
+const decodeCommit = Schema.decodeUnknownEffect(Schema.Tuple([Schema.NonEmptyString, Schema.DateTimeUtcFromString]));
+
+/**
+ * The failure of a checkout whose commit `git log` printed in another form than it was asked for, which a setting of
+ * the person's git has it do.
+ */
+const unreadableCommit = (root: string) => {
+  return ({ message }: Schema.SchemaError) => {
+    return GitCommandFailed.make({
+      fix: 'Run `git log -1` there and look for what it prints beside the commit, turn off the setting of git that adds it (`git config --show-origin --get-regexp log`), then run release-kit again.',
+      message: `\`git log\` in ${root} did not print the commit checked out as release-kit asks for it: ${message}.`,
+    });
+  };
+};
+
+/**
+ * The length of what `git status --porcelain=v1` puts before a path: its two states and a space.
+ */
+const STATES_LENGTH = 3;
+
+/**
+ * `GitPort.workingTree`: `git log -1` of `HEAD`, then `git status --porcelain=v1 -z` with every untracked file on its
+ * own and a renamed one as both its paths.
+ */
+const workingTree = (spawner: Spawner) => {
+  /**
+   * Runs a read of the checkout as it stands on a person's machine.
+   */
+  const onMachine = <Success>(read: Effect.Effect<Success, GitFailed, ChildProcessSpawner.ChildProcessSpawner>) => {
+    return read.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(failedOnMachine));
+  };
+
+  return Effect.fn('Git.workingTree')(function* (root: string) {
+    const logged = yield* onMachine(gitText(root, ['log', '--no-show-signature', '-1', '--format=%H%n%cI', 'HEAD'], GIT_TIMEOUT));
+    const [commit, committedAt] = yield* Effect.mapError(decodeCommit(String.split(logged, '\n')), unreadableCommit(root));
+    const listed = yield* onMachine(gitStdout(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], GIT_TIMEOUT));
+
+    const changed = Array.filterMap(String.split(listed, '\0'), (entry) => {
+      if (!String.isNonEmpty(entry)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(String.slice(entry, STATES_LENGTH));
+    });
+
+    return {
+      changed,
+      commit,
+      committedAt,
+    };
+  });
+};
+
+/**
+ * git's reads of the checkout's history (merge base, changed paths, the changes a file was added with, a file at a
+ * revision, the nearest tag) and of its working tree, through its command line in the repository's root. They reach no
+ * remote, so nothing is retried.
+ */
+export const gitReads = (spawner: Spawner): Pick<GitPort, 'addedWith' | 'changedPaths' | 'fileAt' | 'mergeBase' | 'nearestTag' | 'workingTree'> => {
   return {
     addedWith: addedWith(spawner),
     changedPaths: changedPathsRead(spawner),
     fileAt: fileAt(spawner),
     mergeBase: mergeBaseRead(spawner),
     nearestTag: nearestTag(spawner),
+    workingTree: workingTree(spawner),
   };
 };

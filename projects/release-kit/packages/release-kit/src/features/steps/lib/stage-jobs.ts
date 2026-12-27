@@ -286,8 +286,8 @@ const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, s
 /**
  * Writes a deploy job's summary of what it settled ({@link deploySummary}), nothing where it settled nothing.
  */
-const reportDeploys = (scoped: ReleasePlan, report: DeployReport): Effect.Effect<void, RunnerWriteFailed, Runner> => {
-  return Option.match(deploySummary(scoped, report), {
+const reportDeploys = (configFlag: string, scoped: ReleasePlan, report: DeployReport): Effect.Effect<void, RunnerWriteFailed, Runner> => {
+  return Option.match(deploySummary(configFlag, scoped, report), {
     onNone: Function.constant(Effect.void),
     onSome: (summary) => {
       return Runner.use((runner) => {
@@ -319,8 +319,8 @@ const settledScope = Effect.fn('settledScope')(function* (loaded: LoadedConfig, 
  * The summary of a deploy job that ends with a failure of its own ({@link reportDeploys}): where it cannot be written
  * either (the write fails or dies), its cause is logged and dropped, so the job keeps the cause it ends with.
  */
-const reportFailedDeploys = Effect.fn('reportFailedDeploys')(function* (scoped: ReleasePlan, report: DeployReport) {
-  const written = yield* Effect.exit(reportDeploys(scoped, report));
+const reportFailedDeploys = Effect.fn('reportFailedDeploys')(function* (configFlag: string, scoped: ReleasePlan, report: DeployReport) {
+  const written = yield* Effect.exit(reportDeploys(configFlag, scoped, report));
 
   if (Exit.isFailure(written)) {
     yield* Effect.logWarning('deploy_summary_unwritten').pipe(
@@ -354,7 +354,7 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
 
   const { files, followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
     Effect.tapCauseIf(Predicate.not(Cause.hasInterruptsOnly), () => {
-      return reportFailedDeploys(emptyPlan(loaded.config), {
+      return reportFailedDeploys(run.configFlag, emptyPlan(loaded.config), {
         files: [],
         followers: [],
         rejection,
@@ -364,11 +364,12 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
 
   const settled = Struct.assign(scoped, {
     rejectedFiles: files.swept,
+    waitingFiles: files.waiting,
   });
 
   const report = Array.isReadonlyArrayEmpty(files.failures) ? reportDeploys : reportFailedDeploys;
 
-  yield* report(settled, {
+  yield* report(run.configFlag, settled, {
     files: files.published,
     followers,
     rejection,
