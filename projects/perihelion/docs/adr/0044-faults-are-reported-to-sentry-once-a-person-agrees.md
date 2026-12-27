@@ -1,0 +1,40 @@
+# Faults are reported to Sentry once a person agrees
+
+- Status: accepted
+- Date: 2026-12-27
+- Issue: #3017
+
+## Context
+
+The **Launcher** and the **Stage** run on other people's Macs, where nobody sees what fails. The owner has to learn of a fault with its stack, the log before it and, where the Stage started slowly, where the time went. All of it comes from a person's own machine, whose files, names and network concern nobody else.
+
+The Stage is an Unreal project, and Sentry has a plugin for Unreal. Its newest version, 1.29.0, is built for 5.8, and its backend for the Mac that uses Sentry's C++ SDK is marked experimental.
+
+## Decision
+
+- **Asked once.** The Launcher asks once whether reports may be sent, and the answer can be changed later. Before a yes, and after a no, neither program sends anything, and what was collected is thrown away. A build without an address in Sentry asks nothing. Each program has an address of its own, set as the Launcher is built (`PERIHELION_LAUNCHER_SENTRY_DSN`, `PERIHELION_STAGE_SENTRY_DSN`).
+- **The Launcher decides for the Stage.** The Stage knows of no answer: it reports where it finds `SENTRY_DSN` in its environment, which the Launcher sets only after a yes. `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE` say as what it reports. A Stage without the address starts nothing of Sentry's and deletes what an earlier run left to send.
+- **Never sent, by either program:** names, the home folder in any path, the machine's name, IP addresses, screenshots, a log as a file, dumps of memory, command lines and the state of the game. Session tracking is off in the Stage.
+- **The Launcher and the client of Remote Control** report through `@microeinhundert/sentry`. The client installs nothing: it names its spans and its failures, and they are reported where the program that uses it provides Sentry.
+- **The Stage** reports through Sentry's plugin for Unreal on its native backend, the C++ SDK.
+  - **Fetched, not committed.** `npm run unreal:sentry` downloads the pinned archive, holds it to its size and hash, keeps the part for the Mac and applies a small patch. The Stage builds, tests and runs without the plugin too, and then reports nothing.
+  - **Behind one port.** The game knows only `IReporter`. Every file that knows Sentry's plugin, its SDK, its variables or the form of its reports has Sentry in its name.
+  - **A crash waits for the next start.** In a crash Sentry's own program writes the report, with the whole path of every module, and would send it at once, past everything that cleans. So it hands the report to a program that does nothing (`/usr/bin/true`), the report stays on the disk, and the next start takes the event alone out of it, cleans that and sends it.
+  - **All else is cleaned as it is sent**, in the handlers the SDK calls for an event, a breadcrumb, a line of the log and a trace. What cannot be cleaned is dropped.
+  - **Only in a game that a person plays.** The editor, a commandlet, a test and an unattended run report nothing.
+
+## Considered options
+
+- **Sentry's Cocoa backend for the Stage.** Rejected: it is the plugin's default on the Mac, but the owner asked for the C++ SDK, which also gives us the options we clean with.
+- **To send a crash at once.** Rejected: the program that sends it runs outside the Stage, so no code of ours sees the report before it leaves, and the paths of its modules hold the home folder.
+- **To commit the plugin.** Rejected: the archive has 353 MB, and even the part we keep is somebody else's code that would have to be reviewed and kept up to date here.
+- **The engine's own crash reporter.** It sends to Epic, and has neither traces nor logs.
+
+## Consequences
+
+- **A crash is known only when the Stage starts again**, with the person's yes still standing. A person who never starts it again never reports it.
+- **After a no, the reports the Stage left go with its next start**, since only the Stage deletes them. Until then they lie on the person's own disk, uncleaned.
+- **The start is covered only in part.** The plugin runs from the start of the engine's subsystems on. A fault before that, while the settings are read, the renderer starts and the modules load, is not reported, though the start's trace measures that time.
+- **Stacks have to be read against symbols**, which nothing uploads yet: that needs the packaged Stage (#2921).
+- **Sentry sees the address a report comes from**, as every server does. The owner turns on "Prevent Storing of IP Addresses" in both projects.
+- **A new version of the plugin** means a new hash, a patch that applies again, and reading anew what it collects.

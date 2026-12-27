@@ -1,0 +1,59 @@
+#include "Reporting/SentryLeftReports.h"
+
+#include "HAL/FileManager.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Guid.h"
+#include "Misc/Paths.h"
+
+#include "Reporting/SentryReportCleaner.h"
+
+namespace Perihelion
+{
+	FString SentryLeftReports::Folder()
+	{
+		return FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Sentry")));
+	}
+
+	void SentryLeftReports::Discard(const FString& Folder)
+	{
+		IFileManager& Files = IFileManager::Get();
+
+		if (Files.DirectoryExists(*Folder))
+		{
+			Files.DeleteDirectory(*Folder, false, true);
+		}
+	}
+
+	int32 SentryLeftReports::Queue(const FString& Folder, const FSentryReportCleaner& Cleaner)
+	{
+		// The folder in which the SDK leaves a crash for the program that takes it, and the one it sends from.
+		const FString Left = FPaths::Combine(Folder, TEXT("external"));
+		const FString Waiting = FPaths::Combine(Folder, TEXT("cache"));
+		IFileManager& Files = IFileManager::Get();
+		TArray<FString> Names;
+		Files.FindFiles(Names, *FPaths::Combine(Left, TEXT("*.envelope")), true, false);
+		int32 Queued = 0;
+
+		for (const FString& Name : Names)
+		{
+			const FString Path = FPaths::Combine(Left, Name);
+			TArray<uint8> Envelope;
+
+			if (FFileHelper::LoadFileToArray(Envelope, *Path))
+			{
+				if (const TOptional<TArray<uint8>> Cleaned = Cleaner.CleanEnvelope(Envelope))
+				{
+					// The SDK's own name of a report it could not send yet: when, how often it has tried, and which.
+					const int64 Milliseconds = static_cast<int64>(FDateTime::UtcNow().ToUnixTimestampDecimal() * 1000.0);
+					const FString Queue = FString::Printf(TEXT("%lld-00-%s.envelope"), Milliseconds, *FGuid::NewGuid().ToString(EGuidFormats::DigitsWithHyphensLower));
+					Queued += FFileHelper::SaveArrayToFile(Cleaned.GetValue(), *FPaths::Combine(Waiting, Queue)) ? 1 : 0;
+				}
+			}
+		}
+
+		Discard(Left);
+
+		return Queued;
+	}
+}

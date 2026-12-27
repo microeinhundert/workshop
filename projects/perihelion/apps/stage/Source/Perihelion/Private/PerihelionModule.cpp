@@ -1,8 +1,10 @@
+#include "HAL/PlatformTime.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 #include "ShaderCore.h"
 
+#include "Reporting/StartTimeline.h"
 #include "ShaderDirectory.h"
 #include "Stage/RemoteControlGuard.h"
 
@@ -11,7 +13,8 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * The runtime module: the materials' way to the stage's HLSL, and the guard of Remote Control.
+	 * The runtime module: the materials' way to the stage's HLSL, the guard of Remote Control and the first moment of
+	 * the start the stage sees.
 	 */
 	class FPerihelionModule : public FDefaultGameModuleImpl
 	{
@@ -24,6 +27,7 @@ namespace
 		 */
 		void StartupModule() override
 		{
+			FStartTimeline::OfThisProcess().Note(EStartMoment::Configured, FPlatformTime::Seconds());
 			AddShaderSourceDirectoryMapping(ShaderDirectory, FPaths::Combine(FPaths::ProjectDir(), TEXT("Shaders")));
 			FCoreDelegates::GetOnPostEngineInit().AddStatic(&RemoteControlGuard::Start);
 		}

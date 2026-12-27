@@ -1,0 +1,97 @@
+#include "Misc/AutomationTest.h"
+
+#include "Containers/StringConv.h"
+
+#include "Reporting/SentryReportCleaner.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * What a report loses before it leaves the Mac, and what of it stays as it was.
+ */
+BEGIN_DEFINE_SPEC(FSentryReportCleanerSpec, "Perihelion.SentryReportCleaner", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * A cleaner of the reports of one person's Mac.
+ */
+static Perihelion::FSentryReportCleaner Cleaner();
+
+/**
+ * Some text as the bytes of a file.
+ */
+static TArray<uint8> Bytes(const FString& Text);
+
+/**
+ * The bytes of a file as text.
+ */
+static FString Text(const TArray<uint8>& Bytes);
+END_DEFINE_SPEC(FSentryReportCleanerSpec)
+
+Perihelion::FSentryReportCleaner FSentryReportCleanerSpec::Cleaner()
+{
+	return Perihelion::FSentryReportCleaner(Perihelion::FTextCleaner({{TEXT("/Users/ada"), TEXT("~")}}, {TEXT("ada")}));
+}
+
+TArray<uint8> FSentryReportCleanerSpec::Bytes(const FString& Text)
+{
+	const FTCHARToUTF8 Converted(*Text);
+
+	return TArray<uint8>(reinterpret_cast<const uint8*>(Converted.Get()), Converted.Length());
+}
+
+FString FSentryReportCleanerSpec::Text(const TArray<uint8>& Bytes)
+{
+	const FUTF8ToTCHAR Converted(reinterpret_cast<const ANSICHAR*>(Bytes.GetData()), Bytes.Num());
+
+	return FString::ConstructFromPtrSize(Converted.Get(), Converted.Length());
+}
+
+void FSentryReportCleanerSpec::Define()
+{
+	It(TEXT("cleans every text, however deep it lies"), [this]() {
+		const TOptional<FString> Report = Cleaner().Clean(TEXT(R"({"message":"at /Users/ada/a","exception":{"values":[{"value":"for ada","notes":["/Users/grace/b"]}]}})"));
+		TestEqual(TEXT("The report"), Report.Get(TEXT("")), TEXT(R"({"message":"at ~/a","exception":{"values":[{"value":"for <name>","notes":["~/b"]}]}})"));
+	});
+
+	It(TEXT("drops the fields that describe the person or the machine, wherever they are"), [this]() {
+		const TOptional<FString> Report = Cleaner().Clean(TEXT(R"({"user":{"id":"7"},"server_name":"x","extra":{"command_line":"-a"},"attributes":{"server.address":{"value":"x"}},"request":{},"level":"error"})"));
+		TestEqual(TEXT("The report"), Report.Get(TEXT("")), TEXT(R"({"extra":{},"attributes":{},"level":"error"})"));
+	});
+
+	It(TEXT("keeps the name of a file or a module, and not its folder"), [this]() {
+		const TOptional<FString> Report = Cleaner().Clean(TEXT(R"({"frames":[{"package":"/Applications/Stage.app/Contents/MacOS/Stage","abs_path":"/opt/work/Desk.cpp"}],"images":[{"code_file":"/usr/lib/libobjc.dylib"}]})"));
+		TestEqual(TEXT("The report"), Report.Get(TEXT("")), TEXT(R"({"frames":[{"package":"Stage","abs_path":"Desk.cpp"}],"images":[{"code_file":"libobjc.dylib"}]})"));
+	});
+
+	It(TEXT("leaves numbers, truths and nothings as they were, digit by digit"), [this]() {
+		const FString Json = TEXT(R"({"address":18446744073709551615,"at":1766830000.123456,"handled":false,"release":null})");
+		TestEqual(TEXT("The report"), Cleaner().Clean(Json).Get(TEXT("")), Json);
+	});
+
+	It(TEXT("refuses what it cannot read"), [this]() {
+		TestFalse(TEXT("No JSON"), Cleaner().Clean(TEXT("at /Users/ada/a")).IsSet());
+		TestFalse(TEXT("Half an object"), Cleaner().Clean(TEXT(R"({"message":"at /Users)")).IsSet());
+	});
+
+	It(TEXT("keeps the event of a crash, cleaned, and nothing that is attached to it"), [this]() {
+		// The length of an item counts bytes, and the umlaut has two.
+		const FString Event = TEXT(R"({"message":"für ada"})");
+		const FString Envelope =
+			FString::Printf(TEXT("{\"event_id\":\"1\"}\n{\"type\":\"attachment\",\"length\":13,\"filename\":\"x.dmp\"}\n/Users/ada/a\n\n{\"type\":\"event\",\"length\":%d}\n%s\n{\"type\":\"session\"}\n{\"did\":\"ada\"}\n"), Bytes(Event).Num(), *Event);
+		const TOptional<TArray<uint8>> Cleaned = Cleaner().CleanEnvelope(Bytes(Envelope));
+
+		if (TestTrue(TEXT("It is cleaned"), Cleaned.IsSet()))
+		{
+			TestEqual(TEXT("The envelope"), Text(Cleaned.GetValue()), TEXT("{\"event_id\":\"1\"}\n{\"type\":\"event\",\"length\":25}\n{\"message\":\"für <name>\"}\n"));
+		}
+	});
+
+	It(TEXT("refuses the file of a crash that holds no event it can read"), [this]() {
+		TestFalse(TEXT("An empty file"), Cleaner().CleanEnvelope({}).IsSet());
+		TestFalse(TEXT("No event"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"session\"}\n{}\n"))).IsSet());
+		TestFalse(TEXT("A cut event"), Cleaner().CleanEnvelope(Bytes(TEXT("{}\n{\"type\":\"event\",\"length\":900}\n{\"message\":\"at /Users"))).IsSet());
+	});
+}
+
+#endif
