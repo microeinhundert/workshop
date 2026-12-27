@@ -33,6 +33,18 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Sentry's plugin lies on GitHub: the address of its archive is a part of its pin.
+    files: ['src/features/plugin/model/sentry-plugin.ts'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['github', 'unreal'],
+        },
+      ],
+    },
+  },
+  {
     // Finds clang-tidy where Homebrew puts it, beside how it is run; it waits for its split (#3021).
     files: ['src/shared/api/clang-tidy.ts'],
     rules: {
