@@ -10,8 +10,8 @@ import { type CheckRequest, withHeaders, withStart } from '#src/features/check/m
 import { type BrowserTestsOptions, PositiveIntSchema } from '#src/features/config/model/browser-tests-options.ts';
 import { type PlanningOptions, planPullRequest } from '#src/features/plan/lib/planner.ts';
 import type { CasesPlan, Plan, PlannedCase } from '#src/features/plan/model/plan.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
 import { checkPullRequestCheckout } from '#src/features/pull-request/api/pull-request-checkout.ts';
-import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
 import { prepareResultsFolder, writeManifest } from '#src/features/results/api/results-folder.ts';
 import type { CasesManifest, Manifest } from '#src/features/results/model/manifest.ts';
 import { runCases } from '#src/features/run/lib/plan-run.ts';

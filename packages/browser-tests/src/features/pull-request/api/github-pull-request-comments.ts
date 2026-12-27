@@ -1,5 +1,5 @@
 import { ToolFailed } from '@microeinhundert/effect-kit';
-import { Array, Context, Effect, FileSystem, Layer, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Context, Effect, FileSystem, Layer, Path, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
@@ -104,7 +104,7 @@ const make = Effect.gen(function* () {
 /**
  * The comments of a pull request, to read, add to and change.
  */
-export class PullRequestComments extends Context.Service<PullRequestComments>()('@microeinhundert/browser-tests/features/pull-request/api/pull-request-comments/PullRequestComments', {
+export class PullRequestComments extends Context.Service<PullRequestComments>()('@microeinhundert/browser-tests/features/pull-request/api/github-pull-request-comments/PullRequestComments', {
   make,
 }) {
   /**
@@ -112,27 +112,3 @@ export class PullRequestComments extends Context.Service<PullRequestComments>()(
    */
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }
-
-/**
- * Posts the comment a marker identifies, keeping it the only one: the first comment of the pull request that the
- * reporting account wrote and whose body starts with the marker is replaced; without one, a new comment is added.
- * Another account's comment that starts with the marker is never taken over. The body must start with the marker.
- */
-export const upsertComment = Effect.fn('upsertComment')(function* (pullRequest: number, marker: string, body: string) {
-  const pullRequestComments = yield* PullRequestComments;
-  const reporter = yield* pullRequestComments.reporter;
-  const existing = yield* pullRequestComments.list(pullRequest);
-
-  const marked = Array.findFirst(existing, (comment) => {
-    return comment.author === reporter && pipe(comment.body, String.startsWith(marker));
-  });
-
-  yield* Option.match(marked, {
-    onNone: () => {
-      return pullRequestComments.create(pullRequest, body);
-    },
-    onSome: (comment) => {
-      return pullRequestComments.update(comment.id, body);
-    },
-  });
-});

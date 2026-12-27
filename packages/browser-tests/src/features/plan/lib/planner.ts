@@ -5,7 +5,7 @@ import { requireSelectedCases } from '#src/features/plan/model/case-selection.ts
 import { CandidatePlanSchema } from '#src/features/plan/model/plan.ts';
 import { PLANNING_INSTRUCTIONS } from '#src/features/plan/model/planning-instructions.ts';
 import { testPlanItems } from '#src/features/plan/model/test-plan-section.ts';
-import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
+import type { PullRequest } from '#src/features/pull-request/model/pull-request.ts';
 
 /**
  * Separates the sections of a prompt by a blank line.

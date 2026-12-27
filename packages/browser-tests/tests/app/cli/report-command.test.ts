@@ -5,7 +5,7 @@ import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
 
 import { reportCommand } from '#src/app/cli/report-command.ts';
-import { PullRequestComments } from '#src/features/pull-request/api/pull-request-comments.ts';
+import { PullRequestComments } from '#src/features/pull-request/api/github-pull-request-comments.ts';
 import { REPORT_MARKER } from '#src/features/report/model/report-comment.ts';
 import { writeManifest } from '#src/features/results/api/results-folder.ts';
 import type { Manifest } from '#src/features/results/model/manifest.ts';
