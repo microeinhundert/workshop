@@ -9,7 +9,7 @@ import { SourceFault } from '#src/features/install/model/source-failures.ts';
  * where the failure says everything itself, and `unknown` where a crash left something of no kind.
  */
 export const failureReason = Match.type<InstallFailure>().pipe(
-  Match.tag('SourceUnknown', 'ReleaseMissing', 'DiskFull', Function.constant('none')),
+  Match.tag('SourceUnknown', 'VersionMissing', 'DiskFull', Function.constant('none')),
   Match.when(
     {
       cause: Schema.is(SourceFault),

@@ -2,7 +2,7 @@ import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer,
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { VersionNumber } from '#src/features/install/model/version.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -22,7 +22,7 @@ const TELLING = Duration.millis(250);
 /**
  * The version the stand-in installs.
  */
-const VERSION = StageVersion.make('1.4.0');
+const VERSION = VersionNumber.make('1.4.0');
 
 /**
  * The size of the stand-in's download, in bytes, as large as a packaged Stage.

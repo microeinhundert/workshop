@@ -86,7 +86,7 @@ layer(INSTALL_PLATFORM, {
         const gonePort = yield* freePort;
 
         const again = yield* open({
-          PERIHELION_STAGE_RELEASES: `http://127.0.0.1:${gonePort}/list.json`,
+          PERIHELION_STAGE_VERSIONS: `http://127.0.0.1:${gonePort}/list.json`,
         });
 
         yield* screenShown(again.page, 'The Stage is ready');

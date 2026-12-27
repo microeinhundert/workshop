@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { InstallFailure } from '#src/features/install/model/install-failures.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { VersionNumber } from '#src/features/install/model/version.ts';
 
 /**
  * How far the Stage is from being on this machine.
@@ -19,7 +19,7 @@ export const InstallState = Schema.TaggedUnion({
     failure: InstallFailure,
   },
   Installed: {
-    version: StageVersion,
+    version: VersionNumber,
   },
   /**
    * The archive is here, and is checked and unpacked.

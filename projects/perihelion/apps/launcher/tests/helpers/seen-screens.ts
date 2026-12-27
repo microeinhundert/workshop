@@ -2,7 +2,7 @@ import { Array, Struct } from 'effect';
 
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { VersionNumber } from '#src/features/install/model/version.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherScreen, StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
@@ -45,7 +45,7 @@ export const screenOfRun = (run: StageRun): StageScreen => {
   return launcherScreen(
     {
       install: InstallState.cases.Installed.make({
-        version: StageVersion.make('1.4.0'),
+        version: VersionNumber.make('1.4.0'),
       }),
       run,
     },

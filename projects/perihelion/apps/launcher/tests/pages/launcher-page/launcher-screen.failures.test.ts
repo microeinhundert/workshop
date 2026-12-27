@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Number, pipe, String, Struct } from 'effect';
 
-import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, ReleaseMissing, ReleasesUntrusted, SourceUnknown, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
+import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing } from '#src/features/install/model/install-failures.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { commandsOf, screenOfFailure, screenOfRun, screenOfRunning, wordsOf } from '#tests/helpers/seen-screens.ts';
@@ -22,10 +22,10 @@ const failures = (): readonly InstallFailure[] => {
     SourceUnreachable.make({
       cause,
     }),
-    ReleasesUntrusted.make({
+    VersionListUntrusted.make({
       cause,
     }),
-    ReleaseMissing.make({}),
+    VersionMissing.make({}),
     DiskFull.make({
       missing: 1_500_000_000,
     }),

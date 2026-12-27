@@ -2,11 +2,11 @@ import { ByteSize, Duration, Effect, Option, Schema, Stream, String } from 'effe
 import { Signature } from 'effect/crypto';
 import { Headers, HttpClient, type HttpClientError, type HttpClientRequest, type HttpClientResponse, Url } from 'effect/http';
 
-import { ReleasesUntrusted, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
+import { SourceUnreachable, VersionListUntrusted } from '#src/features/install/model/install-failures.ts';
 import { listBytes } from '#src/features/install/model/list-text.ts';
 import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import { SignedReleaseList, type StageRelease, StageReleaseList } from '#src/features/install/model/stage-release.ts';
-import { mayLeadTo, type StageSource } from '#src/features/install/model/stage-source.ts';
+import { mayLeadTo, type VersionSource } from '#src/features/install/model/version-source.ts';
+import { SignedVersionList, type Version, VersionList } from '#src/features/install/model/version.ts';
 
 /**
  * How long the source may take to answer, or to send the next piece of an archive, before it counts as gone.
@@ -19,7 +19,7 @@ const PATIENCE = Duration.seconds(30);
 const MOST_REDIRECTS = 5;
 
 /**
- * How large the file at the address of the list may be: room for thousands of versions, and far less than memory.
+ * How large the file at the address of the list may be: room for thousands of Versions, and far less than memory.
  */
 const MOST_LIST_BYTES = ByteSize.mebibytes(4);
 
@@ -32,12 +32,12 @@ const PARTIAL_CONTENT = 206;
 /**
  * Reads the file at the address of the list.
  */
-const decodeSigned = Schema.decodeEffect(Schema.fromJsonString(SignedReleaseList));
+const decodeSigned = Schema.decodeEffect(Schema.fromJsonString(SignedVersionList));
 
 /**
  * Reads the list a signature covers.
  */
-const decodeList = Schema.decodeEffect(StageReleaseList);
+const decodeList = Schema.decodeEffect(VersionList);
 
 /**
  * Turns what went wrong between here and the source into the failure the Launcher shows.
@@ -63,7 +63,7 @@ const faulty = (message: string) => {
  * Turns what is wrong with a list into the failure the Launcher shows.
  */
 const untrusted = (cause: unknown) => {
-  return ReleasesUntrusted.make({
+  return VersionListUntrusted.make({
     cause,
   });
 };
@@ -162,7 +162,7 @@ const signedList = Effect.fnUntraced(function* (list: URL) {
   const response = yield* answerAt(list, list, Headers.empty);
 
   const text = yield* bytesOf(response).pipe(
-    Stream.limitBytes<ReleasesUntrusted | SourceUnreachable, never>(MOST_LIST_BYTES, () => {
+    Stream.limitBytes<SourceUnreachable | VersionListUntrusted, never>(MOST_LIST_BYTES, () => {
       return Stream.fail(
         untrusted(
           SourceFault.make({
@@ -179,9 +179,9 @@ const signedList = Effect.fnUntraced(function* (list: URL) {
 });
 
 /**
- * The releases a source lists, once the signature of the list holds: until then nothing of the list is read.
+ * The Versions a source lists, once the signature of the list holds: until then nothing of the list is read.
  */
-export const listReleases = Effect.fn('listReleases')(function* ({ list, publicKey }: StageSource) {
+export const listVersions = Effect.fn('listVersions')(function* ({ list, publicKey }: VersionSource) {
   const signature = yield* Signature.Signature;
   const signed = yield* signedList(list);
   const key = yield* Effect.mapError(Signature.publicKey(Signature.ed25519, publicKey), untrusted);
@@ -195,9 +195,9 @@ export const listReleases = Effect.fn('listReleases')(function* ({ list, publicK
     );
   }
 
-  const { releases } = yield* Effect.mapError(decodeList(signed.list), untrusted);
+  const { versions } = yield* Effect.mapError(decodeList(signed.list), untrusted);
 
-  return releases;
+  return versions;
 });
 
 /**
@@ -248,9 +248,9 @@ const headersFor = (asked: number) => {
 };
 
 /**
- * The bytes of a release's archive from a given one on, for as long as the scope is open.
+ * The bytes of a Version's archive from a given one on, for as long as the scope is open.
  */
-export const archiveFrom = Effect.fn('archiveFrom')(function* ({ list }: StageSource, { archive }: StageRelease, asked: number) {
+export const archiveFrom = Effect.fn('archiveFrom')(function* ({ list }: VersionSource, { archive }: Version, asked: number) {
   const address = yield* Effect.mapError(Effect.fromResult(Url.fromString(archive, list)), unreachable);
   const response = yield* answerAt(list, address, headersFor(asked));
   const start = yield* startOf(response, asked);

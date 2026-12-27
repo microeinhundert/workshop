@@ -87,7 +87,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The machine a release fits is the one Node names, which neither `Config` nor `effect/process` says.
+    // The machine a Version fits is the one Node names, which neither `Config` nor `effect/process` says.
     files: ['src/features/install/api/this-platform.ts'],
     rules: {
       'eslint/no-restricted-properties': 'off',

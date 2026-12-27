@@ -6,7 +6,7 @@ import { ByteSize, Effect, FileSystem, Layer, Path, Schema, String } from 'effec
 import { SecureRandom, Signature } from 'effect/crypto';
 
 import { launcherCommand } from '#src/app/cli/launcher-command.ts';
-import { SignedReleaseList, StageReleaseList } from '#src/features/install/model/stage-release.ts';
+import { SignedVersionList, VersionList } from '#src/features/install/model/version.ts';
 import { fileSha256 } from '#src/shared/api/file-digest.ts';
 import { packagedStage, STAGE_EXECUTABLE } from '#tests/helpers/packaged-stage.ts';
 
@@ -23,12 +23,12 @@ const decodeBytes = Schema.decodeEffect(Schema.Uint8ArrayFromBase64);
 /**
  * Reads the file at the address of the list.
  */
-const decodeSigned = Schema.decodeEffect(Schema.fromJsonString(SignedReleaseList));
+const decodeSigned = Schema.decodeEffect(Schema.fromJsonString(SignedVersionList));
 
 /**
  * Reads the list it holds.
  */
-const decodeList = Schema.decodeEffect(StageReleaseList);
+const decodeList = Schema.decodeEffect(VersionList);
 
 /**
  * A new key pair: the file of the private key, its text, and what the command printed.
@@ -67,7 +67,7 @@ const signingArguments = Effect.fnUntraced(function* (key: string, executable?: 
   const named = ['--stage-version', stage.version, '--api-version', `${stage.apiVersion}`, '--platform', stage.platform, '--executable', executable ?? stage.executable];
 
   return {
-    args: ['sign-release', '--private-key', key, '--archive', stage.file, '--list', list, ...named],
+    args: ['sign-stage-version', '--private-key', key, '--archive', stage.file, '--list', list, ...named],
     list,
     stage,
   };
@@ -121,7 +121,7 @@ layer(Services, {
     });
   });
 
-  it.effect('sign-release writes a list signed with the key, with the sizes and the hash of the archive', () => {
+  it.effect('sign-stage-version writes a list signed with the key, with the sizes and the hash of the archive', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const signature = yield* Signature.Signature;
@@ -133,13 +133,13 @@ layer(Services, {
       const publicBytes = yield* decodeBytes(publicText);
       const publicKey = yield* Signature.publicKey(Signature.ed25519, publicBytes);
       const isSigned = yield* signature.verify(publicKey, signed.signature, new TextEncoder().encode(signed.list));
-      const { releases } = yield* decodeList(signed.list);
+      const { versions } = yield* decodeList(signed.list);
       const { size } = yield* fileSystem.stat(stage.file);
       const sha256 = yield* fileSha256(stage.file);
 
       assert.strictEqual(logText, `signed ${list}`);
       assert.isTrue(isSigned);
-      deepStrictEqual(releases, [
+      deepStrictEqual(versions, [
         {
           apiVersion: stage.apiVersion,
           archive: 'stage-1.0.0.tar.gz',
@@ -161,7 +161,7 @@ layer(Services, {
     {
       address: 'http://localhost:8080/stage-1.0.0.tar.gz',
     },
-  ])('sign-release names the archive at $address where it is told so, with the hash of the file here', ({ address }) => {
+  ])('sign-stage-version names the archive at $address where it is told so, with the hash of the file here', ({ address }) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file } = yield* createdKey;
@@ -170,8 +170,8 @@ layer(Services, {
       yield* runLauncher([...args, '--archive-address', address]);
       const text = yield* fileSystem.readFileString(list);
       const signed = yield* decodeSigned(text);
-      const { releases } = yield* decodeList(signed.list);
-      const { archive, sha256 } = yield* firstOf(releases);
+      const { versions } = yield* decodeList(signed.list);
+      const { archive, sha256 } = yield* firstOf(versions);
       const hashHere = yield* fileSha256(stage.file);
 
       assert.strictEqual(archive, address);
@@ -186,7 +186,7 @@ layer(Services, {
     {
       address: 'ftp://localhost/stage-1.0.0.tar.gz',
     },
-  ])('sign-release refuses to name the archive at $address', ({ address }) => {
+  ])('sign-stage-version refuses to name the archive at $address', ({ address }) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file } = yield* createdKey;
@@ -199,7 +199,7 @@ layer(Services, {
     });
   });
 
-  it.effect('sign-release refuses a file that holds no key, without quoting it', () => {
+  it.effect('sign-stage-version refuses a file that holds no key, without quoting it', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -219,7 +219,7 @@ layer(Services, {
     });
   });
 
-  it.effect('sign-release refuses an archive without the program it is told of', () => {
+  it.effect('sign-stage-version refuses an archive without the program it is told of', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file } = yield* createdKey;
@@ -232,7 +232,7 @@ layer(Services, {
     });
   });
 
-  it.effect('sign-release refuses a file that is no archive', () => {
+  it.effect('sign-stage-version refuses a file that is no archive', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file } = yield* createdKey;

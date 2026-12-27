@@ -93,24 +93,6 @@ export const failureScreen = Match.typeTags<InstallFailure, PageScreen<StageKey>
       what: 'The Launcher keeps the Stage in its own folder, but couldn’t read or write there.',
     });
   },
-  ReleaseMissing: () => {
-    return failurePage({
-      actions: retryWith('Look again'),
-      help: ['Get the newest Launcher, or look again another day.'],
-      key: 'release-missing',
-      title: ['No Stage for', 'this computer yet'],
-      what: 'No download fits both this kind of computer and this version of the Launcher.',
-    });
-  },
-  ReleasesUntrusted: () => {
-    return failurePage({
-      actions: retryWith('Try again'),
-      help: ['Try again on another network.'],
-      key: 'releases-untrusted',
-      title: ['The download', 'can’t be trusted'],
-      what: 'The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded.',
-    });
-  },
   SourceUnknown: () => {
     return failurePage({
       actions: [],
@@ -127,6 +109,24 @@ export const failureScreen = Match.typeTags<InstallFailure, PageScreen<StageKey>
       key: 'source-unreachable',
       title: ['The download', 'stopped'],
       what: 'The Launcher couldn’t reach the download.',
+    });
+  },
+  VersionListUntrusted: () => {
+    return failurePage({
+      actions: retryWith('Try again'),
+      help: ['Try again on another network.'],
+      key: 'version-list-untrusted',
+      title: ['The download', 'can’t be trusted'],
+      what: 'The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded.',
+    });
+  },
+  VersionMissing: () => {
+    return failurePage({
+      actions: retryWith('Look again'),
+      help: ['Get the newest Launcher, or look again another day.'],
+      key: 'version-missing',
+      title: ['No Stage for', 'this computer yet'],
+      what: 'No download fits both this kind of computer and this version of the Launcher.',
     });
   },
 });

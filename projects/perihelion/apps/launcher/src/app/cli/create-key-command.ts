@@ -1,7 +1,7 @@
 import { Console, Effect } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { createSigningKey } from '#src/features/install/lib/release-signing.ts';
+import { createSigningKey } from '#src/features/install/lib/version-signing.ts';
 
 /**
  * The flags of `create-key`.
@@ -20,7 +20,7 @@ const createKey = Effect.fn('createKey')(function* ({ privateKey }: CreateKeyFla
 });
 
 /**
- * `create-key`: creates the key pair that lists of versions are signed with.
+ * `create-key`: creates the key pair that Version lists are signed with.
  */
 export const createKeyCommand = Command.make(
   'create-key',
@@ -28,4 +28,4 @@ export const createKeyCommand = Command.make(
     privateKey: Flag.Path('private-key').pipe(Flag.withDescription('The file the private key is written into, which must not exist yet. Only its owner can read it, and it belongs in no repository')),
   },
   createKey,
-).pipe(Command.withDescription('Create the Ed25519 key pair that lists of versions are signed with, and print the public key a Launcher is built with. The private key is never printed'));
+).pipe(Command.withDescription('Create the Ed25519 key pair that Version lists are signed with, and print the public key a Launcher is built with. The private key is never printed'));

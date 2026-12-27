@@ -1,7 +1,7 @@
 import { Array, Config, Effect, Option, Schema, String, Struct } from 'effect';
 
 import { type BuiltVariables, settingOfLauncher } from '#src/app/lib/built-setting.ts';
-import { StageSource } from '#src/features/install/model/stage-source.ts';
+import { VersionSource } from '#src/features/install/model/version-source.ts';
 
 /**
  * How many bytes an Ed25519 public key has.
@@ -13,12 +13,12 @@ const KEY_BYTES = 32;
  * another length would only fail once a person opens the Launcher, as a signature that is wrong.
  */
 const StageSourceVariables = Schema.Struct({
-  KEY: StageSource.fields.publicKey.check(
+  KEY: VersionSource.fields.publicKey.check(
     Schema.makeFilter(({ length }) => {
       return length === KEY_BYTES || 'an Ed25519 public key, as create-key prints it';
     }),
   ),
-  RELEASES: StageSource.fields.list,
+  VERSIONS: VersionSource.fields.list,
 });
 
 /**
@@ -34,18 +34,18 @@ const textOf = (name: string) => {
 const isUnset = Config.map(Config.all(Array.map(Struct.keys(StageSourceVariables.fields), textOf)), Array.every(String.isEmpty));
 
 /**
- * Where the Stage is downloaded from: `PERIHELION_STAGE_RELEASES` and `PERIHELION_STAGE_KEY`, none where neither is
+ * Where the Stage is downloaded from: `PERIHELION_STAGE_VERSIONS` and `PERIHELION_STAGE_KEY`, none where neither is
  * set. One of them alone, or one that cannot be read, fails.
  */
 const stageSourceSetting = isUnset.pipe(
-  Config.flatMap((isNone): Config.Config<Option.Option<StageSource>> => {
+  Config.flatMap((isNone): Config.Config<Option.Option<VersionSource>> => {
     if (isNone) {
       return Config.succeed(Option.none());
     }
 
-    return Config.map(Config.schema(StageSourceVariables), ({ KEY, RELEASES }) => {
+    return Config.map(Config.schema(StageSourceVariables), ({ KEY, VERSIONS }) => {
       return Option.some({
-        list: RELEASES,
+        list: VERSIONS,
         publicKey: KEY,
       });
     });
@@ -70,14 +70,14 @@ export const stageSourceOfBuild = Effect.gen(function* () {
     return {};
   }
 
-  const { KEY, RELEASES } = yield* encodeVariables({
+  const { KEY, VERSIONS } = yield* encodeVariables({
     KEY: setting.value.publicKey,
-    RELEASES: setting.value.list,
+    VERSIONS: setting.value.list,
   });
 
   return {
     PERIHELION_STAGE_KEY: KEY,
-    PERIHELION_STAGE_RELEASES: RELEASES,
+    PERIHELION_STAGE_VERSIONS: VERSIONS,
   };
 });
 

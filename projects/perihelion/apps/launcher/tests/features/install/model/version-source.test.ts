@@ -2,19 +2,19 @@ import { assert, describe, it } from '@effect/vitest';
 import { refusalAt } from '@microeinhundert/test-kit';
 import { Effect, Schema } from 'effect';
 
-import { StageSource } from '#src/features/install/model/stage-source.ts';
+import { VersionSource } from '#src/features/install/model/version-source.ts';
 
 /**
  * Reads a source whose list is at an address.
  */
 const sourceAt = (list: string) => {
-  return Schema.decodeEffect(StageSource)({
+  return Schema.decodeEffect(VersionSource)({
     list,
     publicKey: '',
   });
 };
 
-describe('StageSource', () => {
+describe('VersionSource', () => {
   it.effect.each([
     {
       address: 'https://stage.invalid/list.json',

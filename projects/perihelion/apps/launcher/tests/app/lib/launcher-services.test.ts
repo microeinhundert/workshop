@@ -6,7 +6,7 @@ import { Effect, Layer, Option, Schema, Stream } from 'effect';
 
 import { launcherServices } from '#src/app/lib/launcher-services.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageSource } from '#src/features/install/model/stage-source.ts';
+import { VersionSource } from '#src/features/install/model/version-source.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
@@ -15,7 +15,7 @@ import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 /**
  * Reads a source from the texts of its setting.
  */
-const decodeSource = Schema.decodeEffect(StageSource);
+const decodeSource = Schema.decodeEffect(VersionSource);
 
 /**
  * A source on this machine that nobody serves.
@@ -32,7 +32,7 @@ const goneSource = Effect.gen(function* () {
 /**
  * What a Launcher with the source shows once its first attempt to download the Stage has failed.
  */
-const failedSnapshot = Effect.fnUntraced(function* (source: Option.Option<StageSource>) {
+const failedSnapshot = Effect.fnUntraced(function* (source: Option.Option<VersionSource>) {
   const folder = yield* temporaryDirectory();
 
   const failed = launcherSnapshots.pipe(

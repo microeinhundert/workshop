@@ -5,7 +5,7 @@ import { type CryptoError, Signature } from 'effect/crypto';
 import { holdsFile, unpackArchive } from '#src/features/install/api/archive-unpacking.ts';
 import { listBytes } from '#src/features/install/model/list-text.ts';
 import { SigningRefused } from '#src/features/install/model/signing-failures.ts';
-import { SignedReleaseList, StageRelease, StageReleaseList } from '#src/features/install/model/stage-release.ts';
+import { SignedVersionList, Version, VersionList } from '#src/features/install/model/version.ts';
 import { fileSha256 } from '#src/shared/api/file-digest.ts';
 
 /**
@@ -24,24 +24,24 @@ const encodeKey = Schema.encodeEffect(Schema.Uint8ArrayFromBase64);
 const decodeKey = Schema.decodeEffect(Schema.Trim.pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64)));
 
 /**
- * Checks the size, the hash and the names of a release before they are signed.
+ * Checks the size, the hash and the names of a Version before they are signed.
  */
-const decodeRelease = Schema.decodeEffect(StageRelease);
+const decodeVersion = Schema.decodeEffect(Version);
 
 /**
- * Writes a list of versions as the text a signature covers.
+ * Writes a Version list as the text a signature covers.
  */
-const encodeList = Schema.encodeEffect(StageReleaseList);
+const encodeList = Schema.encodeEffect(VersionList);
 
 /**
  * Writes the file at the address of the list.
  */
-const encodeSignedList = Schema.encodeEffect(Schema.fromJsonString(SignedReleaseList));
+const encodeSignedList = Schema.encodeEffect(Schema.fromJsonString(SignedVersionList));
 
 /**
- * What a person says of a packaged Stage; its size, its unpacked size and its hash are read off the archive.
+ * What a person says of a Version; its size, its unpacked size and its hash are read off the archive.
  */
-interface ReleaseDescription extends Pick<StageRelease, 'apiVersion' | 'executable' | 'platform' | 'version'> {
+interface VersionDescription extends Pick<Version, 'apiVersion' | 'executable' | 'platform' | 'version'> {
   /**
    * Where the archive is published, none where it lies beside the list under the name of its file.
    */
@@ -66,7 +66,7 @@ const refused = (message: string) => {
 
 /**
  * Makes an Ed25519 key pair, writes the private key into a new file that only its owner reads, and gives the public key
- * as text. A file that exists already is never written over, since the key in it may be the one the released Launchers
+ * as text. A file that exists already is never written over, since the key in it may be the one the published Launchers
  * trust.
  */
 export const createSigningKey = Effect.fn('createSigningKey')(function* (file: string) {
@@ -140,7 +140,7 @@ const sizeBelow = Effect.fnUntraced(function* (folder: string) {
  * Unpacks an archive as the Launcher will, and gives the size of what it holds. It fails where the Launcher would
  * refuse the archive.
  */
-const unpackedSizeOf = Effect.fnUntraced(function* ({ executable, file }: ReleaseDescription) {
+const unpackedSizeOf = Effect.fnUntraced(function* ({ executable, file }: VersionDescription) {
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* fileSystem.makeTempDirectoryScoped();
 
@@ -154,10 +154,10 @@ const unpackedSizeOf = Effect.fnUntraced(function* ({ executable, file }: Releas
 }, Effect.scoped);
 
 /**
- * What the list says of a release, with what is read off its archive here. Nothing is asked of the address the archive
+ * What the list says of a Version, with what is read off its archive here. Nothing is asked of the address the archive
  * is published at.
  */
-const describeRelease = Effect.fnUntraced(function* (description: ReleaseDescription) {
+const describeVersion = Effect.fnUntraced(function* (description: VersionDescription) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -174,7 +174,7 @@ const describeRelease = Effect.fnUntraced(function* (description: ReleaseDescrip
   const { size } = yield* fileSystem.stat(description.file);
   const sha256 = yield* fileSha256(description.file);
 
-  return yield* decodeRelease({
+  return yield* decodeVersion({
     ...Struct.pick(description, ['apiVersion', 'executable', 'platform', 'version']),
     archive,
     sha256,
@@ -184,15 +184,15 @@ const describeRelease = Effect.fnUntraced(function* (description: ReleaseDescrip
 });
 
 /**
- * Signs a list that names one release, with the private key of a file, and gives the text of the file to publish.
+ * Signs a list that names one Version, with the private key of a file, and gives the text of the file to publish.
  */
-export const signRelease = Effect.fn('signRelease')(function* (keyFile: string, description: ReleaseDescription) {
+export const signVersion = Effect.fn('signVersion')(function* (keyFile: string, description: VersionDescription) {
   const signature = yield* Signature.Signature;
   const key = yield* readSigningKey(keyFile);
-  const release = yield* describeRelease(description);
+  const version = yield* describeVersion(description);
 
   const list = yield* encodeList({
-    releases: [release],
+    versions: [version],
   });
 
   const signed = yield* signature.sign(key, listBytes(list));

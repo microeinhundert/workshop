@@ -3,10 +3,10 @@ import { ByteSize, Effect, FileSystem, Function, Option, Path, Ref, Stream } fro
 
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
 import { libraryFolders, orUnusable } from '#src/features/install/api/library-folders.ts';
-import type { ArchiveRest } from '#src/features/install/api/stage-releases.ts';
+import type { ArchiveRest } from '#src/features/install/api/listed-versions.ts';
 import { ArchiveDamaged, LibraryUnusable, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
 import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import type { StageRelease } from '#src/features/install/model/stage-release.ts';
+import type { Version } from '#src/features/install/model/version.ts';
 import { fileSha256 } from '#src/shared/api/file-digest.ts';
 
 /**
@@ -17,7 +17,7 @@ export type OnArrived = (received: number) => Effect.Effect<void>;
 /**
  * The file an archive arrives in.
  */
-export const archiveFile = Effect.fnUntraced(function* ({ sha256 }: StageRelease) {
+export const archiveFile = Effect.fnUntraced(function* ({ sha256 }: Version) {
   const path = yield* Path.Path;
   const { archives } = yield* libraryFolders;
 
@@ -27,9 +27,9 @@ export const archiveFile = Effect.fnUntraced(function* ({ sha256 }: StageRelease
 /**
  * Throws the file of an archive away and fails with what was wrong with it.
  */
-const refuseArchive = Effect.fnUntraced(function* (release: StageRelease, cause: unknown) {
+const refuseArchive = Effect.fnUntraced(function* (version: Version, cause: unknown) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const file = yield* archiveFile(release);
+  const file = yield* archiveFile(version);
 
   yield* fileSystem.remove(file, {
     force: true,
@@ -43,9 +43,9 @@ const refuseArchive = Effect.fnUntraced(function* (release: StageRelease, cause:
 /**
  * How many bytes of an archive have arrived. A file with more bytes than the archive has is thrown away, and none have.
  */
-const arrivedBytes = Effect.fnUntraced(function* (release: StageRelease) {
+const arrivedBytes = Effect.fnUntraced(function* (version: Version) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const file = yield* archiveFile(release);
+  const file = yield* archiveFile(version);
   const info = yield* absentWhenMissing(fileSystem.stat(file));
 
   const arrived = Option.match(info, {
@@ -55,7 +55,7 @@ const arrivedBytes = Effect.fnUntraced(function* (release: StageRelease) {
     },
   });
 
-  if (arrived <= release.size) {
+  if (arrived <= version.size) {
     return arrived;
   }
 
@@ -67,7 +67,7 @@ const arrivedBytes = Effect.fnUntraced(function* (release: StageRelease) {
 /**
  * Removes what has arrived of every other archive, which nothing would ever go on with.
  */
-const clearOtherArchives = Effect.fnUntraced(function* ({ sha256 }: StageRelease) {
+const clearOtherArchives = Effect.fnUntraced(function* ({ sha256 }: Version) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { archives } = yield* libraryFolders;
@@ -93,20 +93,20 @@ const clearOtherArchives = Effect.fnUntraced(function* ({ sha256 }: StageRelease
 });
 
 /**
- * How many bytes of a release's archive are here already, once the disk has room for the rest and for the unpacked
+ * How many bytes of a Version's archive are here already, once the disk has room for the rest and for the unpacked
  * Stage.
  */
-export const prepareArchive = Effect.fn('prepareArchive')(function* (release: StageRelease) {
+export const prepareArchive = Effect.fn('prepareArchive')(function* (version: Version) {
   const fileSystem = yield* FileSystem.FileSystem;
   const { archives } = yield* libraryFolders;
 
   yield* fileSystem.makeDirectory(archives, {
     recursive: true,
   });
-  yield* clearOtherArchives(release);
-  const arrived = yield* arrivedBytes(release);
+  yield* clearOtherArchives(version);
+  const arrived = yield* arrivedBytes(version);
 
-  yield* checkRoom(release.size - arrived + release.unpackedSize);
+  yield* checkRoom(version.size - arrived + version.unpackedSize);
 
   return arrived;
 }, orUnusable);
@@ -114,9 +114,9 @@ export const prepareArchive = Effect.fn('prepareArchive')(function* (release: St
 /**
  * Writes the pieces of an archive behind what is here of it, and refuses the one that goes past its size.
  */
-const writePieces = Effect.fnUntraced(function* (release: StageRelease, { bytes, start }: ArchiveRest, onArrived: OnArrived) {
+const writePieces = Effect.fnUntraced(function* (version: Version, { bytes, start }: ArchiveRest, onArrived: OnArrived) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* archiveFile(release);
+  const path = yield* archiveFile(version);
   const received = yield* Ref.make(start);
 
   const file = yield* fileSystem.open(path, {
@@ -130,9 +130,9 @@ const writePieces = Effect.fnUntraced(function* (release: StageRelease, { bytes,
         return before + piece.length;
       });
 
-      if (total > release.size) {
+      if (total > version.size) {
         return yield* refuseArchive(
-          release,
+          version,
           SourceFault.make({
             message: 'More bytes arrived than the archive has.',
           }),
@@ -151,10 +151,10 @@ const writePieces = Effect.fnUntraced(function* (release: StageRelease, { bytes,
  * What a failed write means: that the disk is full where it has no room left for the rest by now, and otherwise that
  * the Launcher's folder cannot be used.
  */
-const writeFailed = Effect.fnUntraced(function* (release: StageRelease, cause: unknown) {
-  const arrived = yield* arrivedBytes(release);
+const writeFailed = Effect.fnUntraced(function* (version: Version, cause: unknown) {
+  const arrived = yield* arrivedBytes(version);
 
-  yield* checkRoom(release.size - arrived + release.unpackedSize);
+  yield* checkRoom(version.size - arrived + version.unpackedSize);
 
   return yield* LibraryUnusable.make({
     cause,
@@ -164,17 +164,17 @@ const writeFailed = Effect.fnUntraced(function* (release: StageRelease, cause: u
 /**
  * Writes the rest of an archive behind what is here of it. What has arrived stays where the rest breaks off.
  */
-export const receiveArchive = Effect.fn('receiveArchive')(function* (release: StageRelease, rest: ArchiveRest, onArrived: OnArrived) {
-  const received = yield* writePieces(release, rest, onArrived).pipe(
+export const receiveArchive = Effect.fn('receiveArchive')(function* (version: Version, rest: ArchiveRest, onArrived: OnArrived) {
+  const received = yield* writePieces(version, rest, onArrived).pipe(
     Effect.catchTag('PlatformError', (cause) => {
-      return writeFailed(release, cause);
+      return writeFailed(version, cause);
     }),
   );
 
-  if (received < release.size) {
+  if (received < version.size) {
     return yield* SourceUnreachable.make({
       cause: SourceFault.make({
-        message: `The answer ended after ${received} of ${release.size} bytes.`,
+        message: `The answer ended after ${received} of ${version.size} bytes.`,
       }),
     });
   }
@@ -183,13 +183,13 @@ export const receiveArchive = Effect.fn('receiveArchive')(function* (release: St
 /**
  * Checks that the archive that arrived is the one the list names, and throws it away where it is not.
  */
-export const verifyArchive = Effect.fn('verifyArchive')(function* (release: StageRelease) {
-  const file = yield* archiveFile(release);
+export const verifyArchive = Effect.fn('verifyArchive')(function* (version: Version) {
+  const file = yield* archiveFile(version);
   const sha256 = yield* fileSha256(file);
 
-  if (sha256 !== release.sha256) {
+  if (sha256 !== version.sha256) {
     return yield* refuseArchive(
-      release,
+      version,
       SourceFault.make({
         message: `The archive's SHA-256 is ${sha256}.`,
       }),

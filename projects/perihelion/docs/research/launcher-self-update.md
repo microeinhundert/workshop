@@ -191,7 +191,7 @@ So a stable requirement, and even a certificate we made ourselves, would not sto
 
 ## 6. The signed list
 
-Today's list ([`stage-release.ts`](../../apps/launcher/src/features/install/model/stage-release.ts)) is signed as one text, and an archive is checked against its size and SHA-256. That stays. For the Launcher's own list these fields are needed:
+Today's list ([`version.ts`](../../apps/launcher/src/features/install/model/version.ts)) is signed as one text, and an archive is checked against its size and SHA-256. That stays. For the Launcher's own list these fields are needed:
 
 | Field                                                              | Why                                                                                                                                                                                                                                                                                               |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

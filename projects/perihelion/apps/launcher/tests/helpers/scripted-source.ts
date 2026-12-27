@@ -1,8 +1,8 @@
 import { Array, Effect, Function, MutableRef, Option, Record, Schema, String } from 'effect';
 import { Headers, HttpClient, HttpClientResponse } from 'effect/http';
 
-import { StageRelease } from '#src/features/install/model/stage-release.ts';
-import { StageSource } from '#src/features/install/model/stage-source.ts';
+import { VersionSource } from '#src/features/install/model/version-source.ts';
+import { Version } from '#src/features/install/model/version.ts';
 
 /**
  * The address of the list of a source no network is asked for.
@@ -15,23 +15,23 @@ export const LIST_ADDRESS = 'https://stage.invalid/list.json';
 export const ARCHIVE_ADDRESS = 'https://stage.invalid/stage.tar.gz';
 
 /**
- * A release whose archive nobody checks.
+ * A Version whose archive nobody checks.
  */
-export const A_RELEASE = StageRelease.make({
+export const A_VERSION = Version.make({
   apiVersion: 1,
   archive: 'stage.tar.gz',
-  executable: StageRelease.fields.executable.make('Stage.app/Contents/MacOS/Stage'),
-  platform: StageRelease.fields.platform.make('darwin-arm64'),
+  executable: Version.fields.executable.make('Stage.app/Contents/MacOS/Stage'),
+  platform: Version.fields.platform.make('darwin-arm64'),
   sha256: String.repeat('0', 64),
   size: 10,
   unpackedSize: 20,
-  version: StageRelease.fields.version.make('1.0.0'),
+  version: Version.fields.version.make('1.0.0'),
 });
 
 /**
  * The source at {@link LIST_ADDRESS}, whose public key no test of it reaches.
  */
-export const A_SOURCE = Schema.decodeEffect(StageSource)({
+export const A_SOURCE = Schema.decodeEffect(VersionSource)({
   list: LIST_ADDRESS,
   publicKey: '',
 });

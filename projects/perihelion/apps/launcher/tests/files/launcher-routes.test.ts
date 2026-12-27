@@ -12,7 +12,7 @@ import * as startStage from '#src/app/http/start-stage.ts';
 import * as stopStage from '#src/app/http/stop-stage.ts';
 import * as takePageFault from '#src/app/http/take-page-fault.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { VersionNumber } from '#src/features/install/model/version.ts';
 import { type CommandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 import { formOf } from '#tests/helpers/asked-by.ts';
@@ -38,7 +38,7 @@ const BUILD = buildOf({
  * An installed Stage.
  */
 const INSTALLED = InstallState.cases.Installed.make({
-  version: StageVersion.make('1.4.0'),
+  version: VersionNumber.make('1.4.0'),
 });
 
 /**

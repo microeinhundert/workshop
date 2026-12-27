@@ -1,8 +1,8 @@
 import { Array, Function } from 'effect';
 
-import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, ReleaseMissing, ReleasesUntrusted, SourceUnknown, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
+import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { VersionNumber } from '#src/features/install/model/version.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
@@ -23,7 +23,7 @@ interface HeldScreen {
  * An installed Stage, in as long a version as there may be.
  */
 const INSTALLED = InstallState.cases.Installed.make({
-  version: StageVersion.make('10.20.30'),
+  version: VersionNumber.make('10.20.30'),
 });
 
 /**
@@ -144,13 +144,13 @@ const FAILED_SCREENS: readonly HeldScreen[] = [
   {
     name: 'no Stage for this computer',
     state: failed(() => {
-      return ReleaseMissing.make({});
+      return VersionMissing.make({});
     }),
   },
   {
     name: 'a list of downloads that is not trusted',
     state: failed(() => {
-      return ReleasesUntrusted.make(causeOf());
+      return VersionListUntrusted.make(causeOf());
     }),
   },
   {

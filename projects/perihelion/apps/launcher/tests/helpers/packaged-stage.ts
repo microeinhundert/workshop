@@ -5,12 +5,12 @@ import { Array, Effect, FileSystem, Path, Random } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
-import { type StagePlatform, StageRelease, StageVersion } from '#src/features/install/model/stage-release.ts';
+import { type Platform, Version, VersionNumber } from '#src/features/install/model/version.ts';
 
 /**
  * The program of the stand-in for the packaged Stage, inside its archive.
  */
-export const STAGE_EXECUTABLE = StageRelease.fields.executable.make('Stage.app/Contents/MacOS/Stage');
+export const STAGE_EXECUTABLE = Version.fields.executable.make('Stage.app/Contents/MacOS/Stage');
 
 /**
  * How many random numbers the stand-in holds: they do not compress, so its archive arrives in several pieces.
@@ -23,7 +23,7 @@ const FILLER_NUMBERS = 40_000;
 interface StageAnswers {
   readonly apiVersion: number;
   readonly files: FileTree;
-  readonly platform: StagePlatform;
+  readonly platform: Platform;
   /**
    * The text of its program, where the test names no files.
    */
@@ -32,9 +32,9 @@ interface StageAnswers {
 }
 
 /**
- * A packaged Stage of a test: its archive, and what a person tells `sign-release` of it.
+ * A packaged Stage of a test: its archive, and what a person tells `sign-stage-version` of it.
  */
-export interface PackagedStage extends Pick<StageRelease, 'apiVersion' | 'executable' | 'platform' | 'version'> {
+export interface PackagedStage extends Pick<Version, 'apiVersion' | 'executable' | 'platform' | 'version'> {
   readonly file: string;
 }
 
@@ -103,7 +103,7 @@ export const packagedStage = Effect.fnUntraced(function* (answers: Partial<Stage
     executable: STAGE_EXECUTABLE,
     file,
     platform: answers.platform ?? THIS_PLATFORM,
-    version: StageVersion.make(version),
+    version: VersionNumber.make(version),
   };
 
   return stage;

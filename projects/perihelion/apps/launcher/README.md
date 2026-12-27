@@ -19,18 +19,20 @@ Run these in this folder, after `npm ci` at the repository's root:
 ```sh
 npm run dev       # build the Launcher and open it
 npm run build     # only build it, into dist/
-npm run package   # build it and make the app people download, in release/
+npm run package   # build it and make the app people download, in packaged/
 ```
 
 The Launcher needs a source to download the Stage from, or it says that it has none:
 
 ```sh
-export PERIHELION_STAGE_RELEASES=https://example.com/stage/releases.json
+export PERIHELION_STAGE_VERSIONS=https://example.com/stage/stage-versions.json
 export PERIHELION_STAGE_KEY=<the public key create-key printed>
 npm run package
 ```
 
-### Publish a Stage
+### Publish a Version of the Stage
+
+A Launcher finds the Versions of the Stage in a signed Version list, and downloads the newest that fits it.
 
 1. **Create the key**, once. The command writes the private key into a new file that only you can read, and prints the public key, which is the value of `PERIHELION_STAGE_KEY`:
 
@@ -44,10 +46,10 @@ npm run package
 
 3. **Attach the archive to a GitHub Release** of this repository, and publish the release: the files of a draft are not public. GitHub takes files of less than 2 GiB.
 
-4. **Sign the list** that names it, with the address of the attached file, as the release's page links it. The command reads the archive on your disk, unpacks it once to prove that the Launcher can, and asks nothing of the address:
+4. **Sign the Version list** that names it, with the address of the attached file, as the GitHub Release's page links it. The command reads the archive on your disk, unpacks it once to prove that the Launcher can, and asks nothing of the address:
 
    ```sh
-   node src/app/cli.ts sign-release \
+   node src/app/cli.ts sign-stage-version \
      --private-key ~/perihelion-stage.key \
      --archive stage-1.4.0.tar.gz \
      --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/stage-1.4.0.tar.gz" \
@@ -55,14 +57,14 @@ npm run package
      --stage-version 1.4.0 \
      --api-version 8 \
      --platform darwin-arm64 \
-     --list releases.json
+     --list stage-versions.json
    ```
 
    `--api-version` is the version of the Remote Control API that Stage speaks, which `npm run unreal:remote -- get-api` prints in the [Stage's workspace](../stage/README.md) while it runs. A Launcher downloads only a Stage that speaks its own version.
 
    Sign the very file you attached. A Launcher throws away an archive with other bytes, and the same Stage packed again has others.
 
-5. **Commit the list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub: a Launcher that reads the list earlier cannot install the Stage. The value of `PERIHELION_STAGE_RELEASES` is the list's address there, `https://raw.githubusercontent.com/<owner>/<repository>/main/<path of the list>`.
+5. **Commit the Version list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub: a Launcher that reads the list earlier cannot install the Stage. The value of `PERIHELION_STAGE_VERSIONS` is the list's address there, `https://raw.githubusercontent.com/<owner>/<repository>/main/<path of the list>`.
 
 Both files can also lie in one folder of any server: leave `--archive-address` out, and upload the archive first and the list after it. The server should answer range requests, so that a broken download goes on where it stopped.
 
@@ -70,11 +72,11 @@ Both files can also lie in one folder of any server: leave `--archive-address` o
 
 ### Settings
 
-| Variable                    | What it is                                                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `PERIHELION_STAGE_RELEASES` | The address of the signed list of versions: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`).  |
-| `PERIHELION_STAGE_KEY`      | The Ed25519 public key that has to have signed the list, as `create-key` prints it. It is no secret.                   |
-| `PERIHELION_SENTRY_DSN`     | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything. |
+| Variable                    | What it is                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `PERIHELION_STAGE_VERSIONS` | The address of the Stage's signed Version list: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`). |
+| `PERIHELION_STAGE_KEY`      | The Ed25519 public key that has to have signed the list, as `create-key` prints it. It is no secret.                      |
+| `PERIHELION_SENTRY_DSN`     | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.    |
 
 Set the first two or neither: one without the other fails the build, as an address that is none of a project in Sentry does. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 

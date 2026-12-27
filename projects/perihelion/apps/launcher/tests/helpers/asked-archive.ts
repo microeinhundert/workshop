@@ -1,9 +1,9 @@
 import { Effect, Option, Stream } from 'effect';
 
-import { archiveFrom } from '#src/features/install/api/stage-releases.ts';
+import { archiveFrom } from '#src/features/install/api/listed-versions.ts';
 import { SourceUnreachable } from '#src/features/install/model/install-failures.ts';
 import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import { A_RELEASE, A_SOURCE, ARCHIVE_ADDRESS } from '#tests/helpers/scripted-source.ts';
+import { A_SOURCE, A_VERSION, ARCHIVE_ADDRESS } from '#tests/helpers/scripted-source.ts';
 
 /**
  * The request for the whole archive, as it is stored.
@@ -32,12 +32,12 @@ export const unreachable = (message: string) => {
 export const archiveText = Effect.fnUntraced(function* (asked: number, archive?: string) {
   const source = yield* A_SOURCE;
 
-  const release = {
-    ...A_RELEASE,
-    archive: archive ?? A_RELEASE.archive,
+  const version = {
+    ...A_VERSION,
+    archive: archive ?? A_VERSION.archive,
   };
 
-  const { bytes, start } = yield* archiveFrom(source, release, asked);
+  const { bytes, start } = yield* archiveFrom(source, version, asked);
   const text = yield* Stream.mkString(Stream.decodeText(bytes));
 
   return {

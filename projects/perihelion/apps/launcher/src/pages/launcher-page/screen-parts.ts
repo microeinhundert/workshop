@@ -39,14 +39,14 @@ export type StageKey =
   | 'lost'
   | 'port-taken'
   | 'ready'
-  | 'release-missing'
-  | 'releases-untrusted'
   | 'running'
   | 'source-unknown'
   | 'source-unreachable'
   | 'starting'
   | 'unpacking'
-  | 'version-mismatch';
+  | 'version-list-untrusted'
+  | 'version-mismatch'
+  | 'version-missing';
 
 /**
  * The name of a screen: one about the Stage, the question of reports, or their settings.

@@ -5,8 +5,8 @@ import { SecureRandom, Signature } from 'effect/crypto';
 import { Url } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
-import { listReleases } from '#src/features/install/api/stage-releases.ts';
-import { ReleasesUntrusted } from '#src/features/install/model/install-failures.ts';
+import { listVersions } from '#src/features/install/api/listed-versions.ts';
+import { VersionListUntrusted } from '#src/features/install/model/install-failures.ts';
 import { SourceFault } from '#src/features/install/model/source-failures.ts';
 import { A_SOURCE, askedOf, LIST_ADDRESS } from '#tests/helpers/scripted-source.ts';
 
@@ -52,13 +52,13 @@ const listRefusal = Effect.fnUntraced(function* (body: BodyInit) {
         return new Response(body);
       },
     },
-    listReleases(source).pipe(Effect.scoped, Effect.flip),
+    listVersions(source).pipe(Effect.scoped, Effect.flip),
   );
 
   return value;
 });
 
-layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))('Reading the list of versions', (it) => {
+layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))('Reading the Version list', (it) => {
   it.effect('asks for the list with the query of its address as it is written', () => {
     return Effect.gen(function* () {
       const address = `${LIST_ADDRESS}?name=the%20list`;
@@ -71,7 +71,7 @@ layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
             return new Response('no list');
           },
         },
-        listReleases({
+        listVersions({
           list,
           publicKey,
         }).pipe(Effect.scoped, Effect.flip),
@@ -105,7 +105,7 @@ layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
       last.close();
       const refusal = yield* Fiber.join(fiber);
 
-      assert.strictEqual(refusal._tag, 'ReleasesUntrusted');
+      assert.strictEqual(refusal._tag, 'VersionListUntrusted');
     });
   });
 
@@ -115,7 +115,7 @@ layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
 
       deepStrictEqual(
         refusal,
-        ReleasesUntrusted.make({
+        VersionListUntrusted.make({
           cause: SourceFault.make({
             message: 'The list is larger than 4 MiB.',
           }),

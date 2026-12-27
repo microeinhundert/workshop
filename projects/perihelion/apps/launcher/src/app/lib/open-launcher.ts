@@ -10,7 +10,7 @@ import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
-import type { StageSource } from '#src/features/install/model/stage-source.ts';
+import type { VersionSource } from '#src/features/install/model/version-source.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
@@ -26,7 +26,7 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
  */
 interface LauncherOptions {
   readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
-  readonly services: (source: Option.Option<StageSource>) => Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
+  readonly services: (source: Option.Option<VersionSource>) => Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
 }
 
 /**

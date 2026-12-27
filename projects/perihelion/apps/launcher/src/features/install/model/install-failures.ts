@@ -24,26 +24,26 @@ export class SourceUnreachable extends Schema.TaggedError<
 }) {}
 
 /**
- * The list of versions is not signed with the key this Launcher trusts, or is no list.
+ * The Version list is not signed with the key this Launcher trusts, or is no list.
  */
-export class ReleasesUntrusted extends Schema.TaggedError<
-  ReleasesUntrusted,
+export class VersionListUntrusted extends Schema.TaggedError<
+  VersionListUntrusted,
   {
     readonly brand: unique symbol;
   }
->()('ReleasesUntrusted', {
+>()('VersionListUntrusted', {
   cause: ServerOnlyCause,
 }) {}
 
 /**
  * The list has no Stage for this machine that speaks the Launcher's version of the Remote Control API.
  */
-export class ReleaseMissing extends Schema.TaggedError<
-  ReleaseMissing,
+export class VersionMissing extends Schema.TaggedError<
+  VersionMissing,
   {
     readonly brand: unique symbol;
   }
->()('ReleaseMissing', {}) {}
+>()('VersionMissing', {}) {}
 
 /**
  * The disk has less room than the download and the unpacked Stage need.
@@ -87,7 +87,7 @@ export class LibraryUnusable extends Schema.TaggedError<
 /**
  * Why the Stage could not be installed.
  */
-export const InstallFailure = Schema.Union([SourceUnknown, SourceUnreachable, ReleasesUntrusted, ReleaseMissing, DiskFull, ArchiveDamaged, LibraryUnusable]);
+export const InstallFailure = Schema.Union([SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing, DiskFull, ArchiveDamaged, LibraryUnusable]);
 
 /**
  * Why the Stage could not be installed.

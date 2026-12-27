@@ -90,7 +90,7 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
       });
       const { logLines } = yield* printedBy(opened(launcher, statesToEnd));
 
-      deepStrictEqual(logLines, [lineOf('ReleasesUntrusted', 'SchemaError')]);
+      deepStrictEqual(logLines, [lineOf('VersionListUntrusted', 'SchemaError')]);
     });
   });
 

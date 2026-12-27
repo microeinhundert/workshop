@@ -151,7 +151,7 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('clears the archive of another release', () => {
+  it.effect('clears the archive of another Version', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { launcher, stage } = yield* closedMidway;

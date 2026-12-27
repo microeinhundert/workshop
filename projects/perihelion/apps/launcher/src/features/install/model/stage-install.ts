@@ -1,17 +1,17 @@
 import { Context, type Effect, type Option, type Stream } from 'effect';
 
 import type { InstallState } from '#src/features/install/model/install-state.ts';
-import type { StageVersion } from '#src/features/install/model/stage-release.ts';
+import type { VersionNumber } from '#src/features/install/model/version.ts';
 
 /**
- * A Stage on this machine.
+ * A Version on this machine.
  */
-export interface InstalledStage {
+export interface InstalledVersion {
   /**
    * The path of the program that starts it.
    */
   readonly executable: string;
-  readonly version: StageVersion;
+  readonly version: VersionNumber;
 }
 
 /**
@@ -25,7 +25,7 @@ interface StageInstallPort {
   /**
    * The Stage that is installed, none while there is none.
    */
-  readonly installed: Effect.Effect<Option.Option<InstalledStage>>;
+  readonly installed: Effect.Effect<Option.Option<InstalledVersion>>;
   /**
    * Begins again after a failure. It does nothing while an attempt runs or once the Stage is installed.
    */

@@ -4,9 +4,9 @@ import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { ByteSize, Duration, Effect, FileSystem, MutableRef, Option, Path, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { createSigningKey } from '#src/features/install/lib/release-signing.ts';
+import { createSigningKey } from '#src/features/install/lib/version-signing.ts';
 import { DiskFull } from '#src/features/install/model/install-failures.ts';
-import { StagePlatform } from '#src/features/install/model/stage-release.ts';
+import { Platform } from '#src/features/install/model/version.ts';
 import { describedIn, failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, kindsOf, listOtherwise, offer, opened, openedToEnd, retriedAfter, statesToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
@@ -124,7 +124,7 @@ layer(INSTALL_PLATFORM, {
       yield* offer(launcher, stage, otherKey);
       const states = yield* opened(launcher, statesToEnd);
 
-      assertSome(failureTag(states), 'ReleasesUntrusted');
+      assertSome(failureTag(states), 'VersionListUntrusted');
       deepStrictEqual(MutableRef.get(launcher.server.asked), []);
     });
   });
@@ -138,18 +138,18 @@ layer(INSTALL_PLATFORM, {
       });
       const states = yield* opened(launcher, statesToEnd);
 
-      assertSome(failureTag(states), 'ReleasesUntrusted');
+      assertSome(failureTag(states), 'VersionListUntrusted');
     });
   });
 
   it.effect.each([
     {
-      platform: StagePlatform.make('plan9-mips'),
+      platform: Platform.make('plan9-mips'),
     },
     {
       apiVersion: STAGE_API_VERSION + 1,
     },
-  ])('finds no release that fits among those for %j', (answers) => {
+  ])('finds no Version that fits among those for %j', (answers) => {
     return Effect.gen(function* () {
       const launcher = yield* freshLauncher;
       const stage = yield* packagedStage(answers);
@@ -157,7 +157,7 @@ layer(INSTALL_PLATFORM, {
       yield* offer(launcher, stage);
       const states = yield* opened(launcher, statesToEnd);
 
-      assertSome(failureTag(states), 'ReleaseMissing');
+      assertSome(failureTag(states), 'VersionMissing');
       deepStrictEqual(MutableRef.get(launcher.server.asked), []);
     });
   });

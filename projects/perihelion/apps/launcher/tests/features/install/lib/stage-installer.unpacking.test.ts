@@ -8,7 +8,7 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import { DiskFull, LibraryUnusable } from '#src/features/install/model/install-failures.ts';
 import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import { StageRelease } from '#src/features/install/model/stage-release.ts';
+import { Version } from '#src/features/install/model/version.ts';
 import { describedIn, failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, kindsOf, listOtherwise, offer, opened, openedToEnd, statesToEnd, tamper } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
@@ -168,7 +168,7 @@ layer(INSTALL_PLATFORM, {
       const launcher = yield* offeredLauncher;
 
       yield* listOtherwise(launcher, {
-        executable: StageRelease.fields.executable.make('Stage.app/Contents/MacOS/Other'),
+        executable: Version.fields.executable.make('Stage.app/Contents/MacOS/Other'),
       });
       const states = yield* opened(launcher, statesToEnd);
       const archives = yield* namesIn(launcher.folder, 'archives');

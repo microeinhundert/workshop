@@ -2,16 +2,16 @@ import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { Cause, Effect, Layer, MutableRef, Option, Queue, Ref, Schema, SubscriptionRef, Tuple } from 'effect';
 
 import { type OnArrived, prepareArchive, receiveArchive, verifyArchive } from '#src/features/install/api/arriving-archive.ts';
-import { clearDownloads, findInstalled, installArchive, makeWay } from '#src/features/install/api/installed-stages.ts';
-import { archiveFrom, listReleases } from '#src/features/install/api/stage-releases.ts';
+import { clearDownloads, findInstalled, installArchive, makeWay } from '#src/features/install/api/installed-versions.ts';
+import { archiveFrom, listVersions } from '#src/features/install/api/listed-versions.ts';
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { failureReason } from '#src/features/install/model/failure-reason.ts';
-import { InstallFailure, LibraryUnusable, ReleaseMissing, SourceUnknown } from '#src/features/install/model/install-failures.ts';
+import { InstallFailure, LibraryUnusable, SourceUnknown, VersionMissing } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { pickNewest, type StageNeeds } from '#src/features/install/model/pick-release.ts';
-import { type InstalledStage, StageInstall } from '#src/features/install/model/stage-install.ts';
-import type { StageRelease } from '#src/features/install/model/stage-release.ts';
-import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
+import { pickNewest, type VersionNeeds } from '#src/features/install/model/pick-version.ts';
+import { type InstalledVersion, StageInstall } from '#src/features/install/model/stage-install.ts';
+import { LauncherStageSource, type VersionSource } from '#src/features/install/model/version-source.ts';
+import type { Version } from '#src/features/install/model/version.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
 import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 
@@ -24,7 +24,7 @@ const REPORTED_STEPS = 1000;
 /**
  * What this Launcher needs of a Stage.
  */
-const NEEDS: StageNeeds = {
+const NEEDS: VersionNeeds = {
   apiVersion: STAGE_API_VERSION,
   platform: THIS_PLATFORM,
 };
@@ -37,7 +37,7 @@ type Announce = (state: InstallState) => Effect.Effect<void>;
 /**
  * Reports a download each time it has grown by a step, and at its end.
  */
-const stepwise = ({ size }: StageRelease, arrived: number, announce: Announce): OnArrived => {
+const stepwise = ({ size }: Version, arrived: number, announce: Announce): OnArrived => {
   const step = size / REPORTED_STEPS;
   const reported = MutableRef.make(arrived);
 
@@ -58,34 +58,34 @@ const stepwise = ({ size }: StageRelease, arrived: number, announce: Announce): 
 };
 
 /**
- * Downloads what is not here yet of a release's archive.
+ * Downloads what is not here yet of a Version's archive.
  */
-const download = Effect.fnUntraced(function* (source: StageSource, release: StageRelease, announce: Announce) {
-  const arrived = yield* prepareArchive(release);
+const download = Effect.fnUntraced(function* (source: VersionSource, version: Version, announce: Announce) {
+  const arrived = yield* prepareArchive(version);
 
-  if (arrived === release.size) {
+  if (arrived === version.size) {
     return;
   }
 
-  const rest = yield* archiveFrom(source, release, arrived);
+  const rest = yield* archiveFrom(source, version, arrived);
 
   yield* announce(
     InstallState.cases.Downloading.make({
       received: rest.start,
-      size: release.size,
+      size: version.size,
     }),
   );
-  yield* receiveArchive(release, rest, stepwise(release, rest.start, announce));
+  yield* receiveArchive(version, rest, stepwise(version, rest.start, announce));
 }, Effect.scoped);
 
 /**
- * The newest release that fits this Launcher, of those its source lists.
+ * The newest Version that fits this Launcher, of those its source lists.
  */
-const chooseRelease = Effect.fnUntraced(function* (source: StageSource) {
-  const releases = yield* listReleases(source);
+const chooseVersion = Effect.fnUntraced(function* (source: VersionSource) {
+  const versions = yield* listVersions(source);
 
-  return yield* Effect.fromOption(pickNewest(releases, NEEDS), () => {
-    return ReleaseMissing.make({});
+  return yield* Effect.fromOption(pickNewest(versions, NEEDS), () => {
+    return VersionMissing.make({});
   });
 }, Effect.scoped);
 
@@ -99,14 +99,14 @@ const fetchStage = Effect.fnUntraced(function* (announce: Announce) {
     return SourceUnknown.make({});
   });
 
-  const release = yield* chooseRelease(source);
+  const version = yield* chooseVersion(source);
 
-  yield* makeWay(release);
-  yield* download(source, release, announce);
+  yield* makeWay(version);
+  yield* download(source, version, announce);
   yield* announce(InstallState.cases.Unpacking.make({}));
-  yield* verifyArchive(release);
+  yield* verifyArchive(version);
 
-  return yield* installArchive(release);
+  return yield* installArchive(version);
 }, traced('stage.install'));
 
 /**
@@ -148,7 +148,7 @@ const crashed = (cause: unknown) => {
  * What the attempts to install and those who follow them share.
  */
 interface Installation {
-  readonly installed: Ref.Ref<Option.Option<InstalledStage>>;
+  readonly installed: Ref.Ref<Option.Option<InstalledVersion>>;
   /**
    * The attempts that were asked for and have not begun.
    */
@@ -220,7 +220,7 @@ const retryAfterFailure = Effect.fnUntraced(function* ({ retries, state }: Insta
  */
 const openInstall = Effect.gen(function* () {
   const installation: Installation = {
-    installed: yield* Ref.make(Option.none<InstalledStage>()),
+    installed: yield* Ref.make(Option.none<InstalledVersion>()),
     retries: yield* Queue.unbounded<void>(),
     state: yield* SubscriptionRef.make<InstallState>(InstallState.cases.Checking.make({})),
   };

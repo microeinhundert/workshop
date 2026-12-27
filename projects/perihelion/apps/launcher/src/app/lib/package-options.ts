@@ -25,7 +25,7 @@ const SIGNING: Options['osxSign'] = {
 };
 
 /**
- * How the Launcher in a folder becomes an app for Apple silicon, in `release/` of that folder.
+ * How the Launcher in a folder becomes an app for Apple silicon, in `packaged/` of that folder.
  */
 export const packageOptions = (launcherFolder: string, electronVersion: string): Options => {
   return {
@@ -45,7 +45,7 @@ export const packageOptions = (launcherFolder: string, electronVersion: string):
     },
     name: 'Perihelion',
     osxSign: SIGNING,
-    out: `${launcherFolder}/release`,
+    out: `${launcherFolder}/packaged`,
     overwrite: true,
     platform: 'darwin',
     // The build holds what it needs, so no package goes along.

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { VersionNumber } from '#src/features/install/model/version.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import { ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
@@ -13,7 +13,7 @@ const screenOf = (run: StageRun, isStopAsked: boolean) => {
   return launcherScreen(
     {
       install: InstallState.cases.Installed.make({
-        version: StageVersion.make('1.4.0'),
+        version: VersionNumber.make('1.4.0'),
       }),
       run,
     },

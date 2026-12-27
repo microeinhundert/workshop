@@ -3,7 +3,7 @@ import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, FileSystem, MutableRef, Option, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { signRelease } from '#src/features/install/lib/release-signing.ts';
+import { signVersion } from '#src/features/install/lib/version-signing.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, opened, retriedAfter, statesToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
@@ -29,13 +29,13 @@ const signedPath = (signature: string) => {
 const publishedApart = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const launcher = yield* freshLauncher;
-  const releases = yield* stageServer;
+  const host = yield* stageServer;
   const storage = yield* stageServer;
   const stage = yield* packagedStage();
   const archive = yield* fileSystem.readFile(stage.file);
-  const address = yield* Effect.fromResult(Url.fromString(`http://localhost:${releases.address.port}${PUBLISHED_PATH}`));
+  const address = yield* Effect.fromResult(Url.fromString(`http://localhost:${host.address.port}${PUBLISHED_PATH}`));
 
-  const list = yield* signRelease(launcher.keyFile, {
+  const list = yield* signVersion(launcher.keyFile, {
     ...stage,
     address: Option.some(address),
   });
@@ -46,7 +46,7 @@ const publishedApart = Effect.gen(function* () {
   const sign = (signature: string) => {
     const path = signedPath(signature);
 
-    MutableRef.set(releases.moved, {
+    MutableRef.set(host.moved, {
       [PUBLISHED_PATH]: String.concat(storage.address.origin, path),
     });
     MutableRef.set(storage.files, {
@@ -60,8 +60,8 @@ const publishedApart = Effect.gen(function* () {
   sign('first');
 
   return {
+    host,
     launcher,
-    releases,
     sign,
     stage,
     storage,
@@ -73,7 +73,7 @@ layer(INSTALL_PLATFORM, {
 })('Installing from a list and an archive on different hosts', (it) => {
   it.effect('follows the archive’s host to its storage and installs the Stage', () => {
     return Effect.gen(function* () {
-      const { launcher, releases, stage, storage } = yield* publishedApart;
+      const { host, launcher, stage, storage } = yield* publishedApart;
       const states = yield* opened(launcher, statesToEnd);
 
       assertSome(
@@ -82,7 +82,7 @@ layer(INSTALL_PLATFORM, {
           version: stage.version,
         }),
       );
-      deepStrictEqual(MutableRef.get(releases.asked), [Option.none()]);
+      deepStrictEqual(MutableRef.get(host.asked), [Option.none()]);
       deepStrictEqual(MutableRef.get(storage.asked), [Option.none()]);
     });
   });
@@ -91,7 +91,7 @@ layer(INSTALL_PLATFORM, {
     readonly manner: ArchiveManner;
   }>([{ manner: 'breaks' }, { manner: 'ends' }])('goes on from where the storage $manner early, at the newly signed address the archive’s host sends it to', ({ manner }) => {
     return Effect.gen(function* () {
-      const { launcher, releases, sign, storage } = yield* publishedApart;
+      const { host, launcher, sign, storage } = yield* publishedApart;
 
       MutableRef.set(storage.manner, manner);
 
@@ -105,7 +105,7 @@ layer(INSTALL_PLATFORM, {
 
       assertSome(failureTag(failed), 'SourceUnreachable');
       assertNone(failureOf(retried));
-      deepStrictEqual(MutableRef.get(releases.asked), [Option.none(), Option.some(`bytes=${FIRST_PART}-`)]);
+      deepStrictEqual(MutableRef.get(host.asked), [Option.none(), Option.some(`bytes=${FIRST_PART}-`)]);
       deepStrictEqual(MutableRef.get(storage.asked), [Option.none(), Option.some(`bytes=${FIRST_PART}-`)]);
     });
   });

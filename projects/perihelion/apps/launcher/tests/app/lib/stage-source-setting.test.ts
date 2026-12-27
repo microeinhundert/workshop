@@ -18,7 +18,7 @@ const KEY = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
  */
 const VARIABLES = {
   PERIHELION_STAGE_KEY: KEY,
-  PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+  PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
 };
 
 /**
@@ -26,7 +26,7 @@ const VARIABLES = {
  */
 const OTHER_VARIABLES = {
   PERIHELION_STAGE_KEY: 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
-  PERIHELION_STAGE_RELEASES: 'https://other.test/releases.json',
+  PERIHELION_STAGE_VERSIONS: 'https://other.test/versions.json',
 };
 
 /**
@@ -69,7 +69,7 @@ describe('the setting of where the Stage is downloaded from', () => {
       name: 'more than empty',
       variables: {
         PERIHELION_STAGE_KEY: '',
-        PERIHELION_STAGE_RELEASES: '',
+        PERIHELION_STAGE_VERSIONS: '',
       },
     },
   ])('leaves a build empty where neither variable is $name', ({ variables }) => {
@@ -91,34 +91,34 @@ describe('the setting of where the Stage is downloaded from', () => {
       name: 'a key beside an empty address',
       variables: {
         PERIHELION_STAGE_KEY: KEY,
-        PERIHELION_STAGE_RELEASES: '',
+        PERIHELION_STAGE_VERSIONS: '',
       },
     },
     {
       name: 'an address beside an empty key',
       variables: {
         PERIHELION_STAGE_KEY: '',
-        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+        PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
       },
     },
     {
       name: 'a key that is too short',
       variables: {
         PERIHELION_STAGE_KEY: 'AQID',
-        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+        PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
       },
     },
     {
       name: 'an address alone',
       variables: {
-        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+        PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
       },
     },
     {
       name: 'an address that is none',
       variables: {
         PERIHELION_STAGE_KEY: KEY,
-        PERIHELION_STAGE_RELEASES: 'no address',
+        PERIHELION_STAGE_VERSIONS: 'no address',
       },
     },
   ])('stops a build with $name', ({ variables }) => {
@@ -137,7 +137,7 @@ describe('the setting of where the Stage is downloaded from', () => {
         source,
         Option.some({
           key: 2,
-          list: 'https://other.test/releases.json',
+          list: 'https://other.test/versions.json',
         }),
       );
     });
@@ -150,7 +150,7 @@ describe('the setting of where the Stage is downloaded from', () => {
       assert.strictEqual(failure._tag, 'ConfigError');
     }).pipe(
       inEnvironment({
-        PERIHELION_STAGE_RELEASES: 'https://other.test/releases.json',
+        PERIHELION_STAGE_VERSIONS: 'https://other.test/versions.json',
       }),
     );
   });
@@ -163,7 +163,7 @@ describe('the setting of where the Stage is downloaded from', () => {
         Option.map(source, ({ list }) => {
           return list.href;
         }),
-        Option.some('https://stage.test/releases.json'),
+        Option.some('https://stage.test/versions.json'),
       );
     }).pipe(inEnvironment({}));
   });
@@ -176,7 +176,7 @@ describe('the setting of where the Stage is downloaded from', () => {
         source,
         Option.some({
           key: 1,
-          list: 'https://stage.test/releases.json',
+          list: 'https://stage.test/versions.json',
         }),
       );
     });

@@ -85,22 +85,22 @@ export const SourceAddress = Schema.URLFromString.check(
 );
 
 /**
- * Where the Stage is downloaded from: the address of the signed list of versions, and the Ed25519 public key that has
- * to have signed it.
+ * Where Versions are downloaded from: the address of the signed Version list, and the Ed25519 public key that has to
+ * have signed it.
  */
-export const StageSource = Schema.Struct({
+export const VersionSource = Schema.Struct({
   list: SourceAddress,
   publicKey: Schema.Uint8ArrayFromBase64,
 });
 
 /**
- * Where the Stage is downloaded from.
+ * Where Versions are downloaded from.
  */
-export type StageSource = typeof StageSource.Type;
+export type VersionSource = typeof VersionSource.Type;
 
 /**
  * The source this build of the Launcher downloads the Stage from, none where it was built without one.
  */
-export const LauncherStageSource = Context.Reference<Option.Option<StageSource>>('@microeinhundert/perihelion-launcher/features/install/model/stage-source/LauncherStageSource', {
+export const LauncherStageSource = Context.Reference<Option.Option<VersionSource>>('@microeinhundert/perihelion-launcher/features/install/model/version-source/LauncherStageSource', {
   defaultValue: Option.none,
 });

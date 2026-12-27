@@ -1,6 +1,6 @@
 import { Effect, MutableRef, Schema } from 'effect';
 
-import { StageSource } from '#src/features/install/model/stage-source.ts';
+import { VersionSource } from '#src/features/install/model/version-source.ts';
 import { freshLauncher, offer } from '#tests/helpers/install-runs.ts';
 import { buildLauncher, openedLauncher } from '#tests/helpers/opened-launcher.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
@@ -14,7 +14,7 @@ const FINDER_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
 /**
  * Writes a source as the texts of its setting.
  */
-const encodeSource = Schema.encodeEffect(StageSource);
+const encodeSource = Schema.encodeEffect(VersionSource);
 
 /**
  * A Launcher nobody has opened, built from the folder, whose source offers a stand-in for the Stage: its folder and
@@ -40,7 +40,7 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
       return openedLauncher(build, {
         PATH: FINDER_PATH,
         PERIHELION_STAGE_KEY: publicKey,
-        PERIHELION_STAGE_RELEASES: list,
+        PERIHELION_STAGE_VERSIONS: list,
         WHOLE_FOLDER: launcher.folder,
         WHOLE_STAGE_PORT: `${endpoint.webSocketPort}`,
         ...variables,

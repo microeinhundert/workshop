@@ -82,14 +82,14 @@ const LEAVES_ROOM_TO_ASK = LookupTable.make<StageKey, boolean>({
   lost: true,
   'port-taken': false,
   ready: true,
-  'release-missing': false,
-  'releases-untrusted': false,
   running: false,
   'source-unknown': false,
   'source-unreachable': false,
   starting: false,
   unpacking: true,
+  'version-list-untrusted': false,
   'version-mismatch': false,
+  'version-missing': false,
 });
 
 /**

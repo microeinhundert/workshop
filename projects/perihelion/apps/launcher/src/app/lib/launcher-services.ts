@@ -5,7 +5,7 @@ import { HttpClient } from 'effect/http';
 import { Socket } from 'effect/socket';
 
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
-import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
+import { LauncherStageSource, type VersionSource } from '#src/features/install/model/version-source.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
@@ -32,7 +32,7 @@ const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.laye
  * The services of the Launcher: an installation that downloads the Stage from the source, and the control of the Stage
  * it installs.
  */
-export const launcherServices = (source: Option.Option<StageSource>) => {
+export const launcherServices = (source: Option.Option<VersionSource>) => {
   // The Stage may only report where the person has agreed, which the reports know.
   const stageEnvironmentLayer = Layer.effect(StageEnvironment, Effect.map(Reports, Struct.get('stageVariables')));
 
