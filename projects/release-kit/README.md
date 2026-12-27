@@ -13,12 +13,12 @@
 
 ## Development
 
-[`AGENTS.md`](AGENTS.md) says where new code goes and how the package differs from the repository's conventions. release-kit releases itself: a change to what the package does for its users adds a changeset naming `@microeinhundert/release-kit`, and its own release pull request versions it ([Releasing release-kit](AGENTS.md#releasing-release-kit)).
+[`AGENTS.md`](AGENTS.md) says where new code goes and how the package differs from the repository's conventions. release-kit releases itself: a change to what the package does for its users adds a changeset naming `@microeinhundert/release-kit`, and its own release pull request versions it ([Releasing release-kit](docs/agents/releasing-release-kit.md)).
 
 ## Knowledge
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for release-kit.
 - [`.agents/skills/releasing/`](.agents/skills/releasing/SKILL.md): the skill agents operate release-kit with in this repository.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- [`docs/adr/`](docs/adr/): its decisions, 0020 to 0028 and 0043.
+- [`docs/adr/`](docs/adr): its decisions, 0020 to 0028 and 0043.
 - [`packages/release-kit/tooling/models/`](packages/release-kit/tooling/models/README.md): the TLA+ model of its step protocol, checked by the package's `npm run test:models`.

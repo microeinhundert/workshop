@@ -284,7 +284,7 @@ export default defineConfig({
           reason: "The root package takes the repository's name.",
         },
         {
-          file: 'projects/harness-kit/packages/harness-kit/AGENTS.md',
+          file: 'projects/harness-kit/packages/harness-kit/docs/agents/releasing.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",
         },
         {
