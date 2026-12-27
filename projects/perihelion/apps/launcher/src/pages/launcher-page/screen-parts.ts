@@ -150,6 +150,11 @@ export const titleOf = (screen: LauncherScreen): string => {
 };
 
 /**
+ * How many bytes a megabyte has, as the Mac counts it.
+ */
+const MEGABYTE = 1_000_000;
+
+/**
  * How many bytes a gigabyte has, as the Mac counts it.
  */
 const GIGABYTE = 1_000_000_000;
@@ -158,7 +163,7 @@ const GIGABYTE = 1_000_000_000;
  * Writes amounts in the unit that fits the largest of them, so amounts beside each other share it. The digit after the
  * point is always there, so the words beside a growing amount stand still.
  */
-export const amountsUpTo = (largest: number) => {
+const amountsUpTo = (largest: number) => {
   const unit = largest >= GIGABYTE ? 'GB' : 'MB';
 
   return (bytes: number): string => {
@@ -169,6 +174,17 @@ export const amountsUpTo = (largest: number) => {
       unit,
     });
   };
+};
+
+/**
+ * Writes how much room a disk lacks, rounded up: whoever frees what it says has freed enough.
+ */
+export const roomAmount = (missing: number) => {
+  const unit = missing >= GIGABYTE ? GIGABYTE : MEGABYTE;
+  const step = unit / 10;
+  const room = Math.ceil(missing / step) * step;
+
+  return amountsUpTo(room)(room);
 };
 
 /**

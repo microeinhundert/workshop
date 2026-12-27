@@ -5,7 +5,7 @@ import { Array, Duration, Effect, Function, Option, Stream } from 'effect';
 
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, controlAt, freeze, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, freeze, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
 import { failuresIn, traceIdsIn, tracesIn, tracesOf } from '#tests/helpers/recorded-sentry.ts';
 
 describe(
@@ -94,7 +94,7 @@ describe(
 
               yield* stageControl.start({
                 executable: '/no/such/stage',
-                version: '1.4.0',
+                version: STAND_IN_VERSION,
               });
               yield* runWhere(stageControl, StageRun.guards.Lost);
             }).pipe(Effect.scoped),

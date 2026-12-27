@@ -48,6 +48,9 @@ const openInstall = openVersionInstall({
   onFailed: (failure, purpose) => {
     return Effect.logWarning('viewer_fetch_failed').pipe(Effect.annotateLogs({ purpose, reason: failureReason(failure) }));
   },
+  onRefused: (version) => {
+    return Effect.logWarning('viewer_set_aside').pipe(Effect.annotateLogs({ version }));
+  },
   product: VIEWER,
   recordFile: 'version.json',
   source, // an Option of a VersionSource: the list's address and the public key the app is built with
@@ -56,7 +59,39 @@ const openInstall = openVersionInstall({
 const viewerInstallLayer = Layer.effect(ViewerInstall, openInstall);
 ```
 
-Show `changes` to the person and offer `retry` after a failure. Each time the person starts the product, run `takeNewest` and start the program it gives: that is how a newer Version comes into use. Don't run it where nothing starts, such as on a second press: the newer Version would no longer be shown as ready. Show `updates` somewhere quiet, since nobody has to do anything about them.
+Show `changes` to the person and offer `retry` after a failure. Show `updates` somewhere quiet, since nobody has to do anything about them.
+
+Each time the person starts the product, take the `starter` and give its `run` what starts your program. You say how the start goes, and the installation decides which Version it is:
+
+```ts
+const startViewer = Effect.gen(function* () {
+  const { starter } = yield* ViewerInstall;
+  const viewer = yield* Effect.flatMap(starter, Effect.fromOption);
+
+  yield* viewer.run(({ begun, executable, failed, working }) => {
+    return Effect.gen(function* () {
+      yield* begun;
+
+      const program = yield* Effect.tapError(spawnViewer(executable), () => {
+        return failed;
+      });
+
+      yield* Effect.forkChild(Effect.andThen(program.isReady, working));
+      const { exitCode } = yield* program.hasEnded;
+
+      if (exitCode !== 0) {
+        yield* failed; // It says nothing against one that has worked.
+      }
+    });
+  });
+});
+```
+
+- Run `begun` once the program is about to start, and not where nothing starts, such as while another program holds its port.
+- Run `working` as soon as the program does what it is for. A Version that has worked is never set aside.
+- Run `failed` where the program ended by itself with a fault before that. The Version is refused, and `run` goes on with the one that worked before it.
+- Say nothing where the start was ended from outside: the person cancelled it or closed the window, or your app quit. The first such end in a row counts for nothing, and the second one refuses the Version.
+- End the effect only once the program has ended: the folder of a Version stays for that long.
 
 Give whoever publishes the product a command line:
 
@@ -85,10 +120,15 @@ This entry can be bundled for a page.
 - `VersionInstall` is the port an app follows an installation through:
   - `changes` streams how far the product is from being installed, as an `InstallState`.
   - `retry` begins again after a failure.
-  - `takeNewest` gives the newest installed Version and the path of its program, for whoever starts it now. An update that was ready is in use from then on.
+  - `starter` gives a `VersionStarter` once a Version is installed. Its `run` takes the effect that starts a Version, told of it as a `VersionTrial`: the Version's number, the path of its program, and `begun`, `failed` and `working` to say how the start goes. `run` ends as the last start does.
   - `updates` streams how far a newer Version is, as an `UpdateState`.
 - `InstallState` is the schema of the state: `Checking`, `Downloading` with the bytes received and the whole size, `Unpacking`, `Installed` with the Version's number, and `Failed` with an `InstallFailure`. It encodes without the cause of a failure.
-- `UpdateState` is the schema of the state beside it: `Idle`, `Checking`, `Downloading` with the bytes received, the whole size and the newer Version's number, `Unpacking` and `Ready` with that number, and `Off` where the app has no source. It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
+- `UpdateState` is the schema of the state beside it:
+  - `Off`: the app has no source. `Idle`: there is nothing newer. `Checking`: a look goes on.
+  - `Downloading` with the bytes received and the whole size, `Unpacking` and `Ready`, each with the newer Version's number.
+  - `SetAside`: `version` did not start and `inUse` takes its place. It is there until the next start, or until the app closes.
+  - `WaitingForRoom`: `version` needs `missing` more bytes on the disk. The number follows the disk, and the Version arrives by itself once there is enough.
+  - It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
@@ -104,14 +144,22 @@ This entry can be bundled for a page.
 
 What works on the machine. It is an entry of its own because it runs only in Node.js.
 
-- `openVersionInstall(settings)` begins an installation. It takes an installed Version that fits, and otherwise fetches the newest one that does. A download that broke off goes on where it stopped. An installed Version is ready without the network. The installation then looks for a newer one, at once and every 4 hours, or after 15 minutes where the source could not be reached, and installs it beside the one in use. The settings:
+- `openVersionInstall(settings)` begins an installation. It takes an installed Version that fits, and otherwise fetches the newest one that does. A download that broke off goes on where it stopped. An installed Version is ready without the network. The installation then looks for a newer one, at once and every 4 hours, or after 15 minutes where the source could not be reached, and installs it beside the one in use.
+  - It keeps which Versions have worked and which were refused in `history.json` in its folder. A folder without one, from an app that kept none, is read as Versions nothing is known of yet.
+  - The newest Version starts, unless one that is as new or newer was refused: then the newest that has worked does, and where none has, the newest that was not refused. A refused Version is never started or fetched again, unless there is no other one at all.
+  - Once a Version works, the older ones and the refused ones are removed. One whose start still goes on stays until a Version works the next time.
+  - An archive that arrives damaged twice as an update is not fetched again until the list names another one.
+
+  The settings:
   - `folder`: the folder the Versions are kept in, for this product alone.
   - `isFitting`: whether the app can use a Version on this machine. The package compares no platform itself.
   - `onFailed`: hears of each failure, with its cause and its `FetchPurpose`: `install` for a Version the person waits for, `update` for a newer one. The state waits for it, so keep it short.
+  - `onRefused`: hears the number of each Version that is refused, once. Keep it short too.
   - `product`: the product.
   - `recordFile`: the name of the file in an installed Version's folder that says which Version it is, as the JSON of the product's schema. Never change it: Versions with a record of another name are not found.
   - `source`: an `Option` of the `VersionSource`.
   - `aroundFetch` (optional): wraps the fetching of a Version, for a trace of your own, and is told its `FetchPurpose` too. An update runs through it only once a newer Version is found, so an app that is open for days traces no look that found nothing.
+
 - `FreeSpace` is the service that says how much room a disk has. `openVersionInstall` needs it, beside Effect's `FileSystem`, `Path`, `HttpClient`, `ChildProcessSpawner` and `Signature`; provide `FreeSpace.layer`.
 - `failureReason(failure)` words a failure for a log, without an address or a folder of the person's.
 
@@ -130,14 +178,14 @@ Helpers for the tests of an app.
 - `offeringSource` starts a source on this machine with a key of its own, and `versionOffer(product)` makes what offers a packaged build there. Its `server` records what was asked for and can hold, break off or refuse an archive; `FIRST_PART` is how much of one arrives before that.
 - `bundleFiles(program, text)` gives the files of a stand-in build, large enough to arrive in several pieces, and `packedArchive` packs them.
 - `INSTALL_PLATFORM` is the platform an installation runs on. `roomOf(free)` is a disk with as much room as the test says, and `PLENTY` is enough for any build.
-- `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one.
+- `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one. `nextVersion(install)` gives the Version that a start would run now, and starts nothing.
 - `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands.
 
 ## Limits
 
-- The newest installed Version is the one that starts, even where it turns out not to work: nothing goes back to the one before it.
-- The Versions before the newest stay on the disk.
-- An archive that was damaged at the source is fetched whole again at each look, every 4 hours.
+- A Version is judged by its start alone. One that works and breaks later stays in use until a newer one arrives.
+- A refused Version is never tried again, even where the fault was the machine's: publish a newer one.
+- Where `history.json` cannot be written, nothing is removed, and what is known of the Versions is lost with the app. Where it cannot be read, the app goes on as if nothing were known of them. The log says `version_history_not_kept` or `version_history_not_read`, with the reason.
 - The HTTP client you provide must not follow redirects by itself, as `NodeHttpClient`'s do not. The installation follows them and checks each address.
 - A list is signed by one key, and signing writes a list of one Version.
 - An archive is a `.tar.gz`, unpacked with `/usr/bin/tar` as macOS has it.

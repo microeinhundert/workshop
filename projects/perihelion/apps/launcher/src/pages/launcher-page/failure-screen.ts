@@ -1,7 +1,7 @@
 import type { InstallFailure } from '@microeinhundert/updates';
 import { Array, Match, Option } from 'effect';
 
-import { amountsUpTo, type PageScreen, type ScreenAction, type StageKey } from '#src/pages/launcher-page/screen-parts.ts';
+import { type PageScreen, roomAmount, type ScreenAction, type StageKey } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
  * What differs from one failure to the next.
@@ -56,14 +56,12 @@ const retryWith = (label: string): readonly ScreenAction[] => {
  * The page of a disk without room, which names the room that is missing.
  */
 const diskFullPage = (missing: number) => {
-  const amount = amountsUpTo(missing)(missing);
-
   return failurePage({
     actions: retryWith('Try again'),
     help: ['Free up that much, then try again.'],
     key: 'disk-full',
     title: ['There isn’t', 'enough space'],
-    what: `The Stage needs ${amount} more on this disk.`,
+    what: `The Stage needs ${roomAmount(missing)} more on this disk.`,
   });
 };
 

@@ -1,20 +1,24 @@
-import { Effect, Function, Option, Queue, Stream, SubscriptionRef, Tuple } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Option, Path, Queue, Stream, Struct, SubscriptionRef, Tuple } from 'effect';
 
-import { clearUnpacked, findInstalled, type StoredProduct } from '#src/features/install/api/installed-versions.ts';
+import { findInstalled, type StoredProduct } from '#src/features/install/api/installed-versions.ts';
+import { keepHistory, readHistory } from '#src/features/install/api/kept-history.ts';
+import { clearInterrupted } from '#src/features/install/api/library-clearing.ts';
 import { listReader } from '#src/features/install/api/listed-versions.ts';
 import { versionRecord } from '#src/features/install/api/version-record.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
-import { type Installation, showInstalled, takeNewest } from '#src/features/install/lib/installation.ts';
+import { type Installation, showInstalled } from '#src/features/install/lib/installation.ts';
 import { type FetchFollower, versionFetcher } from '#src/features/install/lib/version-fetcher.ts';
+import { removeOutdated } from '#src/features/install/lib/version-remover.ts';
+import { starterOf } from '#src/features/install/lib/version-starter.ts';
 import { versionUpdater } from '#src/features/install/lib/version-updater.ts';
+import { chooseToInstall } from '#src/features/install/model/choose-version.ts';
 import { type InstallFailure, SourceUnknown, VersionMissing } from '#src/features/install/model/install-failures.ts';
 import type { InstallSettings } from '#src/features/install/model/install-settings.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
-import { pickNewest } from '#src/features/install/model/pick-version.ts';
 import type { VersionInstall } from '#src/features/install/model/version-install.ts';
 import { emptyLibrary, updateOf, type VersionLibrary } from '#src/features/install/model/version-library.ts';
-import type { Version } from '#src/features/version-list/model/version.ts';
+import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
  * Shows how far the fetching of the first Version is.
@@ -48,7 +52,9 @@ const newestFetcher = <Listed extends Version>(installation: Installation, { isF
 
     const versions = yield* Effect.scoped(listVersions(known));
 
-    const version = yield* Effect.fromOption(pickNewest(versions, isFitting), () => {
+    const { history } = yield* SubscriptionRef.get(installation.library);
+
+    const version = yield* Effect.fromOption(chooseToInstall(Array.filter(versions, isFitting), history), () => {
       return VersionMissing.make({});
     });
 
@@ -57,26 +63,41 @@ const newestFetcher = <Listed extends Version>(installation: Installation, { isF
 };
 
 /**
- * Makes what shows the Version that is installed, and otherwise one fetched from the source, of which nothing is needed
- * where there is one. It says whether it fetched one.
+ * Takes what is known of the Versions from the disk.
+ */
+const recall = Effect.fnUntraced(function* ({ library }: Installation) {
+  const history = yield* readHistory();
+
+  yield* SubscriptionRef.update(
+    library,
+    Struct.assign({
+      history,
+    }),
+  );
+});
+
+/**
+ * Makes what shows the Versions that are installed, and otherwise one fetched from the source, of which nothing is
+ * needed where there is one. It says whether it fetched one.
  */
 const versionObtainer = <Listed extends Version>(installation: Installation, settings: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
   const { aroundFetch = Function.identity, isFitting } = settings;
   const fetchNewest = newestFetcher(installation, settings, stored);
 
   return Effect.fn('obtainVersion')(function* () {
+    yield* recall(installation);
+    yield* clearInterrupted();
     const installed = yield* findInstalled(stored, isFitting);
 
-    if (Option.isSome(installed)) {
-      yield* clearUnpacked();
-      yield* showInstalled(installation, installed.value);
+    if (Array.isReadonlyArrayNonEmpty(installed)) {
+      yield* showInstalled(installation, installed);
 
       return false;
     }
 
     const fetched = yield* aroundFetch(fetchNewest, 'install');
 
-    yield* showInstalled(installation, fetched);
+    yield* showInstalled(installation, [fetched]);
 
     return true;
   });
@@ -133,26 +154,47 @@ const retryAfterFailure = Effect.fnUntraced(function* ({ retries, state }: Insta
 }, Effect.uninterruptible);
 
 /**
+ * An installation that knows of nothing yet. A start keeps what it says of its Version from whichever program it runs
+ * in, so what that needs is taken here.
+ */
+const makeInstallation = Effect.fnUntraced(function* <Listed extends Version>({ folder, onRefused, source }: InstallSettings<Listed>) {
+  const files = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
+
+  const installation: Installation = {
+    keep: (history) => {
+      return keepHistory(history).pipe(Effect.provideService(LibraryFolder, folder), Effect.provideContext(files));
+    },
+    library: yield* SubscriptionRef.make<VersionLibrary>(emptyLibrary(Option.isSome(source))),
+    onRefused,
+    retries: yield* Queue.unbounded<void>(),
+    state: yield* SubscriptionRef.make<InstallState>(InstallState.cases.Checking.make({})),
+    worked: yield* Queue.unbounded<VersionNumber>(),
+  };
+
+  return installation;
+});
+
+/**
  * Begins to get a product onto this machine and to keep it current, for as long as the scope is open.
  *
  * It looks for an installed Version that fits and downloads the newest one where there is none, at once, and again
  * after each failure as soon as that is asked for. Once a Version is installed it looks for a newer one, at once and
- * then at an interval of hours, and installs it beside the one before it. The HTTP client it runs with must not follow
- * redirects by itself, as `NodeHttpClient`'s do not, so that no redirect leaves HTTPS unseen.
+ * then at an interval of hours, and installs it beside the one before it. Once a newer one works, it removes the older
+ * ones. The HTTP client it runs with must not follow redirects by itself, as `NodeHttpClient`'s do not, so that no
+ * redirect leaves HTTPS unseen.
  */
 export const openVersionInstall = Effect.fnUntraced(function* <Listed extends Version>(settings: InstallSettings<Listed>) {
-  const installation: Installation = {
-    library: yield* SubscriptionRef.make<VersionLibrary>(emptyLibrary(Option.isSome(settings.source))),
-    retries: yield* Queue.unbounded<void>(),
-    state: yield* SubscriptionRef.make<InstallState>(InstallState.cases.Checking.make({})),
-  };
+  const installation = yield* makeInstallation(settings);
 
-  yield* installAndUpdate(installation, settings).pipe(Effect.provideService(LibraryFolder, settings.folder), Effect.forkScoped);
+  yield* Effect.all([installAndUpdate(installation, settings), removeOutdated(installation)], {
+    concurrency: 'unbounded',
+    discard: true,
+  }).pipe(Effect.provideService(LibraryFolder, settings.folder), Effect.forkScoped);
 
   const install: VersionInstall = {
     changes: SubscriptionRef.changes(installation.state),
     retry: retryAfterFailure(installation),
-    takeNewest: takeNewest(installation),
+    starter: starterOf(installation),
     updates: SubscriptionRef.changes(installation.library).pipe(Stream.map(updateOf), Stream.changes),
   };
 

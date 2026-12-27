@@ -5,6 +5,7 @@ import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 
 /**
  * What the recorded Stage is: how far its installation is, and whether it takes a command.
@@ -43,11 +44,11 @@ const recordIn = (calls: RecordedStage['calls']) => {
 const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.make({}) }: RecordedStage) => {
   const record = recordIn(calls);
 
-  const newest = Option.map(Option.liftPredicate(install, InstallState.guards.Installed), ({ version }) => {
-    return {
+  const starter = Option.map(Option.liftPredicate(install, InstallState.guards.Installed), ({ version }) => {
+    return starterOf({
       executable: '/stage/Perihelion',
       version,
-    };
+    });
   });
 
   return Layer.succeed(
@@ -55,7 +56,7 @@ const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.mak
     StageInstall.of({
       changes: Stream.succeed(install),
       retry: record('retry'),
-      takeNewest: Effect.as(record('take the newest'), newest),
+      starter: Effect.as(record('ask what starts'), starter),
       updates: Stream.succeed(update),
     }),
   );
@@ -65,9 +66,11 @@ const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.mak
  * A start that writes down the Stage it is given, and does nothing where one is underway already.
  */
 const recordedStart = ({ calls, isUnderway = false }: RecordedStage): StageControl['Service']['start'] => {
-  return (program) => {
-    const started = Effect.flatMap(program, ({ executable, version }) => {
-      return recordIn(calls)(`start ${executable} ${version}`);
+  return (starter) => {
+    const started = Effect.flatMap(starter, ({ run }) => {
+      return run(({ executable, version }) => {
+        return recordIn(calls)(`start ${executable} ${version}`);
+      });
     });
 
     return Effect.when(started, Effect.succeed(!isUnderway));

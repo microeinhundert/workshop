@@ -1,3 +1,4 @@
+import type { VersionStarter } from '@microeinhundert/updates';
 import { Context, type Effect, type Stream } from 'effect';
 
 import type { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
@@ -19,17 +20,6 @@ export interface Transport {
 }
 
 /**
- * A Stage on this machine that can be started.
- */
-export interface StageProgram {
-  /**
-   * The path of its program.
-   */
-  readonly executable: string;
-  readonly version: string;
-}
-
-/**
  * Runs the Stage and plays its Show.
  */
 interface StageControlPort {
@@ -43,11 +33,12 @@ interface StageControlPort {
   readonly changes: Stream.Stream<StageRun>;
   readonly setTransport: (transport: Transport) => Effect.Effect<void, StageCommandRefused>;
   /**
-   * Starts the Stage it is given. It does nothing while the Stage is starting or runs, and asks for none then: a Stage
-   * that is only named and not started is not in use. Every other start waits while one is asked for, so what gives it
-   * is short.
+   * Starts a Stage with the starter it is given, and says how the start goes: the Version works once the Stage runs,
+   * and has failed where the Stage ends with a fault before that. Where the starter goes on with another Version then,
+   * the Stage is starting until that one runs. It does nothing while the Stage is starting or runs, and asks for no
+   * starter then. Every other start waits while one is asked for, so what gives it is short.
    */
-  readonly start: <Failure>(program: Effect.Effect<StageProgram, Failure>) => Effect.Effect<void, Failure>;
+  readonly start: <Failure>(starter: Effect.Effect<VersionStarter, Failure>) => Effect.Effect<void, Failure>;
   /**
    * Closes the Stage and waits until its process has ended.
    */

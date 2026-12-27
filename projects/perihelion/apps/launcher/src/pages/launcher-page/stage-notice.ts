@@ -3,7 +3,7 @@ import { Match, Option } from 'effect';
 
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import type { ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
-import { arrivedOf } from '#src/pages/launcher-page/screen-parts.ts';
+import { arrivedOf, roomAmount } from '#src/pages/launcher-page/screen-parts.ts';
 import type { NoticeLight } from '#src/shared/ui/notice.tsx';
 
 /**
@@ -38,7 +38,7 @@ export interface StageNotice {
   /**
    * What is said, but for its numbers: the words come anew where it changes.
    */
-  readonly phase: 'downloading' | 'installed' | 'ready' | 'unpacking';
+  readonly phase: 'downloading' | 'installed' | 'ready' | 'set-aside' | 'unpacking' | 'waiting';
   readonly value: NoticeFigure | NoticeWord;
 }
 
@@ -113,6 +113,43 @@ const readyNotice = ({ version }: (typeof UpdateState.cases.Ready)['Type']): Sta
 };
 
 /**
+ * The notice of a newer Stage that did not start, and of the one that is in use instead.
+ */
+const setAsideNotice = ({ inUse, version }: (typeof UpdateState.cases.SetAside)['Type']): StageNotice => {
+  return {
+    details: [`Version ${version} didn’t start, so it was set aside.`, `Version ${inUse} is in use until a newer one arrives.`],
+    label: 'New Stage',
+    news: `The new Stage didn’t start and was set aside. Version ${inUse} is in use.`,
+    phase: 'set-aside',
+    value: {
+      kind: 'word',
+      light: 'none',
+      text: 'set aside',
+    },
+  };
+};
+
+/**
+ * The notice of a newer Stage that the disk has no room for yet. The amount follows the disk, so a screen reader is
+ * told once that there is too little and not each time it changes.
+ */
+const waitingNotice = ({ missing, version }: (typeof UpdateState.cases.WaitingForRoom)['Type']): StageNotice => {
+  const amount = roomAmount(missing);
+
+  return {
+    details: [`Version ${version} is waiting for room on this disk.`, `Free ${amount} more, and it arrives by itself.`],
+    label: 'New Stage needs',
+    news: 'A new Stage is waiting for room on this disk.',
+    phase: 'waiting',
+    value: {
+      kind: 'word',
+      light: 'none',
+      text: amount,
+    },
+  };
+};
+
+/**
  * What the header says of the installed Stage and of a newer one, none while there is no Stage: a first one has a
  * screen of its own.
  */
@@ -130,7 +167,9 @@ export const stageNotice = ({ install, update }: Pick<LauncherSnapshot, 'install
         return installedNotice(version, 'none', 'This build of the Launcher does not update it.');
       },
       Ready: readyNotice,
+      SetAside: setAsideNotice,
       Unpacking: unpackingNotice,
+      WaitingForRoom: waitingNotice,
     });
   });
 };

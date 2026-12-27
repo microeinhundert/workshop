@@ -10,6 +10,7 @@ import { statesToEnd } from '#tests/helpers/install-states.ts';
 import { packagedViewer } from '#tests/helpers/packaged-viewer.ts';
 import { untilNextLook, updateKindsOf, updateNow, updatesToReady } from '#tests/helpers/update-states.ts';
 import { FIRST_PART } from '#tests/helpers/version-server.ts';
+import { startViewer } from '#tests/helpers/viewer-starts.ts';
 
 /**
  * How long an app stays open between two looks for an update.
@@ -119,7 +120,7 @@ layer(INSTALL_PLATFORM)('Looking for an update again', (it) => {
           const first = yield* updateNow(install);
 
           yield* statesToEnd(install);
-          yield* install.takeNewest;
+          yield* startViewer(install);
           yield* TestClock.adjust(Duration.days(1));
 
           return {

@@ -1,12 +1,12 @@
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable, StageEndpoint, type StageRemote } from '@microeinhundert/perihelion-remote-control';
+import type { VersionTrial } from '@microeinhundert/updates';
 import { Cause, Duration, Effect, ErrorReporter, Function, Option, pipe, Predicate, Ref, Schedule, Schema, Stream, SubscriptionRef } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { dialStage, isUnanswered, type StageConnection } from '#src/features/playback/api/stage-connection.ts';
 import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { startStage } from '#src/features/playback/api/stage-process.ts';
-import { StageEnded, StageNeverReady, StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
-import type { StageProgram } from '#src/features/playback/model/stage-control.ts';
+import { type StageEnded, StageNeverReady, StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { isToldAlready, runningOf } from '#src/features/playback/model/stage-telling.ts';
@@ -48,10 +48,10 @@ const untilSilent = Effect.fnUntraced(function* (stageRemote: StageRemote['Servi
 });
 
 /**
- * Tells what the Stage does until the connection breaks or the Stage falls silent, and closes the connection then. It
- * fails where the Stage says something the client cannot read.
+ * Tells what the Stage does until the connection breaks or the Stage falls silent, and closes the connection then. Its
+ * Version works as soon as there is something to tell. It fails where the Stage says something the client cannot read.
  */
-const follow = Effect.fnUntraced(function* (board: StageBoard, { close, stageRemote, states }: StageConnection) {
+const follow = Effect.fnUntraced(function* (board: StageBoard, { working }: VersionTrial, { close, stageRemote, states }: StageConnection) {
   yield* Effect.addFinalizer(Function.constant(close));
   yield* Effect.acquireRelease(Ref.set(board.remote, Option.some(stageRemote)), () => {
     return Ref.set(board.remote, Option.none());
@@ -61,7 +61,7 @@ const follow = Effect.fnUntraced(function* (board: StageBoard, { close, stageRem
     Stream.map(runningOf),
     Stream.changesWith(isToldAlready),
     Stream.runForEach((run) => {
-      return SubscriptionRef.set(board.run, run);
+      return Effect.andThen(working, SubscriptionRef.set(board.run, run));
     }),
   );
 
@@ -71,7 +71,7 @@ const follow = Effect.fnUntraced(function* (board: StageBoard, { close, stageRem
 /**
  * Follows the Stage over its first connection and then over one after the other, until one does not come about.
  */
-const followOn = Effect.fnUntraced(function* (board: StageBoard, { connection, pid }: StartedStage) {
+const followOn = Effect.fnUntraced(function* (board: StageBoard, trial: VersionTrial, { connection, pid }: StartedStage) {
   const { reconnect } = yield* StageLimits;
 
   /**
@@ -80,10 +80,10 @@ const followOn = Effect.fnUntraced(function* (board: StageBoard, { connection, p
   const followAgain = Effect.gen(function* () {
     const next = yield* dialStage(pid, reconnect);
 
-    yield* follow(board, next);
+    yield* follow(board, trial, next);
   });
 
-  yield* follow(board, connection);
+  yield* follow(board, trial, connection);
 
   return yield* Effect.forever(Effect.delay(followAgain, REDIAL_WAIT));
 });
@@ -110,9 +110,9 @@ const dialStarted = Effect.fnUntraced(function* (pid: ChildProcessSpawner.Proces
 
 /**
  * Starts the Stage and connects to it, for the scope. It starts nothing where something else answers on the Stage's
- * port already.
+ * port already, which says nothing of the Version. One whose program cannot be started has failed.
  */
-const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
+const startConnected = Effect.fnUntraced(function* (trial: VersionTrial) {
   const stageEndpoint = yield* StageEndpoint;
   const isTaken = yield* isPortAnswering(stageEndpoint);
 
@@ -120,8 +120,13 @@ const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
     return yield* StagePortTaken.make({});
   }
 
-  const { ended, pid } = yield* startStage(program);
-  const lost = Effect.andThen(ended, StageEnded.make({}));
+  yield* trial.begun;
+
+  const { lost, pid } = yield* startStage(trial).pipe(
+    Effect.tapError(() => {
+      return trial.failed;
+    }),
+  );
 
   const started: StartedStage = {
     connection: yield* Effect.raceFirst(lost, dialStarted(pid)),
@@ -138,25 +143,42 @@ const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
 export const isRunFailure = pipe(Schema.is(Schema.Union([RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable, StageNeverReady])), Predicate.or(Predicate.isTagged('PlatformError')), Predicate.or(Cause.isTimeoutError));
 
 /**
- * Runs the Stage until it is lost, and gives what became of it once its process has ended. Its trace is that of its
- * start alone: the rest lasts for hours.
+ * What becomes of a Stage whose process has ended. Its Version failed only where the end was a fault: a person may also
+ * have closed the window of the Stage, which says nothing against it.
+ */
+const endedRun = Effect.fnUntraced(function* ({ hasFault, status }: StageEnded, { failed }: VersionTrial) {
+  yield* Effect.when(failed, Effect.succeed(hasFault));
+  yield* Effect.logWarning('stage_ended').pipe(
+    Effect.annotateLogs({
+      status,
+    }),
+  );
+
+  return StageRun.cases.Lost.make({});
+});
+
+/**
+ * Runs the Stage until it is lost, says how its start goes, and gives what became of it once its process has ended. Its
+ * trace is that of its start alone: the rest lasts for hours.
  */
 export const runStage = Effect.fnUntraced(
-  function* (board: StageBoard, program: StageProgram) {
-    const started = yield* startConnected(program);
+  function* (board: StageBoard, trial: VersionTrial) {
+    const started = yield* startConnected(trial);
 
-    return yield* Effect.raceFirst(started.lost, followOn(board, started));
+    return yield* Effect.raceFirst(started.lost, followOn(board, trial, started));
   },
-  Effect.catchTags({
-    StageEnded: () => {
-      return Effect.logWarning('stage_ended').pipe(Effect.as(StageRun.cases.Lost.make({})));
-    },
-    StagePortTaken: () => {
-      return Effect.logWarning('stage_port_taken').pipe(Effect.as(StageRun.cases.PortTaken.make({})));
-    },
-    StageVersionUnsupported: () => {
-      return Effect.logWarning('stage_version_unsupported').pipe(Effect.as(StageRun.cases.VersionMismatch.make({})));
-    },
-  }),
+  (running, _board, trial) => {
+    return Effect.catchTags(running, {
+      StageEnded: (ended) => {
+        return endedRun(ended, trial);
+      },
+      StagePortTaken: () => {
+        return Effect.logWarning('stage_port_taken').pipe(Effect.as(StageRun.cases.PortTaken.make({})));
+      },
+      StageVersionUnsupported: () => {
+        return trial.failed.pipe(Effect.andThen(Effect.logWarning('stage_version_unsupported')), Effect.as(StageRun.cases.VersionMismatch.make({})));
+      },
+    });
+  },
   Effect.scoped,
 );

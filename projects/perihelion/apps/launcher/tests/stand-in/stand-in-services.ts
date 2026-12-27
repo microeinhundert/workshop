@@ -7,6 +7,7 @@ import { StageControl, type Transport } from '#src/features/playback/model/stage
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 
 /**
  * How long the stand-in stays in each state it passes through by itself.
@@ -125,12 +126,14 @@ const standInInstall = Effect.gen(function* () {
     changes: SubscriptionRef.changes(state),
     retry: installation,
     // Held in one state, it has nothing to start, so a start is refused too.
-    takeNewest: pipe(
+    starter: pipe(
       Option.liftPredicate(held, Option.isNone),
-      Option.as({
-        executable: '/stand-in/Perihelion',
-        version: VERSION,
-      }),
+      Option.as(
+        starterOf({
+          executable: '/stand-in/Perihelion',
+          version: VERSION,
+        }),
+      ),
       Effect.succeed,
     ),
     updates: Stream.succeed(update),

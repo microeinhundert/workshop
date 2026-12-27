@@ -92,6 +92,10 @@ export const AtRest = meta.story({
   name: 'At rest',
 });
 
+AtRest.test('lets none of the light through its word', async ({ canvas }) => {
+  await expect(getComputedStyle(canvas.getByText('1.4.0')).backgroundImage).toBe('none');
+});
+
 AtRest.test('shows its details while the pointer is over it or over them', async ({ canvas, userEvent }) => {
   const notice = canvas.getByRole('button', {
     name: 'Stage 1.4.0',
@@ -166,21 +170,6 @@ AtRest.test('keeps its details after a tap until something else is tapped', asyn
   await hidden(canvas);
 });
 
-AtRest.test('keeps its details inside the smallest window', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
-  await userEvent.hover(
-    canvas.getByRole('button', {
-      name: 'Stage 1.4.0',
-    }),
-  );
-
-  const details = await shown(canvas);
-  const { bottom, left, right } = details.getBoundingClientRect();
-
-  await expect(left).toBeGreaterThan(0);
-  await expect(right).toBeLessThan(innerWidth);
-  await expect(bottom).toBeLessThan(innerHeight);
-});
-
 /**
  * Something of unknown length goes on: the light passes through its colours in the word that is there.
  */
@@ -239,14 +228,28 @@ Arrived.test('is read in the reader’s own colours', FORCED_COLORS, async ({ ca
 });
 
 /**
- * The longest words there are.
+ * The longest words there are. They ask for nothing the person has to do now, so they are as quiet as at rest.
  */
 export const Longest = meta.story({
   args: {
-    details: ['Version 10.21.30 has arrived.', 'The Launcher is unpacking it.'],
-    label: 'New Stage',
-    light: 'passing',
-    phase: 'unpacking',
-    value: 'unpacking',
+    details: ['Version 10.21.30 is waiting for room on this disk.', 'Free 110.8 GB more, and it arrives by itself.'],
+    label: 'New Stage needs',
+    phase: 'waiting',
+    value: '110.8 GB',
   },
+});
+
+Longest.test('keeps its details inside the smallest window', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      name: 'New Stage needs 110.8 GB',
+    }),
+  );
+
+  const details = await shown(canvas);
+  const { bottom, left, right } = details.getBoundingClientRect();
+
+  await expect(left).toBeGreaterThan(0);
+  await expect(right).toBeLessThan(innerWidth);
+  await expect(bottom).toBeLessThan(innerHeight);
 });

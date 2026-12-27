@@ -1,22 +1,27 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, type PlatformError, type Predicate } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, type Predicate, Schema } from 'effect';
 
 import { archiveFile, discardArchive } from '#src/features/install/api/arriving-archive.ts';
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
+import { clearFolder } from '#src/features/install/api/library-clearing.ts';
 import { libraryFolders, orUnusable } from '#src/features/install/api/library-folders.ts';
 import type { VersionRecord } from '#src/features/install/api/version-record.ts';
 import { ArchiveDamaged, DiskFull, LibraryUnusable } from '#src/features/install/model/install-failures.ts';
-import { pickNewest } from '#src/features/install/model/pick-version.ts';
 import type { InstalledVersion } from '#src/features/install/model/version-install.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
 import { SourceFault } from '#src/features/version-list/model/source-failures.ts';
-import type { InnerPath, Version } from '#src/features/version-list/model/version.ts';
+import { type InnerPath, type Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 import { holdsFile, unpackArchive } from '#src/shared/api/archive-unpacking.ts';
 
 /**
  * The folder in the folder of an installed Version that holds what the archive held, beside its record.
  */
 const CONTENT_FOLDER = 'content';
+
+/**
+ * Whether the name of a folder is the number of a Version.
+ */
+const isVersionNumber = Schema.is(VersionNumber);
 
 /**
  * A product as its Versions are installed: which program starts one, and the record that says which one a folder holds.
@@ -62,13 +67,22 @@ const installedAs = Effect.fnUntraced(function* <Listed extends Version>({ execu
 });
 
 /**
- * The newest installed Version that fits, none where there is none.
+ * The names of the folders of the installed Versions, none where nothing was ever installed.
+ */
+const versionFolders = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const { versions } = yield* libraryFolders;
+
+  return yield* fileSystem.readDirectory(versions).pipe(absentWhenMissing, Effect.map(Option.getOrElse(Array.empty<string>)));
+});
+
+/**
+ * The installed Versions that fit.
  */
 export const findInstalled = Effect.fn('findInstalled')(function* <Listed extends Version>(stored: StoredProduct<Listed>, isFitting: Predicate.Predicate<Listed>) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { versions } = yield* libraryFolders;
-  const folders = yield* fileSystem.readDirectory(versions).pipe(absentWhenMissing, Effect.map(Option.getOrElse(Array.empty<string>)));
+  const folders = yield* versionFolders;
 
   const whole = yield* Effect.forEach(
     folders,
@@ -80,23 +94,26 @@ export const findInstalled = Effect.fn('findInstalled')(function* <Listed extend
     },
   );
 
-  const newest = Option.map(pickNewest(Array.getSomes(whole), isFitting), (version) => {
-    return installedAs(stored, version);
-  });
+  const fitting = pipe(whole, Array.getSomes, Array.filter(isFitting));
 
-  return yield* Effect.transposeOption(newest);
+  return yield* Effect.forEach(
+    fitting,
+    (version) => {
+      return installedAs(stored, version);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 }, orUnusable);
 
 /**
- * Removes a folder with all it holds, where it exists.
+ * The numbers of the installed Versions, whether they fit and are whole or not.
  */
-const clearFolder = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
+export const installedNumbers = Effect.fn('installedNumbers')(function* () {
+  const folders = yield* versionFolders;
 
-  yield* fileSystem.remove(folder, {
-    force: true,
-    recursive: true,
-  });
+  return Array.filter(folders, isVersionNumber);
 });
 
 /**
@@ -198,36 +215,3 @@ export const installArchive = Effect.fn('installArchive')(function* <Listed exte
 
   return yield* installedAs(stored, version);
 }, orUnusable);
-
-/**
- * Lets what cannot be removed stay, with a line in the debug log, for the next opening to remove: the installed Version
- * is usable either way.
- */
-const orLeft = <Requirements>(removal: Effect.Effect<void, PlatformError.PlatformError, Requirements>) => {
-  return Effect.catchTag(removal, 'PlatformError', ({ reason }) => {
-    return Effect.logDebug('downloads_not_cleared').pipe(
-      Effect.annotateLogs({
-        reason: reason._tag,
-      }),
-    );
-  });
-};
-
-/**
- * Removes what an interrupted attempt has unpacked, which nothing goes on with.
- */
-export const clearUnpacked = Effect.fn('clearUnpacked')(function* () {
-  const { unpacking } = yield* libraryFolders;
-
-  yield* clearFolder(unpacking);
-}, orLeft);
-
-/**
- * Removes what downloads leave behind, once nothing goes on with any of them.
- */
-export const clearDownloads = Effect.fn('clearDownloads')(function* () {
-  const { archives, unpacking } = yield* libraryFolders;
-
-  yield* clearFolder(archives);
-  yield* clearFolder(unpacking);
-}, orLeft);

@@ -2,20 +2,28 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
+import { type InstalledVersion, VersionNumber } from '@microeinhundert/updates';
 import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
-import { StageControl, type StageProgram } from '#src/features/playback/model/stage-control.ts';
+import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
+
+/**
+ * How a stand-in for the Stage behaves. It ends by itself before it runs where it crashes and where its window is
+ * closed.
+ */
+export type StandInHabit = 'closing' | 'crashing' | 'serving' | 'silent' | 'stubborn';
 
 /**
  * How a stand-in for the Stage differs from one that serves at once and speaks the Launcher's version.
  */
 interface StandInOptions {
-  readonly habit?: 'serving' | 'silent' | 'stubborn';
+  readonly habit?: StandInHabit;
   /**
    * The port it serves on, a free one where none is given.
    */
@@ -26,7 +34,7 @@ interface StandInOptions {
 /**
  * The version a stand-in is installed as.
  */
-export const STAND_IN_VERSION = '1.4.0';
+export const STAND_IN_VERSION = VersionNumber.make('1.4.0');
 
 /**
  * The limits of the tests: short, but for a start, which has to load Node.
@@ -183,8 +191,8 @@ export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, 
 
   return {
     ...stageControl,
-    start: (program: StageProgram) => {
-      return startGiven(Effect.succeed(program));
+    start: (program: InstalledVersion) => {
+      return startGiven(Effect.succeed(starterOf(program)));
     },
     startGiven,
   };

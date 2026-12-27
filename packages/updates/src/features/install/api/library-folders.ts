@@ -16,6 +16,14 @@ export const libraryFolders = Effect.gen(function* () {
      */
     archives: path.join(libraryFolder, 'archives'),
     /**
+     * The file that keeps what is known of the Versions beyond which ones are there.
+     */
+    history: path.join(libraryFolder, 'history.json'),
+    /**
+     * Where a Version is moved before it is removed, so that no half of one is left among the installed ones.
+     */
+    removing: path.join(libraryFolder, 'removing'),
+    /**
      * Where a Version is unpacked before it takes its place among the installed ones.
      */
     unpacking: path.join(libraryFolder, 'unpacking'),

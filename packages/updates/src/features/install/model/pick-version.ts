@@ -3,9 +3,14 @@ import { Array, Option, Order, type Predicate, Result, SemVer } from 'effect';
 import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
+ * A Version by its number, whether it is a listed or an installed one.
+ */
+export type NumberedVersion = Pick<Version, 'version'>;
+
+/**
  * A Version with its number as one that can be compared.
  */
-interface RankedVersion<Listed extends Version> {
+interface RankedVersion<Listed extends NumberedVersion> {
   readonly rank: SemVer.SemVer;
   readonly version: Listed;
 }
@@ -13,7 +18,7 @@ interface RankedVersion<Listed extends Version> {
 /**
  * Orders Versions by their numbers, the older first.
  */
-const byRank = Order.mapInput(SemVer.Order, ({ rank }: RankedVersion<Version>) => {
+const byRank = Order.mapInput(SemVer.Order, ({ rank }: RankedVersion<NumberedVersion>) => {
   return rank;
 });
 
@@ -31,7 +36,7 @@ export const isNewer = (version: VersionNumber, known: VersionNumber) => {
 /**
  * The newest of the Versions that fit, none where none of them does.
  */
-export const pickNewest = <Listed extends Version>(versions: readonly Listed[], isFitting: Predicate.Predicate<Listed>): Option.Option<Listed> => {
+export const pickNewest = <Listed extends NumberedVersion>(versions: readonly Listed[], isFitting: Predicate.Predicate<Listed>): Option.Option<Listed> => {
   const ranked = Array.filterMap(versions, (version): Result.Result<RankedVersion<Listed>, unknown> => {
     if (!isFitting(version)) {
       return Result.failVoid;

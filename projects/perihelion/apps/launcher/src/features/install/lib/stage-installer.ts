@@ -1,6 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import type { InstallFailure } from '@microeinhundert/updates';
+import type { InstallFailure, VersionNumber } from '@microeinhundert/updates';
 import { failureReason, type FetchPurpose, openVersionInstall } from '@microeinhundert/updates/installing';
 import { Effect, Layer, Path } from 'effect';
 
@@ -52,6 +52,17 @@ const logFailure = (failure: InstallFailure, purpose: FetchPurpose) => {
 };
 
 /**
+ * Writes a Stage that did not start and is never tried again to the log.
+ */
+const logRefused = (version: VersionNumber) => {
+  return Effect.logWarning('stage_refused').pipe(
+    Effect.annotateLogs({
+      version,
+    }),
+  );
+};
+
+/**
  * Begins to get the Stage onto this machine, for as long as the scope is open.
  */
 const openInstall = Effect.gen(function* () {
@@ -65,6 +76,7 @@ const openInstall = Effect.gen(function* () {
     folder: path.join(launcherFolder, 'stage'),
     isFitting,
     onFailed: logFailure,
+    onRefused: logRefused,
     product: STAGE,
     recordFile: RECORD_FILE,
     source: yield* LauncherStageSource,

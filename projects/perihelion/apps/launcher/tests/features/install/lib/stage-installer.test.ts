@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { InstallState, Platform, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { failureTag, INSTALL_PLATFORM, kindsOf, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
+import { failureTag, INSTALL_PLATFORM, kindsOf, nextVersion, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, MutableRef, Option, Path, pipe, String, Struct } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
@@ -67,12 +67,12 @@ layer(INSTALL_PLATFORM, {
         launcher,
         Effect.fnUntraced(function* (install) {
           yield* statesToEnd(install);
-          const taken = yield* install.takeNewest;
+          const installed = yield* nextVersion(install);
           const states = yield* updatesToReady(install);
 
           return {
-            after: yield* install.takeNewest,
-            before: taken,
+            after: yield* nextVersion(install),
+            before: installed,
             updates: states,
           };
         }),

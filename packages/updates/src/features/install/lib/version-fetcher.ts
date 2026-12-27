@@ -1,7 +1,8 @@
 import { Effect, MutableRef } from 'effect';
 
 import { type OnArrived, prepareArchive, receiveArchive, verifyArchive } from '#src/features/install/api/arriving-archive.ts';
-import { clearDownloads, installArchive, makeWay, type StoredProduct } from '#src/features/install/api/installed-versions.ts';
+import { installArchive, makeWay, type StoredProduct } from '#src/features/install/api/installed-versions.ts';
+import { clearDownloads } from '#src/features/install/api/library-clearing.ts';
 import { archiveFrom } from '#src/features/install/api/listed-versions.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';

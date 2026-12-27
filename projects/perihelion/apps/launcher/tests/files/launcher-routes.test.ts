@@ -90,13 +90,13 @@ describe('the routes of the page', () => {
   it.effect.each([
     {
       isUnderway: false,
-      told: ['take the newest', 'start /stage/Perihelion 1.4.0'],
-      what: 'take the newest Stage and start it where none is underway',
+      told: ['ask what starts', 'start /stage/Perihelion 1.4.0'],
+      what: 'start the installed Stage where none is underway',
     },
     {
       isUnderway: true,
       told: [],
-      what: 'leave the newest Stage untaken where another one is underway',
+      what: 'ask for no Stage where one is underway',
     },
   ])('$what', ({ isUnderway, told }) => {
     return Effect.gen(function* () {
@@ -210,7 +210,7 @@ describe('the routes of the page', () => {
       });
 
       assert.include(text, 'StageNotInstalled');
-      assert.deepStrictEqual(told, ['take the newest']);
+      assert.deepStrictEqual(told, ['ask what starts']);
     });
   });
 

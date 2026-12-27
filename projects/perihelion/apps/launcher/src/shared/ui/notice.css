@@ -60,6 +60,14 @@
   font-variant-numeric: tabular-nums;
   transition: color var(--time-arrive) var(--ease-soft);
 
+  /* The colours would show at the edges of the letters. They stay until the letters have their own colour again. */
+  &[data-light='none'] {
+    background-image: none;
+    transition:
+      background-image var(--time-arrive) step-end allow-discrete,
+      color var(--time-arrive) var(--ease-soft);
+  }
+
   &[data-light='passing'] {
     animation: notice-pass var(--time-pass) linear infinite alternate;
     background-size: 5000% 100%;

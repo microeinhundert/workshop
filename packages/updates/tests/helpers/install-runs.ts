@@ -8,6 +8,7 @@ import type { InstallFailure } from '#src/features/install/model/install-failure
 import type { VersionInstall } from '#src/features/install/model/version-install.ts';
 import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
+import type { VersionNumber } from '#src/features/version-list/model/version.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
 import { VIEWER, type ViewerVersion } from '#tests/helpers/example-products.ts';
 import { PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
@@ -15,6 +16,7 @@ import { statesToEnd } from '#tests/helpers/install-states.ts';
 import { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
 import { packagedViewer, VIEWER_PLATFORM, VIEWER_PROTOCOL } from '#tests/helpers/packaged-viewer.ts';
 import { signedAsIs } from '#tests/helpers/signed-as-is.ts';
+import { nextVersion } from '#tests/helpers/viewer-starts.ts';
 
 /**
  * The name of the record of an installed viewer.
@@ -28,12 +30,13 @@ const verifyList = listVerifier(VIEWER);
 
 /**
  * An app of a test that installs the viewer: the folder it keeps it in, the source it downloads from, the room its disk
- * has and the failures it was told of, those of an update apart.
+ * has, the failures it was told of, those of an update apart, and the Versions it was told are refused.
  */
 export interface TestApp extends Omit<OfferingSource, 'source'> {
   readonly failures: MutableRef.MutableRef<readonly InstallFailure[]>;
   readonly folder: string;
   readonly free: MutableRef.MutableRef<number>;
+  readonly refused: MutableRef.MutableRef<readonly VersionNumber[]>;
   readonly source: MutableRef.MutableRef<Option.Option<VersionSource>>;
   readonly updateFailures: MutableRef.MutableRef<readonly InstallFailure[]>;
 }
@@ -98,6 +101,7 @@ export const freshApp = Effect.gen(function* () {
     failures: MutableRef.make<readonly InstallFailure[]>([]),
     folder: yield* temporaryDirectory(),
     free: MutableRef.make(PLENTY),
+    refused: MutableRef.make<readonly VersionNumber[]>([]),
     source: MutableRef.make(Option.some(source)),
     updateFailures: MutableRef.make<readonly InstallFailure[]>([]),
   };
@@ -126,7 +130,7 @@ export const unplug = Effect.fnUntraced(function* ({ source }: TestApp) {
  * Opens an app for as long as the effect runs, which gets the viewer's installation. It takes the viewer for its
  * machine that speaks its protocol.
  */
-export const opened = <Value, Failure, Requirements>({ failures, folder, free, source, updateFailures }: TestApp, use: (install: VersionInstall) => Effect.Effect<Value, Failure, Requirements>) => {
+export const opened = <Value, Failure, Requirements>({ failures, folder, free, refused, source, updateFailures }: TestApp, use: (install: VersionInstall) => Effect.Effect<Value, Failure, Requirements>) => {
   const toldOf = LookupTable.make({
     install: failures,
     update: updateFailures,
@@ -140,6 +144,11 @@ export const opened = <Value, Failure, Requirements>({ failures, folder, free, s
     onFailed: (failure, purpose) => {
       return Effect.sync(() => {
         MutableRef.update(toldOf.get(purpose), Array.append(failure));
+      });
+    },
+    onRefused: (version) => {
+      return Effect.sync(() => {
+        MutableRef.update(refused, Array.append(version));
       });
     },
     product: VIEWER,
@@ -179,7 +188,7 @@ export const openedToEnd = (app: TestApp) => {
     app,
     Effect.fnUntraced(function* (install) {
       const states = yield* statesToEnd(install);
-      const installed = yield* install.takeNewest;
+      const installed = yield* nextVersion(install);
 
       return {
         installed,

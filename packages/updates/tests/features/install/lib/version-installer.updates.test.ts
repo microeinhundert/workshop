@@ -9,6 +9,7 @@ import { offer, offeredUpdate, opened, openedToEnd } from '#tests/helpers/instal
 import { statesToEnd } from '#tests/helpers/install-states.ts';
 import { packagedViewer, VIEWER_PROTOCOL } from '#tests/helpers/packaged-viewer.ts';
 import { updateKindsOf, updateNow, updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
+import { nextVersion, startViewer } from '#tests/helpers/viewer-starts.ts';
 
 layer(INSTALL_PLATFORM, {
   excludeTestServices: true,
@@ -85,7 +86,7 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('starts the newer Version from then on, and rests once it is taken', () => {
+  it.effect('starts the newer Version from then on, and rests once it is started', () => {
     return Effect.gen(function* () {
       const { app, first, newer } = yield* offeredUpdate;
 
@@ -93,11 +94,13 @@ layer(INSTALL_PLATFORM, {
         app,
         Effect.fnUntraced(function* (install) {
           yield* statesToEnd(install);
-          const before = yield* install.takeNewest;
+          const before = yield* nextVersion(install);
 
           yield* updatesToReady(install);
           const states = yield* statesToEnd(install);
-          const after = yield* install.takeNewest;
+          const after = yield* nextVersion(install);
+
+          yield* startViewer(install);
           const resting = yield* updateNow(install);
 
           return {

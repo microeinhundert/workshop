@@ -6,9 +6,10 @@ import { Array, Config, Duration, Effect, FileSystem, Function, Match, Schema, S
 import { servedStage, standInState } from '#tests/helpers/playback/stand-in-stage.ts';
 
 /**
- * How the stand-in behaves: as the Stage does, without ever answering, or deaf to the polite signal to end.
+ * How the stand-in behaves: as the Stage does, without ever answering, or deaf to the polite signal to end. Two of them
+ * end by themselves before they run: with a fault, or as where a person closes the Stage's own window while it loads.
  */
-const Habit = Schema.Literals(['serving', 'silent', 'stubborn']);
+const Habit = Schema.Literals(['serving', 'silent', 'stubborn', 'crashing', 'closing']);
 
 /**
  * Serves the stage on the port, as the engine does only where the command line asks for Remote Control.
@@ -55,6 +56,10 @@ const program = Effect.gen(function* () {
     Match.when('stubborn', () => {
       return Effect.uninterruptible(served);
     }),
+    Match.when('crashing', () => {
+      return Effect.die('The stand-in crashes before it runs.');
+    }),
+    Match.when('closing', Function.constant(Effect.void)),
     Match.exhaustive,
   );
 });

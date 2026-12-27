@@ -90,6 +90,61 @@ NewerStageReady.test('fits the smallest window', SMALLEST_WINDOW, fits);
 NewerStageReady.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * It did not start, so the Stage that was there before it did, on the same press. The notice says it once, until the
+ * Stage is started again.
+ */
+export const NewerStageSetAside = meta.story({
+  args: {
+    screen: 'a warning after a newer Stage was set aside',
+  },
+  name: 'Newer Stage set aside',
+  tags: ['picture'],
+});
+
+NewerStageSetAside.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NewerStageSetAside.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NewerStageSetAside.test('says which one is in use to whoever asks', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      name: 'New Stage set aside',
+    }),
+  );
+
+  const details = await canvas.findByRole('tooltip');
+
+  await expect(details).toHaveTextContent('Version 10.21.30 didn’t start, so it was set aside. Version 10.20.30 is in use until a newer one arrives.');
+});
+
+/**
+ * The disk has too little room for it. The notice counts down as room is made, and the Stage arrives by itself then.
+ */
+export const NewerStageWaiting = meta.story({
+  args: {
+    screen: 'a ready Stage while a newer one waits for room',
+  },
+  name: 'Newer Stage waiting for room',
+  tags: ['picture'],
+});
+
+NewerStageWaiting.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NewerStageWaiting.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NewerStageWaiting.test('says what helps to whoever asks', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      name: 'New Stage needs 110.8 GB',
+    }),
+  );
+
+  const details = await canvas.findByRole('tooltip');
+
+  await expect(details).toHaveTextContent('Version 10.21.30 is waiting for room on this disk. Free 110.8 GB more, and it arrives by itself.');
+});
+
+/**
  * The page about reports says what the Stage does, in its longest words, and the notice stands at the edge, since the
  * line that opens the page is not there.
  */

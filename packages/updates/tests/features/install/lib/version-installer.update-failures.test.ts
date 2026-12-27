@@ -12,6 +12,7 @@ import { failureOf, kindsOf, statesToEnd } from '#tests/helpers/install-states.t
 import { type PackagedViewer, packagedViewer } from '#tests/helpers/packaged-viewer.ts';
 import { updateNow, updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
 import { FIRST_PART } from '#tests/helpers/version-server.ts';
+import { nextVersion } from '#tests/helpers/viewer-starts.ts';
 
 /**
  * What goes wrong for an app whose source offers a newer Version.
@@ -69,15 +70,6 @@ const TROUBLES: readonly Trouble[] = [
     },
     what: 'the download breaks off',
   },
-  {
-    failure: 'DiskFull',
-    spoil: ({ free }) => {
-      return Effect.sync(() => {
-        MutableRef.set(free, 1);
-      });
-    },
-    what: 'the disk has no room for a second Version',
-  },
 ];
 
 /**
@@ -118,7 +110,7 @@ layer(INSTALL_PLATFORM, {
           const looks = yield* updatesToRest(install);
 
           return {
-            installed: yield* install.takeNewest,
+            installed: yield* nextVersion(install),
             states: yield* statesToEnd(install),
             updates: looks,
           };

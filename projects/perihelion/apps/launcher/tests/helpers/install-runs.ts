@@ -2,7 +2,7 @@ import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import type { VersionInstall, VersionSource } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
-import { type OfferingSource, offeringSource, PLENTY, roomOf, statesToEnd, versionOffer } from '@microeinhundert/updates/testing';
+import { nextVersion, type OfferingSource, offeringSource, PLENTY, roomOf, statesToEnd, versionOffer } from '@microeinhundert/updates/testing';
 import { Effect, Layer, MutableRef, Option } from 'effect';
 
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
@@ -57,7 +57,7 @@ export const openedToEnd = (launcher: TestLauncher) => {
     launcher,
     Effect.fnUntraced(function* (install) {
       const states = yield* statesToEnd(install);
-      const installed = yield* install.takeNewest;
+      const installed = yield* nextVersion(install);
 
       return {
         installed,

@@ -204,6 +204,26 @@ const UPDATING_SCREENS: readonly HeldScreen[] = [
     name: 'a warning while a newer Stage is ready',
     state: updated(WARNING),
   },
+  {
+    name: 'a warning after a newer Stage was set aside',
+    state: updating(
+      WARNING,
+      UpdateState.cases.SetAside.make({
+        inUse: INSTALLED.version,
+        version: NEWER,
+      }),
+    ),
+  },
+  {
+    name: 'a ready Stage while a newer one waits for room',
+    state: updating(
+      READY,
+      UpdateState.cases.WaitingForRoom.make({
+        missing: 110_800_000_000,
+        version: NEWER,
+      }),
+    ),
+  },
 ];
 
 /**

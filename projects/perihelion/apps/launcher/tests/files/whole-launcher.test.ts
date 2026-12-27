@@ -141,6 +141,36 @@ layer(INSTALL_PLATFORM, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
+    'plays the Stage it has where a newer one does not start, and never gets that one again',
+    () => {
+      return Effect.gen(function* () {
+        const { offerCrashing, open, server } = yield* readyToOpen(WHOLE);
+        const first = yield* open();
+
+        yield* noticeShown(first.page, 'Stage 1.0.0');
+        yield* quit(first.application);
+        yield* offerCrashing('1.1.0');
+
+        const { application, page } = yield* open();
+
+        yield* noticeShown(page, 'New Stage ready');
+        yield* begun(page);
+        yield* noticeShown(page, 'New Stage set aside');
+        yield* quit(application);
+
+        const again = yield* open();
+
+        yield* begun(again.page);
+        yield* noticeShown(again.page, 'Stage 1.0.0');
+        yield* quit(again.application);
+
+        assert.lengthOf(MutableRef.get(server.asked), 2);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
     'goes on where the connection broke once the person tries again',
     () => {
       return Effect.gen(function* () {

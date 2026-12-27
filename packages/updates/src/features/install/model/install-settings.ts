@@ -3,7 +3,7 @@ import type { Effect, Option, Predicate } from 'effect';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
-import type { Version } from '#src/features/version-list/model/version.ts';
+import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
  * What a Version is fetched for: to have one at all, which a person waits for, or to take the place of an installed
@@ -34,6 +34,11 @@ export interface InstallSettings<Listed extends Version> {
    * no cause out of the process, and one of an update, which no state shows.
    */
   readonly onFailed: (failure: InstallFailure, purpose: FetchPurpose) => Effect.Effect<void>;
+  /**
+   * Hears of each Version that was refused because it did not start, once, for the app's log. The next start waits for
+   * it, so it is short.
+   */
+  readonly onRefused: (version: VersionNumber) => Effect.Effect<void>;
   readonly product: Product<Listed>;
   /**
    * The name of the file that says which Version an installed one is. A Version whose record has another name is not

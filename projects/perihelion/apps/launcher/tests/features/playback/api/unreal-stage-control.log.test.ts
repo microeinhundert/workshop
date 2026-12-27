@@ -74,7 +74,14 @@ describe(
 
           const { logLines } = yield* printedBy(Effect.andThen(killed, runWhere(stageControl, StageRun.guards.Lost)));
 
-          assert.deepStrictEqual(logLines, [lineOf('stage_ended')]);
+          assert.deepStrictEqual(logLines, [
+            {
+              annotations: {
+                status: 'SIGKILL',
+              },
+              message: 'stage_ended',
+            },
+          ]);
         });
       });
     });

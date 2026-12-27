@@ -3,6 +3,7 @@ import { assert, describe, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Exit, Number, Option, Ref, Scope, Stream } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 import { CASE_TIMEOUT, clientOf, controlAt, isGroupLeft, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
 
 /**
@@ -182,7 +183,7 @@ describe(
           const asked = yield* Ref.make(0);
           const { stage, stageControl } = yield* startedStage();
 
-          yield* stageControl.startGiven(Effect.as(Ref.update(asked, Number.increment), stage));
+          yield* stageControl.startGiven(Effect.as(Ref.update(asked, Number.increment), starterOf(stage)));
           const times = yield* Ref.get(asked);
 
           assert.strictEqual(times, 0);
@@ -198,7 +199,7 @@ describe(
           });
 
           const stageControl = yield* controlAt(stage.endpoint);
-          const start = stageControl.startGiven(Effect.as(Ref.update(asked, Number.increment), stage));
+          const start = stageControl.startGiven(Effect.as(Ref.update(asked, Number.increment), starterOf(stage)));
 
           yield* Effect.all([start, start], {
             concurrency: 'unbounded',

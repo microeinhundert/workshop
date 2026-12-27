@@ -18,6 +18,7 @@ import { offeringSource, versionOffer } from '#tests/helpers/offering-source.ts'
 import { packagedViewer, VIEWER_PLATFORM } from '#tests/helpers/packaged-viewer.ts';
 import { packedArchive } from '#tests/helpers/packed-archive.ts';
 import { updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
+import { nextVersion } from '#tests/helpers/viewer-starts.ts';
 
 /**
  * Offers a packaged player on the server of a source.
@@ -66,6 +67,7 @@ const playerApp = Effect.gen(function* () {
     folder,
     isFitting: Function.constTrue,
     onFailed: Function.constant(Effect.void),
+    onRefused: Function.constant(Effect.void),
     product: PLAYER,
     recordFile: 'player.json',
     source: Option.some(offering.source),
@@ -115,6 +117,7 @@ const crashingUpdate = Effect.gen(function* () {
         MutableRef.update(failures, Array.append(`${purpose}: ${_tag}`));
       });
     },
+    onRefused: Function.constant(Effect.void),
     product: VIEWER,
     recordFile: VIEWER_RECORD,
     source: MutableRef.get(app.source),
@@ -152,6 +155,7 @@ const crashingOwner = Effect.gen(function* () {
       onFailed: () => {
         return Effect.die(new Error(LOG_CRASH));
       },
+      onRefused: Function.constant(Effect.void),
       product: PLAYER,
       recordFile: 'player.json',
       source: Option.none(),
@@ -179,7 +183,7 @@ layer(INSTALL_PLATFORM, {
       const { open, player } = yield* playerApp;
 
       const installed = yield* open((install) => {
-        return Effect.andThen(statesToEnd(install), install.takeNewest);
+        return Effect.andThen(statesToEnd(install), nextVersion(install));
       });
 
       const { executable } = yield* Effect.fromOption(installed);

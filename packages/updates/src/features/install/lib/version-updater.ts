@@ -1,15 +1,18 @@
-import { Duration, Effect, Function, Match, Option, Schedule, Struct, SubscriptionRef } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, Predicate, SubscriptionRef } from 'effect';
 
-import { clearDownloads, type StoredProduct } from '#src/features/install/api/installed-versions.ts';
+import type { StoredProduct } from '#src/features/install/api/installed-versions.ts';
+import { clearDownloads } from '#src/features/install/api/library-clearing.ts';
 import { listReader } from '#src/features/install/api/listed-versions.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
-import { type Installation, showReady } from '#src/features/install/lib/installation.ts';
+import { changeLibrary, type Installation, showLack, showReady, showRest, showStep } from '#src/features/install/lib/installation.ts';
+import { awaitRoom } from '#src/features/install/lib/room-wait.ts';
 import { type FetchFollower, versionFetcher } from '#src/features/install/lib/version-fetcher.ts';
+import { chooseToUpdate } from '#src/features/install/model/choose-version.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { InstallSettings } from '#src/features/install/model/install-settings.ts';
-import { isNewer, pickNewest } from '#src/features/install/model/pick-version.ts';
 import { UpdateState } from '#src/features/install/model/update-state.ts';
 import type { InstalledVersion } from '#src/features/install/model/version-install.ts';
+import { nextOf, withDamagedArchive } from '#src/features/install/model/version-library.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
@@ -26,34 +29,30 @@ const LOOK_INTERVAL = Duration.hours(4);
 const UNREACHABLE_PAUSE = Duration.minutes(15);
 
 /**
- * How long to wait after a look that failed. What is wrong with a list, an archive or the disk does not mend itself
- * within minutes, and an archive that was thrown away is fetched whole again.
+ * Waits until it is time for the next look after one that failed. What is wrong with a list, an archive or the folder
+ * does not mend itself within minutes. A disk without room is asked for it meanwhile, so that a person who frees some
+ * does not wait for hours.
  */
-const pauseAfter = Match.type<InstallFailure>().pipe(
-  Match.tag('SourceUnreachable', Function.constant(UNREACHABLE_PAUSE)),
-  Match.tag('ArchiveDamaged', 'DiskFull', 'LibraryUnusable', 'SourceUnknown', 'VersionListUntrusted', 'VersionMissing', Function.constant(LOOK_INTERVAL)),
-  Match.exhaustive,
-);
-
-/**
- * Looks again as long after a look as that one says.
- */
-const UNTIL_NEXT_LOOK = Schedule.identity<Duration.Duration>().pipe(
-  Schedule.addDelay(({ output }) => {
-    return Effect.succeed(output);
-  }),
-);
-
-/**
- * Shows what an update does now, none where it rests.
- */
-const showStep = ({ library }: Installation, step: Option.Option<UpdateState>) => {
-  return SubscriptionRef.update(
-    library,
-    Struct.assign({
-      step,
+const awaitNextLook = (installation: Installation) => {
+  return Match.type<InstallFailure>().pipe(
+    Match.tag('DiskFull', () => {
+      return awaitRoom(installation).pipe(Effect.catchTag('PlatformError', Function.constant(Effect.never)), Effect.timeoutOption(LOOK_INTERVAL), Effect.asVoid);
     }),
+    Match.tag('SourceUnreachable', Function.constant(Effect.sleep(UNREACHABLE_PAUSE))),
+    Match.tag('ArchiveDamaged', 'LibraryUnusable', 'SourceUnknown', 'VersionListUntrusted', 'VersionMissing', Function.constant(Effect.sleep(LOOK_INTERVAL))),
+    Match.exhaustive,
   );
+};
+
+/**
+ * Shows that a look failed: the update rests, and only a disk without room is told of.
+ */
+const showFailed = (installation: Installation, failure: InstallFailure) => {
+  if (Predicate.isTagged(failure, 'DiskFull')) {
+    return showStep(installation, Option.none());
+  }
+
+  return showRest(installation);
 };
 
 /**
@@ -82,25 +81,41 @@ const updateFollower = (installation: Installation, { size, version }: Version):
 };
 
 /**
- * Makes what asks a source for a Version that fits and is newer than the installed one, and installs the newest of them
+ * Makes what fetches a newer Version, and keeps what a failure says beyond this look: that the disk lacks room for it,
+ * or that its archive was damaged.
+ */
+const newerFetcher = <Listed extends Version>(installation: Installation, stored: StoredProduct<Listed>) => {
+  const fetchVersion = versionFetcher(stored);
+
+  return (source: VersionSource, listed: Listed) => {
+    return fetchVersion(source, listed, updateFollower(installation, listed)).pipe(
+      Effect.tapErrorTag('DiskFull', ({ missing }) => {
+        return showLack(installation, listed.version, missing);
+      }),
+      Effect.tapErrorTag('ArchiveDamaged', () => {
+        return changeLibrary(installation, (library) => {
+          return withDamagedArchive(library, listed.sha256);
+        });
+      }),
+    );
+  };
+};
+
+/**
+ * Makes what asks a source for a Version that fits and is newer than the one in use, and installs the newest of them
  * beside it. It gives none where there is none; nothing goes on with a download then. Asking is no fetching to the app:
  * it goes on for as long as the app is open, and mostly comes back with nothing.
  */
 const updateFetcher = <Listed extends Version>(installation: Installation, { aroundFetch = Function.identity, isFitting, product }: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
   const listVersions = listReader(product);
-  const fetchVersion = versionFetcher(stored);
+  const fetchNewer = newerFetcher(installation, stored);
 
   return Effect.fnUntraced(function* (source: VersionSource) {
-    const { installed } = yield* SubscriptionRef.get(installation.library);
     const versions = yield* Effect.scoped(listVersions(source));
+    const library = yield* SubscriptionRef.get(installation.library);
 
-    const newer = pickNewest(versions, (listed) => {
-      return (
-        isFitting(listed) &&
-        Option.exists(installed, ({ version }) => {
-          return isNewer(listed.version, version);
-        })
-      );
+    const newer = Option.flatMap(nextOf(library), ({ version }) => {
+      return chooseToUpdate(Array.filter(versions, isFitting), version, library.history);
     });
 
     if (Option.isNone(newer)) {
@@ -109,20 +124,20 @@ const updateFetcher = <Listed extends Version>(installation: Installation, { aro
       return Option.none<InstalledVersion>();
     }
 
-    const fetched = yield* aroundFetch(fetchVersion(source, newer.value, updateFollower(installation, newer.value)), 'update');
+    const fetched = yield* aroundFetch(fetchNewer(source, newer.value), 'update');
 
     return Option.some(fetched);
   });
 };
 
 /**
- * Makes what looks once for a newer Version and shows it as ready where one is installed. It gives how long to wait
- * before the next look. Nobody waits for it, so the app alone is told of a failure, and the installed Version stays.
+ * Makes what looks once for a newer Version, shows it as ready where one is installed, and waits until it is time for
+ * the next look. Nobody waits for an update, so the app alone is told of a failure, and the installed Version stays.
  */
 const updateLook = <Listed extends Version>(installation: Installation, settings: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
   const { onFailed } = settings;
   const fetchNewer = updateFetcher(installation, settings, stored);
-  const rest = showStep(installation, Option.none());
+  const awaitAfter = awaitNextLook(installation);
 
   return Effect.fnUntraced(
     function* (source: VersionSource) {
@@ -130,17 +145,20 @@ const updateLook = <Listed extends Version>(installation: Installation, settings
       const newer = yield* fetchNewer(source);
 
       yield* Option.match(newer, {
-        onNone: Function.constant(rest),
+        onNone: () => {
+          return showRest(installation);
+        },
         onSome: (version) => {
           return showReady(installation, version);
         },
       });
-
-      return LOOK_INTERVAL;
     },
     attempted(onFailed, 'update'),
-    Effect.catch((error) => {
-      return Effect.as(rest, pauseAfter(error));
+    Effect.matchEffect({
+      onFailure: (error) => {
+        return Effect.andThen(showFailed(installation, error), awaitAfter(error));
+      },
+      onSuccess: Function.constant(Effect.sleep(LOOK_INTERVAL)),
     }),
   );
 };
@@ -161,6 +179,6 @@ export const versionUpdater = <Listed extends Version>(installation: Installatio
       yield* Effect.sleep(LOOK_INTERVAL);
     }
 
-    yield* Effect.repeat(look(settings.source.value), UNTIL_NEXT_LOOK);
+    return yield* Effect.forever(look(settings.source.value));
   });
 };

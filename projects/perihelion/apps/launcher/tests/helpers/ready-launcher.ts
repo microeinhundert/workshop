@@ -17,6 +17,16 @@ const FINDER_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
 const encodeSource = Schema.encodeEffect(VersionSource);
 
 /**
+ * A stand-in for the Stage that ends before it runs, for the port of another.
+ */
+const crashingAt = (port: number) => {
+  return standInScript({
+    habit: 'crashing',
+    port,
+  });
+};
+
+/**
  * Makes what offers a program as a version of the Stage on a launcher's source, in the place of what it offered.
  */
 const versionOfferer = (launcher: TestLauncher, program: string) => {
@@ -32,14 +42,15 @@ const versionOfferer = (launcher: TestLauncher, program: string) => {
 
 /**
  * A Launcher nobody has opened, built from the folder, whose source offers a stand-in for the Stage: its folder and
- * its server, the stand-in, what offers another version of it, and what opens the Launcher, with further variables of
- * its environment.
+ * its server, the stand-in, what offers another version of it, what offers one that ends before it runs, and what opens
+ * the Launcher, with further variables of its environment.
  */
 export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
   const build = yield* buildLauncher(folder);
   const launcher = yield* freshLauncher;
   const { endpoint, pid, reportVariables, script } = yield* standInScript();
 
+  const crashing = yield* crashingAt(endpoint.webSocketPort);
   const offerVersion = versionOfferer(launcher, script);
 
   yield* offerVersion('1.0.0');
@@ -49,6 +60,7 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
 
   return {
     folder: launcher.folder,
+    offerCrashing: versionOfferer(launcher, crashing.script),
     offerVersion,
     open: (variables: { readonly [Name in string]: string } = {}) => {
       return openedLauncher(build, {

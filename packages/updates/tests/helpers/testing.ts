@@ -17,3 +17,5 @@ export { packedArchive } from '#tests/helpers/packed-archive.ts';
 export { updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
 
 export { FIRST_PART } from '#tests/helpers/version-server.ts';
+
+export { nextVersion } from '#tests/helpers/viewer-starts.ts';

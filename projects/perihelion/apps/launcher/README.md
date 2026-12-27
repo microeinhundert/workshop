@@ -84,11 +84,19 @@ Set the first two or neither: one without the other fails the build, as an addre
 
 An installed Stage is ready without the network. The Launcher then asks for the Version list, as it opens and every 4 hours while it stays open, or after 15 minutes where the source could not be reached. It downloads a newer Stage that fits it, checks it and unpacks it beside the installed one, which stays as it is even while it plays. The next start opens the newer one. Until then it stays ready, also where Start is pressed while an older Stage runs.
 
-A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking" or "New Stage ready". The pointer, the keyboard or a tap on it shows the rest. It never asks for anything.
+**A Stage counts as working once its Show can be played.** The Stages before it are then removed from the disk, but for one that still runs.
+
+**One that ends by itself with a fault before that is set aside.** The same start then opens the newest Stage that has worked, or the newest other one where none has. A Stage that was closed while it loaded, or that the Launcher left behind as it quit, gets a second try, and is set aside where that happens twice in a row. A Stage that was set aside is never opened or downloaded again, only a newer one. The only Stage on the Mac is opened all the same, since there is no other.
+
+**Where the disk has too little room, the update waits.** It looks again every 10 seconds and goes on by itself. Nothing is deleted for it.
+
+A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. The notice never asks for anything.
 
 A build without the address of a Version list ([Settings](#settings)) never asks the network for a Stage, and its notice says that it does not update the installed one.
 
-An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped.
+An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped. An archive that was damaged twice is not downloaded again until the list names another one in its place.
+
+`launcher.log` also says `stage_refused` with the version where a Stage was set aside, and `stage_ended` with the exit code or the signal of a Stage that ended.
 
 ### Reports
 
@@ -138,7 +146,8 @@ The packaged app cannot be started as plain Node (`ELECTRON_RUN_AS_NODE`) and ig
 
 Everything is in `~/Library/Application Support/Perihelion`. To start afresh, quit the Launcher and delete that folder.
 
-- `stage/versions/` holds the Stages it installed, each in a folder named after its version, and `stage/archives/` a download that has not ended. The newest that fits is the one that starts. Those before it stay: delete their folders by hand if you want the room back, while the Launcher is closed.
+- `stage/versions/` holds the Stages it installed, each in a folder named after its version, and `stage/archives/` a download that has not ended.
+- `stage/history.json` holds which of them have worked and which were set aside. Delete it, while the Launcher is closed, to give a Stage that was set aside another try.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
@@ -170,7 +179,7 @@ A new space also needs an example on the page about spacing, and a new colour it
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
 - **It does not update itself.** A new version of the Launcher is downloaded by hand. The Stage updates by itself ([How a newer Stage arrives](#how-a-newer-stage-arrives)), but only to one that speaks this Launcher's version of the API.
-- **It does not go back.** The newest installed Stage is the one that starts, even where it doesn't work. Every Stage before it stays on the disk and takes its room ([Where it keeps its files](#where-it-keeps-its-files)).
+- **It goes back only from a Stage that doesn't start.** One that has worked once stays in use, even where it fails later: the Stages before it are gone. A newer Stage mends it, or starting afresh ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.
 - **A report on its way may still arrive after a no**, where the network already has it. A Stage that runs or is just starting keeps what it was started with, and reports until it is closed.

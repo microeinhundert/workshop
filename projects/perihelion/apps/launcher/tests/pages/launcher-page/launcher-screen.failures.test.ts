@@ -61,14 +61,31 @@ describe('launcherScreen of something that has to be read', () => {
     ]);
   });
 
-  it('names the space that is missing', () => {
+  it.each([
+    {
+      amount: '1.5 GB',
+      missing: 1_500_000_000,
+    },
+    {
+      amount: '1.6 GB',
+      missing: 1_500_000_001,
+    },
+    {
+      amount: '1.0 GB',
+      missing: 999_990_000,
+    },
+    {
+      amount: '0.1 MB',
+      missing: 1,
+    },
+  ])('names the space that is missing, and never less: $amount', ({ amount, missing }) => {
     const screen = screenOfFailure(
       DiskFull.make({
-        missing: 1_500_000_000,
+        missing,
       }),
     );
 
-    assert.include(wordsOf(screen), '1.5 GB');
+    assert.include(wordsOf(screen), `The Stage needs ${amount} more on this disk.`);
   });
 
   it('shows the warning of flashing light, and no way to play, before the Show can', () => {

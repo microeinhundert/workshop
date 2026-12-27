@@ -130,6 +130,40 @@ describe('the notice of the installed Stage', () => {
       },
       update: NEWER_READY,
     },
+    {
+      notice: {
+        details: ['Version 1.5.0 didn’t start, so it was set aside.', 'Version 1.4.0 is in use until a newer one arrives.'],
+        label: 'New Stage',
+        news: 'The new Stage didn’t start and was set aside. Version 1.4.0 is in use.',
+        phase: 'set-aside',
+        value: {
+          kind: 'word',
+          light: 'none',
+          text: 'set aside',
+        },
+      },
+      update: UpdateState.cases.SetAside.make({
+        inUse: VersionNumber.make('1.4.0'),
+        version: NEWER,
+      }),
+    },
+    {
+      notice: {
+        details: ['Version 1.5.0 is waiting for room on this disk.', 'Free 1.3 GB more, and it arrives by itself.'],
+        label: 'New Stage needs',
+        news: 'A new Stage is waiting for room on this disk.',
+        phase: 'waiting',
+        value: {
+          kind: 'word',
+          light: 'none',
+          text: '1.3 GB',
+        },
+      },
+      update: UpdateState.cases.WaitingForRoom.make({
+        missing: 1_200_000_001,
+        version: NEWER,
+      }),
+    },
   ])('says how far a newer one is: $update._tag', ({ notice, update }) => {
     assertSome(noticeWhile(update), notice);
   });
