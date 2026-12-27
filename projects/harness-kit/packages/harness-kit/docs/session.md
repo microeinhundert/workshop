@@ -6,7 +6,7 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 ## Each session keeps its own state, and a stop check judges only what it touched
 
-![Where a session's state lives and what writes it: touches/ after an edit, a commit or a push; stop/<policy id> when a stop check blocks; stop-output/ when stop-command or lint-on-stop fails; keep-awake's PID file; debug/ with HARNESS_KIT_DEBUG](diagrams/session-state.svg)
+![Where a session's state lives and what writes it: touches/ after an edit, a commit or a push; stop/<policy id> when a stop check blocks; linters/ after each run of a linter; stop-output/ when stop-command or lint-on-stop fails; keep-awake's PID file; debug/ with HARNESS_KIT_DEBUG](diagrams/session-state.svg)
 
 `SessionState` keeps text entries per session in `.git/harness-kit/<session>/` of the session's working copy (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`), which is each worktree's own git dir (ADR 0012); outside a repository in `$TMPDIR/harness-kit-<uid>/<first 16 hex digits of the folder's SHA-256>/<session>/`, a folder per user, so a `harness-kit` folder another user made in a shared `/tmp` does not stand in the way. The session id is cut to `[A-Za-z0-9_-]` and 64 characters, `shared` when nothing is left (`stateName`), so no id names a path.
 

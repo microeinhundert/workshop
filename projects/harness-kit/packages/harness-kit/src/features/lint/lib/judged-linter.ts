@@ -2,10 +2,10 @@ import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { type LinterOwner, readLinterRecord, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
-import { type LintPlace, lintWith, type PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
+import { type LintStop, lintWith, type PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
 import type { ObjectingLinter } from '#src/features/lint/model/lint-answer.ts';
-import { linterState } from '#src/features/lint/model/lint-problem.ts';
-import { countLinter } from '#src/features/lint/model/linter-record.ts';
+import { lintedSubject, linterState, type LintSubject } from '#src/features/lint/model/lint-subject.ts';
+import { countLinter, hasPassed, passedOn } from '#src/features/lint/model/linter-record.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
@@ -35,54 +35,115 @@ const fileState = (root: string) => {
 };
 
 /**
- * The fingerprint of the state a linter objects to. The state of its files is read after its run: a linter that also
- * corrects what it can leaves its files as it wants them, which is the state the next stop finds unless the agent
- * changes them.
+ * What a linter runs on, its files as they are now.
  */
-const objectedState = Effect.fnUntraced(function* (root: string, { files, linter }: PlannedLinter, problems: ObjectingLinter['problems']) {
-  const sessionState = yield* SessionState;
-
-  const states = yield* Effect.forEach(files, fileState(root), {
+const currentSubject = Effect.fnUntraced(function* ({ commit, root }: LintStop, { linter, watched }: PlannedLinter) {
+  const files = yield* Effect.forEach(watched, fileState(root), {
     concurrency: FILE_READS_CONCURRENCY,
   });
 
-  return yield* sessionState.fingerprint(
-    linterState(
-      {
-        files: states,
-        linter,
-        root,
-      },
-      problems,
-    ),
-  );
+  const subject: LintSubject = {
+    commit,
+    files,
+    linter,
+    root,
+  };
+
+  return subject;
 });
 
 /**
- * Runs a linter on the changed files it takes and answers what it objects to, with what that does to the stop by what
- * the session remembers of it (`countLinter`), and remembers how it ended. None for a linter that passes, of which
- * nothing is remembered.
+ * The fingerprint of a text, which stands for it in what the session remembers.
  */
-export const judgeLinter = (owner: LinterOwner, place: LintPlace) => {
+const fingerprintOf = (text: string) => {
+  return SessionState.use((sessionState) => {
+    return sessionState.fingerprint(text);
+  });
+};
+
+/**
+ * A linter that ran: whose it is, what it ran on, and what its files are after its run.
+ */
+interface RanLinter {
+  readonly after: LintSubject;
+  readonly owner: LinterOwner;
+  /**
+   * The fingerprint of what it ran on.
+   */
+  readonly subject: string;
+}
+
+/**
+ * Remembers what a linter passed on, unless one of its files changed while it ran, as those of a linter that corrects
+ * what it can do: it then runs once more, on what it left.
+ */
+const rememberPass = Effect.fnUntraced(function* ({ after, owner, subject }: RanLinter) {
+  const left = yield* fingerprintOf(lintedSubject(after));
+
+  const record = Option.liftPredicate(passedOn(subject), () => {
+    return left === subject;
+  });
+
+  yield* writeLinterRecord(owner, after.linter, record);
+});
+
+/**
+ * What a linter's problems do to the stop by what the session remembers of it (`countLinter`), which is then
+ * remembered. The state it objects to holds its files as they are after its run: a linter that also corrects what it
+ * can leaves them as it wants them, which is the state the next stop finds unless the agent changes them.
+ */
+const countProblems = Effect.fnUntraced(function* ({ after, owner }: RanLinter, problems: ObjectingLinter['problems']) {
+  const { linter } = after;
+  const state = yield* fingerprintOf(linterState(after, problems));
+  const before = yield* readLinterRecord(owner, linter);
+  const { answer, record } = countLinter(before, state);
+  yield* writeLinterRecord(owner, linter, Option.some(record));
+
+  const objecting: ObjectingLinter = {
+    answer,
+    linter,
+    problems,
+  };
+
+  return objecting;
+});
+
+/**
+ * Runs a linter on what the given fingerprint stands for and answers what it objects to with what that does to the
+ * stop. The session remembers how it ended.
+ */
+const runOn = Effect.fnUntraced(function* (subject: string, stop: LintStop, planned: PlannedLinter) {
+  const problems = yield* lintWith(stop, planned);
+
+  const ran: RanLinter = {
+    after: yield* currentSubject(stop, planned),
+    owner: stop,
+    subject,
+  };
+
+  if (Array.isReadonlyArrayNonEmpty(problems)) {
+    return yield* Effect.asSome(countProblems(ran, problems));
+  }
+
+  yield* rememberPass(ran);
+
+  return Option.none<ObjectingLinter>();
+});
+
+/**
+ * Judges a linter by a run on the changed files it takes, unless it passed on just these when it last ran, and answers
+ * what it objects to.
+ */
+export const judgeLinter = (stop: LintStop) => {
   return Effect.fnUntraced(function* (planned: PlannedLinter) {
-    const { linter } = planned;
-    const problems = yield* lintWith(place, planned);
+    const before = yield* currentSubject(stop, planned);
+    const subject = yield* fingerprintOf(lintedSubject(before));
+    const record = yield* readLinterRecord(stop, planned.linter);
 
-    if (!Array.isReadonlyArrayNonEmpty(problems)) {
-      yield* writeLinterRecord(owner, linter, Option.none());
-
+    if (hasPassed(record, subject)) {
       return Option.none<ObjectingLinter>();
     }
 
-    const state = yield* objectedState(place.root, planned, problems);
-    const before = yield* readLinterRecord(owner, linter);
-    const { answer, record } = countLinter(before, state);
-    yield* writeLinterRecord(owner, linter, Option.some(record));
-
-    return Option.some<ObjectingLinter>({
-      answer,
-      linter,
-      problems,
-    });
+    return yield* runOn(subject, stop, planned);
   });
 };

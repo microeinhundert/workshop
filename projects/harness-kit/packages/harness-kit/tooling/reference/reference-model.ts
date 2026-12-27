@@ -195,11 +195,13 @@ interface FormatterPresetReference extends ToolReference {
 }
 
 /**
- * A linter preset of `lint-on-stop`, with the shape its findings have.
+ * A linter preset of `lint-on-stop`, with the shape its findings have and the changed files besides its own that run it
+ * again after it passed.
  */
 interface LinterPresetReference extends ToolReference {
   readonly findings: FindingReaderName | null;
   readonly name: LinterPresetName;
+  readonly rerunOn: readonly string[];
 }
 
 /**
@@ -241,6 +243,7 @@ const linterReference = (name: LinterPresetName): LinterPresetReference => {
     ...toolReference(linter),
     findings: Option.getOrNull(linter.findings),
     name,
+    rerunOn: linter.rerunOn,
   };
 };
 

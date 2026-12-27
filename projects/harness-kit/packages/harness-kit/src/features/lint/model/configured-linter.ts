@@ -3,7 +3,7 @@ import { Option, Predicate } from 'effect';
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
 import { LINTER_PRESETS } from '#src/features/lint/model/linter-presets.ts';
 import type { Linter } from '#src/features/lint/model/linter.ts';
-import { presetTool, writtenTool } from '#src/features/project-tool/model/configured-tool.ts';
+import { listOr, presetTool, writtenTool } from '#src/features/project-tool/model/configured-tool.ts';
 
 /**
  * A linter entry as the options hold it: written out, or a preset.
@@ -22,5 +22,6 @@ export const linterOf = (entry: LinterEntry): Linter => {
   return {
     ...writtenTool(entry),
     findings: Option.fromUndefinedOr(entry.findings),
+    rerunOn: listOr(entry.rerunOn, []),
   };
 };

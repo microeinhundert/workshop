@@ -1,5 +1,5 @@
 import { matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, Effect, Equivalence, Option, Path, Struct } from 'effect';
+import { Array, Effect, Equivalence, Option, Order, Path, pipe, Struct } from 'effect';
 
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { judgeLinter } from '#src/features/lint/lib/judged-linter.ts';
@@ -54,6 +54,7 @@ const plannedLinters = Effect.fnUntraced(function* (linters: readonly Linter[], 
       return Option.some({
         files,
         linter,
+        watched: pipe(changed, Array.filter(matchesAnyGlob([...linter.globs, ...linter.rerunOn])), Array.sort(Order.String)),
       });
     }),
     {
@@ -83,7 +84,7 @@ const forgetOthers = (owner: LinterOwner, linters: readonly Linter[], planned: r
 };
 
 /**
- * Runs every linter that takes a file changed since the diff base, one after another and all of them, and answers
+ * Judges every linter that takes a file changed since the diff base, one after another and all of them, and answers
  * those that object to something.
  */
 const objectingLinters = Effect.fnUntraced(function* (owner: LinterOwner, linters: readonly Linter[], options: LintOnStopOptions) {
@@ -96,10 +97,10 @@ const objectingLinters = Effect.fnUntraced(function* (owner: LinterOwner, linter
 
   const judged = yield* Effect.forEach(
     planned,
-    judgeLinter(owner, {
+    judgeLinter({
+      ...owner,
       commit,
       limits: options.output,
-      root,
     }),
     {
       concurrency: 1,

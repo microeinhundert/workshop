@@ -64,16 +64,16 @@ const formattersSection = (reference: HarnessKitReference) => {
  * A linter preset as a row of the linter table.
  */
 const linterRow = (linter: ReferenceLinterPreset) => {
-  return [...toolCells(linter), optionalCell(linter.findings), tableCell(linter.missingHint ?? '')];
+  return [...toolCells(linter), namesCell(linter.rerunOn, ', '), optionalCell(linter.findings), tableCell(linter.missingHint ?? '')];
 };
 
 /**
  * The linter presets' section: what `lint-on-stop` runs for each.
  */
 const lintersSection = (reference: HarnessKitReference) => {
-  const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them.`;
+  const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them. One that passed runs again once a file it takes, or one of the files below "Runs again on", changed.`;
 
-  return Array.join(['## Linter presets', intro, table(['Linter', ...TOOL_HEADS, 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow))], '\n\n');
+  return Array.join(['## Linter presets', intro, table(['Linter', ...TOOL_HEADS, 'Runs again on', 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow))], '\n\n');
 };
 
 /**

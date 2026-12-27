@@ -104,6 +104,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         globs: ['**/*.x'],
         missingHint: 'install xlint',
         name: 'xlint',
+        rerunOn: ['x.json', '**/*.xh'],
         run: ['xlint', '{files}'],
         whenFiles: [],
         wrapIf: null,
@@ -113,6 +114,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         globs: ['**/*.y'],
         missingHint: null,
         name: 'ylint',
+        rerunOn: [],
         run: ['ylint'],
         whenFiles: ['.ylint', 'ylint.json'],
         wrapIf: {

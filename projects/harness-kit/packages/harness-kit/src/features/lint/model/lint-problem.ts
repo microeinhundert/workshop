@@ -1,4 +1,4 @@
-import { Array, Function, Option, type Predicate, String, Struct } from 'effect';
+import { Array, Function, Option, type Predicate, String } from 'effect';
 
 import { foldFindings } from '#src/features/lint/model/finding-folding.ts';
 import type { Linter } from '#src/features/lint/model/linter.ts';
@@ -109,29 +109,7 @@ const isBlank: Predicate.Predicate<string> = Function.flow(String.trim, String.i
 /**
  * How a linter ends whose program is not installed.
  */
-const MISSING = 'missing';
-
-/**
- * What a linter ran on.
- */
-interface LintSubject {
-  /**
-   * The files it took, each as what tells it from every other state of it: its name and what it holds.
-   */
-  readonly files: readonly string[];
-  readonly linter: Linter;
-  readonly root: string;
-}
-
-/**
- * The state a linter objects to in the folder it ran in: its command as written, the files it took and how its runs
- * ended. A missing program is one state whatever changed.
- */
-export const linterState = ({ files, linter, root }: LintSubject, problems: readonly LintProblem[]) => {
-  const endings = Array.map(problems, Struct.get('ending'));
-
-  return Array.join([root, ...linter.run, ...(Array.contains(endings, MISSING) ? [] : files), ...endings], '\u0000');
-};
+export const MISSING = 'missing';
 
 /**
  * What is said of a run: its command with what became of it, then what it wrote, each finding once as the linter's

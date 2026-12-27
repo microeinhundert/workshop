@@ -112,14 +112,15 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 
 `{diff_base}` in any argument is the commit the changes are counted from, for a linter that finds the changed files itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
 
-| Option        | What it does                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes     |
-| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it |
-| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one         |
-| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                  |
-| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command  |
-| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once        |
+| Option        | What it does                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes            |
+| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it        |
+| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one                |
+| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                         |
+| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command         |
+| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once               |
+| `rerunOn`     | other changed files that run a linter again after it [passed](#a-linter-that-passed-is-not-run-again) |
 
 The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, such as `--max-warnings=0` for ESLint, `--deny-warnings` for Oxlint and `--error-on-warnings` for Biome.
 
@@ -128,6 +129,22 @@ For a command that needs a shell, or a task runner that finds what changed itsel
 ## Choose when the linters run
 
 By default they run only in a session that edited or committed something (it holds a [Touch](/docs/concepts/sessions-and-stop-checks)). Set `when: 'changed'` to run them also when `git status` shows a changed file a linter takes, as when files changed through the shell alone, or `when: 'always'` to look for changed files at every stop.
+
+### A linter that passed is not run again
+
+A linter that passed runs again in the same session once its command or one of the changed files its `glob` takes is different. Until then its pass stands, so a slow linter costs its time once and not at every end of a turn. A linter that failed runs at every stop.
+
+For a linter without `{files}`, `glob` must name every file that can change its result, or an old pass stands though a new run would fail. For a linter with `{files}`, name in `rerunOn` the files it reads without being given them, such as headers and its configuration:
+
+```ts title="harness.config.ts"
+{ glob: 'src/**/*.cpp', rerunOn: ['**/*.h', '.clang-tidy'], run: ['clang-tidy', '-p', 'build', '{files}'] }
+```
+
+The presets name these files themselves; the [presets reference](/docs/reference/presets#linter-presets) lists them. A change that git does not see, such as a new version of a tool or a file git ignores, runs no linter again.
+
+To have a linter run at every end of a turn, give its command to [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command) instead, which remembers no pass.
+
+### When the time is up
 
 They have 5 minutes in all, which the entry's `timeoutMillis` changes. Linters still running then hold the turn, as does anything else that keeps them from running.
 
