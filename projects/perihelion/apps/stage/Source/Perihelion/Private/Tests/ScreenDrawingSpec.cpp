@@ -621,6 +621,50 @@ void FScreenDrawingSpec::Define()
 		TestEqual(TEXT("nothing"), AreaOf(PictureOf(Layer)), 0.0);
 	});
 
+	It(TEXT("uncovers the glow past the view box with the box's nearest place, hidden at 0, whole at 1 and even between"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" x=\"2\" y=\"2\" width=\"60\" height=\"60\"/>"));
+		Layer.Glow = 1.0;
+		// The box takes the middle half of the face, so its glow has room all round.
+		Layer.Scale = 0.5;
+		const TArray<FLinearColor> Whole = PictureOf(Layer);
+		TestTrue(TEXT("it glows past the box on both sides"), At(Whole, 13, 32).G > 0.02f && At(Whole, 50, 32).G > 0.02f);
+
+		for (const EScreenReveal Kind : {EScreenReveal::Across, EScreenReveal::FromCentre})
+		{
+			for (const double Softness : {0.0, 1.0})
+			{
+				const FString Which = FString::Printf(TEXT(" by kind %d with the softness %.0f"), static_cast<int32>(Kind), Softness);
+				Layer.DrawingLook.RevealKind = Kind;
+				Layer.Softness = Softness;
+				Layer.DrawingLook.Reveal = 0.0;
+				TestEqual(TEXT("light at 0") + Which, AreaOf(PictureOf(Layer)), 0.0);
+				Layer.DrawingLook.Reveal = 0.99999;
+				const double Jump = DifferenceOf(PictureOf(Layer), Whole);
+				TestTrue(FString::Printf(TEXT("a jump of %.3f into the whole%s"), Jump, *Which), Jump < 0.01);
+			}
+
+			// Soft, no place changes by more in a small step than the edge's own slope.
+			TArray<FLinearColor> Before;
+			Before.Init(FLinearColor::Black, Texels * Texels);
+
+			for (int32 Step = 1; Step <= 50; ++Step)
+			{
+				Layer.DrawingLook.Reveal = Step / 50.0;
+				const TArray<FLinearColor> Now = PictureOf(Layer);
+				const double Jump = DifferenceOf(Now, Before);
+				TestTrue(FString::Printf(TEXT("a jump of %.3f at %.2f by kind %d"), Jump, Layer.DrawingLook.Reveal, static_cast<int32>(Kind)), Jump < 0.1);
+				Before = Now;
+			}
+		}
+
+		Layer.DrawingLook.RevealKind = EScreenReveal::Across;
+		Layer.Softness = 0.0;
+		Layer.DrawingLook.Reveal = 0.5;
+		const TArray<FLinearColor> Half = PictureOf(Layer);
+		TestNearlyEqual(TEXT("the glow left of the box at a half"), At(Half, 13, 32).G, At(Whole, 13, 32).G, 0.001f);
+		TestEqual(TEXT("and right of it"), At(Half, 50, 32).G, 0.0f);
+	});
+
 	It(TEXT("takes the palette for a drawing of one colour and the file's colours for any other"), [this]() {
 		FScreenLayer One = LayerOf(TEXT("<rect width=\"64\" height=\"64\"/>"));
 		One.DrawingLook.Paint.Reset();
@@ -780,6 +824,31 @@ void FScreenDrawingSpec::Define()
 
 			TestTrue(FString::Printf(TEXT("filled %.1f, at most %.6f is taken"), Fill, Taken), Taken < 1e-6);
 		}
+	});
+
+	It(TEXT("is the same picture for the same inputs, however often it is read, built and drawn"), [this]() {
+		const FString Elements = TEXT("<style>.a{fill:#fa0}</style><linearGradient id=\"g\"><stop stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient><g id=\"b\" opacity=\".6\"><circle fill=\"url(#g)\" cx=\"30\" cy=\"30\" "
+									  "r=\"21\"/><path class=\"a\" d=\"M8 8h30v30z\"/></g><path fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-dasharray=\"5 3\" d=\"M4 50C20 20 40 60 60 12\"/>");
+		/**
+		 * The layer as it is read anew from its text.
+		 */
+		const auto Read = [this, &Elements]() {
+			FScreenLayer Layer = LayerOf(Elements);
+			Layer.Glow = 0.7;
+			Layer.DrawingLook.Trace = 0.4;
+			Layer.DrawingLook.Outline = 1.5;
+			Layer.DrawingLook.Elements = {{.Id = TEXT("b"), .Level = 0.8}};
+			Layer.Effects = {{.Kind = EScreenEffect::Glitch, .Amount = 0.5, .Size = 0.2, .Seed = 7}, {.Kind = EScreenEffect::Echo, .Amount = 0.5, .Size = 0.1, .Count = 3}};
+
+			return Layer;
+		};
+		const FScreenLayer First = Read();
+		const TArray<FLinearColor> Expected = PictureOf(First, 1.7);
+		TestTrue(TEXT("it gives light"), AreaOf(Expected) > 10.0);
+		// Drawn in between at another beat, as a jump and a run do.
+		PictureOf(First, 40.2);
+		TestTrue(TEXT("drawn again"), PictureOf(First, 1.7) == Expected);
+		TestTrue(TEXT("read again"), PictureOf(Read(), 1.7) == Expected);
 	});
 
 	It(TEXT("goes over the layers beneath by its blend"), [this]() {

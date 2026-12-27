@@ -1261,7 +1261,22 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 }
 
 /**
- * How much of a drawing is uncovered at a place, 0 to 1, behind an edge as soft as the layer's edges are.
+ * How far along the way a drawing is uncovered a place of its view box lies: 0 where it is uncovered first, 1 last.
+ */
+float StageDrawingRevealAt(FStageDrawingLook Look, float HalfWidth, float2 Place)
+{
+	switch (Look.RevealKind)
+	{
+		case StageDrawingRevealFromCentre:
+			return length(Place) / length(float2(HalfWidth, 1.0));
+		default:
+			return 0.5 + 0.5 * dot(Place, Look.RevealWay) / (abs(Look.RevealWay.x) * HalfWidth + abs(Look.RevealWay.y));
+	}
+}
+
+/**
+ * How much of a drawing is uncovered at a place, 0 to 1, behind an edge as soft as the layer's edges are. The edge runs
+ * from fully before the view box to fully past it, and the glow round the box goes with the nearest place of it.
  */
 float StageDrawingUncovered(FStageScreenLayer Drawn, float2 Place)
 {
@@ -1273,8 +1288,8 @@ float StageDrawingUncovered(FStageScreenLayer Drawn, float2 Place)
 	}
 
 	const float HalfWidth = StageDrawings[0].HalfWidth;
-	const float Across = abs(Look.RevealWay.x) * HalfWidth + abs(Look.RevealWay.y);
-	const float Along = Look.RevealKind == StageDrawingRevealFromCentre ? length(Place) / length(float2(HalfWidth, 1.0)) : 0.5 + 0.5 * dot(Place, Look.RevealWay) / Across;
+	const float2 Nearest = float2(clamp(Place.x, -HalfWidth, HalfWidth), clamp(Place.y, -1.0, 1.0));
+	const float Along = StageDrawingRevealAt(Look, HalfWidth, Nearest);
 	const float Soft = max(0.5 * Drawn.Layer.Softness, 0.004);
 	const float Edge = Look.Reveal * (1.0 + Soft);
 	return 1.0 - smoothstep(Edge - Soft, Edge, Along);
