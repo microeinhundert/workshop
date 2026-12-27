@@ -80,7 +80,7 @@ export const transactionEventOf = (root: TransactionSpan, base: TransactionEvent
     eventId: base.eventId,
     platform: 'javascript',
     sdk: eventSdkOf(base.sdk),
-    spans: pipe(MutableRef.get(root.transaction.children), Array.map(childSpanOf)),
+    spans: pipe(MutableRef.get(root.transaction.children), Option.getOrElse(Array.empty<TransactionSpan>), Array.map(childSpanOf)),
     startTimestamp: times.startTime,
     timestamp: times.endTime,
     transaction: root.name,

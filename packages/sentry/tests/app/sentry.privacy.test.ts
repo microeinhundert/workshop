@@ -100,6 +100,17 @@ describe('what leaves the program', () => {
     });
   });
 
+  it.effect('keeps the words Sentry reads an event by, though scrub would replace them', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* runWithSentry(captureMessage('an info for all'), {
+        scrub: String.replaceAll('info', '[gone]'),
+      });
+
+      assert.isTrue(sentText(sent, '"level":"info"'));
+      assert.isTrue(sentText(sent, 'an [gone] for all'));
+    });
+  });
+
   it.effect('drops an envelope whose text scrub throws on', () => {
     return Effect.gen(function* () {
       const { logged, value } = yield* withInternalLogs(

@@ -12,6 +12,12 @@ export type SentryScrub = (text: string) => string;
 const NAMED_BY_PROGRAM: readonly string[] = ['attributes', 'contexts', 'data', 'extra', 'tags'];
 
 /**
+ * The fields whose texts are ids and words Sentry reads an event by, never the program's own: an event that lost its
+ * level to a scrub would be refused.
+ */
+const FIXED_BY_SENTRY: readonly string[] = ['event_id', 'level', 'parent_span_id', 'platform', 'span_id', 'status', 'trace_id'];
+
+/**
  * Whether a JSON value is an array.
  */
 const isJsonArray = (value: Schema.Json): value is Schema.JsonArray => {
@@ -41,7 +47,15 @@ const scrubValue = (value: Schema.Json, scrub: SentryScrub, isNamedByProgram: bo
 
   if (isJsonObject(value)) {
     return Record.mapEntries(value, (entry, key) => {
-      return Tuple.make(isNamedByProgram ? scrub(key) : key, scrubValue(entry, scrub, isNamedByProgram || Array.contains(NAMED_BY_PROGRAM, key)));
+      if (isNamedByProgram) {
+        return Tuple.make(scrub(key), scrubValue(entry, scrub, true));
+      }
+
+      if (Array.contains(FIXED_BY_SENTRY, key)) {
+        return Tuple.make(key, entry);
+      }
+
+      return Tuple.make(key, scrubValue(entry, scrub, Array.contains(NAMED_BY_PROGRAM, key)));
     });
   }
 

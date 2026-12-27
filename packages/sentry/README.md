@@ -70,7 +70,7 @@ A client exists only while the switch is on. Until `turnOn`, no event, breadcrum
 
 ### Tracing
 
-The layer replaces the program's `Tracer` with its own, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
+The layer replaces the program's `Tracer` with its own, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000; one that ends later is dropped. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
 
 - `continueTrace(headers)(effect)` runs an effect in the trace that a request's `sentry-trace` and `baggage` headers carry in, and keeps the caller's sampling decision.
 - `traceHeaders` answers those two headers for the current span, or `none` without a client or outside any span, so they can be sent on.
@@ -78,7 +78,7 @@ The layer replaces the program's `Tracer` with its own, and a root span that is 
 
 ### Privacy
 
-`scrub(text)` is given every text of every envelope as the last step before it is sent, whatever wrote it: messages, exceptions, frames, breadcrumbs, span names, attributes and logs, the environment and the release. It is given the keys too where the program names them (tags, extras, contexts, attributes and the data of breadcrumbs and spans). It has the last word after `beforeSend` and the other callbacks. An envelope whose `scrub` throws is dropped.
+`scrub(text)` is given every text of every envelope as the last step before it is sent, whatever wrote it: messages, exceptions, frames, breadcrumbs, span names, attributes and logs, the environment and the release. It is given the keys too where the program names them (tags, extras, contexts, attributes and the data of breadcrumbs and spans). Only the words and ids Sentry reads an event by, such as its level, pass by it. It has the last word after `beforeSend` and the other callbacks. An envelope whose `scrub` throws is dropped.
 
 Unlike the official SDK's default, every event, transaction and log batch tells Sentry not to take the sender's IP address as the user's. A user has an address only where `withUser` gives one.
 

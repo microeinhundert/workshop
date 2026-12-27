@@ -102,7 +102,7 @@ const startTransaction = (client: SentryClientPort, spanOptions: SpanOptions) =>
       sampled,
     }),
     {
-      children: MutableRef.make<readonly TransactionSpan[]>([]),
+      children: MutableRef.make(Option.some<readonly TransactionSpan[]>([])),
       incoming,
       name: spanOptions.name,
       onRootEnd: client.sendTransaction,
