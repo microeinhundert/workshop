@@ -1,0 +1,2 @@
+- main:
+  - paragraph: You can close the Launcher at any time.

@@ -48,9 +48,16 @@ Lit.test('is as wide as the smallest window without its margins', SMALLEST_WINDO
   await expect(word?.width).toBeLessThan(960 * (1 - 0.0278));
 });
 
-Lit.test('is a plain word in the reader’s own palette', FORCED_COLORS, async ({ canvas }) => {
-  await expect(getComputedStyle(canvas.getAllByText('Perihelion')[0] ?? document.body, '::after').display).toBe('none');
-});
+Lit.test(
+  'is a plain word in the reader’s own palette',
+  {
+    ...FORCED_COLORS,
+    tags: ['!dev'],
+  },
+  async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getAllByText('Perihelion')[0] ?? document.body, '::after').display).toBe('none');
+  },
+);
 
 /**
  * Lit from the left as far as the download is, with a bright edge.

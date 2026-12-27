@@ -1,0 +1,2 @@
+- main:
+  - paragraph: Turned off, the Launcher stops at once. An open Stage reports until you close it.

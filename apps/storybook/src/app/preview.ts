@@ -1,12 +1,18 @@
 import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
-import { type Decorator, definePreview as defineStorybookPreview } from '@storybook/react-vite';
-import { Effect, Option, Record } from 'effect';
+import { type Decorator, definePreview as defineStorybookPreview, type ReactRenderer } from '@storybook/react-vite';
+import { Effect, Option, Record, String } from 'effect';
+import type { ProjectAnnotations } from 'storybook/internal/types';
 
+import { FITTED_HEIGHT } from '#src/shared/lib/fitted-stories.ts';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
+import { namedStep } from '#src/shared/lib/named-step.ts';
 import { emulateInBrowser, inTestBrowser } from '#src/shared/lib/test-browser.ts';
+import { AXE_OPTIONS } from '#src/shared/model/accessibility-rules.ts';
+import type { LookedInto } from '#src/shared/model/axe-findings.ts';
 import { decodeFeatures, featuresOf, SYSTEM_FEATURES } from '#src/shared/model/media-features.ts';
+import { DocsFrame } from '#src/shared/ui/docs-frame.tsx';
 import { DocsPage } from '#src/shared/ui/docs-page.tsx';
 
 /**
@@ -40,6 +46,11 @@ interface ContributorPreview {
    */
   readonly tags: readonly string[];
   /**
+   * What axe cannot decide on any page a part is on, such as text over a picture: the rule, the place, and what proves
+   * it instead. A story that alone has such a place names it in its own `parameters.undecided`.
+   */
+  readonly undecided?: readonly LookedInto[];
+  /**
    * The window sizes its parts are looked at in, by the key a story's `globals.viewport.value` names.
    */
   readonly windows: {
@@ -48,17 +59,24 @@ interface ContributorPreview {
 }
 
 /**
- * The toolbar's menu for one media feature: as the reader's machine has it, or on.
+ * A global a reader can set, as Storybook has one.
  */
-const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string) => {
+type GlobalType = NonNullable<ProjectAnnotations<ReactRenderer>['globalTypes']>[string];
+
+/**
+ * The toolbar's menu for one media feature: as the reader's machine has it, or on. The first is no choice, so the menu
+ * stands out only once something is chosen.
+ */
+const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string): GlobalType => {
   return {
     description: title,
     toolbar: {
-      dynamicTitle: true,
+      dynamicTitle: false,
       icon,
       items: [
         {
-          title: `${title}: system`,
+          title: `${title} as in your system`,
+          type: 'reset',
           value: 'system',
         },
         {
@@ -70,11 +88,6 @@ const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string) => {
     },
   };
 };
-
-/**
- * How high the frame of a story is on a docs page.
- */
-const DOCS_STORY_HEIGHT = '14rem';
 
 /**
  * The menus the toolbar gets.
@@ -102,6 +115,13 @@ const viewportOf = ({ height, name, width }: WindowSize) => {
 };
 
 /**
+ * Lays a contributor's ground behind its story, whatever its stylesheet gives the page.
+ */
+const groundStyles = (ground: string): string => {
+  return `.sb-show-main { background: ${ground} !important; }\n`;
+};
+
+/**
  * Shows a story to a reader under the media features its globals name, whenever it is drawn: its stylesheets read so
  * before the story does, so one that reads what a token is worth reads the right one.
  */
@@ -118,22 +138,15 @@ const withMediaFeatures: Decorator = (story, { globals }) => {
 };
 
 /**
- * What a contributor's parts are looked at in: its window sizes and its ground.
+ * How a contributor's parts are shown: their docs pages and its window sizes.
  */
-const parametersOf = ({ ground, windows }: ContributorPreview) => {
+const parametersOf = ({ windows }: ContributorPreview) => {
   return {
-    backgrounds: {
-      options: {
-        ground: {
-          name: 'Ground',
-          value: ground,
-        },
-      },
-    },
     docs: {
+      container: DocsFrame,
       page: DocsPage,
       story: {
-        height: DOCS_STORY_HEIGHT,
+        height: FITTED_HEIGHT,
         // Each story in a frame of its own: a contributor's stylesheet styles the whole document it is in.
         inline: false,
       },
@@ -162,25 +175,25 @@ export const definePreview = (contributor: ContributorPreview) => {
           yield* emulateInBrowser(features);
         }
 
-        return mountedStyles(contributor.styles);
+        return mountedStyles(String.concat(groundStyles(contributor.ground), contributor.styles));
       }).pipe(Effect.runPromise);
     },
     decorators: [withMediaFeatures],
     globalTypes: GLOBAL_TYPES,
     initialGlobals: {
       ...SYSTEM_FEATURES,
-      backgrounds: {
-        value: 'ground',
-      },
     },
     parameters: {
       ...parametersOf(contributor),
       a11y: {
+        options: AXE_OPTIONS,
         test: 'error',
       },
       // Without Storybook's own margin, which would stand round a contributor's window too.
       layout: 'fullscreen',
+      undecidedAnywhere: contributor.undecided ?? [],
     },
+    runStep: namedStep,
     tags: [...contributor.tags],
   });
 };

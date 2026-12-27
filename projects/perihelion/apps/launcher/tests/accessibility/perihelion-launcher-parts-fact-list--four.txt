@@ -1,0 +1,7 @@
+- main:
+  - paragraph: "What a report holds:"
+  - list "What a report holds:":
+    - listitem: What went wrong and where in the code
+    - listitem: What came before it
+    - listitem: How long things took
+    - listitem: Your Mac’s chip, memory and macOS version

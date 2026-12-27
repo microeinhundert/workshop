@@ -1,0 +1,6 @@
+- main:
+  - heading "The Launcher couldn’t show this" [level=1]
+  - paragraph: Something in the Launcher went wrong. The Stage and what has been downloaded are not affected.
+  - separator
+  - link "Show the Launcher again":
+    - /url: /

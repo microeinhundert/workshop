@@ -1,0 +1,13 @@
+- main:
+  - heading "Tell us what goes wrong?" [level=1]
+  - paragraph: We remove your name and address. Your files and screen are never sent.
+  - separator
+  - paragraph: "What a report holds:"
+  - list "What a report holds:":
+    - listitem: What went wrong and where in the code
+    - listitem: What came before it
+    - listitem: How long things took
+    - listitem: Your Mac’s chip, memory and macOS version
+  - button "Yes, send reports"
+  - button "No, send nothing"
+  - status: Nothing is sent before a yes. Change your answer at any time, at the top right.

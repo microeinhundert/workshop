@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - slider "Moment of the Show": "80"
+  - paragraph: Press play to go on from here, or pick another moment on the line.
+  - status
+  - heading "The Show is paused" [level=1]
+  - button "Close the Stage"
+  - button "Play"

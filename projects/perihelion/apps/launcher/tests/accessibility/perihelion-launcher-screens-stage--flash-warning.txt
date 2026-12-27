@@ -1,0 +1,12 @@
+- main:
+  - button "Reports are on"
+  - heading "This Show has flashing lights" [level=1]
+  - paragraph: Flashing lights can set off seizures in people with photosensitive epilepsy.
+  - separator
+  - list:
+    - listitem: Strobes flash across the whole Hall, up to 3 times a second.
+    - listitem: Softened, the strobes only glow. That lowers the risk, but doesn’t remove it.
+  - button "Play with softened flashes"
+  - button "Play with full flashes"
+  - button "Close the Stage"
+  - status
