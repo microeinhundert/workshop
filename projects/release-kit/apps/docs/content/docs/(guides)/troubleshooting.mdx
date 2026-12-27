@@ -154,6 +154,7 @@ The release job downloads such files in two steps, "Download the artifacts" and 
 A build script or a site's build is stopped five minutes before its job's time is up, so that the failure can say so:
 
 ```text
+`npm run --silent -- compile` had not finished after 55m and was stopped. Anything it printed is above.
 Fix: Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.
 ```
 
@@ -197,7 +198,7 @@ Attach less, or split it into several release files, then run release-kit again.
 This checkout is on 9b1e0aa, but @acme/widgets-app@1.4.0 is on 3f9c2ab, so what is built here is not what was released.
 ```
 
-A person's file must be built from the released commit. Switch to the tag as the `Fix:` line says, then build again. `attach` also refuses changed or untracked files, and content last written before the release's commit. A fresh checkout of the tag, made with `git worktree add`, has neither.
+A person's file must be built from the released commit. Switch to the tag as the `Fix:` line says, then build again. `attach` also refuses changed or untracked files, and a build last written before the release's commit. A fresh checkout of the tag, made with `git worktree add`, has neither.
 
 ### `attach` sees no GitHub Release
 

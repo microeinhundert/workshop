@@ -52,15 +52,15 @@ With `builder: 'person'`, the workflow leaves the file out and the release waits
 
 Each entry of `targets[].files` takes these keys:
 
-- **`name`** is the file's name on the GitHub Release. `{version}` stands for the version. Only letters, digits, `.`, `-` and `_` are allowed, with no `.` at either end, since GitHub changes other names. Each name is used once per release.
+- **`name`** is the file's name on the GitHub Release. `{version}` stands for the version. Only letters, digits, `.`, `-` and `_` are allowed, with no `.` at either end, since GitHub changes other names. Each name is used once per release, and two names that differ only in upper and lower case count as one.
 - **`file`** attaches one file as it is.
-- **`pack`** packs files and folders into one archive, each at its top level under its own name. The `name` must end in `.tar.gz`. For another format, such as `.zip`, make the archive in a build script and attach it with `file`.
+- **`pack`** packs files and folders into one archive, each at its top level under its own name. The `name` must end in `.tar.gz`. A Mac packs from macOS 15.4 on, since the `tar` of older ones writes some large files in a form that others unpack wrong. For another format, such as `.zip`, make the archive in a build script and attach it with `file`.
 - **`builder`** says where the file is built. Without it, that is the workflow's build job. `{ runsOn }` names a runner by its label, or by a list of labels it must all have, and gives it a job of its own. `'person'` leaves the file to a person's machine.
 - **`buildScript`** names a script of the workspace's `package.json` that builds the file. It runs as `npm run <script>` in the workspace's folder, without a GitHub token, and once for all files with the same builder and script. Without it, the file is taken as it lies there.
 
 Paths are relative to the workspace, stay inside it and may hold `{version}`. Patterns such as `dist/*` are refused: have the build put the files into one folder and pack that.
 
-An archive keeps links and executable bits. release-kit refuses what would arrive broken or empty: a missing path, an empty file, a folder without a file in it, and a link that is absolute or leads out of the archive.
+An archive keeps links and executable bits. release-kit refuses what would arrive broken or empty: a missing path, a `file` that is empty, a folder without a file in it, and a link that is absolute or leads out of the archive.
 
 The [configuration reference](/docs/reference/configuration) lists every key.
 
@@ -138,7 +138,7 @@ The run it starts builds nothing again. It finds every file attached and publish
 
 ## Attach files
 
-`attach` checks everything before the first upload. It refuses a checkout that is not on the release's tag or has changed or untracked files, other than the files a person builds themselves, and content older than the release's commit. Files git ignores are not looked at.
+`attach` checks everything before the first upload. It refuses a checkout that is not on the release's tag or has changed or untracked files, other than the files a person builds themselves. It also refuses a build older than the release's commit: each path of `pack` counts by its newest file, and files git tracks are left out. If your build only copies a file and keeps its old time, have it `touch` the copy. Changed files that git ignores are not looked at.
 
 - **Several machines.** Name the file each one builds with `--file`, as the release shows it. The flag can be repeated. The run starts once the last file is attached.
 
@@ -172,7 +172,7 @@ A version whose file will never come can be given up while it is not published. 
 ## Time and size
 
 - Each file must be under 2 GiB as it is uploaded, which is GitHub's limit. Split a larger one into several files.
-- The build job and each job of a runner may take 60 minutes. Give longer builds more with the release workflow's `build-timeout` input. A build script is stopped five minutes before the end, with a failure that says so.
+- The build job and each job of a runner may take 60 minutes. Give longer builds more with the release workflow's `build-timeout` input. A build script is stopped five minutes before the end, with a failure that says so. Its output shows in the job's log as it comes.
 - What a build needs on its runner is installed by the `build-setup` input, which runs in the build job and in every job of a runner. Where the command differs by system, read `RUNNER_OS` in it.
 - Files the workflow builds pass between its jobs as workflow artifacts, kept for seven days. They count toward your plan's [artifact storage](https://docs.github.com/en/billing/concepts/product-billing/github-actions), so very large files may need a larger plan.
 

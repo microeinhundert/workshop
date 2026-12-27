@@ -38,7 +38,7 @@ A `files` target ships a workspace's **release files** as assets of its version'
 
 A release file has:
 
-- `name`, required: the asset's name, which identifies the file everywhere. `{version}` stands for the version, as in `tag`. Two files of a target never share a name, nor take the name of the workspace's npm tarball or site build. Only letters, digits, `.`, `-` and `_` are taken, with no `.` at either end, since GitHub changes others and the file would then never be found. A version in the name keeps downloads of two versions apart; a name without one gives a stable address under `releases/latest/download/`.
+- `name`, required: the asset's name, which identifies the file everywhere. `{version}` stands for the version, as in `tag`. Two files of a target never share a name, nor take the name of the workspace's npm tarball or site build; names that differ only in upper and lower case count as one, since the two files are one on the disk of a macOS builder and of whoever downloads both. Only letters, digits, `.`, `-` and `_` are taken, with no `.` at either end, since GitHub changes others and the file would then never be found. A version in the name keeps downloads of two versions apart; a name without one gives a stable address under `releases/latest/download/`.
 - exactly one of:
   - `file`: one file, attached as it is. A folder is refused.
   - `pack`: files and folders packed into one archive, each at its top level under its own base name, so two entries of one base name are refused. The name's ending is the format: `.tar.gz`.
@@ -48,7 +48,7 @@ A release file has:
   - `'person'`: a person's machine, by `release-kit attach`.
 - `buildScript`: a script of the workspace's manifest, run as `npm run <script>` in its folder before the file is taken, by whichever builder; files with the same builder and script share one run. Absent: the file is taken as it lies there, built by the workflow's `setup` input or by the person. A script and not a turbo task, since a repository of one package need not have turbo.
 
-Paths are relative to the workspace, without `..`, never name its folder itself and take `{version}`. Names are compared as they are written when the configuration loads, and once more by the plan with the version filled in, since `a-1.2.0.json` meets `a-{version}.json` only at 1.2.0. The configuration is TypeScript, so a list of platforms is a `map` and needs no matrix syntax.
+Paths are relative to the workspace, without `..`, never name its folder itself and take `{version}`. Names are compared when the configuration loads, `{version}` standing for itself, and once more by the plan with the version filled in, since `a-1.2.0.json` meets `a-{version}.json` only at 1.2.0. The configuration is TypeScript, so a list of platforms is a `map` and needs no matrix syntax.
 
 New terms: **release file** (above), **builder** (above), **waiting for files** (a release tagged and drafted that lacks a release file), **attach** (put a release file on a draft). `Target` gains the kind; `Artifact` gains "a release file".
 
@@ -58,6 +58,7 @@ New terms: **release file** (above), **builder** (above), **waiting for files** 
 - A link that is absolute or leaves the archive on its way, through another link too, is refused, since it is broken on every other machine. A link to another entry of the archive is packed where both are packed from one folder, since they then lie beside each other as they do on disk; from different folders it would lead to another file, so it is refused. A dangling link inside the archive is packed as it is: it means on every machine what it means here, and some builds make them. So a link that opens here only because this disk takes two spellings for one name (`Lib` and `lib`) is refused: it would dangle elsewhere.
 - A missing path, a `file` that is a folder or empty, and an entry that holds no file at any depth are refused, since they are what a build that did nothing leaves behind. An empty folder beside files is packed. Two entries whose names differ only in upper and lower case are refused like two of one name, since one overwrites the other on macOS and Windows.
 - What `tar` would leave out or damage without an error is refused: a name that starts with `._` (macOS's `tar` skips the file), a socket, pipe or device, and a file that changed while it was packed (macOS's `tar` fills up one that shrinks).
+- A file with holes (long stretches never written, which the disk leaves out) is packed whole. macOS's `tar` would otherwise write it in GNU's sparse form, which BusyBox's `tar` and npm's unpack to another name and size without a word; `--no-read-sparse` turns that off. bsdtar has the option since libarchive 3.6 and macOS since 15.4, while Node.js 26 runs from macOS 13.5 on. An older `tar` is refused with the update as its next step: no other `tar` on the path keeps the signature, so there is nothing to fall back to. GNU `tar` writes holes whole unless `--sparse` is given.
 - Archives are written to a temporary folder outside the workspace and removed afterwards, whether or not the packing succeeds. The size is checked once the archive is written: GitHub takes only files under 2 GiB.
 
 ### Lanes, approval and what is published when
@@ -108,7 +109,7 @@ Checks, all before the first upload, each refusal naming its next step:
 2. The tag exists on GitHub and `HEAD` is its commit. The next step is `git fetch origin tag <tag> && git switch --detach <tag>`.
 3. The checkout has no changed file and no untracked one, but for the declared files of a person themselves: a file of the workflow that lies there changed may have gone into the build. Looked at only where a file is still to be attached. Ignored files are not looked at, since built content usually is one.
 4. A draft is on the tag and the version waits. Published with the file: done. Published without it, or rejected: refused, release a new version.
-5. `buildScript` is run where there is one. Then the file exists, and its newest content is not older than the released commit: an older one was built from something else.
+5. `buildScript` is run where there is one. Then the file exists, and no entry of it is older than the released commit: an older one was built from something else. What git tracks and nothing changed is left out, since check 2 proves it and a checkout gives it the current time. Each entry of `pack` counts by the newest of its other files, since a build may copy a file with the time it had. Nothing is compared where git tracks everything.
 6. The files are packed, a `file` that is attached as it is copied, and each is under 2 GiB as it will be sent. What is uploaded is thus what was checked, though a later `buildScript` cleans the folder or writes the file anew.
 
 Then each file, one after another:
@@ -150,7 +151,7 @@ The files with `builder: { runsOn }` are built in the workflow's `files` job, be
 
 ### The builds' time, and the files on their way to the release job
 
-GitHub cancels a job at its limit without a word, and a native build may take an hour. So the reusable workflow takes a `build-timeout` in minutes, 60 where the caller gives none, and each job that builds first tells release-kit when that is. A build script or a site's build is stopped five minutes before it, and its failure names the input; scripts that follow each other share the time. The release job, which downloads and uploads every file, has a fixed limit of 60 minutes, since an upload that stands still ends by itself.
+GitHub cancels a job at its limit without a word, and a native build may take an hour. So the reusable workflow takes a `build-timeout` in minutes, 60 where the caller gives none, and each job that builds first tells release-kit when that is. A build script or a site's build is stopped five minutes before it, and its failure names the input; scripts that follow each other share the time. What a build prints goes to release-kit's standard error as it comes, so that a build that is stopped has shown how far it came, and standard output keeps release-kit's own answers. The wait ends with the build's own process: a helper it leaves running holds nothing up, and is stopped with the build's process group. The release job, which downloads and uploads every file, has a fixed limit of 60 minutes, since an upload that stands still ends by itself.
 
 The build job, and each leg of the `files` job, hands its files over as a workflow artifact. GitHub's documentation says of it:
 
