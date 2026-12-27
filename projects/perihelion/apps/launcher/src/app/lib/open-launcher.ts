@@ -9,6 +9,8 @@ import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
+import { voicePlaceOf } from '#src/app/lib/voice-place.ts';
+import type { VoicePlace } from '#src/features/announcement/api/threaded-voice.ts';
 import type { StageSource } from '#src/features/install/model/stage-source.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
@@ -19,13 +21,13 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
  * What one Launcher has of its own: the folder its files are kept in, as a name beside those of other apps or as a
- * whole path, and the services its routes run with, made of where this build downloads the Stage from. The folder is
- * held until everything of the Launcher's has closed, and is told without a wait, since Electron takes it only before
- * it is ready.
+ * whole path, and the services its routes run with, made of where this build downloads the Stage from and where it has
+ * its voice. The folder is held until everything of the Launcher's has closed, and is told without a wait, since
+ * Electron takes it only before it is ready.
  */
 interface LauncherOptions {
   readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
-  readonly services: (source: Option.Option<StageSource>) => Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
+  readonly services: (source: Option.Option<StageSource>, voice: VoicePlace) => Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
 }
 
 /**
@@ -95,6 +97,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
   const path = yield* Path.Path;
   const source = yield* stageSourceOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
   const address = yield* sentryAddressOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
+  const voice = yield* voicePlaceOf(import.meta.dirname);
   const name = yield* folder;
   const launcherFolder = path.resolve(app.getPath('appData'), name);
 
@@ -112,7 +115,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
         version: manifest.version,
       }),
     ).pipe(Layer.provide(NodeHttpClient.layerUndici)),
-    services: services(source),
+    services: services(source, voice),
   }).pipe(Effect.provideService(LauncherFolder, launcherFolder));
 }, Effect.scoped);
 

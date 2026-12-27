@@ -2,10 +2,10 @@ import type { Options } from '@electron/packager';
 import { String } from 'effect';
 
 /**
- * What an app holds of the Launcher's folder, from that folder: its manifest, which names the main program, and its
- * build, which has everything else inside.
+ * What an app holds of the Launcher's folder, from that folder: its manifest, which names the main program, its build,
+ * and the files of its voice, but for their licences, which lie where people can read them.
  */
-const PACKAGED = /^\/(?:package\.json|dist)(?:\/|$)/u;
+const PACKAGED = /^\/(?:package\.json|dist|voice(?!\/licenses))(?:\/|$)/u;
 
 /**
  * How the app is signed: ad hoc, as the Mac asks of every program for Apple silicon. That names no developer, so
@@ -38,6 +38,8 @@ export const packageOptions = (launcherFolder: string, electronVersion: string):
     dir: launcherFolder,
     electronVersion,
     executableName: 'Perihelion',
+    // In `Contents/Resources/licenses` of the app, outside its archive.
+    extraResource: `${launcherFolder}/voice/licenses`,
     icon: `${launcherFolder}/src/app/perihelion.icns`,
     ignore: (path) => {
       // The empty path is the folder itself.

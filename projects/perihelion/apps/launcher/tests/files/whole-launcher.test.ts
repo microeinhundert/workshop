@@ -1,8 +1,12 @@
-import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, MutableRef, Option } from 'effect';
+import { NodeHttpClient } from '@effect/platform-node';
+import { assert, inject, layer } from '@effect/vitest';
+import { inRealTime } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, FileSystem, Layer, MutableRef, Option, Schedule, String } from 'effect';
 import type { ElectronApplication, Page } from 'playwright';
 
+import { answerFor } from '#tests/helpers/announcement-runs.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
+import { VOICE_FOLDER } from '#tests/helpers/fetched-voice.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-runs.ts';
 import { pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
 import { freePort, isGroupLeft } from '#tests/helpers/playback/stage-fixtures.ts';
@@ -42,8 +46,26 @@ const quitWithStage = Effect.fnUntraced(function* (application: ElectronApplicat
   };
 });
 
+/**
+ * The ID of the one announcement a Launcher keeps in its folder, once it is there.
+ */
+const announcedIn = Effect.fnUntraced(
+  function* (folder: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const names = yield* fileSystem.readDirectory(`${folder}/announcements`);
+
+    return yield* Effect.fromOption(
+      Array.findFirst(names, (name) => {
+        return name.length === 64;
+      }),
+    );
+  },
+  Effect.retry(Schedule.spaced(Duration.millis(100))),
+  inRealTime('the announcement being kept', Duration.seconds(30)),
+);
+
 // The live clock, so that a build or a program that hangs is ended.
-layer(INSTALL_PLATFORM, {
+layer(Layer.merge(INSTALL_PLATFORM, NodeHttpClient.layerUndici), {
   excludeTestServices: true,
 })('the whole Launcher in Electron', (it) => {
   it.effect.skipIf(Option.isNone(electronPath()))(
@@ -95,6 +117,38 @@ layer(INSTALL_PLATFORM, {
 
         assert.strictEqual(lastExitCode, 0);
         assert.lengthOf(MutableRef.get(server.asked), 1);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()) || !inject('isVoiceFetched'))(
+    'speaks an artist and serves the announcement to the Stage it starts, on the port it hands it',
+    () => {
+      return Effect.gen(function* () {
+        const { announcementsVariables, folder, open, pid } = yield* readyToOpen(WHOLE);
+
+        const { application, page } = yield* open({
+          WHOLE_ARTIST: 'Daft Punk',
+          WHOLE_VOICE: VOICE_FOLDER,
+        });
+
+        yield* screenShown(page, 'The Stage is ready');
+        yield* begun(page);
+        yield* pid;
+
+        const variables = yield* announcementsVariables;
+        const port = String.replace(Array.join(variables, ' '), 'PERIHELION_ANNOUNCEMENTS_PORT=', '');
+        const id = yield* announcedIn(folder);
+        const welcome = yield* answerFor(port, `/${id}/welcome.wav`);
+        const unknown = yield* answerFor(port, `/${String.repeat('0', 64)}/welcome.wav`);
+        const exitCode = yield* quit(application);
+
+        assert.match(port, /^\d+$/u);
+        assert.strictEqual(welcome.type, 'audio/wav');
+        assert.isTrue(String.startsWith(welcome.text, 'RIFF'));
+        assert.strictEqual(unknown.status, 404);
+        assert.strictEqual(exitCode, 0);
       });
     },
     RUN_TIMEOUT,

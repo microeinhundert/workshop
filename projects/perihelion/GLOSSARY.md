@@ -204,6 +204,10 @@ _Avoid_: Web app, client, studio
 One piece of music a person has added to the **Launcher**, with the **Grid** and the **Onsets** measured from it.
 _Avoid_: Song, audio file, lane (which holds **Clips**)
 
+**Announcement**:
+What the **Launcher**'s voice says before a **Show**, by the artist's name or in generic words where none is known: a greeting and a welcome, each a sound of its own. The **Stage** asks for it by an ID.
+_Avoid_: Voice-over, jingle, intro
+
 **Grid**:
 Where every beat and every bar of a **Track** falls in its time, a changing tempo included. The **Rigging grid** is another thing.
 _Avoid_: Tempo map, beat map

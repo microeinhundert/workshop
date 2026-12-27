@@ -42,7 +42,13 @@ const failedSnapshot = Effect.fnUntraced(function* (source: Option.Option<StageS
     Stream.runHead,
   );
 
-  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provideMerge(stillReportsLayer), Layer.provide(Layer.succeed(LauncherFolder, folder)))));
+  // A Launcher that came without its voice.
+  const voice = {
+    folder: `${folder}/voice`,
+    program: `${folder}/voice-thread.js`,
+  };
+
+  const head = yield* failed.pipe(provideBuilt(launcherServices(source, voice).pipe(Layer.provideMerge(stillReportsLayer), Layer.provide(Layer.succeed(LauncherFolder, folder)))));
 
   return yield* Effect.fromOption(head);
 });

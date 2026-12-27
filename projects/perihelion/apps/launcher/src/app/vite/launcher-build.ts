@@ -2,10 +2,11 @@ import type { Config } from '@react-router/dev/config';
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { Effect, Schema, Struct } from 'effect';
-import type { UserConfig } from 'vite-plus';
+import type { Plugin, UserConfig } from 'vite-plus';
 
 import { sentryAddressOfBuild } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfBuild } from '#src/app/lib/stage-source-setting.ts';
+import { VOICE_PROGRAM } from '#src/app/lib/voice-place.ts';
 
 /**
  * The folder of the Launcher's app: the folder of this module's own folder.
@@ -29,9 +30,26 @@ const settingsText = Effect.gen(function* () {
 });
 
 /**
- * The build of a Launcher: its page, and beside it the app's main program, given by the path of its module, as one
- * file that holds the routes and everything they need, so the routes and the program share their services. Only
- * Electron itself stays outside.
+ * Builds the program of the voice's thread beside the app's main program, which starts it by its name.
+ */
+const voiceThread: Plugin = {
+  applyToEnvironment: ({ name }) => {
+    return name === 'ssr';
+  },
+  buildStart() {
+    this.emitFile({
+      fileName: VOICE_PROGRAM,
+      id: `${APP_DIRECTORY}/voice-thread.ts`,
+      type: 'chunk',
+    });
+  },
+  name: 'launcher-voice-thread',
+};
+
+/**
+ * The build of a Launcher: its page, and beside it the app's main program, given by the path of its module, which
+ * holds the routes and everything they need, so the routes and the program share their services. The program of the
+ * voice's thread is a file of its own, and what both use lies in `assets/`. Only Electron itself stays outside.
  */
 export const launcherBuild = (main: string): UserConfig => {
   return {
@@ -53,7 +71,7 @@ export const launcherBuild = (main: string): UserConfig => {
         },
       },
     },
-    plugins: [tailwindcss(), reactRouter()],
+    plugins: [tailwindcss(), reactRouter(), voiceThread],
   };
 };
 

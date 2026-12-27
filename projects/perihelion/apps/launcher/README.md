@@ -12,6 +12,8 @@ npm run build     # only build it, into dist/
 npm run package   # build it and make the app people download, in release/
 ```
 
+`dev` and `package` also fetch the [voice](#the-voice) the first time, 65 MB into `voice/`, and need the network for it once. `node src/app/cli.ts fetch-voice` does only that.
+
 The Launcher needs a source to download the Stage from, or it says that it has none:
 
 ```sh
@@ -91,6 +93,33 @@ What is taken out is the name of the person and of the machine, the path of the 
 
 What is never sent is a picture of the screen, a dump of memory, or what is in the person's files.
 
+### The voice
+
+The Launcher announces an artist in a voice of its own: "Ladies and gentlemen." and "Please welcome... Daft Punk!", or "Welcome to Perihelion." where no artist is known. It makes the sound on this Mac, in about two seconds, and sends the name nowhere.
+
+It is the voice Vyrmathrax of the open speech model Phonon 31m ([why these](../../docs/research/announcer-voice.md)). The Launcher does not change its depth. It cuts the silence around the words, evens them out with a light compressor and brings each part to the same peak, -1 dB. The hall's reverb is the Stage's to add.
+
+**How a name is said.** The page's "say it as" comes first, then the list of known names in `src/features/announcement/model/known-names.ts` (`deadmau5` is said "dead mouse"), then the name as it is written. A name the voice cannot say gets the generic words: one with a letter that is not Latin, one of signs alone such as `!!!`, or one that takes longer than about five seconds.
+
+**How the Stage gets it.** The Launcher starts the Stage with `PERIHELION_ANNOUNCEMENTS_PORT`, a port of 127.0.0.1 that is another one at every start. There an announcement has two files:
+
+- `http://127.0.0.1:<port>/<ID>/greeting.wav` is "Ladies and gentlemen."
+- `http://127.0.0.1:<port>/<ID>/welcome.wav` is the rest, or the generic words.
+
+Both are WAV files of 24 kHz, 16 bits and one channel. The ID is 64 hexadecimal digits, and the same words have the same one at every start. A request for an announcement that is still being made is answered once it is there. Anything else is refused, with 404 where the address can be read at all: another path, an ID nobody was given, an announcement that could not be made, and a request a web page makes.
+
+**When there is no voice.** Nothing waits for it. `launcher.log` then has a line `announcement_failed` with the reason, or `announcements_not_served` where no port could be opened, in which case the Stage gets no variable.
+
+**What it adds to the app** is 70.5 MB, and all of it may be shipped and sold:
+
+| Part                                             | Size    | Licence           |
+| ------------------------------------------------ | ------- | ----------------- |
+| The model, Phonon 31m by Gradium                 | 64.8 MB | Apache 2.0        |
+| The voice, Vyrmathrax of its catalogue           | 0.3 MB  | Apache 2.0        |
+| What runs the model, `phonon-tts` in WebAssembly | 5.5 MB  | MIT or Apache 2.0 |
+
+The licences lie in the app's `Contents/Resources/licenses`, with a `notice.txt` that says what each is for. Gradium's other models are not for commercial use: none of them may take this one's place.
+
 ### What the packaged app refuses
 
 The packaged app cannot be started as plain Node (`ELECTRON_RUN_AS_NODE`) and ignores `NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS` and `--inspect`. It runs only the code of its own archive, and ends as soon as it reads a part of it that was changed.
@@ -100,6 +129,7 @@ The packaged app cannot be started as plain Node (`ELECTRON_RUN_AS_NODE`) and ig
 Everything is in `~/Library/Application Support/Perihelion`. To start afresh, quit the Launcher and delete that folder.
 
 - `stage/versions/` holds the Stage it installed, in a folder named after its version, and `stage/archives/` a download that has not ended. Stages of earlier versions stay in `stage/versions/`: delete their folders by hand if you want the room back, while the Launcher is closed.
+- `announcements/` holds what the [voice](#the-voice) has said, so that a name is spoken once: 32 MB at most, some hundred and fifty names. The ones not asked for the longest go first, and what is missing is made again.
 - `reports.json` holds whether the person agreed to [reports](#reports).
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
@@ -113,12 +143,16 @@ The Launcher closes the Stage as it quits and waits for that, 18 seconds at most
 - **It does not update.** A new version of the Launcher is downloaded by hand. An installed Stage stays as it is until a Launcher comes that speaks another version of its API. That Launcher downloads a Stage of its own and does not remove the earlier one ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.
+- **The voice does not say every name right.** It reads a name as an English speaker would. Only Daft Punk has been heard by a person in this voice. A name it gets wrong needs its "say it as", or a line in the list of known names.
+- **Any program on this Mac can ask for an announcement**, since the port asks for no password. It has to know the ID, which it can work out where it guesses the artist.
 - **A report on its way may still arrive after a no**, where the network already has it. A Stage that runs or is just starting keeps what it was started with, and reports until it is closed.
 - **Sentry sees the address a report comes from**, as every server does. It is told not to keep it, but may derive a city from it, which only the project's settings in Sentry stop.
-- **Its page's stacks cannot be read.** The build makes the page's scripts small and writes no source maps, so a frame there names a short name in a file of the build. Those of the main program keep the names of the functions, but give the line in the build's one file. Both need source maps, uploaded to Sentry with each release.
+- **Its page's stacks cannot be read.** The build makes the page's scripts small and writes no source maps, so a frame there names a short name in a file of the build. Those of the main program keep the names of the functions, but give the line in a file of the build. Both need source maps, uploaded to Sentry with each release.
 - **A crash of Electron's own code is not reported** where it ends the main program: nothing is left to report it.
 - **It runs on Apple silicon alone.** Linux comes later.
 
 ## Development
 
 `npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
+
+The tests of the real voice are skipped where `voice/` is not there, as in CI: `node src/app/cli.ts fetch-voice` gets it. They hold the voice to the very bytes the owner chose it by, in a program that may not use the network. Whoever changes how it sounds on purpose, a new version of `phonon-tts` included, listens to it, writes the new hashes into `tests/files/real-voice.test.ts` and raises `VOICE_VERSION` in `voice-files.ts`, so that every kept announcement is made again.
