@@ -1114,8 +1114,9 @@ void FRemoteControlGuardSpec::Define()
 			const FString Mask = TEXT("Command.Uses[0].Layers[0].Mask");
 
 			TestTaken(TEXT("SetScreens"),
-				Masking(TEXT("\"Drawing\": \"few\", \"bIsInverted\": {\"bIsInverted\": true}, \"Level\": {\"Values\": [0.5]}, \"Scale\": {\"Values\": [1.2]}, \"Rotation\": {\"Phaser\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 90}]}}, \"DrawOrder\": {\"DrawOrder\": "
-							 "\"InTurn\"}, \"RevealKind\": {\"RevealKind\": \"FromCentre\"}, \"Trace\": {\"Values\": [0.5], \"Swing\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 0.2}]}}")));
+				Masking(TEXT(
+					"\"Drawing\": \"few\", \"bIsInverted\": {\"bIsInverted\": true}, \"Level\": {\"Values\": [0.5]}, \"Scale\": {\"Values\": [1.2]}, \"Rotation\": {\"Phaser\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 90}]}}, \"DrawOrder\": {\"DrawOrder\": "
+					"\"InTurn\"}, \"RevealKind\": {\"RevealKind\": \"FromCentre\"}, \"Trace\": {\"Values\": [0.5], \"Swing\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 0.2}]}}")));
 			TestTaken(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Few\", \"Mask\": {\"Drawing\": \"Few\"}")));
 
 			for (const TCHAR* const Kind : {TEXT("Pixelate"), TEXT("Twirl"), TEXT("Warp"), TEXT("Glitch"), TEXT("ZoomPulse"), TEXT("Echo")})

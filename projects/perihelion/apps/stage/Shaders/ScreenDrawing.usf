@@ -1,6 +1,7 @@
 #include "/Engine/Public/Platform.ush"
 
 #include "/Project/Perihelion/StageDrawingLayer.ush"
+#include "/Project/Perihelion/StageLayer.ush"
 #include "/Project/Perihelion/StageScreenLayer.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 

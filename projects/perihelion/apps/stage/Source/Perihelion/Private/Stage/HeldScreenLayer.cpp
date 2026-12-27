@@ -321,8 +321,8 @@ namespace Perihelion
 
 	bool FHeldScreenLayer::IsRunning() const
 	{
-		return DoesCycleShow() || Algo::AnyOf(Numbers, &FHeldNumber::IsRunning) || Algo::AnyOf(Counts, &FHeldCount::IsRunning) || Algo::AnyOf(Effects, &FHeldScreenEffect::IsRunning) || Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning)
-			|| Algo::AnyOf(Mask, &FHeldScreenLayer::IsRunning);
+		return DoesCycleShow() || Algo::AnyOf(Numbers, &FHeldNumber::IsRunning) || Algo::AnyOf(Counts, &FHeldCount::IsRunning) || Algo::AnyOf(Effects, &FHeldScreenEffect::IsRunning) || Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning) ||
+			   Algo::AnyOf(Mask, &FHeldScreenLayer::IsRunning);
 	}
 
 	bool FHeldScreenLayer::DoesCycleShow() const
