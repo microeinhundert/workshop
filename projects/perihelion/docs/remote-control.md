@@ -1034,11 +1034,11 @@ SetScreenDrawings {"Command":{"Drawings":[{"Name":"Lamp","Svg":"<svg xmlns='http
 → 200 {"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
 SetScreenDrawings {"Command":{"Drawings":[{"Name":"Disc","Svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\">\n  <style>\n    .line { fill: none; stroke: #0af; stroke-width: 3; stroke-linecap: round }\n  </style>\n  <defs>\n    <radialGradient id=\"glow\">\n      <stop offset=\"0\" stop-color=\"white\" />\n      <stop offset=\"1\" stop-color=\"#0af\" stop-opacity=\"0\" />\n    </radialGradient>\n  </defs>\n  <circle id=\"disc\" cx=\"32\" cy=\"32\" r=\"20\" fill=\"url(#glow)\" />\n  <g id=\"ring\" transform=\"rotate(-90 32 32)\">\n    <circle class=\"line\" cx=\"32\" cy=\"32\" r=\"28\" stroke-dasharray=\"12 10\" />\n  </g>\n</svg>\n"}]}}
 → 200 {"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
-SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Glow":{"Values":[0.5]}}]}]}}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Glow":{"Values":[0.5]}}],"Surfaces":"Wall"}]}}
 → 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
-SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Draw":{"Phaser":{"Beats":8,"Steps":[{"Value":0},{"Value":1}]}},"DrawOrder":{"DrawOrder":"InTurn"}}]}]}}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Draw":{"Phaser":{"Beats":8,"Steps":[{"Value":0},{"Value":1}]}},"DrawOrder":{"DrawOrder":"InTurn"}}],"Surfaces":"Wall"}]}}
 → 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
-SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Elements":[{"Id":"beam","Level":{"Values":[0.3]}},{"Id":"pool","Color":{"Color":{"R":1,"G":0.4,"B":0}}}]}]}]}}
+SetScreens {"Command":{"Uses":[{"Layers":[{"Name":"Logo","Generator":"Drawing","Drawing":"Lamp","Elements":[{"Id":"beam","Level":{"Values":[0.3]}},{"Id":"pool","Color":{"Color":{"R":1,"G":0.4,"B":0}}}]}],"Surfaces":"Wall"}]}}
 → 200 {"Command":…,"ReturnValue":{"FlashForecast":"NoneHeldBack"}}
 GetState {}
 → 200 {"ReturnValue":{…,"ScreenDrawings":[{"Name":"Lamp","Elements":["beam","pool"]},{"Name":"Disc","Elements":["disc","ring"]}],"Screens":[{"Use":{…,"Layers":[{"Name":"Logo","Generator":"Drawing",…,"Drawing":"Lamp",…,

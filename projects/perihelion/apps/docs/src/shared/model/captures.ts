@@ -117,11 +117,11 @@ export const CAPTURES = {
     source: LAMP_DRAWING,
   },
   'lamp-glowing': {
-    alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stands a large lamp in thick lines, a violet and an icy blue one that meet at the top and an icy blue oval round the booth, each with a soft glow in its colour.',
+    alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stands a large lamp in thick lines, a violet and an icy blue one that meet at the top and an icy blue oval behind the booth, each with a soft glow in its colour.',
     source: LAMP_GLOWING,
   },
   'lamp-pool-lit': {
-    alt: 'The same lamp without its glow: the two lines of the beam are a dim violet and blue, and the oval round the booth shines in gold.',
+    alt: 'The same lamp without its glow: the two lines of the beam are a dim violet and blue, and the oval behind the booth shines in gold.',
     source: LAMP_POOL_LIT,
   },
   'laser-fan': {
