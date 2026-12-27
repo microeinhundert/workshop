@@ -26,3 +26,20 @@ export class QuotaReached extends Schema.TaggedError<
     return 'Warn';
   }
 }
+
+/**
+ * A failure whose class asks to be reported as information.
+ */
+export class RetryPlanned extends Schema.TaggedError<
+  RetryPlanned,
+  {
+    readonly brand: unique symbol;
+  }
+>()('RetryPlanned', {}) {
+  /**
+   * The severity the failure asks to be reported with.
+   */
+  override get [ErrorReporter.severity](): LogLevel.Severity {
+    return 'Info';
+  }
+}

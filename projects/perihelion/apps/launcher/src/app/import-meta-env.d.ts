@@ -3,7 +3,8 @@
  */
 interface ImportMetaEnv {
   /**
-   * The variables that say where the Stage is downloaded from, by their names, empty where the build had none.
+   * The variables that say where the Stage is downloaded from and where reports go, by their names, without those the
+   * build had no value for.
    */
-  readonly STAGE_SOURCE: { readonly [Name in string]: string };
+  readonly LAUNCHER_SETTINGS: { readonly [Name in string]: string };
 }

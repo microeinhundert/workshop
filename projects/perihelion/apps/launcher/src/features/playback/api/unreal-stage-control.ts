@@ -1,13 +1,16 @@
 import { StageEndpoint, type StageRemote, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Context, Effect, ErrorReporter, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
+import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
-import { runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
+import { isRunFailure, runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
-import { type FlashAnswer, StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
+import { type FlashAnswer, StageControl, type StageProgram, type Transport } from '#src/features/playback/model/stage-control.ts';
+import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { traced } from '#src/shared/lib/launcher-trace.ts';
+import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 
 /**
  * Reads a moment as one the transport takes, which refuses a number that is none.
@@ -40,21 +43,21 @@ const commanded = Effect.fnUntraced(
  * Answers the warning of flashing light.
  */
 const answerFlashWarningOn = (board: StageBoard) => {
-  return Effect.fn('StageControl.answerFlashWarning')(function* ({ areSoftened }: FlashAnswer) {
+  return Effect.fnUntraced(function* ({ areSoftened }: FlashAnswer) {
     yield* commanded(board, (stageRemote) => {
       return stageRemote.setFlashes({
         areSoftened,
         isWarningGiven: true,
       });
     });
-  });
+  }, traced('show.flash_warning'));
 };
 
 /**
  * Moves the transport, at the rate the Stage plays at.
  */
 const setTransportOn = (board: StageBoard) => {
-  return Effect.fn('StageControl.setTransport')(function* ({ isPlaying, seconds }: Transport) {
+  return Effect.fnUntraced(function* ({ isPlaying, seconds }: Transport) {
     yield* commanded(board, (stageRemote) => {
       return Effect.gen(function* () {
         const moment = yield* decodeSeconds(seconds);
@@ -67,7 +70,7 @@ const setTransportOn = (board: StageBoard) => {
         });
       });
     });
-  });
+  }, traced('show.transport'));
 };
 
 /**
@@ -89,11 +92,16 @@ const lastRunOf = <Failure>(exit: Exit.Exit<StageRun, Failure>) => {
 };
 
 /**
+ * Reports a crash of a run, but for the failure it may have come after.
+ */
+const reportCrash = crashReporterFor(isRunFailure);
+
+/**
  * Runs the Stage and tells what became of it, once its process has ended. Nobody waits for a run, so a failure of it is
  * logged and a crash of it reported here.
  */
-const runToEnd = (board: StageBoard, executable: string) => {
-  return runStage(board, executable).pipe(
+const runToEnd = (board: StageBoard, program: StageProgram) => {
+  return runStage(board, program).pipe(
     Effect.tapError((error) => {
       return Effect.logWarning('stage_lost').pipe(
         Effect.annotateLogs({
@@ -101,9 +109,7 @@ const runToEnd = (board: StageBoard, executable: string) => {
         }),
       );
     }),
-    Effect.tapDefect((defect) => {
-      return ErrorReporter.report(Cause.die(defect));
-    }),
+    Effect.tapCauseIf(Cause.hasDies, reportCrash),
     Effect.onExit((exit) => {
       return SubscriptionRef.set(board.run, lastRunOf(exit));
     }),
@@ -116,12 +122,24 @@ const runToEnd = (board: StageBoard, executable: string) => {
 type RunServices = ChildProcessSpawner.ChildProcessSpawner | Socket.WebSocketConstructor;
 
 /**
+ * What gives a run of the Stage, whoever starts it, what this layer was made with.
+ */
+const runWithServices = Effect.gen(function* () {
+  const services = yield* Effect.map(Effect.context<RunServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, Socket.WebSocketConstructor));
+  const stageEndpoint = yield* StageEndpoint;
+  const stageEnvironment = yield* StageEnvironment;
+  const stageLimits = yield* StageLimits;
+
+  return <Success, Failure>(running: Effect.Effect<Success, Failure, RunServices>) => {
+    return running.pipe(Effect.provideService(StageEndpoint, stageEndpoint), Effect.provideService(StageEnvironment, stageEnvironment), Effect.provideService(StageLimits, stageLimits), Effect.provideContext(services));
+  };
+});
+
+/**
  * The control of the Stage as a process of its own, which the scope closes.
  */
 const make = Effect.gen(function* () {
-  const services = yield* Effect.map(Effect.context<RunServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, Socket.WebSocketConstructor));
-  const stageEndpoint = yield* StageEndpoint;
-  const stageLimits = yield* StageLimits;
+  const withServices = yield* runWithServices;
   const fibers = yield* FiberHandle.make();
 
   const board: StageBoard = {
@@ -129,7 +147,10 @@ const make = Effect.gen(function* () {
     run: yield* SubscriptionRef.make<StageRun>(StageRun.cases.Stopped.make({})),
   };
 
-  const start = Effect.fn('StageControl.start')(function* (executable: string) {
+  /**
+   * Starts the program where no Stage is underway.
+   */
+  const start = Effect.fn('StageControl.start')(function* (program: StageProgram) {
     const isIdle = yield* SubscriptionRef.modify(board.run, (run) => {
       if (isUnderway(run)) {
         return [false, run];
@@ -139,7 +160,7 @@ const make = Effect.gen(function* () {
     });
 
     if (isIdle) {
-      yield* runToEnd(board, executable).pipe(Effect.provideService(StageEndpoint, stageEndpoint), Effect.provideService(StageLimits, stageLimits), Effect.provideContext(services), FiberHandle.run(fibers));
+      yield* withServices(runToEnd(board, program)).pipe(FiberHandle.run(fibers));
     }
   }, Effect.uninterruptible);
 
@@ -148,12 +169,12 @@ const make = Effect.gen(function* () {
     changes: SubscriptionRef.changes(board.run),
     setTransport: setTransportOn(board),
     start,
-    stop: FiberHandle.clear(fibers),
+    stop: FiberHandle.clear(fibers).pipe(traced('stage.stop')),
   });
 });
 
 /**
- * Runs the packaged Stage as a process of its own and plays its Show over Remote Control, at the `StageEndpoint` and
- * within the `StageLimits` of the context. Closing the layer's scope ends the process.
+ * Runs the packaged Stage as a process of its own and plays its Show over Remote Control, at the `StageEndpoint`, with
+ * the `StageEnvironment` and within the `StageLimits` of the context. Closing the layer's scope ends the process.
  */
 export const unrealStageControlLayer = Layer.effect(StageControl, make);

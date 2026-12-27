@@ -72,6 +72,16 @@ The failures an operation has are on the page [From TypeScript](<../../apps/docs
 
 `setFlashes` softens the flashes and answers the stage's flash warning, each where it is given; `state` reads both back (`areFlashesSoftened`, `isFlashWarningGiven`).
 
+### Spans
+
+Every operation is a span of the program's `Tracer`, so a program that reports to Sentry through `@microeinhundert/sentry` sees each in its traces. The client installs no tracer and works the same without one, also in a browser.
+
+- An operation (`StageRemote.setView`, …) has the operation `rpc` (`sentry.op`), the function of the stage actor it calls (`stage.function`) or the property it reads (`stage.property`), and its outcome.
+- What it sends is a span below it, `http.client` or `websocket.client`, with the kind of the connection (`stage.connection`), the name of a message without an answer (`stage.message`) and its outcome.
+- An outcome (`stage.outcome`) is `Success`, the tag of the failure, `Interrupted` or `Defect`.
+
+No span holds what a command says or what the stage answered. The client sends the stage no header of the trace over HTTP: a browser would ask Remote Control first whether it may, and the call would fail there, and the stage reads none.
+
 ### The version of the stage's API
 
 The client is built for one version, `STAGE_API_VERSION`, and takes no other, a higher one neither: the stage raises its version with every change a client would see, whether it adds, removes or renames, so no number says that a stage only adds to what the client knows.

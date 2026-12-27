@@ -4,6 +4,7 @@ import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import type { FakeShell } from '#tests/helpers/fake-shell.ts';
+import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 
@@ -35,6 +36,7 @@ export const runningLauncher = Effect.fnUntraced(function* ({ record, shell }: F
   const launcher = runLauncher(shell, {
     build: buildOf({}),
     clientFolder: folder,
+    reports: stillReportsLayer,
     services: closingServices(record, isClosed),
   });
 

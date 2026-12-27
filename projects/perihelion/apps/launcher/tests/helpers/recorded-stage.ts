@@ -85,8 +85,8 @@ const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
       setTransport: ({ isPlaying, seconds }) => {
         return command(`playing: ${isPlaying} at ${seconds}`);
       },
-      start: (executable) => {
-        return record(`start ${executable}`);
+      start: ({ executable, version }) => {
+        return record(`start ${executable} ${version}`);
       },
       stop: record('stop'),
     }),

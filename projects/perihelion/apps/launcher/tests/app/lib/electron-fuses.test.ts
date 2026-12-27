@@ -4,7 +4,7 @@ import { pathToFuseFile } from '@electron/fuses';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { setFuses } from '#src/app/lib/launcher-fuses.ts';
+import { setFuses } from '#src/app/lib/electron-fuses.ts';
 import { EXPECTED_FUSES, fusesOf, KNOWN_FUSES, programText } from '#tests/helpers/electron-fuses.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 

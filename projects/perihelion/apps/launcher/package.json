@@ -6,6 +6,7 @@
   "type": "module",
   "main": "./dist/server/index.js",
   "imports": {
+    "#package.json": "./package.json",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
@@ -25,6 +26,7 @@
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/effect-router": "*",
     "@microeinhundert/perihelion-remote-control": "*",
+    "@microeinhundert/sentry": "*",
     "@react-router/node": "8.5.4",
     "effect": "4.2.1",
     "react": "19.3.1",

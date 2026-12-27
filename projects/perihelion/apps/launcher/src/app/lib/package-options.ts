@@ -32,7 +32,7 @@ export const packageOptions = (launcherFolder: string, electronVersion: string):
     appBundleId: 'com.microeinhundert.perihelion',
     appCategoryType: 'public.app-category.entertainment',
     arch: 'arm64',
-    // The app starts only from this archive, and only with the hash the packager writes of it (`launcher-fuses.ts`).
+    // The app starts only from this archive, and only with the hash the packager writes of it (`electron-fuses.ts`).
     asar: true,
     asarIntegrityDigest: true,
     dir: launcherFolder,

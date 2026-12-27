@@ -4,7 +4,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, controlAt, endOf, isGroupLeft, programOf, runWhere, standIn, startedElsewhere, startedStage, withoutListing } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, controlAt, endOf, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedElsewhere, startedStage, withoutListing } from '#tests/helpers/playback/stage-fixtures.ts';
 
 describe(
   'The control of a Stage whose port is taken',
@@ -26,7 +26,7 @@ describe(
 
           const stageControl = yield* controlAt(stage.endpoint);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
           yield* runWhere(stageControl, StageRun.guards.PortTaken);
           yield* stageControl.stop;
 
@@ -50,7 +50,7 @@ describe(
 
           const stageControl = yield* controlAt(stage.endpoint);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const pid = yield* stage.pid;
           const otherPid = yield* startedElsewhere(other);
@@ -73,7 +73,7 @@ describe(
 
           const stageControl = yield* controlAt(stage.endpoint);
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const pid = yield* stage.pid;
 
@@ -102,7 +102,10 @@ describe(
             sleep 60 &
           `);
 
-          yield* stageControl.start(executable);
+          yield* stageControl.start({
+            executable,
+            version: STAND_IN_VERSION,
+          });
           yield* endOf(`${executable}.pid`);
 
           yield* NodeSocketServer.makeWebSocket({
@@ -129,12 +132,12 @@ describe(
           yield* Effect.scoped(
             Effect.gen(function* () {
               yield* startedElsewhere(other);
-              yield* stageControl.start(stage.executable);
+              yield* stageControl.start(stage);
               yield* runWhere(stageControl, StageRun.guards.PortTaken);
             }),
           );
 
-          yield* stageControl.start(stage.executable);
+          yield* stageControl.start(stage);
 
           const run = yield* runWhere(stageControl, StageRun.guards.Running);
 

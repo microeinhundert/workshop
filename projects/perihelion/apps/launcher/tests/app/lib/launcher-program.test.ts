@@ -6,6 +6,7 @@ import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { fakeShell } from '#tests/helpers/fake-shell.ts';
+import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce, runningLauncher } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
@@ -22,6 +23,7 @@ const endedWith = Effect.fnUntraced(function* (addedLayer: Layer.Layer<never>) {
   const launcher = runLauncher(electron.shell, {
     build: buildOf({}),
     clientFolder: folder,
+    reports: stillReportsLayer,
     services: Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), addedLayer),
   });
 

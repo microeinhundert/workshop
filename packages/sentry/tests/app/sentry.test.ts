@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Cause, Duration, Effect, Option } from 'effect';
+import { Array, Cause, Duration, Effect, Option } from 'effect';
 
 import { addBreadcrumb, captureCause, captureException, captureMessage, flush, SentryUserIdSchema, withContext, withExtra, withFingerprint, withIsolationScope, withLevel, withTags, withUser } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
 import { countOf, runWithSentry, sentText, TEST_ENVELOPE_URL } from '#tests/helpers/recording-sentry.ts';
-import { PaymentDeclined, QuotaReached } from '#tests/helpers/stand-in-failures.ts';
+import { PaymentDeclined, QuotaReached, RetryPlanned } from '#tests/helpers/stand-in-failures.ts';
 
 describe('sentry', () => {
   describe('captureException', () => {
@@ -69,6 +69,32 @@ describe('sentry', () => {
 
         assert.isTrue(sentText(sent, '"type":"QuotaReached"'));
         assert.isTrue(sentText(sent, '"level":"warning"'));
+      });
+    });
+
+    it.effect('sends a failure that asks for no severity at the level of an error beside a crash that asks for less', () => {
+      return Effect.gen(function* () {
+        const cause = Cause.fail(PaymentDeclined.make({})).pipe(Cause.combine(Cause.die(RetryPlanned.make({}))));
+        const { sent } = yield* runWithSentry(captureCause(cause));
+
+        assert.isTrue(sentText(sent, '"type":"PaymentDeclined"'));
+        assert.isTrue(sentText(sent, '"level":"error"'));
+      });
+    });
+
+    it.effect('sends a failure that asks to be no more than information at that level', () => {
+      return Effect.gen(function* () {
+        const { sent } = yield* runWithSentry(RetryPlanned.make({}).pipe(Effect.withErrorReporting, Effect.ignore));
+
+        assert.isTrue(sentText(sent, '"level":"info"'));
+      });
+    });
+
+    it.effect('sends a crash that asks for no severity at the level of an error', () => {
+      return Effect.gen(function* () {
+        const { sent } = yield* runWithSentry(captureCause(Cause.die(new TypeError('x is undefined'))));
+
+        assert.isTrue(sentText(sent, '"level":"error"'));
       });
     });
 
@@ -204,6 +230,29 @@ describe('sentry', () => {
 
         assert.isTrue(sentText(sent, '"type":"PaymentDeclined"'));
         assert.isTrue(sentText(sent, '"handled":false'));
+        assert.isTrue(sentText(sent, '"level":"error"'));
+      });
+    });
+
+    it.effect('sends a reported error at the level its severity asks for', () => {
+      return Effect.gen(function* () {
+        const { sent } = yield* runWithSentry(QuotaReached.make({}).pipe(Effect.withErrorReporting, Effect.ignore));
+
+        assert.isTrue(sentText(sent, '"level":"warning"'));
+      });
+    });
+
+    it.effect('sends a crash at the level of an error beside a failure that asks for less', () => {
+      return Effect.gen(function* () {
+        const cause = Cause.fail(RetryPlanned.make({})).pipe(Cause.combine(Cause.die(new TypeError('x is undefined'))));
+        const { sent } = yield* runWithSentry(cause.pipe(Effect.failCause, Effect.withErrorReporting, Effect.exit));
+
+        const crash = Array.filter(sent, (envelope) => {
+          return sentText([envelope], '"type":"TypeError"');
+        });
+
+        assert.lengthOf(crash, 1);
+        assert.isTrue(sentText(crash, '"level":"error"'));
       });
     });
 

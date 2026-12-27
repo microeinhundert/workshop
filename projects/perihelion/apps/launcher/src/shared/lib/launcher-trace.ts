@@ -1,0 +1,46 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { SENTRY_OP_ATTRIBUTE } from '@microeinhundert/sentry';
+import { Effect } from 'effect';
+
+/**
+ * What the Launcher traces: that it opens, that it installs a Stage, that it starts one until it answers, and each
+ * command the person gives. It is a closed list, since only work that ends soon may be one: a trace is kept in memory
+ * until then.
+ */
+type TraceName = 'launcher.open' | 'show.flash_warning' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop';
+
+/**
+ * What kind of work each trace is, as Sentry groups them.
+ */
+const OPERATIONS = LookupTable.make<TraceName, string>({
+  'launcher.open': 'app.start',
+  'show.flash_warning': 'ui.action',
+  'show.transport': 'ui.action',
+  'stage.install': 'task',
+  'stage.start': 'app.start',
+  'stage.stop': 'ui.action',
+});
+
+/**
+ * Traces work of the Launcher under a name of its own. The rest of the Launcher is not traced
+ * ({@link withoutTraces}), and what this work leaves running is no longer part of the trace once it has ended.
+ */
+export const traced = (name: TraceName) => {
+  return <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => {
+    return effect.pipe(
+      Effect.withSpan(name, {
+        attributes: {
+          [SENTRY_OP_ATTRIBUTE]: OPERATIONS.get(name),
+        },
+        root: true,
+      }),
+      Effect.withTracerEnabled(true),
+    );
+  };
+};
+
+/**
+ * Runs the Launcher without a trace of anything but what {@link traced} names: it asks a running Stage for its state
+ * all the time, for hours, which nobody reads.
+ */
+export const withoutTraces = Effect.withTracerEnabled(false);
