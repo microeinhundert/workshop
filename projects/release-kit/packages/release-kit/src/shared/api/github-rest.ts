@@ -21,6 +21,11 @@ export interface GitHubCall {
    */
   readonly answerTime?: Duration.Duration;
   readonly doing: string;
+  /**
+   * Ends the wait for GitHub's answer with its failure: an upload that no longer moves. None for a request whose
+   * client times it out.
+   */
+  readonly failed?: Effect.Effect<never, GitHubRequestFailed | GitHubUnavailable>;
   readonly permission: string;
   readonly request: HttpClientRequest.HttpClientRequest;
 }
@@ -226,6 +231,7 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
         message: `GitHub could not be reached (${error.reason._tag}), ${call.doing}.`,
       });
     }),
+    Effect.raceFirst(call.failed ?? Effect.never),
   );
 
   const answerTime = call.answerTime ?? REQUEST_TIMEOUT;

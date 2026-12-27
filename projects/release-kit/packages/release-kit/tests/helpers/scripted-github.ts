@@ -4,7 +4,8 @@ import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GitHub } from '#src/shared/api/github.ts';
-import type { GitHubRelease } from '#src/shared/model/github-records.ts';
+import { UploadClient } from '#src/shared/api/upload-client.ts';
+import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-records.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { timedClient } from '#tests/helpers/timed-client.ts';
 
@@ -19,17 +20,31 @@ export const SCRIPTED_REPOSITORY = 'acme/widgets';
 export const REPOSITORY_URL = `https://api.github.com/repos/${SCRIPTED_REPOSITORY}`;
 
 /**
+ * The REST API's form of a release asset.
+ */
+export const assetBody = (asset: ReleaseAsset) => {
+  const uploader = Option.map(asset.uploader, (login) => {
+    return {
+      login,
+    };
+  });
+
+  return {
+    digest: Option.getOrNull(asset.digest),
+    id: asset.id,
+    name: asset.name,
+    size: asset.size,
+    state: asset.state,
+    uploader: Option.getOrNull(uploader),
+  };
+};
+
+/**
  * The REST API's form of a release.
  */
 export const releaseBody = (release: GitHubRelease) => {
   return {
-    assets: Array.map(release.assets, (asset, index) => {
-      return {
-        digest: Option.getOrNull(asset.digest),
-        id: release.id * 100 + index,
-        name: asset.name,
-      };
-    }),
+    assets: Array.map(release.assets, assetBody),
     body: release.body,
     draft: release.draft,
     id: release.id,
@@ -120,6 +135,7 @@ export const overScriptedGitHub = (script: GitHubScript) => {
     return yield* effect.pipe(
       Effect.provideServiceEffect(GitHub, Effect.orDie(GitHub.make)),
       Effect.provideService(HttpClient.HttpClient, client),
+      Effect.provideService(UploadClient, client),
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer)),
       Effect.provideService(
         ConfigProvider.ConfigProvider,

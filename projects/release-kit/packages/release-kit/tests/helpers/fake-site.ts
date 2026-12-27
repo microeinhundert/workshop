@@ -3,7 +3,7 @@ import { Array, Effect, FileSystem, Option, Path, Record, Ref, Schema, Struct, T
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import type { SiteBuild, SitePort } from '#src/shared/api/site.ts';
 import { GitHubNotAsExpected, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
-import type { AssetUpload } from '#src/shared/model/github-records.ts';
+import type { AssetUpload, UploadProgress } from '#src/shared/model/github-records.ts';
 import { type FakeWorld, readWorld, type World } from '#tests/helpers/fake-world.ts';
 
 /**
@@ -136,8 +136,8 @@ export const writingAssetContents = (world: FakeWorld, fileSystem: FileSystem.Fi
  * GitHub keeps the file; keeping it is no write of its own.
  */
 export const keepingAssetContents = (world: FakeWorld, fileSystem: FileSystem.FileSystem, upload: GitHubPort['uploadAsset']): GitHubPort['uploadAsset'] => {
-  return Effect.fnUntraced(function* (id: number, asset: AssetUpload) {
-    const uploaded = yield* upload(id, asset);
+  return Effect.fnUntraced(function* (id: number, asset: AssetUpload, onProgress?: (progress: UploadProgress) => Effect.Effect<void>) {
+    const uploaded = yield* upload(id, asset, onProgress);
     const text = yield* fileSystem.readFileString(asset.file).pipe(Effect.orDie);
 
     yield* Ref.update(world.state, (state): World => {

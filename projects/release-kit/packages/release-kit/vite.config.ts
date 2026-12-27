@@ -34,6 +34,26 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'release-kit/only-lane-deployment-writes-statuses': 'off',
     },
   },
+  {
+    // A file is digested as it is read, and Effect's `Digest` takes its content whole.
+    files: ['src/shared/api/content-digest.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:crypto'],
+        },
+      ],
+    },
+  },
+  {
+    // What an upload holds in memory is read from Node, which no Effect service tells.
+    files: ['tests/helpers/held-memory.ts'],
+    rules: {
+      'no-restricted-globals': 'off',
+    },
+  },
 ];
 
 /**

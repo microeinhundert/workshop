@@ -5,6 +5,7 @@ import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/pla
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
 import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { attachedAsset } from '#tests/helpers/release-assets.ts';
 
 /**
  * `@acme/widgets` at 1.3.0 with nothing of its release made: no tag, no GitHub Release, nothing on the registry but
@@ -50,12 +51,7 @@ export const TAGGED: ObservedNpmTarget['tag'] = {
  * A draft GitHub Release on `widgets@1.3.0`.
  */
 export const DRAFT: GitHubRelease = {
-  assets: [
-    {
-      digest: Option.none(),
-      name: 'acme-widgets-1.3.0.tgz',
-    },
-  ],
+  assets: [attachedAsset(1, 'acme-widgets-1.3.0.tgz')],
   body: '',
   draft: true,
   id: 1,
@@ -152,12 +148,7 @@ export const EARLIER_WAITING: ObservedVersion = {
  * The published GitHub Release of `@acme/widgets` 1.4.0.
  */
 const NEWER_RELEASE: GitHubRelease = {
-  assets: [
-    {
-      digest: Option.none(),
-      name: 'acme-widgets-1.4.0.tgz',
-    },
-  ],
+  assets: [attachedAsset(9, 'acme-widgets-1.4.0.tgz')],
   body: '',
   draft: false,
   id: 9,

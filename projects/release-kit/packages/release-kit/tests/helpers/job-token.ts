@@ -35,6 +35,9 @@ const withoutContentsWrite = (gitHub: GitHubPort): Partial<GitHubPort> => {
     createTag: () => {
       return refused('createTag', 'contents: write');
     },
+    deleteAsset: () => {
+      return refused('deleteAsset', 'contents: write');
+    },
     deleteRelease: () => {
       return refused('deleteRelease', 'contents: write');
     },

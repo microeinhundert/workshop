@@ -13,7 +13,8 @@ const API_VERSION = '2022-11-28';
 /**
  * The clients every request to GitHub is sent with, each with the API's headers, the workflow token where there is one
  * (absent outside a job, where public repositories still answer reads), a path (`/repos/…`) prefixed with the API's
- * address (`GITHUB_API_URL`, GitHub's own outside GitHub Enterprise Server), and 30 seconds for each try's answer.
+ * address (`GITHUB_API_URL`, GitHub's own outside GitHub Enterprise Server), and 30 seconds for each try's answer but
+ * an upload's.
  */
 export interface GitHubConnection {
   /**
@@ -33,6 +34,10 @@ export interface GitHubConnection {
    * Tries a request again while GitHub cannot answer now.
    */
   readonly retrying: HttpClient.HttpClient;
+  /**
+   * Uploads a file one time, for as long as its bytes move, which the upload watches itself.
+   */
+  readonly uploading: HttpClient.HttpClient;
 }
 
 /**
@@ -81,8 +86,8 @@ const signedWith = (token: Effect.Effect<Option.Option<Redacted.Redacted>>) => {
 export type RunPlace = 'job' | 'machine';
 
 /**
- * What the connection is built from: the HTTP client, the API's address, the token (read once, at the first request),
- * the repository and where release-kit runs.
+ * What the connection is built from: the HTTP client, the one files are uploaded with, the API's address, the token
+ * (read once, at the first request), the repository and where release-kit runs.
  */
 interface ConnectionSettings {
   readonly apiUrl: string;
@@ -90,6 +95,7 @@ interface ConnectionSettings {
   readonly place: RunPlace;
   readonly repository: Effect.Effect<string, RepositoryUnknown>;
   readonly token: Effect.Effect<Option.Option<Redacted.Redacted>>;
+  readonly uploadClient: HttpClient.HttpClient;
 }
 
 /**
@@ -181,10 +187,10 @@ const retryingTransient = (once: HttpClient.HttpClient) => {
 };
 
 /**
- * The connection to GitHub over an HTTP client, at the API's address and with the token where there is one.
+ * A client whose requests go to the API's address with its headers, and the token where there is one.
  */
-export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection => {
-  const once = settings.httpClient.pipe(
+const speakingToGitHub = (httpClient: HttpClient.HttpClient, settings: ConnectionSettings) => {
+  return httpClient.pipe(
     HttpClient.mapRequest(
       flow(
         addressedTo(settings.apiUrl),
@@ -196,13 +202,21 @@ export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection
       ),
     ),
     HttpClient.mapRequestEffect(signedWith(settings.token)),
-    HttpClient.timeout(REQUEST_TIMEOUT),
   );
+};
+
+/**
+ * The connection to GitHub over an HTTP client and the one files are uploaded with, at the API's address and with the
+ * token where there is one.
+ */
+export const gitHubConnection = (settings: ConnectionSettings): GitHubConnection => {
+  const once = speakingToGitHub(settings.httpClient, settings).pipe(HttpClient.timeout(REQUEST_TIMEOUT));
 
   return {
     once,
     place: settings.place,
     repository: settings.repository,
     retrying: retryingTransient(once),
+    uploading: speakingToGitHub(settings.uploadClient, settings),
   };
 };

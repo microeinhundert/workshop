@@ -6,6 +6,7 @@ import type { ObservedState } from '#src/features/observe/model/observed-state.t
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { planReleases, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { DRAFT, planOf, STAGED, STAGING, stateWith, TAGGED, UNRELEASED, WAITING } from '#tests/helpers/observed-widgets.ts';
+import { halfUploaded } from '#tests/helpers/release-assets.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { PUSH_TO_MAIN } from '#tests/helpers/release-scenario.ts';
 
@@ -84,6 +85,19 @@ describe('Release plan', () => {
         }),
       ),
       title: 'finishes a release whose GitHub Release lacks the tarball',
+    },
+    {
+      config: VALID_CONFIG,
+      event: PUSH_TO_MAIN,
+      plan: planOf(STAGING),
+      state: stateWith(
+        Struct.assign(UNRELEASED, {
+          registry: STAGED,
+          releases: halfUploaded([DRAFT]),
+          tag: TAGGED,
+        }),
+      ),
+      title: 'finishes a release whose tarball was only half uploaded',
     },
     {
       config: VALID_CONFIG,

@@ -20,8 +20,8 @@ import { ended, groupOf, type GroupValues, type JobOutcomes, type PlanOutputs, t
 import { inWorld, type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
- * The services a suite of scenarios runs on: Node's, and the `Digest` over Web Crypto that makes each artifact's
- * digest, as the bin's jobs make it.
+ * The services a suite of scenarios runs on: Node's, and the `Digest` over Web Crypto a case computes the digests
+ * with that it expects.
  */
 export const SCENARIO_SERVICES = Layer.merge(NodeServices.layer, Digest.layerWebCrypto);
 
@@ -360,10 +360,10 @@ const plannedRun = Effect.fnUntraced(function* (world: FakeWorld, { jobs, out, r
  * `actions/upload-artifact` and `actions/download-artifact` hand them over; then the publish, release, deploy and
  * `pages` jobs. Each job starts or is skipped as its `needs` and `if` say of the plan job's outputs and of the jobs
  * before it, with the token its `permissions` grant and inside the concurrency group it names, and a failed job or leg
- * stops only the jobs the file puts behind it (`shippedJobRun`). The helper fixes only the order it starts the jobs
- * in, which a job started before one it needs fails. Concurrent runs given one meeting point (`meetingPoint`) start
- * their publish jobs together. The suite provides the `Digest` that makes each artifact's digest
- * (`SCENARIO_SERVICES`). Its exit: the first failed leg's where one failed, interrupted where the world cut it off.
+ * stops only the jobs the file puts behind it (`shippedJobRun`). The helper fixes only the order it starts the jobs in,
+ * which a job started before one it needs fails. Concurrent runs given one meeting point (`meetingPoint`) start their
+ * publish jobs together. The suite provides `SCENARIO_SERVICES`. Its exit: the first failed leg's where one failed,
+ * interrupted where the world cut it off.
  */
 export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> = Effect.void) => {
   return Effect.fnUntraced(function* (world: FakeWorld, configFile: string, run: string) {

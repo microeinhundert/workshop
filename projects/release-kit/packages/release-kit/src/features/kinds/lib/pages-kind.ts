@@ -18,7 +18,7 @@ import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts'
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
-import type { GitHubRelease } from '#src/shared/model/github-records.ts';
+import { carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
@@ -89,18 +89,13 @@ export const buildSite = Effect.fn('buildSite')(function* ({ root, target, works
 });
 
 /**
- * The published GitHub Release on a tag that carries a version's site build, none where none does.
+ * The published GitHub Release on a tag that carries a version's site build whole, none where none does.
  */
 const releaseWithSite = (releases: readonly GitHubRelease[], workspace: string, version: string) => {
   const name = siteAssetName(workspace, version);
 
   return Array.findFirst(releases, (release) => {
-    return (
-      !release.draft &&
-      Array.some(release.assets, (asset) => {
-        return asset.name === name;
-      })
-    );
+    return !release.draft && carriesAsset(release, name);
   });
 };
 
