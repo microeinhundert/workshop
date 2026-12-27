@@ -1,0 +1,102 @@
+import type { Exemptions } from '@microeinhundert/oxlint-config/package-config';
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
+import { playwright } from '@vitest/browser-playwright';
+import type { TestProjectInlineConfiguration } from 'vitest/config';
+
+import { emulateMediaFeatures } from '#src/app/vite/emulate-media-features.ts';
+
+/**
+ * The test settings of a project.
+ */
+type ProjectTest = NonNullable<TestProjectInlineConfiguration['test']>;
+
+/**
+ * Whether this machine compares pictures. The originals are drawn on a Mac, and another system draws the same text with
+ * other edges, so only a Mac compares; every other check of a story runs everywhere.
+ */
+const COMPARES_PICTURES = process.platform === 'darwin';
+
+/**
+ * The browser the stories run in: headless Chromium, whose media features a story can set and whose pictures are
+ * compared with those in `tests/pictures/`.
+ */
+const STORY_BROWSER: ProjectTest['browser'] = {
+  commands: {
+    emulateMediaFeatures,
+  },
+  enabled: true,
+  expect: {
+    toMatchScreenshot: {
+      // Every pixel counts: the default lets a colour move by a few shades, as that of a changed token does.
+      comparatorName: 'pixelmatch',
+      comparatorOptions: {
+        includeAA: true,
+        threshold: 0,
+      },
+      resolveScreenshotPath: ({ arg, ext, root }) => {
+        return `${root}/tests/pictures/${arg}${ext}`;
+      },
+    },
+  },
+  headless: true,
+  instances: [
+    {
+      browser: 'chromium',
+    },
+  ],
+  provider: playwright(),
+};
+
+/**
+ * Where a house rule does not apply in a contributor's stories and its `.storybook/`, with its reason; the contributor
+ * adds them to its own exemptions.
+ */
+export const STORIES_EXEMPTIONS: Exemptions = [
+  {
+    // Storybook finds its configuration in this folder alone, takes it as the default export, and a preview draws the
+    // contributor's stylesheet by importing it.
+    files: ['.storybook/*.ts'],
+    rules: {
+      'house/package-layout': 'off',
+      'import/no-default-export': 'off',
+      'import/no-unassigned-import': 'off',
+    },
+  },
+  {
+    // A story is no part of the app: it is a test beside what it shows, whose steps Storybook awaits as promises and
+    // which reads from the page how its part is drawn.
+    files: ['src/**/*.stories.tsx'],
+    rules: {
+      'effecttsgo/async-function': 'off',
+      'house/declared-dependencies': 'off',
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+];
+
+/**
+ * The Vitest project that runs every story of a contributor as a test, beside the project of its other tests: the story
+ * renders, its `play` and its `.test()`s pass, axe finds nothing, and on a Mac its picture is the one kept.
+ */
+export const storiesProject = (directory: string): TestProjectInlineConfiguration => {
+  return {
+    // The settings of the contributor's other tests, such as what they start first, are not the stories'.
+    extends: false,
+    plugins: [
+      storybookTest({
+        configDir: `${directory}/.storybook`,
+      }),
+    ],
+    root: directory,
+    test: {
+      // Storybook takes the right to write files from the tests' browser unless a project asks for it, and a picture
+      // is one.
+      api: {
+        allowWrite: COMPARES_PICTURES,
+      },
+      browser: STORY_BROWSER,
+      name: 'stories',
+      setupFiles: COMPARES_PICTURES ? [`${import.meta.dirname}/picture-setup.ts`] : [],
+    },
+  };
+};

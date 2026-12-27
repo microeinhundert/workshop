@@ -27,6 +27,8 @@
     "prepare": "sh scripts/prepare.sh",
     "settings:check": "MICROEINHUNDERT_SOURCE=true harness-kit settings check",
     "stop:check": "sh scripts/stop-check.sh",
+    "storybook": "npm run -s dev --workspace=@microeinhundert/storybook -- --open",
+    "storybook:build": "npm run -s build --workspace=@microeinhundert/storybook",
     "test": "turbo run test --concurrency=3",
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",

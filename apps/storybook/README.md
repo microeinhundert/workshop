@@ -1,0 +1,127 @@
+# @microeinhundert/storybook
+
+The Storybook shell: one [Storybook](https://storybook.js.org) for the interface parts of every project. It holds what is the same for all of them (Storybook's version and settings, the toolbar, the tests every story runs as, the comparison of pictures and the checks of a design system) and shows the stories of every workspace that takes part under the name of its project. It is private and names no project: it finds the workspaces that take part by their `.storybook/` folder.
+
+## Usage
+
+At the repository's root:
+
+```sh
+npm run storybook         # open every project's stories, redrawn as you edit a part, a story or a stylesheet
+npm run storybook:build   # build them as static pages, into apps/storybook/dist/pages/
+```
+
+A workspace takes part with a development dependency on `@microeinhundert/storybook` and on `storybook` in the version of this package, and these files. Nothing changes here.
+
+`.storybook/main.ts`:
+
+```ts
+import { defineMain } from '@microeinhundert/storybook/main';
+
+export default defineMain(import.meta.dirname);
+```
+
+`.storybook/preview.ts`, with the workspace's own stylesheet, ground and window sizes:
+
+```ts
+import { definePreview } from '@microeinhundert/storybook/preview';
+
+import styles from '#src/app/app.css?inline';
+
+export default definePreview({
+  ground: '#ffffff',
+  styles,
+  tags: ['autodocs'],
+  windows: { small: { height: 600, name: 'Smallest window', width: 960 } },
+});
+```
+
+`vite.config.ts` runs the stories beside the workspace's other tests, and takes over the lint exemptions they need:
+
+```ts
+import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/vite';
+
+// exemptions: [...STORIES_EXEMPTIONS, …]
+// test.projects: [{ extends: true, test: { name: 'app' } }, storiesProject(import.meta.dirname)]
+```
+
+`package.json` imports `.storybook/` as `#.storybook/*`, and its scripts turn Storybook's telemetry off themselves:
+
+```json
+"storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
+"storybook:build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --output-dir dist/storybook",
+"storybook:tools": "STORYBOOK_DISABLE_TELEMETRY=1 storybook tools",
+"test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test"
+```
+
+A story stands beside its part, in `<part>.stories.tsx`:
+
+```tsx
+import preview from '#.storybook/preview.ts';
+import { ActionButton } from '#src/shared/ui/action-button.tsx';
+
+const meta = preview.meta({ args: { label: 'Start' }, component: ActionButton });
+
+export const Main = meta.story();
+
+Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button'));
+  await expect(args.onPress).toHaveBeenCalledOnce();
+});
+```
+
+One test file registers the checks of the workspace's design system:
+
+```ts
+import { designSystemSuite } from '@microeinhundert/storybook/testing';
+
+designSystemSuite({ directory: `${import.meta.dirname}/../..`, parts: 'src/shared/ui', styles: ['src/shared/ui/action-button.css'] });
+```
+
+It fails on a part without stories, and on a colour, a size or a duration one of the `styles` writes out where a token belongs. Leave the file that defines the tokens out of `styles`.
+
+The Storybook is online as a part of the documentation's site, at `/storybook/`, and is released with it. The workspace is listed under `bundles` in the site's release configuration (`apps/docs/release.config.ts`), and a change to it adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. The repository's release check refuses a pull request without it.
+
+## Reference
+
+### What a story is tested for
+
+Every story is a test in headless Chromium, in the workspace's own `npm test`:
+
+- It renders, and its `play` and its `.test()`s pass.
+- [axe](https://github.com/dequelabs/axe-core) finds no problem of accessibility.
+- **Its picture is the one kept** in the workspace's `tests/pictures/`, pixel by pixel. Only a Mac compares pictures: another system draws the same text with other edges. A story without a picture gets one and fails once: look at it, then commit it. To accept a change, run the stories with `--update` (`npm test -- run --project stories --update`), look at what changed in `git diff`, and commit it. A `.test()` has no picture of its own.
+
+### The toolbar
+
+| Entry           | What it does                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Viewport        | Shows the story in one of the workspace's window sizes.                                      |
+| Background      | Lays the workspace's ground behind the story, or none.                                       |
+| Higher contrast | Applies what the stylesheet does under `prefers-contrast: more`, or `no-preference`.         |
+| Reduced motion  | Applies what the stylesheet does under `prefers-reduced-motion: reduce`, or `no-preference`. |
+
+A story sets the same as `globals`: `viewport`, `contrast`, `motion` and `forcedColors`. In the tests the browser itself then has that feature, for scripts too. In the Storybook you open, a page cannot change its browser, so the toolbar rewrites the conditions of the stylesheets instead: a script that asks `matchMedia` still hears what your system says, and forced colours show only where your system forces them.
+
+### What leaves this machine
+
+Nothing: no usage data, crash reports, version checks or news, and no fonts or pictures from elsewhere. The settings say so, and the scripts set `STORYBOOK_DISABLE_TELEMETRY=1` besides, since Storybook reports its start before it has read its settings.
+
+### Entries
+
+| Entry       | Reason                                                                               |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `./main`    | Loaded by Storybook in Node: `defineMain`.                                           |
+| `./preview` | Bundled for the browser: `definePreview`.                                            |
+| `./vite`    | Loaded by a workspace's `vite.config.ts`: `storiesProject` and `STORIES_EXEMPTIONS`. |
+| `./testing` | Loaded by a workspace's tests: `designSystemSuite`.                                  |
+
+## Limits
+
+- The stories run as tests only in their own workspace, so the button that runs them is in that workspace's Storybook (`npm run storybook` in its folder) and not in the one of all.
+- On a docs page each story stands in a frame of its own, since a stylesheet styles the whole document it is in. The page therefore lists a part's props and has no controls; those are on the page of each story.
+- A picture is as good as the Mac that drew it: a new version of macOS may draw the system's face anew, and the pictures are then drawn again.
+
+## Development
+
+The suites build a Storybook of two small workspaces in `tests/fixtures/repository/` and open it in Chromium (`npx playwright install --only-shell chromium`, once). Contributors read [`AGENTS.md`](AGENTS.md).
