@@ -4,7 +4,7 @@ import { Array, Console, Effect } from 'effect';
 import electron from 'electron/package.json' with { type: 'json' };
 
 import { packageOptions } from '#src/app/lib/package-options.ts';
-import { packagedApp } from '#src/app/lib/packaged-app.ts';
+import { packagedApp } from '#src/app/lib/packaged-electron-app.ts';
 
 /**
  * The Launcher's folder, two above this module's.
