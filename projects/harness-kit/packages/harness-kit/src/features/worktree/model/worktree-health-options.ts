@@ -28,9 +28,10 @@ const writtenSize = (size: ByteSize.ByteSize) => {
 
 /**
  * The free space below which the disk counts as low: a size of at least one byte, as a configuration writes it with
- * its unit (`"10 GiB"`), read as `Schema.ByteSizeFromString` reads it. That codec encodes a size as its count of bytes,
- * so this one encodes it with {@link writtenSize}, which the reference shows as the default. The written text carries
- * the description, since the JSON Schema is of the text.
+ * its unit (`"10 GiB"`), read as `Schema.ByteSizeFromString` reads it. No schema of Effect encodes a size in a unit:
+ * that one writes its exact count (`10737418240 bytes`), and `ByteSizeFromBigInt` and `ByteSizeFromNumber` give the
+ * count itself. So this one encodes it with {@link writtenSize}, which the reference shows as the default. The written
+ * text carries the description, since the JSON Schema is of the text.
  */
 const LowDiskSchema = Schema.NonEmptyString.annotate({
   description: 'The free space below which the disk counts as low, a size with its unit such as `"1.5 GB"`.',
