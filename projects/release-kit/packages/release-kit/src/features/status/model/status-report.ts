@@ -7,7 +7,7 @@ import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { type NpmLane, npmLanes } from '#src/features/plan/model/lane-moves.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { approvalLines, type LaneApproval } from '#src/features/settings/model/lane-approvals.ts';
-import { filesSection } from '#src/features/status/model/files-section.ts';
+import { filesSection, removedFilesSection } from '#src/features/status/model/files-section.ts';
 
 /**
  * The versions awaiting approval in a target's lane: those whose newest Deployment there is `pending`, newest first.
@@ -128,8 +128,9 @@ interface StatusProject {
 /**
  * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
  * approval there; per `files` target, what each lane released and what its unfinished versions lack
- * ({@link filesSection}); how each target's lane is approved; and the warnings about its GitHub settings, or that they
- * are what `setup` makes, with the settings it could not check named apart.
+ * ({@link filesSection}), and what is left of a removed one ({@link removedFilesSection}); how each target's lane is
+ * approved; and the warnings about its GitHub settings, or that they are what `setup` makes, with the settings it could
+ * not check named apart.
  */
 export const statusReport = ({ config, configFile }: StatusProject, state: ObservedState, findings: SettingsFindings) => {
   const unread = Option.fromNullishOr(state.deploymentsUnread);
@@ -141,19 +142,19 @@ export const statusReport = ({ config, configFile }: StatusProject, state: Obser
     },
   });
 
+  const source = {
+    config,
+    configFile,
+    deploymentsRead: Option.isNone(unread),
+  };
+
   return Array.join(
     Array.flatten([
       [`## Status of ${config.name}`, ''],
       unreadNote,
-      Array.flatMap(state.targets, targetSection(config, Option.isNone(unread))),
-      Array.flatMap(
-        state.files,
-        filesSection({
-          config,
-          configFile,
-          deploymentsRead: Option.isNone(unread),
-        }),
-      ),
+      Array.flatMap(state.targets, targetSection(config, source.deploymentsRead)),
+      Array.flatMap(state.files, filesSection(source)),
+      Array.flatMap(state.removedFiles ?? [], removedFilesSection(source)),
       ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settingsLines(findings), ''],
     ]),
     '\n',

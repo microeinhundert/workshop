@@ -206,7 +206,7 @@ A person's file must be built from the released commit. Switch to the tag as the
 The token sees no GitHub Release on @acme/widgets-app@1.4.0, draft or published, so there is nothing to attach the files of @acme/widgets-app 1.4.0 to.
 ```
 
-Sign in with an account that may push to the repository. Where someone deleted the draft, rerun the run that tagged the version, which drafts it again.
+Sign in with an account that may push to the repository. Where someone deleted the draft, rerun the run that tagged the version, which drafts it again. If that run is too old, see [A run is too old to rerun](#a-run-is-too-old-to-rerun).
 
 ### A file of the workflow is gone from the draft
 
@@ -215,6 +215,18 @@ The GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-manual.pdf
 ```
 
 Someone deleted the file from the draft. Rerun the whole workflow run, which builds and attaches it again.
+
+### A run is too old to rerun
+
+GitHub reruns a run up to 30 days after it first ran, and a draft can wait longer. If a message names a run older than that, release a new version. Then [give the old one up](/docs/targets/files#give-up-a-version) if that is still possible; otherwise its GitHub Release stays a draft.
+
+### A version's files target is gone
+
+```text
+@acme/widgets-app 1.4.0 is not published: its draft GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-macos-arm64.tar.gz, and the configuration has no target of @acme/widgets-app any more.
+```
+
+The target was removed while the version still waited, and release-kit never publishes a draft without the files it was made for. Put the target back until the version is released, or give the version up as the notice says.
 
 ### Every file is attached, but nothing is published
 
@@ -228,7 +240,7 @@ The files stay attached. Run the release workflow by hand on the default branch,
 
 ### A manual run shows as cancelled
 
-GitHub keeps one waiting job per concurrency group, and a newly queued run cancels the one already waiting. A cancelled manual run did nothing: run it again once the queue is clear.
+Someone cancelled it, or more than 100 jobs were waiting for the same lane. Otherwise a waiting run takes its turn. A cancelled manual run may have done nothing: run it again.
 
 ### A deployment is refused
 

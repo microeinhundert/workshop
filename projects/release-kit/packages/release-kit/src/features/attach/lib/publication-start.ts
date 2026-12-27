@@ -5,6 +5,7 @@ import { PublicationNotStarted } from '#src/features/attach/model/attach-failure
 import { requireAttachable } from '#src/features/attach/model/attachable-release.ts';
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { attachHint, waitingWords } from '#src/features/plan/model/waiting-files.ts';
 import { releaseWorkflowOf } from '#src/features/steps/lib/release-workflow.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -54,7 +55,7 @@ const missingLines = ({ configFile, workspace }: CheckedOutVersion, observed: Ob
       })}`;
     }),
     Option.map(Option.liftPredicate(byWorkflow, Array.isReadonlyArrayNonEmpty), (names) => {
-      return `The release still lacks ${waitingWords(names)}, which the release workflow builds and attaches: a run in progress goes on to publish it; otherwise rerun the run that tagged ${tag.name}, whose commit its files are built from.`;
+      return `The release still lacks ${waitingWords(names)}, which the release workflow builds and attaches: a run in progress goes on to publish it; otherwise rerun the run that tagged ${tag.name}, whose commit its files are built from. ${RERUN_LIMIT}`;
     }),
   ];
 
@@ -69,7 +70,7 @@ const missingLines = ({ configFile, workspace }: CheckedOutVersion, observed: Ob
 const publishComplete = ({ deployment, tag }: ObservedFilesVersion) => {
   return Option.match(deployment, {
     onNone: () => {
-      return Console.log(`Every file is attached. The run that tagged ${tag.name} publishes the release as it goes on; where that run has ended, rerun it.`);
+      return Console.log(`Every file is attached. The run that tagged ${tag.name} publishes the release as it goes on; where that run has ended, rerun it. ${RERUN_LIMIT}`);
     },
     onSome: startPublication,
   });
@@ -87,7 +88,7 @@ const awaitsApproval = ({ configFile, workspace }: CheckedOutVersion, { deployme
     return waits;
   }
 
-  return `${waits} The run that tagged ${tag.name} has not recorded the Deployment of its files yet: where that run has ended, rerun it.`;
+  return `${waits} The run that tagged ${tag.name} has not recorded the Deployment of its files yet: where that run has ended, rerun it. ${RERUN_LIMIT}`;
 };
 
 /**

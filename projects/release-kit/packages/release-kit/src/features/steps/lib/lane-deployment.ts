@@ -4,7 +4,6 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { advances, deploymentOf, isFilesDeployment, laneEnvironment, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
-import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -208,12 +207,12 @@ export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
 });
 
 /**
- * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it; none where the release
- * has a `files` target beside it, whose gate alone publishes the draft both share. Probe: the drafts on the tag, so a
- * second run publishes nothing.
+ * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it; none where files are
+ * released with it, whose gate alone publishes the draft both share. Probe: the drafts on the tag, so a second run
+ * publishes nothing.
  */
-export const publishDrafts = Effect.fn('publishDrafts')(function* (config: ReleaseConfig, release: LaneRelease, makeLatest: boolean) {
-  if (releasesFiles(config, release.workspace)) {
+export const publishDrafts = Effect.fn('publishDrafts')(function* (release: LaneRelease, makeLatest: boolean) {
+  if (release.withFiles === true) {
     return;
   }
 

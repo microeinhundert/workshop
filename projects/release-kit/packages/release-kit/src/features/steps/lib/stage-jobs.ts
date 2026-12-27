@@ -362,7 +362,6 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   const { files, followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
     Effect.tapCauseIf(Predicate.not(Cause.hasInterruptsOnly), () => {
       return reportFailedDeploys(run.configFlag, emptyPlan(loaded.config), {
-        config: loaded.config,
         files: [],
         followers: [],
         rejection,
@@ -378,7 +377,6 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   const report = Array.isReadonlyArrayEmpty(files.failures) ? reportDeploys : reportFailedDeploys;
 
   yield* report(run.configFlag, settled, {
-    config: loaded.config,
     files: files.published,
     followers,
     rejection,

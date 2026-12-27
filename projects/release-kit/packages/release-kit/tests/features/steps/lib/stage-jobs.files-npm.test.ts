@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Function } from 'effect';
+import { Array, Effect, Exit, FileSystem, Function, Path } from 'effect';
 
 import { writesDuring } from '#tests/helpers/files-run.ts';
 import { summaryOf } from '#tests/helpers/release-scenario.ts';
@@ -96,6 +96,23 @@ layer(SCENARIO_SERVICES)('Files released with another target of their workspace'
       assert.include(first, `or give the version up on npm as well with \`npx release-kit reject --config ${place.configFile} @acme/widgets@1.3.0\`.`);
       assert.include(second, '- @acme/widgets 1.3.0: approved on npm and its Deployment to prod succeeded; its GitHub Release is published once it has every release file.');
       assert.include(second, 'npm has published the version, so it can no longer be given up.');
+    });
+  });
+
+  it.effect('records npm’s approval in a run whose build would fail, building nothing for a draft that only waits for a person', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const place = yield* sharedProject(NPM_AND_PERSON);
+      yield* runStep('run-1')(place);
+      yield* approveStep(place);
+      yield* fileSystem.remove(path.join(path.dirname(place.configFile), 'packages/widgets/schema.json'));
+
+      const exit = yield* runStep('run-2')(place);
+
+      const shown = yield* shownShared(place);
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(shown.deployments, ['files 1.3.0 in widgets/prod: pending', 'package 1.3.0 in widgets/prod: success < in_progress < pending']);
     });
   });
 

@@ -1,9 +1,10 @@
-import { DateTime, Deferred, Effect, Fiber, Function, Option, pipe, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
+import { DateTime, Deferred, Effect, Fiber, Function, Option, pipe, Ref, Result, Struct, Tuple } from 'effect';
 
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 import type { Environment, PagesSource, Visibility } from '#src/shared/model/github-settings.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
+import { type ConcurrencyGroups, noGroups } from '#tests/helpers/concurrency-groups.ts';
 import type { RunnerReport } from '#tests/helpers/recorded-runner.ts';
 
 /**
@@ -206,7 +207,7 @@ export interface FakeWorld {
   /**
    * The concurrency groups jobs ran in so far, by name, each letting one job in at a time ({@link inGroup}).
    */
-  readonly groups: Ref.Ref<{ readonly [Name in string]: Semaphore.Semaphore }>;
+  readonly groups: ConcurrencyGroups;
   readonly state: Ref.Ref<World>;
 }
 
@@ -282,7 +283,7 @@ const EMPTY_WORLD: World = {
  */
 export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) => World = Function.identity) {
   const state = yield* Ref.make(seed(EMPTY_WORLD));
-  const groups = yield* Ref.make<{ readonly [Name in string]: Semaphore.Semaphore }>({});
+  const groups = yield* noGroups;
   const signal = yield* Deferred.make<void>();
   const cut = yield* Ref.make(signal);
 
@@ -294,24 +295,6 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 
   return world;
 });
-
-/**
- * Runs a job inside one of the world's concurrency groups, by name: one job of a group at a time, as GitHub Actions
- * runs the jobs sharing a `concurrency.group`. A group is made the first time a job names it.
- */
-export const inGroup = (world: FakeWorld, name: string) => {
-  return Effect.fnUntraced(function* <Value, Failure, Requirements>(job: Effect.Effect<Value, Failure, Requirements>) {
-    const fresh = yield* Semaphore.make(1);
-
-    const group = yield* Ref.modify(world.groups, (groups) => {
-      const made = Option.getOrElse(Record.get(groups, name), Function.constant(fresh));
-
-      return Tuple.make(made, Record.set(groups, name, made));
-    });
-
-    return yield* group.withPermits(1)(job);
-  });
-};
 
 /**
  * A new world holding what another holds now, with a state of its own from here on: a case that runs a stage again

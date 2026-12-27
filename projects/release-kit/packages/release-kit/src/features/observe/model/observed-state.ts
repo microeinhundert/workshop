@@ -123,11 +123,29 @@ const ObservedFilesSchema = Schema.Struct({
 export type ObservedFiles = typeof ObservedFilesSchema.Type;
 
 /**
- * One Project's durable state as `observe` reads it in one snapshot: the commit the run is on, the repository's
- * default branch, each npm target's release facts, each Pages target's (`sites`) and each `files` target's (`files`),
- * and the Project's workspaces its pending changesets bump (`bumped`), whose new versions wait for the release pull
- * request that versions them. A `status` whose read of the Deployments GitHub refused has no Deployments, and
- * `deploymentsUnread` says why.
+ * What the Project's lanes still record of a `files` target the configuration no longer has: its versions that no
+ * Deployment says are released, each with the files its Deployment recorded, and its Deployments, newest first within
+ * each lane. `heldByNpm` names those of them that npm's Deployments name too where the npm target of the workspace is
+ * gone as well: npm may hold such a version, which nothing of the Project then settles.
+ */
+const RemovedFilesSchema = Schema.Struct({
+  deployments: Schema.Array(DeploymentSchema),
+  heldByNpm: Schema.Array(Schema.NonEmptyString),
+  versions: Schema.Array(ObservedFilesVersionSchema),
+  workspace: Schema.NonEmptyString,
+});
+
+/**
+ * What is still recorded of a removed `files` target.
+ */
+export type RemovedFiles = typeof RemovedFilesSchema.Type;
+
+/**
+ * One Project's durable state as `observe` reads it in one snapshot: the commit the run is on, the repository's default
+ * branch, each npm target's release facts, each Pages target's (`sites`) and each `files` target's (`files`), what is
+ * left of removed `files` targets (`removedFiles`, given only where something is), and the Project's workspaces its
+ * pending changesets bump (`bumped`), whose new versions wait for the release pull request that versions them. A
+ * `status` whose read of the Deployments GitHub refused has no Deployments, and `deploymentsUnread` says why.
  */
 const ObservedStateSchema = Schema.Struct({
   bumped: Schema.Array(Schema.NonEmptyString),
@@ -135,6 +153,7 @@ const ObservedStateSchema = Schema.Struct({
   defaultBranch: Schema.NonEmptyString,
   deploymentsUnread: Schema.optionalKey(Schema.NonEmptyString),
   files: Schema.Array(ObservedFilesSchema),
+  removedFiles: Schema.optionalKey(Schema.Array(RemovedFilesSchema)),
   sites: Schema.Array(ObservedSiteSchema),
   targets: Schema.Array(ObservedNpmTargetSchema),
 });

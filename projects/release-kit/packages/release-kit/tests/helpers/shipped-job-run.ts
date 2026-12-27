@@ -1,7 +1,8 @@
 import { Array, Effect, Exit, Function, Option, Predicate, Record, Ref, Struct } from 'effect';
 
 import type { StageRun } from '#src/features/steps/model/job-scope.ts';
-import { type FakeWorld, inGroup } from '#tests/helpers/fake-world.ts';
+import { inGroup } from '#tests/helpers/concurrency-groups.ts';
+import type { FakeWorld } from '#tests/helpers/fake-world.ts';
 import { jobToken } from '#tests/helpers/job-token.ts';
 import type { HandingOver } from '#tests/helpers/run-artifacts.ts';
 import { ended, groupOf, type GroupValues, type JobOutcome, type JobOutcomes, jobsBefore, shippedJob, startedBy } from '#tests/helpers/shipped-jobs.ts';
@@ -80,7 +81,7 @@ export const inShippedJob = ({ jobs, run, world }: Pick<WorkflowRun, 'jobs' | 'r
       return yield* work;
     }
 
-    return yield* work.pipe(inGroup(world, group.value));
+    return yield* work.pipe(inGroup(world.groups, group.value));
   });
 };
 

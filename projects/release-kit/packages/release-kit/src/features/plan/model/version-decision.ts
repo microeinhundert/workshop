@@ -4,7 +4,6 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { isOpen, releasedOnce } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
-import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { carriesAsset } from '#src/shared/model/github-records.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
@@ -60,6 +59,10 @@ interface DecidedVersion {
    */
   readonly intended: Option.Option<string>;
   readonly observed: ObservedVersion;
+  /**
+   * Whether files are released with the version, so that their gate publishes its draft.
+   */
+  readonly withFiles: boolean;
   readonly workspace: string;
 }
 
@@ -129,16 +132,16 @@ const olderThanIntended = ({ intended, observed }: DecidedVersion) => {
 };
 
 /**
- * Whether a draft is left for the version's approval to finish. Beside a `files` target the gate of the release
- * publishes the draft, which may wait for a file long after npm's approval was finished: it then counts only until the
- * version's Deployment says that it is released or superseded.
+ * Whether a draft is left for the version's approval to finish. The gate of files released with it publishes the draft,
+ * which may wait for a file long after npm's approval was finished: it then counts only until the version's Deployment
+ * says that it is released or superseded.
  */
-const awaitsPublication = ({ config, observed, workspace }: DecidedVersion) => {
+const awaitsPublication = ({ observed, withFiles }: DecidedVersion) => {
   const isFinished = Option.exists(observed.deployment, (deployment) => {
     return releasedOnce([deployment], observed.version);
   });
 
-  if (isFinished && releasesFiles(config, workspace)) {
+  if (isFinished && withFiles) {
     return false;
   }
 

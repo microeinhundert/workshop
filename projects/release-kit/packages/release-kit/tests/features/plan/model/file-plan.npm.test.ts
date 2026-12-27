@@ -115,6 +115,7 @@ describe('File plan: beside an npm target', () => {
         fileReleases: [
           {
             ...FILE_RELEASE,
+            drafted: true,
             files: [],
             npmPublished: false,
           },
@@ -129,6 +130,7 @@ describe('File plan: beside an npm target', () => {
         fileReleases: [
           {
             ...FILE_RELEASE,
+            drafted: true,
             files: [],
             npmPublished: false,
           },

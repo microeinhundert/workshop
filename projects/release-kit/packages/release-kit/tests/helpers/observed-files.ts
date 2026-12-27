@@ -188,6 +188,7 @@ export const observedFiles = (current: ObservedFilesVersion, deployments: readon
 export const FILE_RELEASE: FileRelease = {
   awaited: [],
   commit: RELEASED_COMMIT,
+  drafted: false,
   files: ['schema.json', 'widgets-1.3.0.tar.gz'],
   lane: 'prod',
   prerelease: false,

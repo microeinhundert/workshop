@@ -105,7 +105,10 @@ layer(SCENARIO_SERVICES, {
       const { configFile, world } = yield* cutOffProject(FILES_ATTACHED);
       const printed = yield* filesStatus(world, configFile);
 
-      assert.deepStrictEqual(printed, ['- `prod`: released none', '- 1.3.0 is not released: its draft GitHub Release has every file, but its run was cut off before it published it: rerun the run that tagged widgets@1.3.0.']);
+      assert.deepStrictEqual(printed, [
+        '- `prod`: released none',
+        '- 1.3.0 is not released: its draft GitHub Release has every file, but its run was cut off before it published it: rerun the run that tagged widgets@1.3.0. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+      ]);
     });
   });
 
@@ -165,7 +168,7 @@ layer(SCENARIO_SERVICES, {
       const { configFile, world } = yield* cutOffProject(FILES_ATTACHED);
       const printed = yield* filesStatus(world, configFile, withoutDrafts(world));
 
-      assert.deepStrictEqual(printed, ['- `prod`: released none', '- 1.3.0 is tagged, but no GitHub Release of it is seen: a draft shows only to a token with push access.']);
+      assert.deepStrictEqual(printed, ['- `prod`: released none', '- 1.3.0 is tagged, but no GitHub Release of it is seen. A draft shows only to a token with push access.']);
     });
   });
 

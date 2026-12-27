@@ -235,8 +235,20 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const releaseGroup = yield* groupOf(build, values);
       const none = yield* groupOf(verify, values);
 
-      assert.deepStrictEqual(legGroup, Option.some('release-kit-acme/widgets-release.config.ts-@acme/widgets-prod'));
-      assert.deepStrictEqual(releaseGroup, Option.some('release-kit-acme/widgets-release.config.ts-release'));
+      assert.deepStrictEqual(
+        legGroup,
+        Option.some({
+          name: 'release-kit-acme/widgets-release.config.ts-@acme/widgets-prod',
+          queue: 'max',
+        }),
+      );
+      assert.deepStrictEqual(
+        releaseGroup,
+        Option.some({
+          name: 'release-kit-acme/widgets-release.config.ts-release',
+          queue: 'max',
+        }),
+      );
       assert.deepStrictEqual(none, Option.none());
     });
   });

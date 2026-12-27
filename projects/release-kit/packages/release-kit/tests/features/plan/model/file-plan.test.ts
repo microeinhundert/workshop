@@ -46,6 +46,7 @@ describe('File plan', () => {
         fileReleases: [
           {
             ...FILE_RELEASE,
+            drafted: true,
             files: ['widgets-1.3.0.tar.gz'],
           },
         ],
@@ -73,7 +74,7 @@ describe('File plan', () => {
         },
       }),
       plan: noted(
-        '@acme/widgets 1.3.0 lacks schema.json, widgets-1.3.0.tar.gz on its GitHub Release, and no Deployment says a run got as far as releasing it: where the run that tagged widgets@1.3.0 was cut off, rerun it; where the tag is older than the files target, release a new version, since no run builds files for this one.',
+        '@acme/widgets 1.3.0 lacks schema.json, widgets-1.3.0.tar.gz on its GitHub Release, and no Deployment says a run got as far as releasing it: where the run that tagged widgets@1.3.0 was cut off, rerun it; where the tag is older than the files target, release a new version, since no run builds files for this one. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
       ),
       title: 'never builds the files of a version tagged on another commit, saying what helps a tag older than the target',
     },
@@ -85,7 +86,9 @@ describe('File plan', () => {
           name: 'widgets@1.3.0',
         },
       }),
-      plan: noted('@acme/widgets 1.3.0 still lacks widgets-1.3.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from.'),
+      plan: noted(
+        '@acme/widgets 1.3.0 still lacks widgets-1.3.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+      ),
       title: 'names the run to rerun for a version of another commit whose draft lost a file',
     },
     {
@@ -131,7 +134,9 @@ describe('File plan', () => {
         ...COMPLETE,
         tag: ELSEWHERE,
       }),
-      plan: noted('@acme/widgets 1.3.0 carries every file the configuration names today, but it is tagged on another commit and no Deployment says which files it was drafted for, so it is not published: rerun the run that tagged widgets@1.3.0.'),
+      plan: noted(
+        '@acme/widgets 1.3.0 carries every file the configuration names today, but it is tagged on another commit and no Deployment says which files it was drafted for, so it is not published: rerun the run that tagged widgets@1.3.0. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+      ),
       title: 'never publishes a draft of another commit without a Deployment, since that commit may have declared more files',
     },
     {

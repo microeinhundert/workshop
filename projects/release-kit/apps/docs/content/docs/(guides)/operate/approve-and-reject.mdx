@@ -58,4 +58,4 @@ The run refuses a version npm still holds, staged or published: reject it on npm
 
 ## If a manual run shows as cancelled
 
-GitHub keeps one waiting job per concurrency group, and a newly queued run cancels the one that was waiting. A push run loses nothing by this, but a cancelled manual run did nothing: run it again once the queue is clear.
+Release runs wait for each other: up to 100 jobs queue for a lane, and none cancels another. A manual run shows as cancelled only if someone cancelled it or the queue was full. It may have done nothing, so run it again.

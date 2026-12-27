@@ -41,7 +41,7 @@ layer(NodeServices.layer)('What to do where a file could not be attached', (it) 
     },
     {
       actions: '',
-      fix: 'Check who deleted it. Rerun the run that made its tag, which drafts it again, then run the command again.',
+      fix: 'Check who deleted it. Rerun the run that made its tag, which drafts it again, then run the command again. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
       found: [],
       title: 'a person whose draft was deleted meanwhile',
     },

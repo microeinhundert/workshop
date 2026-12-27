@@ -2,10 +2,12 @@ import { Array, Function, Match, Option, Result, Struct } from 'effect';
 
 import { carries, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
-import type { ObservedFile, ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import type { ObservedFile, ObservedFiles, ObservedFilesVersion, RemovedFiles } from '#src/features/observe/model/observed-state.ts';
 import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
+import { isTargeted, untargetedNotice } from '#src/features/plan/model/removed-files.ts';
+import { RERUN_LIMIT } from '#src/features/plan/model/rerun-limit.ts';
 import { attachHint } from '#src/features/plan/model/waiting-files.ts';
 import { lanesByName } from '#src/features/settings/model/lane-approvals.ts';
 
@@ -57,22 +59,22 @@ const lacked = (files: readonly ObservedFile[]) => {
  */
 const awaited = ({ deployment, npmPublished, tag }: ObservedFilesVersion, deploymentsRead: boolean) => {
   if (Option.isNone(tag.commit)) {
-    return `, but no tag ${tag.name}: put the tag on the commit its files are built from`;
+    return `, but no tag ${tag.name}: put the tag on the commit its files are built from.`;
   }
 
   if (!deploymentsRead) {
-    return '';
+    return '.';
   }
 
   if (Option.isNone(deployment)) {
-    return `, but its run was cut off before it published it: rerun the run that tagged ${tag.name}`;
+    return `, but its run was cut off before it published it: rerun the run that tagged ${tag.name}. ${RERUN_LIMIT}`;
   }
 
   if (npmPublished === false) {
-    return ', and it is published once the version is approved on npm';
+    return ', and it is published once the version is approved on npm.';
   }
 
-  return ', and a run of the release workflow publishes it';
+  return ', and a run of the release workflow publishes it.';
 };
 
 /**
@@ -110,7 +112,7 @@ const personHint = (configFile: string, workspace: string, observed: ObservedFil
 const draftLine = ({ configFile, deploymentsRead }: StatusSource, workspace: string, observed: ObservedFilesVersion) => {
   return Array.match(lacked(observed.files), {
     onEmpty: () => {
-      return `- ${observed.version} is not released: its draft GitHub Release has every file${awaited(observed, deploymentsRead)}.`;
+      return `- ${observed.version} is not released: its draft GitHub Release has every file${awaited(observed, deploymentsRead)}`;
     },
     onNonEmpty: (names) => {
       return `- ${observed.version} is not released: its draft GitHub Release lacks ${Array.join(names, ', ')}.${personHint(configFile, workspace, observed)}`;
@@ -147,18 +149,23 @@ const publishedVersion = ({ deployment, files, version }: ObservedFilesVersion, 
 };
 
 /**
+ * Why a GitHub Release may not be seen though it is there.
+ */
+const DRAFTS_HIDDEN = 'A draft shows only to a token with push access.';
+
+/**
  * The line of a version whose GitHub Release is not seen: none before the version is tagged.
  */
 const unseenVersion = ({ tag, version }: ObservedFilesVersion) => {
   return Option.map(tag.commit, () => {
-    return `- ${version} is tagged, but no GitHub Release of it is seen: a draft shows only to a token with push access.`;
+    return `- ${version} is tagged, but no GitHub Release of it is seen. ${DRAFTS_HIDDEN}`;
   });
 };
 
 /**
  * The line of a version that is begun and not finished, none of a released, a rejected or an untouched one.
  */
-const unfinishedLine = (source: StatusSource, target: ObservedFiles) => {
+const unfinishedLine = (source: StatusSource, target: Pick<ObservedFiles, 'deployments' | 'workspace'>) => {
   return (observed: ObservedFilesVersion): Option.Option<string> => {
     if (observed.rejected || releasedOnce(target.deployments, observed.version)) {
       return Option.none();
@@ -217,5 +224,50 @@ export const filesSection = (source: StatusSource) => {
     const unfinished = Array.getSomes(Array.map([observed, ...observed.earlier], unfinishedLine(source, observed)));
 
     return [`### Files of \`${observed.workspace}\``, '', ...laneLines(source, observed), ...unfinished, ''];
+  };
+};
+
+/**
+ * The line of an unreleased version whose workspace has no target any more, which is what the plan says of it
+ * ({@link untargetedNotice}): none of a rejected one, nor of one a person published, which no run records any more.
+ */
+const untargetedLine = (removed: RemovedFiles) => {
+  return (observed: ObservedFilesVersion) => {
+    if (observed.rejected) {
+      return Option.none<string>();
+    }
+
+    const notice = `- ${untargetedNotice(removed, observed)}`;
+
+    return Match.value(pointOf(observed)).pipe(
+      Match.when('draft', () => {
+        return Option.some(notice);
+      }),
+      Match.when('published', () => {
+        return Option.none<string>();
+      }),
+      Match.when('unseen', () => {
+        return Option.some(`${notice} ${DRAFTS_HIDDEN}`);
+      }),
+      Match.exhaustive,
+    );
+  };
+};
+
+/**
+ * The section of a workspace whose `files` target the configuration no longer has: its heading, and a line per version
+ * its Deployments still say is unreleased, which a run finishes only beside another target of the workspace.
+ */
+export const removedFilesSection = (source: StatusSource) => {
+  return (removed: RemovedFiles) => {
+    const line = isTargeted(source.config, removed.workspace) ? unfinishedLine(source, removed) : untargetedLine(removed);
+    const unfinished = Array.getSomes(Array.map(removed.versions, line));
+
+    return Array.match(unfinished, {
+      onEmpty: Array.empty<string>,
+      onNonEmpty: (lines) => {
+        return [`### Files of \`${removed.workspace}\``, '', '- The configuration has no `files` target of it any more.', ...lines, ''];
+      },
+    });
   };
 };

@@ -55,6 +55,7 @@ describe('File plan: files a person builds', () => {
           {
             ...FILE_RELEASE,
             awaited: ['widgets-1.3.0.tar.gz'],
+            drafted: true,
             files: [],
           },
         ],
@@ -87,7 +88,9 @@ describe('File plan: files a person builds', () => {
     {
       files: waitingElsewhere(draftedFiles('1.3.0')),
       plan: {
-        ...noted('@acme/widgets 1.3.0 still lacks schema.json on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from.'),
+        ...noted(
+          '@acme/widgets 1.3.0 still lacks schema.json on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible.',
+        ),
         waitingFiles: [waitingArchive('1.3.0')],
       },
       title: 'tells a file of the workflow from the person’s where a version of another commit lacks both',

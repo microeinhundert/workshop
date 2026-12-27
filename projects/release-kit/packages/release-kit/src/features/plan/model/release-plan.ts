@@ -2,7 +2,7 @@ import { Array, Option, pipe, Result, Schema, Struct } from 'effect';
 
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
-import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
+import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
 import { planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
@@ -14,8 +14,9 @@ import { promotions } from '#src/features/plan/model/lane-promotions.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions, requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
+import { filesFact } from '#src/features/plan/model/removed-files.ts';
 import { NO_SITES, planSites, SiteReleaseSchema, withSites } from '#src/features/plan/model/site-plan.ts';
-import { countingRejection, type TargetVersion } from '#src/features/plan/model/target-version.ts';
+import { countingRejection, deployedIn, type TargetVersion } from '#src/features/plan/model/target-version.ts';
 import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
@@ -32,6 +33,7 @@ const TargetKindSchema = Schema.Union(
 /**
  * One release a run will make: a target, by its workspace's package name and its kind, at one version, released from
  * one commit under one tag into one lane (under the dist-tag that carries the lane), through the given steps.
+ * `withFiles` is given where files are released with it, whose gate alone then publishes its draft ({@link filesFact}).
  */
 const PlannedReleaseSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
@@ -42,6 +44,7 @@ const PlannedReleaseSchema = Schema.Struct({
   steps: Schema.Array(StepSchema),
   tag: Schema.NonEmptyString,
   version: Schema.NonEmptyString,
+  withFiles: Schema.Literal(true).pipe(Schema.optionalKey),
   workspace: Schema.NonEmptyString,
 });
 
@@ -52,9 +55,9 @@ export type PlannedRelease = typeof PlannedReleaseSchema.Type;
 
 /**
  * A version of a target already made (staged, tagged and drafted) in its release lane: its workspace, version, tag and
- * lane, and whether it is a prerelease.
+ * lane, whether it is a prerelease, and `withFiles` where files are released with it.
  */
-const LaneReleaseSchema = Schema.Struct(Struct.pick(PlannedReleaseSchema.fields, ['lane', 'prerelease', 'tag', 'version', 'workspace']));
+const LaneReleaseSchema = Schema.Struct(Struct.pick(PlannedReleaseSchema.fields, ['lane', 'prerelease', 'tag', 'version', 'withFiles', 'workspace']));
 
 /**
  * A lane release.
@@ -119,9 +122,10 @@ export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
 };
 
 /**
- * A version of a target in the lane it is staged into.
+ * A version of a target in the lane it is staged into, and whether files are released with it ({@link filesFact}).
  */
 interface VersionInLane {
+  readonly files: Pick<LaneRelease, 'withFiles'>;
   readonly lane: StagingLane;
   readonly observed: ObservedVersion;
   readonly state: ObservedState;
@@ -132,8 +136,9 @@ interface VersionInLane {
  * The release of a target's manifest version into its lane, from the run's commit, through every step of an npm
  * release.
  */
-const plannedRelease = ({ lane, state, target }: VersionInLane): PlannedRelease => {
+const plannedRelease = ({ files, lane, state, target }: VersionInLane): PlannedRelease => {
   return {
+    ...files,
     commit: state.commit,
     distTag: lane.distTag,
     kind: 'npm',
@@ -149,8 +154,9 @@ const plannedRelease = ({ lane, state, target }: VersionInLane): PlannedRelease 
 /**
  * A version of a target as it was made in the target's lane.
  */
-const laneRelease = ({ lane, observed, target }: VersionInLane): LaneRelease => {
+const laneRelease = ({ files, lane, observed, target }: VersionInLane): LaneRelease => {
   return {
+    ...files,
     lane: lane.lane,
     prerelease: Option.isSome(preTagOf(observed.version)),
     tag: observed.tag.name,
@@ -214,26 +220,13 @@ const applyDecisions = (version: TargetVersion, inLane: VersionInLane, plan: Rel
     workspace: version.target.workspace,
   };
 
-  const inThisLane = Option.filter(inLane.observed.deployment, (deployment) => {
-    return deployment.environment === lane.environment;
-  });
-
   const decisions = decideVersion({
     bumped: Array.contains(inLane.state.bumped, version.target.workspace),
     config: version.config,
     current: version.current,
     intended: intendedVersion(version.target.deployments, lane),
-    observed: Struct.assign(inLane.observed, {
-      deployment: Option.orElse(inThisLane, () => {
-        return deploymentOf(
-          Array.filter(version.target.deployments, (deployment) => {
-            return deployment.environment === lane.environment;
-          }),
-          lane.workspace,
-          inLane.observed.version,
-        );
-      }),
-    }),
+    observed: deployedIn(version, inLane.observed, lane.environment),
+    withFiles: inLane.files.withFiles === true,
     workspace: version.target.workspace,
   });
 
@@ -243,11 +236,29 @@ const applyDecisions = (version: TargetVersion, inLane: VersionInLane, plan: Rel
 };
 
 /**
+ * An observed version of a target in the lane found for it, as the plan counts it ({@link countingRejection}).
+ */
+const inLaneOf = (version: TargetVersion, observed: ObservedVersion, lane: StagingLane): VersionInLane => {
+  const { config, state, target } = version;
+
+  return {
+    files: filesFact(config, state, {
+      version: observed.version,
+      workspace: target.workspace,
+    }),
+    lane,
+    observed: countingRejection(version, observed),
+    state,
+    target,
+  };
+};
+
+/**
  * Adds what the plan decides about one version of a target to the plan so far: the version's lane
  * ({@link requireObservedLane}, or the notices that say why it has none), then {@link applyDecisions}.
  */
 const planVersion = (version: TargetVersion) => {
-  const { config, state, target } = version;
+  const { config, target } = version;
 
   return (plan: ReleasePlan, observed: ObservedVersion): ReleasePlan => {
     const lane = requireObservedLane(
@@ -264,16 +275,7 @@ const planVersion = (version: TargetVersion) => {
         });
       },
       onSuccess: (found) => {
-        return applyDecisions(
-          version,
-          {
-            lane: found,
-            observed: countingRejection(version, observed),
-            state,
-            target,
-          },
-          plan,
-        );
+        return applyDecisions(version, inLaneOf(version, observed, found), plan);
       },
     });
   };
