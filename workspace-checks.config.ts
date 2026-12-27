@@ -143,7 +143,7 @@ export default defineConfig({
         reason: "workspace-checks' release workflow, named after the project; it calls release-kit's reusable workflow with workspace-checks' release configuration and builds release-kit's command line before each job.",
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents/repository-structure.md',
         projects: ['workspace-checks'],
         reason: 'The agent instructions link the package that checks the boundary rule and the ADR that publishes it.',
       },
@@ -260,7 +260,7 @@ export default defineConfig({
           reason: 'Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md).',
         },
         {
-          file: 'AGENTS.md',
+          file: 'docs/agents/commands-and-permissions.md',
           reason: 'The agent instructions name the repository the issues and pull requests live in, for `gh api`.',
         },
         {
