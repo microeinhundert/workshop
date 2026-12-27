@@ -5,6 +5,7 @@ import type { TestProjectInlineConfiguration } from 'vitest/config';
 
 import { emulateMediaFeatures } from '#src/app/vite/emulate-media-features.ts';
 import { accessibilityTree, pictureOfPart } from '#src/app/vite/story-commands.ts';
+import { watchPage } from '#src/app/vite/watch-page.ts';
 
 /**
  * The test settings of a project.
@@ -26,6 +27,7 @@ const STORY_BROWSER: ProjectTest['browser'] = {
     accessibilityTree,
     emulateMediaFeatures,
     pictureOfPart,
+    watchPage,
   },
   enabled: true,
   expect: {
@@ -102,7 +104,7 @@ export const storiesProject = (directory: string): TestProjectInlineConfiguratio
       browser: STORY_BROWSER,
       name: 'stories',
       // What stands later runs first after a story, so its picture is taken before its accessibility is looked into.
-      setupFiles: [`${import.meta.dirname}/accessibility-setup.ts`, ...(COMPARES_PICTURES ? [`${import.meta.dirname}/picture-setup.ts`] : [])],
+      setupFiles: [`${import.meta.dirname}/watch-setup.ts`, `${import.meta.dirname}/accessibility-setup.ts`, ...(COMPARES_PICTURES ? [`${import.meta.dirname}/picture-setup.ts`] : [])],
     },
   };
 };

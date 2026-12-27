@@ -1,4 +1,4 @@
-import { Cause, Effect } from 'effect';
+import { Cause, Duration, Effect } from 'effect';
 
 import type { MediaFeatures } from '#src/shared/model/media-features.ts';
 import type { WindowPart } from '#src/shared/model/window-part.ts';
@@ -27,6 +27,10 @@ declare module 'vitest/browser' {
      * A picture of a part of the story's window, as Base64 of a PNG.
      */
     readonly pictureOfPart: (part: WindowPart) => Promise<string>;
+    /**
+     * Says what the page does next, so that a page that never does more is found; `null` when it is done.
+     */
+    readonly watchPage: (step: null | string) => Promise<void>;
   }
 }
 
@@ -38,13 +42,27 @@ export const inTestBrowser = (): boolean => {
 };
 
 /**
- * What a promise of Vitest's gives; one that is rejected is a defect, which fails the story's test as it is.
+ * The longest the browser of the tests may take to do one thing. It takes a few milliseconds on an idle machine.
  */
-export const awaited = <Value>(promise: () => Promise<Value>) => {
+const LONGEST_WAIT = Duration.seconds(10);
+
+/**
+ * What a promise of the tests' browser gives, or a defect that fails the story's test: the promise's own where it is
+ * rejected, or one that says what was waited for where it takes too long.
+ */
+export const awaited = <Value>(what: string, promise: () => Promise<Value>) => {
   return Effect.tryPromise({
     catch: Cause.die,
     try: promise,
-  }).pipe(Effect.catch(Effect.failCause));
+  }).pipe(
+    Effect.catch(Effect.failCause),
+    Effect.timeoutOrElse({
+      duration: LONGEST_WAIT,
+      orElse: () => {
+        return Effect.die(new Error(`The browser of the tests had not ${what} after ${Duration.format(LONGEST_WAIT)}.`));
+      },
+    }),
+  );
 };
 
 /**
@@ -52,11 +70,11 @@ export const awaited = <Value>(promise: () => Promise<Value>) => {
  * such a browser can: a reader's is their own.
  */
 export const emulateInBrowser = Effect.fn('emulateInBrowser')(function* (features: MediaFeatures) {
-  const { commands } = yield* awaited(() => {
+  const { commands } = yield* awaited('loaded its commands', () => {
     return import('vitest/browser');
   });
 
-  yield* awaited(() => {
+  yield* awaited('set the media features', () => {
     return commands.emulateMediaFeatures(features);
   });
 });

@@ -75,11 +75,11 @@ const placedEnds = Effect.acquireRelease(
  * Presses Tab, as a person does, and gives what has the focus then.
  */
 const nextFocused = Effect.gen(function* () {
-  const { userEvent } = yield* awaited(() => {
+  const { userEvent } = yield* awaited('loaded its keyboard', () => {
     return import('vitest/browser');
   });
 
-  yield* awaited(() => {
+  yield* awaited('pressed Tab', () => {
     return userEvent.tab();
   });
 

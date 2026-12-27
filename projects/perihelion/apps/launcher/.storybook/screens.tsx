@@ -1,4 +1,4 @@
-import { Array, Cause, Effect, Number, Option, pipe, Predicate, String } from 'effect';
+import { Array, Cause, Duration, Effect, Function, Number, Option, pipe, Predicate, String } from 'effect';
 import { expect, spyOn, userEvent, within } from 'storybook/test';
 
 import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.tsx';
@@ -32,7 +32,53 @@ const LONGEST_ENTRANCE = 2000;
 const LEAST_MARGIN = 25;
 
 /**
- * Waits until everything that comes with a screen is there, so that nothing is looked at while it is half dark.
+ * The longest a story waits for what comes with a screen: that, and a second for a busy machine.
+ */
+const LONGEST_WAIT = Duration.millis(LONGEST_ENTRANCE + 1000);
+
+/**
+ * What a failed story calls an animation: its name in the stylesheet, or what moves over, and how far it is.
+ */
+const nameOf = (animation: Animation): string => {
+  const { id, playState } = animation;
+
+  if (Predicate.hasProperty(animation, 'animationName') && Predicate.isString(animation.animationName)) {
+    return `${animation.animationName} (${playState})`;
+  }
+
+  if (Predicate.hasProperty(animation, 'transitionProperty') && Predicate.isString(animation.transitionProperty)) {
+    return `${animation.transitionProperty} (${playState})`;
+  }
+
+  return `${id} (${playState})`;
+};
+
+/**
+ * The failure of a story whose animations have not all come to their end in time.
+ */
+const notThere = (animations: readonly Animation[]) => {
+  const unfinished = Array.filter(animations, ({ playState }) => {
+    return playState !== 'finished';
+  });
+
+  return Effect.die(new Error(`Not there after ${Duration.format(LONGEST_WAIT)}: ${Array.join(Array.map(unfinished, nameOf), ', ')}`));
+};
+
+/**
+ * Waits for the end of an animation. One that is taken away with its element has ended, too.
+ */
+const ended = ({ finished }: Animation) => {
+  return Effect.ignore(
+    Effect.tryPromise({
+      catch: Function.constVoid,
+      try: Function.constant(finished),
+    }),
+  );
+};
+
+/**
+ * Waits until everything that comes with a screen is there, so that nothing is looked at while it is half dark. What
+ * is not there in time fails the story by its name.
  */
 const settled = async ({ ownerDocument }: HTMLElement) => {
   const entrances = Array.filter(ownerDocument.getAnimations(), ({ effect }) => {
@@ -41,10 +87,18 @@ const settled = async ({ ownerDocument }: HTMLElement) => {
     return Predicate.isNumber(end) && end < LONGEST_ENTRANCE;
   });
 
-  await Promise.allSettled(
-    Array.map(entrances, ({ finished }) => {
-      return finished;
-    }),
+  await Effect.runPromise(
+    Effect.forEach(entrances, ended, {
+      concurrency: 'unbounded',
+      discard: true,
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: LONGEST_WAIT,
+        orElse: () => {
+          return notThere(entrances);
+        },
+      }),
+    ),
   );
 };
 
@@ -99,6 +153,17 @@ export const pressing = (step: PressedButton) => {
 };
 
 /**
+ * Holds the clock the moment of a playing Show is counted by, and no other: React, the browser's animations and the
+ * tests go by `performance.now()`, which has to go on.
+ */
+const holdClock = () => {
+  const clock = Effect.runSync(Effect.clockWith(Effect.succeed));
+  const now = Effect.runSync(clock.monotonicTimeNanos);
+
+  spyOn(clock, 'monotonicTimeNanosUnsafe').mockReturnValue(now);
+};
+
+/**
  * What every story of a screen has: the window the Launcher opens with, the presses that lead there, and a clock that
  * stands still, so that a playing Show stays at its moment.
  */
@@ -108,9 +173,7 @@ export const SCREEN_META = {
       options: SCREEN_NAMES,
     },
   },
-  beforeEach: () => {
-    spyOn(performance, 'now').mockReturnValue(performance.now());
-  },
+  beforeEach: holdClock,
   globals: OPENING_WINDOW.globals,
   parameters: WINDOW_PARAMETERS,
   play: pressThrough,

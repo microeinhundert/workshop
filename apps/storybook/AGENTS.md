@@ -36,6 +36,9 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 
 ## Traps
 
+- **Wait for the browser through `awaited`**, which names what it waits for and gives it a limit. A limit in the page does nothing for a page stuck in a script: `watchPage` watches from Node.
+- **Never hold `performance.now()` still in a story.** React, Vitest and Playwright's part of the page go by it. Hold the clock the part itself reads.
+
 - **Storybook reads `.storybook/` as text.** It takes `tags` only from a call of a function named `definePreview`, imported from a path with `storybook` in it, and only where the value is written there. So the shell's functions keep Storybook's names, and each preview writes `tags: ['autodocs']` itself.
 - **`storybook.lock`** in a `.storybook/` is written by Storybook and committed as it is.
 - **The build sets `NODE_ENV` itself.** Under a test run's, React's JSX writes the path of every source file into the pages, which are public.

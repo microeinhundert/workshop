@@ -66,7 +66,7 @@ const inMode = (mode: string, findings: Findings): FindingsInModes => {
 const axeNow = Effect.fn('axeNow')(function* ({ globals, id, parameters }: TestedStory, without: readonly string[]) {
   const reports = MutableRef.make<readonly Report[]>([]);
 
-  yield* awaited(async () => {
+  yield* awaited('run axe over the story', async () => {
     await waitForAnimations();
     await runAxe({
       globals,

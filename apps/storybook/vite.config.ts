@@ -30,8 +30,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Storybook loads its configuration and runs a preview's hooks outside any runtime.
-    files: ['src/app/main.ts', 'src/app/preview.ts'],
+    // Storybook loads its configuration and runs a preview's hooks outside any runtime, and Vitest a command.
+    files: ['src/app/main.ts', 'src/app/preview.ts', 'src/app/vite/watch-page.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },
@@ -54,7 +54,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The setup files of the stories' tests, whose cases Storybook writes: a hook is the only place left to look at
     // each, and Vitest awaits its promise.
-    files: ['src/app/accessibility-setup.ts', 'src/app/picture-setup.ts'],
+    files: ['src/app/accessibility-setup.ts', 'src/app/picture-setup.ts', 'src/app/watch-setup.ts'],
     rules: {
       'effecttsgo/async-function': 'off',
       'house/no-detached-effect-run': 'off',
@@ -120,6 +120,8 @@ export default defineConfig(
           'src/app/vite.ts',
           'src/app/vite/emulate-media-features.ts',
           'src/app/vite/story-commands.ts',
+          'src/app/vite/watch-page.ts',
+          'src/app/watch-setup.ts',
           'src/shared/lib/announcements.ts',
           'src/shared/lib/axe-faults.ts',
           'src/shared/lib/color-scheme.ts',
