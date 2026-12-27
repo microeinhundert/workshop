@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
+import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
  * A moment the timeline is kept at, wherever the Show is.
@@ -144,9 +145,7 @@ const isShown = (transport: Transport) => {
  * What the Stage last said, for what happens between two renders.
  */
 const useLastSaid = (transport: Transport) => {
-  const [lastSaid] = useState(() => {
-    return MutableRef.make(transport);
-  });
+  const lastSaid = useMutableRef(transport);
 
   useEffect(() => {
     MutableRef.set(lastSaid, transport);
@@ -156,14 +155,19 @@ const useLastSaid = (transport: Transport) => {
 };
 
 /**
- * Lets go of the moment the timeline is kept at, as soon as this is so.
+ * Lets go of the moment the timeline is kept at as this comes to be so. While it stays so, a moment can be held anew.
  */
 const useLetGo = (isDue: boolean, setHeld: (held: Option.Option<HeldMoment>) => void) => {
-  useEffect(() => {
+  const [wasDue, setWasDue] = useState(false);
+
+  // React renders again at once, before it shows anything of this render.
+  if (wasDue !== isDue) {
+    setWasDue(isDue);
+
     if (isDue) {
       setHeld(Option.none());
     }
-  }, [isDue, setHeld]);
+  }
 };
 
 /**
@@ -171,7 +175,7 @@ const useLetGo = (isDue: boolean, setHeld: (held: Option.Option<HeldMoment>) => 
  */
 export const useHeldMoment = (transport: Transport, { isRefused, isThere, move }: ShowMover): HeldTimeline => {
   const lastSaid = useLastSaid(transport);
-  const [held, setHeld] = useState(Option.none<HeldMoment>());
+  const [held, setHeld] = useState(Option.none<HeldMoment>);
 
   useLetGo(isRefused, setHeld);
   useLetGo(!isThere, setHeld);
