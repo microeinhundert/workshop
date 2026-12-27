@@ -3,6 +3,7 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import type { CommentLine } from '../../shared/lib/comment-units.ts';
 import { COMMENT_WIDTH, overWidthLines, rewrapLines } from '../../shared/lib/comment-wrap.ts';
+import { isSuppression } from '../../shared/lib/suppression-comments.ts';
 
 /**
  * A JSDoc body line: the asterisk that frames it, with the space after it, and its text.
@@ -15,8 +16,8 @@ const JSDOC_LINE = /^(\s*\*)( ?)(.*)$/u;
 const LINE_COMMENT = /^(\s*\/\/)( ?)(.*)$/u;
 
 /**
- * Comments that instruct a tool and are not prose: a lint or coverage directive, a type-check directive, a region
- * marker, and a triple-slash directive.
+ * Comments that instruct a tool and are not prose, beside those that silence one ({@link isSuppression}): the end of
+ * such a comment's reach, a region marker, a triple-slash directive and the directives of tools the list does not hold.
  */
 const DIRECTIVE = /^(?:\/|\s*(?:@ts-|#(?:end)?region|biome|c8|eslint|global |istanbul|jshint|oxlint|prettier|sourceMappingURL|tslint|v8))/u;
 
@@ -142,7 +143,7 @@ const jsdocBody = (context: Context, comment: ESTree.Comment): Option.Option<Bod
  * other tools read.
  */
 const isOwnProse = (context: Context, comment: ESTree.Comment): boolean => {
-  if (comment.type !== 'Line' || DIRECTIVE.test(comment.value)) {
+  if (comment.type !== 'Line' || DIRECTIVE.test(comment.value) || isSuppression(comment.value, 'script')) {
     return false;
   }
 
