@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path, PlatformError } from 'effect';
 
-import { isUnderGitEntry } from '#src/shared/lib/working-copy.ts';
+import { isUnderGitEntry } from '#src/shared/lib/git-entry.ts';
 import { git } from '#tests/helpers/hermetic-git.ts';
 import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 

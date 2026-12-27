@@ -6,9 +6,9 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // This package is where git and `gh` are started: `working-copy.ts` and `github-cli.ts` make the commands every
-    // other package runs through, and the suite of `hermeticGit` starts a git of its own as the code under test would.
-    files: ['src/shared/lib/working-copy.ts', 'src/shared/lib/github-cli.ts', 'tests/helpers/hermetic-git.test.ts'],
+    // This package is where git and `gh` are started: `git-run.ts` and `github-cli.ts` make the commands every other
+    // package runs through, and the suite of `hermeticGit` starts a git of its own as the code under test would.
+    files: ['src/shared/lib/git-run.ts', 'src/shared/lib/github-cli.ts', 'tests/helpers/hermetic-git.test.ts'],
     rules: {
       'house/no-raw-git-command': 'off',
     },
