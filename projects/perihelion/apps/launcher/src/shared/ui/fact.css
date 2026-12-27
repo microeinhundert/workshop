@@ -1,0 +1,7 @@
+.fact {
+  color: var(--color-paper);
+  font: var(--voice-font);
+  font-stretch: var(--voice-width);
+  letter-spacing: var(--voice-spacing);
+  text-box: trim-both cap alphabetic;
+}

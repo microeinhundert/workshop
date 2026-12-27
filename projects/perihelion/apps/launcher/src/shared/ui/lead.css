@@ -1,0 +1,18 @@
+.lead {
+  color: var(--color-paper);
+  font: var(--lead-font);
+  font-stretch: var(--lead-width);
+  letter-spacing: var(--lead-spacing);
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+.lead[data-tone='quiet'] {
+  color: var(--color-quiet);
+}
+
+.lead[data-tone='amount'] {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--lead-weight-amount);
+  white-space: nowrap;
+}

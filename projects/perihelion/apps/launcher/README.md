@@ -76,7 +76,11 @@ The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps
 
 Each yes that follows a no, or no answer, has a random id of its own, which the Stage keeps its reports under. So what a Stage left before a no is never sent after a later yes. A yes that was kept without an id is given one as the Launcher starts, and the log says `reports_consent_unkept` where that one cannot be kept. The id is in no report.
 
-The page asks between the name and the title of whatever screen there is, and holds nothing up: the download goes on, and the Stage can be started. The question stands until it is answered, on every screen but the warning of flashing light. Afterwards a line at the top right, "Reports are on" or "Reports are off", opens the same place again, on every screen. An answer that cannot be saved is said there. Where a no can be neither saved nor the yes before it forgotten, nothing is sent until the Launcher quits, and the place offers "Turn them off" again until that is saved. The words are in `reports-words.ts` and `sentry-words.ts` of `src/pages/launcher-page/`, and the guide [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) says at length what the page says in short: it is not linked from the page, since the Launcher opens no other.
+The question is a page of its own, which opens once the download has begun, or at the start where the Stage is already there. It holds nothing up: the download goes on, and the header says how far it is and starts the Stage once it is ready. Who starts it without an answer is asked again when the Stage has closed. The warning of flashing light, a failure and a Stage in use come before the question. On every other screen a line at the top right, "Reports are on" or "Reports are off", opens the same page as settings, and an answer or "Close" leads back.
+
+An answer that cannot be saved is said beside the buttons, and the page stays. Where a no can be neither saved nor the yes before it forgotten, nothing is sent until the Launcher quits. The settings then say so and offer "Turn them off" whenever they are opened, until that is saved.
+
+The words are in `reports-words.ts` and `sentry-words.ts` of `src/pages/launcher-page/`, and the guide [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) says at length what the page says in short: it is not linked from the page, since the Launcher opens no other.
 
 What is sent after a yes:
 

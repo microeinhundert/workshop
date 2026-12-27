@@ -1,9 +1,23 @@
-import type { ReactElement, ReactNode } from 'react';
+import { Function } from 'effect';
+import { type ReactElement, type ReactNode, useId } from 'react';
 import { type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts } from 'react-router';
 
-import { StageName } from '#src/shared/ui/stage-name.tsx';
+import { ButtonLink } from '#src/shared/ui/button-link.tsx';
+import { Lead } from '#src/shared/ui/lead.tsx';
+import { Lines } from '#src/shared/ui/lines.tsx';
+import { Name, type NameLight } from '#src/shared/ui/name.tsx';
+import { Page } from '#src/shared/ui/page.tsx';
+import { Title } from '#src/shared/ui/title.tsx';
+import { WindowFrame } from '#src/shared/ui/window-frame.tsx';
 
 import APP_STYLESHEET from '#src/app/app.css?url';
+
+/**
+ * The name of an app in which something failed.
+ */
+const OUTLINE: NameLight = {
+  kind: 'outline',
+};
 
 /**
  * Props of {@link Layout}: the page of the current route.
@@ -56,26 +70,29 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
 };
 
 /**
- * What stands in place of a page that could not be shown, with the way back to the Launcher's own.
+ * What stands in place of a page that could not be shown, with the way back to the Launcher's own. It is composed as
+ * every other failure is.
  */
 export const ErrorBoundary = (): ReactElement => {
+  const factsAnchor = useId();
+  const leadAnchor = useId();
+
   return (
-    <main>
-      <StageName light="out" lit={1} />
-      <div className="panel">
-        <div className="panel-head">
-          <h1>
-            <span className="panel-line">The Launcher</span> <span className="panel-line">couldn’t show this</span>
-          </h1>
-        </div>
-        <p className="panel-text">Something in the Launcher went wrong. The Stage and what has been downloaded are not affected.</p>
-        <div className="panel-controls">
-          <a className="action action-main" href="/">
-            <span>Show the Launcher again</span>
-          </a>
-        </div>
-      </div>
-    </main>
+    <WindowFrame currency="current" entrance="words" header={null} leaving={null} name={<Name light={OUTLINE} place="cropped" />} onEscape={Function.constVoid} screenKey="page-error">
+      <Page
+        actions={<ButtonLink href="/" label="Show the Launcher again" />}
+        facts={null}
+        factsAnchor={factsAnchor}
+        lead={<Lead lines={['Something in the Launcher went wrong.', 'The Stage and what has been downloaded are not affected.']} tone="plain" />}
+        leadAnchor={leadAnchor}
+        note={null}
+        title={
+          <Title describedBy={leadAnchor} titleRef={null} tone="plain">
+            <Lines lines={['The Launcher', 'couldn’t show this']} />
+          </Title>
+        }
+      />
+    </WindowFrame>
   );
 };
 

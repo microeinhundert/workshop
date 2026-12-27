@@ -1,0 +1,20 @@
+/**
+ * The letters hang out a little to the left, so that their stems and not their boxes stand on the margin.
+ */
+.title {
+  color: var(--color-paper);
+  font: var(--display-font);
+  font-stretch: var(--display-width);
+  letter-spacing: var(--display-spacing);
+  margin: 0;
+  margin-inline-start: var(--display-hang);
+  outline: none;
+  text-box: trim-both cap alphabetic;
+  text-transform: uppercase;
+  white-space: nowrap;
+  word-spacing: var(--display-word-spacing);
+}
+
+.title[data-tone='warning'] {
+  color: var(--color-warning);
+}

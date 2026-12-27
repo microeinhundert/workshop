@@ -6,7 +6,7 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { holdStopInPage, screenInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
+import { holdStopInPage, posterInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, screenShown, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
@@ -39,7 +39,7 @@ layer(NodeServices.layer, {
   excludeTestServices: true,
 })('the Launcher in Electron, with a Stage that refuses and takes its time', (it) => {
   it.effect.skipIf(Option.isNone(electronPath()))(
-    'says what was refused in place of the note, and then offers nothing while the Stage closes',
+    'says what was refused in place of the words, and then offers nothing while the Stage closes',
     () => {
       return Effect.gen(function* () {
         const build = yield* buildLauncher('tests/stand-in');
@@ -67,7 +67,7 @@ layer(NodeServices.layer, {
         const topAfter = yield* titleTop(page);
 
         const refused = yield* Effect.promise(() => {
-          return page.evaluate(screenInPage);
+          return page.evaluate(posterInPage);
         });
 
         yield* Effect.promise(() => {
@@ -77,19 +77,17 @@ layer(NodeServices.layer, {
         yield* screenShown(page, 'Closing the Stage');
 
         const closing = yield* Effect.promise(() => {
-          return page.evaluate(screenInPage);
+          return page.evaluate(posterInPage);
         });
 
         assert.strictEqual(topAfter, topBefore, 'the title moved as the refusal appeared');
         assert.deepStrictEqual(refused, {
           controls: 3,
-          isNameCovered: false,
-          words: ['That didn’t work. Try again, or close the Stage and start it again.'],
+          words: ['That didn’t work. Try again,', 'or close the Stage and start it again.'],
         });
         assert.deepStrictEqual(closing, {
           controls: 0,
-          isNameCovered: false,
-          words: ['Its window closes too. You can start it again from here.'],
+          words: ['Its window closes too.', 'You can start it again from here.'],
         });
       });
     },

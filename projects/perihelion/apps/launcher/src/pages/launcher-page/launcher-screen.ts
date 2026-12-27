@@ -1,10 +1,11 @@
-import { Function, Match } from 'effect';
+import { Function, Match, Option } from 'effect';
 
 import type { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
+import { failurePage, failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { amountsUpTo, DARK_SCREEN, type LauncherScreen, type ScreenAction, ScreenProgress } from '#src/pages/launcher-page/screen-parts.ts';
+import { amountsUpTo, type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
+import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
 
 /**
  * A Stage that runs and answers.
@@ -12,12 +13,34 @@ import { amountsUpTo, DARK_SCREEN, type LauncherScreen, type ScreenAction, Scree
 type RunningStage = (typeof StageRun.cases.Running)['Type'];
 
 /**
+ * A poster about the Stage.
+ */
+type StagePoster = PosterScreen<StageKey>;
+
+/**
+ * What a poster is unless it says otherwise: nothing goes on and there is nothing to press.
+ */
+const STILL_POSTER: Pick<StagePoster, 'actions' | 'kind' | 'progress'> = {
+  actions: [],
+  kind: 'poster',
+  progress: ScreenProgress.cases.None.make({}),
+};
+
+/**
+ * What a poster is while the Launcher or the Stage works, for a time nobody knows.
+ */
+const WORKING_POSTER: Pick<StagePoster, 'actions' | 'kind' | 'progress'> = {
+  ...STILL_POSTER,
+  progress: ScreenProgress.cases.Work.make({}),
+};
+
+/**
  * The button that closes the Stage.
  */
 const CLOSE_STAGE: ScreenAction = {
   command: 'stop',
-  isMain: false,
   label: 'Close the Stage',
+  rank: 'quiet',
 };
 
 /**
@@ -27,80 +50,87 @@ const startWith = (label: string): readonly ScreenAction[] => {
   return [
     {
       command: 'start',
-      isMain: true,
       label,
+      rank: 'main',
     },
   ];
 };
 
 /**
- * The screen of a download: the Stage appears in the name as far as it has arrived.
+ * The poster of a download: the Stage appears in the name as far as it has arrived.
  */
-const downloadScreen = (received: number, size: number): LauncherScreen => {
+const downloadPoster = (received: number, size: number): StagePoster => {
   const part = received / size;
   const amount = amountsUpTo(size);
 
   return {
-    ...DARK_SCREEN,
+    ...STILL_POSTER,
     key: 'downloading',
-    light: 'arriving',
+    light: {
+      kind: 'fill',
+      part,
+    },
     progress: ScreenProgress.cases.Download.make({
       amount: `${amount(received)} of ${amount(size)}`,
       part,
       percent: `${Math.floor(part * 100)}%`,
     }),
-    text: 'You can close the Launcher at any time. The download picks up where it left off.',
-    title: ['Downloading', 'the Stage'],
+    title: 'Downloading the Stage',
+    words: ['You can close the Launcher at any time.', 'The download picks up where it left off.'],
   };
 };
 
 /**
  * The screen of an installation, while the Stage does not run.
  */
-const installScreen = Match.typeTags<InstallState, LauncherScreen>()({
+const installScreen = Match.typeTags<InstallState, StageScreen>()({
   Checking: () => {
     return {
-      ...DARK_SCREEN,
+      ...WORKING_POSTER,
       key: 'checking',
-      light: 'absent',
-      progress: ScreenProgress.cases.Work.make({}),
-      text: 'If it isn’t on this computer yet, the download starts by itself.',
-      title: ['Looking for', 'the Stage'],
+      light: {
+        kind: 'absent',
+      },
+      title: 'Looking for the Stage',
+      words: ['If it isn’t on this computer yet, the download starts by itself.'],
     };
   },
   Downloading: ({ received, size }) => {
-    return downloadScreen(received, size);
+    return downloadPoster(received, size);
   },
   Failed: ({ failure }) => {
     return failureScreen(failure);
   },
   Installed: ({ version }) => {
     return {
-      ...DARK_SCREEN,
+      ...STILL_POSTER,
       actions: startWith('Start the Stage'),
       key: 'ready',
-      light: 'full',
-      text: `Version ${version} opens in its own window. You play the Show from here.`,
-      title: ['The Stage', 'is ready'],
+      light: {
+        kind: 'lit',
+      },
+      title: 'The Stage is ready',
+      words: [`Version ${version} opens in its own window.`, 'You play the Show from here.'],
     };
   },
   Unpacking: () => {
     return {
-      ...DARK_SCREEN,
+      ...WORKING_POSTER,
       key: 'unpacking',
-      light: 'packed',
-      progress: ScreenProgress.cases.Work.make({}),
-      text: 'Everything has arrived. This can take a few minutes.',
-      title: ['Unpacking', 'the Stage'],
+      light: {
+        kind: 'packed',
+      },
+      title: 'Unpacking the Stage',
+      words: ['Everything has arrived.', 'This can take a few minutes.'],
     };
   },
 });
 
 /**
- * The screen of a Stage that starts, whose light comes up.
+ * The poster of a Stage that starts, whose light comes up.
  */
-const STARTING_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+const STARTING_POSTER: StagePoster = {
+  ...WORKING_POSTER,
   actions: [
     {
       ...CLOSE_STAGE,
@@ -108,155 +138,191 @@ const STARTING_SCREEN: LauncherScreen = {
     },
   ],
   key: 'starting',
-  light: 'rising',
-  progress: ScreenProgress.cases.Work.make({}),
-  text: 'It opens in its own window. The first start takes longer, up to three minutes.',
-  title: ['Starting', 'the Stage'],
+  light: {
+    kind: 'rising',
+  },
+  title: 'Starting the Stage',
+  words: ['It opens in its own window.', 'The first start takes longer, up to three minutes.'],
 };
 
 /**
- * The warning of flashing light, which stands before the Show and takes the poster for itself.
+ * The warning of flashing light, which stands before the Show and takes the page for itself.
  */
-const FLASH_WARNING_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+const FLASH_WARNING_PAGE: PageScreen<StageKey> = {
   actions: [
     {
       command: 'soften',
-      isMain: true,
       label: 'Play with softened flashes',
+      rank: 'main',
     },
     {
       command: 'flash',
-      isMain: false,
       label: 'Play with full flashes',
+      rank: 'other',
     },
     CLOSE_STAGE,
   ],
+  caption: Option.none(),
+  facts: [['Strobes flash across the whole Hall, up to 3 times a second.'], ['Softened, the strobes only glow.', 'That lowers the risk, but doesn’t remove it.']],
   key: 'flash-warning',
-  light: 'aside',
-  text: 'Flashing lights can set off seizures in people with photosensitive epilepsy. Strobes flash across the whole Hall, up to 3 times a second. Softened, the strobes only glow. That lowers the risk, but doesn’t remove it.',
+  kind: 'page',
+  lead: ['Flashing lights can set off seizures in people with photosensitive epilepsy.'],
+  light: {
+    kind: 'unlit',
+  },
+  note: Option.none(),
   title: ['This Show has', 'flashing lights'],
+  tone: 'warning',
 };
 
 /**
- * The screen of a Stage that is gone without the Launcher having closed it: the person closed its window, or it ended
- * or stopped answering by itself. Which of them it was is not known, so the screen claims none, and its light is low
+ * The poster of a Stage that is gone without the Launcher having closed it: the person closed its window, or it ended
+ * or stopped answering by itself. Which of them it was is not known, so the poster claims none, and its light is low
  * and not out.
  */
-const LOST_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+const LOST_POSTER: StagePoster = {
+  ...STILL_POSTER,
   actions: startWith('Start it again'),
   key: 'lost',
-  light: 'low',
-  text: 'Its window was closed, or it stopped answering. Start it again, and the Show plays from the beginning.',
-  title: ['The Stage is', 'no longer running'],
+  light: {
+    kind: 'low',
+  },
+  title: 'The Stage is no longer running',
+  words: ['Its window was closed, or it stopped answering.', 'Start it again, and the Show plays from the beginning.'],
 };
 
 /**
- * The screen of a Stage that found something else in its place: most likely another Stage, started from the project or
+ * The page of a Stage that found something else in its place: most likely another Stage, started from the project or
  * left over from a Launcher that was ended by force.
  */
-const PORT_TAKEN_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+const PORT_TAKEN_PAGE: PageScreen<StageKey> = failurePage({
   actions: startWith('Start the Stage'),
+  help: ['Close the other Stage, then start this one.'],
   key: 'port-taken',
-  text: 'It was started without this Launcher, or is left over from last time. Close the other Stage, then start this one.',
   title: ['Another Stage', 'seems to be open'],
-};
+  what: 'It was started without this Launcher, or is left over from last time.',
+});
 
 /**
- * The screen of a Stage of another version. The step that helps is outside the Launcher, so its button is not the main
+ * The page of a Stage of another version. The step that helps is outside the Launcher, so its button is not the main
  * one.
  */
-const VERSION_MISMATCH_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+const VERSION_MISMATCH_PAGE: PageScreen<StageKey> = failurePage({
   actions: [
     {
       command: 'start',
-      isMain: false,
       label: 'Try again',
+      rank: 'other',
     },
   ],
+  help: ['Get the newest Launcher, and start the Stage from there.'],
   key: 'version-mismatch',
-  text: 'They come from different versions, so the Launcher closed the Stage. Get the newest Launcher, and start the Stage from there.',
   title: ['The Stage doesn’t', 'match this Launcher'],
+  what: 'They come from different versions, so the Launcher closed the Stage.',
+});
+
+/**
+ * What a Show has of its own beside how far it is.
+ */
+interface ShowPart extends Pick<StagePoster, 'actions' | 'title' | 'words'> {
+  readonly lightKind: 'line' | 'line-low';
+}
+
+/**
+ * What a Show has of its own while it plays.
+ */
+const PLAYING: ShowPart = {
+  actions: [
+    {
+      command: 'pause',
+      label: 'Pause',
+      rank: 'main',
+    },
+    CLOSE_STAGE,
+  ],
+  lightKind: 'line',
+  title: 'The Show is playing',
+  words: ['Watch it in the Stage’s window.', 'When it ends, it starts over.'],
 };
 
 /**
- * The words of a Show that can play, and how bright the name is above them.
+ * What a Show has of its own while it rests.
  */
-const showWords = (isPlaying: boolean): Pick<LauncherScreen, 'light' | 'text' | 'title'> => {
-  if (isPlaying) {
-    return {
-      light: 'full',
-      text: 'Watch it in the Stage’s window. When it ends, it starts over.',
-      title: ['The Show', 'is playing'],
-    };
-  }
-
-  return {
-    light: 'low',
-    text: 'Press play to go on from here, or pick another moment on the line.',
-    title: ['The Show', 'is paused'],
-  };
+const PAUSED: ShowPart = {
+  actions: [
+    {
+      command: 'play',
+      label: 'Play',
+      rank: 'main',
+    },
+    CLOSE_STAGE,
+  ],
+  lightKind: 'line-low',
+  title: 'The Show is paused',
+  words: ['Press play to go on from here, or pick another moment on the line.'],
 };
 
 /**
  * The screen of a Stage that runs and answers.
  */
-const runningScreen = ({ isFlashWarningGiven, isPlaying, seconds }: RunningStage): LauncherScreen => {
+const runningScreen = ({ isFlashWarningGiven, isPlaying, seconds }: RunningStage): StageScreen => {
   if (!isFlashWarningGiven) {
-    return FLASH_WARNING_SCREEN;
+    return FLASH_WARNING_PAGE;
   }
 
+  const { lightKind, ...show } = isPlaying ? PLAYING : PAUSED;
+
   return {
-    ...DARK_SCREEN,
-    ...showWords(isPlaying),
-    actions: [CLOSE_STAGE],
+    ...STILL_POSTER,
+    ...show,
     key: 'running',
+    light: {
+      kind: lightKind,
+      part: seconds / SHOW_SECONDS,
+    },
     progress: ScreenProgress.cases.Show.make({
-      isPlaying,
       seconds,
     }),
   };
 };
 
 /**
- * The screen of a Stage that was asked to close and has not yet.
+ * The poster of a Stage that was asked to close and has not yet.
  */
-const CLOSING_SCREEN: LauncherScreen = {
-  ...DARK_SCREEN,
+const CLOSING_POSTER: StagePoster = {
+  ...WORKING_POSTER,
   key: 'closing',
-  light: 'falling',
-  progress: ScreenProgress.cases.Work.make({}),
-  text: 'Its window closes too. You can start it again from here.',
-  title: ['Closing', 'the Stage'],
+  light: {
+    kind: 'falling',
+  },
+  title: 'Closing the Stage',
+  words: ['Its window closes too.', 'You can start it again from here.'],
 };
 
 /**
- * What the page itself knows beside the Launcher: whether the Stage was asked to close, last of all commands.
+ * What the page itself knows of the Stage beside the Launcher: whether it was asked to close, last of all commands.
  */
-interface AskedOfStage {
+export interface AskedOfStage {
   readonly isStopAsked: boolean;
 }
 
 /**
- * What the page shows for what the Launcher knows: the Stage where there is something to say of it, and otherwise how
- * far its installation is.
+ * What there is to show of the Stage: what it does where there is something to say of that, and otherwise how far its
+ * installation is.
  */
-export const launcherScreen = ({ install, run }: LauncherSnapshot, { isStopAsked }: AskedOfStage): LauncherScreen => {
+export const launcherScreen = ({ install, run }: Pick<LauncherSnapshot, 'install' | 'run'>, { isStopAsked }: AskedOfStage): StageScreen => {
   if (isStopAsked && StageRun.isAnyOf(['Running', 'Starting'])(run)) {
-    return CLOSING_SCREEN;
+    return CLOSING_POSTER;
   }
 
   return Match.valueTags(run, {
-    Lost: Function.constant(LOST_SCREEN),
-    PortTaken: Function.constant(PORT_TAKEN_SCREEN),
+    Lost: Function.constant(LOST_POSTER),
+    PortTaken: Function.constant(PORT_TAKEN_PAGE),
     Running: runningScreen,
-    Starting: Function.constant(STARTING_SCREEN),
+    Starting: Function.constant(STARTING_POSTER),
     Stopped: () => {
       return installScreen(install);
     },
-    VersionMismatch: Function.constant(VERSION_MISMATCH_SCREEN),
+    VersionMismatch: Function.constant(VERSION_MISMATCH_PAGE),
   });
 };

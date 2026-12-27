@@ -1,15 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Number, Option, Path, Schema } from 'effect';
+import { Duration, Effect, FileSystem, Number, Option, Path } from 'effect';
 import type { Page } from 'playwright';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
-import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { foldersInElectron, knobFromLight, outOfWindow, reachInPage, seekInPage, shrinkInElectron, sizesInElectron } from '#tests/helpers/in-electron.ts';
+import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
-import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
  * The folder of the Launcher with stand-ins.
@@ -27,30 +23,6 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 const SOUGHT = 60;
 
 /**
- * How high the strip with the window's own buttons is, in pixels.
- */
-const WINDOW_BUTTONS = 48;
-
-/**
- * Writes the state the stand-in is held in.
- */
-const encodeSnapshot = Schema.encodeEffect(HeldState);
-
-/**
- * The state of a Launcher whose Stage waits for the answer to its warning.
- */
-const WARNING = {
-  install: InstallState.cases.Installed.make({
-    version: StageVersion.make('1.4.0'),
-  }),
-  run: StageRun.cases.Running.make({
-    isFlashWarningGiven: false,
-    isPlaying: false,
-    seconds: 0,
-  }),
-};
-
-/**
  * Moves the playing Show on, which tells where it is before it obeys: gives every moment the timeline showed from then
  * until the Show had played on from there.
  */
@@ -62,6 +34,42 @@ const soughtWhilePlaying = (page: Page) => {
     });
   });
 };
+
+/**
+ * Starts the ready Stage, answers its warning, and waits until its Show plays.
+ */
+const played = Effect.fnUntraced(function* (page: Page) {
+  yield* screenShown(page, 'The Stage is ready');
+  yield* pressed(page, 'Start the Stage');
+  yield* screenShown(page, 'This Show has flashing lights');
+  yield* pressed(page, 'Play with softened flashes');
+  yield* screenShown(page, 'The Show is playing');
+});
+
+/**
+ * Takes the timeline near its end with the pointer, and closes the Stage before letting go of it.
+ */
+const closedWhileHeld = Effect.fnUntraced(function* (page: Page) {
+  const frame = yield* Effect.promise(() => {
+    return timelineOf(page).boundingBox();
+  });
+
+  assert.isNotNull(frame);
+
+  yield* Effect.promise(() => {
+    return page.mouse.move(frame.x + frame.width * 0.9, frame.y + frame.height / 2);
+  });
+  yield* Effect.promise(() => {
+    return page.mouse.down();
+  });
+  yield* Effect.promise(() => {
+    return page
+      .getByRole('button', {
+        name: 'Close the Stage',
+      })
+      .dispatchEvent('click');
+  });
+});
 
 // The live clock, so that a build or a program that hangs is ended.
 layer(NodeServices.layer, {
@@ -132,38 +140,21 @@ layer(NodeServices.layer, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
-    'keeps the warning in sight in the smallest window where the Stage refuses its answer',
+    'follows a Show from its beginning where the one before closed while its timeline was held',
     () => {
       return Effect.gen(function* () {
         const build = yield* buildLauncher(STAND_IN);
-        const fileSystem = yield* FileSystem.FileSystem;
-        const folder = yield* fileSystem.makeTempDirectoryScoped();
-        const state = yield* encodeSnapshot(WARNING);
+        const { page } = yield* openedLauncher(build, {});
 
-        const { application, page } = yield* openedLauncher(build, {
-          STAND_IN_FOLDER: folder,
-          STAND_IN_STATE: state,
+        yield* played(page);
+        yield* closedWhileHeld(page);
+        yield* played(page);
+
+        const moment = yield* Effect.promise(() => {
+          return timelineOf(page).getAttribute('aria-valuetext');
         });
 
-        yield* Effect.promise(() => {
-          return application.evaluate(shrinkInElectron);
-        });
-        yield* pressed(page, 'Play with softened flashes');
-
-        yield* Effect.promise(() => {
-          return page.getByText('That didn’t work.').waitFor();
-        });
-
-        const isWarned = yield* Effect.promise(() => {
-          return page.getByText('photosensitive epilepsy').isVisible();
-        });
-
-        const outside = yield* Effect.promise(() => {
-          return page.evaluate(outOfWindow, WINDOW_BUTTONS);
-        });
-
-        assert.isTrue(isWarned);
-        assert.deepStrictEqual(outside, []);
+        assert.match(`${moment}`, /^0:0\d of 1:30$/u, 'the timeline stands where the earlier Show was held');
       });
     },
     RUN_TIMEOUT,

@@ -1,20 +1,14 @@
 import { useFollowed } from '@microeinhundert/effect-router/client';
-import { Option, Schema } from 'effect';
+import { Schema } from 'effect';
 import { type ReactElement, useMemo } from 'react';
 import { useLoaderData } from 'react-router';
 
+import { LauncherFrame } from '#src/pages/launcher-page/launcher-frame.tsx';
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
-import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import { currentSnapshot, LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { LeavingPanel } from '#src/pages/launcher-page/leaving-panel.tsx';
-import { RefusalNotice } from '#src/pages/launcher-page/refusal-notice.tsx';
-import { ReportsPanel } from '#src/pages/launcher-page/reports-panel.tsx';
-import { ScreenPanel } from '#src/pages/launcher-page/screen-panel.tsx';
-import { litPart } from '#src/pages/launcher-page/screen-parts.ts';
-import { useCommand } from '#src/pages/launcher-page/use-command.ts';
+import { useLauncher } from '#src/pages/launcher-page/use-launcher.ts';
 import { useLeavingScreen } from '#src/pages/launcher-page/use-leaving-screen.ts';
-import { useReportsPlace } from '#src/pages/launcher-page/use-reports-place.ts';
-import { StageName } from '#src/shared/ui/stage-name.tsx';
+import { useScreenFocus } from '#src/pages/launcher-page/use-screen-focus.ts';
 
 /**
  * Reads what the page was rendered with.
@@ -29,7 +23,8 @@ export const loader = routes.handler(() => {
 });
 
 /**
- * The Launcher's one page, a poster: the name with the Stage in it, and below it what is going on and what can be done.
+ * The Launcher's one page: what the Launcher says, followed from then on, and the window that shows it. It alone knows
+ * where all of that comes from; everything below it is made from plain values.
  */
 const LauncherPage = (): ReactElement => {
   const loaded = useLoaderData<typeof loader>();
@@ -39,33 +34,14 @@ const LauncherPage = (): ReactElement => {
   }, [loaded]);
 
   const { isLive, latest } = useFollowed(LauncherSnapshot, '/changes', initial);
+  const { hands, openReports, view } = useLauncher(latest);
+  const leaving = useLeavingScreen(view.screen);
+  const { linkRef, titleRef } = useScreenFocus(view);
 
-  const { key } = launcherScreen(latest, {
-    isStopAsked: false,
-  });
+  // The warning of flashing light is true whatever the Stage does by now, and stays as it is.
+  const isCurrent = isLive || view.screen.key === 'flash-warning';
 
-  // The page's own and not a panel's, since closing the Stage takes its screen away before the answer is there.
-  const commands = useCommand(key);
-  const { isStopAsked, refusal } = commands;
-
-  const screen = useMemo(() => {
-    return launcherScreen(latest, {
-      isStopAsked,
-    });
-  }, [isStopAsked, latest]);
-
-  const leaving = useLeavingScreen(screen);
-  const place = useReportsPlace(latest.reports, screen.key);
-
-  return (
-    <main data-live={isLive} data-reports={place.isOpen}>
-      <StageName light={screen.light} lit={litPart(screen.progress)} />
-      {Option.isSome(leaving) && <LeavingPanel key={leaving.value.key} screen={leaving.value} />}
-      <ScreenPanel commands={commands} key={`shown-${screen.key}`} screen={screen} />
-      <RefusalNotice refusal={refusal} screen={screen} />
-      {latest.reports !== 'unavailable' && <ReportsPanel place={place} reports={latest.reports} />}
-    </main>
-  );
+  return <LauncherFrame currency={isCurrent ? 'current' : 'outdated'} hands={hands} leaving={leaving} linkRef={linkRef} onReports={openReports} titleRef={titleRef} view={view} />;
 };
 
 export default LauncherPage;
