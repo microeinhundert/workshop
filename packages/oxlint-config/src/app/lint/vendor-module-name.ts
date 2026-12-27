@@ -17,7 +17,7 @@ const VENDOR_CONTRACT = /(?:^|\/)(?<owner>[a-z\d-]+)-(?:failures|records)\.ts$/u
 const ADAPTER = /(?:^|\/)api\/[^/]+$/u;
 
 /**
- * Reports each vendor a text mentions.
+ * Reports each vendor a text names, or is tied to as the string it is.
  */
 type MentionReport = (mention: VendorMention, trait: 'named' | 'written') => void;
 
@@ -36,12 +36,19 @@ const readOptions = ruleOptions(
 const mentionReport = (context: Context, vendors: readonly Vendor[]): MentionReport => {
   const reported = MutableHashSet.empty<string>();
 
-  return ({ node, text }, trait) => {
-    Array.forEach(vendors, (vendor) => {
-      if (MutableHashSet.has(reported, vendor.key) || !vendor[trait].test(text)) {
-        return;
-      }
+  return (mention, trait) => {
+    const { node, text } = mention;
 
+    const mentioned = Array.filter(vendors, (vendor) => {
+      return !MutableHashSet.has(reported, vendor.key) && vendor[trait].test(text);
+    });
+
+    // Asked only where a vendor stands in the string, since it walks up to the module.
+    if (Array.isArrayEmpty(mentioned) || (trait === 'written' && !isWorkedWith(mention))) {
+      return;
+    }
+
+    Array.forEach(mentioned, (vendor) => {
       MutableHashSet.add(reported, vendor.key);
       context.report({
         data: {
@@ -60,12 +67,16 @@ const mentionReport = (context: Context, vendors: readonly Vendor[]): MentionRep
  */
 const mentionVisitors = (report: MentionReport) => {
   /**
-   * Reports the vendors of a string the code works with.
+   * Reports the vendors of a string.
    */
-  const reportString = (mention: VendorMention): void => {
-    if (isWorkedWith(mention)) {
-      report(mention, 'written');
-    }
+  const reportString = (node: ESTree.Node, text: string): void => {
+    report(
+      {
+        node,
+        text,
+      },
+      'written',
+    );
   };
 
   return {
@@ -74,19 +85,16 @@ const mentionVisitors = (report: MentionReport) => {
         report(mention, 'named');
       });
     },
+    JSXText: (node: ESTree.JSXText) => {
+      reportString(node, node.value);
+    },
     Literal: (node: LiteralNode) => {
       if (Predicate.isString(node.value)) {
-        reportString({
-          node,
-          text: node.value,
-        });
+        reportString(node, node.value);
       }
     },
     TemplateElement: (node: ESTree.TemplateElement) => {
-      reportString({
-        node,
-        text: node.value.raw,
-      });
+      reportString(node, node.value.cooked ?? node.value.raw);
     },
   };
 };
@@ -130,9 +138,9 @@ const contractVisitor = (context: Context, unnamed: readonly Vendor[]) => {
  * `unreal-stage-control.ts`).
  *
  * Not a mention: a comment, the path of an import, a bare lower-case name (`'github'`), by which code chooses among
- * vendors, and documentation (`description`, `examples`, `withDescription`). A package that is about a vendor lists it
- * in the option `subjects`. Its adapters say whose they are all the same: a module directly in a folder `api/` that
- * imports a vendor's `<vendor>-failures.ts` or `<vendor>-records.ts` names that vendor.
+ * vendors, and the documentation of a schema, a command or a flag (`description`, `withDescription`). A package that is
+ * about a vendor lists it in the option `subjects`. Its adapters say whose they are all the same: a module directly in
+ * a folder `api/` that imports a vendor's `<vendor>-failures.ts` or `<vendor>-records.ts` names that vendor.
  */
 export const vendorModuleName = defineRule({
   create: (context) => {

@@ -4,6 +4,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { VENDOR_PROGRAMS } from '../model/vendors.ts';
 import { memberName } from './member-name.ts';
 import { ancestorsBelowProgram } from './node-ancestors.ts';
+import { listContainsNode } from './node-types.ts';
 import { staticKeyName } from './static-name.ts';
 
 /**
@@ -27,9 +28,19 @@ const BARE_NAME = /^[a-z]+$/u;
 const PATH_PARENTS = ['ExportAllDeclaration', 'ExportNamedDeclaration', 'ImportDeclaration', 'ImportExpression', 'TSImportType'];
 
 /**
- * The keys of a schema's or a rule's documentation.
+ * The calls that annotate a schema.
+ */
+const ANNOTATING_CALLS = ['annotate', 'annotateEncoded', 'annotateKey'];
+
+/**
+ * The annotations that document it.
  */
 const DOCUMENTATION_KEYS = ['description', 'examples'];
+
+/**
+ * The calls that document a command or a flag.
+ */
+const DOCUMENTING_CALLS = ['withDescription', 'withExamples', 'withShortDescription'];
 
 /**
  * A text of a module in which a vendor may stand, and its node.
@@ -72,21 +83,47 @@ export const quotedMention = (text: string, vendor: RegExp): string => {
 };
 
 /**
- * Whether a node documents what stands in it for the person who reads a reference or a command's help: a description
- * or an example of a schema, or the description of a command or a flag.
+ * Whether a name is known and one of a list.
  */
-const isDocumentation = (node: ESTree.Node): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return callee.type === 'MemberExpression' && Option.contains(memberName(callee), 'withDescription');
-    }),
-    Match.discriminator('type')('Property', (property) => {
-      return Option.exists(staticKeyName(property), (key) => {
-        return Array.contains(DOCUMENTATION_KEYS, key);
-      });
-    }),
-    Match.orElse(Function.constFalse),
-  );
+const isOneOf = (name: Option.Option<string>, names: readonly string[]): boolean => {
+  return Option.exists(name, (known) => {
+    return Array.contains(names, known);
+  });
+};
+
+/**
+ * Whether a node calls a member of one of the names, whatever it is a member of.
+ */
+const callsMember = (node: ESTree.Node | null | undefined, names: readonly string[]): boolean => {
+  if (node?.type !== 'CallExpression') {
+    return false;
+  }
+
+  return node.callee.type === 'MemberExpression' && isOneOf(memberName(node.callee), names);
+};
+
+/**
+ * Whether one of the nodes a string stands in, innermost first, documents a value for the person who reads a reference
+ * or a command's help: the description or the examples of a schema, or those of a command or a flag, which are the last
+ * argument of their call (the first may be the whole command).
+ */
+const isDocumentation = (nodes: readonly ESTree.Node[]): boolean => {
+  return Array.some(nodes, (node) => {
+    return Match.value(node).pipe(
+      Match.discriminator('type')('CallExpression', (call) => {
+        return (
+          callsMember(call, DOCUMENTING_CALLS) &&
+          Option.exists(Array.last(call.arguments), (documentation) => {
+            return listContainsNode(nodes, documentation);
+          })
+        );
+      }),
+      Match.discriminator('type')('Property', (property) => {
+        return callsMember(property.parent.parent, ANNOTATING_CALLS) && isOneOf(staticKeyName(property), DOCUMENTATION_KEYS);
+      }),
+      Match.orElse(Function.constFalse),
+    );
+  });
 };
 
 /**
@@ -104,7 +141,7 @@ export const isWorkedWith = ({ node, text }: VendorMention): boolean => {
     return Array.contains(PATH_PARENTS, type);
   });
 
-  return !isPath && !Array.some(ancestors, isDocumentation);
+  return !isPath && !isDocumentation([node, ...ancestors]);
 };
 
 /**

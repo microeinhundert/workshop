@@ -33,37 +33,47 @@ const namedAsWritten = (key: string, label: string, mention: RegExp): Vendor => 
  * The vendors of the workspace. One is added where code first talks to it.
  *
  * A product counts under its vendor (Claude under Anthropic, Codex under OpenAI), so a folder named for either says who
- * it is. A short name (`gh`, `brew`) counts only as a word of its own, since other words and encoded bytes hold it, and
- * Sentry's is read with its case, since `hasEntry` holds its letters. npm is told in a string by its lockfile and its
- * registry alone, since every workspace names its commands in the hints it prints. Left out are the tools every package
- * is built with (Vite+, Oxlint, Vitest, Turborepo), for the same reason, and names that are words of their own (Linear,
- * Epic, Stripe).
+ * it is. A short name (`gh`, `brew`) counts in a name as one of its words (`runGh`, `GH_ARGS`) and in a string only by
+ * itself, since other words and encoded bytes hold it; Sentry's is read with its case, since `hasEntry` holds its
+ * letters. npm is told in a string by its lockfile and its registry alone, since every workspace names its commands in
+ * the hints it prints. Left out are the tools every package is built with (Vite+, Oxlint, Vitest, Turborepo), for the
+ * same reason, and names that are words of their own (Linear, Epic, Stripe).
  */
 export const VENDORS: readonly Vendor[] = [
   namedAsWritten('anthropic', 'Anthropic', /anthropic|claude/iu),
   namedAsWritten('atlassian', 'Atlassian', /atlassian|bitbucket|jira/iu),
-  namedAsWritten('changesets', 'Changesets', /changesets/iu),
+  namedAsWritten('changesets', 'Changesets', /changeset/iu),
   namedAsWritten('cloudflare', 'Cloudflare', /cloudflare|wrangler/iu),
   namedAsWritten('codegraph', 'CodeGraph', /codegraph/iu),
   namedAsWritten('electron', 'Electron', /electron(?!ic)/iu),
   namedAsWritten('figma', 'Figma', /figma/iu),
-  namedAsWritten('github', 'GitHub', /github|(?<![\w+])gh(?![\w+/])/iu),
+  {
+    key: 'github',
+    label: 'GitHub',
+    named: /[Gg]it[Hh]ub|GITHUB|(?<![A-Za-z\d])gh(?![a-z\d])|Gh(?![a-z])|(?<![A-Z])GH(?![A-Za-z])/u,
+    written: /[Gg]it[Hh]ub|GITHUB|(?<![\w+])gh(?![\w+/])|(?<![\w+])GH_[A-Z]+/u,
+  },
   namedAsWritten('gitlab', 'GitLab', /gitlab/iu),
-  namedAsWritten('homebrew', 'Homebrew', /homebrew|(?<![\w+])brew(?![\w+/])/iu),
+  {
+    key: 'homebrew',
+    label: 'Homebrew',
+    named: /[Hh]omebrew|HOMEBREW|(?<![A-Za-z\d])brew(?![a-z\d])|Brew(?![a-z])|(?<![A-Z])BREW(?![A-Za-z])/u,
+    written: /[Hh]omebrew|HOMEBREW|(?<![\w+])brew(?![\w+/])/u,
+  },
   {
     key: 'npm',
     label: 'npm',
     named: /(?<!p)npm/iu,
-    written: /package-lock\.json|registry\.npmjs\.org/u,
+    written: /package-lock\.json|npmjs\.(?:com|org)/u,
   },
   namedAsWritten('openai', 'OpenAI', /chatgpt|codex|openai/iu),
   namedAsWritten('playwright', 'Playwright', /playwright/iu),
   namedAsWritten('sentry', 'Sentry', /[Ss]entry|SENTRY/u),
-  namedAsWritten('unreal', 'Unreal', /unreal/iu),
+  namedAsWritten('unreal', 'Unreal', /unreal(?!i[sz])/iu),
 ];
 
 /**
- * The words that are a vendor's program and no key of {@link VENDORS}, so one alone starts that program and chooses
- * nothing.
+ * The programs whose name is never what code chooses a vendor by, so one alone in a string starts it. `claude`,
+ * `codex` and `wrangler` are programs too, and left out: code also chooses among agents and adapters by those names.
  */
 export const VENDOR_PROGRAMS = ['brew', 'gh'];
