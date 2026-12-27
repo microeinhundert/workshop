@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Result } from 'effect';
 
 import { runnerOf, windowsLabel } from '#src/features/config/model/file-runner.ts';
+import { nameClash } from '#src/features/config/model/name-clash.ts';
 import type { FilesTarget, ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import { tarballName } from '#src/shared/model/npm-records.ts';
@@ -27,15 +28,18 @@ export const ofWorkspace = (target: Target) => {
  */
 const repeatedNameProblems = ({ index, target }: PlacedFiles): readonly string[] => {
   return Array.flatMap(target.files, ({ name }, place) => {
-    const earlier = Array.some(Array.take(target.files, place), (other) => {
-      return other.name === name;
+    const clash = Array.findFirst(Array.take(target.files, place), (other) => {
+      return nameClash(name, {
+        taken: other.name,
+        whose: 'the name of an earlier file of the target',
+      });
     });
 
-    if (!earlier) {
-      return [];
-    }
-
-    return [`\`targets[${index}].files[${place}].name\` is \`${name}\`, the name of an earlier file of the target: a release holds one asset of a name; rename one`];
+    return Option.toArray(
+      Option.map(clash, (words) => {
+        return `\`targets[${index}].files[${place}].name\` ${words}; rename one`;
+      }),
+    );
   });
 };
 
@@ -77,12 +81,17 @@ const takenNameProblems = ({ index, target }: PlacedFiles, targets: readonly Tar
     return Option.match(asset, {
       onNone: Function.constant([]),
       onSome: ({ name, what }) => {
-        return Array.filterMap(target.files, (file, place) => {
-          if (file.name !== name) {
-            return Result.failVoid;
-          }
+        return Array.flatMap(target.files, (file, place) => {
+          const clash = nameClash(file.name, {
+            taken: name,
+            whose: `the name \`targets[${otherIndex}]\` attaches its ${what} under`,
+          });
 
-          return Result.succeed(`\`targets[${index}].files[${place}].name\` is \`${name}\`, the name \`targets[${otherIndex}]\` attaches its ${what} under: a release holds one asset of a name; rename the file`);
+          return Option.toArray(
+            Option.map(clash, (words) => {
+              return `\`targets[${index}].files[${place}].name\` ${words}; rename the file`;
+            }),
+          );
         });
       },
     });
