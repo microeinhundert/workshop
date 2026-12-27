@@ -54,9 +54,11 @@ New terms: **release file** (above), **builder** (above), **waiting for files** 
 
 ### Packing
 
-- The system's `tar` with gzip, one `-C <folder> <base name>` per entry, `/usr/bin/tar` on macOS so that no other `tar` on the path drops what the signature needs. Links, executable bits and extended attributes stay as `tar` keeps them; the owner is written as `0:0` without names.
-- A link that is absolute or leads outside its entry is refused, since it is broken on every other machine.
-- Archives are written to a temporary folder outside the workspace and removed afterwards.
+- The system's `tar` with gzip, one `-C <folder> <base name>` per entry (`./<base name>` where it starts with `-` or `@`, which `tar` reads as an option or an archive), `/usr/bin/tar` before any other so that no other `tar` on the path drops what the signature needs. `COPYFILE_DISABLE`, `TAR_OPTIONS`, `TAR_WRITER_OPTIONS` and `GZIP` are removed from its environment. Links, executable bits and extended attributes stay as `tar` keeps them; the owner is written as `0:0` without names. A macOS access list on a file is one of its attributes and names users, and no option of `tar` drops it alone; a build rarely sets one.
+- A link that is absolute or leaves the archive on its way, through another link too, is refused, since it is broken on every other machine. A link to another entry of the archive is packed where both are packed from one folder, since they then lie beside each other as they do on disk; from different folders it would lead to another file, so it is refused. A dangling link inside the archive is packed as it is: it means on every machine what it means here, and some builds make them. So a link that opens here only because this disk takes two spellings for one name (`Lib` and `lib`) is refused: it would dangle elsewhere.
+- A missing path, a `file` that is a folder or empty, and an entry that holds no file at any depth are refused, since they are what a build that did nothing leaves behind. An empty folder beside files is packed. Two entries whose names differ only in upper and lower case are refused like two of one name, since one overwrites the other on macOS and Windows.
+- What `tar` would leave out or damage without an error is refused: a name that starts with `._` (macOS's `tar` skips the file), a socket, pipe or device, and a file that changed while it was packed (macOS's `tar` fills up one that shrinks).
+- Archives are written to a temporary folder outside the workspace and removed afterwards, whether or not the packing succeeds. The size is checked once the archive is written: GitHub takes only files under 2 GiB.
 
 ### Lanes, approval and what is published when
 

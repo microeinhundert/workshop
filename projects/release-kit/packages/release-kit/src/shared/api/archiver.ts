@@ -18,7 +18,8 @@ export interface ArchiveEntry {
 interface ArchiverPort {
   /**
    * Packs entries side by side into a gzipped tarball at an absolute path, with their links, modes and extended
-   * attributes, owned by nobody. A failure can leave a part of the file behind, which its caller removes.
+   * attributes, naming no owner (macOS's `tar` keeps a file's access list as an attribute, with the names in it). A
+   * failure can leave a part of the file behind, which its caller removes.
    */
   readonly pack: (entries: readonly ArchiveEntry[], file: string) => Effect.Effect<void, ArchiveFailed>;
 }

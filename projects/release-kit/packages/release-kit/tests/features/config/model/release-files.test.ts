@@ -148,6 +148,15 @@ describe('Release files', () => {
       title: 'two entries of one name in an archive',
     },
     {
+      at: 'at ["pack"]',
+      file: {
+        name: 'widgets.tar.gz',
+        pack: ['LICENSE', 'docs/license'],
+      },
+      message: '`pack` names several entries called `license`, and each lies at the archive’s top level under its own name: rename one, or pack a folder that holds them all',
+      title: 'two entries whose names differ only in upper and lower case',
+    },
+    {
       at: 'at ["pack"][0]',
       file: {
         name: 'widgets.tar.gz',

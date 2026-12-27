@@ -159,6 +159,7 @@
     "projects/harness-kit/packages/shell-syntax/src/features/invocation/model/command-rendering.ts: test-only export standardCommands",
     "projects/release-kit/apps/docs/src/shared/model/docs-names.ts: test-only export unknownDocsNames",
     "projects/release-kit/packages/release-kit/src/features/check/model/feeding-coverage.ts: test-only export CheckedTarget",
+    "projects/release-kit/packages/release-kit/src/features/kinds/lib/release-file.ts: test-only export readyReleaseFile",
     "projects/release-kit/packages/release-kit/src/features/observe/model/deployments.ts: test-only export DeploymentPoint",
     "projects/release-kit/packages/release-kit/src/features/plan/model/site-plan.ts: test-only export SitePlan",
     "projects/release-kit/packages/release-kit/src/features/release-pull-request/model/release-pull-request.ts: test-only export HAND_WRITTEN",

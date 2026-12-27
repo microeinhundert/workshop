@@ -100,8 +100,16 @@ const FilePathSchema = Schema.String.annotate({
 );
 
 /**
- * The first name several entries of an archive go by there, their own name without the folders before it; none where
- * each has a name of its own.
+ * A name as the disks of macOS and Windows compare it, which take upper and lower case, and the ways to write one
+ * letter, for one name.
+ */
+export const comparableName = (name: string) => {
+  return pipe(name, String.normalize('NFC'), String.toLowerCase);
+};
+
+/**
+ * The first name several entries of an archive go by where it is unpacked, their own name without the folders before
+ * it; none where each has a name of its own.
  */
 const sharedEntryName = (paths: readonly string[]) => {
   const names = Array.map(paths, (path) => {
@@ -109,7 +117,9 @@ const sharedEntryName = (paths: readonly string[]) => {
   });
 
   return Array.findFirst(names, (name, index) => {
-    return Array.contains(Array.take(names, index), name);
+    return Array.some(Array.take(names, index), (earlier) => {
+      return comparableName(earlier) === comparableName(name);
+    });
   });
 };
 
@@ -181,7 +191,7 @@ const WrittenFileSchema = Schema.Struct({
 /**
  * A release file attached as it is.
  */
-interface PlainFile extends Omit<typeof WrittenFileSchema.Type, 'file' | 'pack'> {
+export interface PlainFile extends Omit<typeof WrittenFileSchema.Type, 'file' | 'pack'> {
   readonly file: string;
   readonly pack?: never;
 }
@@ -189,7 +199,7 @@ interface PlainFile extends Omit<typeof WrittenFileSchema.Type, 'file' | 'pack'>
 /**
  * A release file packed from files and folders.
  */
-interface PackedFile extends Omit<typeof WrittenFileSchema.Type, 'file' | 'pack'> {
+export interface PackedFile extends Omit<typeof WrittenFileSchema.Type, 'file' | 'pack'> {
   readonly file?: never;
   readonly pack: readonly string[];
 }
@@ -233,3 +243,10 @@ export const ReleaseFileSchema = WrittenFileSchema.pipe(
     };
   }),
 );
+
+/**
+ * A name or path of a release file with the version in the place of `{version}`.
+ */
+export const withVersion = (text: string, version: string) => {
+  return String.replaceAll(text, VERSION_PLACEHOLDER, version);
+};

@@ -1,10 +1,9 @@
-import type { ProcessRun, ProcessUnfinished } from '@microeinhundert/effect-kit';
+import { type ProcessRun, type ProcessUnfinished, unfinishedReport } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Option, Predicate, String, Struct, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import type { ArchiveEntry } from '#src/shared/api/archiver.ts';
 import { type BoundedCommand, exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
-import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { ArchiveFailed } from '#src/shared/model/archive-failures.ts';
 
 /**
@@ -55,6 +54,20 @@ const TAR_MAKES = [
 const FULL_DISK = /No space left on device|Write error|Disk quota exceeded/u;
 
 /**
+ * What bsdtar warns with, exiting with code 0, where it packs a file without its extended attributes.
+ */
+const LOST_ATTRIBUTES = /extended attribute/u;
+
+/**
+ * The first line a run of `tar` printed to standard error that a pattern matches.
+ */
+const printedLine = (run: ProcessRun, pattern: RegExp) => {
+  return Array.findFirst(String.split(run.stderr, '\n'), (printed) => {
+    return pattern.test(printed);
+  });
+};
+
+/**
  * Runs a `tar` command to its end, whatever code it exits with.
  */
 const runTar = (spawner: Spawner, command: Omit<BoundedCommand, 'options'>) => {
@@ -68,16 +81,14 @@ const runTar = (spawner: Spawner, command: Omit<BoundedCommand, 'options'>) => {
 };
 
 /**
- * The failure of a `tar` command that did not run to its end.
+ * The failure of a `tar` command that did not run to its end, which a person's machine can see as a runner does.
  */
 const unfinishedTar = (line: readonly string[]) => {
   return (error: ProcessUnfinished) => {
-    return ArchiveFailed.make(
-      unfinishedWords({
-        line: Array.join(line, ' '),
-        tool: 'GNU tar or bsdtar',
-      })(error),
-    );
+    return ArchiveFailed.make({
+      fix: 'Run release-kit again; should `tar` not end by itself again, run the command by hand to see what it does.',
+      message: `${unfinishedReport(`\`${Array.join(line, ' ')}\``, error.reason).message}.`,
+    });
   };
 };
 
@@ -156,11 +167,7 @@ const asOperand = (name: string) => {
  * The failure of a `tar` that exited with another code than 0: a full disk by its line, anything else as printed.
  */
 const packingFailure = (line: readonly string[], file: string, run: ProcessRun) => {
-  const full = Array.findFirst(String.split(run.stderr, '\n'), (printed) => {
-    return FULL_DISK.test(printed);
-  });
-
-  return Option.match(full, {
+  return Option.match(printedLine(run, FULL_DISK), {
     onNone: () => {
       return ArchiveFailed.make({
         fix: 'Correct what `tar` reports, and see that nothing writes to the files while they are packed, then run release-kit again.',
@@ -196,6 +203,15 @@ export const packOverCli = (spawner: Spawner) => {
 
     if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
       return yield* packingFailure(line, file, run);
+    }
+
+    const lost = printedLine(run, LOST_ATTRIBUTES);
+
+    if (Option.isSome(lost)) {
+      return yield* ArchiveFailed.make({
+        fix: 'Correct what `tar` reports, then run release-kit again.',
+        message: `\`tar\` left out extended attributes, in which a signature can be stored: ${lost.value}`,
+      });
     }
   });
 };

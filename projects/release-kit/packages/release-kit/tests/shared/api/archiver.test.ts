@@ -153,8 +153,18 @@ layer(NodeServices.layer)('Archiver over the command line', (it) => {
       title: 'a file tar cannot read',
     },
     {
+      answer: answering(BSD_TAR, {
+        exitCode: 0,
+        stderr: 'tar: Could not open extended attribute file\n',
+        stdout: '',
+      }),
+      fix: 'Correct what `tar` reports, then run release-kit again.',
+      message: '`tar` left out extended attributes, in which a signature can be stored: tar: Could not open extended attribute file',
+      title: 'attributes tar only warns about',
+    },
+    {
       answer: answering(BSD_TAR, signalled('SIGKILL')),
-      fix: 'Rerun the job; should the runner keep ending it, give the job more memory.',
+      fix: 'Run release-kit again; should `tar` not end by itself again, run the command by hand to see what it does.',
       message: 'was stopped by SIGKILL before it finished.',
       title: 'a tar that is killed',
     },
