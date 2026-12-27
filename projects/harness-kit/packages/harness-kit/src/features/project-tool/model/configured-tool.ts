@@ -1,13 +1,13 @@
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, Option } from 'effect';
 
-import type { CommandPrefix, ProjectTool, ToolCommand, ToolGlobsSchema } from '#src/features/project-tool/model/project-tool.ts';
+import type { CommandPrefix, ProjectTool, ToolCommand, ToolGlobsSchema, ToolMarkers } from '#src/features/project-tool/model/project-tool.ts';
 
 /**
  * What an entry that names a preset may replace of it.
  */
 interface PresetEntry {
   readonly glob?: typeof ToolGlobsSchema.Type;
-  readonly whenFile?: string;
+  readonly whenFile?: ToolMarkers;
 }
 
 /**
@@ -17,15 +17,20 @@ interface WrittenEntry {
   readonly glob: typeof ToolGlobsSchema.Type;
   readonly missingHint?: string;
   readonly run: ToolCommand;
-  readonly whenFile?: string;
+  readonly whenFile?: ToolMarkers;
   readonly wrapIf?: CommandPrefix;
 }
 
 /**
- * One glob or several as a list.
+ * An option that takes one text or several, as a list; the given list where the entry leaves it out.
  */
-const globList = (glob: typeof ToolGlobsSchema.Type): readonly string[] => {
-  return Array.ensure<string>(glob);
+const listOr = (written: readonly string[] | string | undefined, otherwise: readonly string[]): readonly string[] => {
+  return Option.match(Option.fromUndefinedOr(written), {
+    onNone: Function.constant(otherwise),
+    onSome: (given) => {
+      return Array.ensure<string>(given);
+    },
+  });
 };
 
 /**
@@ -34,8 +39,8 @@ const globList = (glob: typeof ToolGlobsSchema.Type): readonly string[] => {
 export const presetTool = <Tool extends ProjectTool>(preset: Tool, entry: PresetEntry) => {
   return {
     ...preset,
-    globs: pipe(Option.fromUndefinedOr(entry.glob), Option.map(globList), Option.getOrElse(Function.constant(preset.globs))),
-    whenFile: Option.orElse(Option.fromUndefinedOr(entry.whenFile), Function.constant(preset.whenFile)),
+    globs: listOr(entry.glob, preset.globs),
+    whenFiles: listOr(entry.whenFile, preset.whenFiles),
   };
 };
 
@@ -44,10 +49,10 @@ export const presetTool = <Tool extends ProjectTool>(preset: Tool, entry: Preset
  */
 export const writtenTool = (entry: WrittenEntry): ProjectTool => {
   return {
-    globs: globList(entry.glob),
+    globs: Array.ensure<string>(entry.glob),
     missingHint: Option.fromUndefinedOr(entry.missingHint),
     run: entry.run,
-    whenFile: Option.fromUndefinedOr(entry.whenFile),
+    whenFiles: listOr(entry.whenFile, []),
     wrapIf: Option.fromUndefinedOr(entry.wrapIf),
   };
 };

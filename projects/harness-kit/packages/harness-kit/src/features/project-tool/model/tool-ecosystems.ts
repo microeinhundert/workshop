@@ -6,7 +6,7 @@ import { INSTALL_PLACEHOLDER } from '#src/features/project-tool/model/project-to
 
 /*
  * What the Presets of one tool or of one ecosystem share, so that a formatter and a linter of the same tool take the
- * same files, are skipped without the same file and say the same when they are missing.
+ * same files, are skipped without the same files and say the same when they are missing.
  */
 
 /**
@@ -17,7 +17,7 @@ export const NODE_PACKAGE_HINT = Option.some(`run ${INSTALL_PLACEHOLDER}; a fres
 /**
  * The file without which Biome's tools are skipped.
  */
-export const BIOME_MARKER = Option.some('biome.json');
+export const BIOME_MARKERS = ['biome.json'];
 
 /**
  * The sources of a C, C++ or Objective-C project, each a translation unit of its own.
@@ -67,12 +67,12 @@ export const RUBY_GLOBS = ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile',
 /**
  * The file without which RuboCop's tools are skipped.
  */
-export const RUBOCOP_MARKER = Option.some('.rubocop.yml');
+export const RUBOCOP_MARKERS = ['.rubocop.yml'];
 
 /**
  * The file without which Standard's tools are skipped.
  */
-export const STANDARD_MARKER = Option.some('.standard.yml');
+export const STANDARD_MARKERS = ['.standard.yml'];
 
 /**
  * Bundler's prefix, which runs a Ruby tool at the version the lockfile pins.

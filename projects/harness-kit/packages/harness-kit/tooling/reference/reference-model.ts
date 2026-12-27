@@ -176,13 +176,13 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
 
 /**
  * What the kit knows of a tool a preset names: the files it takes, its command with the placeholders its Policy fills,
- * the file without which it is skipped, and what the message says when the program is missing.
+ * the files without any of which it is skipped, and what the message says when the program is missing.
  */
 interface ToolReference {
   readonly globs: readonly string[];
   readonly missingHint: null | string;
   readonly run: readonly string[];
-  readonly whenFile: null | string;
+  readonly whenFiles: readonly string[];
 }
 
 /**
@@ -208,7 +208,7 @@ const toolReference = (tool: ProjectTool): ToolReference => {
     globs: tool.globs,
     missingHint: Option.getOrNull(tool.missingHint),
     run: tool.run,
-    whenFile: Option.getOrNull(tool.whenFile),
+    whenFiles: tool.whenFiles,
   };
 };
 

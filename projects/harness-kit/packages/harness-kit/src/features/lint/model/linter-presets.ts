@@ -27,7 +27,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     globs: CPP_SOURCE_GLOBS,
     missingHint: CLANG_TIDY_HINT,
     run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', FILES_PLACEHOLDER],
-    whenFile: Option.some('.clang-tidy'),
+    whenFiles: ['.clang-tidy'],
     wrapIf: Option.none(),
   },
 });

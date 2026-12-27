@@ -9,7 +9,7 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUILT_IN_CONSTRUCTORS`) is a stop check on `scopedStopCheck` ([Session state](session.md)): `{ "use": "lint-on-stop", "id": "lint", "options": { "linters": [{ "glob": "**/*.ts", "run": ["node_modules/.bin/eslint", "{files}"], "missingHint": "run {install}" }, { "glob": "**/*.ts", "run": ["node_modules/.bin/tsc", "--noEmit"], "findings": "tsc" }], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "output": { "maxLines": 120, "maxLineChars": 300 }, "when": "touched" } }`, only `linters` required.
 
 - **What changed** is what `stop-command` judges (`stopDiffBase`, `stopChanges`): committed since the first of `diffBase` git finds, plus uncommitted, plus untracked, relative to the folder the Policy works in. Where git finds no base, the changes since `HEAD` count.
-- **Which linters run** (`plannedLinters`): in the order written, each whose `glob` takes a changed file and whose `whenFile` the folder holds. All of them run, one after another, whichever fail, so one answer holds every finding. A stop where none takes a file passes without running anything.
+- **Which linters run** (`plannedLinters`): in the order written, each whose `glob` takes a changed file and whose `whenFile` the folder holds, one name or several of which any one will do (`runsIn`). All of them run, one after another, whichever fail, so one answer holds every finding. A stop where none takes a file passes without running anything.
 - **A linter's command** is a program and its arguments, run without a shell by `toolProcess`, in the folder, with the hook's `PATH`. The argument `{files}` stands for the files the linter takes, each an argument of its own; `{diff_base}` anywhere in another argument is the commit. `{files}` as the program or inside a longer word is refused where the configuration is decoded, since it would never be filled.
   - Only a regular file that still exists inside the folder is passed (`regularFileWithin`): a deleted file, a submodule and a link out of the folder are not. A name that starts with a dash is passed as `./-name`, so no linter reads it as an option.
   - A list whose names take more than 128 KiB is linted in batches (`linterRuns`), each its own run, all of them even after one fails.
@@ -66,6 +66,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `LintProblem`, `runState` | `src/features/lint/model/lint-problem.ts`            |
 | `lintObjection`           | `src/features/lint/model/lint-objection.ts`          |
 | `ProjectTool`             | `src/features/project-tool/model/project-tool.ts`    |
+| `runsIn`                  | `src/features/project-tool/lib/tool-command.ts`      |
 | `toolProcess`             | `src/features/project-tool/api/tool-process.ts`      |
 | `missingProgramText`      | `src/features/project-tool/model/missing-program.ts` |
 | `formatterOf`             | `src/features/format/model/configured-formatter.ts`  |

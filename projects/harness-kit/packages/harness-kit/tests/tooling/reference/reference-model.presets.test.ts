@@ -29,7 +29,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         missingHint: 'install Go, which brings gofmt',
         name: 'gofmt',
         run: ['gofmt', '-w', '{file}'],
-        whenFile: null,
+        whenFiles: [],
       });
       assert.deepStrictEqual(
         Array.map(reference.presets.permissions, ({ name }) => {
@@ -60,7 +60,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         missingHint: 'install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH',
         name: 'clang-tidy',
         run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', '{files}'],
-        whenFile: '.clang-tidy',
+        whenFiles: ['.clang-tidy'],
       });
     });
   });

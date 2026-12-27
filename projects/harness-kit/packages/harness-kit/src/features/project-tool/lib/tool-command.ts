@@ -8,18 +8,19 @@ import { folderHolds } from '#src/shared/api/folder-files.ts';
 import { findProgram } from '#src/shared/api/program-lookup.ts';
 
 /**
- * Whether a tool runs in a folder: the folder holds its `whenFile`, if it names one.
+ * Whether a tool runs in a folder: the folder holds one of its `whenFile`s, if it names any.
  */
-export const runsIn = (folder: string, tool: ProjectTool) => {
-  return Option.match(tool.whenFile, {
-    onNone: () => {
-      return Effect.succeed(true);
-    },
-    onSome: (file) => {
-      return folderHolds(folder, file);
-    },
+export const runsIn = Effect.fnUntraced(function* (folder: string, tool: ProjectTool) {
+  if (Array.isReadonlyArrayEmpty(tool.whenFiles)) {
+    return true;
+  }
+
+  const held = yield* Effect.findFirst(tool.whenFiles, (file) => {
+    return folderHolds(folder, file);
   });
-};
+
+  return Option.isSome(held);
+});
 
 /**
  * Whether a tool's command runs behind its prefix: the folder holds the prefix's file.

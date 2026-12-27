@@ -80,7 +80,7 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 | ------------- | ---------------------------------------------------------------------------------------------- |
 | `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes     |
 | `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it |
-| `whenFile`    | a file the folder must hold for the linter to run                                              |
+| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one         |
 | `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                  |
 | `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command  |
 | `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once        |

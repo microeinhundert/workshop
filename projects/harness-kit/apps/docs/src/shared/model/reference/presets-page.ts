@@ -15,10 +15,17 @@ const optionalCell = (value: null | string) => {
 };
 
 /**
+ * A list of names as a table cell, the given word between them.
+ */
+const namesCell = (names: readonly string[], between: string) => {
+  return tableCell(Array.join(Array.map(names, inlineCode), between));
+};
+
+/**
  * The cells the table of the formatters and the table of the linters begin with.
  */
 const toolCells = (tool: ReferenceFormatterPreset) => {
-  return [inlineCode(tool.name), tableCell(Array.join(Array.map(tool.globs, inlineCode), ', ')), inlineCode(Array.join(tool.run, ' ')), optionalCell(tool.whenFile)];
+  return [inlineCode(tool.name), namesCell(tool.globs, ', '), inlineCode(Array.join(tool.run, ' ')), namesCell(tool.whenFiles, ' or ')];
 };
 
 /**

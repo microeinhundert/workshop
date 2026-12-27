@@ -96,4 +96,64 @@ layer(SESSION_STATE_LAYER)('format-on-edit presets', (it) => {
       assert.deepStrictEqual(outcome.calls, [`prettier in ${project.root}: --write --ignore-unknown --log-level warn ${project.root}/web/app.ts`]);
     });
   });
+
+  it.effect('a whenFile of several names has the formatter take a file where the folder holds any one of them, for a preset and a formatter written out', () => {
+    return Effect.gen(function* () {
+      const config = formatConfig([
+        {
+          preset: 'prettier',
+          whenFile: ['.prettierrc', '.prettierrc.json'],
+        },
+        {
+          glob: '**/*.ts',
+          run: ['tidy', '{file}'],
+          whenFile: ['tidy.json', 'config/tidy.json'],
+        },
+      ]);
+
+      const programs = {
+        inRepository: ['node_modules/.bin/prettier'],
+        onPath: ['tidy'],
+      };
+
+      const prettier = yield* afterEdit(
+        config,
+        {
+          ...programs,
+          files: {
+            '.prettierrc.json': '{}\n',
+            'app.ts': '',
+          },
+        },
+        'app.ts',
+      );
+
+      const tidy = yield* afterEdit(
+        config,
+        {
+          ...programs,
+          files: {
+            'app.ts': '',
+            'config/tidy.json': '{}\n',
+          },
+        },
+        'app.ts',
+      );
+
+      const neither = yield* afterEdit(
+        config,
+        {
+          ...programs,
+          files: {
+            'app.ts': '',
+          },
+        },
+        'app.ts',
+      );
+
+      assert.deepStrictEqual(prettier.calls, [`prettier in ${prettier.root}: --write --ignore-unknown --log-level warn ${prettier.root}/app.ts`]);
+      assert.deepStrictEqual(tidy.calls, [`tidy in ${tidy.root}: ${tidy.root}/app.ts`]);
+      assert.deepStrictEqual([neither.calls, neither.stderr], [[], []]);
+    });
+  });
 });

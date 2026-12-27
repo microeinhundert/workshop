@@ -94,7 +94,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         missingHint: null,
         name: 'xfmt',
         run: ['xfmt', '{file}'],
-        whenFile: 'x.json',
+        whenFiles: ['x.json'],
       },
     ],
     linter: [
@@ -104,7 +104,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         missingHint: 'install xlint',
         name: 'xlint',
         run: ['xlint', '{files}'],
-        whenFile: null,
+        whenFiles: [],
       },
       {
         findings: null,
@@ -112,7 +112,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         missingHint: null,
         name: 'ylint',
         run: ['ylint'],
-        whenFile: '.ylint',
+        whenFiles: ['.ylint', 'ylint.json'],
       },
     ],
     permissions: [

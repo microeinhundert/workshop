@@ -31,7 +31,8 @@ const FormatterCommandSchema = Schema.NonEmptyArray(
  * A formatter a configuration writes out:
  *
  * - `glob`: the edited files it takes, one glob or several, relative to the folder the Policy works in.
- * - `whenFile`: a file of that folder without which it is skipped (`.standard.yml`).
+ * - `whenFile`: a file of that folder without which it is skipped (`.standard.yml`), or several, of which the folder
+ *   must hold one.
  * - `run`: the command, a program and its arguments, with `{file}` for the edited file's absolute path. A program
  *   with a `/` is a path relative to the folder (`node_modules/.bin/prettier`), any other is found on `PATH`.
  * - `wrapIf`: a prefix put before the command where a file is in the folder (`{ "file": "Gemfile.lock", "prefix":

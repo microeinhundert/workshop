@@ -81,7 +81,7 @@ What it still gets wrong:
 
 ## Choose and write formatters
 
-`formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file.
+`formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file, or one of them where it names several.
 
 | Preset         | Runs                                                                | Takes                                                      |
 | -------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -100,7 +100,7 @@ A preset's `glob` and `whenFile` can be replaced in the entry. To write a format
 | ------------- | -------------------------------------------------------------------------------------- |
 | `run`         | the program and its arguments; one must hold `{file}`, the edited file's absolute path |
 | `glob`        | one glob or a list, relative to the Policy's folder, of the files it takes             |
-| `whenFile`    | a file the folder must hold for it to take a file                                      |
+| `whenFile`    | a file the folder must hold for it to take a file, or a list of which it must hold one |
 | `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file          |
 | `missingHint` | what to do when the program is missing                                                 |
 
