@@ -47,8 +47,14 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `refactor-tests`                | [marekkirejczyk/skills](https://github.com/marekkirejczyk/skills) `skills/refactor-tests`                        | latest    | MIT        |
 | `formal-verification`           | [mattzcarey/everystate](https://github.com/mattzcarey/everystate) `skills/formal-verification`                   | `v0.4.2`  | MIT        |
 | `writing-user-docs`             | [callstackincubator/agent-skills](https://github.com/callstackincubator/agent-skills) `skills/writing-user-docs` | latest    | MIT        |
+| `component-docs`                | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/component-docs`                              | `v11.1.0` | MIT        |
+| `storybook-setup`               | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-setup`                             | `v11.1.0` | MIT        |
+| `storybook-upgrade`             | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-upgrade`                           | `v11.1.0` | MIT        |
+| `test-stories`                  | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/test-stories`                                | `v11.1.0` | MIT        |
+| `ui-review`                     | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/ui-review`                                   | `v11.1.0` | MIT        |
+| `write-stories`                 | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/write-stories`                               | `v11.1.0` | MIT        |
 
-The license of each skill is its source repository's license, linked above. `effect` and `effect-ui` are the repository's own playbooks, not third-party skills. `formal-verification` is pinned to the tag of the `everystate` version in the root `package.json`; bump both together.
+The license of each skill is its source repository's license, linked above. `effect` and `effect-ui` are the repository's own playbooks, not third-party skills. `formal-verification` is pinned to the tag of the `everystate` version in the root `package.json`; bump both together. The skills of `storybookjs/skills` are pinned to the tag of the Storybook version in `apps/storybook/package.json`, and are raised together with every `storybook` and `@storybook/*` package; that repository has no license file, and its plugin manifest at the tag says MIT.
 
 ## Rules
 
