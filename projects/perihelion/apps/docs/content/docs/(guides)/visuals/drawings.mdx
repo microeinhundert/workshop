@@ -58,7 +58,7 @@ One request takes up to four drawings and stores all of them or none. The Desk h
 
 ## Show it
 
-Give a layer the generator `Drawing` and the name:
+Give a layer the generator `Drawing` and the name, and send it to the wall:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -74,13 +74,15 @@ Give a layer the generator `Drawing` and the name:
 <Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "glow": 0.5}'
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "glow": 0.5}'
 ```
 
 </Tab>
 </Tabs>
 
 <Capture name="lamp-glowing">The lamp on the wall behind the booth, with its glow.</Capture>
+
+Without `Surfaces`, the drawing lies over all panels as one picture, and those round the wall show cut-off pieces of it. [Choose the panels](/docs/visuals/pictures#choose-the-panels) names the other groups.
 
 The drawing is as tall as the picture's frame. `Scale`, `Rotation`, `PositionAcross` and `PositionUp` place it as they place [any other layer](/docs/visuals/pictures#lay-one-layer-over-another), and `Glow` lights what lies round it.
 
@@ -114,7 +116,7 @@ Store another SVG under the same name, and every layer that shows it changes wit
 <Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "drawOrder": "in-turn", "draw": {"phaser": {"beats": 8, "steps": [{"value": 0}, {"value": 1}]}}}'
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "drawOrder": "in-turn", "draw": {"phaser": {"beats": 8, "steps": [{"value": 0}, {"value": 1}]}}}'
 ```
 
 </Tab>
@@ -147,7 +149,7 @@ Two more fields move it in time with the beat:
 <Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "elements": [{"id": "beam", "level": 0.3}, {"id": "pool", "color": {"red": 1, "green": 0.4, "blue": 0}}]}'
+npm run unreal:remote -- set-screens --surfaces wall --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "elements": [{"id": "beam", "level": 0.3}, {"id": "pool", "color": {"red": 1, "green": 0.4, "blue": 0}}]}'
 ```
 
 </Tab>
@@ -155,7 +157,7 @@ npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "dra
 
 <Capture name="lamp-pool-lit">The beam at 0.3 and the pool in orange, which looks golden on a wall this bright.</Capture>
 
-A change to a group reaches everything within it. `Level` and `Draw` take phasers here too, so one part can pulse while the rest stands still. `ScreenDrawings` of [the state](/docs/remote-control/state) lists the `id` of every part you can name.
+A change to a group reaches everything within it. `Level` dims a group as one, so its lines do not show through each other where they cross. `Level` and `Draw` take phasers here too, so one part can pulse while the rest stands still. `ScreenDrawings` of [the state](/docs/remote-control/state) lists the `id` of every part you can name.
 
 ## Bend it with effects
 
@@ -163,7 +165,7 @@ A drawing takes the [effects](/docs/visuals/pictures#bend-it-with-effects) of an
 
 An `Echo` repeats the drawing as it was a moment before: where it stood, how much of it was drawn, filled and uncovered, and how bright its parts were. The repeats share the layer's colours, `Glow` and `Level` of now.
 
-A drawing counts for one to eight of the [24 pictures](/docs/visuals/pictures#stay-within-24-pictures) the layers may draw, and `Glow`, `Outline` and repeats can raise that. The more shapes lie over each other, the more it counts. A simple logo has room for a `Split` or a `Glitch`, which draw it three times.
+A drawing counts for one to eight of the [24 pictures](/docs/visuals/pictures#stay-within-24-pictures) the layers may draw, and `Glow`, `Outline`, repeats and groups you dim can raise that. The more shapes lie over each other, the more it counts. A simple logo has room for a `Split` or a `Glitch`, which draw it three times.
 
 ## Remove it
 

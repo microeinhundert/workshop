@@ -15,7 +15,8 @@
                 { "Id": "pool", "Color": { "Color": { "R": 1, "G": 0.4, "B": 0 } } }
               ]
             }
-          ]
+          ],
+          "Surfaces": "Wall"
         }
       ]
     }

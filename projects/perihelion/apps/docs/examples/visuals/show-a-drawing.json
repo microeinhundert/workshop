@@ -5,7 +5,8 @@
     "Command": {
       "Uses": [
         {
-          "Layers": [{ "Name": "Logo", "Generator": "Drawing", "Drawing": "Lamp", "Glow": { "Values": [0.5] } }]
+          "Layers": [{ "Name": "Logo", "Generator": "Drawing", "Drawing": "Lamp", "Glow": { "Values": [0.5] } }],
+          "Surfaces": "Wall"
         }
       ]
     }

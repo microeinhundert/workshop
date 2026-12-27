@@ -28,6 +28,7 @@ export const lightThePool = StageRemote.use((stageRemote) => {
             name: LayerName.make('Logo'),
           },
         ],
+        surfaces: 'wall',
       },
     ],
   });

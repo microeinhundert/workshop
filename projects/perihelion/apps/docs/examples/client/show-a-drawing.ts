@@ -1,7 +1,7 @@
 import { DrawingName, LayerName, Level, StageRemote } from '@microeinhundert/perihelion-remote-control';
 
 /**
- * The lamp on every screen, glowing.
+ * The lamp on the wall, glowing.
  */
 export const showADrawing = StageRemote.use((stageRemote) => {
   return stageRemote.setScreens({
@@ -15,6 +15,7 @@ export const showADrawing = StageRemote.use((stageRemote) => {
             name: LayerName.make('Logo'),
           },
         ],
+        surfaces: 'wall',
       },
     ],
   });
