@@ -5,7 +5,7 @@ import { Duration, Effect, Fiber, FileSystem, Function, Match, Stream, String } 
 import { TestClock } from 'effect/testing';
 
 import { PluginArchiveRefused, PluginUnreachable, PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
-import { ARCHIVE, ARCHIVE_TEXT, ARRIVAL, heldBy, NOTHING_HELD, PATCH, PATIENCE, refused } from '#tests/helpers/plugin-fixtures.ts';
+import { ARCHIVE_TEXT, ARRIVAL, heldBy, LANTERN, NOTHING_HELD, PATCH, PATIENCE, refused } from '#tests/helpers/plugin-fixtures.ts';
 
 layer(NodeServices.layer)('Refusing a plugin', (it) => {
   it.effect('refuses an archive with another hash before it unpacks anything', () => {
@@ -40,7 +40,7 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
       const held = yield* heldBy(root);
 
       assert.instanceOf(failure, PluginArchiveRefused);
-      assert.include(failure.message, `more than its ${ARCHIVE.size} bytes`);
+      assert.include(failure.message, `more than its ${LANTERN.size} bytes`);
       assert.deepStrictEqual(lines, []);
       assert.deepStrictEqual(held, NOTHING_HELD);
     });
@@ -57,7 +57,7 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
       });
 
       assert.instanceOf(failure, PluginArchiveRefused);
-      assert.include(failure.message, `ended after 10 of ${ARCHIVE.size} bytes`);
+      assert.include(failure.message, `ended after 10 of ${LANTERN.size} bytes`);
     });
   });
 
@@ -89,7 +89,7 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
         answer: () => {
           return new Response('', {
             headers: {
-              location: 'http://plugin.invalid/sentry.zip',
+              location: 'http://plugin.invalid/lantern.zip',
             },
             status: 302,
           });
@@ -98,7 +98,7 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
 
       assert.instanceOf(failure, PluginUnreachable);
       assert.include(failure.message, 'http://plugin.invalid');
-      assert.deepStrictEqual(asked, [ARCHIVE.address]);
+      assert.deepStrictEqual(asked, [LANTERN.address]);
     });
   });
 
@@ -128,7 +128,7 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         ...PATCH,
-        'Plugins/Sentry/left': '',
+        'Plugins/Lantern/left': '',
       });
 
       const { failure } = yield* refused(root, {
@@ -155,14 +155,14 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
 
       const root = yield* temporaryDirectory({
         ...PATCH,
-        'Plugins/Sentry/left': '',
+        'Plugins/Lantern/left': '',
       });
 
       // The move of the new plugin fails as one from a folder that is not there.
       const unmoving = FileSystem.FileSystem.of({
         ...fileSystem,
         rename: (from, to) => {
-          return fileSystem.rename(String.replace(from, `${ARRIVAL}/Sentry`, `${ARRIVAL}/missing`), to);
+          return fileSystem.rename(String.replace(from, `${ARRIVAL}/Lantern`, `${ARRIVAL}/missing`), to);
         },
       });
 
@@ -183,7 +183,7 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         ...PATCH,
-        'Intermediate/SentryPlugin.earlier/left': '',
+        'Intermediate/LanternPlugin.earlier/left': '',
       });
 
       yield* refused(root, {

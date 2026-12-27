@@ -3,16 +3,16 @@ import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
 
 import { downloadArchive } from '#src/features/plugin/api/plugin-download.ts';
 import { applyPatch, unpackEntries } from '#src/features/plugin/api/plugin-tools.ts';
-import { KEPT_ENTRIES, type PluginArchive } from '#src/features/plugin/model/sentry-plugin.ts';
+import { type PluginPin, pluginTitle } from '#src/features/plugin/model/plugin-pin.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**
- * The name of the file in the plugin's folder that says what the plugin was made of.
+ * The name of the file in a plugin's folder that says what the plugin was made of.
  */
 const RECEIPT = 'fetched.txt';
 
 /**
- * The places of the plugin below the stage's root.
+ * The places of a plugin below the stage's root, which its name alone gives, so no plugin touches another's.
  */
 interface PluginPlaces {
   readonly archive: string;
@@ -28,25 +28,27 @@ interface PluginPlaces {
    * The folder Unreal finds it in.
    */
   readonly folder: string;
-  readonly patch: string;
+  readonly patch: Option.Option<string>;
   readonly unpacked: string;
 }
 
 /**
- * The places of the plugin of this stage.
+ * The places of a plugin of this stage.
  */
-const pluginPlaces = Effect.gen(function* () {
+const placesOf = Effect.fnUntraced(function* ({ name, patch }: PluginPin) {
   const path = yield* Path.Path;
   const { root } = yield* StageProject;
-  const arrival = path.join(root, 'Intermediate/SentryPlugin');
+  const arrival = path.join(root, 'Intermediate', `${name}Plugin`);
 
   const places: PluginPlaces = {
     archive: path.join(arrival, 'plugin.zip'),
     arrival,
-    earlier: path.join(root, 'Intermediate/SentryPlugin.earlier'),
-    folder: path.join(root, 'Plugins/Sentry'),
-    patch: path.join(root, 'tooling/sentry/sentry-unreal.patch'),
-    unpacked: path.join(arrival, 'Sentry'),
+    earlier: `${arrival}.earlier`,
+    folder: path.join(root, 'Plugins', name),
+    patch: Option.map(patch, (file) => {
+      return path.join(root, file);
+    }),
+    unpacked: path.join(arrival, name),
   };
 
   return places;
@@ -65,17 +67,20 @@ const clear = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Sets the plugin up in the folder it arrives in.
+ * Sets a plugin up in the folder it arrives in.
  */
-const assemble = Effect.fnUntraced(function* (archive: PluginArchive, places: PluginPlaces) {
+const assemble = Effect.fnUntraced(function* (pin: PluginPin, { archive, patch, unpacked }: PluginPlaces) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  yield* fileSystem.makeDirectory(places.unpacked, {
+  yield* fileSystem.makeDirectory(unpacked, {
     recursive: true,
   });
-  yield* downloadArchive(archive, places.archive);
-  yield* unpackEntries(places.archive, places.unpacked, KEPT_ENTRIES);
-  yield* applyPatch(places.patch, places.unpacked);
+  yield* downloadArchive(pin, archive);
+  yield* unpackEntries(pin, archive, unpacked);
+
+  if (Option.isSome(patch)) {
+    yield* applyPatch(pin, patch.value, unpacked);
+  }
 });
 
 /**
@@ -107,7 +112,7 @@ const swapIn = Effect.fnUntraced(function* (places: PluginPlaces) {
 }, Effect.uninterruptible);
 
 /**
- * Finishes the plugin with its receipt and puts it in its place.
+ * Finishes a plugin with its receipt and puts it in its place.
  */
 const moveIn = Effect.fnUntraced(function* (places: PluginPlaces, receipt: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -132,13 +137,20 @@ const recover = Effect.fnUntraced(function* (places: PluginPlaces) {
 });
 
 /**
- * The receipt of the plugin made of an archive: which archive, which entries of it and which patch.
+ * The receipt of a plugin: which archive it is made of, which entries of that and which patch.
  */
-const receiptOf = Effect.fnUntraced(function* (archive: PluginArchive, { patch }: PluginPlaces) {
+const receiptOf = Effect.fnUntraced(function* ({ entries, sha256, version }: PluginPin, { patch }: PluginPlaces) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const changes = yield* fileSystem.readFileString(patch);
 
-  return Array.join([archive.version, archive.sha256, ...KEPT_ENTRIES, changes], '\n');
+  const made = [version, sha256, ...entries];
+
+  if (Option.isNone(patch)) {
+    return Array.join(made, '\n');
+  }
+
+  const changes = yield* fileSystem.readFileString(patch.value);
+
+  return Array.join([...made, changes], '\n');
 });
 
 /**
@@ -153,23 +165,23 @@ const carries = Effect.fnUntraced(function* ({ folder }: PluginPlaces, receipt: 
 });
 
 /**
- * Puts Sentry's plugin into the stage's project, patched as the stage needs it, unless it is there already, made of the
+ * Puts a pinned plugin into the stage's project, patched as the stage needs it, unless it is there already, made of the
  * same archive, the same entries of it and the same patch. Whatever comes of it, the archive is removed. Fails with
  * `PluginUnreachable`, `PluginArchiveRefused` or `PluginUnusable`, and then leaves the plugin that was there. A
- * checkout takes one such run at a time.
+ * checkout takes one such run of a plugin at a time.
  */
-export const fetchPlugin = Effect.fn('fetchPlugin')(function* (archive: PluginArchive) {
-  const places = yield* pluginPlaces;
+export const fetchPlugin = Effect.fn('fetchPlugin')(function* (pin: PluginPin) {
+  const places = yield* placesOf(pin);
 
   yield* recover(places);
 
-  const receipt = yield* receiptOf(archive, places);
+  const receipt = yield* receiptOf(pin, places);
   const isInPlace = yield* carries(places, receipt);
 
   if (isInPlace) {
-    return yield* Console.log(`${places.folder} holds Sentry's plugin ${archive.version} already`);
+    return yield* Console.log(`${places.folder} holds ${pluginTitle(pin)} already`);
   }
 
-  yield* assemble(archive, places).pipe(Effect.andThen(moveIn(places, receipt)), Effect.ensuring(Effect.ignore(clear(places.arrival))));
-  yield* Console.log(`fetched Sentry's plugin ${archive.version} into ${places.folder}`);
+  yield* assemble(pin, places).pipe(Effect.andThen(moveIn(places, receipt)), Effect.ensuring(Effect.ignore(clear(places.arrival))));
+  yield* Console.log(`fetched ${pluginTitle(pin)} into ${places.folder}`);
 });
