@@ -1,5 +1,5 @@
 import { matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, Option, Path, pipe, Ref, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
@@ -9,7 +9,7 @@ import { type FormatRun, formatWith, type TakenFile } from '#src/features/format
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
 import { type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY } from '#src/features/format/model/format-on-edit-options.ts';
-import { refusalNotes } from '#src/features/format/model/format-refusal.ts';
+import { type FormatRefusal, refusalNotes } from '#src/features/format/model/format-refusal.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { tellAgent } from '#src/features/hook/lib/agent-notes.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -88,24 +88,47 @@ const takenFiles = (formatters: readonly ProjectTool[], root: string) => {
 };
 
 /**
- * Formats the given files, each with its formatter, a few at a time, and tells the agent which of them a formatter
- * refused.
+ * Tells the agent of the given refusals, in the order of the given files, whichever formatter ended first.
  */
-const formatAll = Effect.fnUntraced(function* (taken: readonly TakenFile[], run: FormatRun) {
-  const refusals = yield* Effect.forEach(
-    taken,
-    (file) => {
-      return formatWith(file, run);
-    },
-    {
-      concurrency: SHELL_WRITES_CONCURRENCY,
-    },
-  );
+const tellRefusals = Effect.fnUntraced(function* (taken: readonly TakenFile[], refused: Ref.Ref<readonly FormatRefusal[]>) {
+  const refusals = yield* Ref.get(refused);
 
-  yield* Effect.forEach(refusalNotes(Array.getSomes(refusals)), tellAgent, {
+  const ordered = Array.map(taken, ({ relative }) => {
+    return Array.findFirst(refusals, ({ file }) => {
+      return file === relative;
+    });
+  });
+
+  yield* Effect.forEach(refusalNotes(Array.getSomes(ordered)), tellAgent, {
     concurrency: 1,
     discard: true,
   });
+});
+
+/**
+ * Formats the given files, each with its formatter, a few at a time, and tells the agent which of them a formatter
+ * refused: those known by then where the Policy's timeout ends the formatting.
+ */
+const formatAll = Effect.fnUntraced(function* (taken: readonly TakenFile[], run: FormatRun) {
+  const refused = yield* Ref.make<readonly FormatRefusal[]>([]);
+
+  /**
+   * Keeps the refusal of a file, if it has one.
+   */
+  const keep = (refusal: Option.Option<FormatRefusal>) => {
+    return Ref.update(refused, Array.appendAll(Option.toArray(refusal)));
+  };
+
+  yield* Effect.forEach(
+    taken,
+    (file) => {
+      return Effect.flatMap(formatWith(file, run), keep);
+    },
+    {
+      concurrency: SHELL_WRITES_CONCURRENCY,
+      discard: true,
+    },
+  ).pipe(Effect.ensuring(tellRefusals(taken, refused)));
 });
 
 /**

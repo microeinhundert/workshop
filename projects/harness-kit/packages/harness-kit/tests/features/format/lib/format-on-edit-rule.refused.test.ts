@@ -1,12 +1,15 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/git/testing';
-import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Option, String } from 'effect';
+import { forkUntilSleeping, inRealTime, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, FileSystem, Option, Schedule, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
+import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { bashAfter, bashBefore, editedIn, formatOutcome, formatProject, tidyProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
-import { writeProgram } from '#tests/helpers/recorded-programs.ts';
+import { projectPolicies } from '#tests/helpers/protected-project.ts';
+import { loggedCalls, writeProgram } from '#tests/helpers/recorded-programs.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -23,6 +26,53 @@ const refusing = (lines: number) => {
     exit 2
   `;
 };
+
+/**
+ * A committed git working copy with `shellWrites` whose `tidy` formatter is the given script, in which the Bash call
+ * `generate` has started and written five files.
+ */
+const generatedProject = Effect.fnUntraced(function* (tidy: string) {
+  const project = yield* formatProject(
+    {
+      policies: [
+        {
+          id: 'format',
+          options: {
+            formatters: [
+              {
+                glob: '**/*.ts',
+                run: ['tidy', '{file}'],
+              },
+            ],
+            shellWrites: true,
+          },
+          use: 'format-on-edit',
+        },
+      ],
+    },
+    {
+      files: {
+        'readme.md': '',
+      },
+      onPath: ['tidy'],
+    },
+  );
+
+  yield* git(project.root, ['init', '--quiet']);
+  yield* commitAll(project.root, 'first', '2026-01-01T10:00:00Z');
+  yield* writeProgram(project, 'tidy', tidy);
+  yield* formatOutcome(project, bashBefore(project.root, 'generate'));
+
+  yield* writeFiles(project.root, {
+    'a.ts': '',
+    'b.ts': '',
+    'c.ts': '',
+    'd.ts': '',
+    'e.ts': '',
+  });
+
+  return project;
+});
 
 layer(SESSION_STATE_LAYER)('format-on-edit with a formatter that refuses the file', (it) => {
   it.effect("tells the agent, with the file, the exit code and the formatter's output, and the edit stands", () => {
@@ -106,45 +156,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit with a formatter that refuses the fil
 
   it.effect('tells the agent of the first files a formatter refused after a Bash call, and how many more there are', () => {
     return Effect.gen(function* () {
-      const project = yield* formatProject(
-        {
-          policies: [
-            {
-              id: 'format',
-              options: {
-                formatters: [
-                  {
-                    glob: '**/*.ts',
-                    run: ['tidy', '{file}'],
-                  },
-                ],
-                shellWrites: true,
-              },
-              use: 'format-on-edit',
-            },
-          ],
-        },
-        {
-          files: {
-            'readme.md': '',
-          },
-          onPath: ['tidy'],
-        },
-      );
-
-      yield* git(project.root, ['init', '--quiet']);
-      yield* commitAll(project.root, 'first', '2026-01-01T10:00:00Z');
-      yield* writeProgram(project, 'tidy', refusing(1));
-      yield* formatOutcome(project, bashBefore(project.root, 'generate'));
-
-      yield* writeFiles(project.root, {
-        'a.ts': '',
-        'b.ts': '',
-        'c.ts': '',
-        'd.ts': '',
-        'e.ts': '',
-      });
-
+      const project = yield* generatedProject(refusing(1));
       const outcome = yield* formatOutcome(project, bashAfter(project.root, 'generate'));
       const context = yield* Effect.fromOption(outcome.verdict.context);
 
@@ -154,6 +166,52 @@ layer(SESSION_STATE_LAYER)('format-on-edit with a formatter that refuses the fil
 
       assert.deepStrictEqual(named, [true, true, true, false, false]);
       assert.include(context, 'format-on-edit: 2 more files may not be formatted either: `d.ts`, `e.ts`.');
+    });
+  });
+
+  it.effect("tells the agent of the files refused by then when the Policy's timeout ends the formatting", () => {
+    return Effect.gen(function* () {
+      const project = yield* generatedProject('');
+
+      // The fifth file starts once the first of the four at a time has ended, so its line in the log says that the
+      // refusal is known.
+      yield* writeProgram(
+        project,
+        'tidy',
+        unindent`
+          #!/bin/sh
+          case "$1" in
+            */a.ts) exit 2 ;;
+          esac
+          echo "$1" >> '${project.log}'
+          exec /bin/sleep 60
+        `,
+      );
+
+      const { policies } = yield* projectPolicies(project, project.variables);
+
+      const hurried = Array.map(policies, (policy) => {
+        return {
+          ...policy,
+          timeout: Duration.seconds(5),
+        };
+      });
+
+      const formatting = yield* forkUntilSleeping(dispatchHook(hurried, bashAfter(project.root, 'generate')), Duration.seconds(5));
+
+      yield* loggedCalls(project.log).pipe(
+        Effect.repeat({
+          schedule: Schedule.spaced(Duration.millis(20)),
+          until: Array.some(String.endsWith('e.ts')),
+        }),
+        inRealTime('the start of the fifth formatter', Duration.seconds(20)),
+      );
+
+      yield* TestClock.adjust(Duration.seconds(5));
+
+      const { context } = yield* Fiber.join(formatting);
+
+      assert.deepStrictEqual(context, Option.some('format-on-edit: tidy exited with code 2 on `a.ts`, so the file may not be formatted. The edit stands. tidy wrote nothing.'));
     });
   });
 });
