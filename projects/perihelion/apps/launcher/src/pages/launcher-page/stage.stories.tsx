@@ -32,7 +32,7 @@ LookingForTheStage.test('fits the smallest window', SMALLEST_WINDOW, fits);
 LookingForTheStage.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The Stage is downloaded, with the longest amounts there are. The name fills with light as it arrives.
+ * The Stage is downloaded. The name fills with light as it arrives.
  */
 export const Downloading = meta.story({
   args: {
@@ -44,6 +44,20 @@ export const Downloading = meta.story({
 Downloading.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 Downloading.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The same shortly before its end, with the longest amounts there are.
+ */
+export const NearlyDownloaded = meta.story({
+  args: {
+    screen: 'a download that is nearly there',
+  },
+  name: 'Nearly downloaded',
+});
+
+NearlyDownloaded.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NearlyDownloaded.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
  * All of it has arrived, but cannot be used yet, so its picture has no colours.

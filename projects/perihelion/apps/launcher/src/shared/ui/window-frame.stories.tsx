@@ -70,7 +70,7 @@ export const Whole = meta.story({
   tags: ['picture'],
 });
 
-Whole.test('tells of Escape, wherever the focus is', async ({ args, canvas, userEvent }) => {
+Whole.test('tells of Escape from a button inside it', async ({ args, canvas, userEvent }) => {
   await userEvent.click(
     canvas.getByRole('button', {
       name: 'Try again',

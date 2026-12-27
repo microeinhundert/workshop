@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, Option, Struct } from 'effect';
+import { Array, Effect, Function, Option, Struct } from 'effect';
 import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
@@ -115,11 +115,10 @@ const AFTER_KEPT = LookupTable.make<SentAnswer, ReportsState>({
 });
 
 /**
- * How they stand after one that could not be kept: as before, but for a no, which holds all the same.
+ * How they stand after one that could not be kept: a no holds all the same, and a yes leaves them as they were.
  */
-const AFTER_UNKEPT = LookupTable.make<SentAnswer, ReportsState>({
+const AFTER_UNKEPT = LookupTable.make<'no', ReportsState>({
   no: 'declinedUnkept',
-  yes: 'unasked',
 });
 
 /**
@@ -151,7 +150,10 @@ const reportsRoute = (isBlocked: boolean, onReports: (reports: ReportsState) => 
     action: async ({ request }: ActionFunctionArgs) => {
       const answer = await answerIn(request);
 
-      onReports((isBlocked ? AFTER_UNKEPT : AFTER_KEPT).get(answer));
+      Option.match((isBlocked ? AFTER_UNKEPT : AFTER_KEPT).lookup(answer), {
+        onNone: Function.constVoid,
+        onSome: onReports,
+      });
 
       return await Effect.runPromise(isBlocked ? unkept : kept);
     },

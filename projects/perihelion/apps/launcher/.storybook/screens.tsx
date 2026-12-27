@@ -1,7 +1,8 @@
-import { Array, Cause, Effect, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
+import { Array, Cause, Effect, Number, Option, pipe, Predicate, String } from 'effect';
 import { expect, spyOn, userEvent, within } from 'storybook/test';
 
 import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.tsx';
+import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import { OPENING_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
 import type { PressedButton } from '#tests/helpers/measured-screens.ts';
 
@@ -126,17 +127,6 @@ const paddingOf = (button: Element): number => {
 };
 
 /**
- * Where the words of something are.
- */
-const placeOfWords = (node: Node): DOMRect => {
-  const words = document.createRange();
-
-  words.selectNodeContents(node);
-
-  return words.getBoundingClientRect();
-};
-
-/**
  * Whether the words of a button have less room beside them than it is made with.
  */
 const isSqueezed = (button: HTMLElement): boolean => {
@@ -153,52 +143,6 @@ const isOutside = (words: Node): boolean => {
   const { bottom, left, right, top } = placeOfWords(words);
 
   return Number.min(left, innerWidth - right) < LEAST_MARGIN || Number.min(top, innerHeight - bottom) < 0;
-};
-
-/**
- * The Launcher's name, which is drawn from margin to margin and is no text to read.
- */
-const NAME = 'Perihelion';
-
-/**
- * Whether a piece of text is read: neither empty, nor the name, nor passed over by a screen reader.
- */
-const isRead = (node: Node): boolean => {
-  const words = String.trim(node.textContent ?? '');
-
-  if (Array.contains(['', NAME], words)) {
-    return false;
-  }
-
-  return Predicate.isNullish(node.parentElement?.closest('[aria-hidden="true"]'));
-};
-
-/**
- * Lets a walk through the page stop at what is read.
- */
-const stopWhereRead = (node: Node): number => {
-  if (isRead(node)) {
-    return NodeFilter.FILTER_ACCEPT;
-  }
-
-  return NodeFilter.FILTER_REJECT;
-};
-
-/**
- * Every piece of text that a person reads, wherever it stands.
- */
-const textsIn = (canvasElement: HTMLElement): readonly Node[] => {
-  const walker = document.createTreeWalker(canvasElement, NodeFilter.SHOW_TEXT, stopWhereRead);
-
-  return Array.unfold(walker, (state) => {
-    const next = state.nextNode();
-
-    if (Predicate.isNull(next)) {
-      return Option.none();
-    }
-
-    return Option.some(Tuple.make(next, state));
-  });
 };
 
 /**

@@ -1,6 +1,7 @@
-import { Array, Option } from 'effect';
+import { Array, Number, Option } from 'effect';
 import { expect } from 'storybook/test';
 
+import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import preview from '#.storybook/preview.ts';
 import { Ground, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { FactList } from '#src/shared/ui/fact-list.tsx';
@@ -37,6 +38,11 @@ const meta = preview.meta({
 });
 
 /**
+ * The least there is between the words of two facts beside each other, in pixels: clearly more than between two words.
+ */
+const LEAST_GAP = 16;
+
+/**
  * Four facts below what they are about.
  */
 export const Four = meta.story({
@@ -52,11 +58,18 @@ Four.test('is called by its caption', async ({ canvas }) => {
 });
 
 Four.test('keeps its columns apart in the smallest window', SMALLEST_WINDOW, async ({ canvas }) => {
-  const tops = Array.map(canvas.getAllByRole('listitem'), (fact) => {
-    return fact.getBoundingClientRect().top;
+  const facts = canvas.getAllByRole('listitem');
+
+  const gaps = Array.zipWith(facts, Array.drop(facts, 1), (fact, next) => {
+    const ends = Array.map(textsIn(fact), (words) => {
+      return placeOfWords(words).right;
+    });
+
+    return next.getBoundingClientRect().left - Number.ReducerMax.combineAll(ends);
   });
 
-  await expect(Array.dedupe(tops)).toHaveLength(1);
+  await expect(gaps).toHaveLength(3);
+  await expect(Array.every(gaps, Number.isGreaterThanOrEqualTo(LEAST_GAP))).toBe(true);
   await expect(document.documentElement.scrollWidth).toBe(960);
 });
 

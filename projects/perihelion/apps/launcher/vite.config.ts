@@ -159,8 +159,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // What a token is worth and how large something is, only the page itself can say.
-    files: ['.storybook/token-worth.ts', '.storybook/use-measured.ts'],
+    // What a token is worth, and how large something is and where, only the page itself can say.
+    files: ['.storybook/place-of-words.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },

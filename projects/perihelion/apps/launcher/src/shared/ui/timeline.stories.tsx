@@ -1,4 +1,4 @@
-import { expect, fireEvent, fn } from 'storybook/test';
+import { expect, fireEvent, fn, mocked } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, FORCED_COLORS, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
@@ -67,8 +67,9 @@ Middle.test('is read out as a moment', async ({ canvas }) => {
 Middle.test('is reached with the keyboard, and tells when a key is let go', async ({ args, canvas, userEvent }) => {
   await userEvent.tab();
   await expect(canvas.getByRole('slider')).toHaveFocus();
+  mocked(args.onRelease).mockClear();
   await userEvent.keyboard('{ArrowRight}');
-  await expect(args.onRelease).toHaveBeenCalled();
+  await expect(args.onRelease).toHaveBeenCalledOnce();
 });
 
 Middle.test('tells of each moment on the way', async ({ args, canvas }) => {

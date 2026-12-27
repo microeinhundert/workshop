@@ -1,5 +1,6 @@
 import { expect } from 'storybook/test';
 
+import { placeOfWords } from '#.storybook/place-of-words.ts';
 import preview from '#.storybook/preview.ts';
 import { Ground, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { Lines } from '#src/shared/ui/lines.tsx';
@@ -62,5 +63,8 @@ export const Longest = meta.story({
 });
 
 Longest.test('stays inside the smallest window', SMALLEST_WINDOW, async ({ canvas }) => {
-  await expect(canvas.getByRole('heading').scrollWidth).toBeLessThan(960);
+  const { left, right } = placeOfWords(canvas.getByRole('heading'));
+
+  await expect(left).toBeGreaterThan(0);
+  await expect(right).toBeLessThanOrEqual(960 - left);
 });

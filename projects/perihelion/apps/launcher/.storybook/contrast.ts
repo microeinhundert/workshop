@@ -28,10 +28,11 @@ const inPairs = (color: string): string => {
 };
 
 /**
- * The colours a text names, in its order.
+ * The colours a text names, in its order. A text without one that can be read here is refused, since its contrast would
+ * pass for enough.
  */
-export const colorsIn = (text: string): readonly string[] => {
-  return pipe(
+export const colorsIn = (text: string): readonly [string, ...string[]] => {
+  const colors = pipe(
     text,
     String.toLowerCase,
     String.matchAll(HEX),
@@ -40,6 +41,10 @@ export const colorsIn = (text: string): readonly string[] => {
       return inPairs(color);
     }),
   );
+
+  return Option.getOrThrowWith(Option.liftPredicate(colors, Array.isArrayNonEmpty), () => {
+    return new Error(`No colour can be read in "${text}".`);
+  });
 };
 
 /**

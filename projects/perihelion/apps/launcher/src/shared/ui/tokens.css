@@ -325,7 +325,7 @@
    * Leaving: the words of a screen that is over.
    *
    * Words go first, the name travels, and the next words come once it is nearly there. Where the name stays, the next
-   * words come as soon as the last are gone.
+   * words come as the last are nearly gone.
    */
   --time-leave: 160ms;
 

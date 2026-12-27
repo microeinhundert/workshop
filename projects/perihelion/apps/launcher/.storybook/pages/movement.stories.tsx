@@ -146,7 +146,7 @@ export const MovementPage = meta.story({
     return (
       <Sheet lead={['What is over goes first, what is next comes last.', 'With reduced motion, nothing travels at all.']} title="Movement">
         <Change explanation="Each bar begins when its part of the screen begins to move, and is as long as that takes." movements={JOURNEY} name="From a poster to a page" />
-        <Change explanation="Nothing has to be waited for, so the next words come as soon as the last are gone." movements={EXCHANGE} name="Where the name stays" />
+        <Change explanation="Nothing has to be waited for, so the next words come as the last are nearly gone." movements={EXCHANGE} name="Where the name stays" />
         {Array.map(groupsOn('movement'), ({ explanation, name, tokens }) => {
           return (
             <SheetPart explanation={explanation} key={name} name={name} place="beside">
@@ -168,6 +168,7 @@ MovementPage.test('can be seen again', async ({ canvas, canvasElement }) => {
     }),
   );
 
+  await expect(first).toBeInTheDocument();
   await userEvent.click(Option.getOrThrow(again));
   await expect(first).not.toBeInTheDocument();
 });

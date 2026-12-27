@@ -101,7 +101,7 @@ const USES = LookupTable.make({
  * The least contrast of a colour, or of any of several, with what it is seen against.
  */
 const contrastOf = (name: string, against: string): number => {
-  const ground = worthOf(against);
+  const ground = Array.headNonEmpty(colorsIn(worthOf(against)));
 
   return pipe(
     colorsIn(worthOf(name)),

@@ -58,5 +58,12 @@ Gestalt.test('shows each screen whole', async ({ canvasElement }) => {
     return Number.round(width / height, 1);
   });
 
+  const parts = Array.map(Array.fromIterable(canvasElement.querySelectorAll('.miniature-window')), (shownWindow) => {
+    const frame = shownWindow.parentElement;
+
+    return Number.round(shownWindow.getBoundingClientRect().width / (frame?.clientWidth ?? 0), 2);
+  });
+
   await expect(Array.dedupe(proportions)).toStrictEqual([1.6]);
+  await expect(Array.dedupe(parts)).toStrictEqual([1]);
 });
