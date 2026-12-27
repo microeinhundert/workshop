@@ -4,7 +4,7 @@ import { ApprovalRefused } from '#src/features/approval/model/approval-failures.
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
+import { moveLanes } from '#src/features/steps/lib/npm-lane-step.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 
 /**

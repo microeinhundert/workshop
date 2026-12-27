@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 
 import { checkHooks } from '#src/features/claude/model/hook-rules.ts';
 import { messagesOf } from '#tests/helpers/check-snapshot.ts';
-import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/hook-rules.ts';
+import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/claude-hooks.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 
 describe('Hook rules (matchers and handlers)', () => {

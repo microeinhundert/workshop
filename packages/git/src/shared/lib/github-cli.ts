@@ -2,7 +2,7 @@ import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Function, Option, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import type { GitLimits } from '#src/shared/lib/working-copy.ts';
+import type { GitLimits } from '#src/shared/lib/git-run.ts';
 
 /**
  * The program that talks to GitHub: its command line, signed in as the user (`gh auth login`) or through `GH_TOKEN`.

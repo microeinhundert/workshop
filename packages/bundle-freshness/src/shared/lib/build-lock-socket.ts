@@ -1,5 +1,5 @@
 import { NodeSocketServer } from '@effect/platform-node';
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Effect, Function, Match, Predicate, String } from 'effect';
 import { Digest } from 'effect/crypto';
 

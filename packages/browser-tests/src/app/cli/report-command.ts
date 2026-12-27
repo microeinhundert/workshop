@@ -7,7 +7,7 @@ import { PositiveIntSchema } from '#src/features/config/model/browser-tests-opti
 import { upsertComment } from '#src/features/pull-request/api/pull-request-comments.ts';
 import { REPORT_MARKER, reportComment } from '#src/features/report/model/report-comment.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
-import { commandFailed } from '#src/shared/model/tool-failures.ts';
+import { commandFailed } from '#src/shared/model/command-failed.ts';
 
 /**
  * What `report` is asked for: the results folder, the artifact its traces are in, and where the report goes.

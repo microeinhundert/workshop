@@ -49,6 +49,6 @@ The rule checks paths only. What belongs in which segment is checked by each pac
 
 ## Consequences
 
-- Wildcard-exported packages change their specifiers. For example, `@microeinhundert/test-kit/recorded-console.ts` becomes `@microeinhundert/test-kit/features/logs/lib/recorded-console.ts`. Packages with named exports change only their `exports` map.
+- Wildcard-exported packages change their specifiers. For example, `@microeinhundert/test-kit/structured-logs.ts` becomes `@microeinhundert/test-kit/features/logs/lib/structured-logs.ts`. Packages with named exports change only their `exports` map.
 - In an Effect UI application, route definitions move to `src/shared/model/routes/`, an RPC contract to `src/shared/model/rpc/` with its browser client in `src/shared/client/rpc/`, and database migrations to `src/shared/api/migrations/`.
 - Tests follow their modules, since `tests/` mirrors `src/`.

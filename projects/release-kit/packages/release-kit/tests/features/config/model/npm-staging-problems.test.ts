@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { type ProblemRow, problemsWith } from '#tests/helpers/config-references.ts';
+import { type ProblemRow, problemsWith } from '#tests/helpers/config-problems.ts';
 
-describe('Config references of the lane npm stages into', () => {
+describe('Config problems of the lane npm stages into', () => {
   it.effect.each<ProblemRow>([
     {
       fields: {

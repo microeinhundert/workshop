@@ -4,8 +4,8 @@ import { ConfigProvider, Effect, FileSystem, Function, Number, Option, Path, Ref
 
 import { buildBundle } from '#src/shared/lib/build-bundle.ts';
 import { HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE } from '#src/shared/lib/build-lock-owner.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/lib/bundle-hashes.ts';
 import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
-import { SOURCE_HASHES_FILE } from '#src/shared/lib/source-hashes.ts';
 import { ENSURE_BUILT_SERVICES, ensureStaged, SLOW_BUILD, STAGED_CONFIG, stagedPackage } from '#tests/helpers/staged-package.ts';
 
 /**

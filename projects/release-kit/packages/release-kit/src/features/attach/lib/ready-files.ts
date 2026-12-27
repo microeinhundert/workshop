@@ -7,7 +7,7 @@ import type { ReadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
 import { builtContent, isPacked, readyReleaseFile, RELEASE_FILE_LIMIT } from '#src/features/kinds/lib/release-file.ts';
 import type { BuiltContent } from '#src/features/kinds/model/built-content.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
-import { type FileGroup, fileGroups } from '#src/features/steps/lib/file-build.ts';
+import { type FileGroup, fileGroups } from '#src/features/steps/lib/files-build.ts';
 import { BuildScripts } from '#src/shared/api/build-scripts.ts';
 
 /**

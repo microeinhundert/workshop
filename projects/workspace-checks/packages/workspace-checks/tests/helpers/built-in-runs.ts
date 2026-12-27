@@ -1,8 +1,8 @@
 import { Array, Effect, type Schema } from 'effect';
 
 import type { CheckReport } from '#src/features/check/model/check-report.ts';
-import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { type FileTree, type RepositoryExtras, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 
 /**
  * The description of a monorepo of projects as a consumer's configuration writes it: shared workspaces in `apps/` and

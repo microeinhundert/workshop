@@ -22,7 +22,7 @@
         "src/features/approval/lib/reject-version.ts",
         "src/features/observe/model/deployments.ts",
         "src/features/observe/model/rejection.ts",
-        "src/features/plan/model/version-decision.ts",
+        "src/features/plan/model/npm-decision.ts",
         "workflow/release-kit.yml",
         "model-checks.config.ts",
         "package.json"

@@ -4,7 +4,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { newestState } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
-import { type NpmLane, npmLanes } from '#src/features/plan/model/lane-moves.ts';
+import { type NpmLane, npmLanes } from '#src/features/plan/model/npm-lane-moves.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { approvalLines, type LaneApproval } from '#src/features/settings/model/lane-approvals.ts';
 import { filesSection, removedFilesSection } from '#src/features/status/model/files-section.ts';

@@ -1,4 +1,5 @@
-import { argumentsOr, clip, enterRoot, exitWith, git, lines, print } from './git-lib.mjs';
+import { enterRoot, git } from './git-lib.mjs';
+import { argumentsOr, clip, exitWith, lines, print } from './script-lib.mjs';
 
 /**
  * How many characters of a change or its context a line shows, unless `--width` says otherwise.

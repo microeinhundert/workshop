@@ -104,4 +104,4 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `branchStatus`        | `src/features/work-saved/api/branch-status.ts`    |
 | `printedLine`         | `src/shared/model/printed-text.ts`                |
 | `shellWord`           | `src/shared/model/printed-text.ts`                |
-| `gitText`             | `packages/git/src/shared/lib/working-copy.ts`     |
+| `gitText`             | `packages/git/src/shared/lib/git-run.ts`          |

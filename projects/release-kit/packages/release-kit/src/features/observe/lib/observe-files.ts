@@ -1,7 +1,7 @@
 import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Function, Option, pipe, Predicate, Result, Struct } from 'effect';
 
-import type { NamedVersion } from '#src/features/config/model/person-files.ts';
+import type { NamedVersion } from '#src/features/config/model/named-version.ts';
 import type { FilesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
 import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';

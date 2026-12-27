@@ -4,7 +4,7 @@ import { Effect, Exit, Option, Predicate, Ref, Struct } from 'effect';
 
 import { probeNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { makeWorld, type RegistryEntry, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
@@ -42,7 +42,7 @@ const RELEASE: PlannedRelease = {
 /**
  * The artifact this run's build made of {@link RELEASE}, of other bytes than {@link STAGED_ELSEWHERE}.
  */
-const ARTIFACT: Artifact = {
+const ARTIFACT: NpmArtifact = {
   commit: RELEASED_COMMIT,
   kind: 'npm',
   tarball: {

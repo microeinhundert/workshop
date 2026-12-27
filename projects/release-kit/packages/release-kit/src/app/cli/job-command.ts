@@ -9,11 +9,15 @@ import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
-import { buildJob, filesJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
+import { buildJob, filesJob } from '#src/features/steps/lib/build-jobs.ts';
+import { deployJob } from '#src/features/steps/lib/deploy-job.ts';
+import { jobRun } from '#src/features/steps/lib/job-run.ts';
+import { planJob } from '#src/features/steps/lib/plan-job.ts';
+import { publishJob } from '#src/features/steps/lib/publish-job.ts';
+import { releaseJob } from '#src/features/steps/lib/release-job.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
-import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
-import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/file-legs.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
+import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/files-legs.ts';
 import { encodeMatrix, type JobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';
@@ -150,7 +154,7 @@ const scopeOf = (flags: { readonly lane: Option.Option<string>; readonly target:
  * Sets the publish job's `attest` output: the `artifact.json` beside each tarball the leg staged, one path a line, for
  * the workflow to attest; empty where it staged nothing (a rerun, a dry run, another target's artifacts).
  */
-const attestOutput = Effect.fn('attestOutput')(function* (staged: readonly Artifact[]) {
+const attestOutput = Effect.fn('attestOutput')(function* (staged: readonly NpmArtifact[]) {
   const path = yield* Path.Path;
   const runner = yield* Runner;
 

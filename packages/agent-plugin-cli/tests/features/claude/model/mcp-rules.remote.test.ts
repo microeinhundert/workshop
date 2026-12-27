@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { MCP_FILE, servers } from '#tests/helpers/mcp-rules.ts';
+import { MCP_FILE, servers } from '#tests/helpers/claude-mcp.ts';
 
 describe('MCP rules (remote servers)', () => {
   describe('remote servers', () => {

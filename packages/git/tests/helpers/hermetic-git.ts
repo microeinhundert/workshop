@@ -1,7 +1,7 @@
 import { Array, Duration, Effect, FileSystem, type PlatformError, type Scope, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { gitRunWithin, REDIRECTING_GIT } from '#src/shared/lib/working-copy.ts';
+import { gitRunWithin, REDIRECTING_GIT } from '#src/shared/lib/git-run.ts';
 
 /**
  * Environment variables a test's git runs with beside the inherited ones, such as `GIT_COMMITTER_DATE`.

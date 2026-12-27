@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Struct } from 'effect';
 
-import type { FileRelease } from '#src/features/plan/model/file-work.ts';
+import type { FileRelease } from '#src/features/plan/model/files-plan.ts';
 import { jobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import { FILE_RELEASE, publicationOf } from '#tests/helpers/observed-files.ts';
 import { planOf } from '#tests/helpers/observed-widgets.ts';

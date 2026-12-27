@@ -1,8 +1,8 @@
 import { Array, Option, pipe, Result, type Schema, String } from 'effect';
 
-import { HEX_COLOR } from '#src/features/chatgpt/model/brand-colors.ts';
 import { requireDeclaredImage } from '#src/features/chatgpt/model/declared-asset.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
+import { HEX_COLOR } from '#src/shared/model/color-contrast.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 import { fieldOf, matching, requireString, textDiagnostics, type TextRule, type Violation } from '#src/shared/model/text-field.ts';
 

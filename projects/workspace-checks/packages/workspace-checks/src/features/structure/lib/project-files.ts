@@ -2,8 +2,8 @@ import { Array, Function, Option, pipe, Predicate, RegExp, String } from 'effect
 
 import type { Finding } from '#src/features/check/model/check.ts';
 import type { Layout, ProjectFiles } from '#src/features/config/model/repository-description.ts';
-import { segmentsFrom } from '#src/features/structure/lib/markdown-links.ts';
 import { projectFolder } from '#src/features/structure/model/project-folder.ts';
+import { segmentsFrom } from '#src/shared/lib/path-segments.ts';
 
 /**
  * Why a file the check looks for counts as missing although it is on disk.

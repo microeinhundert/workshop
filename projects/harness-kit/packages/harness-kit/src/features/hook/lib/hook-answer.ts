@@ -1,4 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Console, Duration, Effect, Function, Match, Option, Predicate } from 'effect';
 
 import { withDebugLog } from '#src/features/hook/lib/debug-log.ts';

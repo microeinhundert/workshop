@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { stripVTControlCharacters } from 'node:util';
 
-import { argumentsOr, print, root, workspacesInTree } from './git-lib.mjs';
+import { root, workspacesInTree } from './git-lib.mjs';
+import { argumentsOr, print } from './script-lib.mjs';
 
 /**
  * A file a failed format check names: the task's package name, then the path inside the package.

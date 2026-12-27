@@ -109,6 +109,16 @@ export const PUSH_TO_MAIN = ReleaseEventSchema.cases.push.make({
 });
 
 /**
+ * The run a push to `main` starts for the given configuration file, as a job of it starts from.
+ */
+export const pushRun = (configFlag: string) => {
+  return {
+    configFlag,
+    event: PUSH_TO_MAIN,
+  };
+};
+
+/**
  * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given version, naming
  * `acme/widgets`, with a changelog that has 1.3.0's entry) and the given release configuration at its root: the path
  * of the configuration file.

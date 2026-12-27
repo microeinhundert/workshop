@@ -26,7 +26,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The function Playwright runs inside the page is sent there as its source text, without imports or the module's
     // scope: it uses the page's own document, arrays and promises.
-    files: ['src/features/checks/api/specs/in-page.ts'],
+    files: ['src/features/page-checks/api/specs/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
       'house/no-dom-outside-primitives': 'off',

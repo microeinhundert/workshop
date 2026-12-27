@@ -3,6 +3,7 @@ import { Array, Function, Option, pipe, Result, Schema, String } from 'effect';
 import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 import { valueAs } from '#src/shared/model/json-shape.ts';
+import { stringOf } from '#src/shared/model/json-value.ts';
 import { fieldOf, requireString, requireText, type TextRule } from '#src/shared/model/text-field.ts';
 
 /**
@@ -43,11 +44,6 @@ const WHITESPACE = /\s+/gu;
  * The value of a listing's `defaultPrompt`: one string or a list.
  */
 const promptsOf = valueAs(Schema.Union([Schema.String, Schema.Array(Schema.Json)]));
-
-/**
- * The value of a prompt that is a string, else none.
- */
-const promptText = valueAs(Schema.String);
 
 /**
  * The prompts as a list: one string becomes a list of one.
@@ -140,7 +136,7 @@ const listDiagnostics = (file: string, target: Target, entries: readonly Schema.
     return [...count, ...each];
   }
 
-  return [...count, ...submissionDiagnostics(file, Array.getSomes(Array.map(entries, promptText)))];
+  return [...count, ...submissionDiagnostics(file, Array.getSomes(Array.map(entries, stringOf)))];
 };
 
 /**

@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 
 layer(NodeServices.layer)('the loosening comparison of an extended configuration', (it) => {
   it.effect('names the extended file when its entry options do not decode', () => {
