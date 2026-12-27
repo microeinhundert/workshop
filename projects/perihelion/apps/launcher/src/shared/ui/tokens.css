@@ -128,7 +128,7 @@
    * system's face, another system would give its wide one before its narrow one was tried.
    */
   --face-display: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif;
-  --face-text: system-ui, sans-serif;
+  --face-text: BlinkMacSystemFont, -apple-system, 'Liberation Sans', Arial, system-ui, sans-serif;
 
   /**
    * Display: the title of every screen, and at a part of its size the poster's one button.
