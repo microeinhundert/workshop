@@ -8,7 +8,7 @@ import { failedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
 import { PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
-import { editedNote } from '#src/features/shell-edits/model/shell-edits.ts';
+import { editedNote } from '#src/features/shell-edits/model/edited-note.ts';
 import { owedStatusReason } from '#src/features/status-sync/model/status-sync.ts';
 import { failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
 import { gapFixes } from '#src/features/tracker-fields/model/gap-fixes.ts';

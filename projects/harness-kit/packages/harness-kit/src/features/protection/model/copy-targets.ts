@@ -10,6 +10,13 @@ import { operandsOf, UNKNOWN_OPTIONS } from '#src/features/protection/model/oper
 export const COPYING_PROGRAMS = ['cp', 'install', 'ln', 'rsync'];
 
 /**
+ * Whether a program, by its name without a folder, may put one file in the place of another: it moves or copies it.
+ */
+export const replacesFiles = (program: string) => {
+  return Array.contains(['mv', ...COPYING_PROGRAMS], program);
+};
+
+/**
  * The options that name the folder a copy puts its sources in.
  */
 const TARGET_OPTIONS = ['-t', '--target-directory'];
