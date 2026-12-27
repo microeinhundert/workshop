@@ -58,7 +58,8 @@ export const isTargeted = ({ targets }: ReleaseConfig, workspace: string) => {
 
 /**
  * What a run says of an unpublished version of files whose workspace has no target any more: what its draft lacks, and
- * the two ways out. A version npm may hold is given up only on npm, for which its targets have to be back.
+ * the two ways out, both of which need its tag. A version npm may hold is given up only on npm, for which its targets
+ * have to be back.
  */
 export const untargetedNotice = ({ heldByNpm, workspace }: Pick<RemovedFiles, 'heldByNpm' | 'workspace'>, { files, releases, tag, version }: ObservedFilesVersion) => {
   const draft = Array.match(lackedFiles(files), {
@@ -70,11 +71,16 @@ export const untargetedNotice = ({ heldByNpm, workspace }: Pick<RemovedFiles, 'h
 
   const state = Array.isReadonlyArrayEmpty(releases) ? `it has no GitHub Release on ${tag.name}` : draft;
 
+  const tagFirst = Option.match(tag.commit, {
+    onNone: Function.constant(`Put the tag ${tag.name} back on the commit its files are built from first. `),
+    onSome: Function.constant(''),
+  });
+
   const waysOut = Array.contains(heldByNpm, version)
     ? 'Put its npm and files targets back until the version is released or rejected on npm.'
     : `Put its files target back until the version is released, or give it up with a manual run’s \`reject\` input \`${workspace}@${version}\`.`;
 
-  return `${workspace} ${version} is not published: ${state}, and the configuration has no target of ${workspace} any more. ${waysOut}`;
+  return `${workspace} ${version} is not published: ${state}, and the configuration has no target of ${workspace} any more. ${tagFirst}${waysOut}`;
 };
 
 /**

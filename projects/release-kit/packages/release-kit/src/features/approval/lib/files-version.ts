@@ -32,7 +32,7 @@ const laneless = (config: ReleaseConfig, { version, workspace }: VersionReferenc
  */
 const releasedWithSite = ({ version, workspace }: VersionReference) => {
   return ApprovalRefused.make({
-    fix: `Release a newer version of ${workspace} instead, or rerun the run that began this one.`,
+    fix: `Release a newer version of ${workspace} instead, or rerun the run that began this one, which GitHub allows for 30 days.`,
     message: `${workspace} ${version} is released with its site in one run, which waits for no approval and no person’s file, so it cannot be given up.`,
   });
 };
@@ -121,8 +121,10 @@ const versionInLane = Effect.fnUntraced(function* (config: ReleaseConfig, refere
  * A referenced version of files as it was made in its release lane: the lane, the tag and the files its Deployment
  * names, though the configuration may have no such target any more, or the configuration's where it has no Deployment
  * ({@link namedRelease}). None where neither knows the version; refused where no lane takes it ({@link laneless}),
- * where the files are released with a site ({@link releasedWithSite}) and where npm may still hold it though its
- * target is gone ({@link stagedOnNpm}).
+ * where the files are released with a site ({@link releasedWithSite}; once their target is gone, one with a Deployment
+ * is published already, or is a draft no site waits for, from before the site came or older than the one served, and
+ * then may be given up) and where npm may still hold it
+ * though its target is gone ({@link stagedOnNpm}).
  */
 export const filesVersionOf = Effect.fn('filesVersionOf')(function* (config: ReleaseConfig, reference: VersionReference) {
   const { version, workspace } = reference;

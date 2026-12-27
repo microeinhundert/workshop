@@ -82,6 +82,7 @@ layer(SCENARIO_SERVICES)('Files released with a Pages site', (it) => {
 
       const after = yield* shownShared(place);
       assert.include(refusalText(exit), '@acme/widgets 1.3.0 is released with its site in one run');
+      assert.include(refusalText(exit), 'rerun the run that began this one, which GitHub allows for 30 days.');
       assert.deepStrictEqual(after, before);
     });
   });

@@ -149,11 +149,16 @@ const publishedVersion = ({ deployment, files, version }: ObservedFilesVersion, 
 };
 
 /**
+ * Why a GitHub Release may not be seen though it is there.
+ */
+const DRAFTS_HIDDEN = 'A draft shows only to a token with push access.';
+
+/**
  * The line of a version whose GitHub Release is not seen: none before the version is tagged.
  */
 const unseenVersion = ({ tag, version }: ObservedFilesVersion) => {
   return Option.map(tag.commit, () => {
-    return `- ${version} is tagged, but no GitHub Release of it is seen: a draft shows only to a token with push access.`;
+    return `- ${version} is tagged, but no GitHub Release of it is seen. ${DRAFTS_HIDDEN}`;
   });
 };
 
@@ -223,16 +228,29 @@ export const filesSection = (source: StatusSource) => {
 };
 
 /**
- * The line of an unreleased version whose workspace has no target any more: for a draft what the plan says of it
- * ({@link untargetedNotice}), else that of any other version.
+ * The line of an unreleased version whose workspace has no target any more, which is what the plan says of it
+ * ({@link untargetedNotice}): none of a rejected one, nor of one a person published, which no run records any more.
  */
-const untargetedLine = (source: StatusSource, removed: RemovedFiles) => {
+const untargetedLine = (removed: RemovedFiles) => {
   return (observed: ObservedFilesVersion) => {
-    if (observed.rejected || pointOf(observed) !== 'draft') {
-      return unfinishedLine(source, removed)(observed);
+    if (observed.rejected) {
+      return Option.none<string>();
     }
 
-    return Option.some(`- ${untargetedNotice(removed, observed)}`);
+    const notice = `- ${untargetedNotice(removed, observed)}`;
+
+    return Match.value(pointOf(observed)).pipe(
+      Match.when('draft', () => {
+        return Option.some(notice);
+      }),
+      Match.when('published', () => {
+        return Option.none<string>();
+      }),
+      Match.when('unseen', () => {
+        return Option.some(`${notice} ${DRAFTS_HIDDEN}`);
+      }),
+      Match.exhaustive,
+    );
   };
 };
 
@@ -242,7 +260,7 @@ const untargetedLine = (source: StatusSource, removed: RemovedFiles) => {
  */
 export const removedFilesSection = (source: StatusSource) => {
   return (removed: RemovedFiles) => {
-    const line = isTargeted(source.config, removed.workspace) ? unfinishedLine(source, removed) : untargetedLine(source, removed);
+    const line = isTargeted(source.config, removed.workspace) ? unfinishedLine(source, removed) : untargetedLine(removed);
     const unfinished = Array.getSomes(Array.map(removed.versions, line));
 
     return Array.match(unfinished, {

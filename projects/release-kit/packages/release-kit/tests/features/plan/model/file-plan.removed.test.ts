@@ -7,7 +7,7 @@ import { planFiles } from '#src/features/plan/model/file-plan.ts';
 import { type FilePlan, NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { COMPLETE, deployed, noted } from '#tests/helpers/file-plan-rows.ts';
-import { publicationOf, publishedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
+import { draftedFiles, publicationOf, publishedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { PUSH_TO_MAIN } from '#tests/helpers/release-scenario.ts';
 import { NPM_LEFT, WIDGETS_REMOVED } from '#tests/helpers/removed-files.ts';
@@ -55,6 +55,16 @@ describe('File plan of a version whose files target is removed', () => {
         '@acme/widgets 1.3.0 is not published: it has no GitHub Release on widgets@1.3.0, and the configuration has no target of @acme/widgets any more. Put its files target back until the version is released, or give it up with a manual run’s `reject` input `@acme/widgets@1.3.0`.',
       ),
       title: 'says so where the draft was deleted',
+      version: {
+        ...draftedFiles('1.3.0'),
+        releases: [],
+      },
+    },
+    {
+      plan: noted(
+        '@acme/widgets 1.3.0 is not published: it has no GitHub Release on widgets@1.3.0, and the configuration has no target of @acme/widgets any more. Put the tag widgets@1.3.0 back on the commit its files are built from first. Put its files target back until the version is released, or give it up with a manual run’s `reject` input `@acme/widgets@1.3.0`.',
+      ),
+      title: 'asks for the tag first where that was deleted too, without which the version is neither released nor given up',
       version: unreleasedFiles('1.3.0'),
     },
     {

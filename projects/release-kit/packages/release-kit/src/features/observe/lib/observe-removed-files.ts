@@ -65,7 +65,7 @@ const observeRemoved = Effect.fnUntraced(function* (history: FilesHistory) {
   const ofFiles = Array.filter(deployments, isFilesDeployment);
   const unreleased = unreleasedDeployments(ofFiles);
 
-  yield* wellFormedDeployments(workspace, unreleased);
+  yield* wellFormedDeployments(workspace, ofFiles);
 
   const versions = yield* Effect.forEach(unreleased, observeRecorded(history), {
     concurrency: READ_CONCURRENCY,

@@ -168,7 +168,7 @@ layer(SCENARIO_SERVICES, {
       const { configFile, world } = yield* cutOffProject(FILES_ATTACHED);
       const printed = yield* filesStatus(world, configFile, withoutDrafts(world));
 
-      assert.deepStrictEqual(printed, ['- `prod`: released none', '- 1.3.0 is tagged, but no GitHub Release of it is seen: a draft shows only to a token with push access.']);
+      assert.deepStrictEqual(printed, ['- `prod`: released none', '- 1.3.0 is tagged, but no GitHub Release of it is seen. A draft shows only to a token with push access.']);
     });
   });
 

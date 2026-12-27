@@ -1,6 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Ref, Struct } from 'effect';
 
+import type { World } from '#tests/helpers/fake-world.ts';
+import { changeRelease } from '#tests/helpers/files-run.ts';
 import { filesStatus } from '#tests/helpers/files-status.ts';
 import { PERSON_CONFIG } from '#tests/helpers/person-files.ts';
 import { NPM_LEFT, reconfigured, WIDGETS_REMOVED } from '#tests/helpers/removed-files.ts';
@@ -41,6 +43,45 @@ layer(SCENARIO_SERVICES, {
         REMOVED,
         '- @acme/widgets 1.3.0 is not published: its draft GitHub Release on widgets@1.3.0 lacks widgets-1.3.0.tar.gz, and the configuration has no target of @acme/widgets any more. Put its files target back until the version is released, or give it up with a manual run’s `reject` input `@acme/widgets@1.3.0`.',
       ]);
+    });
+  });
+
+  it.effect('says of a workspace without any target that no draft of its version is seen, and the two ways out', () => {
+    return Effect.gen(function* () {
+      const place = yield* sharedProject(PERSON_CONFIG);
+      yield* runStep('run-1')(place);
+      const changed = yield* reconfigured(place, WIDGETS_REMOVED);
+
+      yield* Ref.update(changed.world.state, (state): World => {
+        return Struct.assign(state, {
+          releases: [],
+        });
+      });
+
+      const lines = yield* filesStatus(changed.world, changed.configFile);
+
+      assert.deepStrictEqual(lines, [
+        REMOVED,
+        '- @acme/widgets 1.3.0 is not published: it has no GitHub Release on widgets@1.3.0, and the configuration has no target of @acme/widgets any more. Put its files target back until the version is released, or give it up with a manual run’s `reject` input `@acme/widgets@1.3.0`. A draft shows only to a token with push access.',
+      ]);
+    });
+  });
+
+  it.effect('promises no run for a version a person published, whose workspace has no target', () => {
+    return Effect.gen(function* () {
+      const place = yield* sharedProject(PERSON_CONFIG);
+      yield* runStep('run-1')(place);
+      const changed = yield* reconfigured(place, WIDGETS_REMOVED);
+
+      yield* changeRelease(changed.world, (release) => {
+        return Struct.assign(release, {
+          draft: false,
+        });
+      });
+
+      const lines = yield* filesStatus(changed.world, changed.configFile);
+
+      assert.deepStrictEqual(lines, []);
     });
   });
 
