@@ -266,6 +266,8 @@ void FScreenMaskSpec::Define()
 		const FScreenLayer White = LayerOf(WholeFace);
 		const FScreenLayer Lines = LayerOf(TEXT("<g fill=\"none\" stroke=\"#fff\" stroke-width=\"6\"><path d=\"M4 10H60\"/><path d=\"M4 40H60\"/></g>"));
 		const TArray<FLinearColor> Still = PictureOf({Lines});
+		// A pulse is gone soon after it starts, which with this phase is just before the beat the pictures are of.
+		constexpr double PulsePhase = 110.0;
 		TArray<TPair<FString, FScreenLayer>> Moved;
 		FScreenLayer Traced = Lines;
 		Traced.DrawingLook.Trace = 0.3;
@@ -278,7 +280,7 @@ void FScreenMaskSpec::Define()
 		Moved.Emplace(TEXT("Pixelate"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::Pixelate)));
 		Moved.Emplace(TEXT("Twirl"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::Twirl)));
 		Moved.Emplace(TEXT("Warp"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::Warp)));
-		Moved.Emplace(TEXT("ZoomPulse"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::ZoomPulse), 20.0));
+		Moved.Emplace(TEXT("ZoomPulse"), With(Lines, ScreenDefaults::EffectOf(EScreenEffect::ZoomPulse), PulsePhase));
 
 		for (const TPair<FString, FScreenLayer>& Each : Moved)
 		{
@@ -292,12 +294,18 @@ void FScreenMaskSpec::Define()
 		const FScreenLayer White = LayerOf(WholeFace);
 		FScreenEffect Glitch = ScreenDefaults::EffectOf(EScreenEffect::Glitch);
 		Glitch.Amount = 1.0;
+		// Where a drawing's colours are at one place, green takes what red was given, whose slices beside it are thrown
+		// red's way. A split too small to see has each colour asked by itself.
+		FScreenEffect Split = ScreenDefaults::EffectOf(EScreenEffect::Split);
+		Split.Size = 1e-4;
 		int32 Thrown = 0;
 
 		for (Glitch.Seed = 0; Glitch.Seed < 8; ++Glitch.Seed)
 		{
 			const TArray<FLinearColor> Picture = PictureOf({Masked(White, With(LayerOf(Mark), Glitch))});
-			const TArray<FLinearColor> Drawing = PictureOf({With(LayerOf(Mark), Glitch)});
+			FScreenLayer Parted = With(LayerOf(Mark), Glitch);
+			Parted.Effects.Add(Split);
+			const TArray<FLinearColor> Drawing = PictureOf({Parted});
 			Thrown += DifferingIn(Picture, PictureOf({LayerOf(Mark)}), &IsAny, 0.5f);
 
 			for (int32 Texel = 0; Texel < Picture.Num(); ++Texel)

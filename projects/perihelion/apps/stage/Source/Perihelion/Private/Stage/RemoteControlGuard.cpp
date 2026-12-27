@@ -920,7 +920,7 @@ namespace Perihelion::RemoteControlGuard
 
 		/**
 		 * Why the mask of a layer of the screens' content may not be taken, though its fields and effects are each well
-		 * formed: it has too many effects, one of them has colours alone to change, or a channel is spread. Whether it
+		 * formed: it has too many effects, one of them works on colours or light, or a channel is spread. Whether it
 		 * has to name a drawing hangs on what it masks (`RefusalOfDrawingUse`).
 		 */
 		TOptional<FRefusal> RefusalOfMask(const FJsonObject& Mask, const FString& Path)
@@ -945,7 +945,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (!MakeConstArrayView(ScreenMasks::Effects).Contains(static_cast<EPerihelionScreenEffectKind>(Kind)))
 				{
-					return Refused(FString::Printf(TEXT("%s.Effects[%d].Kind"), *Path, Effect), FString::Printf(TEXT(" is %s, which changes colours only: a mask has none. It takes %s."), *Kinds->GetNameStringByValue(Kind), *EffectsOfMasks()));
+					return Refused(FString::Printf(TEXT("%s.Effects[%d].Kind"), *Path, Effect), FString::Printf(TEXT(" is %s, which works on colours or light, and a mask has neither. It takes %s."), *Kinds->GetNameStringByValue(Kind), *EffectsOfMasks()));
 				}
 			}
 

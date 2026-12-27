@@ -271,7 +271,7 @@ A drawing has at most 512 elements and 256 painted shapes. One with too many edg
 - **403, `the desk holds no drawing of that name`.** The drawing is not stored yet, was removed, or went with a restart of the Stage. Store it, wait for the answer and send the layer again.
 - **403, `gives no Drawing to show`.** The layer has the generator `Drawing` and no `Drawing`. Name one you stored.
 - **403, `gives no Drawing to mask with`.** The `Mask` of the layer names no drawing. Add one you stored.
-- **403, `which changes colours only`.** The `Mask` has an effect it does not take. Put that effect on the layer itself.
+- **403, `which works on colours or light`.** The `Mask` has an effect it does not take. Put that effect on the layer itself.
 - **403, `a stack draws 24 at most`.** The message names the layer that draws the most and what to take out.
 - **The drawing shows in one colour.** `Paint` is `Palette`, or the file has one colour. Set `Paint` to `Own`.
 - **A part does not change.** `Elements` tells upper and lower case apart, unlike the names of the API. Compare the `id` with the one in the SVG. The Stage takes an `id` the drawing does not have, and changes nothing.

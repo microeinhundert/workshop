@@ -70,8 +70,8 @@ struct PERIHELION_API FPerihelionScreenMask
 	FPerihelionNumbers Rotation;
 
 	/**
-	 * Its effects, in the order they work: four at most, each of a kind that moves the drawing or repeats it, since a
-	 * mask has no colours to change.
+	 * Its effects, in the order they work: four at most, each of a kind that moves the drawing or repeats it. The others
+	 * work on colours or light, and a mask has neither.
 	 */
 	UPROPERTY()
 	TArray<FPerihelionScreenEffect> Effects;

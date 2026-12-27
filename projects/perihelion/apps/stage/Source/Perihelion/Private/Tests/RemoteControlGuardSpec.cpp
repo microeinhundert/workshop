@@ -1126,7 +1126,7 @@ void FRemoteControlGuardSpec::Define()
 			for (const TCHAR* const Kind : {TEXT("HueShift"), TEXT("Threshold"), TEXT("Posterise"), TEXT("Invert"), TEXT("Strobe"), TEXT("Split")})
 			{
 				TestRefused(TEXT("SetScreens"), Masking(FString::Printf(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"Echo\"}, {\"Kind\": \"%s\"}]"), Kind)),
-					FString::Printf(TEXT("%s.Effects[1].Kind is %s, which changes colours only: a mask has none. It takes Pixelate, Twirl, Warp, Glitch, ZoomPulse and Echo."), *Mask, Kind));
+					FString::Printf(TEXT("%s.Effects[1].Kind is %s, which works on colours or light, and a mask has neither. It takes Pixelate, Twirl, Warp, Glitch, ZoomPulse and Echo."), *Mask, Kind));
 			}
 
 			TestRefused(TEXT("SetScreens"), Masking(TEXT("\"Scale\": {\"Values\": [1.2]}")), Mask + TEXT(" gives no Drawing to mask with: it names one that SetScreenDrawings stored."));

@@ -57,7 +57,7 @@ const REFUSED = [
     field: '["mask"]["effects"][1]',
     problem: 'zoom-pulse',
     text: '{"name": "Haze", "generator": "plasma", "mask": {"drawing": "Logo", "effects": [{"kind": "echo"}, {"kind": "hue-shift"}]}}',
-    wrong: 'an effect that only changes colours',
+    wrong: 'an effect that works on colours',
   },
   {
     field: '["mask"]["effects"][0]',
