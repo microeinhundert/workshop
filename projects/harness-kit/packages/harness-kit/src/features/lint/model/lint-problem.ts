@@ -1,9 +1,11 @@
 import { Array, Function, Option, type Predicate, String } from 'effect';
 
+import { foldFindings } from '#src/features/lint/model/finding-folding.ts';
+import type { Linter } from '#src/features/lint/model/linter.ts';
 import { missingProgramText } from '#src/features/project-tool/model/missing-program.ts';
 import type { ToolProgramMissing } from '#src/features/project-tool/model/project-tool-failures.ts';
-import type { ProjectTool, ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
-import { limitOutput, type OutputLimits, showAll } from '#src/features/scoped-check/model/output-limit.ts';
+import type { ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
+import { limitOutput, type OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
@@ -30,7 +32,7 @@ export interface LinterRun {
    * How much of its output the agent is shown.
    */
   readonly limits: OutputLimits;
-  readonly linter: ProjectTool;
+  readonly linter: Linter;
   readonly root: string;
 }
 
@@ -109,10 +111,10 @@ const runState = ({ files, linter, root }: LinterRun, ending: string) => {
 };
 
 /**
- * What is said of a run: its command with what became of it, then what it wrote, shortened. The place where a linter's
- * output becomes what the agent reads.
+ * What is said of a run: its command with what became of it, then what it wrote, each finding once as the linter's
+ * finding shape tells them apart, and shortened. The place where a linter's output becomes what the agent reads.
  */
-const saidOf = ({ command, limits }: LinterRun, ending: string, output: string): Pick<LintProblem, 'output' | 'report' | 'shortened'> => {
+const saidOf = ({ command, limits, linter }: LinterRun, ending: string, output: string): Pick<LintProblem, 'output' | 'report' | 'shortened'> => {
   const sentence = `${shownCommand(command)} ${ending}`;
 
   if (isBlank(output)) {
@@ -123,7 +125,7 @@ const saidOf = ({ command, limits }: LinterRun, ending: string, output: string):
     };
   }
 
-  const limited = limitOutput(output, showAll, limits);
+  const limited = limitOutput(output, foldFindings(linter.findings), limits);
 
   return {
     output: Option.some(`$ ${Array.join(shownWords(command), ' ')}\n${output}`),
@@ -170,7 +172,7 @@ export const brokenProblem = (run: LinterRun, ending: string, output: string): L
  * What a linter objects to whose program is not installed, which its hint says how to change. Its state is the same
  * whatever files changed.
  */
-export const missingProblem = (linter: ProjectTool, root: string, missing: ToolProgramMissing): LintProblem => {
+export const missingProblem = (linter: Linter, root: string, missing: ToolProgramMissing): LintProblem => {
   return {
     output: Option.none(),
     report: missingProgramText(missing, NOT_LINTED),

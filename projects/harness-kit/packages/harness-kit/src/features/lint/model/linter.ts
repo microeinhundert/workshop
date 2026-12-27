@@ -1,10 +1,19 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, ByteSize, pipe, String, Tuple } from 'effect';
+import { Array, ByteSize, type Option, pipe, String, Tuple } from 'effect';
 
+import type { FindingReaderName } from '#src/features/lint/model/finding-readers.ts';
 import type { FillWord, ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import { DIFF_BASE_PLACEHOLDER } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import { fillPlaceholder } from '#src/shared/model/placeholder.ts';
+
+/**
+ * A linter as the Policy runs it: a tool of the project, and the shape its findings have, none for one whose every line
+ * is shown.
+ */
+export interface Linter extends ProjectTool {
+  readonly findings: Option.Option<FindingReaderName>;
+}
 
 /**
  * The argument of a linter's command that stands for the changed files it takes, each as an argument of its own.
@@ -19,7 +28,7 @@ export type LintedFiles = readonly [string, ...string[]];
 /**
  * Whether a linter's command names the files it lints; one that names none lints what it finds in the folder itself.
  */
-export const namesFiles = (linter: ProjectTool) => {
+export const namesFiles = (linter: Linter) => {
   return Array.contains(linter.run, FILES_PLACEHOLDER);
 };
 
@@ -102,7 +111,7 @@ const intoBatch = (batch: Batch, file: string): readonly [Batch, number] => {
  * The files each run of a linter is for: a list too long for one command line in several, in order, and all of them in
  * one for a linter whose command names no file.
  */
-export const linterRuns = (linter: ProjectTool, files: LintedFiles): readonly [LintedFiles, ...LintedFiles[]] => {
+export const linterRuns = (linter: Linter, files: LintedFiles): readonly [LintedFiles, ...LintedFiles[]] => {
   if (!namesFiles(linter)) {
     return Array.of(files);
   }

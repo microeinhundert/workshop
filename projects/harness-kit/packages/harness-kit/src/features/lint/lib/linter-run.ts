@@ -3,9 +3,8 @@ import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { runLinter } from '#src/features/lint/api/linter-program.ts';
 import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem } from '#src/features/lint/model/lint-problem.ts';
-import { fillLinter, type LintedFiles, linterRuns } from '#src/features/lint/model/linter.ts';
+import { fillLinter, type LintedFiles, type Linter, linterRuns } from '#src/features/lint/model/linter.ts';
 import { readyCommand } from '#src/features/project-tool/lib/tool-command.ts';
-import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import type { OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 
@@ -19,7 +18,7 @@ const FILE_READS_CONCURRENCY = 8;
  */
 export interface PlannedLinter {
   readonly files: LintedFiles;
-  readonly linter: ProjectTool;
+  readonly linter: Linter;
 }
 
 /**

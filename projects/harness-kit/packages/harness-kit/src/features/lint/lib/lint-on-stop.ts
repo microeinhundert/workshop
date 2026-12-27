@@ -5,9 +5,8 @@ import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { type LintPlace, lintWith, type PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
 import { lintObjection, loggedOutput } from '#src/features/lint/model/lint-objection.ts';
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
-import { namesFiles } from '#src/features/lint/model/linter.ts';
+import { type Linter, namesFiles } from '#src/features/lint/model/linter.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
-import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { stopChanges, stopDiffBase } from '#src/features/scoped-check/lib/check-scope.ts';
 import { keepOutput, outputLog } from '#src/features/scoped-check/lib/output-log.ts';
@@ -38,7 +37,7 @@ const lintableFiles = Effect.fnUntraced(function* (root: string, changed: readon
  * linted; for one that lints the folder itself a deleted file is a change like any other, since it may break what is
  * left.
  */
-const plannedLinters = Effect.fnUntraced(function* (linters: readonly ProjectTool[], root: string, changed: readonly string[]) {
+const plannedLinters = Effect.fnUntraced(function* (linters: readonly Linter[], root: string, changed: readonly string[]) {
   const lintable = yield* lintableFiles(root, changed);
 
   const planned = yield* Effect.forEach(
@@ -69,7 +68,7 @@ const plannedLinters = Effect.fnUntraced(function* (linters: readonly ProjectToo
  * and all of them, and answers everything they object to as one objection. Their full output is kept in the session
  * state while one of them fails (`keepOutput`).
  */
-export const judgeLintOnStop = (linters: readonly ProjectTool[], options: LintOnStopOptions, id: PolicyId) => {
+export const judgeLintOnStop = (linters: readonly Linter[], options: LintOnStopOptions, id: PolicyId) => {
   return Effect.fnUntraced(function* (_touches: readonly unknown[], input: StopInput) {
     const { root } = yield* PolicyRoot;
     const base = yield* stopDiffBase(root, options.diffBase, input);

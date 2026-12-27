@@ -8,6 +8,7 @@ import { BuiltInAdapterNameSchema, HarnessConfigSchema } from '#src/features/con
 import type { PolicyConstructor, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
 import { type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
+import { FINDING_READERS } from '#src/features/lint/model/finding-readers.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 
@@ -214,9 +215,20 @@ const presetsReference = {
 };
 
 /**
+ * Every finding shape a linter of `lint-on-stop` may name in `findings`, with what it shows once.
+ */
+const findingReadersReference = Array.map(FINDING_READERS.toEntries(), ([name, { shows }]) => {
+  return {
+    name,
+    shows,
+  };
+});
+
+/**
  * Everything the docs site's reference pages are generated from, read from the kit's code: the command line, the
  * configuration's Schema, the protocol's JSON Schemas as `harness-kit protocol schema` prints them, the built-in
- * Policies and the presets. Nothing in it is written by hand, so the pages cannot drift from the code.
+ * Policies, the presets and the finding shapes. Nothing in it is written by hand, so the pages cannot drift from the
+ * code.
  */
 export const referenceModel = Effect.gen(function* () {
   const commands = yield* commandReferences(harnessKitCommand);
@@ -227,6 +239,7 @@ export const referenceModel = Effect.gen(function* () {
     adapters: BuiltInAdapterNameSchema.literals,
     commands,
     configuration,
+    findingReaders: findingReadersReference,
     globalFlags: root.globalFlags,
     policies: Array.map(BUILT_IN_CONSTRUCTORS, policyReference),
     presets: presetsReference,

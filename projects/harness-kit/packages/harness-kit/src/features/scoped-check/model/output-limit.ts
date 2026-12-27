@@ -35,7 +35,7 @@ export type FoldLines = (lines: readonly string[]) => readonly ShownLine[];
 /**
  * A check's output as the agent reads it.
  */
-export interface LimitedOutput {
+interface LimitedOutput {
   /**
    * The kept lines.
    */

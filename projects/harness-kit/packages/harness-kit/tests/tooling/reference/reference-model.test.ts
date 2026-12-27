@@ -4,6 +4,7 @@ import { TestConsole } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
+import { FindingReaderNameSchema } from '#src/features/lint/model/finding-readers.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -262,6 +263,23 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
       assert.deepInclude(reference.presets.permissions, {
         name: 'PUBLISHING',
         rules: PERMISSION_PRESETS.PUBLISHING,
+      });
+    });
+  });
+
+  it.effect('lists every finding shape with what it shows once', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      assert.sameMembers(
+        Array.map(reference.findingReaders, ({ name }) => {
+          return name;
+        }),
+        [...FindingReaderNameSchema.literals],
+      );
+      assert.deepInclude(reference.findingReaders, {
+        name: 'tsc',
+        shows: 'shows a message once that several places have, with how many more there are',
       });
     });
   });

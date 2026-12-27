@@ -2,10 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Function, Option, Result } from 'effect';
 
 import { ownPlace } from '#src/features/config/model/config-place.ts';
+import { linterOf } from '#src/features/lint/model/configured-linter.ts';
 import { lintObjection } from '#src/features/lint/model/lint-objection.ts';
 import { failedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
-import { writtenTool } from '#src/features/project-tool/model/configured-tool.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
 import { PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { editedNote } from '#src/features/shell-edits/model/shell-edits.ts';
@@ -77,7 +77,7 @@ const LINT_PROBLEM = failedProblem(
       maxLineChars: 80,
       maxLines: 5,
     },
-    linter: writtenTool({
+    linter: linterOf({
       glob: '**/*',
       run: ['tidy', '{files}'],
     }),
@@ -107,7 +107,6 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
           output: 'boom',
         },
         {
-          dedupe: 'none',
           maxLineChars: 80,
           maxLines: 5,
         },

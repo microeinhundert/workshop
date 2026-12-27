@@ -12,6 +12,10 @@ _Avoid_: Integration, plugin, connector, driver
 What a Policy answers for one hook call: allow, deny, ask, context or block-stop, with a reason that names the fix. The dispatcher merges the Decisions of every matching Policy into one reply: the first deny wins, block-stop reasons are joined. Claude Code's own permission rules decide before any Decision is asked for.
 _Avoid_: Verdict, result, outcome
 
+**Finding shape**:
+How a Linter prints what it finds, by name (`clang-tidy`, `tsc`): which line starts a finding, which lines belong to it and what makes two findings the same one. A Linter that names its shape has each finding shown to the agent once; one that names none has every line shown.
+_Avoid_: Output format, parser, problem matcher
+
 **Formatter**:
 A program of the project that rewrites a file in the project's style, as the configuration describes it to the kit: the files it takes, its command, and what to do when its program is missing; written out or named as a Preset. The first Formatter that takes an edited file runs, on that file alone, and never blocks.
 _Avoid_: Beautifier, fixer, format command

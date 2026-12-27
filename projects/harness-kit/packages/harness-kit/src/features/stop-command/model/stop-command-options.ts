@@ -24,23 +24,16 @@ export const StopCommandOptionsSchema = Schema.Struct({
       examples: ['npm run typecheck'],
     }),
   ),
-  output: Schema.Struct({
-    dedupe: Schema.Literals(['none', 'tsc'])
-      .annotate({
-        description: 'How repeated lines are folded: `none` keeps them, `tsc` shows each TypeScript error once.',
-      })
-      .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'none'>('none'))),
-    ...OUTPUT_LIMIT_FIELDS,
-  })
+  output: Schema.Struct(OUTPUT_LIMIT_FIELDS)
     .annotate({
-      description: 'How the output is shortened for the agent: at most `maxLines` lines of `maxLineChars` characters each, and `dedupe` (`none`, or `tsc` to show each TypeScript error once).',
+      description: 'How the output is shortened for the agent: at most `maxLines` lines of `maxLineChars` characters each.',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   require: Schema.optionalKey(
     Schema.Struct({
       file: Schema.NonEmptyString.annotate({
         description: 'A file the command needs, relative to the folder the Policy works in.',
-        examples: ['node_modules/.bin/tsc'],
+        examples: ['node_modules/.bin/turbo'],
       }),
       hint: Schema.NonEmptyString.annotate({
         description: 'What the stop tells the agent to do while the file is missing.',
@@ -57,7 +50,7 @@ export const StopCommandOptionsSchema = Schema.Struct({
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   run: Schema.NonEmptyString.annotate({
     description: 'The command, run by `bash` in the folder the Policy works in; `{diff_base}` stands for the diff base commit.',
-    examples: ['npx tsc --noEmit'],
+    examples: ['npm test'],
   }),
   when: StopWhenSchema.annotate({
     description:

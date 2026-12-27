@@ -6780,11 +6780,11 @@
           "fingerprint": "fdeeb02d3052",
           "coverage": {
             "tests": [
-              "tests/features/stop-command/model/output-bound.test.ts > a 5000-character diagnostic repeated 9 times is cut and listed once",
-              "tests/features/stop-command/model/output-bound.test.ts > distinct diagnostics all survive",
-              "tests/features/stop-command/model/output-bound.test.ts > 17 locations of one tsc message collapse with a count, behind a turbo prefix and with their continuation lines",
-              "tests/features/stop-command/model/output-bound.test.ts > 200 distinct lines give 119 lines and the count of the hidden ones",
-              "tests/features/stop-command/model/output-bound.test.ts > identical stylish lines under different headings all survive",
+              "tests/features/lint/model/finding-folding.test.ts > a 5000-character diagnostic repeated 9 times is cut and listed once",
+              "tests/features/lint/model/finding-folding.test.ts > distinct diagnostics all survive",
+              "tests/features/lint/model/finding-folding.test.ts > 17 locations of one tsc message collapse with a count, behind a turbo prefix and with their continuation lines",
+              "tests/features/lint/model/finding-folding.test.ts > identical stylish lines under different headings all survive",
+              "tests/features/scoped-check/model/output-limit.test.ts > 200 distinct lines give 119 lines and the count of the hidden ones",
               "tests/features/stop-command/lib/stop-command-rule.run.test.ts > the output is bounded by the options and says it is shortened",
               "tests/features/stop-command/lib/stop-command-rule.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"
             ]

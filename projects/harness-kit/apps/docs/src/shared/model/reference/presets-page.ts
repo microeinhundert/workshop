@@ -1,7 +1,7 @@
 import { codeBlock, frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/generators';
 import { Array, Effect, Predicate } from 'effect';
 
-import type { HarnessKitReference, ReferenceFormatterPreset, ReferencePermissionPreset } from '#src/shared/model/harness-kit-reference.ts';
+import type { HarnessKitReference, ReferenceFindingReader, ReferenceFormatterPreset, ReferencePermissionPreset } from '#src/shared/model/harness-kit-reference.ts';
 
 /**
  * A formatter preset as a row of the formatter table.
@@ -41,11 +41,27 @@ const permissionsSection = (reference: HarnessKitReference) => {
 };
 
 /**
- * The presets reference: the permission rules a configuration spreads into its `permissions`, and the formatters of
- * `format-on-edit`.
+ * What reads a finding shape, as a row of the finding shapes' table.
+ */
+const findingReaderRow = ({ name, shows }: ReferenceFindingReader) => {
+  return [inlineCode(name), tableCell(shows)];
+};
+
+/**
+ * The finding shapes' section: how `lint-on-stop` shows the output of a linter that names each.
+ */
+const findingsSection = (reference: HarnessKitReference) => {
+  const intro = `A linter of ${inlineCode('lint-on-stop')} names one of these in ${inlineCode('findings')} to say how it prints what it finds. Without it the agent reads every line.`;
+
+  return Array.join(['## Finding shapes', intro, table(['Finding shape', 'What it does'], Array.map(reference.findingReaders, findingReaderRow))], '\n\n');
+};
+
+/**
+ * The presets reference: the permission rules a configuration spreads into its `permissions`, the formatters of
+ * `format-on-edit` and the finding shapes of `lint-on-stop`.
  */
 export const presetsPage = Effect.fn('presetsPage')(function* (reference: HarnessKitReference) {
-  const header = yield* frontMatter('Presets', "The kit's ready-made configuration values, generated from its code: permission rules and formatters.");
+  const header = yield* frontMatter('Presets', "The kit's ready-made configuration values, generated from its code: permission rules, formatters and finding shapes.");
   const permissions = permissionsSection(reference);
   const formatters = table(['Formatter', 'Files', 'Command', 'Only with', 'When missing'], Array.map(reference.presets.formatter, formatterRow));
 
@@ -54,6 +70,7 @@ export const presetsPage = Effect.fn('presetsPage')(function* (reference: Harnes
     text: pageText(header, [
       permissions,
       `## Formatter presets\n\n${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.\n\n${formatters}`,
+      findingsSection(reference),
     ]),
   };
 
