@@ -2,7 +2,8 @@ import { Context, Deferred, Duration, Effect, Function, HashMap, Layer, Number, 
 import { Socket } from 'effect/socket';
 
 import { unreachableAt } from '#src/shared/api/remote-unreachable.ts';
-import { WEB_SOCKET_SPAN, withOutcome } from '#src/shared/api/stage-spans.ts';
+import { WEB_SOCKET_SPAN } from '#src/shared/api/sentry-operations.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { StageStateFeed, stageStateFeedOf } from '#src/shared/api/stage-state-feed.ts';
 import { versionCheckOf } from '#src/shared/api/stage-version.ts';
 import type { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';

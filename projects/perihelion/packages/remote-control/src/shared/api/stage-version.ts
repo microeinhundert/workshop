@@ -1,7 +1,8 @@
 import { Effect, Schema, SynchronizedRef } from 'effect';
 
+import { functionSpan } from '#src/shared/api/sentry-operations.ts';
 import { accepted, readAnswer, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
-import { functionSpan, withOutcome } from '#src/shared/api/stage-spans.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteControlPort } from '#src/shared/model/remote-control.ts';
 import { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';

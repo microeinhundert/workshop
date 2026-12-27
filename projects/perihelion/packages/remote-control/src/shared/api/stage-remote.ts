@@ -3,8 +3,9 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { removeScreenDrawingsOn, removeScreenPresetsOn, setScreenDrawingsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
+import { functionSpan, OPERATION_SPAN } from '#src/shared/api/sentry-operations.ts';
 import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
-import { functionSpan, OPERATION_SPAN, withOutcome } from '#src/shared/api/stage-spans.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
 import { WireControlSource, WireFlashes, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';

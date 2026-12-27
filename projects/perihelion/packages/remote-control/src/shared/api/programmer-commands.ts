@@ -2,9 +2,10 @@ import { Effect, Schema } from 'effect';
 
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { functionSpan } from '#src/shared/api/sentry-operations.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { commandEncoder, readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
-import { functionSpan, withOutcome } from '#src/shared/api/stage-spans.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireColourPresetRemoval, WireColourPresets, WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import type { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';

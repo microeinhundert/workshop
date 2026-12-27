@@ -1,47 +1,28 @@
-import { SENTRY_OP_ATTRIBUTE } from '@microeinhundert/sentry';
 import { Cause, Effect, Exit, Function, Option } from 'effect';
 
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 
 /**
- * The span of an operation of the stage remote, which names itself what it asks for.
+ * What a span says of an operation that calls a function of the stage actor.
  */
-export const OPERATION_SPAN = {
-  attributes: {
-    [SENTRY_OP_ATTRIBUTE]: 'rpc',
-  },
-};
-
-/**
- * The span of an operation that calls a function of the stage actor.
- */
-export const functionSpan = (functionName: StageFunction) => {
+export const functionAttributes = (functionName: StageFunction) => {
   return {
-    attributes: {
-      ...OPERATION_SPAN.attributes,
-      'stage.function': functionName,
-    },
+    'stage.function': functionName,
   };
 };
 
 /**
- * The span of what goes over the HTTP connection to Remote Control.
+ * What a span says of the HTTP connection to Remote Control.
  */
-export const HTTP_SPAN = {
-  attributes: {
-    [SENTRY_OP_ATTRIBUTE]: 'http.client',
-    'stage.connection': 'http',
-  },
+export const HTTP_ATTRIBUTES = {
+  'stage.connection': 'http',
 };
 
 /**
- * The span of what goes over the WebSocket connection to Remote Control.
+ * What a span says of the WebSocket connection to Remote Control.
  */
-export const WEB_SOCKET_SPAN = {
-  attributes: {
-    [SENTRY_OP_ATTRIBUTE]: 'websocket.client',
-    'stage.connection': 'websocket',
-  },
+export const WEB_SOCKET_ATTRIBUTES = {
+  'stage.connection': 'websocket',
 };
 
 /**

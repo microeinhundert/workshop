@@ -3,7 +3,8 @@ import { FetchHttpClient, HttpClient, type HttpClientError, HttpClientRequest, t
 
 import { answerBody } from '#src/shared/api/remote-answer.ts';
 import { unreachableAt } from '#src/shared/api/remote-unreachable.ts';
-import { HTTP_SPAN, withOutcome } from '#src/shared/api/stage-spans.ts';
+import { HTTP_SPAN } from '#src/shared/api/sentry-operations.ts';
+import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { RemoteCallRefused } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControl, type RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint } from '#src/shared/model/remote-endpoint.ts';
