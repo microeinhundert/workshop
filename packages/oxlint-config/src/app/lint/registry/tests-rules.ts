@@ -1,6 +1,7 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { eachObjectRows } from '../each-object-rows.ts';
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
+import { namedStorySteps } from '../named-story-steps.ts';
 import { noChaiFailureComparison } from '../no-chai-failure-comparison.ts';
 import { noEffectInPlainTest } from '../no-effect-in-plain-test.ts';
 import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
@@ -32,6 +33,11 @@ export const testsRules: RuleTable = {
   'effect-ui-test-file-kind': {
     level: 'error',
     rule: effectUiTestFileKind,
+  },
+  'named-story-steps': {
+    level: 'off',
+    note: 'Enabled for stories below.',
+    rule: namedStorySteps,
   },
   'no-chai-failure-comparison': {
     level: 'off',

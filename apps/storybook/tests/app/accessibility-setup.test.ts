@@ -42,7 +42,7 @@ const failures = Effect.gen(function* () {
   const folder = yield* temporaryDirectory();
   const report = path.join(folder, 'report.json');
 
-  yield* runBoundedProcess(
+  const { stderr, stdout } = yield* runBoundedProcess(
     ChildProcess.make('npx', ['--no-install', 'vp', 'test', 'run', '--reporter=json', `--outputFile=${report}`], {
       cwd: path.resolve(import.meta.dirname, '../fixtures/faulty'),
       env: {
@@ -55,6 +55,10 @@ const failures = Effect.gen(function* () {
     }),
     DEADLINE,
   );
+
+  const isReported = yield* fileSystem.exists(report);
+
+  assert.isTrue(isReported, `the run wrote no report:\n${stdout}\n${stderr}`);
 
   const text = yield* fileSystem.readFileString(report);
   const { testResults } = yield* decodeReport(text);
@@ -92,7 +96,7 @@ layer(NodeServices.layer, {
     'is looked into for all of them, without a line of the workspace’s own',
     () => {
       return Effect.gen(function* () {
-        const { Renamed: renamed = '', Small: small = '', ...others } = yield* failures;
+        const { Refused: refused = '', Renamed: renamed = '', Small: small = '', Stopped: stopped = '', ...others } = yield* failures;
 
         assert.deepStrictEqual(Record.map(others, faultsIn), {
           Bare: ['"Bare" does not show that it has the focus (0 pixels change)', 'in forced colours, "Bare" does not show that it has the focus (0 pixels change)'],
@@ -111,11 +115,14 @@ layer(NodeServices.layer, {
           ],
         });
         assert.include(small, 'target-size');
+        assert.include(stopped, 'In the step "the next one says it, too": ');
+        assert.include(refused, 'In the step "a button is looked for by a name CSS cannot read": ');
         assert.include(renamed, 'mismatched');
       });
     },
     {
-      timeout: Duration.toMillis(DEADLINE),
+      // Longer than the run may take, so that its own limit is the one that speaks.
+      timeout: Duration.toMillis(Duration.sum(DEADLINE, Duration.times(WRITE_GRACE, 2))),
     },
   );
 });

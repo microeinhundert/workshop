@@ -88,6 +88,17 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Storybook awaits the promise of a step. Its failure keeps the place in the code and the values it compares only
+    // as the same error, so the name of the step is written into that.
+    files: ['src/shared/lib/named-step.ts'],
+    rules: {
+      'eslint/no-param-reassign': 'off',
+      'house/no-detached-effect-run': 'off',
+      'house/no-mutation': 'off',
+      'house/no-predicate-is-error': 'off',
+    },
+  },
+  {
     // Vite reads the settings of the stories' tests at once, outside any runtime, and only Node's process says which
     // system this is.
     files: ['src/app/vite.ts'],
@@ -130,6 +141,7 @@ export default defineConfig(
           'src/shared/lib/fitted-stories.ts',
           'src/shared/lib/focused-pixels.ts',
           'src/shared/lib/mounted-styles.ts',
+          'src/shared/lib/named-step.ts',
           'src/shared/lib/story-axe.ts',
           'src/shared/lib/test-browser.ts',
           'src/shared/lib/walked-focus.ts',

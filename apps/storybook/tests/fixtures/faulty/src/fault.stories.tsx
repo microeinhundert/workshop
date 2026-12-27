@@ -164,13 +164,23 @@ export const Caught = meta.story({
  * It says the same twice.
  */
 export const Repeated = meta.story({
-  play: async ({ canvas }) => {
-    await pressKeys('{Tab}{Enter}');
-    await expect(canvas.getByRole('status')).toHaveTextContent('Saved');
-    await pressKeys('{Enter}');
-    await expect(canvas.getByRole('status')).toBeEmptyDOMElement();
-    await pressKeys('{Enter}');
-    await expect(canvas.getByRole('status')).toHaveTextContent('Saved');
+  play: async ({ canvas, step }) => {
+    const status = canvas.getByRole('status');
+
+    await step('a press says it', async () => {
+      await pressKeys('{Tab}{Enter}');
+      await expect(status).toHaveTextContent('Saved');
+    });
+
+    await step('the next one is silent', async () => {
+      await pressKeys('{Enter}');
+      await expect(status).toBeEmptyDOMElement();
+    });
+
+    await step('the one after says it again', async () => {
+      await pressKeys('{Enter}');
+      await expect(status).toHaveTextContent('Saved');
+    });
   },
   render: () => {
     return <Repeating />;
@@ -183,5 +193,51 @@ export const Repeated = meta.story({
 export const Renamed = meta.story({
   render: () => {
     return <button type="button">New name</button>;
+  },
+});
+
+/**
+ * Presses the button with the focus, and compares what is said then.
+ */
+const says = async (status: HTMLElement, words: string) => {
+  await pressKeys('{Enter}');
+  await expect(status).toHaveTextContent(words);
+};
+
+/**
+ * Its last stage does not come to what is expected.
+ */
+export const Stopped = meta.story({
+  play: async ({ canvas, step }) => {
+    const status = canvas.getByRole('status');
+
+    await step('Tab goes to the button', async () => {
+      await pressKeys('{Tab}');
+    });
+
+    await step('a press says that it is saved', async () => {
+      await says(status, 'Saved');
+    });
+
+    await step('the next one says it, too', async () => {
+      await says(status, 'Saved');
+    });
+  },
+  render: () => {
+    return <Repeating />;
+  },
+});
+
+/**
+ * A stage of it fails with an error of the browser's own.
+ */
+export const Refused = meta.story({
+  play: async ({ canvas, step }) => {
+    await step('a button is looked for by a name CSS cannot read', () => {
+      canvas.getByRole('button').querySelector('[');
+    });
+  },
+  render: () => {
+    return <button type="button">Go</button>;
   },
 });

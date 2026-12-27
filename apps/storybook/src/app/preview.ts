@@ -7,6 +7,7 @@ import type { ProjectAnnotations } from 'storybook/internal/types';
 import { FITTED_HEIGHT } from '#src/shared/lib/fitted-stories.ts';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
+import { namedStep } from '#src/shared/lib/named-step.ts';
 import { emulateInBrowser, inTestBrowser } from '#src/shared/lib/test-browser.ts';
 import { AXE_OPTIONS } from '#src/shared/model/accessibility-rules.ts';
 import type { LookedInto } from '#src/shared/model/axe-findings.ts';
@@ -192,6 +193,7 @@ export const definePreview = (contributor: ContributorPreview) => {
       layout: 'fullscreen',
       undecidedAnywhere: contributor.undecided ?? [],
     },
+    runStep: namedStep,
     tags: [...contributor.tags],
   });
 };

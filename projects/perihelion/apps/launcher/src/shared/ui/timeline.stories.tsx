@@ -65,12 +65,17 @@ Middle.test('is read out as a moment', async ({ canvas }) => {
   await expect(timeline).toHaveAttribute('aria-valuetext', '0:32 of 1:30');
 });
 
-Middle.test('is reached with the keyboard, and tells when a key is let go', async ({ args, canvas }) => {
-  await pressKeys('{Tab}');
-  await expect(canvas.getByRole('slider')).toHaveFocus();
-  mocked(args.onRelease).mockClear();
-  await pressKeys('{ArrowRight}');
-  await expect(args.onRelease).toHaveBeenCalledOnce();
+Middle.test('is reached with the keyboard, and tells when a key is let go', async ({ args, canvas, step }) => {
+  await step('Tab goes to it', async () => {
+    await pressKeys('{Tab}');
+    await expect(canvas.getByRole('slider')).toHaveFocus();
+  });
+
+  await step('an arrow key moves it, and it tells once', async () => {
+    mocked(args.onRelease).mockClear();
+    await pressKeys('{ArrowRight}');
+    await expect(args.onRelease).toHaveBeenCalledOnce();
+  });
 });
 
 /**
@@ -85,12 +90,26 @@ const movedBy = async (keys: string, onHold: (moment: number) => void) => {
   return mocked(onHold).mock.calls[0]?.[0];
 };
 
-Middle.test('is moved by the arrow keys, and to its ends by Home and End', async ({ args }) => {
-  await pressKeys('{Tab}');
-  await expect(await movedBy('{ArrowRight}', args.onHold)).toBeCloseTo(32.9);
-  await expect(await movedBy('{ArrowLeft}', args.onHold)).toBeCloseTo(31.1);
-  await expect(await movedBy('{Home}', args.onHold)).toBe(0);
-  await expect(await movedBy('{End}', args.onHold)).toBe(90);
+Middle.test('is moved by the arrow keys, and to its ends by Home and End', async ({ args, step }) => {
+  await step('Tab goes to it', async () => {
+    await pressKeys('{Tab}');
+  });
+
+  await step('the right arrow moves it on', async () => {
+    await expect(await movedBy('{ArrowRight}', args.onHold)).toBeCloseTo(32.9);
+  });
+
+  await step('the left arrow moves it back', async () => {
+    await expect(await movedBy('{ArrowLeft}', args.onHold)).toBeCloseTo(31.1);
+  });
+
+  await step('Home moves it to the beginning', async () => {
+    await expect(await movedBy('{Home}', args.onHold)).toBe(0);
+  });
+
+  await step('End moves it to the end', async () => {
+    await expect(await movedBy('{End}', args.onHold)).toBe(90);
+  });
 });
 
 Middle.test('tells of each moment on the way', async ({ args, canvas }) => {

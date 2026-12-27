@@ -46,15 +46,24 @@ Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
   await expect(args.onPress).toHaveBeenCalledOnce();
 });
 
-Main.test('is reached and pressed with the keyboard, and shows where it is', async ({ args, canvas }) => {
+Main.test('is reached and pressed with the keyboard, and shows where it is', async ({ args, canvas, step }) => {
   const button = canvas.getByRole('button');
 
-  await pressKeys('{Tab}');
-  await expect(button).toHaveFocus();
-  await expect(getComputedStyle(button).outlineStyle).toBe('solid');
-  await pressKeys('{Enter}');
-  await pressKeys(' ');
-  await expect(args.onPress).toHaveBeenCalledTimes(2);
+  await step('Tab goes to it and draws its line', async () => {
+    await pressKeys('{Tab}');
+    await expect(button).toHaveFocus();
+    await expect(getComputedStyle(button).outlineStyle).toBe('solid');
+  });
+
+  await step('Enter presses it', async () => {
+    await pressKeys('{Enter}');
+    await expect(args.onPress).toHaveBeenCalledOnce();
+  });
+
+  await step('the space bar presses it, too', async () => {
+    await pressKeys(' ');
+    await expect(args.onPress).toHaveBeenCalledTimes(2);
+  });
 });
 
 Main.test('has a frame in the reader’s own palette', FORCED_COLORS, async ({ canvas }) => {
