@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect, Fiber, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { quiet, settled } from '#src/features/views/lib/component-views.ts';
+import { quiet, settled } from '#src/features/views/lib/view-waits.ts';
 
-describe('Component views', () => {
+describe('View waits', () => {
   it.effect('waits until a view shows what a test expects', () => {
     return Effect.gen(function* () {
       const polls = MutableRef.make(0);

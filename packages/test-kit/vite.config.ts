@@ -48,7 +48,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // Effect defines `Metric.MetricRegistry` as a native `Map`, so a test's fresh registry is constructed as one.
-    files: ['src/features/logs/lib/metric-registry.ts'],
+    files: ['src/features/metrics/lib/metric-registry.ts'],
     rules: {
       'eslint/no-restricted-globals': [
         'error',

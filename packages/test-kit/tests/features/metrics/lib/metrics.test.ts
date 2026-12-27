@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Metric, Option } from 'effect';
 
-import { freshMetricRegistry, withFreshMetrics } from '#src/features/logs/lib/metric-registry.ts';
-import { counted, countOf } from '#src/features/logs/lib/metrics.ts';
+import { freshMetricRegistry, withFreshMetrics } from '#src/features/metrics/lib/metric-registry.ts';
+import { counted, countOf } from '#src/features/metrics/lib/metrics.ts';
 
 /**
  * A counter of sent images, by their format.

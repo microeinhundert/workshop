@@ -1,6 +1,6 @@
 import { Duration, Effect, Function, MutableRef, Schedule } from 'effect';
 
-import { SettledTimedOut } from '#src/features/views/lib/component-views-failures.ts';
+import { SettledTimedOut } from '#src/features/views/lib/view-waits-failures.ts';
 
 /**
  * How often a test looks at the page again while it waits for the outcome of an interaction.

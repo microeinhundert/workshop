@@ -3,7 +3,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { startedDialog } from '#src/features/views/lib/kit-dialogs.ts';
+import { startedDialog } from '#src/features/views/lib/started-dialog.ts';
 
 /**
  * The fields of the started dialog a Scene relies on.
@@ -14,7 +14,7 @@ const StartedSchema = Schema.Struct({
   started: Schema.Boolean,
 });
 
-describe('Kit dialogs', () => {
+describe('Started dialog', () => {
   it.effect('decodes the model of a dialog opened by the mouse past its start', () => {
     return Effect.gen(function* () {
       const model = yield* startedDialog;
