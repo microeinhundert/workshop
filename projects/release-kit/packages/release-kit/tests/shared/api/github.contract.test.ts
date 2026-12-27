@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
-import { Config, Effect, Function, Layer, Option } from 'effect';
+import { Config, Effect, Function, Layer, Option, Struct } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
 import { GitHub } from '#src/shared/api/github.ts';
@@ -9,6 +9,7 @@ import { makeWorld, RELEASED_COMMIT, type WorldSettings } from '#tests/helpers/f
 import { gitHubAnswering, type ScriptedRepository } from '#tests/helpers/github-answering.ts';
 import { type GitHubFacts, gitHubReadContract, REFUSED_SECRETS_CASE } from '#tests/helpers/github-read-contract.ts';
 import { LIVE_PLATFORM, liveContractsRun } from '#tests/helpers/live-contracts.ts';
+import { attachedAsset, halfUploadedAsset } from '#tests/helpers/release-assets.ts';
 import { overScriptedHttp } from '#tests/helpers/scripted-github.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
@@ -18,19 +19,22 @@ import { inWorld } from '#tests/helpers/world-services.ts';
 const PAGES_URL = 'https://acme.github.io/widgets/';
 
 /**
- * The contents of the draft release's one asset.
+ * The contents of the draft release's whole asset.
  */
 const TARBALL = 'the packed widgets';
 
 /**
- * The draft release the fake and the scripted GitHub hold.
+ * The draft release the fake and the scripted GitHub hold, with one asset whole and one whose upload broke off.
  */
 const DRAFT: GitHubRelease = {
   assets: [
-    {
+    Struct.assign(attachedAsset(7, 'acme-widgets-1.3.0.tgz'), {
       digest: Option.some('sha256:5e1f0c3a9d2b7e6f4a8c1d0b9e2f7a6c5d4b3a2918e7f6d5c4b3a29180f7e6d5'),
-      name: 'acme-widgets-1.3.0.tgz',
-    },
+    }),
+    Struct.assign(halfUploadedAsset(7, 'acme-widgets-1.3.0.sbom.json'), {
+      id: 701,
+      uploader: Option.none(),
+    }),
   ],
   body: 'Widgets 1.3.0',
   draft: true,

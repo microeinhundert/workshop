@@ -42,8 +42,9 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   },
   outbound: {
     // Changesets and the workspace reader it plans over are imported by the Changesets adapter alone
-    // (`src/shared/api/changesets.ts`); effect-kit runs processes.
-    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', ...BUNDLED_PACKAGES, 'effect'],
+    // (`src/shared/api/changesets.ts`); effect-kit runs processes. Node's hashes are imported by the content digest
+    // alone (`src/shared/api/content-digest.ts`), which digests a file as it is read.
+    packages: ['@changesets/apply-release-plan', '@changesets/assemble-release-plan', '@changesets/config', '@changesets/read', '@changesets/types', '@manypkg/get-packages', ...BUNDLED_PACKAGES, 'effect', 'node:crypto'],
     roles: ['domain', 'outbound'],
   },
 });

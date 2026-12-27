@@ -25,6 +25,13 @@ If a newer version became the lane's intended release in the meantime, the appro
 
 If you approve on npmjs.com instead, nothing starts a run afterwards: the version's GitHub Release stays a draft until the next push to the default branch or a manual run of the release workflow.
 
+## Approve a version that also has files
+
+Where a [`files` target](/docs/targets/files) shares the version's GitHub Release, the release is published once npm has the version and every file is attached. If a person builds one of the files, run `approve` and `attach` in either order:
+
+- **Approve first.** npm serves the version at once. The GitHub Release stays a draft until the last file is attached, and `attach` starts the run that publishes it.
+- **Attach first.** `attach` starts nothing and names the `approve` command. The run that `approve` starts publishes the release.
+
 ## Reject a version
 
 <Callout type="warn" title="A rejection cannot be undone">
@@ -35,7 +42,13 @@ If you approve on npmjs.com instead, nothing starts a run afterwards: the versio
 npx release-kit reject --config release.config.ts @acme/widgets@1.4.0
 ```
 
-`reject` rejects the staged publish on npm, records the rejection on the version's GitHub Deployment and deletes its draft GitHub Release.
+`reject` rejects the staged publish on npm, records the rejection on the version's GitHub Deployment and deletes its draft GitHub Release. The files of a version that has some are given up with it.
+
+A version npm has published cannot be rejected any more, also while its GitHub Release still waits for a file: attach the file.
+
+## Give up a version of files alone
+
+A version of a `files` target without an npm target has nothing to reject on npm, and `release-kit reject` refuses it. Give it up with a manual run of the release workflow: in the Actions tab, run **Release** on the default branch with the `reject` input set to `@acme/widgets-app@1.4.0` and every other input empty. The run deletes the draft with its files and keeps the tag. It refuses a version whose GitHub Release is published, one that no run tagged, and one released with a Pages site.
 
 ## Record a rejection made on npmjs.com
 
@@ -45,4 +58,4 @@ The run refuses a version npm still holds, staged or published: reject it on npm
 
 ## If a manual run shows as cancelled
 
-GitHub keeps one waiting job per concurrency group, and a newly queued run cancels the one that was waiting. A push run loses nothing by this, but a cancelled manual run did nothing: run it again once the queue is clear.
+Release runs wait for each other: up to 100 jobs queue for a lane, and none cancels another. A manual run shows as cancelled only if someone cancelled it or the queue was full. It may have done nothing, so run it again.

@@ -5,14 +5,14 @@ import { ApprovalRefused } from '#src/features/approval/model/approval-failures.
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { laneDistTag, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
-import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
-import { laneDeployment } from '#src/features/steps/lib/lane-deployment.ts';
+import { historyOf, laneDeployment, laneDeployments } from '#src/features/steps/lib/lane-deployment.ts';
 import { moveDistTag } from '#src/features/steps/lib/lane-step.ts';
 import { stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
+import { releaseWorkflowOf } from '#src/features/steps/lib/release-workflow.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
@@ -51,13 +51,8 @@ interface Restoration {
  * one cannot be ordered; read before approving, so that a refusal approves nothing.
  */
 const laneRestoration = Effect.fn('laneRestoration')(function* (config: ReleaseConfig, release: LaneRelease) {
-  const gitHub = yield* GitHub;
-  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, release.lane));
-
-  const intended = intendedVersion(deployments, {
-    environment: laneEnvironment(config.name, release.lane),
-    workspace: release.workspace,
-  });
+  const deployments = yield* laneDeployments(config, release);
+  const intended = intendedVersion(deployments, historyOf(config, release));
 
   if (Option.isSome(intended)) {
     yield* wellFormedVersion(release.workspace, `the intended release of ${release.lane}`)(intended.value);
@@ -93,13 +88,9 @@ const startReleaseWorkflow = Effect.fn('startReleaseWorkflow')(function* (config
     });
   }
 
-  const workflow = yield* gitHub.runWorkflow(deployment.value.payload.run);
-  const ref = yield* gitHub.defaultBranch;
+  const dispatch = yield* releaseWorkflowOf(deployment.value);
 
-  yield* gitHub.dispatchWorkflow({
-    ref,
-    workflow,
-  });
+  yield* gitHub.dispatchWorkflow(dispatch);
 });
 
 /**

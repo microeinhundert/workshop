@@ -2,6 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { Config, Duration, Effect, Function, Layer, Option } from 'effect';
 import { FetchHttpClient, HttpClient, type HttpClientRequest } from 'effect/http';
 
+import { UPLOAD_CLIENT } from '#src/app/upload-client-layer.ts';
+
 /**
  * The variable that opts a run into the contracts against the live services: their reads only, never a write.
  */
@@ -13,9 +15,10 @@ export const LIVE_CONTRACTS_VARIABLE = 'RELEASE_KIT_LIVE_CONTRACTS';
 const PROBE_TIMEOUT = Duration.seconds(10);
 
 /**
- * The platform a live service runs on: Node's services and `fetch` as the HTTP client.
+ * The platform a live service runs on: Node's services, `fetch` as the HTTP client and Node's own for
+ * uploads.
  */
-export const LIVE_PLATFORM = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+export const LIVE_PLATFORM = Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer, UPLOAD_CLIENT);
 
 /**
  * Whether a request is answered with a success: false without a network, behind a proxy that refuses the host, or where

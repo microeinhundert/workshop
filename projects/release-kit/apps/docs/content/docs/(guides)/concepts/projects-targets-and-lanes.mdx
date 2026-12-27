@@ -21,8 +21,9 @@ A target is one workspace shipped one way. Its `kind` says how:
 
 - `npm` publishes the workspace as an npm package. See [npm packages](/docs/targets/npm).
 - `pages` releases the workspace's build as a GitHub Pages site. See [GitHub Pages sites](/docs/targets/pages).
+- `files` attaches files of the workspace to its version's GitHub Release, such as a program for each platform. See [Files](/docs/targets/files).
 
-A workspace has at most one target of each kind. Every target's version is its workspace's Changesets version, and each version gets one tag (`<package name>@<version>` unless `targets[].tag` says otherwise) and one GitHub Release.
+A workspace has at most one target of each kind. A `files` target may stand beside an npm or a Pages target of its workspace, but not beside both. Every target's version is its workspace's Changesets version, and each version gets one tag (`<package name>@<version>` unless `targets[].tag` says otherwise) and one GitHub Release.
 
 A target's **feeding workspaces** are the workspaces whose changes reach what it ships: its own workspace, the workspaces it bundles and the runtime dependencies of both through `dependencies` and `peerDependencies`. A change to any of them needs a changeset covering the target; the [pull request check](/docs/operate/pull-request-check) says so before you merge.
 
@@ -30,7 +31,7 @@ If your build also bundles code from a local development dependency, list that w
 
 ## Lanes
 
-A lane is a named stream of releases, such as `prod` or `staging`. Each target carries a lane its own way: npm moves a dist-tag, Pages serves the site. A lane's name is your choice; npm carries `prod` under `latest` and every other lane under a dist-tag of the lane's name, unless `targets[].distTags` maps it to another.
+A lane is a named stream of releases, such as `prod` or `staging`. Each target carries a lane its own way: npm moves a dist-tag, Pages serves the site, and files are published once with their GitHub Release. A lane's name is your choice; npm carries `prod` under `latest` and every other lane under a dist-tag of the lane's name, unless `targets[].distTags` maps it to another.
 
 A lane has one **source**, which says what starts releases into it:
 
@@ -42,6 +43,8 @@ A lane has one **source**, which says what starts releases into it:
 A new stable version goes to the `release` lane that starts a chain (one with no `after`) and that npm carries under `latest`, or to the only such lane. Where there are several and none is under `latest`, the plan says so and stages nothing: carry one of them under `latest`, chain the others after it, or take them out of the target's `lanes`. From there it moves on by [promotion](#promote-a-release-through-lanes) or by a [deployment](/docs/operate/deploy-and-roll-back) you start.
 
 The configuration also accepts the sources `{ push: { branches } }` and `pull_request`, meant for snapshot releases of a branch or a pull request. release-kit makes no snapshot releases, so a lane with one of these sources receives no releases.
+
+A `files` target's stable versions go to `prod` where the target carries it, or to its only `release` lane without `after`. A target of files carries only `release` lanes without `after`, since a published file never moves.
 
 By default a target carries every lane its kind can carry. To limit it, list the lanes in `targets[].lanes`.
 
@@ -55,6 +58,6 @@ Every run checks each chain: when `staging`'s current release is newer than `pro
 
 ## What a lane holds
 
-For each target, a lane has an **intended release**: the version of its newest successful deployment, which release-kit records as a GitHub Deployment to the environment `<name>/<lane>`. Its **current release** is where the platform points, such as the dist-tag's version.
+For each target, a lane has an **intended release**: the version of its newest successful deployment, which release-kit records as a GitHub Deployment to the environment `<name>/<lane>`. Its **current release** is where the platform points, such as the dist-tag's version. For files, which are never rolled back, the intended release is the highest version released in the lane, and there is no pointer that could drift.
 
 When the two differ, the lane has **drifted**: someone moved the dist-tag by hand, for example. Every run moves the dist-tag back to the intended release and says so in the summary's Drift section. A lane with no intended release, one whose intended version left the registry, and one whose dist-tag points at a version with an `in_progress` Deployment (a deployment cut off after it moved the dist-tag, which the rerun of that run finishes) are only reported, never guessed at.

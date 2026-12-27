@@ -3,6 +3,7 @@ import { Array, Function, Option, pipe, Predicate, Record, Result } from 'effect
 import { carries, type Lane, type PagesTarget, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
+import { deployTargetProblem } from '#src/features/plan/model/deploy-target-problem.ts';
 import { intendedVersion, onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import { isDeployedLane, laneDeploy, type LaneDeploy, npmLane, type NpmLane, type SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
@@ -58,7 +59,7 @@ const requireDeployTarget = (config: ReleaseConfig, state: ObservedState, reques
     });
 
     if (Option.isNone(target) || Option.isNone(observed)) {
-      return Result.fail([`\`target\` names \`${request.target}\`, which is no npm target of ${config.name} carrying the \`${request.lane}\` lane`]);
+      return Result.fail([deployTargetProblem(config, request)]);
     }
 
     return Result.succeed({

@@ -4,6 +4,7 @@ import { Array, Effect, Exit, Option, Predicate, Struct } from 'effect';
 
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { makeWorld, type RegistryEntry, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { attachedAsset } from '#tests/helpers/release-assets.ts';
 import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
@@ -165,12 +166,7 @@ layer(SCENARIO_SERVICES)('Release stages over facts already there', (it) => {
       const facts = yield* factsOf(world);
       assert.deepStrictEqual(facts.releases, [
         {
-          assets: [
-            {
-              digest: Option.none(),
-              name: 'acme-widgets-1.3.0.tgz',
-            },
-          ],
+          assets: [attachedAsset(41, 'acme-widgets-1.3.0.tgz')],
           body: 'Written by hand.',
           draft: true,
           id: 41,

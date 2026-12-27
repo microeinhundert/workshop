@@ -1,13 +1,15 @@
-import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { type BoundedCommand, exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
+import { runBuildCommand } from '#src/shared/api/build-command.ts';
 import type { SiteBuild } from '#src/shared/api/site.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
- * How long a site's build may take before it is stopped: a docs site with its tests builds in minutes.
+ * How long a site's build may take before it is stopped, outside the workflow's build job, whose own limit says it
+ * there (`buildTimeLeft`): a docs site with its tests builds in minutes.
  */
 const BUILD_TIMEOUT = Duration.minutes(30);
 
@@ -23,49 +25,29 @@ const TAR_TIMEOUT = Duration.minutes(5);
 const BASE_PATH_VARIABLE = 'PAGES_BASE_PATH';
 
 /**
- * The process spawner the commands run on.
+ * A command with the fix of its failure.
  */
-type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
-
-/**
- * A command line, its options, how long it may take and the fix of its failure.
- */
-interface SiteCommand {
+interface SiteCommand extends BoundedCommand {
   readonly fix: string;
-  readonly line: readonly [string, ...string[]];
-  readonly options: ChildProcess.CommandOptions;
-  readonly timeout: Duration.Duration;
 }
 
 /**
  * Runs a command to its end, failing with its fix where it exits with another code than 0.
  */
 const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: SiteCommand) {
-  const shown = `\`${Array.join(command.line, ' ')}\``;
-
-  const run = yield* runBoundedProcess(
-    ChildProcess.make(Array.headNonEmpty(command.line), Array.tailNonEmpty(command.line), {
-      ...command.options,
-      forceKillAfter: WRITE_GRACE,
-      stdin: 'ignore',
-    }),
-    command.timeout,
-  ).pipe(
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.mapError((error) => {
-      return SiteCommandFailed.make(
-        unfinishedWords({
-          line: Array.join(command.line, ' '),
-          tool: 'the command',
-        })(error),
-      );
-    }),
-  );
+  const run = yield* Effect.mapError(runBoundedCommand(spawner, command), (error) => {
+    return SiteCommandFailed.make(
+      unfinishedWords({
+        line: Array.join(command.line, ' '),
+        tool: 'the command',
+      })(error),
+    );
+  });
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* SiteCommandFailed.make({
       fix: command.fix,
-      message: `${shown} exited with ${run.exitCode}: ${String.trim(run.stderr) || String.trim(run.stdout) || 'it printed nothing'}`,
+      message: exitedWords(command.line, run),
     });
   }
 
@@ -73,24 +55,37 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
 });
 
 /**
+ * Where a site's build runs, and its environment.
+ */
+const buildOptions = ({ basePath, root }: SiteBuild): BoundedCommand['options'] => {
+  return {
+    cwd: root,
+    env: {
+      [BASE_PATH_VARIABLE]: basePath,
+      // The build runs the target's own code, which has no use for the workflow's token: it is removed, under
+      // both names the GitHub CLI reads.
+      GH_TOKEN: undefined,
+      GITHUB_TOKEN: undefined,
+    },
+    extendEnv: true,
+  };
+};
+
+/**
  * Builds a site: the turbo task of its workspace (with the tasks it depends on) in the repository's root, the base
  * path in {@link BASE_PATH_VARIABLE}; the folder it was to write must be there afterwards.
  */
 const build = (spawner: Spawner, fileSystem: FileSystem.FileSystem) => {
   return Effect.fn('Site.build')(function* (site: SiteBuild) {
-    yield* runSiteCommand(spawner, {
+    yield* runBuildCommand(spawner, {
+      failed: (words) => {
+        return SiteCommandFailed.make(words);
+      },
       fix: `Run \`npx turbo run ${site.task} --filter=${site.workspace}\` and correct what it reports, then rerun the job.`,
       line: ['npx', '--no-install', 'turbo', 'run', site.task, `--filter=${site.workspace}`],
-      options: {
-        cwd: site.root,
-        env: {
-          [BASE_PATH_VARIABLE]: site.basePath,
-          // The build runs the target's own code, which has no use for the workflow's token: it is removed.
-          GITHUB_TOKEN: undefined,
-        },
-        extendEnv: true,
-      },
-      timeout: BUILD_TIMEOUT,
+      options: buildOptions(site),
+      tool: 'the command',
+      usual: BUILD_TIMEOUT,
     });
 
     const written = yield* Effect.mapError(fileSystem.exists(site.output), (error) => {

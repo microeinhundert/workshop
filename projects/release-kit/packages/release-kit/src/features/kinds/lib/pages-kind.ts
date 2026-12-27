@@ -7,6 +7,7 @@ import { pagesBasePath, siteAssetName, siteHandle } from '#src/features/kinds/mo
 import { newestState, signOffDescription } from '#src/features/observe/model/deployments.ts';
 import { newestDeployment, openDeployment } from '#src/features/plan/model/lane-history.ts';
 import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
+import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
 import { advance, historyOf, laneDeployments, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
@@ -18,7 +19,7 @@ import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts'
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
-import type { GitHubRelease } from '#src/shared/model/github-records.ts';
+import { carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 
 /**
@@ -89,25 +90,21 @@ export const buildSite = Effect.fn('buildSite')(function* ({ root, target, works
 });
 
 /**
- * The published GitHub Release on a tag that carries a version's site build, none where none does.
+ * The published GitHub Release on a tag that carries a version's site build whole, none where none does.
  */
 const releaseWithSite = (releases: readonly GitHubRelease[], workspace: string, version: string) => {
   const name = siteAssetName(workspace, version);
 
   return Array.findFirst(releases, (release) => {
-    return (
-      !release.draft &&
-      Array.some(release.assets, (asset) => {
-        return asset.name === name;
-      })
-    );
+    return !release.draft && carriesAsset(release, name);
   });
 };
 
 /**
  * The `Tag` and `GitHubRelease` steps of a Pages release: the tag on the released commit, then one GitHub Release on
  * it with the changelog entry and the site's tarball attached, published in the same run (Pages has no platform
- * approval to wait for), `make_latest` only where the Project claims it and the release is no prerelease. Probe: the
+ * approval to wait for), `make_latest` only where the Project claims it and the release is no prerelease. Beside a
+ * `files` target it stays a draft, which the release job publishes once it carries the files as well. Probe: the
  * tag, then a published release carrying the site build, which needs no artifact; the build's artifact is required only
  * where the release still lacks it (`requireBuiltArtifact`).
  */
@@ -134,7 +131,7 @@ export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder 
     body,
   );
 
-  if (made.draft) {
+  if (made.draft && !releasesFiles(config, release.workspace)) {
     yield* gitHub.publishRelease(made.id, {
       makeLatest: claimsLatest(config, release),
       prerelease: release.prerelease,

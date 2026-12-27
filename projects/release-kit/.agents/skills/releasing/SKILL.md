@@ -1,17 +1,17 @@
 ---
 name: releasing
-description: Operating release-kit in this repository - the changeset a change to a released package needs, the release pull request and merging it when the user asks for a release, a failed release run, a rollback, sign-off or rejection, and the hand-off for npm approval. Use when a change touches a workspace a `release.config.ts` target ships, when `release-kit check` fails, or when the user asks to release, roll back or check what is released.
+description: Operating release-kit in this repository - the changeset a change to a released package needs, the release pull request and merging it when the user asks for a release, a failed release run, a release that waits for files, a rollback, sign-off or rejection, and the hand-off for npm approval. Use when a change touches a workspace a `release.config.ts` target ships, when `release-kit check` fails, or when the user asks to release, roll back or check what is released.
 ---
 
 # Releasing with release-kit
 
-release-kit plans every run from what GitHub and npm hold and acts only through steps that repeat safely, so operating it is reading what it reports and doing the step it names. Two steps stay with people: `setup` (a repository admin, once) and the two-factor approval of a staged npm version (the maintainer, every release). Everything else here is the agent's.
+release-kit plans every run from what GitHub and npm hold and acts only through steps that repeat safely, so operating it is reading what it reports and doing the step it names. Three steps stay with people: `setup` (a repository admin, once), the two-factor approval of a staged npm version (the maintainer, every release), and building and attaching a release file whose `builder` is `'person'` (whoever has the machine for it, every release of a target that has one). Everything else here is the agent's.
 
 `release-kit` below is `node projects/release-kit/packages/release-kit/bin/release-kit.mjs`, run from the repository root; build it first where `dist/` is missing (`npx turbo run build --filter=@microeinhundert/release-kit`). The GitHub calls are `gh api` on the REST endpoints, with `{owner}/{repo}` the repository's.
 
 ## The Projects
 
-A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its targets are the packages or sites it releases, each into its lanes. Its thin workflow is the file of `.github/workflows/` whose `config:` input names that path (`grep -l 'config: <path>' .github/workflows/*.yml`). The docs site (`projects/release-kit/apps/docs/content/docs/`, served at `/release-kit/`) is the reference for everything below; read its page before acting on a case this skill does not cover.
+A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its targets are the packages, sites or files it releases, each into its lanes. Its thin workflow is the file of `.github/workflows/` whose `config:` input names that path (`grep -l 'config: <path>' .github/workflows/*.yml`). The docs site (`projects/release-kit/apps/docs/content/docs/`, served at `/release-kit/`) is the reference for everything below; read its page before acting on a case this skill does not cover.
 
 ## 1. A change to a released package carries a changeset
 
@@ -42,14 +42,14 @@ When the user asks for a release:
 1. Find it: `gh api 'repos/{owner}/{repo}/pulls?head={owner}:changeset-release/<name>&state=open'`. None means nothing is pending for that Project: say so.
 2. Show the user its title and body (the versions and changelog entries) before merging, unless they already named the versions.
 3. Merge it: `gh api -X PUT repos/{owner}/{repo}/pulls/<number>/merge -f merge_method=squash`. The merge is made with the user's token, so the push to `main` starts the Project's workflow. Where the session's GitHub access refuses the merge, give the user the pull request's link to merge instead.
-4. Follow the run (section 3) until each version is staged, then hand off (section 4).
+4. Follow the run (section 3) until each version is staged, then hand off (section 4). A version that waits for files is handed off as well (section 6).
 
 ## 3. Reading a run
 
 - The latest run of a Project: `gh api 'repos/{owner}/{repo}/actions/workflows/<workflow file>/runs?branch=main&per_page=1'`.
 - A failed run: its jobs (`.../actions/runs/<id>/jobs`) and each failed job's annotations (`gh api <check_run_url>/annotations`). Every release-kit failure is one annotation: what is wrong, then a `Fix:` line. Do the fix.
-- A fix that says to rerun (GitHub or npm did not answer, a run was cut off): `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`. Every step probes before it writes, so a rerun ends where an uncut run ends.
-- `release-kit status --config <path>` shows, writing nothing, each lane's intended release, its current release, the versions awaiting approval, how each lane is approved and every setting that drifted from what `setup` makes. A drifted setting is the admin's: name it and the `release-kit setup --config <path>` that clears it. A setting listed under "release-kit could not check these settings" is neither drifted nor set up: it is unconfirmed (below).
+- A fix that says to rerun (GitHub or npm did not answer, a run was cut off): `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`. Every step probes before it writes, so a rerun ends where an uncut run ends. GitHub refuses to rerun a run older than 30 days: propose a new version then.
+- `release-kit status --config <path>` shows, writing nothing, each lane's intended release, its current release, the versions awaiting approval, how each lane is approved and every setting that drifted from what `setup` makes. For a `files` target it shows, under "Files of `<package>`", the version released in each lane and every unfinished version with what it waits for (section 6). A drifted setting is the admin's: name it and the `release-kit setup --config <path>` that clears it. A setting listed under "release-kit could not check these settings" is neither drifted nor set up: it is unconfirmed (below).
 
 ## From a cloud session
 
@@ -78,8 +78,36 @@ gh api -X POST repos/{owner}/{repo}/actions/workflows/<workflow file>/dispatches
 ```
 
 - **Deploy, roll back or sign off**: `target`, `version` and `lane` move the lane to that published version. A rollback is a deploy of the earlier version; a sign-off a deploy into the next lane of an `after` chain.
-- **Record a rejection** the maintainer made on npmjs.com: `-f 'inputs[reject]=<package>@<version>'`, alone.
+- **Record a rejection** the maintainer made on npmjs.com: `-f 'inputs[reject]=<package>@<version>'`, alone. The same input gives up a version of files that has no npm target (section 6).
 - **Rehearse**: `-f 'inputs[dry-run]=true'` plans, verifies, builds and rehearses the publish, writing nothing.
 - With no inputs it runs as a push would: the release lanes on `main`.
 
-The run refuses a request the plan cannot honour (an undeclared lane, an unpublished or rejected version), naming why; follow it as in section 3.
+The run refuses a request the plan cannot honour (an undeclared lane, an unpublished or rejected version, a deployment of files alone, which are never rolled back), naming why; follow it as in section 3.
+
+## 6. A version that waits for files
+
+A `files` target attaches files to its version's GitHub Release, which stays a draft until every file is there. A run that leaves a person's file missing ends green: read its summary ("Waiting for files") or `release-kit status --config <path>`, never the run's colour alone. For each unfinished version `status` says one of these:
+
+- **Its draft lacks files from a person.** Hand off the command `status` prints. The person runs it in a checkout of the release's tag, with `gh` signed in to an account that may push:
+
+  ```sh
+  git fetch origin tag <tag> && git switch --detach <tag>
+  release-kit attach --config <path> <package>@<version>
+  ```
+
+  The person builds the file first, unless its entry names a `buildScript`, which `attach` runs. `--file <name>` attaches one file, where several machines build them. An agent runs `attach` itself only when the user asks for it and the machine can build the file. The last file attached starts the run that publishes the release.
+
+- **Its draft lacks files from the workflow.** A run is still going, or it failed: follow it (section 3). Where a file was deleted from the draft, rerun the whole run: `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun`.
+  Where that run is older than 30 days, GitHub refuses: propose a new version, and giving this one up where that is still possible.
+- **Its workspace has no target any more.** The draft is never published without its files: ask whether to put the target back until the version is released, or to give the version up as the notice says.
+- **It has every file and is published once npm approves it.** Hand off the approval (section 4). Attaching and approving work in either order.
+- **It has every file and a run publishes it, or it is published but not recorded as released.** Start a run where none is going (section 5, no inputs).
+- **It is tagged, but no GitHub Release of it is seen.** The token may not push to the repository, and GitHub shows drafts to no other: say that the state is unconfirmed, and have the maintainer run `status`.
+
+Giving a version up is final: its draft and the files on it are deleted, the tag stays, and its number is never used again. Do it only when the user asks for that version by name.
+
+- **Files alone**: the manual run with `reject` (section 5).
+- **Beside an npm target**: the maintainer runs `release-kit reject --config <path> <package>@<version>`, which gives up both. Once npm has published the version it is refused: the missing file has to be attached.
+- **Beside a Pages target**: not possible. Release a new version.
+
+A wrong file on a draft is deleted by the person on the draft's page while no run is in progress, then attached again. A published release never changes: release a new version.

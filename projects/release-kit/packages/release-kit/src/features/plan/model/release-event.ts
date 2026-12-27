@@ -19,8 +19,9 @@ const LaneDeployInputSchema = Schema.Struct({
  *   default one, and starts the `push` lanes naming the branch;
  * - `dispatch`, a manual run on a branch, which releases as a push to it does and starts the `dispatch` lanes. Its
  *   `reject` input, a `<package>@<version>` reference, records the rejection of a version a maintainer rejected on
- *   npmjs.com, which the deploy job of the version's target and lane records before it plans, and which every job's
- *   plan already treats as rejected where the registry lacks the version, so that no job stages it again; its `deploy`
+ *   npmjs.com, or of a `files` target's version given up before it was released, which the deploy job of the version's
+ *   target and lane records before it plans, and which every job's plan already treats as rejected where the version is
+ *   not released (the registry lacks it), so that no job stages or publishes it again; its `deploy`
  *   ({@link LaneDeployInputSchema}) deploys a release to the lane it names, and releases nothing else; its `dryRun`
  *   plans, verifies and builds, and runs each kind's dry check, writing nothing;
  * - `pull_request`, a pull request opened, pushed to or reopened, by its number and head branch, which starts the
