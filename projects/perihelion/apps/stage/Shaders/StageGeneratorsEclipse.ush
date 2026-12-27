@@ -44,8 +44,9 @@ float StageStarShown(FStageLayer Layer)
 /**
  * Star: a burning globe, its face boiling and darker toward its limb, tongues of fire standing on the limb, and a glare
  * round it that grows with the share of the face the body leaves free. Where only a sliver shows, it burns there as one
- * bead with rays. `Glow` is how strong the glare is, `Distortion` how high the fire stands, `Detail` how fine the face
- * is, and the tone runs from the ember of its darkest to the white of its heart.
+ * bead with rays. `Glow` is how strong the glare is, `Density` how far it fills the dark round the star, whose rays
+ * else thin out into black, `Distortion` how high the fire stands, `Detail` how fine the face is, and the tone runs
+ * from the ember of its darkest to the white of its heart.
  */
 FStageInk StageStar(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -73,11 +74,15 @@ FStageInk StageStar(FStagePicturePoint Point, FStageLayer Layer)
 	const float Off = max(Radius - 1.0, 0.0);
 	const float Fire = (1.0 - Face) * exp(-Off / Reach);
 
-	// The glare: a tight one round the disc and a wide one that lights the dark.
+	// The glare: a tight one round the disc, rays that thin out into the black of space, and the light that fills it.
 	const float Lit = Shown * sqrt(Shown);
-	const float Shaft = StageEclipseNoise(3.5 * Around + 0.5 * Drift, 3, Layer.Seed + 17, 6.0 * Point.Footprint / max(Radius, 0.2));
+	const float Texel = Point.Footprint / max(Radius, 0.2);
+	const float Shaft = StageEclipseNoise(3.5 * Around + 0.5 * Drift, 3, Layer.Seed + 17, 6.0 * Texel);
+	const float Fine = StageEclipseNoise(17.0 * Around + 0.8 * Drift, 3, Layer.Seed + 23, 17.0 * Texel);
 	const float Tight = 0.22 * exp(-5.0 * Off);
-	const float Wide = 0.13 * (0.35 + 1.3 * smoothstep(0.2, 0.85, Shaft)) / (1.0 + 0.8 * Off);
+	const float Rays = 0.36 * smoothstep(0.32, 0.75, Shaft) * (0.2 + smoothstep(0.3, 0.8, Fine)) / pow(1.0 + Off, 3.0);
+	const float Fill = 0.13 * (0.35 + 1.3 * smoothstep(0.2, 0.85, Shaft)) / (1.0 + 0.8 * Off);
+	const float Wide = lerp(Rays, Fill, Layer.Density);
 	const float Glare = Layer.Glow * Lit * (1.0 - Face) * (Tight + Wide);
 
 	// The bead, at the place of the limb the body leaves last and frees first.
@@ -90,9 +95,9 @@ FStageInk StageStar(FStagePicturePoint Point, FStageLayer Layer)
 	// spills over the body's edge, whose face stays dark for what stands in it.
 	const float Streak = exp(-abs(FromBead.y) / (0.008 + 0.012 * Strength)) / (1.0 + 0.6 * abs(FromBead.x));
 	const float2 Turned = StageTurned(FromBead, 0.6);
-	const float Rays = exp(-50.0 * abs(Turned.x) - 2.2 * abs(Turned.y)) + exp(-50.0 * abs(Turned.y) - 2.2 * abs(Turned.x));
+	const float Spikes = exp(-50.0 * abs(Turned.x) - 2.2 * abs(Turned.y)) + exp(-50.0 * abs(Turned.y) - 2.2 * abs(Turned.x));
 	const float Core = (0.5 + 0.5 * Past) * 5.0 * exp(-Away / (0.02 + 0.075 * Strength));
-	const float Spread = 0.6 * exp(-Away / (0.1 + 0.4 * Strength)) + 1.4 * Strength * Streak + 1.2 * Strength * Rays;
+	const float Spread = 0.6 * exp(-Away / (0.1 + 0.18 * Strength)) + 1.4 * Strength * Streak + 1.2 * Strength * Spikes;
 	const float BeadLight = min(Layer.Glow, 1.0) * Strength * (Core + (0.03 + 0.97 * Past) * Spread);
 
 	const float Light = Past * (Face * FaceLight + Fire + Glare) + BeadLight;

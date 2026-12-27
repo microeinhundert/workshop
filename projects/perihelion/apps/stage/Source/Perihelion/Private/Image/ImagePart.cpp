@@ -2,6 +2,8 @@
 
 #include "Components/PostProcessComponent.h"
 
+#include "Score/Opening.h"
+#include "ShowFrame.h"
 #include "Views.h"
 
 namespace
@@ -26,6 +28,14 @@ namespace
 	 * The lens flares the brightest lights leave, soft and faint.
 	 */
 	constexpr float LensFlares = 0.12f;
+}
+
+void UPerihelionImagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
+{
+	if (Image)
+	{
+		Image->Settings.LensFlareIntensity = LensFlares * static_cast<float>(Perihelion::Opening::FlaresAt(Frame.Show));
+	}
 }
 
 void UPerihelionImagePart::Build()

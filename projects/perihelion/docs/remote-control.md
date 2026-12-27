@@ -1065,3 +1065,59 @@ Over the WebSocket a drawing is stored by its own message, since an `http` messa
 → {"MessageName":"http","Parameters":{"Body":{"functionName":"SetScreenDrawings","generateTransaction":false,"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","parameters":{"Command":{"Drawings":[{"Name":"Lamp","Svg":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><g id='beam'><path d='M12 2.75 4.75 18.25'/><path d='M12 2.75 19.25 18.25'/></g><ellipse id='pool' cx='12' cy='18.25' rx='7.25' ry='2.75'/></svg>"}]}}},"RequestId":102,"URL":"/remote/object/call","Verb":"PUT"}}
 ← {"RequestId":102,"ResponseCode":403,"ResponseBody":{"errorMessage":"An http message is answered at once, and drawings take a while to build: send this call as a stage.setScreenDrawings message, with the same Parameters."}}
 ```
+
+### A session with the Opening
+
+Real requests and answers of a stage of version 10, sent from Node to a game started with `npm run unreal:game -- --warned` (Unreal 5.9.0, 28 December 2026), in one run. Version 10 adds `StartShow` and `SkipOpening`, and `Phase` and `OpeningSecondsLeft` at the head of the state. An announcement is asked for by its ID alone, so a path is refused. The state says the Opening's time left as it runs, and skipping leaves less than a second of it, which plays out before the Show's first beat. The state's other fields are written as `…` where the answer before has them:
+
+```json
+GetApi {}
+→ 200 {"ReturnValue":{"Version":10,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":5.1292066492140291,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":10.942307518323263,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+StartShow {"Command":{"Artist":{"Artist":"Nova Kestrel"},"bHasOpening":true}}
+→ 200 {"Command":{"bHasOpening":true,"Artist":{"Artist":"Nova Kestrel"},"Announcement":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Opening","OpeningSecondsLeft":23.142313454300165,"Seconds":0,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":0,"Act":0,…,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.45078578591346741,"B":0.063010014593601227}},{"Name":"Accent","Color":{"R":0.53947949409484863,"G":0.031896032392978668,"B":0.0030352699104696512}}],…}}
+SkipOpening {"Command":{}}
+→ 200 {"Command":{}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":0.67593083754182004,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":1.4419857867558827,"Act":0,…}}
+SkipOpening {"Command":{}}
+→ 200 {"Command":{}}
+StartShow {"Command":{"Artist":{"Artist":"初音ミク"},"Announcement":{"Announcement":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}}
+→ 200 {"Command":{"bHasOpening":true,"Artist":{"Artist":"初音ミク"},"Announcement":{"Announcement":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}}
+StartShow {"Command":{"Announcement":{"Announcement":"/Users/ada/voice.wav"}}}
+→ 403 {"errorMessage":"Command.Announcement is no ID: 64 digits, 0 to 9 and a to f.","field":"Command.Announcement"}
+StartShow {"Command":{"Artist":{"Artist":""}}}
+→ 403 {"errorMessage":"Command.Artist holds 0 characters; it takes 1 to 120.","field":"Command.Artist"}
+StartShow {"Command":{"Artist":"Nova Kestrel"}}
+→ 403 {"errorMessage":"Command.Artist is optional, so it is {} or {\"Artist\": <value>}; a bare value is not read.","field":"Command.Artist"}
+StartShow {"Command":{"Seconds":4}}
+→ 403 {"errorMessage":"Command.Seconds is no field of PerihelionShowStart.","field":"Command.Seconds"}
+StartShow {"Command":{"bHasOpening":false}}
+→ 200 {"Command":{"bHasOpening":false,"Artist":{},"Announcement":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":0.13399933278560638,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":0.2858652432759603,"Act":0,…}}
+```
+
+On the WebSocket, with the screen preset `House rings` stored, the Show held at 31.25 s and the View on the Crane:
+
+```json
+→ {"MessageName":"stage.subscribe","Parameters":{}}
+← {"Type":"StageStateChanged","Extent":"Whole","State":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.049706578254699707,"B":0.009721219539642334}},{"Name":"Accent","Color":{"R":0.45641103386878967,"G":0.0012141093611717224,"B":0.048171818256378174}}],
+  "ScreenPresets":[{"Name":"House rings","Layers":[{"Name":"Curtains","Generator":"Aurora","Level":{"Values":[0.40000000000000002],"bIsStepped":false,"Phaser":{"Beats":4},"Swing":{"Beats":4}}},{"Name":"Rings","Generator":"Rings","Count":{"Values":[6],"Phaser":{"Beats":4}},"Blend":{"Blend":"Screen"}}]}],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+→ {"MessageName":"http","Parameters":{"Body":{"functionName":"StartShow","generateTransaction":false,"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","parameters":{"Command":{"Artist":{"Artist":"Nova Kestrel"},"bHasOpening":true}}},"RequestId":1,"URL":"/remote/object/call","Verb":"PUT"}}
+← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"bHasOpening":true,"Artist":{"Artist":"Nova Kestrel"},"Announcement":{}}}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"Phase":"Opening","OpeningSecondsLeft":26.094946622848511,"Seconds":0,"bIsPlaying":true,"Beat":0,"Act":0,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.45078578591346741,"B":0.063010014593601227}},{"Name":"Accent","Color":{"R":0.53947949409484863,"G":0.031896032392978668,"B":0.0030352699104696512}}]}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"OpeningSecondsLeft":25.93571337684989}}
+…
+→ {"MessageName":"http","Parameters":{"Body":{"functionName":"SkipOpening","generateTransaction":false,"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","parameters":{"Command":{}}},"RequestId":2,"URL":"/remote/object/call","Verb":"PUT"}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"OpeningSecondsLeft":25.24094308540225}}
+← {"RequestId":2,"ResponseCode":200,"ResponseBody":{"Command":{}}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"OpeningSecondsLeft":0.74677329659461833}}
+…
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"OpeningSecondsLeft":0.095667877793310652}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":0.045068161934615603,"Beat":0.096145412127179947,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}]}}
+← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":0.18524757996201657,"Beat":0.39519483725230203}}
+```

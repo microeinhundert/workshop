@@ -168,7 +168,7 @@ void FWallNamesSpec::Define()
 
 		if (!Word.Names.IsEmpty())
 		{
-			TestTrue(TEXT("A letter of the longest word is no speck"), LetterOf(Word, 0).GetSize().X > 0.1);
+			TestTrue(TEXT("A letter of the longest word is no speck"), LetterOf(Word, 0).GetSize().X > 0.09);
 		}
 
 		const double Start = FPlatformTime::Seconds();

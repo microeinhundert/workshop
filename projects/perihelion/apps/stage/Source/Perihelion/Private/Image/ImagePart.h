@@ -20,6 +20,12 @@ class UPerihelionImagePart : public UPerihelionStagePart
 {
 	GENERATED_BODY()
 
+public:
+	/**
+	 * Holds the lens flares back while the opening's hit falls (`Opening::FlaresAt`).
+	 */
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
 protected:
 	/**
 	 * Makes the post-process component that holds the image's settings, unbound, over the whole hall.

@@ -34,10 +34,4 @@ namespace Perihelion::OpeningPictures
 	 * has filled the hall, none once it has rung out.
 	 */
 	double RemainingAt(double Beat);
-
-	/**
-	 * How strongly a letter of the name shows at a beat before the dark, 0 to 1, by its place among so many: it only
-	 * ever rises.
-	 */
-	double LetterAt(double Beat, int32 Letter, int32 LetterCount);
 }

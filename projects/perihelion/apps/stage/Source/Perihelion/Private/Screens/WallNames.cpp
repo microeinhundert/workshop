@@ -209,7 +209,7 @@ namespace Perihelion::WallNames
 		double EmOf(const double Reach, const double HalfHeight)
 		{
 			const double InOwnRing = InsideRing * Eclipse::RingRadius / Reach;
-			const double InWidestRing = InsideRing * WidestRing / Reach;
+			const double InWidestRing = WidestReach / Reach;
 
 			return FMath::Min(FMath::Clamp(GoodEm, InOwnRing, FMath::Max(InOwnRing, InWidestRing)), MostHalfHeight / HalfHeight);
 		}
@@ -702,6 +702,6 @@ namespace Perihelion::WallNames
 			Reach = FMath::Max3(Reach, FVector2D(Segment.From.x, Segment.From.y).Size(), FVector2D(Segment.To.x, Segment.To.y).Size());
 		}
 
-		return FMath::Max(Reach / InsideRing, Eclipse::RingRadius);
+		return FMath::GetMappedRangeValueClamped(FVector2D(InsideRing * Eclipse::RingRadius, WidestReach), FVector2D(Eclipse::RingRadius, WidestRing), Reach);
 	}
 }

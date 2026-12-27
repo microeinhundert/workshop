@@ -12,19 +12,19 @@ namespace Perihelion::OpeningPictures
 	namespace
 	{
 		/**
-		 * The beats one letter takes to come up.
+		 * The beats the name takes to rise out of the dark and settle.
 		 */
-		constexpr double LetterBeats = 2.0;
+		constexpr double NameBeats = 2.0;
 
 		/**
-		 * The most beats from the first letter to the last, whatever the name's length.
+		 * How much larger the name is as it begins to rise than where it settles.
 		 */
-		constexpr double NameBeats = 5.0;
+		constexpr double NameSettling = 0.04;
 
 		/**
-		 * The most beats from one letter to the next.
+		 * The beats the corona takes to breathe out again once the name has risen.
 		 */
-		constexpr double LetterStep = 0.5;
+		constexpr double SwellBeats = 4.0;
 
 		/**
 		 * How much the name has grown when the dark comes, with the ring round it.
@@ -114,15 +114,25 @@ namespace Perihelion::OpeningPictures
 			const double Since = Beat - Opening::Beats;
 			const double Glare = Since < 0.0 ? Envelope::SoftFade(Beat, Opening::FallBeat - 1.0, Opening::DiscBeat - 4.0) : 1.0 + 7.0 * FMath::Exp(-1.6 * Since);
 
-			return RoundStar({.Generator = EScreenGenerator::Star, .Palette = FireFrom(0), .Beats = 16.0, .Detail = 5, .Seed = 7, .Glow = Glare, .Distortion = 0.6 * FMath::Min(Moment.StarRadius / FireRadius, 1.0), .Level = Envelope::Fade(Beat, 0.0, 0.8)},
+			return RoundStar({.Generator = EScreenGenerator::Star,
+								 .Palette = FireFrom(0),
+								 .Beats = 16.0,
+								 .Detail = 5,
+								 .Seed = 7,
+								 .Density = Since < 0.0 ? 0.0 : 1.0,
+								 .Glow = Glare,
+								 .Distortion = 0.6 * FMath::Min(Moment.StarRadius / FireRadius, 1.0),
+								 .Level = Envelope::Fade(Beat, 0.0, 0.8)},
 				Moment, Moment.StarRadius);
 		}
 
 		/**
-		 * The corona, whose streamers breathe over the wings and the canopy.
+		 * The corona, whose streamers breathe over the wings and the canopy, and which swells once as the name rises.
 		 */
 		FScreenLayer Halo(const Eclipse::FMoment& Moment, const double Beat)
 		{
+			constexpr double Risen = Opening::NameBeat + NameBeats;
+			const double Swell = Envelope::Fade(Beat, Opening::NameBeat, Risen) * (1.0 - Envelope::SoftFade(Beat, Risen, Risen + SwellBeats));
 			const double Breath = 0.85 + 0.12 * FMath::Sin(Envelope::TurnAt(Beat, 16.0));
 
 			return RoundStar({.Generator = EScreenGenerator::Halo,
@@ -130,8 +140,8 @@ namespace Perihelion::OpeningPictures
 								 .Beats = 32.0,
 								 .Seed = 5,
 								 .Softness = 0.35,
-								 .Glow = Envelope::Fade(Beat, Opening::TotalityBeat - 3.0, Opening::TotalityBeat + 1.0),
-								 .Distortion = Breath * Envelope::SoftFade(Beat, Opening::TotalityBeat - 3.0, Opening::TotalityBeat + 5.0)},
+								 .Glow = (1.0 + 0.6 * Swell) * Envelope::Fade(Beat, Opening::TotalityBeat - 3.0, Opening::TotalityBeat + 1.0),
+								 .Distortion = (Breath + 0.3 * Swell) * Envelope::SoftFade(Beat, Opening::TotalityBeat - 3.0, Opening::TotalityBeat + 5.0)},
 				Moment, Moment.StarRadius);
 		}
 
@@ -167,7 +177,7 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The name's surfaces or its edges at a level, before the star's middle.
+		 * The name at a level, before the star's middle.
 		 */
 		FScreenLayer Name(const FScreenState& Screens, const FLinearColor& Color, const double Level, FScreenDrawingLook Look)
 		{
@@ -175,23 +185,15 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The name as it comes up in the ring, its edges or its surfaces, each letter as far as it has come.
+		 * The name in the ring: whole from its first light, it rises out of the dark in its place as its size settles.
 		 */
-		FScreenLayer RisingName(const FScreenState& Screens, const double Beat, const bool bIsEdges)
+		FScreenLayer RisingName(const FScreenState& Screens, const double Beat)
 		{
-			const int32 LetterCount = Screens.OpeningName->Names.Num();
-			FScreenDrawingLook Look{.Paint = EScreenDrawingPaint::Palette, .Outline = bIsEdges ? 1.5 : 0.0, .Fill = bIsEdges ? 0.0 : 1.0};
-
-			for (int32 Letter = 0; Letter < LetterCount; ++Letter)
-			{
-				const double Risen = LetterAt(Beat, Letter, LetterCount);
-				// A light runs round the letter first, and it fills as the light comes back to where it began.
-				Look.Elements.Add({.Id = Screens.OpeningName->Names[Letter].Id, .Level = bIsEdges ? FMath::Min(4.0 * Risen, 1.0) : Envelope::Fade(Risen, 0.4, 1.0), .Draw = bIsEdges ? FMath::Min(1.5 * Risen, 1.0) : 1.0});
-			}
-
-			FScreenLayer Rising = Name(Screens, ScoreColors::FromHex(LampWhite), NameLevel, MoveTemp(Look));
-			Rising.Scale = 1.0 + NamePush * Envelope::SoftFade(Beat, Opening::NameBeat + 4.0, Opening::BlackBeat);
-			Rising.Blend = bIsEdges ? EScreenBlend::Max : EScreenBlend::Normal;
+			constexpr double Risen = Opening::NameBeat + NameBeats;
+			// The eye takes light by its cube root, so the cube of the fade rises evenly over both beats to it.
+			const double Level = NameLevel * FMath::Cube(Envelope::Fade(Beat, Opening::NameBeat, Risen));
+			FScreenLayer Rising = Name(Screens, ScoreColors::FromHex(LampWhite), Level, {.Paint = EScreenDrawingPaint::Palette, .Outline = 1.5, .Fill = 1.0});
+			Rising.Scale = 1.0 + NameSettling * (1.0 - Envelope::SoftFade(Beat, Opening::NameBeat, Risen)) + NamePush * Envelope::SoftFade(Beat, Opening::NameBeat + 4.0, Opening::BlackBeat);
 
 			return Rising;
 		}
@@ -230,8 +232,7 @@ namespace Perihelion::OpeningPictures
 
 		if (Beat > Opening::NameBeat && Beat < Opening::BlackBeat)
 		{
-			Layers.Add(RisingName(Screens, Beat, false));
-			Layers.Add(RisingName(Screens, Beat, true));
+			Layers.Add(RisingName(Screens, Beat));
 		}
 		else if (Beat >= Opening::Beats + StrikeBeat)
 		{
@@ -251,13 +252,5 @@ namespace Perihelion::OpeningPictures
 	double RemainingAt(const double Beat)
 	{
 		return 1.0 - Envelope::SoftFade(Beat, Opening::Beats + GivingBeat, Opening::Beats + Opening::RingBeats);
-	}
-
-	double LetterAt(const double Beat, const int32 Letter, const int32 LetterCount)
-	{
-		const double Step = FMath::Min(LetterStep, NameBeats / FMath::Max(LetterCount - 1, 1));
-		const double Start = Opening::NameBeat + Step * Letter;
-
-		return Envelope::Fade(Beat, Start, Start + LetterBeats);
 	}
 }

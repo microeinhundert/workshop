@@ -41,7 +41,7 @@ namespace Perihelion::Opening
 	inline constexpr double TotalityBeat = 32.0;
 
 	/**
-	 * The beat the name starts to come up on, letter by letter inside the ring.
+	 * The beat the name starts to rise on, whole, inside the ring.
 	 */
 	inline constexpr double NameBeat = 40.0;
 
@@ -62,7 +62,7 @@ namespace Perihelion::Opening
 	inline constexpr double GreetingBeat = 28.0;
 
 	/**
-	 * The beat its welcome starts on: a bar before the name, so the artist is named as the first letters come up, and
+	 * The beat its welcome starts on: a bar before the name, so the artist is named as it rises, and
 	 * the longest welcome ends before the dark.
 	 */
 	inline constexpr double WelcomeBeat = NameBeat - Score::BeatsPerBar;
@@ -108,4 +108,10 @@ namespace Perihelion::Opening
 	 * Lays what the opening struck over the first beats of the show it led into.
 	 */
 	void RingOn(FShowFrame& Frame);
+
+	/**
+	 * How much of the lens's flares a state keeps, 0 to 1: none as the hit falls, since the ghosts of the strobes over
+	 * the stage would stand in a row on the dark body, and all of them again once it has rung out.
+	 */
+	double FlaresAt(const FShowState& State);
 }

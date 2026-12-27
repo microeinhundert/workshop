@@ -18,6 +18,7 @@ import LAMP_POOL_LIT from '#src/shared/assets/captures/lamp-pool-lit.webp';
 import LASER_FAN from '#src/shared/assets/captures/laser-fan.webp';
 import LASER_SHEET from '#src/shared/assets/captures/laser-sheet.webp';
 import LEAVES_ON_THE_DECK from '#src/shared/assets/captures/leaves-on-the-deck.webp';
+import OPENING_NAME from '#src/shared/assets/captures/opening-name.webp';
 import PIXEL_LINES_RUNNERS from '#src/shared/assets/captures/pixel-lines-runners.webp';
 import RINGS_OVER_CURTAINS from '#src/shared/assets/captures/rings-over-curtains.webp';
 import STROBES_HIT from '#src/shared/assets/captures/strobes-hit.webp';
@@ -135,6 +136,10 @@ export const CAPTURES = {
   'leaves-on-the-deck': {
     alt: 'One moving head throws the shapes of leaves onto the dark deck.',
     source: LEAVES_ON_THE_DECK,
+  },
+  'opening-name': {
+    alt: 'The dark Stage from the floor: the name Nova Kestrel in white inside a black disc, round which a thin ring of white light shines out over the screens, under blue laser beams and before the lit phones of the crowd.',
+    source: OPENING_NAME,
   },
   'pixel-lines-runners': {
     alt: 'The dark hall from high beside the Stage: short stretches of blue light in long rows under the whole roof, over the crowd, and the booth below.',

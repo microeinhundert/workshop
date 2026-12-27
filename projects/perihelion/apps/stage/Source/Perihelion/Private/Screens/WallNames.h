@@ -31,7 +31,7 @@ namespace Perihelion::WallNames
 	inline constexpr double WallHalfWidth = Backdrop::WallWidth / Backdrop::WallHeight;
 
 	/**
-	 * The share of the ring's radius a name reaches to.
+	 * The share of the ring's radius a name of a line or two reaches to.
 	 */
 	inline constexpr double InsideRing = 0.9;
 
@@ -39,6 +39,11 @@ namespace Perihelion::WallNames
 	 * The largest radius of the ring round a name, in half the wall's height: its sides still stand on the wall.
 	 */
 	inline constexpr double WidestRing = 1.35;
+
+	/**
+	 * How far a name reaches in the widest ring: its many lines end round the whole rim, so they keep further from it.
+	 */
+	inline constexpr double WidestReach = 1.13;
 
 	/**
 	 * Half the most height a name takes about the star's middle: seen from the floor, the booth hides the wall's foot.

@@ -506,6 +506,24 @@ void FOpeningSpec::DefinePictures()
 		TestEqual(TEXT("The show's one picture"), ScreenPictures::PicturesOf(FrameAt(Opening::Beats + Opening::RingBeats).Show.Screens, {}).Num(), 1);
 	});
 
+	It(TEXT("keeps space black round the star in the fall: its light falls off with the way from it, and the farthest wings are dark"), [this]() {
+		for (const double At : {15.0, Opening::DiscBeat - 3.0, Opening::DiscBeat + 2.0})
+		{
+			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At));
+			const double Near = LightOf(Drawing, WallFace());
+			const double Wing = LightOf(Drawing, ScreenPanels::All()[6].Front);
+			const double Farthest = LightOf(Drawing, ScreenPanels::All()[10].Front);
+			TestTrue(FString::Printf(TEXT("Beat %.0f: the wall gives %.4f, its nearest wing %.4f, the farthest %.4f"), At, Near, Wing, Farthest), Near > 4.0 * FMath::Max(Wing, Farthest) && Farthest < 0.01);
+		}
+	});
+
+	It(TEXT("holds the lens's flares back as the hit falls, and gives them back once it has rung out"), [this]() {
+		TestEqual(TEXT("Before the hit"), Opening::FlaresAt(Opening::StateAt(Opening::LengthSeconds - 0.1)), 1.0);
+		TestEqual(TEXT("With it"), Opening::FlaresAt(Opening::StateAt(Opening::LengthSeconds + Beat)), 0.0);
+		TestEqual(TEXT("Rung out"), Opening::FlaresAt(Opening::StateAt(Opening::LengthSeconds + Opening::RingSeconds)), 1.0);
+		TestEqual(TEXT("A show without an opening"), Opening::FlaresAt({}), 1.0);
+	});
+
 	It(TEXT("gives sound light on every face at every beat"), [this]() {
 		for (const double At : BeatsFrom(0.0, Opening::Beats + Opening::RingBeats, 0.75))
 		{
@@ -526,25 +544,55 @@ void FOpeningSpec::DefineName()
 {
 	using namespace Perihelion;
 
-	It(TEXT("brings the name up letter by letter, none ever falling back, whole before the dark whatever its length"), [this]() {
-		for (const int32 Letters : {1, 3, 10, WallNames::Longest})
+	It(TEXT("lets the name rise whole and in its place, its level only growing and its size settling, still after two beats"), [this]() {
+		const FScreenState Screens = FrameAt(Opening::NameBeat, TEXT("Ada")).Show.Screens;
+		constexpr double Risen = Opening::NameBeat + 2.0;
+		double Level = 0.0;
+		double Scale = 1.05;
+
+		for (const double At : BeatsFrom(Opening::NameBeat + 0.05, Risen + 2.0, 0.05))
 		{
-			for (int32 Letter = 0; Letter < Letters; ++Letter)
+			const TArray<FScreenLayer> Names = OpeningPictures::WallAt(Screens, At).FilterByPredicate([](const FScreenLayer& Layer) {
+				return Layer.Drawing.IsValid();
+			});
+
+			if (!TestEqual(FString::Printf(TEXT("Layers with the name at beat %.2f"), At), Names.Num(), 1))
 			{
-				double Before = OpeningPictures::LetterAt(Opening::NameBeat, Letter, Letters);
-				bool bHasFallen = Before > 0.0;
-
-				for (const double At : BeatsFrom(Opening::NameBeat, Opening::Beats, 0.05))
-				{
-					const double Now = OpeningPictures::LetterAt(At, Letter, Letters);
-					bHasFallen |= Now < Before;
-					Before = Now;
-				}
-
-				TestFalse(FString::Printf(TEXT("Letter %d of %d falls back"), Letter, Letters), bHasFallen);
-				TestEqual(FString::Printf(TEXT("Letter %d of %d a bar and a half before the dark"), Letter, Letters), OpeningPictures::LetterAt(Opening::BlackBeat - 6.0, Letter, Letters), 1.0, 1e-6);
+				return;
 			}
+
+			const FScreenLayer& Name = Names[0];
+			TestTrue(FString::Printf(TEXT("No letter apart from the others at beat %.2f"), At), Name.DrawingLook.Elements.IsEmpty() && Name.Position == Eclipse::Star);
+			TestTrue(FString::Printf(TEXT("Beat %.2f: level %.3f after %.3f, size %.4f after %.4f"), At, Name.Level, Level, Name.Scale, Scale), Name.Level >= Level && Name.Scale <= Scale && Name.Scale <= 1.041);
+
+			if (At >= Risen)
+			{
+				TestEqual(FString::Printf(TEXT("Its size at beat %.2f"), At), Name.Scale, 1.0, 1e-6);
+			}
+
+			Level = Name.Level;
+			Scale = Name.Scale;
 		}
+
+		TestEqual(TEXT("Its level once it has risen"), Level, 0.5, 1e-6);
+	});
+
+	It(TEXT("lets the corona swell once with the name, and breathe again a bar after"), [this]() {
+		const FScreenState Screens = FrameAt(Opening::NameBeat).Show.Screens;
+		/**
+		 * How bright the corona is at a beat, 0 where there is none.
+		 */
+		const auto GlowAt = [&Screens](const double At) {
+			const FScreenLayer* const Halo = OpeningPictures::LayersAt(Screens, At).FindByPredicate([](const FScreenLayer& Layer) {
+				return Layer.Generator == EScreenGenerator::Halo;
+			});
+
+			return Halo ? Halo->Glow : 0.0;
+		};
+
+		TestEqual(TEXT("As the name begins"), GlowAt(Opening::NameBeat), 1.0, 1e-6);
+		TestTrue(TEXT("Brightest as the name has risen"), GlowAt(Opening::NameBeat + 2.0) > 1.3 && GlowAt(Opening::NameBeat + 2.0) > GlowAt(Opening::NameBeat + 1.0) && GlowAt(Opening::NameBeat + 2.0) > GlowAt(Opening::NameBeat + 3.0));
+		TestEqual(TEXT("A bar after"), GlowAt(Opening::NameBeat + 6.0), 1.0, 1e-6);
 	});
 
 	It(TEXT("sets every name light on black in the eclipse and black on light in the star, whatever its length"), [this]() {
