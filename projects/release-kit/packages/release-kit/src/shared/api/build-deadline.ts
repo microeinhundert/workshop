@@ -3,8 +3,8 @@ import { Clock, Duration, Effect, Function, Number, Option } from 'effect';
 import { readSetVariable } from '#src/shared/api/set-variable.ts';
 
 /**
- * The variable the build job's first step writes: when GitHub cancels the job (its `build-timeout` input), in seconds
- * since the epoch.
+ * The variable the first steps of each job that builds write: when GitHub cancels the job (the `build-timeout` input),
+ * in seconds since the epoch.
  */
 const BUILD_ENDS_VARIABLE = 'RELEASE_KIT_BUILD_ENDS';
 

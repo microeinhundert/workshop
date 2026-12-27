@@ -96,6 +96,32 @@ describe('Config references of files targets', () => {
     {
       fields: {
         lanes: OPEN_LANES,
+        targets: [
+          {
+            files: [
+              {
+                file: 'schema.json',
+                name: 'schema.json',
+              },
+              {
+                builder: {
+                  runsOn: ['self-hosted', 'Windows'],
+                },
+                file: 'dist/widgets.exe',
+                name: 'widgets.exe',
+              },
+            ],
+            kind: 'files',
+            workspace: '@acme/widgets',
+          },
+        ],
+      },
+      problem: '`targets[0].files[1].builder.runsOn` names the Windows runner `Windows`, and release-kit runs on macOS and Linux only: build the file for Windows on one of those',
+      title: 'a file built on a Windows runner',
+    },
+    {
+      fields: {
+        lanes: OPEN_LANES,
         targets: [FILES_TARGET, FILES_TARGET],
       },
       problem: '`targets[1]` ships `@acme/widgets` as `files` again: a workspace has at most one target of each kind; remove one',

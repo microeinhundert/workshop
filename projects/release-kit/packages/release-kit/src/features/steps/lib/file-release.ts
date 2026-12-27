@@ -13,8 +13,8 @@ import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts'
 import { GitHub } from '#src/shared/api/github.ts';
 
 /**
- * What the build job made for the releases of files the plan makes, or the failure that names the first file it did
- * not make. The release job asks before its first write.
+ * What the run's jobs made for the releases of files the plan makes, or the failure that names the first file none of
+ * them made. The release job asks before its first write.
  */
 export const builtFiles = (artifacts: readonly BuiltArtifact[], releases: readonly FileRelease[]) => {
   return Effect.forEach(
