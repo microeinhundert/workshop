@@ -25,8 +25,8 @@ namespace Perihelion::ScreenStackCost
 		constexpr int32 ColorParts = 3;
 
 		/**
-		 * The places the desk asks for the colour of a posterised layer at: its own and two beside it, by which it knows
-		 * how wide the edge between two steps is (`StageLayerColour`).
+		 * The places the desk asks for the colour of a posterised layer at: its own and two beside it, by which it
+		 * knows how wide the edge between two steps is (`StageLayerColour`).
 		 */
 		constexpr int32 StepPlaces = 3;
 
