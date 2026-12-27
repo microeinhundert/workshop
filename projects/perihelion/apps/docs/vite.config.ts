@@ -2,10 +2,24 @@ import { docsContributionConfig } from '@microeinhundert/docs/vite';
 import { defineConfig } from 'vite-plus';
 
 // Everything a docs contribution shares (the lint exemptions its layout needs, the test run, the page generator its
-// setup runs) is `docsContributionConfig`'s; this project has nothing of its own to add.
+// setup runs) is `docsContributionConfig`'s; this project adds one exemption of its own.
 export default defineConfig(({ mode }) => {
   return docsContributionConfig({
     directory: import.meta.dirname,
+    exemptions: [
+      {
+        // The pages document a stage that runs in Unreal Engine.
+        files: ['src/**'],
+        rules: {
+          'house/vendor-module-name': [
+            'error',
+            {
+              subjects: ['unreal'],
+            },
+          ],
+        },
+      },
+    ],
     mode,
   });
 });

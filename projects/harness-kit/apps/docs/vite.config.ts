@@ -36,6 +36,25 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'no-param-reassign': 'off',
     },
   },
+  {
+    // The pages document a kit that answers the hooks of Claude Code and of no other agent.
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['anthropic'],
+        },
+      ],
+    },
+  },
+  {
+    // The landing page's words, one of whose links leads to the page of the adapter for GitHub.
+    files: ['src/shared/model/landing.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
 ];
 
 export default defineConfig(({ mode }) => {
