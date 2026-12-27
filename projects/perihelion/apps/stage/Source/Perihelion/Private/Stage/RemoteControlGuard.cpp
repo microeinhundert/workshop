@@ -2,6 +2,7 @@
 
 #include "Algo/Accumulate.h"
 #include "Algo/AnyOf.h"
+#include "Algo/Transform.h"
 #include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
@@ -38,6 +39,7 @@
 #include "Stage/RigOrder.h"
 #include "Stage/ScreenEffectFields.h"
 #include "Stage/ScreenLimits.h"
+#include "Stage/ScreenMasks.h"
 #include "Stage/ScreenStackAdvice.h"
 #include "Stage/ScreenStackCost.h"
 #include "Stage/Selections.h"
@@ -680,12 +682,13 @@ namespace Perihelion::RemoteControlGuard
 
 		/**
 		 * Why what a layer or an override does with a drawing may not be taken, though its fields are each well formed:
-		 * a layer of the generator `Drawing` names none, one of another generator names one, or too many elements are
-		 * changed or one of them twice.
+		 * a layer of the generator `Drawing` names none, one of another generator names one, a layer's mask names none, or
+		 * too many elements are changed or one of them twice.
 		 */
 		TOptional<FRefusal> RefusalOfDrawingUse(const FJsonObject& Layer, const FString& Path)
 		{
 			const TArray<TSharedPtr<FJsonValue>>* Elements = nullptr;
+			const TSharedPtr<FJsonObject>* Mask = nullptr;
 			FString Generator;
 
 			// An override gives no generator, and works on the layer of its name whatever that has.
@@ -702,6 +705,11 @@ namespace Perihelion::RemoteControlGuard
 				if (!bIsDrawing && Layer.HasField(TEXT("Drawing")))
 				{
 					return Refused(Path + TEXT(".Drawing"), FString::Printf(TEXT(" is not read by the generator %s; a layer shows a drawing with the generator Drawing."), *Generator));
+				}
+
+				if (Layer.TryGetObjectField(TEXT("Mask"), Mask) && !(*Mask)->HasField(TEXT("Drawing")))
+				{
+					return Refused(Path + TEXT(".Mask"), TEXT(" gives no Drawing to mask with: it names one that SetScreenDrawings stored."));
 				}
 			}
 
@@ -896,6 +904,55 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * The effects a mask takes, as a sentence lists them.
+		 */
+		FString EffectsOfMasks()
+		{
+			const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
+			TArray<FString> Names;
+			Algo::Transform(ScreenMasks::Effects, Names, [Kinds](const EPerihelionScreenEffectKind Kind) {
+				return Kinds->GetNameStringByValue(static_cast<int64>(Kind));
+			});
+			const FString Last = Names.Pop();
+
+			return FString::Join(Names, TEXT(", ")) + TEXT(" and ") + Last;
+		}
+
+		/**
+		 * Why the mask of a layer of the screens' content may not be taken, though its fields and effects are each well
+		 * formed: it has too many effects, one of them works on colours or light, or a channel is spread. Whether it
+		 * has to name a drawing hangs on what it masks (`RefusalOfDrawingUse`).
+		 */
+		TOptional<FRefusal> RefusalOfMask(const FJsonObject& Mask, const FString& Path)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Effects = nullptr;
+
+			if (!Mask.TryGetArrayField(TEXT("Effects"), Effects))
+			{
+				return RefusalOfScreenSpreads(*FPerihelionScreenMask::StaticStruct(), Mask, Path);
+			}
+
+			if (Effects->Num() > ScreenLimits::MostEffects)
+			{
+				return Refused(Path + TEXT(".Effects"), FString::Printf(TEXT(" lists %d effects; a mask has %d at most."), Effects->Num(), ScreenLimits::MostEffects));
+			}
+
+			const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
+
+			for (int32 Effect = 0; Effect < Effects->Num(); ++Effect)
+			{
+				const int64 Kind = Kinds->GetValueByNameString((*Effects)[Effect]->AsObject()->GetStringField(TEXT("Kind")));
+
+				if (!MakeConstArrayView(ScreenMasks::Effects).Contains(static_cast<EPerihelionScreenEffectKind>(Kind)))
+				{
+					return Refused(FString::Printf(TEXT("%s.Effects[%d].Kind"), *Path, Effect), FString::Printf(TEXT(" is %s, which works on colours or light, and a mask has neither. It takes %s."), *Kinds->GetNameStringByValue(Kind), *EffectsOfMasks()));
+				}
+			}
+
+			return RefusalOfScreenSpreads(*FPerihelionScreenMask::StaticStruct(), Mask, Path);
+		}
+
+		/**
 		 * Why a value may not stand for a struct: it is no object, or not one of the struct's.
 		 */
 		TOptional<FRefusal> RefusalOfStruct(const FStructProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
@@ -930,6 +987,11 @@ namespace Perihelion::RemoteControlGuard
 			if (Field.Struct == FPerihelionScreenDrawingElement::StaticStruct())
 			{
 				return RefusalOfElement(**Object, Path);
+			}
+
+			if (Field.Struct == FPerihelionScreenMask::StaticStruct())
+			{
+				return RefusalOfMask(**Object, Path);
 			}
 
 			return Field.Struct->IsChildOf(FPerihelionScreenLayerParameters::StaticStruct()) ? RefusalOfScreenLayer(*Field.Struct, **Object, Path) : TOptional<FRefusal>();
@@ -1508,19 +1570,42 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			/**
-			 * Whether a layer shows a drawing, which costs more than the picture any other counts for.
+			 * Whether a drawing masks a layer in the use.
 			 */
-			const auto ShowsDrawing = [](const FPerihelionScreenLayer& Layer) {
-				return Layer.Generator == EPerihelionScreenGenerator::Drawing;
+			const auto IsMasked = [&Use](const FPerihelionScreenLayer& Layer) {
+				return !Layer.Mask.Drawing.IsEmpty() || Algo::AnyOf(Use.Overrides, [&Layer](const FPerihelionScreenOverride& Override) {
+					return Override.Name.Equals(Layer.Name, ESearchCase::IgnoreCase) && !Override.Mask.Drawing.IsEmpty();
+				});
 			};
 
-			if (Algo::AnyOf(Stack, ShowsDrawing))
+			/**
+			 * What a layer does with drawings, which cost more than the picture any other layer counts for, as the
+			 * answer goes on after its name. Empty where it has none.
+			 */
+			const auto DrawingsOf = [&IsMasked](const FPerihelionScreenLayer& Layer) {
+				TArray<FString> Ways;
+
+				if (Layer.Generator == EPerihelionScreenGenerator::Drawing)
+				{
+					Ways.Add(TEXT("which shows a drawing"));
+				}
+
+				if (IsMasked(Layer))
+				{
+					Ways.Add(TEXT("which a drawing masks"));
+				}
+
+				return Ways.IsEmpty() ? FString() : TEXT(", ") + FString::Join(Ways, TEXT(" and "));
+			};
+
+			if (Algo::AnyOf(Stack, [&DrawingsOf](const FPerihelionScreenLayer& Layer) {
+				return !DrawingsOf(Layer).IsEmpty();
+			}))
 			{
 				const int32 Dearest = Each.IndexOfByKey(FMath::Max(Each));
-				const FPerihelionScreenLayer& Layer = Stack[Dearest];
 
-				return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s, %d of them in the layer %s%s; a stack draws %d at most. %s"), Pictures, *Where, Each[Dearest], *Layer.Name,
-										 ShowsDrawing(Layer) ? TEXT(", which shows a drawing") : TEXT(""), ScreenLimits::MostPictures, *ScreenStackAdvice::WaysToLess(Stack, Use, Drawings)));
+				return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s, %d of them in the layer %s%s; a stack draws %d at most. %s"), Pictures, *Where, Each[Dearest], *Stack[Dearest].Name, *DrawingsOf(Stack[Dearest]),
+										 ScreenLimits::MostPictures, *ScreenStackAdvice::WaysToLess(Stack, Use, Drawings)));
 			}
 
 			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a Glitch."),

@@ -33,6 +33,12 @@ namespace Perihelion
 		 * the SVG's own groups.
 		 */
 		TArray<ScreenText::FStageDrawingGroup> Fades;
+
+		/**
+		 * What masks it, a layer with an SVG that only its cover is read of; none where nothing does, or where the mask
+		 * is at none of its strength.
+		 */
+		TArray<FScreenLayerDrawing> Mask;
 	};
 
 	/**

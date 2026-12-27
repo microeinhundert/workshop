@@ -160,6 +160,9 @@ const READING_ORDER: readonly string[] = [
   'RevealKind',
   'RevealAngle',
   'Elements',
+  // What masks a layer, and how.
+  'Mask',
+  'bIsInverted',
   // The rest of a layer: its forms, its light and its place.
   'Softness',
   'Distortion',

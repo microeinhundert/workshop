@@ -5,6 +5,7 @@
 #include "Stage/CarriedCycle.h"
 #include "Stage/NumberChannel.h"
 #include "Stage/ScreenDefaults.h"
+#include "Stage/ScreenMasks.h"
 
 namespace Perihelion
 {
@@ -69,7 +70,12 @@ namespace Perihelion
 		}
 
 		/**
-		 * The first of the channels in the table below that a picture of an echo has as they were at its own moment: where
+		 * The channel in the table below of how far ahead a layer is in its cycle.
+		 */
+		constexpr int32 PhaseChannel = 1;
+
+		/**
+		 * The first of the channels in it that a picture of an echo has as they were at its own moment: where
 		 * the layer is and, past its level, how it shows its drawing.
 		 */
 		constexpr int32 FirstOfDrawing = 10;
@@ -159,18 +165,51 @@ namespace Perihelion
 		};
 	}
 
-	FHeldScreenLayer::FHeldScreenLayer(const FPerihelionScreenLayer& Layer, const TConstArrayView<FPerihelionScreenOverride> Overrides) : Plain(ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Layer.Generator)))
+	FHeldScreenLayer::FHeldScreenLayer(const EScreenGenerator Generator) : Plain(ScreenDefaults::LayerOf(Generator))
 	{
+	}
+
+	FHeldScreenLayer::FHeldScreenLayer(const FPerihelionScreenLayer& Layer, const TConstArrayView<FPerihelionScreenOverride> Overrides) : FHeldScreenLayer(static_cast<EScreenGenerator>(Layer.Generator))
+	{
+		FHeldScreenLayer Masking(EScreenGenerator::Drawing);
+
+		/**
+		 * Lays parameters over what is held, and those of their mask over the mask's.
+		 */
+		const auto Take = [this, &Masking](const FPerihelionScreenLayerParameters& Asked) {
+			Hold(Asked);
+			Masking.Hold(ScreenMasks::AsLayer(Asked.Mask));
+			Plain.bIsMaskInverted = Asked.Mask.bIsInverted.Get(Plain.bIsMaskInverted);
+		};
+
 		Plain.Name = Layer.Name;
-		Hold(Layer);
+		Take(Layer);
 
 		for (const FPerihelionScreenOverride& Override : Overrides)
 		{
 			if (Override.Name.Equals(Layer.Name, ESearchCase::IgnoreCase))
 			{
-				Hold(Override);
+				Take(Override);
 			}
 		}
+
+		TakeMask(MoveTemp(Masking));
+	}
+
+	void FHeldScreenLayer::TakeMask(FHeldScreenLayer&& Masking)
+	{
+		// An override may change a mask the layer does not have.
+		if (Masking.Drawing.IsEmpty())
+		{
+			return;
+		}
+
+		Masking.Plain.Beats = Plain.Beats;
+		Masking.Plain.Direction = Plain.Direction;
+		Masking.Plain.Curve = Plain.Curve;
+		Masking.Plain.Phase = Plain.Phase;
+		Masking.Numbers[PhaseChannel] = Numbers[PhaseChannel];
+		Mask.Add(MoveTemp(Masking));
 	}
 
 	void FHeldScreenLayer::Hold(const FPerihelionScreenLayerParameters& Asked)
@@ -249,10 +288,24 @@ namespace Perihelion
 		}
 
 		Ahead = CarriedCycle(Same->Ahead, Same->Plain.Beats, Plain.Beats, Beat);
+		CarryEffectsFrom(*Same, Beat);
 
-		for (int32 Effect = 0; Effect < FMath::Min(Effects.Num(), Same->Effects.Num()); ++Effect)
+		for (FHeldScreenLayer& Masking : Mask)
 		{
-			Effects[Effect].CarryOnFrom(Same->Effects[Effect], Beat);
+			Masking.Ahead = Ahead;
+
+			if (!Same->Mask.IsEmpty())
+			{
+				Masking.CarryEffectsFrom(Same->Mask[0], Beat);
+			}
+		}
+	}
+
+	void FHeldScreenLayer::CarryEffectsFrom(const FHeldScreenLayer& Other, const double Beat)
+	{
+		for (int32 Effect = 0; Effect < FMath::Min(Effects.Num(), Other.Effects.Num()); ++Effect)
+		{
+			Effects[Effect].CarryOnFrom(Other.Effects[Effect], Beat);
 		}
 	}
 
@@ -268,7 +321,8 @@ namespace Perihelion
 
 	bool FHeldScreenLayer::IsRunning() const
 	{
-		return DoesCycleShow() || Algo::AnyOf(Numbers, &FHeldNumber::IsRunning) || Algo::AnyOf(Counts, &FHeldCount::IsRunning) || Algo::AnyOf(Effects, &FHeldScreenEffect::IsRunning) || Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning);
+		return DoesCycleShow() || Algo::AnyOf(Numbers, &FHeldNumber::IsRunning) || Algo::AnyOf(Counts, &FHeldCount::IsRunning) || Algo::AnyOf(Effects, &FHeldScreenEffect::IsRunning) || Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning) ||
+			   Algo::AnyOf(Mask, &FHeldScreenLayer::IsRunning);
 	}
 
 	bool FHeldScreenLayer::DoesCycleShow() const
@@ -369,6 +423,11 @@ namespace Perihelion
 			Layer.Drawing = Drawings.Find(Drawing);
 			Layer.DrawingLook.Elements = ElementsAt(Moment, Layer.DrawingLook.Draw);
 			Layer.DrawingBefore = DrawingBefore(Moment, Layer.Effects);
+		}
+
+		for (const FHeldScreenLayer& Masking : Mask)
+		{
+			Layer.Mask.Add(Masking.At(Moment, ScreenColors, Drawings));
 		}
 
 		return Layer;

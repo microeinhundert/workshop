@@ -1,0 +1,32 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            {
+              "Name": "Haze",
+              "Generator": "Plasma",
+              "Palette": [
+                { "R": 1, "G": 0.25, "B": 0.05 },
+                { "R": 1, "G": 0.05, "B": 0.6 }
+              ],
+              "Width": { "Values": [1] },
+              "Contrast": { "Values": [0.3] },
+              "Mask": {
+                "Drawing": "Lamp",
+                "bIsInverted": { "bIsInverted": true },
+                "Scale": { "Phaser": { "Beats": 2, "Steps": [{ "Value": 0.9 }, { "Value": 1.1 }] } },
+                "Effects": [{ "Kind": "Glitch", "Amount": { "Values": [0.15] } }]
+              }
+            }
+          ],
+          "Surfaces": "Wall"
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

@@ -115,6 +115,23 @@ namespace
 	}
 
 	/**
+	 * The smallest rectangle of the atlas round the faces of a use, their gutters too.
+	 */
+	FIntRect TexelsOf(const TConstArrayView<ScreenText::FStageFaceMap> Faces)
+	{
+		FIntRect Texels(ScreenAtlas::Size, FIntPoint::ZeroValue);
+
+		for (const ScreenText::FStageFaceMap& Face : Faces)
+		{
+			const FIntPoint Corner(Face.CornerAcross, Face.CornerDown);
+			Texels.Min = Texels.Min.ComponentMin(Corner - ScreenAtlas::Gutter);
+			Texels.Max = Texels.Max.ComponentMax(Corner + FIntPoint(Face.TexelsAcross, Face.TexelsDown) + ScreenAtlas::Gutter);
+		}
+
+		return Texels;
+	}
+
+	/**
 	 * Draws the atlas in every frame of a world, ahead of the stage's other passes, which read it.
 	 */
 	class FScreenPass final : public FWorldSceneViewExtension
@@ -208,6 +225,7 @@ namespace
 			const TArray<FUintVector2> Tiles = TilesOf(Use.Faces);
 			const FScreenPlaces Places{.Faces = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Faces"), Use.Faces)),
 				.Tiles = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Tiles"), Tiles)),
+				.Texels = TexelsOf(Use.Faces),
 				.Groups = FIntVector(Tiles.Num(), 1, 1)};
 
 			FScreenComposeCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenComposeCS::FParameters>();
@@ -235,23 +253,41 @@ namespace
 					continue;
 				}
 
-				if (Layer.Drawing)
+				if (Layer.Mask.IsEmpty())
 				{
-					Drawings.Draw(GraphBuilder, Level, Places, Layer, *Stack);
+					DrawLayer(GraphBuilder, Level, Places, Layer, *Stack);
 					continue;
 				}
 
-				FScreenLayerCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenLayerCS::FParameters>();
-				Parameters->Layers = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Layer"), sizeof(ScreenText::FStageScreenLayer), 1, &Layer, sizeof(ScreenText::FStageScreenLayer)));
-				Parameters->Faces = Places.Faces;
-				Parameters->Tiles = Places.Tiles;
-				Parameters->Stack = GraphBuilder.CreateUAV(Stack);
-				FScreenLayerCS::FPermutationDomain Permutation;
-				Permutation.Set<FScreenLayerCS::FGenerator>(Layer.Generator);
-				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Generator %d", Layer.Generator), TShaderMapRef<FScreenLayerCS>(GetGlobalShaderMap(Level), Permutation), Parameters, Places.Groups);
+				FRDGTexture* const Beneath = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(ScreenAtlas::Size, PF_FloatRGBA, FClearValueBinding::Black, TexCreate_ShaderResource), TEXT("Perihelion.Screens.Beneath"));
+				AddCopyTexturePass(GraphBuilder, Stack, Beneath, Places.Texels.Min, Places.Texels.Min, Places.Texels.Size());
+				DrawLayer(GraphBuilder, Level, Places, Layer, *Stack);
+				Drawings.Mask(GraphBuilder, Level, Places, Layer.Mask[0], *Beneath, *Stack);
 			}
 
 			return Stack;
+		}
+
+		/**
+		 * Draws a layer over the stack beneath it, as though nothing masked it.
+		 */
+		void DrawLayer(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const FScreenLayerDrawing& Layer, FRDGTexture& Stack)
+		{
+			if (Layer.Drawing)
+			{
+				Drawings.Draw(GraphBuilder, Level, Places, Layer, Stack);
+
+				return;
+			}
+
+			FScreenLayerCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenLayerCS::FParameters>();
+			Parameters->Layers = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Layer"), sizeof(ScreenText::FStageScreenLayer), 1, &Layer, sizeof(ScreenText::FStageScreenLayer)));
+			Parameters->Faces = Places.Faces;
+			Parameters->Tiles = Places.Tiles;
+			Parameters->Stack = GraphBuilder.CreateUAV(&Stack);
+			FScreenLayerCS::FPermutationDomain Permutation;
+			Permutation.Set<FScreenLayerCS::FGenerator>(Layer.Generator);
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Generator %d", Layer.Generator), TShaderMapRef<FScreenLayerCS>(GetGlobalShaderMap(Level), Permutation), Parameters, Places.Groups);
 		}
 
 		/**

@@ -108,12 +108,13 @@ namespace Perihelion::ScreenLight
 	namespace
 	{
 		/**
-		 * The light of an SVG's layer over that beneath it at a point of a picture.
+		 * The text that draws a layer's SVG, over that layer's arrays.
 		 */
-		float3 DrawingOver(const float3& Beneath, const FStagePicturePoint& Point, const FScreenLayerDrawing& Layer, const float Phase)
+		FDrawingText TextOf(const FScreenLayerDrawing& Layer)
 		{
 			const FSvgDrawing& Drawing = *Layer.Drawing;
-			FDrawingText Text{.StageDrawings = MakeConstArrayView(&Drawing.Whole, 1),
+
+			return {.StageDrawings = MakeConstArrayView(&Drawing.Whole, 1),
 				.StageDrawingCells = Drawing.Cells,
 				.StageDrawingEntries = Drawing.Entries,
 				.StageDrawingCellSegments = Drawing.CellSegments,
@@ -125,8 +126,14 @@ namespace Perihelion::ScreenLight
 				.StageDrawingLooks = Layer.Looks,
 				.StageDrawingChanges = Layer.Changes,
 				.StageDrawingFades = Layer.Fades};
+		}
 
-			return Text.StageDrawingBlended(Beneath, Point, Layer, Phase);
+		/**
+		 * The light of a layer over that beneath it at a point of a picture, as though nothing masked it.
+		 */
+		float3 LayerOver(const float3& Beneath, const FStagePicturePoint& Point, const FScreenLayerDrawing& Layer, const float Phase)
+		{
+			return Layer.Drawing ? TextOf(Layer).StageDrawingBlended(Beneath, Point, Layer, Phase) : StageBlended(Beneath, StageLayerColour(Point, Layer, Phase), Layer.Blend, Layer.Level);
 		}
 	}
 
@@ -137,9 +144,17 @@ namespace Perihelion::ScreenLight
 
 		for (const FScreenLayerDrawing& Layer : Layers)
 		{
-			if (Layer.Level > 0.0f)
+			if (Layer.Level <= 0.0f)
 			{
-				Color = Layer.Drawing ? DrawingOver(Color, Point, Layer, Face.Phase) : StageBlended(Color, StageLayerColour(Point, Layer, Face.Phase), Layer.Blend, Layer.Level);
+				continue;
+			}
+
+			const float3 Beneath = Color;
+			Color = LayerOver(Beneath, Point, Layer, Face.Phase);
+
+			for (const FScreenLayerDrawing& Mask : Layer.Mask)
+			{
+				Color = TextOf(Mask).StageDrawingMasked(Beneath, Color, Point, Mask, Face.Phase);
 			}
 		}
 

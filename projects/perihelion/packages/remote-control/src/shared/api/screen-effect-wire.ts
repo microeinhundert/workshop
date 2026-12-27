@@ -265,6 +265,13 @@ const WireSplit = SplitEffect.mapFields(
 );
 
 /**
+ * `FPerihelionScreenEffect` on the mask of a layer, of the kinds a mask takes.
+ */
+export const WireMaskEffect = Schema.Union([WirePixelate, WireTwirl, WireWarp, WireGlitch, WireZoomPulse, WireEcho], {
+  mode: 'oneOf',
+});
+
+/**
  * `FPerihelionScreenEffect`, an effect on a layer, by its kind with the fields the kind reads.
  */
 export const WireScreenEffect = Schema.Union([WirePixelate, WireTwirl, WireWarp, WireGlitch, WireZoomPulse, WireHueShift, WireThreshold, WirePosterise, WireInvert, WireStrobe, WireEcho, WireSplit], {

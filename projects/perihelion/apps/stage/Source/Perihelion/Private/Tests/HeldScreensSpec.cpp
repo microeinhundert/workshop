@@ -151,6 +151,18 @@ void Show(const FPerihelionScreenLayer& Layer)
 }
 
 /**
+ * The mask of a layer at a beat, one without a drawing where it has none.
+ */
+Perihelion::FScreenLayer MaskAt(const FPerihelionScreenLayer& Layer, const double Beat)
+{
+	Show(Layer);
+	const TArray<Perihelion::FScreenLayer> Mask = At(Beat).Last().Layers[0].Mask;
+	TestEqual(TEXT("Masks"), Mask.Num(), 1);
+
+	return Mask.IsEmpty() ? Perihelion::FScreenLayer() : Mask[0];
+}
+
+/**
  * How many cycles the first layer of the picture on top has run at a beat.
  */
 double CyclesAt(const double Beat) const
@@ -420,6 +432,190 @@ void FHeldScreensSpec::Define()
 			Screens.Harden(Look(LogoLayer()));
 			TestTrue(TEXT("Once the layers are the use's"), Screens.Shows(TEXT("Logo")));
 			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Other")));
+		});
+	});
+
+	Describe(TEXT("a mask"), [this]() {
+		It(TEXT("has every parameter of a layer that shows a drawing but its colours, and is as the file has it with none"), [this]() {
+			Show(Rings(4.0));
+			TestTrue(TEXT("A layer has none by itself"), At(0.0)[0].Layers[0].Mask.IsEmpty());
+
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.PositionAcross = FPerihelionNumbers::Hard(1.5);
+			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Twirl;
+			Layer.Mask.Drawing = TEXT("logo");
+			const FScreenLayer Bare = MaskAt(Layer, 0.0);
+			TestTrue(TEXT("The one stored"), Bare.Drawing == Drawings.Find(TEXT("Logo")));
+			TestTrue(TEXT("As the file has it"), Bare.DrawingLook == FScreenDrawingLook());
+			TestTrue(TEXT("In the middle of the frame, wherever the layer is"), Bare.Position.IsZero() && Bare.Scale == 1.0 && Bare.Effects.IsEmpty());
+			TestFalse(TEXT("The layer shows where it is"), At(0.0)[0].Layers[0].bIsMaskInverted);
+
+			FPerihelionScreenLayer Drawn = LogoLayer();
+			Drawn.PositionAcross = FPerihelionNumbers::Hard(0.1);
+			Drawn.PositionUp = FPerihelionNumbers::Hard(0.2);
+			Drawn.Scale = FPerihelionNumbers::Hard(3.0);
+			Drawn.Stretch = FPerihelionNumbers::Hard(0.4);
+			Drawn.Rotation = FPerihelionNumbers::Hard(50.0);
+			Drawn.Level = FPerihelionNumbers::Hard(0.6);
+			Drawn.Draw = FPerihelionNumbers::Hard(0.7);
+			Drawn.DrawOrder = EPerihelionScreenDrawOrder::InTurn;
+			Drawn.Trace = FPerihelionNumbers::Hard(0.8);
+			Drawn.Outline = FPerihelionNumbers::Hard(9.0);
+			Drawn.Fill = FPerihelionNumbers::Hard(0.15);
+			Drawn.Reveal = FPerihelionNumbers::Hard(0.25);
+			Drawn.RevealKind = EPerihelionScreenReveal::FromCentre;
+			Drawn.RevealAngle = FPerihelionNumbers::Hard(35.0);
+			Drawn.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::ZoomPulse;
+
+			Layer.Mask = {.Drawing = Drawn.Drawing,
+				.bIsInverted = true,
+				.Level = Drawn.Level,
+				.PositionAcross = Drawn.PositionAcross,
+				.PositionUp = Drawn.PositionUp,
+				.Scale = Drawn.Scale,
+				.Stretch = Drawn.Stretch,
+				.Rotation = Drawn.Rotation,
+				.Effects = Drawn.Effects,
+				.Draw = Drawn.Draw,
+				.DrawOrder = Drawn.DrawOrder,
+				.Trace = Drawn.Trace,
+				.Outline = Drawn.Outline,
+				.Fill = Drawn.Fill,
+				.Reveal = Drawn.Reveal,
+				.RevealKind = Drawn.RevealKind,
+				.RevealAngle = Drawn.RevealAngle};
+			const FScreenLayer Mask = MaskAt(Layer, 0.0);
+			TestTrue(TEXT("Inverted"), At(0.0)[0].Layers[0].bIsMaskInverted);
+			Show(Drawn);
+			const FScreenLayer Shown = At(0.0)[0].Layers[0];
+			TestTrue(TEXT("Shown as the layer shows it"), Mask.DrawingLook == Shown.DrawingLook);
+			TestTrue(TEXT("Where the layer has it"), Mask.Position == Shown.Position && Mask.Scale == Shown.Scale && Mask.Stretch == Shown.Stretch && Mask.Rotation == Shown.Rotation);
+			TestTrue(TEXT("Through its effects"), Mask.Effects == Shown.Effects && Mask.Effects.Num() == 1);
+			TestEqual(TEXT("As strongly"), Mask.Level, 0.6);
+		});
+
+		It(TEXT("has no field that a layer has otherwise, but its inversion"), [this]() {
+			for (TFieldIterator<FProperty> Field(FPerihelionScreenMask::StaticStruct()); Field; ++Field)
+			{
+				const FProperty* const Twin = FPerihelionScreenLayerParameters::StaticStruct()->FindPropertyByName(Field->GetFName());
+				const bool bIsInversion = Field->GetFName() == GET_MEMBER_NAME_CHECKED(FPerihelionScreenMask, bIsInverted);
+				TestTrue(Field->GetName(), bIsInversion ? Twin == nullptr : Twin && Twin->SameType(*Field));
+			}
+		});
+
+		It(TEXT("runs in its layer's cycle, whatever the generator, and carries on with it"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(8.0);
+			Layer.Phase = FPerihelionNumbers::Hard(90.0);
+			Layer.Direction = EPerihelionScreenDirection::Backward;
+			Layer.Curve = EPerihelionScreenCurve::Snap;
+			Show(Layer);
+			// The mask comes in while the layer runs on at another pace.
+			Layer.Beats = 3.0;
+			Layer.Mask.Drawing = TEXT("Logo");
+			Screens.Follow(Look(Layer), 5.0);
+			const FScreenLayer Shown = At(6.0)[0].Layers[0];
+
+			if (!TestEqual(TEXT("The mask"), Shown.Mask.Num(), 1))
+			{
+				return;
+			}
+
+			TestEqual(TEXT("Its beats"), Shown.Mask[0].Beats, 3.0);
+			TestEqual(TEXT("Its place in the cycle"), Shown.Mask[0].Phase, Shown.Phase, 1e-9);
+			TestTrue(TEXT("Its way and its curve"), Shown.Mask[0].Direction == EScreenDirection::Backward && Shown.Mask[0].Curve == EScreenCurve::Snap);
+
+			// A layer that gives no beats has its generator's.
+			Layer.Beats.Reset();
+			Show(Layer);
+			TestEqual(TEXT("The generator's"), At(0.0)[0].Layers[0].Mask[0].Beats, At(0.0)[0].Layers[0].Beats);
+		});
+
+		It(TEXT("carries on in an effect of its own"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.Mask.Drawing = TEXT("Logo");
+			Layer.Mask.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Glitch;
+			Layer.Mask.Effects[0].Beats = 4.0;
+			Show(Layer);
+			Layer.Mask.Effects[0].Beats = 2.0;
+			Screens.Follow(Look(Layer), 6.0);
+			const TArray<FScreenLayer> Mask = At(6.0)[0].Layers[0].Mask;
+
+			if (TestTrue(TEXT("The effect"), Mask.Num() == 1 && Mask[0].Effects.Num() == 1))
+			{
+				TestEqual(TEXT("Cycles"), 6.0 / Mask[0].Effects[0].Beats + Mask[0].Effects[0].Phase / 360.0, 1.5, 1e-9);
+			}
+		});
+
+		It(TEXT("tells an echo where it was at each picture before, by its layer's beats"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.Mask.Drawing = TEXT("Logo");
+			Layer.Mask.PositionAcross = Between(-0.5, 0.5);
+			FPerihelionScreenEffect& Echo = Layer.Mask.Effects.AddDefaulted_GetRef();
+			Echo.Kind = EPerihelionScreenEffectKind::Echo;
+			Echo.Count = FPerihelionCounts::Hard(2);
+			Echo.Size = FPerihelionNumbers::Hard(0.125);
+			const TArray<FScreenDrawingMoment> Earlier = MaskAt(Layer, 1.25).DrawingBefore;
+
+			if (TestEqual(TEXT("The picture before"), Earlier.Num(), 1))
+			{
+				TestEqual(TEXT("Half a beat before"), Earlier[0].Place.Position.X, MaskAt(Layer, 0.75).Position.X, 1e-9);
+			}
+		});
+
+		It(TEXT("is changed field by field in an override, which gives a layer one and does nothing without a drawing"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.Mask.Drawing = TEXT("Logo");
+			Layer.Mask.Scale = FPerihelionNumbers::Hard(2.0);
+			Layer.Mask.Level = FPerihelionNumbers::Hard(0.5);
+			Presets.Store(Look(Layer));
+			FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			Override.Name = TEXT("rings");
+			Override.Mask.Scale = FPerihelionNumbers::Hard(3.0);
+			Override.Mask.bIsInverted = true;
+			Screens = {};
+			Screens.Hold({{Use}}, Presets, 0.0);
+			const FScreenLayer Changed = At(0.0)[0].Layers[0];
+
+			if (TestEqual(TEXT("The layer's"), Changed.Mask.Num(), 1))
+			{
+				TestEqual(TEXT("What the override gives"), Changed.Mask[0].Scale, 3.0);
+				TestEqual(TEXT("What it leaves"), Changed.Mask[0].Level, 0.5);
+				TestTrue(TEXT("Its inversion"), Changed.bIsMaskInverted);
+			}
+
+			Screens.Follow(Look(Rings(4.0)), 0.0);
+			TestTrue(TEXT("None without a drawing"), At(0.0)[0].Layers[0].Mask.IsEmpty());
+
+			Use.Overrides[0].Mask.Drawing = TEXT("LOGO");
+			Presets.Store(Look(Rings(4.0)));
+			Screens.Hold({{Use}}, Presets, 1.0);
+			TestEqual(TEXT("One of the override's own"), At(1.0)[0].Layers[0].Mask.Num(), 1);
+		});
+
+		It(TEXT("runs with the show's beat only where something of it moves"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(0.0);
+			Layer.Mask.Drawing = TEXT("Logo");
+			Show(Layer);
+			TestTrue(TEXT("It stands on a layer that stands"), Screens.PanelsChangingFrom(1.0).IsEmpty());
+			Layer.Mask.Rotation = Between(0.0, 90.0);
+			Show(Layer);
+			TestFalse(TEXT("It turns"), Screens.PanelsChangingFrom(1.0).IsEmpty());
+		});
+
+		It(TEXT("names its drawing as a layer names its own"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.Mask.Drawing = TEXT("logo");
+			Presets.Store(Look(Layer));
+			TestTrue(TEXT("In a preset"), Presets.Shows(TEXT("LOGO")));
+
+			FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			Override.Name = TEXT("Rings");
+			Override.Mask.Drawing = TEXT("Wave");
+			Screens.Hold({{Use}}, Presets, 0.0);
+			TestTrue(TEXT("In an override"), Screens.Shows(TEXT("wave")));
+			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Logo")));
 		});
 	});
 

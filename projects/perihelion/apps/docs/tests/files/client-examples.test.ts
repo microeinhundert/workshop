@@ -10,8 +10,10 @@ import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
 import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
 import { breatheAStar } from '#examples/client/breathe-a-star.ts';
 import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
+import { cutOutTheLamp } from '#examples/client/cut-out-the-lamp.ts';
 import { drawTheLines } from '#examples/client/draw-the-lines.ts';
 import { fadeToSmoke } from '#examples/client/fade-to-smoke.ts';
+import { fillTheLamp } from '#examples/client/fill-the-lamp.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
 import { followAPreset } from '#examples/client/follow-a-preset.ts';
@@ -252,6 +254,14 @@ const TABS = [
   {
     example: Effect.asVoid(lightThePool),
     file: 'visuals/light-the-pool.json',
+  },
+  {
+    example: Effect.asVoid(fillTheLamp),
+    file: 'visuals/fill-the-lamp.json',
+  },
+  {
+    example: Effect.asVoid(cutOutTheLamp),
+    file: 'visuals/cut-out-the-lamp.json',
   },
   {
     example: softenTheFlashes,

@@ -2,6 +2,16 @@
 
 The Launcher is the desktop app people play Perihelion with. It downloads the Stage when it is first opened, starts and stops it, warns of its flashing lights, and plays, pauses and seeks its Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). It is private.
 
+![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](docs/pictures/ready.webp)
+
+| Downloading the Stage                                                                                        | Playing the Show                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The name fills with light from the left as the download goes on, at 34 %.](docs/pictures/downloading.webp) | ![The Show is playing at 0:33. The light in the name reaches as far as the line of the timeline, beside a button to pause.](docs/pictures/playing.webp) |
+
+| Before a Show with flashing lights                                                                                                    | Asking about reports                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A page warns of flashing lights and offers softened flashes, full flashes and closing the Stage.](docs/pictures/flash-warning.webp) | ![A page asks whether to report what goes wrong, lists what a report holds, and offers a yes and a no of equal rank.](docs/pictures/reports-question.webp) |
+
 ## Usage
 
 Run these in this folder, after `npm ci` at the repository's root:

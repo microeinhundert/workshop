@@ -57,6 +57,11 @@ namespace Perihelion
 		FRDGBufferSRV* Tiles = nullptr;
 
 		/**
+		 * The smallest rectangle of the atlas round all of it.
+		 */
+		FIntRect Texels;
+
+		/**
 		 * How many groups there are.
 		 */
 		FIntVector Groups = FIntVector::ZeroValue;

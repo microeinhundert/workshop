@@ -14,9 +14,20 @@ BEGIN_DEFINE_SPEC(FScreenStackAdviceSpec, "Perihelion.ScreenStackAdvice", EAutom
 
 private:
 /**
- * The drawing the layers show: five elements over each other, of two lines each, and a surface.
+ * The drawings the layers and masks name: Star, five elements over each other, of two lines each, and a surface, and
+ * Plates, twelve surfaces with their edges close to one another.
  */
 Perihelion::FScreenDrawings Drawings;
+
+/**
+ * A drawing of some elements in a view box of 64 by 64.
+ */
+static Perihelion::FScreenDrawings::FShared DrawingOf(const FString& Elements)
+{
+	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+
+	return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+}
 
 /**
  * A layer of a name that shows it.
@@ -62,16 +73,22 @@ void FScreenStackAdviceSpec::Define()
 	using enum EPerihelionScreenEffectKind;
 
 	BeforeEach([this]() {
-		FString Elements;
+		FString Star;
+		FString Plates;
 
 		for (int32 Index = 0; Index < 5; ++Index)
 		{
-			Elements += FString::Printf(TEXT("<g id=\"e%d\" stroke=\"red\"><path d=\"M4 32H60\"/><path d=\"M32 4V60\"/></g>"), Index);
+			Star += FString::Printf(TEXT("<g id=\"e%d\" stroke=\"red\"><path d=\"M4 32H60\"/><path d=\"M32 4V60\"/></g>"), Index);
 		}
 
-		const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s<rect id=\"ground\" width=\"64\" height=\"64\"/></svg>"), *Elements));
+		for (int32 Index = 0; Index < 12; ++Index)
+		{
+			Plates += FString::Printf(TEXT("<rect x=\"4\" y=\"%.2f\" width=\"56\" height=\"20\"/>"), 20.0 + 0.1 * Index);
+		}
+
 		Drawings = {};
-		Drawings.Store({TEXT("Star"), MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue())});
+		Drawings.Store({TEXT("Star"), DrawingOf(Star + TEXT("<rect id=\"ground\" width=\"64\" height=\"64\"/>"))});
+		Drawings.Store({TEXT("Plates"), DrawingOf(Plates)});
 	});
 
 	It(TEXT("names the glow, the outline and the dimmed elements of a drawing"), [this]() {
@@ -133,6 +150,27 @@ void FScreenStackAdviceSpec::Define()
 		Smoke.Effects = Of({Echo});
 		TestEqual(TEXT("Two"), Advice({Glowing, Smoke}), FString(TEXT("Take out the Glow of Mark, the Echo of Haze or a layer, or have Mark show a simpler drawing.")));
 		TestEqual(TEXT("Two drawings"), Advice({Showing(TEXT("Mark")), Showing(TEXT("Sign"))}), FString(TEXT("Take out a layer, or have Mark or Sign show a simpler drawing.")));
+	});
+
+	It(TEXT("names a layer's mask, and what to take out of it"), [this]() {
+		FPerihelionScreenLayer Layer;
+		Layer.Name = TEXT("Haze");
+		Layer.Generator = EPerihelionScreenGenerator::Smoke;
+		Layer.Mask.Drawing = TEXT("Star");
+		TestEqual(TEXT("The mask alone"), Advice({Layer}), FString(TEXT("Take out the Mask of Haze, or have the Mask of Haze show a simpler drawing.")));
+
+		Layer.Mask.Drawing = TEXT("Plates");
+		Layer.Mask.Outline.Values = {2.0};
+		Layer.Mask.Effects = Of({Glitch, Echo});
+		Layer.Mask.Effects[0].Amount.Values = {0.0};
+		TestEqual(TEXT("Its fields"), Advice({Layer}), FString(TEXT("Take out the Mask, the Echo of the Mask or the Outline of the Mask of Haze, or have the Mask of Haze show a simpler drawing.")));
+
+		FPerihelionScreenUse Use;
+		FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+		Override.Name = TEXT("haze");
+		Override.Mask.Drawing = TEXT("Star");
+		Layer.Mask = {};
+		TestEqual(TEXT("An override's, beside a drawing"), Advice({Showing(TEXT("Mark")), Layer}, Use), FString(TEXT("Take out the Mask of Haze or a layer, or have Mark or the Mask of Haze show a simpler drawing.")));
 	});
 
 	It(TEXT("reads the overrides of the use"), [this]() {
