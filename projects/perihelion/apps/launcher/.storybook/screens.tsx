@@ -1,4 +1,4 @@
-import { Array, Cause, Duration, Effect, Function, Number, Option, pipe, Predicate, String } from 'effect';
+import { Array, Cause, Clock, Duration, Effect, Function, Number, Option, pipe, Predicate, String } from 'effect';
 import { expect, spyOn, userEvent, within } from 'storybook/test';
 
 import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.tsx';
@@ -156,11 +156,13 @@ export const pressing = (step: PressedButton) => {
  * Holds the clock the moment of a playing Show is counted by, and no other: React, the browser's animations and the
  * tests go by `performance.now()`, which has to go on.
  */
-const holdClock = () => {
+const holdClock = async () => {
   const clock = Effect.runSync(Effect.clockWith(Effect.succeed));
   const now = Effect.runSync(clock.monotonicTimeNanos);
 
   spyOn(clock, 'monotonicTimeNanosUnsafe').mockReturnValue(now);
+  // The clock of Effect reads itself through that, which its next version may change without a word.
+  await expect(Effect.runSync(Clock.monotonicTimeNanos), 'the held clock').toBe(now);
 };
 
 /**

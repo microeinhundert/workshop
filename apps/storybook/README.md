@@ -91,7 +91,7 @@ Every story is a test in headless Chromium, in the workspace's own `npm test`:
 - Its accessibility holds, by [what the next section lists](#what-is-tested-of-accessibility).
 - **Its picture is the one kept**, where the story has the tag `picture`, in the workspace's `tests/pictures/`, pixel by pixel. Give the tag to the story that says most about a part, so that the pictures stay few. Only a Mac compares pictures: another system draws the same text with other edges. A tagged story without a picture gets one and fails once: look at it, then commit it. To accept a change, run the stories with `--update` (`npm test -- run --project stories --update`), look at what changed in `git diff`, and commit it. A `.test()` has no picture of its own.
 
-No story can hold the run up. What the shell asks of the browser has 10 seconds, and a failure says what was waited for. A page that says nothing for a minute, as one stuck in a loop, is closed from outside: the run then fails and names the story.
+No story can hold the run up. What the shell asks of the browser has 10 seconds, and a failure says what was waited for. A page that says nothing for two minutes, as one stuck in a loop, is closed from outside: the run then fails and names the story.
 
 ### What is tested of accessibility
 

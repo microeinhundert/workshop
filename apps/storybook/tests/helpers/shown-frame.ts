@@ -108,15 +108,14 @@ export const storyWindowOf = (page: Page) => {
 
 /**
  * The heights of a story's box on a docs page and of the window its story is drawn in, in CSS pixels, once the box is
- * as high as it is going to be.
+ * as high as expected, or after three seconds.
  */
-export const storyBoxOf = Effect.fn('storyBoxOf')(function* (preview: Frame, story: string) {
+export const storyBoxOf = Effect.fn('storyBoxOf')(function* (preview: Frame, story: string, height: number) {
   const frame = yield* storyFrameOf(preview, story);
 
   yield* Effect.promise(() => {
     return frame.getByText('Plain').waitFor();
   });
-  yield* Effect.sleep(Duration.millis(200));
 
   return yield* Effect.promise(() => {
     return preview.locator(`#iframe--${story}`).evaluate((element: HTMLIFrameElement) => {
@@ -125,7 +124,15 @@ export const storyBoxOf = Effect.fn('storyBoxOf')(function* (preview: Frame, sto
         window: element.contentWindow?.innerHeight,
       };
     });
-  });
+  }).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced(Duration.millis(100)),
+      times: 30,
+      until: ({ box }) => {
+        return box === height;
+      },
+    }),
+  );
 });
 
 /**

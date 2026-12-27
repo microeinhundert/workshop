@@ -17,12 +17,12 @@ layer(fixtureStorybookLayer, {
       return Effect.gen(function* () {
         const { page } = yield* opened('?path=/docs/plain-note--docs');
         const preview = yield* previewOf(page);
-        const fitted = yield* storyBoxOf(preview, 'plain-note--main');
+        const fitted = yield* storyBoxOf(preview, 'plain-note--main', 64);
 
         yield* Effect.promise(() => {
           return preview.locator('#iframe--plain-note--windowed').scrollIntoViewIfNeeded();
         });
-        const windowed = yield* storyBoxOf(preview, 'plain-note--windowed');
+        const windowed = yield* storyBoxOf(preview, 'plain-note--windowed', 480);
 
         assert.deepStrictEqual(fitted, {
           box: 64,
