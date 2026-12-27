@@ -1,0 +1,3 @@
+- main:
+  - paragraph: Perihelion
+  - slider "Moment of the Show": "32"

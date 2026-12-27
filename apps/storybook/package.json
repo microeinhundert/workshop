@@ -8,7 +8,9 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
+    "./keys": "./src/app/keys.ts",
     "./main": "./src/app/main.ts",
+    "./preset": "./src/app/preset.ts",
     "./preview": "./src/app/preview.ts",
     "./testing": "./tests/helpers/testing.ts",
     "./vite": "./src/app/vite.ts"
@@ -28,6 +30,7 @@
     "@effect/vitest": "4.2.1",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/site-look": "*",
     "@microeinhundert/workspaces": "*",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/addon-docs": "11.1.0",

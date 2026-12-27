@@ -16,7 +16,7 @@ Authority order when sources disagree:
 
 Confirm that an export is declared in `node_modules/effect/dist/*.d.ts` before using it: `src/` and `dist/*.js` hold exports the declarations lack. `Schema.UnknownFromJsonString` is in `src/Schema.ts` and `dist/Schema.js` but not `dist/Schema.d.ts`, so a call fails with TS2551 or, through inference, leaves an `any` far from it; write `Schema.fromJsonString(Schema.Unknown)`.
 
-Project rules that shape every snippet below: arrow functions with block bodies (generators passed to `Effect.gen`/`Effect.fn` excepted), ≤ 10 statements and ≤ 30 lines per function, no returned ternaries, JSDoc on every function and module constant, hexagonal layering (see `docs/conventions.md` at the repository root). Snippets omit JSDoc for brevity; real code must have it.
+Project rules that shape every snippet below: arrow functions with block bodies (generators passed to `Effect.gen`/`Effect.fn` excepted), ≤ 10 statements and ≤ 30 lines per function, no returned ternaries, JSDoc on every function and module constant, hexagonal layering ([Modules](../../../docs/conventions/modules.md#where-a-module-sits)). Snippets omit JSDoc for brevity; real code must have it.
 
 ## Mental model
 
@@ -367,7 +367,7 @@ Outbound wire shapes: return domain values from use cases and encode them at the
   can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
   Overriding a spread field keeps its original position, which keeps hydrated prop order stable.
 - `Schema.Uint8ArrayFromBase64` encodes bytes as base64 (`data` of a draft card thumbnail, `DraftCardThumbnailSchema`).
-- Domain fields and every wire or storage shape a project owns share one camelCase name (`docs/conventions.md`, naming), so own
+- Domain fields and every wire or storage shape a project owns share one camelCase name ([Naming](../../../docs/conventions/naming.md#data-fields)), so own
   boundaries map no keys. `Schema.encodeKeys` renames keys only at a foreign seam: in an adapter of a third-party API (`id →
   providerId`, `polling_url → pollingUrl`) and where a schema writes a foreign tool's own line format. `encodeKeys` also wraps a `Schema.Class` (it only needs `.fields`); its output
   has no `.fields` (read `.to.fields`), so all renames of one schema go in one mapping, applied last.
@@ -616,7 +616,7 @@ The mechanically detectable ones are enforced by house lint rules
 - **Check a text before a number is read from it (`house/no-unchecked-number-text`)**
   - Effect documentation: `SchemaTransformation.numberFromString`: decoding "coerces the string to a number like `Number(s)`", so blank text is 0 and `0x10` is 16; `Schema.isStringFinite` or a `Schema.isPattern` on the text goes before it
   - Digits alone (a count, a process id, a time a program printed) are read with `DigitsNumberSchema` of `@microeinhundert/effect-kit`
-  - Known gap: `Number.parse` coerces the same way and is for text a pattern has matched already; no rule sees whether one has, since the match is mostly in another expression, so a review checks it (`docs/conventions.md`)
+  - Known gap: `Number.parse` coerces the same way and is for text a pattern has matched already; no rule sees whether one has, since the match is mostly in another expression, so a review checks it ([Types and data](../../../docs/conventions/types-and-data.md#schemas-at-the-boundary))
 - **Walk a folder by the own type of each entry (`house/no-untyped-folder-walk`)**
   - Effect documentation: `FileSystem.readDirectoryEntries`: "Types describe entries, not symlink targets", and `"Unknown"` "is allowed when the listing cannot determine the type"
   - Where the house rule applies it: `filesBelow`, `filesAndLinksBelow` and `folderEntries` of `@microeinhundert/effect-kit` (`packages/effect-kit/src/shared/lib/folder-walk.ts`), which look at an `Unknown` entry with one `lstat`

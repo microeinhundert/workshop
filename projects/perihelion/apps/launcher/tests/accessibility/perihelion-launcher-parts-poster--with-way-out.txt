@@ -1,0 +1,6 @@
+- main:
+  - paragraph: Its window was closed, or it stopped answering.
+  - paragraph: Start it again, and the Show plays from the beginning.
+  - heading "The Stage is ready" [level=1]
+  - button "Close the Stage"
+  - button "Pause"
