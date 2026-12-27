@@ -14,7 +14,7 @@ describe('house/component-name-prefix', () => {
     const message = messageOf(componentNamePrefix, 'foreignPrefix');
 
     assert.include(message, 'kit component');
-    assert.include(message, '`SelectControl`');
+    assert.include(message, '`{{head}}Control`');
   });
 });
 

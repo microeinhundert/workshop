@@ -1,7 +1,7 @@
 # The checks `npm run unreal:lint` holds the stage's C++ to, with Homebrew's LLVM, the version the formatter pins
-# (projects/perihelion/CONVENTIONS.md#the-lint). Every group is on, and each check turned off or tuned below says why:
-# most of them are written for the standard library, which the stage does not use (engine containers, strings and
-# maths), or for a style that Unreal's coding standard and the project's conventions decide otherwise.
+# (projects/perihelion/docs/conventions/lint.md#the-lint). Every group is on, and each check turned off or tuned below
+# says why: most of them are written for the standard library, which the stage does not use (engine containers, strings
+# and maths), or for a style that Unreal's coding standard and the project's conventions decide otherwise.
 ---
 Checks:
   # The Clang Static Analyzer, path-sensitive (null dereferences, leaks, uninitialised reads, use after move), newer than
@@ -46,7 +46,8 @@ Checks:
   # returns a `TValueOrError` or `TOptional`, which the caller has to unwrap anyway.
   - -modernize-use-nodiscard
   # The standard library's replacements, which the project does not use: it uses the engine's containers, strings,
-  # smart pointers, formatting, maths constants and locks (projects/perihelion/CONVENTIONS.md#types-and-ownership).
+  # smart pointers, formatting, maths constants and locks
+  # (projects/perihelion/docs/conventions/cpp.md#types-and-ownership).
   - -modernize-avoid-c-arrays
   - -modernize-make-shared
   - -modernize-make-unique
@@ -80,7 +81,7 @@ Checks:
   # A trailing comma decides how clang-format lays out a braced list, and the layout is clang-format's.
   - -readability-trailing-comma
   # The conventions write a Spec's lambdas with their empty parameter list, `It(TEXT("…"), [this]() {`
-  # (projects/perihelion/CONVENTIONS.md#layout).
+  # (projects/perihelion/docs/conventions/layout.md#layout).
   - -readability-redundant-lambda-parameter-list
   # Guesses swapped arguments from how alike the names are spelled: it takes the smoothstep of a distance named `Edge` for
   # one whose `Edge1` was swapped with its value, and names no mistake in the stage.
@@ -102,11 +103,11 @@ HeaderFilterRegex: '.*/Source/Perihelion(Editor)?/.*'
 SystemHeaders: false
 
 CheckOptions:
-  # The names of projects/perihelion/CONVENTIONS.md#naming and Epic's coding standard: PascalCase for every name, `F`
-  # before a struct and `E` before an enum, a boolean starting with `b`, macros in SCREAMING_SNAKE_CASE. A class starts
-  # with `F` too, or with the prefix its base class or its form gives it (`A` for an actor, `U` for any other object,
-  # `I` for an interface, `S` for a Slate widget, `T` for a template), which this check takes without reading that base,
-  # and a struct that is a template with `T`.
+  # The names of projects/perihelion/CONVENTIONS.md#what-always-holds and Epic's coding standard: PascalCase for every
+  # name, `F` before a struct and `E` before an enum, a boolean starting with `b`, macros in SCREAMING_SNAKE_CASE. A
+  # class starts with `F` too, or with the prefix its base class or its form gives it (`A` for an actor, `U` for any
+  # other object, `I` for an interface, `S` for a Slate widget, `T` for a template), which this check takes without
+  # reading that base, and a struct that is a template with `T`.
   readability-identifier-naming.DefaultCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
   readability-identifier-naming.StructPrefix: F
