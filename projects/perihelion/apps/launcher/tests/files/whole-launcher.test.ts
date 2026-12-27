@@ -35,8 +35,7 @@ const encodeSource = Schema.encodeEffect(StageSource);
  * and what opens it, with the address of its list where that is another one.
  */
 const readyToOpen = Effect.gen(function* () {
-  yield* buildLauncher(WHOLE);
-
+  const build = yield* buildLauncher(WHOLE);
   const launcher = yield* freshLauncher;
   const { endpoint, pid, script } = yield* standInScript();
 
@@ -51,7 +50,7 @@ const readyToOpen = Effect.gen(function* () {
 
   return {
     open: (address = list) => {
-      return openedLauncher(WHOLE, {
+      return openedLauncher(build, {
         PATH: FINDER_PATH,
         PERIHELION_STAGE_KEY: publicKey,
         PERIHELION_STAGE_RELEASES: address,

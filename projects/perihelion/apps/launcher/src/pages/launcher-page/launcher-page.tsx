@@ -1,13 +1,18 @@
 import { useFollowed } from '@microeinhundert/effect-router/client';
-import { Schema } from 'effect';
+import { Option, Schema } from 'effect';
 import { type ReactElement, useMemo } from 'react';
 import { useLoaderData } from 'react-router';
 
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import { currentSnapshot, LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
+import { LeavingPanel } from '#src/pages/launcher-page/leaving-panel.tsx';
+import { RefusalNotice } from '#src/pages/launcher-page/refusal-notice.tsx';
 import { ScreenPanel } from '#src/pages/launcher-page/screen-panel.tsx';
-import { StagePicture } from '#src/shared/ui/stage-picture.tsx';
+import { litPart } from '#src/pages/launcher-page/screen-parts.ts';
+import { useCommand } from '#src/pages/launcher-page/use-command.ts';
+import { useLeavingScreen } from '#src/pages/launcher-page/use-leaving-screen.ts';
+import { StageName } from '#src/shared/ui/stage-name.tsx';
 
 /**
  * Reads what the page was rendered with.
@@ -22,7 +27,7 @@ export const loader = routes.handler(() => {
 });
 
 /**
- * The Launcher's one page: the Stage across the window, and below it what is going on and what can be done.
+ * The Launcher's one page, a poster: the name with the Stage in it, and below it what is going on and what can be done.
  */
 const LauncherPage = (): ReactElement => {
   const loaded = useLoaderData<typeof loader>();
@@ -33,14 +38,28 @@ const LauncherPage = (): ReactElement => {
 
   const { isLive, latest } = useFollowed(LauncherSnapshot, '/changes', initial);
 
+  const { key } = launcherScreen(latest, {
+    isStopAsked: false,
+  });
+
+  // The page's own and not a panel's, since closing the Stage takes its screen away before the answer is there.
+  const commands = useCommand(key);
+  const { isStopAsked, refusal } = commands;
+
   const screen = useMemo(() => {
-    return launcherScreen(latest);
-  }, [latest]);
+    return launcherScreen(latest, {
+      isStopAsked,
+    });
+  }, [isStopAsked, latest]);
+
+  const leaving = useLeavingScreen(screen);
 
   return (
-    <main className="relative isolate h-dvh" data-live={isLive}>
-      <StagePicture lit={screen.lit} />
-      <ScreenPanel key={screen.key} screen={screen} />
+    <main data-live={isLive}>
+      <StageName light={screen.light} lit={litPart(screen.progress)} />
+      {Option.isSome(leaving) && <LeavingPanel key={leaving.value.key} screen={leaving.value} />}
+      <ScreenPanel commands={commands} key={`shown-${screen.key}`} screen={screen} />
+      <RefusalNotice refusal={refusal} screen={screen} />
     </main>
   );
 };
