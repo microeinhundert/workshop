@@ -190,6 +190,14 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
     });
   });
 
+  it.effect('names a file a script of perl or ruby changed, where an option before it holds a value in its own word', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['perl -0xFF fix.pl', 'perl -dt:Trace fix.pl', 'perl -wd:Trace fix.pl', 'perl -CSDa fix.pl', 'ruby -Kn fix.rb', 'ruby -wW:no-experimental fix.rb'], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['perl', 'perl', 'perl', 'perl', 'ruby', 'ruby'], namesA));
+    });
+  });
+
   it.effect('names a file a filter edited through a copy the line then moves or copies onto it', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['sed s/1/2/ src/a.ts > a.tmp && mv a.tmp src/a.ts', 'for f in src/*.ts; do sed s/1/2/ "$f" > "$f.tmp" && /bin/mv "$f.tmp" "$f"; done', "awk '{ print }' src/a.ts > a.tmp; cp a.tmp src/a.ts"], A_CHANGED);
