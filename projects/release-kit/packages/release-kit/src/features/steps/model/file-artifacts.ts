@@ -5,7 +5,7 @@ import type { BuiltArtifact, FileArtifact } from '#src/features/steps/model/arti
 import { ArtifactMismatch, ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
 
 /**
- * A release of files with what the build job made of each file its draft lacks.
+ * A release of files with what the run's jobs made of each file its draft lacks.
  */
 export interface BuiltFiles {
   readonly files: readonly FileArtifact[];
@@ -13,7 +13,7 @@ export interface BuiltFiles {
 }
 
 /**
- * The files the build job made of a release's workspace and version, whatever commit it built them from.
+ * The files the run's jobs made of a release's workspace and version, whatever commit it built them from.
  */
 const filesOf = (artifacts: readonly BuiltArtifact[], release: FileRelease) => {
   return Array.filterMap(artifacts, (artifact) => {
@@ -30,8 +30,8 @@ const filesOf = (artifacts: readonly BuiltArtifact[], release: FileRelease) => {
 };
 
 /**
- * The artifact of one release file among those the build job made of its version: it is refused where it is missing, or
- * was built from another commit than the one the run releases, since a wrong file must never ship.
+ * The artifact of one release file among those the run's jobs made of its version: it is refused where it is missing,
+ * or was built from another commit than the one the run releases, since a wrong file must never ship.
  */
 const requireFile = (artifacts: readonly FileArtifact[], release: FileRelease) => {
   return (name: string): Result.Result<FileArtifact, ArtifactMismatch | ArtifactMissing> => {
@@ -44,8 +44,8 @@ const requireFile = (artifacts: readonly FileArtifact[], release: FileRelease) =
     if (Option.isNone(found)) {
       return Result.fail(
         ArtifactMissing.make({
-          fix: `Where this job's 'Download the artifacts' step failed, rerun the failed jobs; otherwise rerun the whole workflow, so that its build job builds the files this job attaches.`,
-          message: `The build job did not make ${label} from commit ${release.commit}, or this job could not download it.`,
+          fix: "Where one of this job's download steps failed, or a job that builds files was cancelled, rerun the failed jobs; otherwise rerun the whole workflow, so that the files this job attaches are built.",
+          message: `No job of the run made ${label} from commit ${release.commit}, or this job could not download it.`,
         }),
       );
     }
@@ -53,7 +53,7 @@ const requireFile = (artifacts: readonly FileArtifact[], release: FileRelease) =
     if (found.value.commit !== release.commit) {
       return Result.fail(
         ArtifactMismatch.make({
-          fix: 'Rerun the whole workflow, so that its build job builds the files from the commit the run releases.',
+          fix: 'Rerun the whole workflow, so that the files are built from the commit the run releases.',
           message: `${label} was built from commit ${found.value.commit}, but the run releases commit ${release.commit}.`,
         }),
       );
@@ -64,7 +64,7 @@ const requireFile = (artifacts: readonly FileArtifact[], release: FileRelease) =
 };
 
 /**
- * What the build job made of each file a release lacks ({@link requireFile}), or the first one's failure.
+ * What the run's jobs made of each file a release lacks ({@link requireFile}), or the first one's failure.
  */
 export const requireBuiltFiles = (artifacts: readonly BuiltArtifact[], release: FileRelease): Result.Result<BuiltFiles, ArtifactMismatch | ArtifactMissing> => {
   return pipe(

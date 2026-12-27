@@ -1,11 +1,21 @@
-import { Array, Effect, Function, Option, pipe, Predicate, Record, Schema, String } from 'effect';
+import { Array, Boolean, Effect, Function, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 import { Yaml } from 'effect/encoding';
 
 import { shippedWorkflow, shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
 
 /**
+ * A step of a job, as far as a scenario reads it: the action it uses with its inputs, and the condition that runs it.
+ */
+const ShippedStepSchema = Schema.Struct({
+  if: Schema.optionalKey(Schema.String),
+  uses: Schema.optionalKey(Schema.String),
+  with: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
+});
+
+/**
  * A job of the reusable workflow, as far as a scenario reads it: the jobs it needs, the condition that starts it, the
- * concurrency group it runs in and the permissions its token is given.
+ * concurrency group it runs in, the permissions its token is given, its steps, and whether a failed leg of its matrix
+ * cancels the others, which GitHub Actions does where the job does not say.
  */
 const ShippedJobSchema = Schema.Struct({
   concurrency: Schema.Struct({
@@ -14,6 +24,10 @@ const ShippedJobSchema = Schema.Struct({
   if: Schema.optionalKey(Schema.String),
   needs: Schema.Union([Schema.String, Schema.Array(Schema.String)]).pipe(Schema.optionalKey),
   permissions: Schema.Record(Schema.String, Schema.Literals(['read', 'write'])).pipe(Schema.optionalKey),
+  steps: Schema.Array(ShippedStepSchema).pipe(Schema.optionalKey),
+  strategy: Schema.Struct({
+    'fail-fast': Schema.optionalKey(Schema.Boolean),
+  }).pipe(Schema.optionalKey),
 });
 
 /**
@@ -44,9 +58,10 @@ const decodeShippedJobs = Schema.decodeUnknownEffect(ShippedJobsSchema);
 export type PlanOutputs = { readonly [Name in string]: string };
 
 /**
- * How a job of a run ended: it ran and succeeded, ran and failed (a matrix job where a leg did), or was skipped.
+ * How a job of a run ended: it ran and succeeded, ran and failed (a matrix job where a leg did), was skipped, or was
+ * cancelled by itself, as at its time limit, which is no failure to GitHub Actions.
  */
-export type JobOutcome = 'failure' | 'skipped' | 'success';
+export type JobOutcome = 'cancelled' | 'failure' | 'skipped' | 'success';
 
 /**
  * How the jobs of a run ended so far, by their key.
@@ -81,15 +96,26 @@ export interface RunSoFar {
 const OUTPUT_COMPARISON = /needs\.plan\.outputs\.(?<name>[\w-]+) (?<operator>==|!=) '(?<text>[^']*)'/gu;
 
 /**
+ * One comparison of a job's `if` with how a job it needs ended: `needs.<job>.result == '<outcome>'`, or `!=`.
+ */
+const RESULT_COMPARISON = /needs\.(?<name>[\w-]+)\.result (?<operator>==|!=) '(?<text>[^']*)'/gu;
+
+/**
  * A status check function in a job's `if`, which replaces the `success()` GitHub Actions otherwise puts before it.
  */
 const STATUS_FUNCTION = /\b(?:always|cancelled|failure|success)\(\)/u;
 
 /**
- * The one use of status check functions the helper reads: the job starts unless a job before it failed or the run was
+ * The first use of status check functions the helper reads: the job starts unless a job before it failed or the run was
  * cancelled, also where a job it needs was skipped.
  */
 const UNLESS_FAILED = '!failure() && !cancelled()';
+
+/**
+ * The second one, read where the first is not there: the job starts however the jobs before it ended, unless the run
+ * was cancelled, and names what it needs of each by {@link RESULT_COMPARISON}.
+ */
+const UNLESS_CANCELLED = '!cancelled()';
 
 /**
  * How an expression of the workflow file starts.
@@ -168,36 +194,62 @@ export const jobsBefore = (jobs: ShippedJobs, key: string): readonly string[] =>
 };
 
 /**
- * Whether every comparison of a job's `if` with a plan output holds; a job comparing none passes.
+ * Whether every comparison of a form in a condition holds of the given values by their name; a condition with none
+ * passes.
  */
-const outputsStart = (condition: string, outputs: PlanOutputs) => {
+const comparisonsHold = (condition: string, comparison: RegExp, values: { readonly [Name in string]: string }) => {
   return pipe(
     condition,
-    String.matchAll(OUTPUT_COMPARISON),
+    String.matchAll(comparison),
     Array.fromIterable,
     Array.every(({ groups }) => {
-      const output = Option.getOrElse(Record.get(outputs, groups?.name ?? ''), Function.constant(''));
+      const value = Option.getOrElse(Record.get(values, groups?.name ?? ''), Function.constant(''));
 
-      return (output === groups?.text) === (groups?.operator === '==');
+      return (value === groups?.text) === (groups?.operator === '==');
     }),
   );
+};
+
+/**
+ * Whether every comparison of an `if` with a plan output holds; one comparing none passes.
+ */
+export const outputsStart = (condition: string, outputs: PlanOutputs) => {
+  return comparisonsHold(condition, OUTPUT_COMPARISON, outputs);
+};
+
+/**
+ * Whether the jobs before a job let it start, by the status check functions of its `if`: none of them failed with
+ * {@link UNLESS_FAILED}, they ended in any way with {@link UNLESS_CANCELLED} alone, and all succeeded without one.
+ */
+const letsStart = (condition: string, before: readonly JobOutcome[]) => {
+  if (String.includes(condition, UNLESS_FAILED)) {
+    return !Array.contains(before, 'failure');
+  }
+
+  if (String.includes(condition, UNLESS_CANCELLED)) {
+    return true;
+  }
+
+  return Array.every(before, (outcome) => {
+    return outcome === 'success';
+  });
 };
 
 /**
  * Whether a job of the shipped workflow starts, as GitHub Actions decides it from the jobs before it
  * ({@link jobsBefore}) and its `if`. Without a status check function in its `if`, a job starts only where every job
  * before it succeeded, so one failed or skipped job skips it; with `!failure() && !cancelled()` it starts unless one of
- * them failed, also behind a skipped one. Then every comparison of its `if` with a plan output must hold. The helper
- * reads no other use of a status check function, and no job before the ones before it ended: both are mistakes in the
- * scenario's helper.
+ * them failed, also behind a skipped one, and with `!cancelled()` alone whatever they did ({@link letsStart}). Then
+ * every comparison of its `if` with a plan output or with the result of a job it needs must hold. The helper reads no
+ * other use of a status check function, and no job before the ones before it ended: both are mistakes in the scenario's
+ * helper.
  */
 export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, key: string, { outcomes, outputs }: RunSoFar) {
   const job = yield* shippedJob(jobs, key);
   const condition = job.if ?? '';
-  const isUnlessFailed = String.includes(condition, UNLESS_FAILED);
 
-  if (STATUS_FUNCTION.test(String.replaceAll(condition, UNLESS_FAILED, ''))) {
-    return yield* Effect.die(`The scenario helper reads no status check function but \`${UNLESS_FAILED}\`: ${key} has \`${condition}\`.`);
+  if (STATUS_FUNCTION.test(pipe(condition, String.replaceAll(UNLESS_FAILED, ''), String.replaceAll(UNLESS_CANCELLED, '')))) {
+    return yield* Effect.die(`The scenario helper reads no status check function but \`${UNLESS_FAILED}\` and \`${UNLESS_CANCELLED}\`: ${key} has \`${condition}\`.`);
   }
 
   const before = yield* Effect.forEach(
@@ -217,19 +269,28 @@ export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, ke
     },
   );
 
-  const isBehindCleanChain = isUnlessFailed
-    ? !Array.contains(before, 'failure')
-    : Array.every(before, (outcome) => {
-        return outcome === 'success';
-      });
-
-  return isBehindCleanChain && outputsStart(condition, outputs);
+  return Boolean.every([letsStart(condition, before), outputsStart(condition, outputs), comparisonsHold(condition, RESULT_COMPARISON, outcomes)]);
 });
 
 /**
- * The concurrency group a job runs in, none for a job that names none: its `concurrency.group` with each expression
- * replaced by the run's value of it (`github.repository`, `inputs.config`, and a matrix leg's `matrix.target` and
- * `matrix.lane`). An expression the run has no value for is a mistake in the scenario's helper.
+ * A text of the workflow file with each expression replaced by the run's value of it (`github.repository`,
+ * `inputs.config`, and what a matrix leg's `matrix.<key>` is). An expression the run has no value for is a mistake in
+ * the scenario's helper, which names the text by what it is.
+ */
+export const filledIn = Effect.fn('filledIn')(function* (what: string, written: string, values: GroupValues) {
+  const filled = Array.reduce(Record.toEntries(values), written, (text, [name, value]) => {
+    return String.replaceAll(text, `\${{ ${name} }}`, value);
+  });
+
+  if (String.includes(filled, EXPRESSION_START)) {
+    return yield* Effect.die(`The scenario helper has no value for an expression of the ${what} \`${written}\`.`);
+  }
+
+  return filled;
+});
+
+/**
+ * The concurrency group a job runs in, none for a job that names none: its `concurrency.group`, {@link filledIn}.
  */
 export const groupOf = Effect.fn('groupOf')(function* (job: ShippedJob, values: GroupValues) {
   const group = job.concurrency?.group;
@@ -238,13 +299,7 @@ export const groupOf = Effect.fn('groupOf')(function* (job: ShippedJob, values: 
     return Option.none<string>();
   }
 
-  const named = Array.reduce(Record.toEntries(values), group, (text, [name, value]) => {
-    return String.replaceAll(text, `\${{ ${name} }}`, value);
-  });
-
-  if (String.includes(named, EXPRESSION_START)) {
-    return yield* Effect.die(`The scenario helper has no value for an expression of the concurrency group \`${group}\`.`);
-  }
+  const named = yield* filledIn('concurrency group', group, values);
 
   return Option.some(named);
 });
