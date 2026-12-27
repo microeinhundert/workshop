@@ -95,6 +95,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         name: 'xfmt',
         run: ['xfmt', '{file}'],
         whenFiles: ['x.json'],
+        wrapIf: null,
       },
     ],
     linter: [
@@ -105,6 +106,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         name: 'xlint',
         run: ['xlint', '{files}'],
         whenFiles: [],
+        wrapIf: null,
       },
       {
         findings: null,
@@ -113,6 +115,10 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         name: 'ylint',
         run: ['ylint'],
         whenFiles: ['.ylint', 'ylint.json'],
+        wrapIf: {
+          file: 'y.lock',
+          prefix: ['y', 'run'],
+        },
       },
     ],
     permissions: [

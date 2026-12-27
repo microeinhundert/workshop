@@ -24,7 +24,7 @@ The messages come from an example project: a shop's repository at `/work/reposit
     Protect secrets and the harness itself. No write to or read of `secrets/` and `.env` files.
   </Card>
   <Card title="The agent stops with failing lint" href="/docs/recipes/lint-before-stop">
-    Run lint before the agent stops. The turn goes on until lint passes.
+    Run lint before the agent stops. ESLint, or your project's linter, checks the files that changed, and the turn goes on until they pass.
   </Card>
   <Card title="Diffs are full of formatting noise" href="/docs/recipes/format-edited-files">
     Format every edited file. Prettier runs on each file right after the edit.

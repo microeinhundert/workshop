@@ -1,67 +1,91 @@
 ---
 title: Run lint before the agent stops
-description: Run the project's lint when the agent ends a turn that changed code, and keep the turn going until it passes.
+description: Run your project's linter on the files the agent changed when it ends its turn, and keep the turn going until they pass.
 ---
 
-**You'll:** run `npm run lint` whenever the agent wants to stop after changing code. A failing lint keeps it working, with the problems in front of it.
+**You'll:** run ESLint on the files the agent changed whenever it wants to stop. A failing file keeps it working, with the problems in front of it.
 
 <Callout title="Before you start">
-  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Your project needs an `npm run lint` script. It runs only when the agent changed a file: a turn that changed none, or only read, ends without running
-  lint.
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Your project needs ESLint installed and an `eslint.config.js`. For another linter, see [Use another linter](#use-another-linter).
 </Callout>
 
 ## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-before-stop.config.ts</include>
 
-`require` names a file lint needs; while it is missing, the agent is told to run `npm ci` first. Then run `npx harness-kit settings sync`.
+Then run `npx harness-kit settings sync`.
 
 ## Try it
 
-Ask the agent to change a file, and let the change leave a lint error, such as an unused variable in `src/cart.ts`. When the agent ends its turn, lint fails, the hook blocks the stop, and the agent reads:
+Ask the agent to change a file, and let the change leave a lint error, such as an unused variable in `src/cart.ts`. When the agent ends its turn, ESLint fails, the hook blocks the stop, and the agent reads:
 
 ```text title="What the agent reads"
-`npm run --silent lint` failed (exit 1). Fix these issues:
+`node_modules/.bin/eslint --no-warn-ignored src/cart.ts` failed (exit 1). Fix these issues:
 
-src/cart.ts
+
+/work/repository/src/cart.ts
   1:7  error  'total' is assigned a value but never used  no-unused-vars
 
 ✖ 1 problem (1 error, 0 warnings)
 
 The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
-Fix: Fix these issues, then end the turn again; `npm run --silent lint` in /work/repository checks them.
+Fix: Fix these issues in /work/repository, then end the turn again, which lints the changed files again.
 ```
 
-Once the agent fixes the file and ends its turn again, lint passes and the turn ends: <Decision kind="allow" />
+Once the agent fixes the file and ends its turn again, ESLint passes and the turn ends: <Decision kind="allow" />
 
 ## What it catches
 
-| The turn                      | Answer                                      |
-| ----------------------------- | ------------------------------------------- |
-| changed a file, lint fails    | <Decision kind="deny">block-stop</Decision> |
-| changed a file, lint passes   | <Decision kind="allow" />                   |
-| changed no file, or only read | <Decision kind="allow" />                   |
+| The turn                                 | Answer                                      |
+| ---------------------------------------- | ------------------------------------------- |
+| changed a file that has a lint error     | <Decision kind="deny">block-stop</Decision> |
+| changed files that have only warnings    | <Decision kind="allow" />                   |
+| changed only files ESLint does not check | <Decision kind="allow" />                   |
+| changed no file, or only read            | <Decision kind="allow" />                   |
+
+ESLint gets only the changed files, so an error in another file does not hold the agent up. Run ESLint on the whole project in CI to catch those.
+
+## Use another linter
+
+Replace `eslint` with the preset of your linter, or list several. All of them run, and the agent gets their findings together.
+
+| Preset                  | Lints                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `biome`, `oxlint`       | the changed files the tool knows                                                             |
+| `tsc`                   | the TypeScript project, once a TypeScript file changed                                       |
+| `rubocop`, `standardrb` | the changed Ruby files                                                                       |
+| `ruff`                  | the changed Python files                                                                     |
+| `go-vet`                | every package, once a Go file changed                                                        |
+| `clang-tidy`            | the changed C and C++ sources; see [Lint C++ before the agent stops](/docs/recipes/lint-cpp) |
+
+[Linting](/docs/policies/linting#name-a-linter-the-kit-knows) says which file each one needs in your project, and how to write out a linter that has no preset.
 
 ## If it does not work
 
-- **The agent is blocked again and again.** A check blocks only once for the same output, so a loop ends by itself; it blocks again only when the output changes. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
-- **Lint cannot run because a file is missing.** The agent is told to run `npm ci`; do it, or ask the agent to.
-- **The message is too long.** Shorten it with `output.maxLines`; see the last accordion.
+- **The agent is held up because `node_modules/.bin/eslint` is missing.** Run `npm ci`, or ask the agent to. The stop is held on purpose, so that a missing linter is never taken for a clean one.
+- **The agent reads that ESLint found no `eslint.config.*` file.** The linter runs in the folder that holds `harness.config.ts`. Put ESLint's configuration there. To skip ESLint where there is none, write `whenFile: 'eslint.config.js'` beside `preset`.
+- **The agent is blocked again and again.** It is held up once for the same files, and again once one of them changes and still fails; after 3 times in a row it may stop. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
 
 <Accordions>
-<Accordion title="Lint only what changed">
+<Accordion title="Fail on warnings too">
 
-`whenChanged` takes globs of the files that make the check run, and `run` may hold `{diff_base}`, the commit the session's changes start from. With Turborepo: `run: 'npx turbo run lint --filter=...[{diff_base}]'`. The [stop checks page](/docs/policies/stop-checks-and-hand-off) has every option.
+The preset passes a file that has only warnings. To hold the turn for those as well, write the linter out with `--max-warnings=0`; [Linting](/docs/policies/linting#write-a-linter-out) shows it.
+
+</Accordion>
+<Accordion title="Lint through a task runner">
+
+Turborepo and Nx find the changed packages themselves and need a shell command. Run them with [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command), as in `run: 'npx turbo run lint --filter=...[{diff_base}]'`.
 
 </Accordion>
 <Accordion title="Keep the message short">
 
-`output.maxLines` (120) and `output.maxLineChars` (300) shorten what the agent reads; the full output stays in the file the message names.
+Set `output.maxLines` (120) and `output.maxLineChars` (300) beside `linters` to shorten what the agent reads. The full output stays in the file the message names.
 
 </Accordion>
 </Accordions>
 
 ## Related
 
-- [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks): how a session tracks what it touched.
-- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): `work-saved`, pull requests and issue status.
+- [Linting](/docs/policies/linting): every option, and how the changed files are found.
+- [Format every file the agent edits](/docs/recipes/format-edited-files): fix what a formatter can before lint sees it.
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): run tests before the agent stops, and check that the work is saved.

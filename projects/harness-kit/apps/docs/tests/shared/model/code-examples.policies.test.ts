@@ -11,11 +11,12 @@ import { bash, CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, unqu
 const POLICY_PROJECT = '/work/repository';
 
 /**
- * A turbo that reports one type error, as the stop command of the Stop checks page runs it.
+ * A turbo that reports one failed test, as the stop command of the Stop checks page runs it.
  */
 const FAILING_TURBO = unindent`
   #!/bin/sh
-  echo "src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'."
+  echo 'FAIL src/cart.test.ts > total > adds the prices'
+  echo 'AssertionError: expected 3 to equal 5'
   exit 1
 `;
 
@@ -35,7 +36,7 @@ const FAILING_ESLINT = unindent`
 const FAILING_TSC = unindent`
   #!/bin/sh
   echo "src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'."
-  exit 2
+  exit 1
 `;
 
 /**
@@ -60,12 +61,13 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
     project: POLICY_PROJECT,
     steps: [edited('apps/web/src/a.ts'), STOP],
     text: unindent`
-      \`npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` failed (exit 1). Fix these issues:
+      \`npx turbo run test --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` failed (exit 1). Fix these issues:
 
-      src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
+      FAIL src/cart.test.ts > total > adds the prices
+      AssertionError: expected 3 to equal 5
 
-      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
-      Fix: Fix these issues, then end the turn again; \`npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` in /work/repository checks them.
+      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/tests.log.
+      Fix: Fix these issues, then end the turn again; \`npx turbo run test --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` in /work/repository checks them.
     `,
   },
   {
@@ -92,24 +94,27 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
       'node_modules/.bin/eslint': FAILING_ESLINT,
       'node_modules/.bin/tsc': FAILING_TSC,
       'src/a.ts': 'const a: number = "a";\n',
-      'tsconfig.json': '{}\n',
     },
     pages: ['policies/linting.mdx'],
     project: POLICY_PROJECT,
     steps: [edited('src/a.ts'), STOP],
     text: unindent`
-      \`node_modules/.bin/eslint '--max-warnings=0' src/a.ts\` failed (exit 1). Fix these issues:
+      \`node_modules/.bin/eslint --no-warn-ignored src/a.ts\` failed (exit 1). Fix these issues:
 
       /work/repository/src/a.ts
         1:7  error  'a' is assigned a value but never used  no-unused-vars
 
-      \`node_modules/.bin/tsc --noEmit\` failed (exit 2). Fix these issues:
+      \`node_modules/.bin/tsc --noEmit --pretty false\` failed (exit 1). Fix these issues:
 
       src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
 
       The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
       Fix: Fix these issues in /work/repository, then end the turn again, which lints the changed files again.
     `,
+    tracked: {
+      '.gitignore': 'node_modules/\n',
+      'tsconfig.json': '{}\n',
+    },
   },
   {
     branch: 'feat/abc-1-docs',

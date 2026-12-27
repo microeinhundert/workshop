@@ -11,23 +11,28 @@ Keep the agent working until its changes pass your project's linters. When it tr
 
 ## Lint the changed files
 
-Name the linters your project uses. Every one that takes a changed file runs, in the order you write them, and the agent gets all their findings at once:
+Name the linters your project uses, each with its [preset](#name-a-linter-the-kit-knows). Every one that takes a changed file runs, in the order you write them, and the agent gets all their findings at once:
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/linting.config.ts</include>
 
 The linters must be installed first: a program below `node_modules/` needs `npm ci` (or your package manager's install) in the checkout.
+
+<Cards>
+  <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
+  <Card title="Recipe: lint C++ before the agent stops" href="/docs/recipes/lint-cpp" />
+</Cards>
 
 Changed files are those committed since the session started, plus uncommitted and untracked ones. To count from another point, such as where your branch left `main`, set `diffBase`: `['session-start', { mergeBase: 'origin/main' }]` takes the first one git finds.
 
 ## What the agent reads
 
 ```text title="What the agent reads"
-`node_modules/.bin/eslint '--max-warnings=0' src/a.ts` failed (exit 1). Fix these issues:
+`node_modules/.bin/eslint --no-warn-ignored src/a.ts` failed (exit 1). Fix these issues:
 
 /work/repository/src/a.ts
   1:7  error  'a' is assigned a value but never used  no-unused-vars
 
-`node_modules/.bin/tsc --noEmit` failed (exit 2). Fix these issues:
+`node_modules/.bin/tsc --noEmit --pretty false` failed (exit 1). Fix these issues:
 
 src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
 
@@ -37,7 +42,7 @@ Fix: Fix these issues in /work/repository, then end the turn again, which lints 
 
 Each linter's output is cut to 120 lines of 300 characters, which `output` changes; the file the message names holds all of it.
 
-Some tools print one problem many times. Tell the kit how the tool prints with `findings`, and the agent reads each problem once:
+Some tools print one problem many times. The presets `tsc` and `clang-tidy` show each problem once. For a linter you write out, tell the kit how the tool prints with `findings`:
 
 - `findings: 'tsc'` lists a message of the TypeScript compiler at its first place, with how many more there are: `[+16 more locations, same message]`.
 - `findings: 'clang-tidy'` lists a problem in a header once, with its notes, when several source files that include it report it.
@@ -54,21 +59,44 @@ The agent is held up once for the same files. It is held up again once one of th
 
 ## Name a linter the kit knows
 
-Some linters need no `run`: name one with `preset`, as in `{ preset: 'clang-tidy' }`, and the kit brings its command, the files it takes and what to do when it is missing.
+Name a linter with `preset`, as in `{ preset: 'eslint' }`, and the kit brings its command, the files it takes and what to do when it is missing.
 
-| Preset       | Runs                                                                 | Takes                                                  |
-| ------------ | -------------------------------------------------------------------- | ------------------------------------------------------ |
-| `clang-tidy` | `clang-tidy --warnings-as-errors=*`, so a warning holds the turn too | C, C++ and Objective-C sources, where `.clang-tidy` is |
+| Preset       | Runs                                                     | Takes                                                         |
+| ------------ | -------------------------------------------------------- | ------------------------------------------------------------- |
+| `biome`      | `node_modules/.bin/biome lint`                           | the files Biome knows, where a `biome.json` is                |
+| `clang-tidy` | `clang-tidy --warnings-as-errors=*`                      | C, C++ and Objective-C sources, where `.clang-tidy` is        |
+| `eslint`     | `node_modules/.bin/eslint`                               | the files your ESLint configuration covers                    |
+| `go-vet`     | `go vet ./...`, once for every package                   | runs when a Go file changed, where `go.mod` is                |
+| `oxlint`     | `node_modules/.bin/oxlint`                               | the files Oxlint knows                                        |
+| `rubocop`    | `rubocop`, behind `bundle exec` with a `Gemfile.lock`    | Ruby files, where a `.rubocop.yml` is                         |
+| `ruff`       | `ruff check`                                             | Python files                                                  |
+| `standardrb` | `standardrb`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where `.standard.yml` is                          |
+| `tsc`        | `node_modules/.bin/tsc --noEmit`, once for the project   | runs when a TypeScript file changed, where `tsconfig.json` is |
 
-clang-tidy needs a compile database, `compile_commands.json`, in the folder of the source it checks or one above; without it your own headers are not found.
+The [presets reference](/docs/reference/presets#linter-presets) has each command in full.
 
-A preset's `glob` and `whenFile` can be replaced in the entry. To change anything else, write the linter out. The [presets reference](/docs/reference/presets#linter-presets) has each command in full.
+- **A file your project tells the tool to ignore** is left alone, though it changed.
+- **No preset corrects a file**, also where your configuration turns correcting on (`fix = true` for Ruff, `fix: true` for Standard). Keep `--autocorrect` out of a `.rubocop` file: RuboCop has no option that turns it off again.
+- **Warnings alone do not hold the turn** with `biome`, `eslint` and `oxlint`. With `clang-tidy` they do. To hold it for the others too, [write the linter out](#write-a-linter-out).
+- **`tsc` checks nothing in a project whose `tsconfig.json` only lists `references`**, and the turn ends. Such a project needs `tsc -b`: [write the linter out](#write-a-linter-out).
+- **clang-tidy needs a compile database**, `compile_commands.json`, in the folder of the source it checks or one above. Without it your own headers are not found.
 
-<Cards>
-  <Card title="Recipe: lint C++ before the agent stops" href="/docs/recipes/lint-cpp" />
-</Cards>
+### Fit a preset to your project
 
-## Choose which files a linter gets
+Write `glob` or `whenFile` beside `preset` to replace the preset's own:
+
+- **Lint one folder only.** `{ preset: 'eslint', glob: 'web/**' }` gives ESLint the changed files below `web/`.
+- **Keep the configuration elsewhere.** A preset looks in the Policy's folder for its tool's configuration, under each name the [presets reference](/docs/reference/presets#linter-presets) lists. If your `.rubocop.yml` files are in folders below, name a file the Policy's folder does hold: `{ preset: 'rubocop', whenFile: 'Gemfile' }`. `whenFile` decides only whether the linter runs. A tool that has to be told where its configuration is, as with `--config`, needs its command written out.
+- **Use Standard without a `.standard.yml`.** Standard needs no configuration, but the preset does not run without that file. Name one your project has: `{ preset: 'standardrb', whenFile: 'Gemfile' }`.
+- **Skip ESLint, Oxlint or Ruff where it is not set up.** These presets need no file. Name the configuration, or a list of which the folder must hold one: `{ preset: 'ruff', whenFile: ['ruff.toml', '.ruff.toml'] }`.
+
+To change anything else, such as an argument of the command, write the linter out.
+
+## Write a linter out
+
+A linter with a `glob` and a `run` needs no preset. This one fails ESLint on warnings too and checks a TypeScript project of several parts with `tsc -b`:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/linting-written-out.config.ts</include>
 
 Write `{files}` as an argument of its own and the linter gets the changed files its `glob` takes, each relative to the folder it runs in. Deleted files are left out. When there are more than one command line takes, the linter runs several times.
 
@@ -85,7 +113,7 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 | `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command  |
 | `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once        |
 
-The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, as `--max-warnings=0` does for ESLint.
+The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, such as `--max-warnings=0` for ESLint, `--deny-warnings` for Oxlint and `--error-on-warnings` for Biome.
 
 For a command that needs a shell, or a task runner that finds what changed itself, use [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command).
 

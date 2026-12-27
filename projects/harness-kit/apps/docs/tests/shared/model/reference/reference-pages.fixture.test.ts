@@ -67,17 +67,21 @@ describe('referencePages of a reference written by hand', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
-      assert.include(text, '| `xfmt` | `**/*.x` | `xfmt {file}` | `x.json` | — |');
+      assert.include(text, '| `xfmt` | `**/*.x` | `xfmt {file}` | — | `x.json` | — |');
       assert.include(text, '| `xlint` | shows a finding once |');
       assert.include(text, '### custom ping');
     });
   });
 
-  it.effect('shows a linter preset with its files, its command, the files of which it needs one, its finding shape and its hint', () => {
+  it.effect('shows a linter preset with its files, its command, what that runs behind, the files of which it needs one, its finding shape and its hint', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
-      const rows = ['| Linter | Files | Command | Only with | Finding shape | When missing |', '| `xlint` | `**/*.x` | `xlint {files}` | — | `xlint` | install xlint |', '| `ylint` | `**/*.y` | `ylint` | `.ylint` or `ylint.json` | — | — |'];
+      const rows = [
+        '| Linter | Files | Command | Runs behind | Only with | Finding shape | When missing |',
+        '| `xlint` | `**/*.x` | `xlint {files}` | — | — | `xlint` | install xlint |',
+        '| `ylint` | `**/*.y` | `ylint` | `y run` with a `y.lock` | `.ylint` or `ylint.json` | — | — |',
+      ];
 
       assert.includeMembers(String.split(text, '\n'), rows);
     });

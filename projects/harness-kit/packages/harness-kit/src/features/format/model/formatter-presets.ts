@@ -33,8 +33,9 @@ export const FormatterPresetNameSchema = Schema.Literals(['biome', 'clang-format
 export type FormatterPresetName = typeof FormatterPresetNameSchema.Type;
 
 /**
- * The formatters the kit knows, by name. The program of each Node formatter is the project's own, found in its
- * package manager's module folders, and its hint names that manager's install command.
+ * The formatters the kit knows, by name. The program of each Node formatter is the project's own, found in its package
+ * manager's module folders, and its hint names that manager's install command. RuboCop, Ruff and Standard format a file
+ * named on their command line though the project excludes it, unless a flag forces the exclusion.
  */
 export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTool>({
   biome: {
@@ -77,21 +78,21 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
   rubocop: {
     globs: RUBY_GLOBS,
     missingHint: rubyHint('rubocop'),
-    run: ['rubocop', '--autocorrect', FILE_PLACEHOLDER],
+    run: ['rubocop', '--autocorrect', '--force-exclusion', FILE_PLACEHOLDER],
     whenFiles: RUBOCOP_MARKERS,
     wrapIf: BUNDLE_EXEC,
   },
   ruff: {
     globs: PYTHON_GLOBS,
     missingHint: RUFF_HINT,
-    run: ['ruff', 'format', FILE_PLACEHOLDER],
+    run: ['ruff', 'format', '--force-exclude', FILE_PLACEHOLDER],
     whenFiles: [],
     wrapIf: Option.none(),
   },
   standardrb: {
     globs: RUBY_GLOBS,
     missingHint: rubyHint('standard'),
-    run: ['standardrb', '--fix', FILE_PLACEHOLDER],
+    run: ['standardrb', '--fix', '--force-exclusion', FILE_PLACEHOLDER],
     whenFiles: STANDARD_MARKERS,
     wrapIf: BUNDLE_EXEC,
   },

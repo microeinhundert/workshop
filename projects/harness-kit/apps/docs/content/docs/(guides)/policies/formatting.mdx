@@ -86,15 +86,19 @@ What it still gets wrong:
 | Preset         | Runs                                                                | Takes                                                      |
 | -------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                                 |
-| `biome`        | `node_modules/.bin/biome format --write`                            | where `biome.json` is                                      |
+| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is             |
 | `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file; reads only `.oxfmtrc.json` or `.oxfmtrc.jsonc` |
 | `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                       |
-| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where `.rubocop.yml` is                        |
+| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                      |
 | `gofmt`        | `gofmt -w`                                                          | Go files                                                   |
 | `ruff`         | `ruff format`                                                       | Python files                                               |
 | `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is     |
 
-A preset's `glob` and `whenFile` can be replaced in the entry. To write a formatter out:
+No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
+
+Write `glob` or `whenFile` beside `preset` to replace the preset's own. Standard needs no configuration, but its preset does not run without a `.standard.yml`: name a file your project has instead, as in `{ preset: 'standardrb', whenFile: 'Gemfile' }`. Do the same where a tool's configuration is not in the Policy's folder.
+
+To write a formatter out:
 
 | Option        | What it does                                                                           |
 | ------------- | -------------------------------------------------------------------------------------- |

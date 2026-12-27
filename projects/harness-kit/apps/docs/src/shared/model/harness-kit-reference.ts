@@ -42,6 +42,12 @@ const FormatterPresetSchema = Schema.Struct({
   name: Schema.String,
   run: Schema.String.pipe(Schema.Array),
   whenFiles: Schema.String.pipe(Schema.Array),
+  wrapIf: Schema.NullOr(
+    Schema.Struct({
+      file: Schema.String,
+      prefix: Schema.String.pipe(Schema.Array),
+    }),
+  ),
 });
 
 /**

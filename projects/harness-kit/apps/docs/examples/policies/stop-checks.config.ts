@@ -1,13 +1,13 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Two stop checks: lint of the packages the session changed, compared with where its branch left `main`, and the work
- * committed and pushed before the agent hands off.
+ * Two stop checks: the tests of the packages the session changed, compared with where its branch left `main`, and the
+ * work committed and pushed before the agent hands off.
  */
 export default defineConfig({
   policies: [
     {
-      id: 'lint',
+      id: 'tests',
       options: {
         diffBase: [
           'session-start',
@@ -15,12 +15,12 @@ export default defineConfig({
             mergeBase: 'origin/main',
           },
         ],
-        fallbackRun: 'npm run lint',
+        fallbackRun: 'npm test',
         require: {
           file: 'node_modules/.bin/turbo',
           hint: 'npm ci',
         },
-        run: 'npx turbo run lint --filter=...[{diff_base}]',
+        run: 'npx turbo run test --filter=...[{diff_base}]',
         whenChanged: ['apps/**', 'packages/**'],
       },
       use: 'stop-command',

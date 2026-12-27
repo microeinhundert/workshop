@@ -15,9 +15,9 @@ import { INSTALL_PLACEHOLDER } from '#src/features/project-tool/model/project-to
 export const NODE_PACKAGE_HINT = Option.some(`run ${INSTALL_PLACEHOLDER}; a fresh worktree has no node_modules`);
 
 /**
- * The file without which Biome's tools are skipped.
+ * The files Biome reads its configuration from, without any of which its tools are skipped.
  */
-export const BIOME_MARKERS = ['biome.json'];
+export const BIOME_MARKERS = ['biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc'];
 
 /**
  * The sources of a C, C++ or Objective-C project, each a translation unit of its own.
@@ -65,12 +65,13 @@ export const RUFF_HINT = Option.some('install Ruff, such as with `uv tool instal
 export const RUBY_GLOBS = ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'];
 
 /**
- * The file without which RuboCop's tools are skipped.
+ * The files RuboCop reads a project's configuration from, without any of which its tools are skipped.
  */
-export const RUBOCOP_MARKERS = ['.rubocop.yml'];
+export const RUBOCOP_MARKERS = ['.rubocop.yml', '.config/.rubocop.yml', '.config/rubocop/config.yml'];
 
 /**
- * The file without which Standard's tools are skipped.
+ * The file Standard reads its configuration from, without which its tools are skipped. Standard needs none, but a
+ * project without it cannot be told from one that uses another Ruby tool.
  */
 export const STANDARD_MARKERS = ['.standard.yml'];
 

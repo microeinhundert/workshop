@@ -30,15 +30,25 @@ export interface LintProject {
 }
 
 /**
- * A stand-in linter that records its call in the given log, prints each line with `bad` of the files and folders among
- * its arguments, and exits with 1 when it found one.
+ * A stand-in linter that records its call in the given log and finds nothing. It starts no program of its own, so a
+ * `PATH` without the system's folders is enough for it.
  */
-const wordLinter = (log: string) => {
+export const recordingLinter = (log: string) => {
   return unindent`
     #!/bin/sh
     printf '%s in %s:' "\${0##*/}" "\${PWD}" >> '${log}'
     printf ' [%s]' "$@" >> '${log}'
     printf '\\n' >> '${log}'
+  `;
+};
+
+/**
+ * A stand-in linter that records its call in the given log, prints each line with `bad` of the files and folders among
+ * its arguments, and exits with 1 when it found one.
+ */
+const wordLinter = (log: string) => {
+  return unindent`
+    ${recordingLinter(log)}
     found=0
     for word in "$@"; do
       if [ -e "$word" ] && grep -rn bad "$word"; then found=1; fi

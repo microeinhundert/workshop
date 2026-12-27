@@ -1,13 +1,107 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { lintConfig, lintProject, lintStop } from '#tests/helpers/lint-project.ts';
+import { presetStop } from '#tests/helpers/preset-linting.ts';
 import { writeProgram } from '#tests/helpers/recorded-programs.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
+/**
+ * The entries of a project of Go and Python.
+ */
+const GO_AND_PYTHON = [
+  {
+    preset: 'go-vet',
+  },
+  {
+    preset: 'ruff',
+  },
+];
+
 layer(SESSION_STATE_LAYER)('lint-on-stop presets', (it) => {
+  it.effect(
+    'the go-vet preset checks every package once when Go files changed, and the ruff preset lints the changed Python files, corrects none and leaves alone those the project excludes',
+    () => {
+      return Effect.gen(function* () {
+        const { calls, root } = yield* presetStop(GO_AND_PYTHON, {
+          changed: {
+            'cmd/main.go': '',
+            'pkg/deep/one.go': '',
+            'README.md': '',
+            'tool.py': '',
+            'types/tool.pyi': '',
+          },
+          files: {
+            'go.mod': 'module example.com/app\n',
+          },
+          programs: ['go', 'ruff'],
+        });
+
+        assert.deepStrictEqual(calls, [`go in ${root}: [vet] [./...]`, `ruff in ${root}: [check] [--no-fix] [--no-fix-only] [--force-exclude] [tool.py] [types/tool.pyi]`]);
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'the go-vet preset does not run where the folder is no Go module, nor for a change that touches no Go file',
+    () => {
+      return Effect.gen(function* () {
+        const outside = yield* presetStop(GO_AND_PYTHON, {
+          changed: {
+            'main.go': '',
+          },
+          programs: ['go', 'ruff'],
+        });
+
+        const untouched = yield* presetStop(GO_AND_PYTHON, {
+          changed: {
+            'README.md': '',
+          },
+          files: {
+            'go.mod': 'module example.com/app\n',
+          },
+          programs: ['go', 'ruff'],
+        });
+
+        assert.deepStrictEqual([outside.blocked, outside.calls], ['', []]);
+        assert.deepStrictEqual([untouched.blocked, untouched.calls], ['', []]);
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'a missing go and a missing ruff block the stop with how to install them',
+    () => {
+      return Effect.gen(function* () {
+        const { blocked, root } = yield* presetStop(GO_AND_PYTHON, {
+          changed: {
+            'main.go': '',
+            'tool.py': '',
+          },
+          files: {
+            'go.mod': 'module example.com/app\n',
+          },
+        });
+
+        assert.strictEqual(
+          blocked,
+          unindent`
+            go is not on PATH, so the changed files it takes were not linted; install Go.
+
+            ruff is not on PATH, so the changed files it takes were not linted; install Ruff, such as with \`uv tool install ruff\` or \`pipx install ruff\`.
+            Fix: Make every linter run in ${root}, then end the turn again, which lints the changed files again.
+          `,
+        );
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
   it.effect(
     'a preset takes the glob and the whenFile an entry gives in place of its own, and keeps its command',
     () => {

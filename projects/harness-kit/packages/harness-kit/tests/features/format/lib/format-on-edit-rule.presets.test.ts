@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { afterEdit, editedIn, formatConfig, formatOutcome, formatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -40,9 +40,49 @@ layer(SESSION_STATE_LAYER)('format-on-edit presets', (it) => {
 
       assert.deepStrictEqual(outcome.calls, [
         `gofmt in ${project.root}: -w ${project.root}/main.go`,
-        `ruff in ${project.root}: format ${project.root}/tool.py`,
+        `ruff in ${project.root}: format --force-exclude ${project.root}/tool.py`,
         `biome in ${project.root}: format --write --files-ignore-unknown=true --no-errors-on-unmatched ${project.root}/site/app.ts`,
       ]);
+    });
+  });
+
+  it.effect('the Biome preset runs where any of the files Biome reads its configuration from is', () => {
+    return Effect.gen(function* () {
+      const config = formatConfig([
+        {
+          preset: 'biome',
+        },
+      ]);
+
+      const outcomes = yield* Effect.forEach(
+        ['biome.jsonc', '.biome.json', '.biome.jsonc'],
+        (marker) => {
+          return afterEdit(
+            config,
+            {
+              files: {
+                'app.ts': '',
+                [marker]: '{}\n',
+              },
+              inRepository: ['node_modules/.bin/biome'],
+            },
+            'app.ts',
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const calls = Array.map(outcomes, (outcome) => {
+        return outcome.calls;
+      });
+
+      const expected = Array.map(outcomes, ({ root }) => {
+        return [`biome in ${root}: format --write --files-ignore-unknown=true --no-errors-on-unmatched ${root}/app.ts`];
+      });
+
+      assert.deepStrictEqual(calls, expected);
     });
   });
 
