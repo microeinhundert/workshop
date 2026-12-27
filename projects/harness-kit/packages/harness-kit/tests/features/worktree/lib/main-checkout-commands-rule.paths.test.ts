@@ -35,6 +35,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR with paths set to
       const variable = yield* decide(worktree, `D=${main}; ls "$D/src"`, PATHS);
       const climbing = yield* decide(worktree, `ls ${up}/src`, PATHS);
 
+      assert.include(Option.getOrThrow(denial(flagged)).reason, `\`tsc --outDir=${main}/dist\` names`);
       assert.strictEqual(Option.getOrThrow(denial(flagged)).fix, `tsc --outDir=${worktree}/dist`);
       assert.strictEqual(Option.getOrThrow(denial(variable)).fix, `ls ${worktree}/src`);
       assert.include(Option.getOrThrow(denial(climbing)).reason, `names ${main}/src`);

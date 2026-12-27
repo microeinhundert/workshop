@@ -1,6 +1,5 @@
 import { type Meter, programName, spend } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, MutableHashSet, Option, Path, Result, String, Struct } from 'effect';
-import { CommandLine } from 'effect/process';
 
 import { pathsReaching, type Reaching } from '#src/features/worktree/lib/main-checkout-paths.ts';
 import { inMainCheckoutAt, type Placing } from '#src/features/worktree/lib/main-checkout-places.ts';
@@ -8,6 +7,7 @@ import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/m
 import { Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { commandIn, moveTo, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { gitCommandFolder } from '#src/shared/model/git-commands.ts';
+import { shownWords } from '#src/shared/model/printed-text.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
@@ -174,7 +174,7 @@ const commandsReaching = Effect.fnUntraced(function* (line: ScreenedLine, comman
     return Option.some<Reaching>({
       fix: commandIn(inside.value.command, worktreeFolder(path, inside.value.folder, judging.checkouts)),
       reached: Reached.Runs({
-        command: CommandLine.display(inside.value.command.words),
+        command: Array.join(shownWords(inside.value.command.words), ' '),
       }),
     });
   }

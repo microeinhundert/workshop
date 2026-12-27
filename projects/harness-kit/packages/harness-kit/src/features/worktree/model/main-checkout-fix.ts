@@ -20,12 +20,13 @@ const isMove = (option: GitOption) => {
 };
 
 /**
- * A word the kit names no word for ({@link shellWord}), such as a commit message of several lines, quoted all the same,
- * so that the command still runs as written; as text to read (`CommandLine.display`) where it cannot be quoted, which
- * only a NUL character makes and parsed shell words never hold.
+ * A word the kit names no word for ({@link shellWord}), as `quoted` writes it all the same. With a line feed or a tab
+ * in it, such as a commit message of several lines, the command still runs as written; an escape or a zero-width
+ * character may not arrive where the fix is read, so there it may not. As text to read (`CommandLine.display`) where it
+ * cannot be quoted, which only a NUL character makes and parsed shell words never hold.
  */
-const unprintable = (word: string) => {
-  return Result.getOrElse(CommandLine.join([word]), () => {
+const unprintable = <Failure>(word: string, quoted: Result.Result<string, Failure>) => {
+  return Result.getOrElse(quoted, () => {
     return CommandLine.display([word]);
   });
 };
@@ -35,7 +36,7 @@ const unprintable = (word: string) => {
  */
 const argument = (word: string) => {
   return Option.getOrElse(shellWord(word), () => {
-    return unprintable(word);
+    return unprintable(word, CommandLine.quote(word));
   });
 };
 
@@ -49,7 +50,7 @@ const runnable = (words: readonly string[]) => {
     }
 
     return Option.getOrElse(shellProgram(word), () => {
-      return unprintable(word);
+      return unprintable(word, CommandLine.join([word]));
     });
   });
 

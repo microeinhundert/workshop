@@ -87,13 +87,14 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('leaves an argument with an equals sign as it is in the fix, and quotes a program that would assign', () => {
+  it.effect('leaves an argument with an equals sign as it is in the reason and the fix, and quotes a program that would assign', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithTwoWorktrees();
 
       const option = yield* decide(worktree, `cd ${main} && OPTIONS=--a=b tsc --outDir=${worktree}/dist`);
       const program = yield* decide(worktree, `cd ${main} && 'MODE=strict' run`);
 
+      assert.include(Option.getOrThrow(denial(option)).reason, `\`tsc --outDir=${worktree}/dist\` runs in the main checkout`);
       assert.strictEqual(Option.getOrThrow(denial(option)).fix, `cd ${worktree} && OPTIONS=--a=b tsc --outDir=${worktree}/dist`);
       assert.strictEqual(Option.getOrThrow(denial(program)).fix, `cd ${worktree} && 'MODE=strict' run`);
     });

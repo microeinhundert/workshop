@@ -2,4 +2,4 @@
 '@microeinhundert/harness-kit': patch
 ---
 
-The fix a refusal about the main checkout names prints an argument with a `=` as it is (`--outDir=dist`), as every other message of the kit does, instead of in quotes.
+A refusal or question about the main checkout shows an argument with a `=` as it is (`--outDir=dist`), in its reason and in the command it names instead, rather than in quotes.

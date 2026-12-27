@@ -169,6 +169,18 @@ export const shownName = (name: string) => {
 };
 
 /**
+ * The words of a command as a message shows them, the program first: each as a shell takes it ({@link shellProgram},
+ * {@link shellWord}), one with a character that would not arrive as a sentence shows it ({@link shownName}).
+ */
+export const shownWords = (words: readonly string[]) => {
+  return Array.map(words, (word, index) => {
+    return Option.getOrElse(index === 0 ? shellProgram(word) : shellWord(word), () => {
+      return shownName(word);
+    });
+  });
+};
+
+/**
  * A text of several lines from outside the kit (what a command, the forge or the tracker wrote) as a message shows it:
  * its line ends and tabs stay, every other character that would not arrive ({@link LOST_FROM_LINES}) stands as `�`.
  */
