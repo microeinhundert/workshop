@@ -13,7 +13,7 @@ The constructor `format-on-edit` (P10, its rule `format-on-edit-rule.ts`, listed
 - **Only inside the folder**: a file that is no regular file, is missing, or lies outside the folder the Policy works in, a link out of it included (both are compared where the file system puts them), is left alone without a word. The formatter runs in that folder, with the hook's `PATH`.
 - **In the checkout the file lies in** (`folderForFile`): a file in another working copy of the repository, such as the linked worktree of an agent whose session started in the main checkout, is formatted in the counterpart of the Policy's folder there, by the formatter and the configuration files that checkout holds. A worktree without `node_modules` so leaves the note of a missing program, where the main checkout's formatter would have run on the worktree's file. A file in another repository or in none is judged by the Policy's own folder.
 - **It never blocks**: it allows every call and formats once the call is answered (`afterVerdict`), so `harness-kit explain` formats nothing. What the formatter prints and its exit code are ignored; a program that is missing (a path such as `node_modules/.bin/prettier` relative to the folder, any other name looked up on `PATH`), a formatter that cannot be started and one that outlasts `deadlineMillis` (10 seconds; the Policy's timeout is 3 seconds longer) leave a skip note on standard error (`format-on-edit: bundle is not on PATH, so the edited file was not formatted; …`). It fails open, and no change of its options loosens a guardrail.
-- **Finding the program** is `findProgram`: a program path below `node_modules/` is looked up in each module folder of the project's package manager (pnpm's `node_modules/.pnpm/node_modules` too), and `{install}` in a `missingHint` (the Node presets' "run {install}; a fresh worktree has no node_modules") is its install command, or, where the manager cannot be named, "the project's install command" with the reason.
+- **Finding the program** is `readyCommand`, which looks it up with `findProgram`, the kit's one program lookup: a program path below `node_modules/` is looked up in each module folder of the project's package manager (pnpm's `node_modules/.pnpm/node_modules` too), and `{install}` in a `missingHint` (the Node presets' "run {install}; a fresh worktree has no node_modules") is its install command, or, where the manager cannot be named, "the project's install command" with the reason. What a formatter shares with any tool of the project (its fields, its command, the text for a missing program) is `src/features/project-tool/`, which names no Policy: a caller passes what it did not do, and puts its own name before the text.
 
 ## Shell writes: `shellWrites` and `shellWritesLimit`
 
@@ -43,10 +43,11 @@ What it still gets wrong: a line that runs an editor is blamed for every tracked
 
 Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 
-| What             | Where                       |
-| ---------------- | --------------------------- |
-| `format-on-edit` | `src/features/format/`      |
-| `shell-edits`    | `src/features/shell-edits/` |
+| What                                | Where                        |
+| ----------------------------------- | ---------------------------- |
+| `format-on-edit`                    | `src/features/format/`       |
+| What any tool of the project shares | `src/features/project-tool/` |
+| `shell-edits`                       | `src/features/shell-edits/`  |
 
 ### Files named on this page
 
@@ -55,7 +56,8 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `BUILT_IN_CONSTRUCTORS` | `src/features/format/lib/format-on-edit-constructor.ts` |
 | its options             | `src/features/format/model/format-on-edit-options.ts`   |
 | the presets             | `src/features/format/model/formatter-presets.ts`        |
-| `findProgram`           | `src/features/format/api/formatter-program.ts`          |
+| `readyCommand`          | `src/features/project-tool/lib/tool-command.ts`         |
+| `findProgram`           | `src/shared/api/program-lookup.ts`                      |
 | `takeMark`              | `src/features/format/api/shell-mark-store.ts`           |
 | `markWorkingCopy`       | `src/features/format/lib/shell-marks.ts`                |
 | `callCheckout`          | `src/features/project/lib/call-checkout.ts`             |

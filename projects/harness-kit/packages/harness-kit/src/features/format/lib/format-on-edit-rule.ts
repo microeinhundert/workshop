@@ -1,20 +1,21 @@
-import { absentWhenUnreadable, matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
+import { Array, type Duration, Effect, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import { writtenSince } from '#src/features/format/api/shell-mark-store.ts';
-import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
+import { formatWith, skipNote } from '#src/features/format/lib/formatter-run.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
 import { formatDeadline, type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/format-on-edit-options.ts';
-import type { Formatter } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
+import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
+import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import { folderForFile } from '#src/features/project/lib/call-checkout.ts';
 import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
-import { relativeWithin } from '#src/shared/model/path-containment.ts';
+import { regularFileWithin } from '#src/shared/api/folder-files.ts';
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
@@ -36,60 +37,16 @@ const editedPath = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * A path as the file system resolves it, every symbolic link followed; none for a path that is missing, cannot be read
- * or loops (`absentWhenUnreadable`), and a defect for any other failure.
- */
-const realPath = (file: string) => {
-  return FileSystem.FileSystem.use((fileSystem) => {
-    return absentWhenUnreadable(fileSystem.realPath(file));
-  });
-};
-
-/**
- * The edited file as the Policy formats it: its path, and its path relative to the folder the Policy works in, both
- * where the file system puts them, so a link out of the folder is not followed; none for a file that is no regular file
- * or lies outside the folder.
- */
-const fileInRoot = Effect.fnUntraced(function* (root: string, file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const regular = yield* absentWhenUnreadable(fileSystem.stat(file)).pipe(
-    Effect.map((info) => {
-      return Option.exists(info, (found) => {
-        return found.type === 'File';
-      });
-    }),
-  );
-
-  const realRoot = yield* realPath(root);
-  const realFile = yield* realPath(file);
-
-  if (!regular || Option.isNone(realRoot) || Option.isNone(realFile)) {
-    return Option.none<string>();
-  }
-
-  return relativeWithin(path, realFile.value, realRoot.value);
-});
-
-/**
  * The first formatter that takes the file: its glob matches the file's path relative to the folder, and the folder
  * holds its `whenFile`, if it names one.
  */
-const chosenFormatter = (formatters: readonly Formatter[], root: string, relative: string) => {
-  const holds = rootHolds(root);
-
+const chosenFormatter = (formatters: readonly ProjectTool[], root: string, relative: string) => {
   return Effect.findFirst(formatters, (formatter) => {
     if (!matchesAnyGlob(formatter.globs)(relative)) {
       return Effect.succeed(false);
     }
 
-    return Option.match(formatter.whenFile, {
-      onNone: () => {
-        return Effect.succeed(true);
-      },
-      onSome: holds,
-    });
+    return runsIn(root, formatter);
   });
 };
 
@@ -98,19 +55,19 @@ const chosenFormatter = (formatters: readonly Formatter[], root: string, relativ
  */
 interface TakenFile {
   readonly file: string;
-  readonly formatter: Formatter;
+  readonly formatter: ProjectTool;
 }
 
 /**
  * The files a call changed that a formatter takes, each with the first formatter that takes it: regular files inside
  * the given folder only.
  */
-const takenFiles = (formatters: readonly Formatter[], root: string) => {
+const takenFiles = (formatters: readonly ProjectTool[], root: string) => {
   return Effect.fnUntraced(function* (files: readonly string[]) {
     const taken = yield* Effect.forEach(
       files,
       Effect.fnUntraced(function* (file: string) {
-        const relative = yield* fileInRoot(root, file);
+        const relative = yield* regularFileWithin(root, file);
 
         if (Option.isNone(relative)) {
           return Option.none<TakenFile>();
@@ -162,7 +119,7 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
  * worktree's file is formatted by the worktree's own formatter and configuration; a file no formatter takes there is
  * left alone without a word.
  */
-const formatEdited = (formatters: readonly Formatter[], deadline: Duration.Duration) => {
+const formatEdited = (formatters: readonly ProjectTool[], deadline: Duration.Duration) => {
   return Effect.fnUntraced(function* (input: HookInput) {
     const { root } = yield* PolicyRoot;
     const file = yield* editedPath(input);
@@ -182,7 +139,7 @@ const formatEdited = (formatters: readonly Formatter[], deadline: Duration.Durat
  * Formats the files a `Bash` call wrote (`writtenSince`) in the checkout it ran in: none past `shellWritesLimit`, where
  * a note names the count.
  */
-const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
+const formatWritten = (formatters: readonly ProjectTool[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
   const deadline = formatDeadline(options);
   const limit = shellWritesLimit(options);
 
