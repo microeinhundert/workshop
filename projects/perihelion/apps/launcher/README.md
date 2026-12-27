@@ -87,7 +87,9 @@ Both programs report to one project in Sentry. The tag `app` says which one an e
 
 The Launcher's own reports describe nothing of the Mac. The Stage's do: its chip, memory, graphics processor and version of macOS ([the Stage's reports](../stage/README.md#reports)).
 
-What is never sent is the name of the person or of the machine, the path of the home folder, an IP address, what follows the `?` of an address, a picture of the screen, or a dump of memory. Each text goes through one filter before it leaves, which writes `~`, `[user]`, `[machine]` and `[address]` in their place. `launcher.log` itself stays as it is, on this machine.
+What is taken out is the name of the person and of the machine, the path of the home folder, IP addresses, and what follows the `?` of an address. Each text goes through one filter before it leaves, which writes `~`, `[user]`, `[machine]` and `[address]` in their place. A name the Mac does not know may stay, such as a nickname or another person's, and Sentry sees the address a report comes from, as every server does ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)). `launcher.log` itself stays as it is, on this machine.
+
+What is never sent is a picture of the screen, a dump of memory, or what is in the person's files.
 
 ### What the packaged app refuses
 

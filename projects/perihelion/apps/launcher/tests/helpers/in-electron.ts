@@ -94,7 +94,8 @@ export const outOfWindow = (strip: number) => {
  * page.
  */
 export const reportsOutOfPlace = () => {
-  const parts = [...document.querySelectorAll('.reports > *, .panel:not(.panel-refusal) > *')].map((part) => {
+  // Each text by itself: one that needs more room than there is runs out of the box that holds them.
+  const parts = [...document.querySelectorAll('.reports > :not(.reports-words), .reports-words > *, .panel:not(.panel-refusal) > *')].map((part) => {
     const { bottom, left, right, top } = part.getBoundingClientRect();
 
     return {

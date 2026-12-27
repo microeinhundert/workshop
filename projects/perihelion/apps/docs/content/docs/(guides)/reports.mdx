@@ -1,6 +1,6 @@
 ---
 title: What reports hold
-description: What the Launcher and the Stage send when you turn reports on, what they never send, and how to turn them off.
+description: What the Launcher and the Stage send when you turn reports on, what they take out first, what they never send, and how to turn them off.
 ---
 
 When something breaks on your Mac, a report tells the people who build Perihelion what happened. The Launcher asks you once whether it may send them. Until you say yes, neither the Launcher nor the Stage sends any.
@@ -40,17 +40,20 @@ A line of the log has only the version of macOS beside its text.
 
 **A crash is sent the next time you start the Stage.** Until then the report lies on your Mac, and what is personal is still in it. The Stage takes that out before it sends anything. If you turn reports off first, the next start deletes the report instead.
 
-## What is never sent
+## What is taken out
+
+An error or a line of the log can mention something personal. Both programs search every text for these, and take them out before it leaves your Mac:
 
 - Your name, and the name of your Mac
 - The path of your home folder
 - IP addresses, and what follows the `?` in a web address
-- Pictures of your screen
-- The contents of your Mac's memory
-- What is in your files
-
-Both programs search every text for these names, paths and addresses, and replace them before it leaves your Mac.
 
 **Some names can slip through.** A program knows the names your Mac knows. It cannot recognise a nickname, a single initial, another person's name, or your name grown together with another word.
 
 **Sentry sees where a report comes from.** Like every server, it sees the IP address your Mac connects from. The reports ask it not to keep that address, but it may work out your city from it.
+
+## What is never sent
+
+- Pictures of your screen
+- The contents of your Mac's memory
+- What is in your files

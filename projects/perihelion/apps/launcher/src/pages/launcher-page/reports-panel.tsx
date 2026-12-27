@@ -2,7 +2,7 @@ import { Array, Function, Option } from 'effect';
 import { type KeyboardEvent, type ReactElement, type RefObject, useId, useState } from 'react';
 
 import { useReportsFocus } from '#src/pages/launcher-page/reports-focus.ts';
-import { REPORTS_NEVER_HOLD, REPORTS_WORDS, type ReportsAnswer } from '#src/pages/launcher-page/reports-words.ts';
+import { REPORTS_LEAVE_OUT, REPORTS_WORDS, type ReportsAnswer } from '#src/pages/launcher-page/reports-words.ts';
 import { REPORTS_HOLD } from '#src/pages/launcher-page/sentry-words.ts';
 import type { ReportsPlace } from '#src/pages/launcher-page/use-reports-place.ts';
 import { ActionButton } from '#src/shared/ui/action-button.tsx';
@@ -62,13 +62,13 @@ const ReportsTitle = ({ reports, titleRef }: ReportsTitleProps) => {
 };
 
 /**
- * What is sent and what never is, and what follows from an answer or why the last one could not be kept.
+ * What is sent and what is left out, and what follows from an answer or why the last one could not be kept.
  */
 const ReportsText = ({ place: { refusal }, reports }: ReportsPanelProps) => {
   return (
     <div className="reports-words">
       <p>{REPORTS_HOLD}</p>
-      <p className="reports-never">{REPORTS_NEVER_HOLD}</p>
+      <p className="reports-left-out">{REPORTS_LEAVE_OUT}</p>
       <p className={Option.isSome(refusal) ? 'reports-refusal' : 'reports-note'} role="status">
         {Option.getOrElse(refusal, Function.constant(REPORTS_WORDS[reports].note))}
       </p>

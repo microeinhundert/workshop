@@ -35,9 +35,9 @@ interface ReportsWords {
 type WordsByAnswer = { readonly [Answer in ReportsAnswer]: ReportsWords };
 
 /**
- * What no report holds.
+ * What is taken out of a report before it is sent, and what is never in one.
  */
-export const REPORTS_NEVER_HOLD = 'Never your name, files, address or screen.';
+export const REPORTS_LEAVE_OUT = 'We remove your name and address. Your files and screen are never sent.';
 
 /**
  * The words of each answer, the missing one included.

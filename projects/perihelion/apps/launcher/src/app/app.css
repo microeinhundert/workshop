@@ -666,7 +666,7 @@
     line-height: 1.32;
     text-wrap: pretty;
 
-    & > .reports-never {
+    & > .reports-left-out {
       @apply text-paper;
     }
 
