@@ -1,0 +1,40 @@
+/**
+ * A screen of the Launcher made small. Its marks have a colour no screen has.
+ */
+.miniature {
+  --miniature-mark: #3ddc97;
+  block-size: 17rem;
+  border: var(--stroke-rule) solid var(--color-rule);
+  overflow: clip;
+  position: relative;
+}
+
+.miniature-window {
+  block-size: 100vh;
+  inline-size: 100vw;
+  inset: 0 auto auto 0;
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.miniature-window[data-blurred='true'] {
+  filter: blur(12px);
+}
+
+.miniature-mark {
+  position: absolute;
+}
+
+.miniature-mark[data-look='space'] {
+  background: color-mix(in srgb, var(--miniature-mark) 45%, transparent);
+  outline: var(--stroke-rule) solid var(--miniature-mark);
+}
+
+.miniature-mark[data-look='group'] {
+  outline: var(--stroke-line) solid var(--miniature-mark);
+  outline-offset: 5px;
+}
+
+.miniature-mark[data-look='line'] {
+  outline: var(--stroke-rule) solid var(--miniature-mark);
+}

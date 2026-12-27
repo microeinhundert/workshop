@@ -97,6 +97,7 @@ export const WithWayOut = meta.story({
       </>
     ),
   },
+  name: 'With way out',
 });
 
 WithWayOut.test('keeps its sentences apart in the smallest window', SMALLEST_WINDOW, async ({ canvas }) => {

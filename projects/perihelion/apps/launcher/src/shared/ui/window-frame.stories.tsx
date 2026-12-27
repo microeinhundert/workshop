@@ -87,6 +87,7 @@ export const OutOfDate = meta.story({
   args: {
     currency: 'outdated',
   },
+  name: 'Out of date',
 });
 
 /**
@@ -99,6 +100,6 @@ export const Changing = meta.story({
   },
 });
 
-Changing.test('takes the screen that goes away at once where less motion is asked for', REDUCED_MOTION, async ({ canvasElement }) => {
-  await expect(getComputedStyle(canvasElement.querySelector('.window-leaving') ?? document.body).display).toBe('none');
+Changing.test('takes the screen that goes away at once where less motion is asked for', REDUCED_MOTION, async ({ canvas }) => {
+  await expect(canvas.getByText('What stood here before.')).not.toBeVisible();
 });

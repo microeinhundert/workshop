@@ -74,7 +74,7 @@ const featureMenu = (title: string, icon: 'contrast' | 'stop', on: string) => {
 /**
  * How high the frame of a story is on a docs page.
  */
-const DOCS_STORY_HEIGHT = '25rem';
+const DOCS_STORY_HEIGHT = '14rem';
 
 /**
  * The menus the toolbar gets.

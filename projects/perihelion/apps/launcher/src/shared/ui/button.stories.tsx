@@ -123,7 +123,13 @@ export const Small = meta.story({
 });
 
 Small.test('takes a press on 44 pixels', async ({ canvas }) => {
-  await expect(getComputedStyle(canvas.getByRole('button'), '::after').blockSize).toBe('44px');
+  const button = canvas.getByRole('button');
+  const { bottom, left, top, width } = button.getBoundingClientRect();
+  const middle = left + width / 2;
+  const reach = (44 - (bottom - top)) / 2 - 1;
+
+  await expect(button.contains(document.elementFromPoint(middle, top - reach))).toBe(true);
+  await expect(button.contains(document.elementFromPoint(middle, bottom + reach))).toBe(true);
 });
 
 /**
@@ -151,6 +157,7 @@ export const ShortestLabel = meta.story({
   args: {
     label: 'Play',
   },
+  name: 'Shortest label',
 });
 
 /**
@@ -160,6 +167,7 @@ export const LongestLabel = meta.story({
   args: {
     label: 'Play with softened flashes',
   },
+  name: 'Longest label',
 });
 
 LongestLabel.test('keeps the room beside its words in the smallest window', SMALLEST_WINDOW, async ({ canvas }) => {

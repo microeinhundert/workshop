@@ -38,7 +38,7 @@ export const Two = meta.story({
 });
 
 Two.test('is read as one text, with a space between its lines', async ({ canvasElement }) => {
-  await expect(canvasElement.querySelector('p')).toHaveTextContent('Turned off, the Launcher stops at once. An open Stage reports until you close it.');
+  await expect(canvasElement).toHaveTextContent('Turned off, the Launcher stops at once. An open Stage reports until you close it.');
 });
 
 /**

@@ -39,10 +39,12 @@ const meta = preview.meta({
  */
 export const Lit = meta.story();
 
-Lit.test('is as wide as the smallest window without its margins', SMALLEST_WINDOW, async ({ canvasElement }) => {
-  const name = canvasElement.querySelector('.name')?.getBoundingClientRect();
+Lit.test('is as wide as the smallest window without its margins', SMALLEST_WINDOW, async ({ canvas }) => {
+  const word = canvas.getAllByText('Perihelion')[0]?.getBoundingClientRect();
 
-  await expect(name?.width).toBeCloseTo(960 * (1 - 2 * 0.0278), 0);
+  // The face leaves a little room beside the first and the last letter, which stands in the margins.
+  await expect(word?.width).toBeGreaterThan(960 * (1 - 2 * 0.0278));
+  await expect(word?.width).toBeLessThan(960 * (1 - 0.0278));
 });
 
 Lit.test('is a plain word in the reader’s own palette', FORCED_COLORS, async ({ canvas }) => {
@@ -73,10 +75,8 @@ export const Absent = meta.story({
   },
 });
 
-Absent.test('stands still where less motion is asked for', REDUCED_MOTION, async ({ canvasElement }) => {
-  const shade = canvasElement.querySelector('.name-shade') ?? document.body;
-
-  await expect(getComputedStyle(shade, '::before').animationName).toBe('none');
+Absent.test('stands still where less motion is asked for', REDUCED_MOTION, async () => {
+  await expect(document.getAnimations()).toHaveLength(0);
 });
 
 Absent.test('stands out more in higher contrast', HIGHER_CONTRAST, async ({ canvas }) => {
@@ -115,6 +115,7 @@ export const AtTheLine = meta.story({
       part: 0.36,
     },
   },
+  name: 'At the line',
 });
 
 /**
@@ -127,6 +128,7 @@ export const AtTheLineLow = meta.story({
       part: 0.36,
     },
   },
+  name: 'At the line low',
 });
 
 /**
@@ -185,6 +187,6 @@ export const Cropped = meta.story({
   },
 });
 
-Cropped.test('is passed over by a screen reader', async ({ canvasElement }) => {
-  await expect(canvasElement.querySelector('.name')).toHaveAttribute('aria-hidden', 'true');
+Cropped.test('is passed over by a screen reader', async ({ canvas }) => {
+  await expect(canvas.getAllByText('Perihelion')[0]?.closest('[aria-hidden="true"]')).toBeInTheDocument();
 });

@@ -58,6 +58,7 @@ export const WithStep = meta.story({
     status: <Status figure={null} text="The Stage is no longer running" />,
     step: STEP,
   },
+  name: 'With step',
   tags: ['picture'],
 });
 
@@ -76,4 +77,5 @@ export const WithLink = meta.story({
     link: LINK,
     status: null,
   },
+  name: 'With link',
 });

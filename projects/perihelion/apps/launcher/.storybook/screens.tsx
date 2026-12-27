@@ -1,4 +1,4 @@
-import { Array, Cause, Effect, Function, Number, Option, pipe, Predicate, Result, String } from 'effect';
+import { Array, Cause, Effect, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
 import { expect, spyOn, userEvent, within } from 'storybook/test';
 
 import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.tsx';
@@ -119,13 +119,6 @@ export const SCREEN_META = {
 };
 
 /**
- * How far something is inside of something else, on the side where it is nearest to its edge.
- */
-const roomIn = (outer: DOMRect, inner: DOMRect): number => {
-  return Number.ReducerMin.combineAll([inner.left - outer.left, outer.right - inner.right, inner.top - outer.top, outer.bottom - inner.bottom]);
-};
-
-/**
  * The room a button is made with on each side of its words, in pixels.
  */
 const paddingOf = (button: Element): number => {
@@ -133,50 +126,100 @@ const paddingOf = (button: Element): number => {
 };
 
 /**
- * Whether the words of a button have less room beside them than it is made with.
+ * Where the words of something are.
  */
-const isSqueezed = (button: Element): boolean => {
+const placeOfWords = (node: Node): DOMRect => {
   const words = document.createRange();
 
-  words.selectNodeContents(button);
+  words.selectNodeContents(node);
 
-  const { left, right } = words.getBoundingClientRect();
+  return words.getBoundingClientRect();
+};
+
+/**
+ * Whether the words of a button have less room beside them than it is made with.
+ */
+const isSqueezed = (button: HTMLElement): boolean => {
+  const words = placeOfWords(button);
   const edges = button.getBoundingClientRect();
 
-  return Number.min(left - edges.left, edges.right - right) < paddingOf(button) - 0.5;
+  return Number.min(words.left - edges.left, edges.right - words.right) < paddingOf(button) - 0.5;
 };
 
 /**
- * Whether something that is read comes near to the edge of the window, or stands out of it.
+ * Whether words come nearer to the side of the window than its margin, or stand out of it.
  */
-const isOutside = (element: Element): boolean => {
-  return roomIn(new DOMRect(0, 0, innerWidth, innerHeight), element.getBoundingClientRect()) < LEAST_MARGIN;
+const isOutside = (words: Node): boolean => {
+  const { bottom, left, right, top } = placeOfWords(words);
+
+  return Number.min(left, innerWidth - right) < LEAST_MARGIN || Number.min(top, innerHeight - bottom) < 0;
 };
 
 /**
- * The words of what is found on the screen that is so.
+ * The Launcher's name, which is drawn from margin to margin and is no text to read.
  */
-const wordsWhere = (canvasElement: HTMLElement, selector: string, isSo: Predicate.Predicate<Element>): readonly (null | string)[] => {
-  return pipe(
-    canvasElement.querySelectorAll(`.window-screen ${selector}`),
-    Array.fromIterable,
-    Array.filterMap((element) => {
-      return pipe(
-        Result.liftPredicate(element, isSo, Function.constVoid),
-        Result.map(({ textContent }) => {
-          return textContent;
-        }),
-      );
-    }),
-  );
+const NAME = 'Perihelion';
+
+/**
+ * Whether a piece of text is read: neither empty, nor the name, nor passed over by a screen reader.
+ */
+const isRead = (node: Node): boolean => {
+  const words = String.trim(node.textContent ?? '');
+
+  if (Array.contains(['', NAME], words)) {
+    return false;
+  }
+
+  return Predicate.isNullish(node.parentElement?.closest('[aria-hidden="true"]'));
 };
 
 /**
- * Everything that is read is inside the window, and the words of a button have the room beside them that it is made
- * with. How far one thing is from another, the test of the layout measures in the app itself.
+ * Lets a walk through the page stop at what is read.
+ */
+const stopWhereRead = (node: Node): number => {
+  if (isRead(node)) {
+    return NodeFilter.FILTER_ACCEPT;
+  }
+
+  return NodeFilter.FILTER_REJECT;
+};
+
+/**
+ * Every piece of text that a person reads, wherever it stands.
+ */
+const textsIn = (canvasElement: HTMLElement): readonly Node[] => {
+  const walker = document.createTreeWalker(canvasElement, NodeFilter.SHOW_TEXT, stopWhereRead);
+
+  return Array.unfold(walker, (state) => {
+    const next = state.nextNode();
+
+    if (Predicate.isNull(next)) {
+      return Option.none();
+    }
+
+    return Option.some(Tuple.make(next, state));
+  });
+};
+
+/**
+ * The words of these.
+ */
+const wordsOf = (nodes: readonly Node[]): readonly (null | string)[] => {
+  return Array.map(nodes, ({ textContent }) => {
+    return textContent;
+  });
+};
+
+/**
+ * Everything that is read is inside the window with its margin beside it, and the words of a button have the room
+ * beside them that it is made with. How far one thing is from another, the test of the layout measures in the app.
  */
 export const fits = async ({ canvasElement }: Pick<ScreenContext, 'canvasElement'>) => {
   await settled(canvasElement);
-  await expect(wordsWhere(canvasElement, ':is(.title, .line, .lead, .button)', isOutside)).toStrictEqual([]);
-  await expect(wordsWhere(canvasElement, '.button:not([data-look="quiet"])', isSqueezed)).toStrictEqual([]);
+
+  const texts = textsIn(canvasElement);
+
+  await expect(texts.length).toBeGreaterThan(1);
+  await expect(wordsOf(Array.filter(texts, isOutside))).toStrictEqual([]);
+  await expect(wordsOf(Array.filter(within(canvasElement).queryAllByRole('button'), isSqueezed))).toStrictEqual([]);
 };

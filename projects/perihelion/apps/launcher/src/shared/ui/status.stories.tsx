@@ -34,6 +34,7 @@ const meta = preview.meta({
  * Something whose end is known.
  */
 export const WithFigure = meta.story({
+  name: 'With figure',
   tags: ['picture'],
 });
 
@@ -49,4 +50,5 @@ export const WordsAlone = meta.story({
     figure: null,
     text: 'The Stage is no longer running',
   },
+  name: 'Words alone',
 });

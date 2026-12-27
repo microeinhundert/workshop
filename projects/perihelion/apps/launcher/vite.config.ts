@@ -159,6 +159,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // What a token is worth and how large something is, only the page itself can say.
+    files: ['.storybook/token-worth.ts', '.storybook/use-measured.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // A part of the design system brings its own styles, which have nothing to name: whoever renders it has them, on a
     // page and alone.
     files: ['src/shared/ui/*.tsx'],

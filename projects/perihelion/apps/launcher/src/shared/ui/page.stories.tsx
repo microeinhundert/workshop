@@ -98,6 +98,7 @@ export const WithoutFacts = meta.story({
   args: {
     facts: null,
   },
+  name: 'Without facts',
 });
 
 /**

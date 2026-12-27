@@ -40,6 +40,7 @@ export const TwoLines = meta.story({
   args: {
     lines: ['Your Mac’s chip, memory', 'and macOS version'],
   },
+  name: 'Two lines',
   tags: ['picture'],
 });
 
