@@ -94,6 +94,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`. `pid` is also the id of the process group the process leads (except on Windows), so `kill -- -<pid>` signals what it started. A stream the command does not pipe reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
+- `runProcess(command, onSpawn)` runs `onSpawn` with the id of the process once it has started, for a caller that needs it while the process runs. A failure of it fails the call and stops the process. Keep it short: nothing the process writes is read before it ends, so it must not wait for the process.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
 - `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
@@ -129,7 +130,7 @@ run.pipe(
 
 ### streamProcessLines
 
-Starts a command and streams the lines of its standard output and standard error as they are written, handing the started process's id to `onSpawn` before the first line is read. `runProcess` returns `pid` only once the process has ended, which a long-running server never does, so a caller that must record the process (or its group, which it leads) at its start uses this.
+Starts a command and streams the lines of its standard output and standard error as they are written, handing the started process's id to `onSpawn` before the first line is read. It is for a process whose lines matter while it runs, such as a server's. It says nothing of how the process ended; `runProcess` does.
 
 ```ts
 const lines = streamProcessLines(command, (pid) => record(pid));

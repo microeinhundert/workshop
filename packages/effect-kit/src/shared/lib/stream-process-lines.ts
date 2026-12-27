@@ -13,9 +13,9 @@ const DETACHED_FALSE_MESSAGE = 'streamProcessLines needs a command that leads it
  * the stream runs: the process is scoped to the stream, so ending or interrupting the stream stops it. Before the first
  * line is read, `onSpawn` is run with the id of the started process, which is also the id of the group it leads (the
  * spawner starts a standard command as the leader of its own group, `detached`, on every platform but Windows), so a
- * caller that must record the process or its group does so while it runs, not once it has ended (`runProcess` returns
- * the id only then). A failure of `onSpawn` fails the stream and stops the process. It reads the exit status of no
- * process; use `runProcess` where its exit code matters.
+ * caller that must record the process or its group does so while it runs, not once it has ended. A failure of `onSpawn`
+ * fails the stream and stops the process. It reads the exit status of no process; use `runProcess`, which takes an
+ * `onSpawn` too, where its exit code matters.
  *
  * The command is a standard command, not a piped one (whose processes the spawner starts apart, so the id is not one
  * group's), and one with `detached: false` dies with a defect before it is started, since its id is no group's.
