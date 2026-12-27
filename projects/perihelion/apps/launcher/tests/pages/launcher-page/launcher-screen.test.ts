@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { type LauncherScreen, ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { commandsOf, screenOfInstall, screenOfRun, screenOfRunning, STOPPED } from '#tests/helpers/seen-screens.ts';

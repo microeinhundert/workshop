@@ -1,7 +1,17 @@
-export { listSigner } from '#src/features/version-list/lib/list-signer.ts';
+export { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
 
 export { createSigningKey } from '#src/features/version-list/lib/signing-key.ts';
 
+export { fileSha256 } from '#src/shared/api/file-digest.ts';
+
+export { bundleFiles } from '#tests/helpers/bundle-files.ts';
+
+export { INSTALL_PLATFORM, PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
+
+export { failureOf, failureTag, kindsOf, statesToEnd } from '#tests/helpers/install-states.ts';
+
+export { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
+
 export { packedArchive } from '#tests/helpers/packed-archive.ts';
 
-export { signedAsIs } from '#tests/helpers/signed-as-is.ts';
+export { FIRST_PART } from '#tests/helpers/version-server.ts';

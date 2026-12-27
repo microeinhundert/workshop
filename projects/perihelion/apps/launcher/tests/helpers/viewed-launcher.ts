@@ -1,8 +1,6 @@
-import { VersionNumber } from '@microeinhundert/updates';
+import { DiskFull, InstallState, SourceUnknown, VersionNumber } from '@microeinhundert/updates';
 import { Option } from 'effect';
 
-import { DiskFull, SourceUnknown } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { launcherView } from '#src/pages/launcher-page/launcher-view.ts';

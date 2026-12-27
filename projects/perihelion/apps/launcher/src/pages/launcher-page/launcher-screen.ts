@@ -1,6 +1,6 @@
+import type { InstallState } from '@microeinhundert/updates';
 import { Function, Match, Option } from 'effect';
 
-import type { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { failurePage, failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';

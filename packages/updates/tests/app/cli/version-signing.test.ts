@@ -9,8 +9,8 @@ import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
 import { Platform, VersionNumber } from '#src/features/version-list/model/version.ts';
 import { fileSha256 } from '#src/shared/api/file-digest.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
-import { PLAYER, PLAYER_PROGRAM, READER, READER_PROGRAM, VIEWER } from '#tests/helpers/example-products.ts';
-import { runSignViewer, signingArguments, VIEWER_PROGRAM, viewerArguments } from '#tests/helpers/signing-runs.ts';
+import { PLAYER, PLAYER_PROGRAM, READER, READER_PROGRAM, VIEWER, VIEWER_PROGRAM } from '#tests/helpers/example-products.ts';
+import { runSignViewer, signingArguments, viewerArguments } from '#tests/helpers/signing-runs.ts';
 
 /**
  * Signs a Version of the player, which has no fields of its own.

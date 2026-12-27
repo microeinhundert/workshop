@@ -2,8 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { commandRuns, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
-import { listVerifier } from '@microeinhundert/updates';
-import { fileSha256 } from '@microeinhundert/updates/installing';
+import { fileSha256, listVerifier } from '@microeinhundert/updates/testing';
 import { ByteSize, Effect, FileSystem, Layer, Path, Schema } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 

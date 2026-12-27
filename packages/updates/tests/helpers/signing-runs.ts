@@ -4,7 +4,7 @@ import { Command, Flag } from 'effect/cli';
 
 import { signingFlags, signingHandler } from '#src/app/cli/version-signing.ts';
 import { InnerPath } from '#src/features/version-list/model/version.ts';
-import { VIEWER } from '#tests/helpers/example-products.ts';
+import { VIEWER, VIEWER_PROGRAM } from '#tests/helpers/example-products.ts';
 import { packedArchive } from '#tests/helpers/packed-archive.ts';
 
 /**
@@ -20,11 +20,6 @@ export const runSignViewer = commandRuns(
     signingHandler(VIEWER),
   ),
 );
-
-/**
- * The program of the viewer inside its archive.
- */
-export const VIEWER_PROGRAM = InnerPath.make('Viewer.app/Contents/MacOS/Viewer');
 
 /**
  * A packaged Version, and the arguments that sign it with a key into a list beside its archive.

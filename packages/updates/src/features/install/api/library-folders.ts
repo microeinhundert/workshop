@@ -1,0 +1,40 @@
+import { Effect, Path, type PlatformError } from 'effect';
+
+import { LibraryUnusable } from '#src/features/install/model/install-failures.ts';
+import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
+
+/**
+ * Where the Versions of a product and the archives they come in are kept.
+ */
+export const libraryFolders = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const libraryFolder = yield* LibraryFolder;
+
+  return {
+    /**
+     * Where an archive arrives, in a file named by its hash, so that another archive never goes on in it.
+     */
+    archives: path.join(libraryFolder, 'archives'),
+    /**
+     * Where a Version is unpacked before it takes its place among the installed ones.
+     */
+    unpacking: path.join(libraryFolder, 'unpacking'),
+    /**
+     * The installed Versions, each in a folder named by its number.
+     */
+    versions: path.join(libraryFolder, 'versions'),
+  };
+});
+
+/**
+ * Turns a failure of the file system into the one an installation ends with, and leaves every other failure as it is.
+ */
+export const orUnusable = <Value, Failure, Requirements>(use: Effect.Effect<Value, Failure | PlatformError.PlatformError, Requirements>) => {
+  return Effect.catchTag(use, 'PlatformError', (cause) => {
+    return Effect.fail(
+      LibraryUnusable.make({
+        cause,
+      }),
+    );
+  });
+};

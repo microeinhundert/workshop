@@ -1,8 +1,6 @@
-import { VersionListUntrusted, VersionNumber } from '@microeinhundert/updates';
+import { ArchiveDamaged, DiskFull, type InstallFailure, InstallState, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing, VersionNumber } from '@microeinhundert/updates';
 import { Array, Function } from 'effect';
 
-import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionMissing } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { HeldState } from '#tests/stand-in/stand-in-services.ts';
 

@@ -1,7 +1,7 @@
+import { InstallState } from '@microeinhundert/updates';
 import { Array, Deferred, Duration, Effect, FileSystem, Function, Layer, Schedule } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import type { FakeShell } from '#tests/helpers/fake-shell.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';

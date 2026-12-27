@@ -1,3 +1,5 @@
-export { holdsFile, unpackArchive } from '#src/shared/api/archive-unpacking.ts';
+export { openVersionInstall } from '#src/features/install/lib/version-installer.ts';
 
-export { fileSha256 } from '#src/shared/api/file-digest.ts';
+export { failureReason } from '#src/features/install/model/failure-reason.ts';
+
+export { FreeSpace } from '#src/shared/api/free-space.ts';

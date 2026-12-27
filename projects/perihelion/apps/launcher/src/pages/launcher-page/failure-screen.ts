@@ -1,6 +1,6 @@
+import type { InstallFailure } from '@microeinhundert/updates';
 import { Array, Match, Option } from 'effect';
 
-import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { amountsUpTo, type PageScreen, type ScreenAction, type StageKey } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**

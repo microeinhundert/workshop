@@ -1,17 +1,25 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, ByteSize, Effect, FileSystem, MutableRef, Number, Option, Path, Struct } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
+import { InstallState, Platform, VersionNumber } from '@microeinhundert/updates';
+import { failureTag, INSTALL_PLATFORM, kindsOf, statesToEnd } from '@microeinhundert/updates/testing';
+import { Array, Effect, FileSystem, MutableRef, Option, Path, pipe, String, Struct } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { failureOf, freshLauncher, INSTALL_PLATFORM, kindsOf, offer, opened, openedToEnd, receivedOf, statesToEnd } from '#tests/helpers/install-runs.ts';
+import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
+import { freshLauncher, offer, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
- * How far a whole download may be reported: once as it starts, once for each thousandth, and once at its end.
+ * The record of an installed Stage as a Launcher wrote it, letter by letter. The Stages on people's machines have it,
+ * so this text never follows a change of the code.
  */
-const MOST_REPORTS = 1002;
+const WRITTEN_RECORD =
+  '{"archive":"stage-1.4.0.tar.gz","platform":"darwin-arm64","sha256":"b8de378fbe353c9adea32128e88c200a501acbcb4105295298fe067b9f212b39","size":333577,"unpackedSize":695102,"version":"1.4.0","apiVersion":10,"executable":"Stage.app/Contents/MacOS/Stage"}';
+
+/**
+ * The same record of a Stage that this Launcher can drive on the machine the test runs on.
+ */
+const FITTING_RECORD = pipe(WRITTEN_RECORD, String.replace('"darwin-arm64"', `"${THIS_PLATFORM}"`), String.replace('"apiVersion":10', `"apiVersion":${STAGE_API_VERSION}`));
 
 layer(INSTALL_PLATFORM, {
   excludeTestServices: true,
@@ -33,50 +41,6 @@ layer(INSTALL_PLATFORM, {
         }),
       );
       assertSome(Option.map(installed, Struct.get('version')), stage.version);
-    });
-  });
-
-  it.effect('installs a Stage whose program runs, with the modes and links of the archive', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
-
-      yield* offer(launcher, stage);
-
-      const { installed } = yield* openedToEnd(launcher);
-      const { executable } = yield* Effect.fromOption(installed);
-
-      const { stdout } = yield* runProcess(
-        ChildProcess.make(executable, [], {
-          forceKillAfter: PROCESS_GRACE,
-          stdin: 'ignore',
-        }),
-      );
-
-      const link = yield* fileSystem.readLink(path.join(path.dirname(executable), '..', 'Current'));
-
-      assert.strictEqual(stdout, '1.0.0\n');
-      assert.strictEqual(link, 'MacOS/Stage');
-    });
-  });
-
-  it.effect('reports the download as it grows, in a bounded number of steps', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
-
-      yield* offer(launcher, stage);
-      const states = yield* opened(launcher, statesToEnd);
-      const { size } = yield* fileSystem.stat(stage.file);
-      const received = receivedOf(states);
-
-      assert.isAtMost(received.length, MOST_REPORTS);
-      assertSome(Array.head(received), 0);
-      assertSome(Array.last(received), ByteSize.toNumberUnsafe(size));
-      assert.deepStrictEqual(received, Array.sort(received, Number.Order));
     });
   });
 
@@ -117,40 +81,60 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('finds the Stage although other files lie among the installed ones', () => {
+  it.effect('finds a Stage that an earlier Launcher installed', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
+      const place = path.join(launcher.folder, 'stage', 'versions', '1.4.0');
+      const executable = path.join(place, 'content', 'Stage.app', 'Contents', 'MacOS', 'Stage');
 
-      yield* offer(launcher, stage);
-      yield* opened(launcher, statesToEnd);
-      yield* fileSystem.writeFileString(path.join(launcher.folder, 'stage', 'versions', '.DS_Store'), '');
-      MutableRef.set(launcher.source, Option.none());
-      const states = yield* opened(launcher, statesToEnd);
+      yield* fileSystem.makeDirectory(path.dirname(executable), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(executable, '#!/bin/sh\n');
+      yield* fileSystem.writeFileString(path.join(place, 'release.json'), FITTING_RECORD);
 
-      assertNone(failureOf(states));
+      const { installed } = yield* openedToEnd(launcher);
+
+      assertSome(installed, {
+        executable,
+        version: VersionNumber.make('1.4.0'),
+      });
+      assert.lengthOf(MutableRef.get(launcher.server.asked), 0);
     });
   });
 
-  it.effect('downloads the Stage again where its program is gone', () => {
+  it.effect('says that it knows no source', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
       const launcher = yield* freshLauncher;
-      const stage = yield* packagedStage();
+
+      MutableRef.set(launcher.source, Option.none());
+
+      const { installed, states } = yield* openedToEnd(launcher);
+
+      assertSome(failureTag(states), 'SourceUnknown');
+      assertNone(installed);
+    });
+  });
+
+  it.effect.each([
+    {
+      platform: Platform.make('plan9-mips'),
+    },
+    {
+      apiVersion: STAGE_API_VERSION + 1,
+    },
+  ])('finds no Version that fits among those for %j', (answers) => {
+    return Effect.gen(function* () {
+      const launcher = yield* freshLauncher;
+      const stage = yield* packagedStage(answers);
 
       yield* offer(launcher, stage);
-
-      const { installed } = yield* openedToEnd(launcher);
-      const { executable } = yield* Effect.fromOption(installed);
-
-      yield* fileSystem.remove(executable);
       const states = yield* opened(launcher, statesToEnd);
-      const isBack = yield* fileSystem.exists(executable);
 
-      deepStrictEqual(kindsOf(states), ['Checking', 'Downloading', 'Unpacking', 'Installed']);
-      assert.isTrue(isBack);
+      assertSome(failureTag(states), 'VersionMissing');
+      deepStrictEqual(MutableRef.get(launcher.server.asked), []);
     });
   });
 });

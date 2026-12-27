@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 import { Array, Function, Option, Struct } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { type LauncherHeader, launcherView } from '#src/pages/launcher-page/launcher-view.ts';

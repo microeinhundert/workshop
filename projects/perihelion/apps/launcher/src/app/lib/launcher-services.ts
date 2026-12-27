@@ -1,5 +1,6 @@
 import { NodeHttpClient } from '@effect/platform-node';
 import type { VersionSource } from '@microeinhundert/updates';
+import { FreeSpace } from '@microeinhundert/updates/installing';
 import { Effect, Function, Layer, type Option, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
@@ -10,7 +11,6 @@ import { LauncherStageSource } from '#src/features/install/model/launcher-stage-
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
-import { FreeSpace } from '#src/shared/api/free-space.ts';
 
 /**
  * The network, as an installation uses it. A request makes no span and carries no trace: the address of a download may

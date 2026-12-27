@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/updates",
   "private": true,
-  "description": "What an app needs to bring out new Versions of a product and to take them safely: the signed Version list, its reading against a trusted key, and the command line that creates the key and signs a Version, generic over the product.",
+  "description": "What an app needs to bring out new Versions of a product and to take them safely: the installation that finds, downloads, checks and unpacks a Version, the signed Version list, and the command line that creates the key and signs a Version, generic over the product.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

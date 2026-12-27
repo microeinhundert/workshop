@@ -1,13 +1,12 @@
 import { assert, layer } from '@effect/vitest';
+import { FIRST_PART, INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
 import { Array, Duration, Effect, MutableRef, Option } from 'effect';
 import type { ElectronApplication, Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
-import { INSTALL_PLATFORM } from '#tests/helpers/install-runs.ts';
 import { pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
 import { freePort, isGroupLeft } from '#tests/helpers/playback/stage-fixtures.ts';
 import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
-import { FIRST_PART } from '#tests/helpers/stage-server.ts';
 
 /**
  * The folder of the Launcher that only has its folder and its port from the test.

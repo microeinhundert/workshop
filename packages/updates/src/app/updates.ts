@@ -1,9 +1,13 @@
-export { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
+export { ArchiveDamaged, DiskFull, InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionMissing } from '#src/features/install/model/install-failures.ts';
+
+export { InstallState } from '#src/features/install/model/install-state.ts';
+
+export type { InstalledVersion, VersionInstall } from '#src/features/install/model/version-install.ts';
 
 export type { NamedVersion, Product } from '#src/features/version-list/model/product.ts';
 
-export { SourceFault, VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
+export { VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
 
-export { mayLeadTo, VersionSource } from '#src/features/version-list/model/version-source.ts';
+export { VersionSource } from '#src/features/version-list/model/version-source.ts';
 
 export { InnerPath, Platform, Version, VersionNumber } from '#src/features/version-list/model/version.ts';

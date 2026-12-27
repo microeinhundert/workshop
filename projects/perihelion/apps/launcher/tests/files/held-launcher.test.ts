@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { VersionNumber } from '@microeinhundert/updates';
+import { InstallState, VersionNumber } from '@microeinhundert/updates';
 import { Duration, Effect, FileSystem, Option, Schema } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { holdStopInPage, posterInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';

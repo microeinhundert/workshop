@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 import { Deferred, Effect, Fiber, FileSystem, Function, Layer } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { fakeShell } from '#tests/helpers/fake-shell.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';

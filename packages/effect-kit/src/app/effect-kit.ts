@@ -8,6 +8,8 @@ export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.
 
 export { causeProblem } from '#src/shared/lib/cause-problem.ts';
 
+export { crashReporterFor } from '#src/shared/lib/crash-reporter.ts';
+
 export { type Deadline, deadlineAfter, forAtMost, timeLeft } from '#src/shared/lib/deadline.ts';
 
 export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';

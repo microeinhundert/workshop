@@ -1,237 +1,58 @@
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import type { Version, VersionSource } from '@microeinhundert/updates';
-import { Cause, Effect, Layer, MutableRef, Option, Queue, Ref, Schema, SubscriptionRef, Tuple } from 'effect';
+import type { InstallFailure } from '@microeinhundert/updates';
+import { failureReason, openVersionInstall } from '@microeinhundert/updates/installing';
+import { Effect, Layer, Path } from 'effect';
 
-import { type OnArrived, prepareArchive, receiveArchive, verifyArchive } from '#src/features/install/api/arriving-archive.ts';
-import { clearDownloads, findInstalled, installArchive, makeWay } from '#src/features/install/api/installed-versions.ts';
-import { archiveFrom, listVersions } from '#src/features/install/api/listed-versions.ts';
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
-import { failureReason } from '#src/features/install/model/failure-reason.ts';
-import { InstallFailure, LibraryUnusable, SourceUnknown, VersionMissing } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
-import { pickNewest, type VersionNeeds } from '#src/features/install/model/pick-version.ts';
-import { type InstalledVersion, StageInstall } from '#src/features/install/model/stage-install.ts';
+import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { STAGE, type StageVersion } from '#src/features/install/model/stage-version.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
-import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
+import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
- * How many steps a whole download is reported in at most, beside its beginning: enough for a bar that moves smoothly,
- * and few whatever the size of the network's pieces.
+ * The file in the folder of an installed Stage that says which Version it is. Its name is older than the word Version
+ * and stays, since a Stage with a record of another name would not be found.
  */
-const REPORTED_STEPS = 1000;
+const RECORD_FILE = 'release.json';
 
 /**
- * What this Launcher needs of a Stage.
+ * Whether this Launcher can drive a Stage on this machine.
  */
-const NEEDS: VersionNeeds = {
-  apiVersion: STAGE_API_VERSION,
-  platform: THIS_PLATFORM,
+const isFitting = ({ apiVersion, platform }: StageVersion) => {
+  return apiVersion === STAGE_API_VERSION && platform === THIS_PLATFORM;
 };
 
 /**
- * Tells everyone who follows the installation how far it is.
+ * Writes the reason of a failure to the log, since the state carries no cause out of this process.
  */
-type Announce = (state: InstallState) => Effect.Effect<void>;
-
-/**
- * Reports a download each time it has grown by a step, and at its end.
- */
-const stepwise = ({ size }: Version, arrived: number, announce: Announce): OnArrived => {
-  const step = size / REPORTED_STEPS;
-  const reported = MutableRef.make(arrived);
-
-  return (received) => {
-    if (received < size && received - MutableRef.get(reported) < step) {
-      return Effect.void;
-    }
-
-    MutableRef.set(reported, received);
-
-    return announce(
-      InstallState.cases.Downloading.make({
-        received,
-        size,
-      }),
-    );
-  };
-};
-
-/**
- * Downloads what is not here yet of a Version's archive.
- */
-const download = Effect.fnUntraced(function* (source: VersionSource, version: Version, announce: Announce) {
-  const arrived = yield* prepareArchive(version);
-
-  if (arrived === version.size) {
-    return;
-  }
-
-  const rest = yield* archiveFrom(source, version, arrived);
-
-  yield* announce(
-    InstallState.cases.Downloading.make({
-      received: rest.start,
-      size: version.size,
+const logFailure = (failure: InstallFailure) => {
+  return Effect.logWarning('stage_install_failed').pipe(
+    Effect.annotateLogs({
+      failure: failure._tag,
+      reason: failureReason(failure),
     }),
   );
-  yield* receiveArchive(version, rest, stepwise(version, rest.start, announce));
-}, Effect.scoped);
-
-/**
- * The newest Version that fits this Launcher, of those its source lists.
- */
-const chooseVersion = Effect.fnUntraced(function* (source: VersionSource) {
-  const versions = yield* listVersions(source);
-
-  return yield* Effect.fromOption(pickNewest(versions, NEEDS), () => {
-    return VersionMissing.make({});
-  });
-}, Effect.scoped);
-
-/**
- * Gets the newest Stage that fits this Launcher from its source.
- */
-const fetchStage = Effect.fnUntraced(function* (announce: Announce) {
-  const launcherStageSource = yield* LauncherStageSource;
-
-  const source = yield* Effect.fromOption(launcherStageSource, () => {
-    return SourceUnknown.make({});
-  });
-
-  const version = yield* chooseVersion(source);
-
-  yield* makeWay(version);
-  yield* download(source, version, announce);
-  yield* announce(InstallState.cases.Unpacking.make({}));
-  yield* verifyArchive(version);
-
-  return yield* installArchive(version);
-}, traced('stage.install'));
-
-/**
- * The Stage that is installed, and otherwise one fetched from the source, of which nothing is needed where there is
- * one.
- */
-const obtainStage = Effect.fn('obtainStage')(function* (announce: Announce) {
-  const installed = yield* findInstalled(NEEDS);
-
-  if (Option.isSome(installed)) {
-    yield* clearDownloads();
-
-    return installed.value;
-  }
-
-  const fetched = yield* fetchStage(announce);
-
-  yield* clearDownloads();
-
-  return fetched;
-});
-
-/**
- * Reports a crash of an attempt, but for the failure it may have come after.
- */
-const reportCrash = crashReporterFor(Schema.is(InstallFailure));
-
-/**
- * Shows a crash as a library that cannot be used, so that whoever waits for the Stage is not left waiting for an
- * attempt that has ended.
- */
-const crashed = (cause: unknown) => {
-  return LibraryUnusable.make({
-    cause,
-  });
 };
 
 /**
- * What the attempts to install and those who follow them share.
- */
-interface Installation {
-  readonly installed: Ref.Ref<Option.Option<InstalledVersion>>;
-  /**
-   * The attempts that were asked for and have not begun.
-   */
-  readonly retries: Queue.Queue<void>;
-  readonly state: SubscriptionRef.SubscriptionRef<InstallState>;
-}
-
-/**
- * Shows a failure, and waits until the next attempt is asked for. Its reason goes to the log, since the state carries
- * no cause out of this process.
- */
-const awaitRetry = ({ retries, state }: Installation) => {
-  return Effect.fnUntraced(function* (failure: InstallFailure) {
-    yield* Effect.logWarning('stage_install_failed').pipe(
-      Effect.annotateLogs({
-        failure: failure._tag,
-        reason: failureReason(failure),
-      }),
-    );
-    yield* SubscriptionRef.set(
-      state,
-      InstallState.cases.Failed.make({
-        failure,
-      }),
-    );
-    yield* Queue.take(retries);
-  });
-};
-
-/**
- * Attempts to install the Stage until one attempt does.
- */
-const attemptUntilInstalled = Effect.fnUntraced(function* (installation: Installation) {
-  const { installed, state } = installation;
-
-  const stage = yield* obtainStage((next) => {
-    return SubscriptionRef.set(state, next);
-  }).pipe(Effect.tapCauseIf(Cause.hasDies, reportCrash), Effect.catchDefect(crashed), Effect.tapError(awaitRetry(installation)), Effect.eventually);
-
-  yield* Ref.set(installed, Option.some(stage));
-  yield* SubscriptionRef.set(
-    state,
-    InstallState.cases.Installed.make({
-      version: stage.version,
-    }),
-  );
-});
-
-/**
- * Leaves a failure and asks for the next attempt, in one step, so that several calls ask for one attempt.
- */
-const retryAfterFailure = Effect.fnUntraced(function* ({ retries, state }: Installation) {
-  const hasFailed = yield* SubscriptionRef.modify(state, (current) => {
-    if (InstallState.guards.Failed(current)) {
-      return Tuple.make(true, InstallState.cases.Checking.make({}));
-    }
-
-    return Tuple.make(false, current);
-  });
-
-  if (hasFailed) {
-    yield* Queue.offer(retries, undefined);
-  }
-}, Effect.uninterruptible);
-
-/**
- * Begins to get the Stage onto this machine, for as long as the scope is open: an attempt at once, and another after
- * each failure as soon as it is asked for.
+ * Begins to get the Stage onto this machine, for as long as the scope is open.
  */
 const openInstall = Effect.gen(function* () {
-  const installation: Installation = {
-    installed: yield* Ref.make(Option.none<InstalledVersion>()),
-    retries: yield* Queue.unbounded<void>(),
-    state: yield* SubscriptionRef.make<InstallState>(InstallState.cases.Checking.make({})),
-  };
+  const path = yield* Path.Path;
+  const launcherFolder = yield* LauncherFolder;
 
-  yield* Effect.forkScoped(attemptUntilInstalled(installation));
-
-  return StageInstall.of({
-    changes: SubscriptionRef.changes(installation.state),
-    installed: Ref.get(installation.installed),
-    retry: retryAfterFailure(installation),
+  const install = yield* openVersionInstall({
+    aroundFetch: traced('stage.install'),
+    folder: path.join(launcherFolder, 'stage'),
+    isFitting,
+    onFailed: logFailure,
+    product: STAGE,
+    recordFile: RECORD_FILE,
+    source: yield* LauncherStageSource,
   });
+
+  return StageInstall.of(install);
 });
 
 /**

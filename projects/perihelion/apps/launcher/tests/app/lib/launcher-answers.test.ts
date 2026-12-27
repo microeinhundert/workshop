@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { InstallState } from '@microeinhundert/updates';
 import { Array, Effect, ErrorReporter, FileSystem, Function, Layer, Ref } from 'effect';
 import { Etag, HttpPlatform } from 'effect/http';
 
 import { loader } from '#src/app/http/changes.ts';
 import { launcherAnswers } from '#src/app/lib/launcher-answers.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';

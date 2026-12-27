@@ -1,6 +1,6 @@
+import { InstallState } from '@microeinhundert/updates';
 import { Effect, Layer, Option, Ref, Stream } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';

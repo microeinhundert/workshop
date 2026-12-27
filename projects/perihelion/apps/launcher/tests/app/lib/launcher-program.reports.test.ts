@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { InstallState } from '@microeinhundert/updates';
 import { Array, Effect, FileSystem, Function, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';

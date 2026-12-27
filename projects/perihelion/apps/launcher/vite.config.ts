@@ -20,19 +20,6 @@ const restrictedGlobalsBut = (allowed: string) => {
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // Effect's `FileSystem` does not say how much room a disk has; Node's `statfs` does.
-    files: ['src/shared/api/free-space.ts'],
-    rules: {
-      'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:fs/promises'],
-        },
-      ],
-    },
-  },
-  {
     // Only Node says who is signed in and what the machine is called, which no report may hold.
     files: ['src/features/reports/api/this-machine.ts'],
     rules: {

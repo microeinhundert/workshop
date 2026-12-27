@@ -6,6 +6,19 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
+    // Effect's `FileSystem` does not say how much room a disk has; Node's `statfs` does.
+    files: ['src/shared/api/free-space.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:fs/promises'],
+        },
+      ],
+    },
+  },
+  {
     // An archive of gigabytes is hashed piece by piece, where Effect's `Digest` takes all of its input at once.
     files: ['src/shared/api/file-digest.ts'],
     rules: {

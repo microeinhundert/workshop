@@ -1,12 +1,13 @@
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { exitedWith, printedBy, standInSpawner, structuredLogs, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { INSTALL_PLATFORM, statesToEnd } from '@microeinhundert/updates/testing';
 import { Effect, FileSystem, Layer, MutableRef, Option, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { freshLauncher, INSTALL_PLATFORM, offer, opened, statesToEnd } from '#tests/helpers/install-runs.ts';
+import { freshLauncher, offer, opened } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**

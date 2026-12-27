@@ -19,6 +19,11 @@ const ViewerVersion = Version.mapFields(
 export type ViewerVersion = typeof ViewerVersion.Type;
 
 /**
+ * The program of the viewer inside its archive.
+ */
+export const VIEWER_PROGRAM = InnerPath.make('Viewer.app/Contents/MacOS/Viewer');
+
+/**
  * A product with fields of its own.
  */
 export const VIEWER: Product<ViewerVersion> = {

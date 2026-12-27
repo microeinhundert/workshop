@@ -1,9 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { InstallState, SourceUnreachable } from '@microeinhundert/updates';
 import { Effect, Layer } from 'effect';
 
-import { SourceUnreachable } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { currentSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';

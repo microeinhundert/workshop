@@ -2,11 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { VersionSource } from '@microeinhundert/updates';
+import { InstallState, VersionSource } from '@microeinhundert/updates';
 import { Effect, Layer, Option, Schema, Stream } from 'effect';
 
 import { launcherServices } from '#src/app/lib/launcher-services.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
