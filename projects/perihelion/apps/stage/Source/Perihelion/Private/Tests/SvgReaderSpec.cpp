@@ -168,7 +168,16 @@ void FSvgReaderSpec::Define()
 				}
 			}
 
-			if (const FString Answer = AnswerTo(Text); !Answer.IsEmpty() && !Answer.StartsWith(TEXT("line ")))
+			int32 Lines = 1;
+
+			for (const TCHAR Character : Text)
+			{
+				Lines += Character == TEXT('\n') ? 1 : 0;
+			}
+
+			const FString Answer = AnswerTo(Text);
+
+			if (!Answer.IsEmpty() && !FMath::IsWithinInclusive(FCString::Atoi(*Answer.RightChop(FString(TEXT("line ")).Len())), 1, Lines))
 			{
 				AddError(FString::Printf(TEXT("%s is answered with \"%s\""), *Text, *Answer));
 			}

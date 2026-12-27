@@ -15,8 +15,8 @@ namespace Perihelion::SvgGrid
 	/**
 	 * Sorts a drawing's segments into the cells of a grid over its view box, as fine a grid as it takes for no cell to
 	 * hold more than the limits. The pieces are those of all parts, one part after the other, as `Drawing.Segments` has
-	 * them. Gives the part that brings a cell of even the finest grid over the limits, or at which the drawing's work is
-	 * spent, where one does.
+	 * them. Gives the part that brings a cell of even the finest grid over the limits, or at which the drawing's work
+	 * is spent, where one does.
 	 */
 	TOptional<int32> Fill(FSvgDrawing& Drawing, TConstArrayView<FSvgPart> Parts, FSvgWork& Work);
 }
