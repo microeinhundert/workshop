@@ -1,6 +1,11 @@
-import { Array, Function, Number, Option, pipe, Struct } from 'effect';
+import { Array, DateTime, Function, Number, Option, pipe, Struct } from 'effect';
 
 import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-records.ts';
+
+/**
+ * When every asset of the fake and the scripted GitHub was uploaded.
+ */
+const UPLOADED_AT = pipe(DateTime.make('2026-12-01T09:30:00Z'), Option.getOrThrow);
 
 /**
  * The file a release carries first, whole, as the fake GitHub records it: no digest, uploaded by the workflow. The
@@ -8,6 +13,7 @@ import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-recor
  */
 export const attachedAsset = (release: number, name: string): ReleaseAsset => {
   return {
+    createdAt: UPLOADED_AT,
     digest: Option.none(),
     id: release * 100,
     name,

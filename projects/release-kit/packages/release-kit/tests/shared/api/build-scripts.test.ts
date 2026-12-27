@@ -101,6 +101,7 @@ layer(NodeServices.layer)('Build scripts over npm', (it) => {
           ConfigProvider.ConfigProvider,
           ConfigProvider.fromEnv({
             env: {
+              GITHUB_ACTIONS: 'true',
               RELEASE_KIT_BUILD_ENDS: '480',
             },
           }),
@@ -119,6 +120,44 @@ layer(NodeServices.layer)('Build scripts over npm', (it) => {
           'Where the build needs longer, give the release workflow a higher `build-timeout`, then rerun it; where the command hangs, run it by hand to see what it waits for.',
         ]),
       );
+    });
+  });
+
+  it.effect.each([
+    {
+      answer: HANGING,
+      fix: 'Run it by hand to see what it waits for, then run release-kit again.',
+      title: 'hangs',
+    },
+    {
+      answer: signalled('SIGKILL'),
+      fix: 'Run release-kit again; should the machine keep ending it, free some of its memory first.',
+      title: 'is stopped by a signal',
+    },
+    {
+      answer: failing('the compiler found an error\n'),
+      fix: 'Run `npm run compile` in /repository/packages/widgets and correct what it reports, then run the command again.',
+      title: 'fails',
+    },
+  ])("names a person's next step on their machine, no job and no `build-timeout`, where the script $title", ({ answer, fix }) => {
+    return Effect.gen(function* () {
+      const { exit } = yield* compileOverScript(answer).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnv({
+            env: {
+              RELEASE_KIT_BUILD_ENDS: '480',
+            },
+          }),
+        ),
+        withRetriesElapsed,
+      );
+
+      const shown = Option.map(Exit.findErrorOption(exit), (error) => {
+        return error.fix;
+      });
+
+      assert.deepStrictEqual(shown, Option.some(fix));
     });
   });
 

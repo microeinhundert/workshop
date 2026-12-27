@@ -1,5 +1,5 @@
 import { failing, type FetchStub, type ProcessAnswer, recordedCalls, respondWith, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, Function, Option, Predicate, Ref } from 'effect';
+import { Array, ConfigProvider, DateTime, Effect, Function, Option, Predicate, Ref } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -30,6 +30,7 @@ export const assetBody = (asset: ReleaseAsset) => {
   });
 
   return {
+    created_at: DateTime.formatIso(asset.createdAt),
     digest: Option.getOrNull(asset.digest),
     id: asset.id,
     name: asset.name,

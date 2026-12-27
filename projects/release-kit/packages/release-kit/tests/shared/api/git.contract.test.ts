@@ -7,8 +7,8 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { Git } from '#src/shared/api/git.ts';
 import { committedRepository } from '#tests/helpers/changesets-repository.ts';
-import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
-import { CHANGED_CHANGELOG, CHANGED_SOURCE, GIT_READ_CONTRACT, type GitFacts, RELEASED_CHANGELOG } from '#tests/helpers/platform-contracts.ts';
+import { COMMITTED_AT, makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { CHANGED_CHANGELOG, CHANGED_SOURCE, GIT_READ_CONTRACT, type GitFacts, LEFT_CHANGES, RELEASED_CHANGELOG, secondsOf } from '#tests/helpers/platform-contracts.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**
@@ -20,6 +20,7 @@ const CHANGED_COMMIT = 'c0ffee0000000000000000000000000000000002';
  * The facts of the fake's checkout, at the root the world holds it in.
  */
 const WORLD_FACTS: GitFacts = {
+  committedAt: secondsOf(COMMITTED_AT),
   head: CHANGED_COMMIT,
   outside: '/elsewhere',
   released: RELEASED_COMMIT,
@@ -46,8 +47,18 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
   yield* git(root, ['add', '--all']);
   yield* git(root, ['commit', '--quiet', '--message', 'Change']);
   yield* git(root, ['tag', 'widgets@1.0.1']);
+  yield* git(root, ['mv', 'CHANGELOG.md', 'HISTORY.md']);
+
+  yield* writeFiles(root, {
+    '.git/info/exclude': 'dist/\n',
+    'dist/widgets': 'built',
+    'notes/a "first" draft.txt': 'Widgets',
+  }).pipe(Effect.orDie);
+
+  const committed = yield* git(root, ['show', '--no-patch', '--format=%ct', 'HEAD']);
 
   const facts: GitFacts = {
+    committedAt: committed,
     head: yield* git(root, ['rev-parse', 'HEAD']),
     outside: yield* temporaryDirectory().pipe(Effect.orDie),
     released,
@@ -102,6 +113,10 @@ describe('the git reads contract', () => {
               [RELEASED_COMMIT]: {
                 'CHANGELOG.md': RELEASED_CHANGELOG,
               },
+            },
+            workingTree: {
+              changed: LEFT_CHANGES,
+              committedAt: COMMITTED_AT,
             },
           });
         });

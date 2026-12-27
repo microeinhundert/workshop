@@ -16,9 +16,11 @@ export type TagRef = typeof TagRefSchema.Type;
 /**
  * A file attached to a GitHub Release, by the name GitHub shows it under, whether whole or not ({@link isUploaded}):
  * its size in bytes, the content digest GitHub recorded at its upload (`sha256:<hex>`), none for an asset uploaded
- * before GitHub recorded digests, and the login of who uploaded it, none where the account is gone.
+ * before GitHub recorded digests, when it was uploaded, and the login of who uploaded it, none where the account is
+ * gone.
  */
 const ReleaseAssetSchema = Schema.Struct({
+  createdAt: Schema.DateTimeUtc,
   digest: Schema.Option(Schema.NonEmptyString),
   id: Schema.Int,
   name: Schema.NonEmptyString,

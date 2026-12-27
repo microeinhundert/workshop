@@ -1,7 +1,8 @@
 import { Array, Context, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
 import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import type { GitHubConnection, RunPlace } from '#src/shared/api/github-connection.ts';
+import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
+import type { RunPlace } from '#src/shared/api/run-place.ts';
 import { answerOfStatusFailure, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { GitHubAnswerBroken, GitHubBrokenOff, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubRequestFailed, GitHubUnanswered, GitHubUnavailable, GitHubUnreadable } from '#src/shared/model/github-failures.ts';
 import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
@@ -219,6 +220,47 @@ const brokenOff = (failure: GitHubAnswerBroken) => {
 };
 
 /**
+ * The fix of a request that failed on a person's machine for a reason a job is rerun for; none for one whose fix names
+ * the next step there as it is.
+ */
+const machineFix = (reason: GitHubRequestFailed['reason']) => {
+  return Match.value(reason).pipe(
+    Match.tag('GitHubBrokenOff', 'GitHubUnanswered', Function.constant(Option.some('Run the command again once GitHub answers again; it goes on from what GitHub has.'))),
+    Match.tag('GitHubFileFailed', Function.constant(Option.some('Check that this user can read and write the file, then run the command again.'))),
+    Match.tag('GitHubUnreadable', Function.constant(Option.some('Run the command again; should GitHub keep answering so, report it to release-kit with this message.'))),
+    Match.orElse(Option.none<string>),
+  );
+};
+
+/**
+ * Whether a failure is that of a request to GitHub.
+ */
+const isRequestFailed = Schema.is(GitHubRequestFailed);
+
+/**
+ * A failure of a request with the fix for where it was sent from: written for a job, whose fix is a rerun, and worded
+ * anew on a person's machine ({@link machineFix}).
+ */
+export const wordedFor = (place: RunPlace) => {
+  return <Failure>(failure: Failure | GitHubRequestFailed) => {
+    if (place !== 'machine' || !isRequestFailed(failure)) {
+      return failure;
+    }
+
+    return Option.match(machineFix(failure.reason), {
+      onNone: Function.constant(failure),
+      onSome: (fix) => {
+        return GitHubRequestFailed.make({
+          fix,
+          message: failure.message,
+          reason: failure.reason,
+        });
+      },
+    });
+  };
+};
+
+/**
  * Sends a request on a client and reads its answer with `read` within the call's answer time (30 seconds where it
  * names none); a GitHub that did not answer, or did not finish its answer, cannot answer now.
  */
@@ -256,7 +298,8 @@ const sendAndRead = Effect.fnUntraced(function* <Value, Failure>(client: HttpCli
  * {@link isRetried}) on the bounded transient schedule, honouring `Retry-After` and a rate limit's reset, and then
  * fails as one that needs a rerun. An answer begun but not read within the call's answer time (30 seconds where it
  * names none; a download gets 10 minutes), or one GitHub breaks off midway, is not retried: it fails at once as one
- * that needs a rerun. Any other refusal fails at once with its fix.
+ * that needs a rerun. Any other refusal fails at once with its fix. On a person's machine a rerun reads as running the
+ * command again ({@link wordedFor}).
  */
 export const exchange = <Value, Failure>(connection: GitHubConnection, call: GitHubCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure | GitHubAnswerBroken | GitHubUnavailable>) => {
   const retried = isRetried(call.request);
@@ -270,6 +313,7 @@ export const exchange = <Value, Failure>(connection: GitHubConnection, call: Git
     Effect.catchIf(Schema.is(GitHubAnswerBroken), (failure) => {
       return failure.pipe(brokenOff, Effect.fail);
     }),
+    Effect.mapError(wordedFor(connection.place)),
   );
 };
 

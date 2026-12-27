@@ -35,6 +35,7 @@ const TagObjectBodySchema = Schema.Struct({
  * `starter` for an upload that broke off.
  */
 const AssetBodySchema = Schema.Struct({
+  created_at: Schema.DateTimeUtcFromString,
   digest: Schema.NullOr(Schema.NonEmptyString).pipe(Schema.optionalKey),
   id: Schema.Int,
   name: Schema.NonEmptyString,
@@ -190,6 +191,7 @@ export const encodeCreateRef = HttpClientRequest.schemaBodyJson(CreateRefBodySch
  */
 export const assetOf = (body: typeof AssetBodySchema.Type): ReleaseAsset => {
   return {
+    createdAt: body.created_at,
     digest: Option.fromNullishOr(body.digest),
     id: body.id,
     name: body.name,

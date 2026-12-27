@@ -3,14 +3,15 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import { exitedOutputs, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
 import { BUILD_TIMED_OUT_FIX, buildTimeLeft } from '#src/shared/api/build-deadline.ts';
+import { readRunPlace, rerunWords } from '#src/shared/api/run-place.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { BuildScriptFailed } from '#src/shared/model/build-script-failures.ts';
 
 /**
  * How long a script may take before it is stopped, outside the workflow's build job, whose own limit says it there
- * ({@link buildTimeLeft}): a native build takes many minutes.
+ * ({@link buildTimeLeft}): a native build takes many minutes, and whoever started it can stop it.
  */
-const SCRIPT_TIMEOUT = Duration.minutes(60);
+const SCRIPT_TIMEOUT = Duration.hours(6);
 
 /**
  * How release-kit runs the scripts of a workspace's manifest that build its release files.
@@ -44,6 +45,7 @@ const runScript = (spawner: Spawner) => {
   return Effect.fn('BuildScripts.run')(function* (folder: string, script: string) {
     const line = Tuple.make('npm', 'run', '--silent', '--', script);
     const timeout = yield* buildTimeLeft(SCRIPT_TIMEOUT);
+    const place = yield* readRunPlace;
 
     const run = yield* runBoundedCommand(spawner, {
       line,
@@ -54,6 +56,7 @@ const runScript = (spawner: Spawner) => {
         return BuildScriptFailed.make(
           unfinishedWords({
             line: Array.join(line, ' '),
+            place,
             timedOut: BUILD_TIMED_OUT_FIX,
             tool: 'npm',
           })(error),
@@ -63,7 +66,7 @@ const runScript = (spawner: Spawner) => {
 
     if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
       return yield* BuildScriptFailed.make({
-        fix: `Run \`npm run ${script}\` in ${folder} and correct what it reports, then rerun the job.`,
+        fix: `Run \`npm run ${script}\` in ${folder} and correct what it reports, then ${rerunWords(place)}.`,
         message: exitedOutputs(line, run),
       });
     }
