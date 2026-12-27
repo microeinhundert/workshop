@@ -8,10 +8,12 @@ import type { LauncherScreen } from '#src/pages/launcher-page/screen-parts.ts';
  * none until the first change.
  */
 export const useLeavingScreen = (screen: LauncherScreen): Option.Option<LauncherScreen> => {
-  const [{ latest, leaving }, setShown] = useState({
+  const [shown, setShown] = useState({
     latest: screen,
     leaving: Option.none<LauncherScreen>(),
   });
+
+  const { latest, leaving } = shown;
 
   // React renders again at once, before it shows anything of this render.
   if (latest !== screen) {

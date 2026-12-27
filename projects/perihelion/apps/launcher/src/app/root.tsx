@@ -1,4 +1,3 @@
-import { Function } from 'effect';
 import { type ReactElement, type ReactNode, useId } from 'react';
 import { type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts } from 'react-router';
 
@@ -78,7 +77,7 @@ export const ErrorBoundary = (): ReactElement => {
   const leadAnchor = useId();
 
   return (
-    <WindowFrame currency="current" entrance="words" header={null} leaving={null} name={<Name light={OUTLINE} place="cropped" />} onEscape={Function.constVoid} screenKey="page-error">
+    <WindowFrame currency="current" entrance="words" header={null} leaving={null} name={<Name light={OUTLINE} place="cropped" />} screenKey="page-error">
       <Page
         actions={<ButtonLink href="/" label="Show the Launcher again" />}
         facts={null}

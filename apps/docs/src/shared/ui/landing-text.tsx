@@ -1,5 +1,5 @@
 import { Array, String } from 'effect';
-import type { ReactElement } from 'react';
+import { createElement, Fragment, type ReactElement, type ReactNode } from 'react';
 
 import { inlineCodeParts } from '#src/shared/model/inline-code.ts';
 
@@ -15,6 +15,14 @@ export const ForwardArrow = (): ReactElement => {
 };
 
 /**
+ * The pieces of a text one after the other. A piece is known by its place alone, since the same words may stand twice,
+ * and it never moves, so React takes each as a child of its own and needs no key.
+ */
+const inOrder = (pieces: readonly ReactNode[]): ReactElement => {
+  return createElement(Fragment, null, ...pieces);
+};
+
+/**
  * Props of {@link LandingText}: a sentence of the project, with what it quotes as code between backticks.
  */
 interface LandingTextProps {
@@ -25,20 +33,14 @@ interface LandingTextProps {
  * A sentence of the landing page, what it quotes as code set as code.
  */
 export const LandingText = ({ text }: LandingTextProps): ReactElement => {
-  return (
-    <>
-      {Array.map(inlineCodeParts(text), ({ isCode, text: part }, index) => {
-        if (isCode) {
-          return (
-            <code className="font-mono text-[0.9em] text-fd-foreground" key={index}>
-              {part}
-            </code>
-          );
-        }
+  return inOrder(
+    Array.map(inlineCodeParts(text), ({ isCode, text: part }) => {
+      if (isCode) {
+        return <code className="font-mono text-[0.9em] text-fd-foreground">{part}</code>;
+      }
 
-        return part;
-      })}
-    </>
+      return part;
+    }),
   );
 };
 
@@ -65,14 +67,16 @@ interface CommandNameProps {
 const CommandName = ({ name }: CommandNameProps): ReactElement => {
   return (
     <span className="inline-block max-w-full">
-      {Array.map(String.split(name, NAME_BREAKS), (piece, index) => {
-        return (
-          <span key={index}>
-            {index === 0 ? null : <wbr />}
-            <span className="whitespace-nowrap">{piece}</span>
-          </span>
-        );
-      })}
+      {inOrder(
+        Array.map(String.split(name, NAME_BREAKS), (piece, index) => {
+          return (
+            <span>
+              {index === 0 ? null : <wbr />}
+              <span className="whitespace-nowrap">{piece}</span>
+            </span>
+          );
+        }),
+      )}
     </span>
   );
 };
@@ -89,18 +93,18 @@ interface CommandTextProps {
  * what is copied is the command as it is.
  */
 export const CommandText = ({ command }: CommandTextProps): ReactElement => {
-  return (
-    <>
-      {Array.map(String.split(command, ' '), (word, place) => {
-        return (
-          <span key={place}>
-            {place === 0 ? '' : ' '}
-            {Array.map(String.split(word, VALUE_STARTS), (name) => {
-              return <CommandName key={name} name={name} />;
-            })}
-          </span>
-        );
-      })}
-    </>
+  return inOrder(
+    Array.map(String.split(command, ' '), (word, place) => {
+      return (
+        <span>
+          {place === 0 ? '' : ' '}
+          {inOrder(
+            Array.map(String.split(word, VALUE_STARTS), (name) => {
+              return <CommandName name={name} />;
+            }),
+          )}
+        </span>
+      );
+    }),
   );
 };

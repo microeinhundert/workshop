@@ -35,7 +35,6 @@
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspaces": "*",
     "@react-router/dev": "8.5.4",
-    "@react-router/node": "8.5.4",
     "@tailwindcss/vite": "4.3.5",
     "effect": "4.2.1",
     "fumadocs-core": "16.20.4",
