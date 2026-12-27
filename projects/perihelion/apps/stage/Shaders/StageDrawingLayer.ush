@@ -138,7 +138,7 @@ float3 StageDrawingWhole(FStageDrawingLight Light)
  */
 float StageDrawingWholeBeside(FStageDrawingLight Beside, FStageDrawingLight Light)
 {
-	return StageStrongest(StageDrawingWhole(StageStrongest(Beside.Cover) > 0.0001 ? Beside : Light));
+	return StageStrongest(StageStrongest(Beside.Cover) > 0.0001 ? StageDrawingWhole(Beside) : StageDrawingWhole(Light));
 }
 
 /**
