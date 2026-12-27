@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { ByteSize, Duration, Effect, Fiber, Layer, Queue } from 'effect';
+import { Array, ByteSize, Duration, Effect, Fiber, Layer, Queue, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
+import { Url } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
 import { listReleases } from '#src/features/install/api/stage-releases.ts';
@@ -58,6 +59,28 @@ const listRefusal = Effect.fnUntraced(function* (body: BodyInit) {
 });
 
 layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))('Reading the list of versions', (it) => {
+  it.effect('asks for the list with the query of its address as it is written', () => {
+    return Effect.gen(function* () {
+      const address = `${LIST_ADDRESS}?name=the%20list`;
+      const { publicKey } = yield* A_SOURCE;
+      const list = yield* Effect.fromResult(Url.fromString(address));
+
+      const { asked } = yield* askedOf(
+        {
+          [address]: () => {
+            return new Response('no list');
+          },
+        },
+        listReleases({
+          list,
+          publicKey,
+        }).pipe(Effect.scoped, Effect.flip),
+      );
+
+      deepStrictEqual(Array.map(asked, Struct.get('address')), [address]);
+    });
+  });
+
   it.effect('waits for a list that arrives slowly, for as long as it goes on arriving', () => {
     return Effect.gen(function* () {
       const { body, wanted } = yield* handFedBody;

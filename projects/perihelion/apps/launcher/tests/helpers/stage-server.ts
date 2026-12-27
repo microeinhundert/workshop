@@ -22,6 +22,13 @@ export type OfferedFiles = {
 };
 
 /**
+ * The addresses of files that lie elsewhere, by the paths they are asked for at.
+ */
+type MovedFiles = {
+  readonly [Key in string]: string;
+};
+
+/**
  * What a server of the test's own offers, by path, and what it was asked.
  */
 export interface StageServer {
@@ -38,6 +45,10 @@ export interface StageServer {
    */
   readonly files: MutableRef.MutableRef<OfferedFiles>;
   readonly manner: MutableRef.MutableRef<ArchiveManner>;
+  /**
+   * The archives it sends a request on for, each as the address it sends it to, by path.
+   */
+  readonly moved: MutableRef.MutableRef<MovedFiles>;
 }
 
 /**
@@ -94,11 +105,19 @@ const answerArchive = (bytes: Uint8Array, range: Option.Option<string>, manner: 
 };
 
 /**
- * Answers a request with the file at its path, and keeps what was asked of an archive.
+ * Answers a request with the file at its path, or with the address it moved to, and keeps what was asked of an archive.
  */
-const answerWith = ({ asked, files, manner }: Omit<StageServer, 'address'>) => {
+const answerWith = ({ asked, files, manner, moved }: Omit<StageServer, 'address'>) => {
   return Effect.fnUntraced(
     function* (httpServerRequest: HttpServerRequest.HttpServerRequest) {
+      const elsewhere = Record.get(MutableRef.get(moved), httpServerRequest.url);
+
+      if (Option.isSome(elsewhere)) {
+        MutableRef.update(asked, Array.append(Headers.get(httpServerRequest.headers, 'range')));
+
+        return HttpServerResponse.redirect(elsewhere.value);
+      }
+
       const file = yield* Effect.fromOption(Record.get(MutableRef.get(files), httpServerRequest.url));
 
       if (String.endsWith(httpServerRequest.url, '.json')) {
@@ -127,6 +146,7 @@ export const stageServer = Effect.gen(function* () {
     asked: MutableRef.make<readonly Option.Option<string>[]>([]),
     files: MutableRef.make<OfferedFiles>({}),
     manner: MutableRef.make<ArchiveManner>('serves'),
+    moved: MutableRef.make<MovedFiles>({}),
   };
 
   const services = yield* HttpRouter.serve(HttpRouter.add('*', '/*', answerWith(server)), {

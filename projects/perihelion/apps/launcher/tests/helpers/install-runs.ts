@@ -73,7 +73,12 @@ export interface TestLauncher {
 export const offer = Effect.fnUntraced(function* ({ keyFile, server }: TestLauncher, stage: PackagedStage, otherKey?: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const list = yield* signRelease(otherKey ?? keyFile, stage);
+
+  const list = yield* signRelease(otherKey ?? keyFile, {
+    ...stage,
+    address: Option.none(),
+  });
+
   const archive = yield* fileSystem.readFile(stage.file);
 
   MutableRef.set(server.files, {
