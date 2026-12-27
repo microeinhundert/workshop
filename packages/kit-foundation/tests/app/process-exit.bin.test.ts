@@ -78,10 +78,13 @@ layer(NodeServices.layer)('Process exit', (it) => {
 
   it.effect('gives a slow reader of each stream all of what a failing program wrote, then ends with its code', () => {
     return Effect.gen(function* () {
+      // Each reader takes one byte before it pauses, so its pause starts with the program's writing and not with the
+      // program's start, which a busy machine delays.
       const run = yield* runScript(unindent`
+        slowly() { { dd bs=1 count=1 2> /dev/null; sleep 1; cat; } | wc -c; }
         {
-          { node "$PROGRAM" 2>&3; echo $? > code; } | { sleep 1; wc -c > out; }
-        } 3>&1 | { sleep 1; wc -c > err; }
+          { node "$PROGRAM" 2>&3; echo $? > code; } | slowly > out
+        } 3>&1 | slowly > err
         cat code out err
       `);
 
@@ -209,11 +212,15 @@ layer(NodeServices.layer)('Process exit', (it) => {
 
       const folder = yield* temporaryDirectory({
         'late.mjs': unindent`
+          import { existsSync, writeFileSync } from 'node:fs';
+
           import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';
 
           const { stderr, stdout } = globalThis.process;
           const write = stderr.write.bind(stderr);
           let writes = 0;
+          let countsLeft = 5;
+          let ending = false;
 
           stderr.write = (...said) => {
             writes += 1;
@@ -222,20 +229,35 @@ layer(NodeServices.layer)('Process exit', (it) => {
           };
 
           setInterval(() => {
-            stdout.write(String(writes) + ' ');
-          }, 100);
+            if (ending) {
+              stdout.write(String(writes) + ' ');
+              countsLeft -= 1;
 
-          setTimeout(() => {
-            exitProcess(2);
-            throw new Error('too late');
-          }, 300);
+              if (countsLeft === 0) {
+                writeFileSync('counted', '');
+              }
+            } else if (existsSync('gone')) {
+              ending = true;
+              exitProcess(2);
+              throw new Error('too late');
+            }
+          }, 50);
 
           stdout.write('x'.repeat(${OUTPUT_LENGTH}));
         `,
       });
 
+      // The exception waits until the reader of standard error has gone, and the reader of standard output until the
+      // reports have been counted several times after the exception, or the program has ended without that.
+      const script = unindent`
+        {
+          { node late.mjs 2>&3; echo $? > code; : > counted; } | { until [ -e counted ]; do sleep 0.05; done; tr -d x; } > writes
+        } 3>&1 | { exec <&-; : > gone; }
+        cat code writes
+      `;
+
       const run = yield* runProcess(
-        ChildProcess.make('sh', ['-c', '{ { node late.mjs 2>&3; echo $? > code; } | { sleep 1; tr -d x; } > writes; } 3>&1 | true; cat code writes'], {
+        ChildProcess.make('sh', ['-c', script], {
           cwd: folder,
           forceKillAfter: WRITE_GRACE,
           stdin: 'ignore',
