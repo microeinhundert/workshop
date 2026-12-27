@@ -16,14 +16,14 @@ const VERSION = '0.0.0';
 const assembleFromWorkspace = Effect.fn('assembleFromWorkspace')(function* (out: string) {
   const path = yield* Path.Path;
   const root = yield* workspaceRoot(import.meta.dirname);
-  const projects = yield* assembleDeployment(root, path.resolve(out));
+  const paths = yield* assembleDeployment(root, path.resolve(out));
 
-  yield* Console.log(`assembled ${projects.length} documented project(s) into ${out}: ${Array.join(projects, ', ')}`);
+  yield* Console.log(`assembled ${paths.length} site(s) into ${out}: ${Array.join(paths, ', ')}`);
 });
 
 /**
- * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and writes the pages beside them that
- * list, index and map the projects.
+ * `assemble <out>`: copies every project's built docs into `<out>/<project>/` and every other part of the site to its
+ * path, and writes the pages beside them that list, index and map them.
  */
 const assembleCommand = Command.make(
   'assemble',

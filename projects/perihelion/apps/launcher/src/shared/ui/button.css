@@ -1,0 +1,165 @@
+/**
+ * A button is as large as it looks, and takes a press on the whole height a finger needs, which lies over it unseen. It
+ * is never narrower than its words with the room beside them, also where it shares a row.
+ */
+.button {
+  -webkit-app-region: no-drag;
+  align-items: center;
+  background: none;
+  block-size: var(--button-height);
+  border: 0;
+  color: var(--color-paper);
+  display: inline-flex;
+  flex: none;
+  font: var(--control-font);
+  font-stretch: var(--control-width);
+  justify-content: center;
+  letter-spacing: var(--control-spacing);
+  min-inline-size: calc-size(max-content, max(size, var(--button-width)));
+  padding-inline: var(--button-padding);
+  position: relative;
+  text-decoration: none;
+  transition:
+    background-color var(--time-answer) var(--ease-soft),
+    color var(--time-answer) var(--ease-soft),
+    opacity var(--time-answer) var(--ease-soft);
+  white-space: nowrap;
+
+  &::after {
+    block-size: max(100%, var(--target));
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-paper);
+    outline-offset: var(--stroke-focus);
+  }
+
+  &[aria-disabled='true'] {
+    opacity: var(--dim-busy);
+  }
+}
+
+.button-label {
+  text-box: trim-both cap alphabetic;
+}
+
+/**
+ * Its word grows in its own width when the pointer is over it, the way the name's letters widen.
+ */
+.button[data-look='slab'] {
+  block-size: var(--display-cap);
+  font: var(--slab-font);
+  font-stretch: var(--display-width);
+  letter-spacing: var(--display-spacing);
+  min-inline-size: var(--slab-width);
+  padding-inline: var(--slab-padding);
+  text-transform: uppercase;
+  word-spacing: var(--display-word-spacing);
+
+  & > .button-label {
+    transition: scale var(--time-arrive) var(--ease-lights);
+  }
+
+  &:hover:not([aria-disabled='true']) > .button-label {
+    scale: var(--slab-hover) 1;
+  }
+
+  &:active:not([aria-disabled='true']) > .button-label {
+    scale: var(--slab-pressed) 1;
+  }
+}
+
+.button:where([data-look='slab'], [data-look='main']) {
+  background-color: var(--color-paper);
+  color: var(--color-ground);
+
+  &:hover:not([aria-disabled='true']) {
+    background-color: var(--color-paper-hover);
+  }
+
+  &:active:not([aria-disabled='true']) {
+    background-color: var(--color-paper-pressed);
+  }
+}
+
+.button[data-look='other'] {
+  box-shadow: inset 0 0 0 var(--stroke-frame) var(--color-frame);
+
+  &:hover:not([aria-disabled='true']) {
+    background-color: var(--color-ground-hover);
+  }
+
+  &:active:not([aria-disabled='true']) {
+    background-color: var(--color-ground-pressed);
+  }
+}
+
+.button[data-look='quiet'] {
+  color: var(--color-quiet);
+  min-inline-size: 0;
+  padding-inline: 0;
+
+  & > .button-label {
+    text-decoration: underline var(--stroke-rule) var(--color-underline);
+    text-underline-offset: var(--control-underline-offset);
+  }
+
+  &:hover:not([aria-disabled='true']),
+  &:active:not([aria-disabled='true']) {
+    color: var(--color-paper);
+  }
+}
+
+/**
+ * In the header a button does not grow with the window.
+ */
+.button[data-size='small'] {
+  block-size: var(--button-small-height);
+  font: var(--control-small-font);
+  font-stretch: var(--control-width);
+  letter-spacing: var(--control-small-spacing);
+  min-inline-size: 0;
+}
+
+.button[data-size='small'][data-look='other'] {
+  box-shadow: inset 0 0 0 var(--stroke-rule) var(--color-frame);
+  font: var(--control-small-font-framed);
+  font-stretch: var(--control-width);
+  padding-inline: var(--button-small-padding);
+}
+
+/**
+ * In colours of the person's own a button has a frame, and its words no plate of the system's, which would cover it.
+ */
+@media (forced-colors: active) {
+  .button[data-look] {
+    border: var(--stroke-line) solid ButtonText;
+
+    & > .button-label {
+      color: ButtonText;
+      forced-color-adjust: none;
+    }
+
+    &[aria-disabled='true'] {
+      border-color: GrayText;
+      opacity: 1;
+
+      & > .button-label {
+        color: GrayText;
+      }
+    }
+  }
+
+  .button[data-look='quiet'] {
+    border: 0;
+
+    & > .button-label {
+      color: LinkText;
+    }
+  }
+}

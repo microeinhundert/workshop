@@ -96,6 +96,10 @@ ruleTester.run('house/max-comment-width', maxCommentWidth, {
       name: 'a directive of another tool',
     },
     {
+      code: `// react-doctor-disable-next-line react-doctor/no-x -- ${words(30)}\nconsole.log(1);`,
+      name: 'a directive of React Doctor, whose reason has to stay on its line',
+    },
+    {
       code: `/// <reference types="${words(30)}" />\nconst value = 1;`,
       name: 'a triple-slash directive',
     },

@@ -13,8 +13,9 @@ import * as stopStage from '#src/app/http/stop-stage.ts';
 import * as takePageFault from '#src/app/http/take-page-fault.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
-import { type CommandForm, commandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
+import { type CommandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
+import { formOf } from '#tests/helpers/asked-by.ts';
 import { recordedReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { recordedStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
@@ -115,23 +116,23 @@ describe('the routes of the page', () => {
   it.effect.each([
     {
       call: 'retry',
-      form: commandForm('retry'),
+      form: formOf('retry'),
     },
     {
       call: 'start /stage/Perihelion 1.4.0',
-      form: commandForm('start'),
+      form: formOf('start'),
     },
     {
       call: 'stop',
-      form: commandForm('stop'),
+      form: formOf('stop'),
     },
     {
       call: 'flashes softened: true',
-      form: commandForm('soften'),
+      form: formOf('soften'),
     },
     {
       call: 'flashes softened: false',
-      form: commandForm('flash'),
+      form: formOf('flash'),
     },
     {
       call: 'playing: false at 32.5',
@@ -153,7 +154,7 @@ describe('the routes of the page', () => {
 
   it.effect('answer a refusal as data, without its cause', () => {
     return Effect.gen(function* () {
-      const { status, text } = yield* sentForm(commandForm('soften'), {
+      const { status, text } = yield* sentForm(formOf('soften'), {
         install: INSTALLED,
         isRefusing: true,
       });
@@ -246,7 +247,7 @@ describe('the routes of the page', () => {
 
   it.effect('say that there is no Stage to start', () => {
     return Effect.gen(function* () {
-      const { text, told } = yield* sentForm(commandForm('start'), {
+      const { text, told } = yield* sentForm(formOf('start'), {
         install: CHECKING,
       });
 

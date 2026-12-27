@@ -9,8 +9,9 @@ projects/<project>/  one project: apps/, packages/, docs/ (adr/ and its document
                      AGENTS.md, GLOSSARY.md, README.md, .agents/ (its skills and rules)
 packages/            the shared packages, each with its README
 apps/docs/           the docs shell: one site that serves each project's docs at /<project>/
+apps/storybook/      the Storybook shell: one Storybook with the interface parts of every project
 docs/                the repository-wide decisions (adr/), the agents' setup (agents/) and the
-                     shared conventions (conventions.md)
+                     shared conventions (conventions.md, with a reference per topic in conventions/)
 ```
 
 The repository is one npm workspace (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`).
@@ -35,6 +36,7 @@ npm run check:agent    # the same check in the background, for an agent whose to
 npm run build          # build every workspace
 npm run watch          # rerun format check, lint, type check and tests for the files you change
 npm run test:coverage  # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
+npm run storybook      # open every project's interface parts in one Storybook, redrawn as you edit
 npm run fmt            # format every package and the files the root owns
 npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with shellcheck (Docker, or both on the PATH)
 ```
@@ -51,6 +53,6 @@ The workflows in [`.github/workflows/`](.github/workflows/) explain themselves i
 ## Knowledge
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions, which every project's own add to.
-- [`docs/conventions.md`](docs/conventions.md): the conventions of every TypeScript package and of every README.
+- [`docs/conventions.md`](docs/conventions.md): the conventions of every TypeScript package and of every README: the core that holds for every change, and the index of the references in `docs/conventions/`, one per topic.
 - [`GLOSSARY.md`](GLOSSARY.md) and [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md): the repository-wide terms, and the index of every project's glossary.
 - [`docs/adr/`](docs/adr/): the repository-wide decisions.

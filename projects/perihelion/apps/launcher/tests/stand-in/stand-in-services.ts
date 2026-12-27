@@ -1,4 +1,4 @@
-import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
+import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
@@ -123,10 +123,15 @@ const standInInstall = Effect.gen(function* () {
 
   return StageInstall.of({
     changes: SubscriptionRef.changes(state),
-    installed: Effect.succeedSome({
-      executable: '/stand-in/Perihelion',
-      version: VERSION,
-    }),
+    // Held in one state, it has nothing to start, so a start is refused too.
+    installed: pipe(
+      Option.liftPredicate(held, Option.isNone),
+      Option.as({
+        executable: '/stand-in/Perihelion',
+        version: VERSION,
+      }),
+      Effect.succeed,
+    ),
     retry: installation,
   });
 });

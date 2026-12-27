@@ -1,24 +1,57 @@
-import { Array, ByteSize, Function, Schema, Struct } from 'effect';
+import { Array, ByteSize, type Option, Schema } from 'effect';
 
-import type { StageLight } from '#src/shared/ui/stage-name.tsx';
+import type { NameLight } from '#src/shared/ui/name.tsx';
+import type { TitleTone } from '#src/shared/ui/title.tsx';
 
 /**
- * What a button of a screen does: begins the installation again, starts the Stage, closes it, or answers the warning
- * of flashing light, with the flashes softened or as they are.
+ * What a button of the page does: agrees to reports or declines them, closes the page about them, answers the warning
+ * of flashing light, with the flashes as they are or softened, pauses the Show or plays it, begins the installation
+ * again, or starts the Stage or closes it.
  */
-export type ScreenCommand = 'flash' | 'retry' | 'soften' | 'start' | 'stop';
+export type ScreenCommand = 'agree' | 'close' | 'decline' | 'flash' | 'pause' | 'play' | 'retry' | 'soften' | 'start' | 'stop';
 
 /**
- * A button of a screen: what it does and what it says.
+ * How much a button asks to be pressed: the step most people take next, of which a screen has one at most, a step
+ * beside it, or a way out that stays quiet.
+ */
+type ActionRank = 'main' | 'other' | 'quiet';
+
+/**
+ * A button of a screen: what it does, what it says, and how much it asks to be pressed.
  */
 export interface ScreenAction {
   readonly command: ScreenCommand;
-  /**
-   * Whether it is the step most people take next, of which a screen has one at most.
-   */
-  readonly isMain: boolean;
   readonly label: string;
+  readonly rank: ActionRank;
 }
+
+/**
+ * The name of a screen about the Stage, which stays the same while only its numbers change.
+ */
+export type StageKey =
+  | 'archive-damaged'
+  | 'checking'
+  | 'closing'
+  | 'disk-full'
+  | 'downloading'
+  | 'flash-warning'
+  | 'library-unusable'
+  | 'lost'
+  | 'port-taken'
+  | 'ready'
+  | 'release-missing'
+  | 'releases-untrusted'
+  | 'running'
+  | 'source-unknown'
+  | 'source-unreachable'
+  | 'starting'
+  | 'unpacking'
+  | 'version-mismatch';
+
+/**
+ * The name of a screen: one about the Stage, the question of reports, or their settings.
+ */
+export type ScreenKey = 'question' | 'reports' | StageKey;
 
 /**
  * What goes on while a screen is shown: nothing, work of unknown length, a download, or the Show's 90 seconds.
@@ -34,7 +67,6 @@ export const ScreenProgress = Schema.TaggedUnion({
   },
   None: {},
   Show: {
-    isPlaying: Schema.Boolean,
     seconds: Schema.Finite,
   },
   Work: {},
@@ -46,48 +78,75 @@ export const ScreenProgress = Schema.TaggedUnion({
 export type ScreenProgress = typeof ScreenProgress.Type;
 
 /**
- * One screen of the Launcher: what is going on, what that means for the person, and what they can do next.
+ * What every screen has: its buttons, the main one first, its name, and how the Stage shines through the app's name.
  */
-export interface LauncherScreen {
+interface ScreenBase<Key extends ScreenKey> {
   readonly actions: readonly ScreenAction[];
-  /**
-   * The name of the screen, which stays the same while only its numbers change.
-   */
-  readonly key: string;
-  readonly light: StageLight;
-  readonly progress: ScreenProgress;
-  readonly text: string;
-  /**
-   * The title in its two lines. Every title has two, so all of them are set in one size.
-   */
-  readonly title: readonly [string, string];
+  readonly key: Key;
+  readonly light: NameLight;
 }
 
 /**
- * What a screen is unless it says otherwise: the light is out, nothing goes on and there is nothing to press.
+ * A screen to look at while something goes on: the name in its light, a sentence or two, and the title with what can
+ * be done.
  */
-export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'progress'> = {
-  actions: [],
-  light: 'out',
-  progress: ScreenProgress.cases.None.make({}),
-};
+export interface PosterScreen<Key extends ScreenKey = ScreenKey> extends ScreenBase<Key> {
+  readonly kind: 'poster';
+  readonly progress: ScreenProgress;
+  readonly title: string;
+  /**
+   * What that means for the person, a sentence each.
+   */
+  readonly words: readonly string[];
+}
 
 /**
- * How much of the name the Stage shines through, from 0 to 1, its whole width: as much as has arrived of a download,
- * and otherwise all of it.
+ * A screen to read and to decide on, below which the name stands cropped.
  */
-export const litPart = ScreenProgress.match({
-  Download: Struct.get('part'),
-  None: Function.constant(1),
-  Show: Function.constant(1),
-  Work: Function.constant(1),
-});
+export interface PageScreen<Key extends ScreenKey = ScreenKey> extends ScreenBase<Key> {
+  /**
+   * What the facts are about, where they do not say so themselves.
+   */
+  readonly caption: Option.Option<string>;
+  /**
+   * What to know before a button is pressed, or what to do, each fact in its lines. The first stands over the buttons.
+   */
+  readonly facts: readonly (readonly string[])[];
+  readonly kind: 'page';
+  /**
+   * What matters most, in its lines.
+   */
+  readonly lead: readonly string[];
+  /**
+   * What follows from pressing a button, in its lines, where the facts do not say so.
+   */
+  readonly note: Option.Option<readonly string[]>;
+  /**
+   * The title in its two lines. Every page has two, so all of them are set in one size.
+   */
+  readonly title: readonly [string, string];
+  readonly tone: TitleTone;
+}
+
+/**
+ * One screen of the Launcher.
+ */
+export type LauncherScreen<Key extends ScreenKey = ScreenKey> = PageScreen<Key> | PosterScreen<Key>;
+
+/**
+ * A screen about the Stage.
+ */
+export type StageScreen = LauncherScreen<StageKey>;
 
 /**
  * The title of a screen as one sentence.
  */
-export const titleOf = ({ title }: Pick<LauncherScreen, 'title'>): string => {
-  return Array.join(title, ' ');
+export const titleOf = (screen: LauncherScreen): string => {
+  if (screen.kind !== 'poster') {
+    return Array.join(screen.title, ' ');
+  }
+
+  return screen.title;
 };
 
 /**

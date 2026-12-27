@@ -1,0 +1,8 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - progressbar "Closing the Stage"
+  - paragraph: Its window closes too.
+  - paragraph: You can start it again from here.
+  - status
+  - heading "Closing the Stage" [level=1]

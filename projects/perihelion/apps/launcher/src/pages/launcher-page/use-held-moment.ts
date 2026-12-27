@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
+import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
  * A moment the timeline is kept at, wherever the Show is.
@@ -27,6 +28,10 @@ export interface ShowMover {
    * Whether the Stage refused the last command, so the Show is where it was.
    */
   readonly isRefused: boolean;
+  /**
+   * Whether there is a Show to move. One that begins is not where the one before it was held.
+   */
+  readonly isThere: boolean;
   /**
    * Asks the Stage to go to a moment, and settles once it has answered or another command took the place of this one.
    */
@@ -140,9 +145,7 @@ const isShown = (transport: Transport) => {
  * What the Stage last said, for what happens between two renders.
  */
 const useLastSaid = (transport: Transport) => {
-  const [lastSaid] = useState(() => {
-    return MutableRef.make(transport);
-  });
+  const lastSaid = useMutableRef(transport);
 
   useEffect(() => {
     MutableRef.set(lastSaid, transport);
@@ -152,17 +155,30 @@ const useLastSaid = (transport: Transport) => {
 };
 
 /**
- * Keeps the timeline at a moment of the person's until the Stage is there.
+ * Lets go of the moment the timeline is kept at as this comes to be so. While it stays so, a moment can be held anew.
  */
-export const useHeldMoment = (transport: Transport, { isRefused, move }: ShowMover): HeldTimeline => {
-  const lastSaid = useLastSaid(transport);
-  const [held, setHeld] = useState(Option.none<HeldMoment>());
+const useLetGo = (isDue: boolean, setHeld: (held: Option.Option<HeldMoment>) => void) => {
+  const [wasDue, setWasDue] = useState(false);
 
-  useEffect(() => {
-    if (isRefused) {
+  // React renders again at once, before it shows anything of this render.
+  if (wasDue !== isDue) {
+    setWasDue(isDue);
+
+    if (isDue) {
       setHeld(Option.none());
     }
-  }, [isRefused]);
+  }
+};
+
+/**
+ * Keeps the timeline at a moment of the person's until the Stage is there.
+ */
+export const useHeldMoment = (transport: Transport, { isRefused, isThere, move }: ShowMover): HeldTimeline => {
+  const lastSaid = useLastSaid(transport);
+  const [held, setHeld] = useState(Option.none<HeldMoment>);
+
+  useLetGo(isRefused, setHeld);
+  useLetGo(!isThere, setHeld);
 
   return {
     held: Option.filter(held, isShown(transport)),

@@ -1,0 +1,103 @@
+import { HeldLauncher } from '#.storybook/held-launcher.tsx';
+import preview from '#.storybook/preview.ts';
+import { fits, SCREEN_META } from '#.storybook/screens.tsx';
+import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
+
+/**
+ * What the Launcher says of a press that did not work. The story presses the button itself, as a person would.
+ */
+const meta = preview.meta({
+  ...SCREEN_META,
+  args: {
+    screen: 'a ready Stage that is gone',
+  },
+  component: HeldLauncher,
+  title: 'Screens/Refusals',
+});
+
+/**
+ * The Stage was removed since. What became of the press takes the place of the sentences, and nothing else moves.
+ */
+export const ReadyButGone = meta.story({
+  args: {
+    screen: 'a ready Stage that is gone',
+  },
+  name: 'Ready but gone',
+  tags: ['picture'],
+});
+
+ReadyButGone.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+ReadyButGone.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The same after the Stage has closed, beside the longest title of a poster.
+ */
+export const ClosedAndGone = meta.story({
+  args: {
+    screen: 'a closed Stage that is gone',
+  },
+  name: 'Closed and gone',
+});
+
+ClosedAndGone.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+ClosedAndGone.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The same on a page, where it stands beside the button.
+ */
+export const FailedAndGone = meta.story({
+  args: {
+    screen: 'a failure whose Stage is gone',
+  },
+  name: 'Failed and gone',
+});
+
+FailedAndGone.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+FailedAndGone.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Stage does not take a pause, and the Show plays on.
+ */
+export const RefusedPause = meta.story({
+  args: {
+    screen: 'a refused pause',
+  },
+  name: 'Refused pause',
+});
+
+RefusedPause.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedPause.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Stage does not take the answer to its warning. Nothing is wider than these two buttons and what stands beside
+ * them.
+ */
+export const RefusedAnswer = meta.story({
+  args: {
+    screen: 'a refused answer to the warning',
+  },
+  name: 'Refused answer',
+  tags: ['picture'],
+});
+
+RefusedAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The start in the header of the question is refused, and said where the question has its note.
+ */
+export const AskedWhileGone = meta.story({
+  args: {
+    screen: 'the question while the Stage is gone',
+  },
+  name: 'Asked while gone',
+});
+
+AskedWhileGone.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+AskedWhileGone.test('fits the largest window', LARGEST_WINDOW, fits);

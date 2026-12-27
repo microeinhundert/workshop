@@ -1,0 +1,66 @@
+.poster {
+  inset: 0;
+  position: absolute;
+}
+
+/**
+ * The words belong to the title they explain, so they stand over it, and what is left of the window's height keeps them
+ * from the name.
+ */
+.poster-band {
+  align-items: end;
+  display: grid;
+  inset-block-end: calc(var(--margin) + var(--display-cap) + var(--space-between));
+  inset-inline: var(--margin);
+  position: absolute;
+}
+
+/**
+ * The first sentence stands below the name's P and the second below its H; one alone takes the room of both. A figure
+ * that counts ends with the N.
+ */
+.poster-words {
+  column-gap: var(--space-columns);
+  display: grid;
+  grid-template-columns: calc(var(--at-h) - var(--space-columns)) 1fr auto;
+
+  & > .lead:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.poster-words,
+.poster-alert {
+  grid-area: 1 / 1;
+}
+
+.poster-foot {
+  align-items: flex-end;
+  display: flex;
+  inset-block-end: var(--margin);
+  inset-inline: var(--margin);
+  justify-content: space-between;
+  position: absolute;
+}
+
+/**
+ * The figure is a word of the title, and set as one.
+ */
+.poster-title {
+  display: flex;
+  font: var(--display-font);
+  font-stretch: var(--display-width);
+  gap: var(--display-figure-gap);
+  letter-spacing: var(--display-spacing);
+
+  & > .figure {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+.poster-actions {
+  align-items: center;
+  block-size: var(--display-cap);
+  display: flex;
+  gap: var(--space-columns);
+}

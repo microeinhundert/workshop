@@ -1,0 +1,40 @@
+- main:
+  - heading "Strokes" [level=1]
+  - paragraph: What only divides is fine. What a person works with is strong.
+  - separator
+  - heading "A rule" [level=2]
+  - paragraph: Between two parts of a page, under quiet words, and round a small button.
+  - list:
+    - listitem:
+      - code: "--stroke-rule"
+      - code: 1px
+  - heading "A frame" [level=2]
+  - paragraph: Round a button that is not the main one.
+  - list:
+    - listitem:
+      - code: "--stroke-frame"
+      - code: 1.5px
+  - heading "A line" [level=2]
+  - paragraph: The rail of the timeline, the mark of a message, and the dark hair that keeps a light edge apart from the picture.
+  - list:
+    - listitem:
+      - code: "--stroke-line"
+      - code: 3px
+  - heading "An edge" [level=2]
+  - paragraph: Where the light in the name ends, and the knob of the timeline.
+  - list:
+    - listitem:
+      - code: "--stroke-edge"
+      - code: 4px
+  - heading "An outline" [level=2]
+  - paragraph: The letters of the name when something failed. Half of it lies behind the letter.
+  - list:
+    - listitem:
+      - code: "--stroke-outline"
+      - code: 4px
+  - heading "The focus" [level=2]
+  - paragraph: Round what the keyboard is on, and as far away from it.
+  - list:
+    - listitem:
+      - code: "--stroke-focus"
+      - code: 3px

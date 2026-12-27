@@ -1,0 +1,430 @@
+/**
+ * What stands in for the Launcher's narrow face where the Mac's own is missing: the narrowest heavy face of the system,
+ * scaled so that every line is as long as in the Mac's face, and so stays inside the window. The lines are lower then,
+ * not longer.
+ */
+@font-face {
+  font-family: 'Poster Impact';
+  font-weight: 700;
+  size-adjust: 51%;
+  src: local('Impact');
+}
+
+@font-face {
+  font-family: 'Poster Narrow';
+  font-weight: 700;
+  size-adjust: 46%;
+  src: local('Liberation Sans Narrow Bold'), local('Arial Narrow Bold');
+}
+
+@font-face {
+  font-family: 'Poster Plain';
+  font-weight: 700;
+  size-adjust: 37.5%;
+  src: local('Liberation Sans Bold'), local('Arial Bold');
+}
+
+@font-face {
+  font-family: 'Poster Wide';
+  font-weight: 700;
+  size-adjust: 34%;
+  src: local('DejaVu Sans Bold');
+}
+
+/**
+ * The tokens of the Launcher's design system, each named for its job. The parts and layouts beside this file take every
+ * colour, type step, space, stroke, duration and easing from here. A comment names what stands below it and, after a
+ * colon, says what it is for: the Storybook's pages about the design system are made of both.
+ */
+:root {
+  /**
+   * Unit: the one measure that grows. It is 1 px in the window the Launcher opens with, less in a smaller and more in
+   * a larger one. What is read and pressed grows by it. The header does not grow.
+   */
+  --unit: clamp(0.92px, min(0.0868vw, 0.1389vh), 1.2px);
+
+  /**
+   * Margin: the room round everything, and the width between two of them, which is the name's.
+   */
+  --margin: 2.78vw;
+  --measure: calc(100vw - 2 * var(--margin));
+
+  /**
+   * Columns: where they begin, in parts of the name's width: at the left edge of its H on a poster and of its second
+   * E on a page, and at half of the way there, so that four things stand in even steps and the third of them at the E
+   * too.
+   */
+  --at-h: 39.35%;
+  --at-e: 51.6%;
+  --at-quarter: 25.8%;
+
+  /**
+   * What is read: the ground, what is read on it first, and what only explains.
+   */
+  --color-ground: #0a0a0b;
+  --color-paper: #f6f3ee;
+  --color-quiet: #bdb8b0;
+
+  /**
+   * Under the pointer: the one main step while the pointer is over it and while it is pressed, and any surface of the
+   * ground.
+   */
+  --color-paper-hover: #ffffff;
+  --color-paper-pressed: #c4bfb7;
+  --color-ground-hover: #2c2c30;
+  --color-ground-pressed: #45454a;
+
+  /**
+   * The name: its letters without light, and their bare outline.
+   */
+  --color-unlit: #2c2c30;
+  --color-outline: #6b6862;
+
+  /**
+   * Lines: between two parts of a page, the frame of a button, the line under quiet words, and what is still to come
+   * of a timeline.
+   */
+  --color-rule: #39393d;
+  --color-frame: #8a867f;
+  --color-underline: #bdb8b066;
+  --color-ahead: #8f8c92;
+
+  /**
+   * The warning: that a Show flashes, and nothing else.
+   */
+  --color-warning: #ffd21f;
+
+  /**
+   * The light: the colours of the picture in the name from its left to its right, which a figure takes on where the
+   * light is.
+   */
+  --colors-light: #52c7f2, #5cb0ff 18%, #8c9bff 30%, #ff74b8 40%, #ff7088 55%, #ff8d6b 68%, #ff9f55;
+
+  /**
+   * Dimmed letters: how much of the ground lies over a name at rest, over one that starts or closes, where the
+   * closing begins, and over what is still to come of the Show.
+   */
+  --dim-rest: 0.55;
+  --dim-pass: 0.45;
+  --dim-start: 0.93;
+  --dim-close-from: 0.6;
+  --dim-close: 0.8;
+  --dim-ahead: 0.68;
+
+  /**
+   * Below a page: how much of it lies over a name in full light there, where it must not pull the eye from what is
+   * read.
+   */
+  --dim-page: 0.5;
+
+  /**
+   * What is left: of a button that takes no press just now, and of words that may be out of date.
+   */
+  --dim-busy: 0.45;
+  --dim-outdated: 0.76;
+
+  /**
+   * Faces: the Mac's own, which alone has the width and the weight of a poster. Asked for by the general name of a
+   * system's face, another system would give its wide one before its narrow one was tried.
+   */
+  --face-display: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif;
+  --face-text: BlinkMacSystemFont, -apple-system, 'Liberation Sans', Arial, system-ui, sans-serif;
+
+  /**
+   * Display: the title of every screen, and at a part of its size the poster's one button.
+   *
+   * The five steps of type, each as a font, its width and its spacing. The smaller a step, the wider and more open it
+   * is.
+   */
+  --display-size: min(0.0955 * var(--measure), 14.4vh);
+  --display-font: 700 var(--display-size) / 0.86 var(--face-display);
+  --display-width: 30%;
+  --display-spacing: 0.012em;
+  --display-word-spacing: 0.02em;
+  --display-hang: -0.01em;
+  --display-cap: calc(0.7045 * var(--display-size));
+  --display-figure-gap: 0.17em;
+  --slab-font: 700 calc(0.46 * var(--display-size)) / 1 var(--face-display);
+
+  /**
+   * Lead: the one sentence to read by whoever reads no other.
+   */
+  --lead-font: 500 calc(30 * var(--unit)) / calc(38 * var(--unit)) var(--face-text);
+  --lead-width: 56%;
+  --lead-spacing: 0;
+  --lead-weight-amount: 600;
+
+  /**
+   * Voice: facts, and what helps.
+   */
+  --voice-font: 600 calc(21 * var(--unit)) / calc(27 * var(--unit)) var(--face-text);
+  --voice-width: 56%;
+  --voice-spacing: 0.004em;
+
+  /**
+   * Control: what is pressed, and at a smaller size the header.
+   */
+  --control-font: 600 calc(19 * var(--unit)) / 1 var(--face-text);
+  --control-width: 64%;
+  --control-spacing: 0.006em;
+  --control-underline-offset: 0.34em;
+  --control-small-font: 500 1rem / 1 var(--face-text);
+  --control-small-font-framed: 600 1rem / 1 var(--face-text);
+  --control-small-spacing: 0.012em;
+
+  /**
+   * Text: what stands behind the facts, as the label over them and the note beside the buttons.
+   */
+  --text-font: 400 calc(16 * var(--unit)) / calc(24 * var(--unit)) var(--face-text);
+
+  /**
+   * Inside a group, one below the other: from a label to its facts.
+   *
+   * The spaces one below the other grow with the height of the window, and are never what gives way where that is
+   * short: the name is.
+   */
+  --space-within: 2.95vh;
+
+  /**
+   * Between two groups, one below the other: from a title to its rule, from the rule to the facts, from the facts to
+   * the buttons, and on a poster from the words to the title. About twice the space inside a group, so that a glance
+   * tells the two apart.
+   */
+  --space-between: 5.5vh;
+
+  /**
+   * From the header to what is read: the header belongs to the window and not to the screen, so it stands clearly
+   * further away than any group.
+   */
+  --space-edge: 6.9vh;
+
+  /**
+   * From the last group of a page to the name: the name is no part of what is read, and stands apart more than
+   * anything else.
+   */
+  --space-name: 9.4vh;
+
+  /**
+   * In the header: from what goes on to the button that takes it on. The header does not grow, and neither does this.
+   */
+  --space-header: 1rem;
+
+  /**
+   * Between a word and what belongs to it: its figure, or the line that marks a message.
+   */
+  --space-word: calc(8 * var(--unit));
+
+  /**
+   * Between two buttons: those of one choice. Words without a frame get it twice, since they lack the room a frame
+   * would take.
+   */
+  --space-buttons: calc(16 * var(--unit));
+
+  /**
+   * Between two columns: where one text ends and the next begins, and from the buttons to their note.
+   */
+  --space-columns: calc(32 * var(--unit));
+
+  /**
+   * Header and buttons: the header leaves room for the window's own buttons, and what is pressed is as large as it
+   * looks, and at least as large as a finger or an unsteady hand needs.
+   */
+  --header-height: 3rem;
+  --header-start: 6rem;
+  --button-height: calc(48 * var(--unit));
+  --button-width: calc(188 * var(--unit));
+  --button-padding: calc(24 * var(--unit));
+  --button-small-height: 2rem;
+  --button-small-padding: 0.875rem;
+  --slab-width: calc(1.5 * var(--display-size));
+  --slab-padding: calc(0.3 * var(--display-size));
+  --target: 2.75rem;
+
+  /**
+   * The word of a slab: how much wider it is under the pointer, and while it is pressed.
+   */
+  --slab-hover: 1.05;
+  --slab-pressed: 0.98;
+
+  /**
+   * The name on a poster: where it stands below the words of the header, and how high its letters are.
+   */
+  --name-top: calc(2.25rem + var(--space-edge));
+  --name-cap: min(0.3011 * var(--measure), 100vh - var(--name-top) - var(--margin) - var(--display-cap) - 9.4vw - 4.5rem);
+
+  /**
+   * A page: where it begins, and how high the fullest one is: a title of two lines, a rule, a label with facts of two
+   * lines, and buttons.
+   */
+  --page-top: calc(var(--header-height) + var(--space-edge));
+  --page-height: calc(var(--display-cap) + 0.86 * var(--display-size) + 3 * var(--space-between) + var(--space-within) + 102 * var(--unit));
+
+  /**
+   * The name on a page: as wide as ever and set in lower letters, which take what the page leaves. It is what gives
+   * way in a low window, as far as the widest letters the face has. Cropped higher than this, its E would be read as
+   * an F, and its P and R as a D.
+   */
+  --name-low-part: 0.9;
+  --name-low-least: calc(0.09 * var(--measure));
+  --name-low-cap: clamp(var(--name-low-least), (100vh - var(--page-top) - var(--page-height) - var(--space-name)) / var(--name-low-part), 0.19 * var(--measure));
+  --name-low-shown: calc(var(--name-low-part) * var(--name-low-cap));
+
+  /**
+   * Round the name: how far a round letter reaches over and under a straight one, in the size of the letters; how far
+   * the dark over it reaches beyond them; how far the edge of its light stands out below them; and the room below
+   * them that belongs to a timeline, with its rail that far from the end.
+   */
+  --name-overhang: 0.02em;
+  --name-reach: 0.5rem;
+  --name-edge-end: 0.75rem;
+  --timeline-room: 1.25rem;
+  --timeline-rail: 0.375rem;
+
+  /**
+   * Unseen: what only a screen reader finds has a size, or it would find nothing.
+   */
+  --unseen: 1px;
+
+  /**
+   * A rule: between two parts of a page, under quiet words, and round a small button.
+   */
+  --stroke-rule: 1px;
+
+  /**
+   * A frame: round a button that is not the main one.
+   */
+  --stroke-frame: 1.5px;
+
+  /**
+   * A line: the rail of the timeline, the mark of a message, and the dark hair that keeps a light edge apart from the
+   * picture.
+   */
+  --stroke-line: 3px;
+
+  /**
+   * An edge: where the light in the name ends, and the knob of the timeline.
+   */
+  --stroke-edge: 4px;
+
+  /**
+   * An outline: the letters of the name when something failed. Half of it lies behind the letter.
+   */
+  --stroke-outline: 4px;
+
+  /**
+   * The focus: round what the keyboard is on, and as far away from it.
+   */
+  --stroke-focus: 3px;
+
+  /**
+   * An answer: how a button changes under the pointer, and once it was pressed.
+   */
+  --time-answer: 180ms;
+
+  /**
+   * Leaving: the words of a screen that is over.
+   *
+   * Words go first, the name travels, and the next words come once it is nearly there. Where the name stays, the next
+   * words come as the last are nearly gone.
+   */
+  --time-leave: 160ms;
+
+  /**
+   * Arriving: the words of the next screen, and the word of a slab under the pointer.
+   */
+  --time-arrive: 260ms;
+
+  /**
+   * Travelling: the name on its way between a poster and a page.
+   */
+  --time-travel: 600ms;
+
+  /**
+   * Light: how it follows a download, and how it goes down and comes up in the name.
+   */
+  --time-light: 900ms;
+
+  /**
+   * Closing: the light of a Stage that was asked to close.
+   */
+  --time-close: 1600ms;
+
+  /**
+   * Passing: a dim light once along the name, for work of unknown length.
+   */
+  --time-pass: 9s;
+
+  /**
+   * Rising: the light of a Stage that starts, about as long as a start takes.
+   */
+  --time-rise: 90s;
+
+  /**
+   * Before the name travels: so that the words have begun to go.
+   */
+  --wait-travel: 80ms;
+
+  /**
+   * Before the next words: where the name stays.
+   */
+  --wait-arrive: 120ms;
+
+  /**
+   * Before the next words after a journey: where the name travels.
+   */
+  --wait-arrive-after-travel: 420ms;
+
+  /**
+   * Before what may be out of date is dimmed: since the Launcher asks again after a second.
+   */
+  --wait-out-of-date: 2s;
+
+  /**
+   * Lights: fast at first and long in coming to rest. The name, its light and the word of a slab move so.
+   */
+  --ease-lights: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /**
+   * Soft: what only appears or goes.
+   */
+  --ease-soft: ease-out;
+
+  /**
+   * Slow: the start, whose light should be seen to move all the while.
+   */
+  --ease-slow: cubic-bezier(0.3, 0.3, 0.6, 1);
+}
+
+/**
+ * More contrast: nothing is quiet, and what is unlit, outlined or framed is plain to see.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --color-quiet: var(--color-paper);
+    --color-unlit: #55555b;
+    --color-outline: var(--color-paper);
+    --color-rule: var(--color-paper);
+    --color-frame: var(--color-paper);
+    --color-underline: var(--color-paper);
+    --color-ahead: #b5b2b8;
+    --dim-ahead: 0.85;
+    --stroke-frame: 3px;
+  }
+}
+
+/**
+ * Nothing travels: the light and the name are simply where they are, and what changes is simply there.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --time-answer: 0s;
+    --time-leave: 0s;
+    --time-arrive: 0s;
+    --time-travel: 0s;
+    --time-light: 0s;
+    --time-close: 0s;
+    --wait-travel: 0s;
+    --wait-arrive: 0s;
+    --wait-arrive-after-travel: 0s;
+  }
+}

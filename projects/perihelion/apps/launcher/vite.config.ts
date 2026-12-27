@@ -1,6 +1,7 @@
 import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
 import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
+import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/vite';
 import { Array, Struct } from 'effect';
 import { defineConfig } from 'vite-plus';
 
@@ -19,6 +20,7 @@ const restrictedGlobalsBut = (allowed: string) => {
  * Where a house rule does not apply in this package, with its reason.
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
+  ...STORIES_EXEMPTIONS,
   {
     // An archive of gigabytes is hashed piece by piece, where Effect's `Digest` takes all of its input at once.
     files: ['src/shared/api/file-digest.ts'],
@@ -143,10 +145,37 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
-    // the whole document, and the title of a screen and the reports take the focus as they appear.
-    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/reports-focus.ts', 'src/pages/launcher-page/screen-panel.tsx'],
+    // the whole document, and a screen takes the focus as it appears.
+    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/use-screen-focus.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
+    // The router of a story and its steps take promises, outside any runtime.
+    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx'],
+    rules: {
+      'house/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // What a token is worth, and how large something is and where, only the page itself can say.
+    files: ['.storybook/place-of-words.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
+    // A part of the design system brings its own styles, which have nothing to name: whoever renders it has them, on a
+    // page and alone.
+    files: ['src/shared/ui/*.tsx'],
+    rules: {
+      'import/no-unassigned-import': [
+        'error',
+        {
+          allow: ['#src/shared/ui/*.css'],
+        },
+      ],
     },
   },
   {
@@ -212,6 +241,15 @@ const CHECKS = packageConfig({
     },
     // The test that opens the Launcher asks for Electron's program, once, before the files load.
     globalSetup: ['tests/helpers/electron-probe.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'launcher',
+        },
+      },
+      storiesProject(import.meta.dirname),
+    ],
   },
 });
 

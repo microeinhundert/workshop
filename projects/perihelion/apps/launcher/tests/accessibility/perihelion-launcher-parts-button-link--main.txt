@@ -1,0 +1,3 @@
+- main:
+  - link "Show the Launcher again":
+    - /url: /

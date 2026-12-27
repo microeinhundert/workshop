@@ -1,0 +1,3 @@
+- main:
+  - list:
+    - listitem: Softened, the strobes only glow. That lowers the risk, but doesn’t remove it.

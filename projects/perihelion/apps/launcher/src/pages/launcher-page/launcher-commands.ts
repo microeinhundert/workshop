@@ -1,3 +1,4 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { outcomeOf, type RouteOutcome } from '@microeinhundert/effect-router';
 import { Function, Match, Schema, SchemaTransformation } from 'effect';
 
@@ -137,36 +138,86 @@ const emptyForm = (path: string): CommandForm => {
 };
 
 /**
- * The form a button of a screen sends.
+ * The form that closes the Stage.
  */
-export const commandForm = (command: ScreenCommand): CommandForm => {
-  return Match.value(command).pipe(
-    Match.when('flash', () => {
-      return flashWarningForm(false);
-    }),
-    Match.when('retry', () => {
-      return emptyForm('/install/retry');
-    }),
-    Match.when('soften', () => {
-      return flashWarningForm(true);
-    }),
-    Match.when('start', () => {
-      return emptyForm('/stage/start');
-    }),
-    Match.when('stop', () => {
-      return emptyForm('/stage/stop');
-    }),
-    Match.exhaustive,
-  );
+export const STOP_FORM = emptyForm('/stage/stop');
+
+/**
+ * What a button of a screen asks the page to do: to send a form to the Launcher, to answer whether reports are sent, to
+ * play or pause the Show where the timeline stands, or to close the page about reports.
+ */
+interface CommandWork {
+  readonly answer: (areSent: boolean) => void;
+  readonly close: () => void;
+  readonly send: (form: CommandForm) => void;
+  readonly turn: () => void;
+}
+
+/**
+ * What a button asks for, done with what the page offers.
+ */
+type ButtonWork = (work: CommandWork) => void;
+
+/**
+ * Answers whether reports are sent.
+ */
+const answering = (areSent: boolean): ButtonWork => {
+  return ({ answer }) => {
+    answer(areSent);
+  };
 };
 
 /**
- * What the page says of a command that was refused.
+ * Sends this form.
  */
-export const refusalText = (failure: (typeof CommandFailure)['Encoded']): string => {
+const sending = (form: CommandForm): ButtonWork => {
+  return ({ send }) => {
+    send(form);
+  };
+};
+
+/**
+ * Plays or pauses the Show.
+ */
+const turning: ButtonWork = ({ turn }) => {
+  turn();
+};
+
+/**
+ * What each button does.
+ */
+const BUTTON_WORKS = LookupTable.make<ScreenCommand, ButtonWork>({
+  agree: answering(true),
+  close: ({ close }) => {
+    close();
+  },
+  decline: answering(false),
+  flash: sending(flashWarningForm(false)),
+  pause: turning,
+  play: turning,
+  retry: sending(emptyForm('/install/retry')),
+  soften: sending(flashWarningForm(true)),
+  start: sending(emptyForm('/stage/start')),
+  stop: sending(STOP_FORM),
+});
+
+/**
+ * Does what a button of a screen asks for.
+ */
+export const doCommand = (work: CommandWork) => {
+  return (command: ScreenCommand): void => {
+    BUTTON_WORKS.get(command)(work);
+  };
+};
+
+/**
+ * What the page says of a command that was refused, what happened and what to do, in two lines of about one length, so
+ * that it stands beside the buttons of the narrowest window in no more than two.
+ */
+export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
-    StageCommandRefused: Function.constant('That didn’t work. Try again, or close the Stage and start it again.'),
-    StageNotInstalled: Function.constant('The Stage is no longer on this computer. Close the Launcher and open it again to download it.'),
+    StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
+    StageNotInstalled: Function.constant(['The Stage is no longer on this computer.', 'Close the Launcher and open it again to download it.']),
   });
 };

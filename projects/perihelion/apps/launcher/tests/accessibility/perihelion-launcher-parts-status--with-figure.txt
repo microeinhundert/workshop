@@ -1,0 +1,4 @@
+- main:
+  - paragraph:
+    - status: Downloading the Stage
+    - text: 42 %

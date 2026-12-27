@@ -49,7 +49,7 @@ describe('Scripted spawner', () => {
         return printing('');
       });
 
-      // oxlint-disable-next-line house/require-child-process-force-kill -- the stand-in must record a command that sets no grace
+      // oxlint-disable-next-line house/require-child-process-force-kill -- the stand-in must record a command that sets no grace.
       const ungraced = ChildProcess.make('plain', [], {
         stdin: 'ignore',
       });

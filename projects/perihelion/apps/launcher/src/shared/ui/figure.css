@@ -1,0 +1,18 @@
+/**
+ * The colours are spread so far that a figure stands in one of them.
+ */
+.figure {
+  background-clip: text;
+  background-image: linear-gradient(90deg, var(--colors-light));
+  background-position: calc(attr(data-part type(<number>), 0) * 100%) 0;
+  background-size: 5000% 100%;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .figure {
+    background: none;
+    color: CanvasText;
+  }
+}

@@ -261,10 +261,11 @@ const filesOf = Effect.fnUntraced(function* ({ names, root }: CommentCheck, chan
 
 /**
  * Checks the comments of the stage's C++, C# and HLSL against the rules of
- * `projects/perihelion/CONVENTIONS.md#comments`: of the files and folders named or the lines changed since a commit, on
- * whose findings it fails with `CommentFindingsReported`, or of the whole source. With `shouldFix`, first lays out the
- * comments, the form and the width alone, and reports what is left; that fails with `CommentFilesUnnamed` where neither
- * a file nor a commit is given, so the whole source is never rewritten by a forgotten name.
+ * `projects/perihelion/docs/conventions/comments.md#comments`: of the files and folders named or the lines changed
+ * since a commit, on whose findings it fails with `CommentFindingsReported`, or of the whole source. With `shouldFix`,
+ * first lays out the comments, the form and the width alone, and reports what is left; that fails with
+ * `CommentFilesUnnamed` where neither a file nor a commit is given, so the whole source is never rewritten by a
+ * forgotten name.
  */
 export const checkComments = Effect.fn('checkComments')(function* (check: CommentCheck) {
   if (check.shouldFix && Array.isReadonlyArrayEmpty(check.names) && Option.isNone(check.since)) {

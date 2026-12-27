@@ -2,7 +2,7 @@ import { Function, Option } from 'effect';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import { type CommandForm, commandForm, type CommandOutcome, refusalText } from '#src/pages/launcher-page/launcher-commands.ts';
+import { type CommandForm, type CommandOutcome, refusalWords, STOP_FORM } from '#src/pages/launcher-page/launcher-commands.ts';
 
 /**
  * Sends the commands of the page, one at a time.
@@ -17,9 +17,9 @@ export interface CommandSender {
    */
   readonly isStopAsked: boolean;
   /**
-   * What to say of the last command, where it was refused.
+   * What to say of the last command, a sentence each, where it was refused.
    */
-  readonly refusal: Option.Option<string>;
+  readonly refusal: Option.Option<readonly string[]>;
   /**
    * Sends a command, and settles once it was answered or the next one took its place.
    */
@@ -39,12 +39,12 @@ interface SentCommand extends Pick<CommandForm, 'path'> {
  */
 export const useCommand = (screenKey: string): CommandSender => {
   const { data, state, submit } = useFetcher<CommandOutcome>();
-  const [sent, setSent] = useState(Option.none<SentCommand>());
+  const [sent, setSent] = useState(Option.none<SentCommand>);
   const isBusy = state !== 'idle';
-  const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalText(data.failure)) : Option.none<string>();
+  const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalWords(data.failure)) : Option.none<readonly string[]>();
 
   const isStopSent = Option.exists(sent, ({ path }) => {
-    return path === commandForm('stop').path;
+    return path === STOP_FORM.path;
   });
 
   const isSentFromHere = Option.exists(sent, (command) => {

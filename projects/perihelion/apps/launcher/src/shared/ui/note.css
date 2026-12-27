@@ -1,0 +1,18 @@
+.note {
+  color: var(--color-quiet);
+  font: var(--text-font);
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+/**
+ * What did not work looks like nothing else, and the same on a poster and on a page: as loud as a fact, behind a bar.
+ */
+.note[data-tone='alert'] {
+  border-inline-start: var(--stroke-line) solid var(--color-paper);
+  color: var(--color-paper);
+  font: var(--voice-font);
+  font-stretch: var(--voice-width);
+  letter-spacing: var(--voice-spacing);
+  padding-inline-start: var(--space-word);
+}

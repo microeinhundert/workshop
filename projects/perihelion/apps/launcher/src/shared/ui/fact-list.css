@@ -1,0 +1,30 @@
+.facts {
+  display: grid;
+  row-gap: var(--space-within);
+}
+
+.facts-caption {
+  color: var(--color-quiet);
+  font: var(--text-font);
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+.facts-items {
+  display: grid;
+  grid-template-columns: repeat(3, var(--at-quarter)) 1fr;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  & > .fact:not(:last-child) {
+    padding-inline-end: var(--space-columns);
+  }
+
+  /**
+   * One or two facts have the room of four.
+   */
+  &:not(:has(> :nth-child(3))) > .fact {
+    grid-column: span 2;
+  }
+}

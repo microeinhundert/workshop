@@ -1,0 +1,4 @@
+- main:
+  - paragraph: You can close the Launcher at any time.
+  - paragraph: The download picks up where it left off.
+  - paragraph: 108.8 GB of 110.8 GB

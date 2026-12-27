@@ -1,31 +1,73 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
 
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
-import { refusalText } from '#src/pages/launcher-page/launcher-commands.ts';
-import { CommandFailure, StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
+import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
+import { type Asked, askedBy } from '#tests/helpers/asked-by.ts';
 
-/**
- * The page's words for a failure, once it has crossed from the Launcher to the page.
- */
-const wordsFor = (failure: (typeof CommandFailure)['Type']) => {
-  return Effect.map(Schema.encodeEffect(CommandFailure)(failure), refusalText);
-};
-
-describe('refusalText', () => {
-  it.effect('says how to go on after a refused command', () => {
-    return Effect.gen(function* () {
-      const text = yield* wordsFor(StageCommandRefused.make({}));
-
-      assert.include(text, 'Try again');
-    });
-  });
-
-  it.effect('says how to get a missing Stage back', () => {
-    return Effect.gen(function* () {
-      const text = yield* wordsFor(StageNotInstalled.make({}));
-
-      assert.include(text, 'open it again');
-    });
+describe('doCommand', () => {
+  it.each<{
+    readonly asked: Asked;
+    readonly command: ScreenCommand;
+  }>([
+    {
+      asked: true,
+      command: 'agree',
+    },
+    {
+      asked: false,
+      command: 'decline',
+    },
+    {
+      asked: 'closed',
+      command: 'close',
+    },
+    {
+      asked: 'turned',
+      command: 'pause',
+    },
+    {
+      asked: 'turned',
+      command: 'play',
+    },
+    {
+      asked: {
+        fields: {
+          areSoftened: 'false',
+        },
+        path: '/show/flash-warning',
+      },
+      command: 'flash',
+    },
+    {
+      asked: {
+        fields: {
+          areSoftened: 'true',
+        },
+        path: '/show/flash-warning',
+      },
+      command: 'soften',
+    },
+    {
+      asked: {
+        fields: {},
+        path: '/install/retry',
+      },
+      command: 'retry',
+    },
+    {
+      asked: {
+        fields: {},
+        path: '/stage/start',
+      },
+      command: 'start',
+    },
+    {
+      asked: {
+        fields: {},
+        path: '/stage/stop',
+      },
+      command: 'stop',
+    },
+  ])('asks for one thing alone where $command is pressed', ({ asked, command }) => {
+    assert.deepStrictEqual(askedBy(command), [asked]);
   });
 });

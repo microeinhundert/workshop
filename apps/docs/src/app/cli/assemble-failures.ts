@@ -42,3 +42,41 @@ export class NoDocumentedProjects extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * A shared app that is a part of the site has no pages, or pages built from other files than there are now.
+ */
+export class SitePartNotReady extends Schema.TaggedError<
+  SitePartNotReady,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SitePartNotReady', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the assembly stops: the message, which says what to build or run.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A shared app asks for a path of the site that a project, another part or the site itself has.
+ */
+export class SitePathTaken extends Schema.TaggedError<
+  SitePathTaken,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SitePathTaken', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the assembly stops: the message, which says who has the path.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
