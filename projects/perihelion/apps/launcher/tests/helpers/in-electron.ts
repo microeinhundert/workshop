@@ -16,6 +16,45 @@ export const reachInPage = () => {
 };
 
 /**
+ * Moves a timeline to a moment as a hand does, and lets go of it: gives every moment it then shows, in seconds, until
+ * it shows one past `end`. It runs in the page.
+ */
+export const seekInPage = (timeline: Element, { end, start }: { readonly end: number; readonly start: number }) => {
+  return new Promise<readonly number[]>((resolve) => {
+    if (!(timeline instanceof HTMLInputElement)) {
+      return;
+    }
+
+    let shown: readonly number[] = [];
+
+    const watcher = new MutationObserver(() => {
+      shown = [...shown, timeline.valueAsNumber];
+
+      if (timeline.valueAsNumber > end) {
+        watcher.disconnect();
+        resolve(shown);
+      }
+    });
+
+    // React hears of a value only where the element's own setter wrote it.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(timeline, `${start}`);
+    timeline.dispatchEvent(
+      new Event('input', {
+        bubbles: true,
+      }),
+    );
+    watcher.observe(timeline, {
+      attributeFilter: ['data-part'],
+    });
+    timeline.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+      }),
+    );
+  });
+};
+
+/**
  * Quits the app in a moment, since the call that asks for it closes with the app. It runs in Electron's main process.
  */
 export const quitInElectron = ({ app }: { readonly app: App }) => {

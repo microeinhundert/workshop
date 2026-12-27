@@ -86,8 +86,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite reads the build's settings, and React runs a component's effect, each outside any runtime.
-    files: ['src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-show-position.ts'],
+    // Vite reads the build's settings, and React runs a component's effect and calls its handlers, each outside any
+    // runtime.
+    files: ['src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },

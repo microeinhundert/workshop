@@ -15,7 +15,10 @@ export interface CommandSender {
    * What to say of the last command, where it was refused.
    */
   readonly refusal: Option.Option<string>;
-  readonly send: (form: CommandForm) => void;
+  /**
+   * Sends a command, and settles once it was answered or the next one took its place.
+   */
+  readonly send: (form: CommandForm) => Promise<void>;
 }
 
 /**
@@ -29,7 +32,7 @@ export const useCommand = (): CommandSender => {
     isBusy,
     refusal: !isBusy && data?.kind === 'failed' ? Option.some(refusalText(data.failure)) : Option.none(),
     send: ({ fields, path }) => {
-      void submit(fields, {
+      return submit(fields, {
         action: path,
         method: 'post',
       });

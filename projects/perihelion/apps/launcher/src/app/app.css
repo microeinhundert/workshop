@@ -99,6 +99,13 @@
     transition-delay: 2s;
   }
 
+  /* What went wrong, on a dark of its own: above the timeline the lit picture is too bright to read on. */
+  .panel-notice > p {
+    @apply mb-6 w-fit max-w-[42rem] rounded-2xl px-4 py-3 text-pretty backdrop-blur-md;
+    animation: arrive 320ms var(--ease-lights);
+    background-color: oklch(14% 0.012 350 / 0.8);
+  }
+
   .panel-line {
     @apply mb-4 empty:hidden;
   }
@@ -213,7 +220,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel {
+  .panel,
+  .panel-notice > p {
     animation: none;
   }
 

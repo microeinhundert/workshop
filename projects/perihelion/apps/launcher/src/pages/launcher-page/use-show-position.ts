@@ -1,23 +1,8 @@
-import { Effect, Function, Option, Stream, Struct } from 'effect';
-import { useEffect, useState } from 'react';
+import { Function, Option, Struct } from 'effect';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
-import { showSeconds } from '#src/pages/launcher-page/show-time.ts';
-
-/**
- * A moment the person moved the timeline to.
- */
-interface HeldMoment {
-  /**
-   * Whether the person has let go of it, so the Stage was asked to go there.
-   */
-  readonly isReleased: boolean;
-  readonly seconds: number;
-  /**
-   * What the Stage had last said when the person moved the timeline.
-   */
-  readonly transport: Transport;
-}
+import { useCountedSeconds } from '#src/pages/launcher-page/use-counted-seconds.ts';
+import { type ShowMover, useHeldMoment } from '#src/pages/launcher-page/use-held-moment.ts';
 
 /**
  * The moment the timeline shows, and what moves it.
@@ -32,79 +17,41 @@ interface ShowPosition {
    */
   readonly release: () => void;
   readonly seconds: number;
+  /**
+   * Plays the paused Show, or pauses the playing one, at the moment the timeline shows.
+   */
+  readonly turn: () => void;
 }
-
-/**
- * The moment the Show is at, counted on while it plays.
- */
-const useCountedSeconds = (transport: Transport) => {
-  const [seconds, setSeconds] = useState(transport.seconds);
-
-  useEffect(() => {
-    const counting = new AbortController();
-
-    const counted = Stream.runForEach(showSeconds(transport), (next) => {
-      return Effect.sync(() => {
-        setSeconds(next);
-      });
-    });
-
-    Effect.runFork(counted, {
-      signal: counting.signal,
-    });
-
-    return () => {
-      counting.abort();
-    };
-  }, [transport]);
-
-  return seconds;
-};
-
-/**
- * Whether the timeline still shows the moment it was moved to: while the person holds it, and after that until the
- * Stage says where the Show is now, so the timeline does not jump back in between.
- */
-const isShown = (transport: Transport) => {
-  return (held: HeldMoment) => {
-    return !held.isReleased || held.transport === transport;
-  };
-};
 
 /**
  * Follows the moment the Show is at, and lets the person move it. The Stage is asked once, as they let go.
  */
-export const useShowPosition = (transport: Transport, seek: (seconds: number) => void): ShowPosition => {
+export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPosition => {
   const counted = useCountedSeconds(transport);
-  const [lastHeld, setHeld] = useState(Option.none<HeldMoment>());
-  const held = Option.filter(lastHeld, isShown(transport));
+  const { held, hold, send } = useHeldMoment(transport, mover);
+  const { isPlaying } = transport;
 
-  /**
-   * Keeps the timeline at a moment, held or let go of.
-   */
-  const holdAs = (seconds: number, isReleased: boolean) => {
-    setHeld(
-      Option.some({
-        isReleased,
-        seconds,
-        transport,
-      }),
-    );
-  };
+  const seconds = Option.match(held, {
+    onNone: Function.constant(counted),
+    onSome: Struct.get('seconds'),
+  });
 
   return {
-    hold: (seconds) => {
-      holdAs(seconds, false);
-    },
+    hold,
     release: () => {
       if (Option.isSome(held) && !held.value.isReleased) {
-        holdAs(held.value.seconds, true);
-        seek(held.value.seconds);
+        send({
+          isPlaying,
+          seconds,
+        });
       }
     },
-    seconds: Option.match(held, {
-      onNone: Function.constant(counted),
-      onSome: Struct.get('seconds'),
-    }),
+    seconds,
+    turn: () => {
+      send({
+        isPlaying: !isPlaying,
+        seconds,
+      });
+    },
   };
 };
