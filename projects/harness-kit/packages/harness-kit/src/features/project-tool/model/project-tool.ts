@@ -25,6 +25,17 @@ export const ToolGlobsSchema = Schema.Union([
 ]);
 
 /**
+ * The files of the folder the Policy works in of which it must hold one for a tool to run: one name or several, each a
+ * path relative to the folder.
+ */
+const ToolMarkersSchema = Schema.Union([Schema.NonEmptyString, Schema.NonEmptyArray(Schema.NonEmptyString)]);
+
+/**
+ * The files of which a folder must hold one for a tool to run there, as an entry writes them.
+ */
+export type ToolMarkers = typeof ToolMarkersSchema.Type;
+
+/**
  * A prefix put before a tool's command where a file is in the folder the Policy works in, such as `bundle exec` with a
  * `Gemfile.lock`.
  */
@@ -70,8 +81,8 @@ export const writtenToolFields = (kind: string) => {
       }),
     ),
     whenFile: Schema.optionalKey(
-      Schema.NonEmptyString.annotate({
-        description: `A file of the folder the Policy works in, without which the ${kind} is skipped.`,
+      ToolMarkersSchema.annotate({
+        description: `A file of the folder the Policy works in, without which the ${kind} is skipped; one name or several, of which the folder must hold one.`,
         examples: ['biome.json'],
       }),
     ),
@@ -112,8 +123,8 @@ export const presetToolFields = ({ files, kind, marker }: PresetWording) => {
       }),
     ),
     whenFile: Schema.optionalKey(
-      Schema.NonEmptyString.annotate({
-        description: `A file of the folder the Policy works in, without which the ${kind} is skipped, replacing the preset's own.`,
+      ToolMarkersSchema.annotate({
+        description: `A file of the folder the Policy works in, without which the ${kind} is skipped, replacing the preset's own; one name or several, of which the folder must hold one.`,
         examples: [marker],
       }),
     ),
@@ -153,9 +164,9 @@ export interface ProjectTool {
    */
   readonly run: ToolCommand;
   /**
-   * The file of the folder without which it is skipped.
+   * The files of the folder of which it must hold one, or the tool is skipped; none for a tool that needs none.
    */
-  readonly whenFile: Option.Option<string>;
+  readonly whenFiles: readonly string[];
   readonly wrapIf: Option.Option<CommandPrefix>;
 }
 

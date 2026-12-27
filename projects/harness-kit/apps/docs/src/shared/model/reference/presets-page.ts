@@ -15,10 +15,33 @@ const optionalCell = (value: null | string) => {
 };
 
 /**
+ * A list of names as a table cell, the given word between them.
+ */
+const namesCell = (names: readonly string[], between: string) => {
+  return tableCell(Array.join(Array.map(names, inlineCode), between));
+};
+
+/**
+ * What a preset's command runs behind and the file that puts it there, as a table cell.
+ */
+const prefixCell = (wrapIf: ReferenceFormatterPreset['wrapIf']) => {
+  if (Predicate.isNull(wrapIf)) {
+    return '—';
+  }
+
+  return `${inlineCode(Array.join(wrapIf.prefix, ' '))} with a ${inlineCode(wrapIf.file)}`;
+};
+
+/**
+ * The heads of the columns {@link toolCells} fills after the preset's name.
+ */
+const TOOL_HEADS = ['Files', 'Command', 'Runs behind', 'Only with'];
+
+/**
  * The cells the table of the formatters and the table of the linters begin with.
  */
 const toolCells = (tool: ReferenceFormatterPreset) => {
-  return [inlineCode(tool.name), tableCell(Array.join(Array.map(tool.globs, inlineCode), ', ')), inlineCode(Array.join(tool.run, ' ')), optionalCell(tool.whenFile)];
+  return [inlineCode(tool.name), namesCell(tool.globs, ', '), inlineCode(Array.join(tool.run, ' ')), prefixCell(tool.wrapIf), namesCell(tool.whenFiles, ' or ')];
 };
 
 /**
@@ -34,7 +57,7 @@ const formatterRow = (formatter: ReferenceFormatterPreset) => {
 const formattersSection = (reference: HarnessKitReference) => {
   const intro = `${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.`;
 
-  return Array.join(['## Formatter presets', intro, table(['Formatter', 'Files', 'Command', 'Only with', 'When missing'], Array.map(reference.presets.formatter, formatterRow))], '\n\n');
+  return Array.join(['## Formatter presets', intro, table(['Formatter', ...TOOL_HEADS, 'When missing'], Array.map(reference.presets.formatter, formatterRow))], '\n\n');
 };
 
 /**
@@ -50,7 +73,7 @@ const linterRow = (linter: ReferenceLinterPreset) => {
 const lintersSection = (reference: HarnessKitReference) => {
   const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them.`;
 
-  return Array.join(['## Linter presets', intro, table(['Linter', 'Files', 'Command', 'Only with', 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow))], '\n\n');
+  return Array.join(['## Linter presets', intro, table(['Linter', ...TOOL_HEADS, 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow))], '\n\n');
 };
 
 /**

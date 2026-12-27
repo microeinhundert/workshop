@@ -91,11 +91,17 @@ const capLines = (lines: readonly string[], maxLines: number) => {
 };
 
 /**
- * A check's output shortened for the agent: its lines folded, every line cut at `maxLineChars` (`... [N more characters
- * cut]`), and at most `maxLines` lines, the last `(N further lines hidden)`.
+ * The blank lines a check's output starts with, as ESLint's report does, without the indentation of the first line that
+ * says something.
+ */
+const LEADING_BLANK_LINES = /^(?:[^\S\n]*\n)+/u;
+
+/**
+ * A check's output shortened for the agent: the blank lines around it left out, its lines folded, every line cut at
+ * `maxLineChars` (`... [N more characters cut]`), and at most `maxLines` lines, the last `(N further lines hidden)`.
  */
 export const limitOutput = (text: string, fold: FoldLines, limits: OutputLimits): LimitedOutput => {
-  const lines = pipe(text, String.trimEnd, String.split('\n'));
+  const lines = pipe(text, String.trimEnd, String.replace(LEADING_BLANK_LINES, ''), String.split('\n'));
   const limited = capLines(Array.map(fold(lines), shownText(limits.maxLineChars)), limits.maxLines);
 
   return {

@@ -43,7 +43,8 @@ const LinterCommandSchema = Schema.NonEmptyArray(
  * A linter a configuration writes out:
  *
  * - `glob`: the changed files it takes, one glob or several, relative to the folder the Policy works in.
- * - `whenFile`: a file of that folder without which it is skipped (`.golangci.yml`).
+ * - `whenFile`: a file of that folder without which it is skipped (`.golangci.yml`), or several, of which the folder
+ *   must hold one.
  * - `run`: the command, a program and its arguments. The argument `{files}` stands for the changed files it takes, each
  *   an argument of its own, and `{diff_base}` in any argument for the diff base commit; a command without `{files}`
  *   runs once. A program with a `/` is a path relative to the folder (`node_modules/.bin/eslint`), any other is found

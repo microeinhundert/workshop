@@ -103,6 +103,23 @@ A linter has no `envSetup`, `fallbackRun` or `retryOnExit`, so an entry that nee
 </Step>
 </Steps>
 
+### Move lint from `stop-command` to `lint-on-stop`
+
+A `stop-command` that runs your linter works in 3.0 as it did in 2.x, so this step is optional. Take it to have the agent held up only for the files it changed, and to have it read the findings of several linters at once. In 2.x:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/lint-stop-command.config.ts</include>
+
+In 3.0:
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-before-stop.config.ts</include>
+
+- The [preset](/docs/policies/linting#name-a-linter-the-kit-knows) brings the command and the hint for a missing program, so `run` and `require` go.
+- `whenChanged` goes too, or becomes a `glob` beside `preset` if you lint only some folders.
+- An argument your command passed, such as `--max-warnings=0`, needs the linter [written out](/docs/policies/linting#write-a-linter-out).
+- The linter reports only changed files. Run it on the whole project in CI.
+
+Stay with `stop-command` if a task runner such as Turborepo starts your linter.
+
 ## From 1.x to 2.0
 
 harness-kit 2.0 stops reimplementing what Claude Code does itself. Claude Code's `permissions.deny` and `ask` rules refuse a command or a file edit (deny, then ask, then allow), its sandbox confines commands, and `.claude/rules/` holds the rules a project gives its agent. The kit writes all of these from your configuration and keeps its Policies for what Claude Code cannot do. Because Claude Code's rules match text, a `Bash` rule does not match `sh -c 'git clean -fd'`: the sandbox, auto mode's classifier, branch protection and CI cover the rest.

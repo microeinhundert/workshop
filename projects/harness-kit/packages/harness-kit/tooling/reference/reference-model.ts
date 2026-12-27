@@ -12,7 +12,7 @@ import { linterOf } from '#src/features/lint/model/configured-linter.ts';
 import { FINDING_READERS, type FindingReaderName } from '#src/features/lint/model/finding-readers.ts';
 import { type LinterPresetName, LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
-import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
+import type { CommandPrefix, ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 
 /**
@@ -176,13 +176,15 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
 
 /**
  * What the kit knows of a tool a preset names: the files it takes, its command with the placeholders its Policy fills,
- * the file without which it is skipped, and what the message says when the program is missing.
+ * the prefix that command runs behind where a file is, the files without any of which the tool is skipped, and what the
+ * message says when the program is missing.
  */
 interface ToolReference {
   readonly globs: readonly string[];
   readonly missingHint: null | string;
   readonly run: readonly string[];
-  readonly whenFile: null | string;
+  readonly whenFiles: readonly string[];
+  readonly wrapIf: CommandPrefix | null;
 }
 
 /**
@@ -208,7 +210,8 @@ const toolReference = (tool: ProjectTool): ToolReference => {
     globs: tool.globs,
     missingHint: Option.getOrNull(tool.missingHint),
     run: tool.run,
-    whenFile: Option.getOrNull(tool.whenFile),
+    whenFiles: tool.whenFiles,
+    wrapIf: Option.getOrNull(tool.wrapIf),
   };
 };
 

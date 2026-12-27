@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, ByteSize, type Option, pipe, String, Tuple } from 'effect';
+import { Array, ByteSize, type Option, pipe, Tuple } from 'effect';
 
 import type { FindingReaderName } from '#src/features/lint/model/finding-readers.ts';
 import type { FillWord, ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
@@ -33,11 +33,17 @@ export const namesFiles = (linter: Linter) => {
 };
 
 /**
- * A changed file as an argument: its path relative to the folder, one that starts with a dash behind `./`, so that no
- * linter reads it as an option.
+ * The start of an argument a tool may read as more than a file: a dash as an option, `@` as a response file, whose
+ * content is more arguments, as `tsc` does.
+ */
+const READ_AS_MORE = /^[-@]/u;
+
+/**
+ * A changed file as an argument: its path relative to the folder, one a tool may read as more behind `./`, so that
+ * every linter reads it as the file it names.
  */
 const fileArgument = (file: string) => {
-  if (pipe(file, String.startsWith('-'))) {
+  if (READ_AS_MORE.test(file)) {
     return `./${file}`;
   }
 

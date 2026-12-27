@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import type { FileTree } from '@microeinhundert/test-kit';
-import { Effect, Option } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { afterEdit, formatConfig } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -55,7 +55,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Ruby', (it) => {
         MODEL,
       );
 
-      assert.deepStrictEqual(outcome.calls, [`bundle in ${outcome.root}: exec standardrb --fix ${outcome.root}/${MODEL}`]);
+      assert.deepStrictEqual(outcome.calls, [`bundle in ${outcome.root}: exec standardrb --fix --force-exclusion ${outcome.root}/${MODEL}`]);
       assert.deepStrictEqual(outcome.stderr, []);
       assert.isTrue(Option.isNone(outcome.verdict.denial));
     });
@@ -76,8 +76,41 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Ruby', (it) => {
         MODEL,
       );
 
-      assert.deepStrictEqual(outcome.calls, [`rubocop in ${outcome.root}: --autocorrect ${outcome.root}/${MODEL}`]);
+      assert.deepStrictEqual(outcome.calls, [`rubocop in ${outcome.root}: --autocorrect --force-exclusion ${outcome.root}/${MODEL}`]);
       assert.deepStrictEqual(outcome.stderr, []);
+    });
+  });
+
+  it.effect('a RuboCop repository that keeps its configuration below .config runs rubocop too', () => {
+    return Effect.gen(function* () {
+      const outcomes = yield* Effect.forEach(
+        ['.config/.rubocop.yml', '.config/rubocop/config.yml'],
+        (marker) => {
+          return afterEdit(
+            RUBY_CONFIG,
+            {
+              files: rubyFiles({
+                [marker]: 'AllCops: {}\n',
+              }),
+              onPath: ['rubocop'],
+            },
+            MODEL,
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const calls = Array.map(outcomes, (outcome) => {
+        return outcome.calls;
+      });
+
+      const expected = Array.map(outcomes, ({ root }) => {
+        return [`rubocop in ${root}: --autocorrect --force-exclusion ${root}/${MODEL}`];
+      });
+
+      assert.deepStrictEqual(calls, expected);
     });
   });
 

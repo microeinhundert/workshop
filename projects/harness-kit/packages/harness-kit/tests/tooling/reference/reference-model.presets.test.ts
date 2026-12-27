@@ -29,7 +29,8 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         missingHint: 'install Go, which brings gofmt',
         name: 'gofmt',
         run: ['gofmt', '-w', '{file}'],
-        whenFile: null,
+        whenFiles: [],
+        wrapIf: null,
       });
       assert.deepStrictEqual(
         Array.map(reference.presets.permissions, ({ name }) => {
@@ -44,7 +45,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
     });
   });
 
-  it.effect('lists every linter preset with its command, its files and its finding shape', () => {
+  it.effect('lists every linter preset with its command, what it runs behind, its files and its finding shape', () => {
     return Effect.gen(function* () {
       const reference = yield* referenceModel;
 
@@ -60,7 +61,20 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         missingHint: 'install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH',
         name: 'clang-tidy',
         run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', '{files}'],
-        whenFile: '.clang-tidy',
+        whenFiles: ['.clang-tidy'],
+        wrapIf: null,
+      });
+      assert.deepInclude(reference.presets.linter, {
+        findings: null,
+        globs: ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'],
+        missingHint: 'add rubocop to the Gemfile and run `bundle install`, or `gem install rubocop`',
+        name: 'rubocop',
+        run: ['rubocop', '--force-exclusion', '{files}'],
+        whenFiles: ['.rubocop.yml', '.config/.rubocop.yml', '.config/rubocop/config.yml'],
+        wrapIf: {
+          file: 'Gemfile.lock',
+          prefix: ['bundle', 'exec'],
+        },
       });
     });
   });
@@ -71,7 +85,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
       const policies = yield* encodeJson(reference.policies);
 
       assert.include(policies, 'The formatter the kit knows by this name: `biome`, `clang-format`, `gofmt`, `oxfmt`, `prettier`, `rubocop`, `ruff`, `standardrb`.');
-      assert.include(policies, 'The linter the kit knows by this name: `clang-tidy`.');
+      assert.include(policies, 'The linter the kit knows by this name: `biome`, `clang-tidy`, `eslint`, `go-vet`, `oxlint`, `rubocop`, `ruff`, `standardrb`, `tsc`.');
     });
   });
 

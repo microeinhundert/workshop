@@ -158,6 +158,16 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites', (it) => {
     });
   });
 
+  it.effect('a file a command writes whose name starts with `@` reaches the formatter by its absolute path', () => {
+    return Effect.gen(function* () {
+      const project = yield* shellProject(SHELL_WRITES);
+      const outcome = yield* bashWriting(project, filesOf('', '@types.ts'));
+
+      // A path that is not below the project's root would keep the whole recorded call.
+      assert.deepStrictEqual(outcome.formatted, ['@types.ts']);
+    });
+  });
+
   it.effect('every file a generator writes is formatted, but those no formatter takes', () => {
     return Effect.gen(function* () {
       const project = yield* shellProject(SHELL_WRITES);
