@@ -97,14 +97,14 @@
     --foot: 2rem;
     --controls: 3.5rem;
     --line-room: 2.75rem;
-    --shade: 14rem;
+    --shade: 15.5rem;
   }
 
   @media (width >= 60rem) and (height >= 40rem) {
     main {
       --side: 4rem;
       --foot: 2.5rem;
-      --shade: 16rem;
+      --shade: 17.5rem;
     }
   }
 
@@ -254,7 +254,7 @@
    * As high as the longest text needs, so every title keeps its place.
    */
   .panel-text {
-    @apply text-quiet mt-1 min-h-12 max-w-[44rem] text-balance;
+    @apply text-quiet mt-1 min-h-18 max-w-[44rem] text-balance;
   }
 
   /**

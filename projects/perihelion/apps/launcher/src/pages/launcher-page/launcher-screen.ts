@@ -139,7 +139,7 @@ const FLASH_WARNING_SCREEN: LauncherScreen = {
   ],
   key: 'flash-warning',
   sign: 'warning',
-  text: 'Flashing lights can set off seizures in people with photosensitive epilepsy. Strobes flash across the whole Hall, up to 3 times a second. Softened, they glow instead.',
+  text: 'Flashing lights can set off seizures in people with photosensitive epilepsy. Strobes flash across the whole Hall, up to 3 times a second. Softened, the strobes only glow. That lowers the risk, but doesn’t remove it.',
   title: 'This Show has flashing lights',
 };
 

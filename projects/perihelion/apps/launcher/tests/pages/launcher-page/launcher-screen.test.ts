@@ -204,6 +204,14 @@ describe('launcherScreen', () => {
     assert.deepStrictEqual(screen.line, ScreenLine.cases.None.make({}));
   });
 
+  it('warns of seizures first, and promises no more of softened flashes than a lower risk', () => {
+    const { text } = screenOfRunning(false);
+
+    assert.match(text, /^Flashing lights can set off seizures in people with photosensitive epilepsy\./u);
+    assert.include(text, 'up to 3 times a second');
+    assert.include(text, 'That lowers the risk, but doesn’t remove it.');
+  });
+
   it('says whether the Show plays or is paused', () => {
     const paused = screenOfRunning(true);
     const playing = screenOfRunning(true, true);
