@@ -1,8 +1,9 @@
 import { commandLineWalk, type Invocation, type Location, type Meter, parse, type ParseResult, type ParseStop, type PossibleWalk, possibleWalk, type Span, unboundedMeter, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Option, Predicate, Record, Result } from 'effect';
+import { Array, type Function, Option, Predicate, Record, Result, Struct } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
+import { writesFile } from '#src/shared/model/redirection-writes.ts';
 
 /**
  * One command a screened command line would run, as a guard reads it.
@@ -75,6 +76,11 @@ export interface ScreenedLine {
    * missing here, all of it.
    */
   readonly stops: readonly ParseStop[];
+  /**
+   * The files its local redirections write (`writesFile`), one for each redirection: its absolute path, none where the
+   * parser does not know it. One that only reads a file is among `files` alone.
+   */
+  readonly writes: readonly Option.Option<string>[];
 }
 
 /**
@@ -123,19 +129,23 @@ const stopsOf = (result: ParseResult) => {
  * What one walk of a line found, as a guard reads it, beside what the parse of the line itself gave.
  */
 const screenedWalk = (walk: PossibleWalk, result: ParseResult): ScreenedLine => {
+  const local = Array.filter(walk.redirections, ({ remote }) => {
+    return !remote;
+  });
+
   return {
     commands: Array.flatMap(walk.invocations, screenedOf),
     complete: Predicate.isTagged(result, 'Parsed') && !walk.partial,
     ends: walk.ends,
-    files: Array.filterMap(walk.redirections, ({ path, remote }) => {
-      return Result.fromOption(
-        Option.filter(path, () => {
-          return !remote;
-        }),
-        Function.constVoid,
-      );
-    }),
+    files: Array.getSomes(Array.map(local, Struct.get('path'))),
     stops: [...stopsOf(result), ...walk.stops],
+    writes: Array.filterMap(local, (found) => {
+      if (!writesFile(found)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(found.path);
+    }),
   };
 };
 

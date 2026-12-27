@@ -50,6 +50,13 @@ const notesOf = (commands: readonly string[], files: Files) => {
 };
 
 /**
+ * The first sentence of the note on a call that changed `src/a.ts` alone through the given program.
+ */
+const namesA = (program: string) => {
+  return `This Bash call changed a tracked file through \`${program}\`: \`src/a.ts\``;
+};
+
+/**
  * The files of the given names below `src/`, `f00.ts` to `f<count - 1>.ts`, each with the given text.
  */
 const sources = (count: number, text: string): Files => {
@@ -93,6 +100,152 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
       const notes = yield* notesOf(['npx vp fmt src/a.ts', 'prettier --write src', 'git stash pop', 'npm install', 'npm run build > build.log', 'git diff > change.patch'], A_CHANGED);
 
       assert.deepStrictEqual(notes, [NONE, NONE, NONE, NONE, NONE, NONE]);
+    });
+  });
+
+  it.effect('says nothing of what a formatter wrote on a line that also runs sed or awk without an in-place flag', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          'npx vp fmt src/a.ts && git diff | sed -n 1,20p',
+          'npx vp fmt src > fmt.log 2>&1; sed -n 1,5p fmt.log',
+          'npx vp fmt src | gsed -es/i/x/ > fmt.log',
+          "npx vp fmt src && git diff --stat | awk '{ print $1 }'",
+          "npx vp fmt src && git status --short | gawk -i join -F: '{ print $2 }'",
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(notes, [NONE, NONE, NONE, NONE, NONE]);
+    });
+  });
+
+  it.effect('says nothing of what a formatter wrote on a line that also runs perl or ruby over each line of its input', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          "npx vp fmt src && git diff | perl -ne 'print if /^[+]/'",
+          "npx vp fmt src && git diff --numstat | perl -MList::Util=sum -lane 'print $F[0]'",
+          "npx vp fmt src && git diff --numstat | perl -F: -e 'print $F[0]'",
+          "npx vp fmt src && git diff | ruby -rjson -pe '$_.upcase!'",
+          "npx vp fmt src && git diff | ruby -W -ne 'puts $_'",
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(notes, [NONE, NONE, NONE, NONE, NONE]);
+    });
+  });
+
+  it.effect('says nothing of a tracked file the line only reads through a redirection', () => {
+    return Effect.gen(function* () {
+      const note = yield* noteText('npx vp fmt src && wc -l < src/a.ts', A_CHANGED);
+
+      assert.strictEqual(note, NONE);
+    });
+  });
+
+  it.effect('names a file a stream editor edited in place, whichever way its flag is written', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          "sed -ni.bak '1p' src/a.ts",
+          'sed s/1/2/ -i src/a.ts',
+          "sed -I '' s/1/2/ src/a.ts",
+          'git ls-files src | xargs sed -i s/1/2/',
+          'gsed --in-place=.bak s/1/2/ src/a.ts',
+          "gawk -i inplace '{ print }' src/a.ts",
+          "awk --include=inplace '{ print }' src/a.ts",
+          "perl -0777pi -e 's/1/2/' src/a.ts",
+          "ruby -i.bak -pe '$_.upcase!' src/a.ts",
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sed', 'sed', 'sed', 'sed', 'gsed', 'gawk', 'awk', 'perl', 'ruby'], namesA));
+    });
+  });
+
+  it.effect('names a file a script or a bare -e of perl or ruby changed, which needs no in-place flag', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['perl fix.pl', 'perl fix.pl -n', "perl -e 'rename q(new.ts), q(src/a.ts)'", 'ruby fix.rb', 'ruby -W:no-experimental fix.rb', 'git diff | sed -n 1,20p; python3 fix.py'], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['perl', 'perl', 'perl', 'ruby', 'ruby', 'python3'], namesA));
+    });
+  });
+
+  it.effect('names a file a filter edited through a copy the line then moves or copies onto it', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['sed s/1/2/ src/a.ts > a.tmp && mv a.tmp src/a.ts', 'for f in src/*.ts; do sed s/1/2/ "$f" > "$f.tmp" && /bin/mv "$f.tmp" "$f"; done', "awk '{ print }' src/a.ts > a.tmp; cp a.tmp src/a.ts"], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sed', 'sed', 'awk'], namesA));
+    });
+  });
+
+  it.effect('names a file a filter edited through the program its pipe ends in, which writes what it reads into the file', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['sed s/1/2/ src/a.ts | sponge src/a.ts', 'sed s/1/2/ src/a.ts | tee src/a.ts'], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sponge', 'tee'], namesA));
+    });
+  });
+
+  it.effect('says nothing of what a formatter wrote on a line that gives tee or sponge another file, or none', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          'npx vp fmt src | tee fmt.log',
+          'npx vp fmt src 2>&1 | tee -a /tmp/fmt.log README.md | tail -3',
+          'npx vp fmt src | sponge fmt.log',
+          'npx vp fmt src | tee',
+          'npx vp fmt src | tee fmt.log; mv old.log new.log',
+          'npx vp fmt src 2>&1 | tee >(grep error > err.log)',
+          "npx vp fmt src; cat app.conf | ssh host 'tee app.conf'",
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(notes, Array.replicate(NONE, 7));
+    });
+  });
+
+  it.effect('names of the files a call changed those tee or sponge was given and those a redirection wrote, and no other', () => {
+    return Effect.gen(function* () {
+      const both: Files = {
+        ...A_CHANGED,
+        'README.md': '# Read me\n',
+      };
+
+      const notes = yield* notesOf(
+        ['npx vp fmt README.md; printf x | tee src/a.ts', 'npx vp fmt README.md; cd src && printf x | sponge ./a.ts', 'printf x | tee fmt.log src/a.ts; printf y > README.md', 'npx vp fmt README.md; F=src/a.ts; printf x | tee "$F"'],
+        both,
+      );
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), [namesA('tee'), namesA('sponge'), 'This Bash call changed 2 tracked files through `tee` and a redirection: `README.md`, `src/a.ts`', namesA('tee')]);
+    });
+  });
+
+  it.effect('names every file a call changed where tee or sponge is given one the line does not tell, which may be any of them', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['for f in src/*.ts; do sed s/1/2/ "$f" | sponge "$f"; done', 'printf x | tee "$(git ls-files src)"', 'printf x | tee src/*.ts', 'printf x | tee src/{a,b}.ts'], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sponge', 'tee', 'tee', 'tee'], namesA));
+    });
+  });
+
+  it.effect('names a file a filter edited through a copy tee wrote, which the line then moves onto it', () => {
+    return Effect.gen(function* () {
+      const note = yield* noteText('sed s/1/2/ src/a.ts | tee a.tmp && mv a.tmp src/a.ts', A_CHANGED);
+
+      assert.strictEqual(firstSentence(note), namesA('sed'));
+    });
+  });
+
+  it.effect('says nothing of a filter where the line redirects into a file and moves none, or moves one and redirects into none', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['npx vp fmt src | sed -n 1,5p > fmt.log', 'npx vp fmt src 2>/dev/null | sed -n 1,5p; mv old.log new.log'], A_CHANGED);
+
+      assert.deepStrictEqual(notes, [NONE, NONE]);
     });
   });
 

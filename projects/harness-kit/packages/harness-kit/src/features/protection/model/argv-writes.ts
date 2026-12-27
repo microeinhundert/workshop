@@ -3,6 +3,7 @@ import { Array, Option, pipe, Result, String } from 'effect';
 
 import { COPYING_PROGRAMS, copyTargets, movedSources } from '#src/features/protection/model/copy-targets.ts';
 import { operandsOf } from '#src/features/protection/model/operand-words.ts';
+import { streamEdit } from '#src/features/protection/model/stream-edits.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
@@ -76,16 +77,6 @@ const STREAM_EDITORS = ['gsed', 'sed'];
 const IN_PLACE_INTERPRETERS = ['perl', 'ruby'];
 
 /**
- * An option of a stream editor that edits in place: `-i`, `-i.bak`, a cluster holding `i` (`-ni`), `--in-place`.
- */
-const STREAM_EDITOR_IN_PLACE = /^(?:-[A-Za-z]*i|--in-place)/u;
-
-/**
- * An option cluster of an interpreter that edits in place: `-i`, `-pi`, `-i.bak`.
- */
-const INTERPRETER_IN_PLACE = /^-[a-hj-zA-Z]*i/u;
-
-/**
  * The options of a stream editor that take its script or script file in the next word, or after `=`.
  */
 const SCRIPT_OPTIONS = ['-e', '-f', '--expression', '--file'];
@@ -96,16 +87,13 @@ const SCRIPT_OPTIONS = ['-e', '-f', '--expression', '--file'];
 const STREAM_EDITOR_GRAMMAR = argumentGrammar([...SCRIPT_OPTIONS, '-l', '--line-length']);
 
 /**
- * Whether an argument of a stream editor gives its script: one of {@link SCRIPT_OPTIONS}, or one of the long ones with
- * its value after `=`.
+ * Whether an argument of a stream editor gives its script: one of {@link SCRIPT_OPTIONS}, alone or with its value in
+ * the same word (`-es/a/b/`, `--expression=s/a/b/`).
  */
 const givesScript = (arg: string) => {
-  return (
-    Array.contains(SCRIPT_OPTIONS, arg) ||
-    Array.some(['--expression=', '--file='], (prefix) => {
-      return pipe(arg, String.startsWith(prefix));
-    })
-  );
+  return Array.some(SCRIPT_OPTIONS, (option) => {
+    return pipe(arg, String.startsWith(option));
+  });
 };
 
 /**
@@ -207,14 +195,17 @@ const ddTargets = (args: readonly string[]) => {
 };
 
 /**
- * The operands of a command that edits files in place when one of its arguments is an in-place option.
+ * Whether a program edits the files it is given in place (`streamEdit`).
  */
-const inPlaceOperands = (args: readonly string[], inPlaceOption: RegExp) => {
-  const inPlace = Array.some(args, (arg) => {
-    return inPlaceOption.test(arg);
-  });
+const editsInPlace = (program: string, args: readonly string[]) => {
+  return Option.contains(streamEdit(program, args), 'in-place');
+};
 
-  if (!inPlace) {
+/**
+ * The operands of an interpreter that edits files in place; none of one that does not.
+ */
+const interpreterTargets = (args: readonly string[], program: string) => {
+  if (!editsInPlace(program, args)) {
     return Array.empty<string>();
   }
 
@@ -225,15 +216,13 @@ const inPlaceOperands = (args: readonly string[], inPlaceOption: RegExp) => {
  * The files a stream editor edits in place: its operands, the script among them unless `-e` or `-f` gives it, in which
  * case their values are no operands; the empty suffix of BSD `sed -i ''` is none either.
  */
-const streamEditorTargets = (args: readonly string[]) => {
+const streamEditorTargets = (args: readonly string[], program: string) => {
+  if (!editsInPlace(program, args)) {
+    return Array.empty<string>();
+  }
+
   const scripted = Array.some(args, givesScript);
-  const { operands, options } = readArguments(args, STREAM_EDITOR_GRAMMAR);
-
-  const inPlace = Array.some(options, ({ name }) => {
-    return STREAM_EDITOR_IN_PLACE.test(name);
-  });
-
-  const files = inPlace ? Array.filter(operands, String.isNonEmpty) : [];
+  const files = Array.filter(operandsOf(args, STREAM_EDITOR_GRAMMAR), String.isNonEmpty);
 
   if (scripted) {
     return files;
@@ -329,9 +318,7 @@ const WRITING_PROGRAMS: readonly {
   {
     programs: IN_PLACE_INTERPRETERS,
     removal: false,
-    targets: (args) => {
-      return inPlaceOperands(args, INTERPRETER_IN_PLACE);
-    },
+    targets: interpreterTargets,
   },
 ];
 
