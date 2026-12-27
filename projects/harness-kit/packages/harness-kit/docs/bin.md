@@ -299,5 +299,6 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `environmentRefusal`                                          | `src/app/supported-environment.ts`                                    |
 | its tests                                                     | `tests/app/cli.import-graph.test.ts`                                  |
 | its tests                                                     | `tests/helpers/bundled-bin.ts`                                        |
+| its tests                                                     | `tests/helpers/bundled-bin-cpu.ts`                                    |
 | `optionsReference`                                            | `tooling/reference/reference-model.ts`                                |
 | `unexpressedCheck`                                            | `src/shared/model/json-schema-check.ts`                               |
