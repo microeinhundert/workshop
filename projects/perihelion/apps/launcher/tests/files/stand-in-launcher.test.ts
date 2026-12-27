@@ -1,17 +1,20 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Function, Option, String } from 'effect';
-import { ChildProcess } from 'effect/process';
-import { _electron, type ElectronApplication, type Page } from 'playwright';
+import { Duration, Effect, FileSystem, Number, Option, Schema } from 'effect';
+import type { Page } from 'playwright';
 
+import { InstallState } from '#src/features/install/model/install-state.ts';
+import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { quitInElectron, reachInPage } from '#tests/helpers/in-electron.ts';
+import { reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
+import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf } from '#tests/helpers/opened-launcher.ts';
 
 /**
- * The Launcher's folder, two above this test's.
+ * The folder of the Launcher with stand-ins.
  */
-const LAUNCHER_FOLDER = `${import.meta.dirname}/../..`;
+const STAND_IN = 'tests/stand-in';
 
 /**
  * How long the build, Electron's start, the whole run and its end may take together on a loaded machine.
@@ -19,133 +22,41 @@ const LAUNCHER_FOLDER = `${import.meta.dirname}/../..`;
 const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 
 /**
- * Builds the Launcher with its stand-ins, as React Router's command does it for the real one.
+ * The moment the playing Show is moved to, in seconds.
  */
-const buildStandIn = Effect.gen(function* () {
-  const { exitCode, stderr, stdout } = yield* runProcess(
-    ChildProcess.make('npx', ['--no-install', 'react-router', 'build', 'tests/stand-in'], {
-      cwd: LAUNCHER_FOLDER,
-      forceKillAfter: WRITE_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-
-  assert.strictEqual(exitCode, 0, String.concat(stdout, stderr));
-});
+const SOUGHT = 60;
 
 /**
- * Opens the Launcher in a folder of its own, and closes it with the scope where the test has not: gives the Launcher,
- * and what lets its download end.
+ * Writes the state the stand-in is held in.
  */
-const openedLauncher = Effect.fnUntraced(function* (executablePath: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
-  const finishFile = `${folder}/finish`;
-
-  const application = yield* Effect.acquireRelease(
-    Effect.promise(() => {
-      return _electron.launch({
-        args: [`${LAUNCHER_FOLDER}/tests/stand-in/dist/server/index.js`],
-        env: {
-          STAND_IN_FINISH_FILE: finishFile,
-          STAND_IN_FOLDER: folder,
-        },
-        executablePath,
-      });
-    }),
-    (opened) => {
-      return Effect.promise(() => {
-        return opened.close();
-      });
-    },
-  );
-
-  return {
-    application,
-    finishDownload: fileSystem.writeFileString(finishFile, ''),
-  };
-});
+const encodeSnapshot = Schema.encodeEffect(Schema.fromJsonString(LauncherSnapshot));
 
 /**
- * Waits until the page shows the screen with the title.
+ * The state of a Launcher whose Stage waits for the answer to its warning.
  */
-const screenShown = (page: Page, name: string) => {
-  return Effect.promise(() => {
-    return page
-      .getByRole('heading', {
-        name,
-      })
-      .waitFor();
-  });
+const WARNING = {
+  install: InstallState.cases.Installed.make({
+    version: StageVersion.make('1.4.0'),
+  }),
+  run: StageRun.cases.Running.make({
+    isFlashWarningGiven: false,
+    isPlaying: false,
+    seconds: 0,
+  }),
 };
 
 /**
- * Presses the button with the words.
+ * Moves the playing Show on, which tells where it is before it obeys: gives every moment the timeline showed from then
+ * until the Show had played on from there.
  */
-const pressed = (page: Page, name: string) => {
+const soughtWhilePlaying = (page: Page) => {
   return Effect.promise(() => {
-    return page
-      .getByRole('button', {
-        name,
-      })
-      .click();
-  });
-};
-
-/**
- * Moves the paused Show to its end from the keyboard, and loads the page again, which then shows what the Stage was
- * told and not what the page still held.
- */
-const soughtToEnd = Effect.fnUntraced(function* (page: Page) {
-  const timeline = page.getByRole('slider', {
-    name: 'Moment of the Show',
-  });
-
-  const atEnd = timeline.and(page.locator('[aria-valuetext="1:30 of 1:30"]'));
-
-  yield* Effect.promise(() => {
-    return timeline.press('End');
-  });
-  yield* Effect.promise(() => {
-    return atEnd.waitFor();
-  });
-  yield* Effect.promise(() => {
-    return page.reload();
-  });
-  yield* Effect.promise(() => {
-    return atEnd.waitFor();
-  });
-});
-
-/**
- * Waits until the Launcher's process has ended: gives its exit code.
- */
-const processEnded = (application: ElectronApplication) => {
-  return Effect.callback<null | number>((resume) => {
-    application.process().once('exit', (code) => {
-      resume(Effect.succeed(code));
+    return timelineOf(page).evaluate(seekInPage, {
+      end: SOUGHT + 1,
+      start: SOUGHT,
     });
   });
 };
-
-/**
- * Quits the Launcher as its menu does, and waits until its process has ended: gives its exit code.
- */
-const quit = Effect.fnUntraced(function* (application: ElectronApplication) {
-  // The Launcher may be gone before it answers the call, which then fails: its exit code says how it went.
-  const asked = Effect.tryPromise({
-    catch: Function.constVoid,
-    try: () => {
-      return application.evaluate(quitInElectron);
-    },
-  }).pipe(Effect.ignore);
-
-  const [exitCode] = yield* Effect.all([processEnded(application), asked], {
-    concurrency: 'unbounded',
-  });
-
-  return exitCode;
-});
 
 // The live clock, so that a build or a program that hangs is ended.
 layer(NodeServices.layer, {
@@ -155,17 +66,19 @@ layer(NodeServices.layer, {
     'downloads the Stage, starts it, warns, plays and seeks its Show, and quits',
     () => {
       return Effect.gen(function* () {
-        yield* buildStandIn;
+        yield* buildLauncher(STAND_IN);
 
-        const executablePath = yield* Effect.fromOption(electronPath());
-        const { application, finishDownload } = yield* openedLauncher(executablePath);
+        const fileSystem = yield* FileSystem.FileSystem;
+        const folder = yield* fileSystem.makeTempDirectoryScoped();
+        const finishFile = `${folder}/finish`;
 
-        const page = yield* Effect.promise(() => {
-          return application.firstWindow();
+        const { application, page } = yield* openedLauncher(STAND_IN, {
+          STAND_IN_FINISH_FILE: finishFile,
+          STAND_IN_FOLDER: folder,
         });
 
         yield* screenShown(page, 'Downloading the Stage');
-        yield* finishDownload;
+        yield* fileSystem.writeFileString(finishFile, '');
         yield* screenShown(page, 'The Stage is ready');
 
         const reach = yield* Effect.promise(() => {
@@ -184,6 +97,10 @@ layer(NodeServices.layer, {
         yield* pressed(page, 'Play with softened flashes');
         yield* screenShown(page, 'The Show is playing');
 
+        const moments = yield* soughtWhilePlaying(page);
+
+        assert.isAtLeast(Number.ReducerMin.combineAll(moments), SOUGHT, 'the timeline fell back behind where it was moved to');
+
         yield* pressed(page, 'Pause');
         yield* screenShown(page, 'The Show is paused');
         yield* soughtToEnd(page);
@@ -191,6 +108,37 @@ layer(NodeServices.layer, {
         const exitCode = yield* quit(application);
 
         assert.strictEqual(exitCode, 0);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'keeps the warning in sight where the Stage refuses its answer',
+    () => {
+      return Effect.gen(function* () {
+        yield* buildLauncher(STAND_IN);
+
+        const fileSystem = yield* FileSystem.FileSystem;
+        const folder = yield* fileSystem.makeTempDirectoryScoped();
+        const state = yield* encodeSnapshot(WARNING);
+
+        const { page } = yield* openedLauncher(STAND_IN, {
+          STAND_IN_FOLDER: folder,
+          STAND_IN_STATE: state,
+        });
+
+        yield* pressed(page, 'Play with softened flashes');
+
+        yield* Effect.promise(() => {
+          return page.getByText('The Stage did not take that.').waitFor();
+        });
+
+        const isWarned = yield* Effect.promise(() => {
+          return page.getByText('photosensitive epilepsy').isVisible();
+        });
+
+        assert.isTrue(isWarned);
       });
     },
     RUN_TIMEOUT,

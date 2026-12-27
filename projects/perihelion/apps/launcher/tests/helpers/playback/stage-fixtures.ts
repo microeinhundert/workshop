@@ -2,7 +2,7 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Context, Duration, Effect, FileSystem, Function, Layer, Match, Path, type Predicate, Schedule, Schema, Stream, Struct } from 'effect';
+import { Context, Duration, Effect, FileSystem, Function, Layer, Match, Path, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -86,13 +86,28 @@ export const programOf = Effect.fnUntraced(function* (script: string) {
 });
 
 /**
- * A program that stands in for the packaged Stage: where it answers, its path, and the id of its process once it has
- * run.
+ * The path of Node, for a stand-in started by an app whose own `PATH` does not lead to it, as one from the Finder.
  */
-export const standIn = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
+const nodePath = runProcess(
+  ChildProcess.make('which', ['node'], {
+    forceKillAfter: PROCESS_GRACE,
+    stdin: 'ignore',
+  }),
+).pipe(
+  Effect.map(({ stdout }) => {
+    return String.trim(stdout);
+  }),
+);
+
+/**
+ * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
+ * has run.
+ */
+export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const free = yield* freePort;
+  const node = yield* nodePath;
   const notes = yield* temporaryDirectory();
   const pidFile = path.join(notes, 'pid');
   const program = path.join(import.meta.dirname, 'stand-in-program.ts');
@@ -106,19 +121,31 @@ export const standIn = Effect.fnUntraced(function* ({ habit = 'serving', port, v
     return yield* decodePid(text);
   });
 
-  const executable = yield* programOf(unindent`
-    #!/bin/sh
-    STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec node '${program}' "$@"
-  `);
-
   return {
     endpoint: {
       ...STAGE_ENDPOINT,
       webSocketPort: port ?? free,
     },
-    executable,
     hasRun: fileSystem.exists(pidFile),
     pid: readPid.pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
+    script: unindent`
+      #!/bin/sh
+      STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
+    `,
+  };
+});
+
+/**
+ * A program that stands in for the packaged Stage: where it answers, its path, and the id of its process once it has
+ * run.
+ */
+export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}) {
+  const { script, ...stage } = yield* standInScript(options);
+  const executable = yield* programOf(script);
+
+  return {
+    ...stage,
+    executable,
   };
 });
 

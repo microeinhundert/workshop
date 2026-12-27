@@ -7,11 +7,17 @@ import { StageCommandRefused } from '#src/features/playback/model/playback-failu
 import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
+import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
 
 /**
  * How long the stand-in stays in each state it passes through by itself.
  */
 const STEP = Duration.millis(400);
+
+/**
+ * How often a playing Show tells where it is, as the Stage's control does.
+ */
+const TELLING = Duration.millis(250);
 
 /**
  * The version the stand-in installs.
@@ -129,11 +135,12 @@ const goNowhere = () => {
 };
 
 /**
- * What goes to a moment of the Show, which only plays once the warning is answered.
+ * What goes to a moment of the Show, which only plays once the warning is answered. It takes a step to, as a busy Stage
+ * does, and tells where the Show is meanwhile.
  */
 const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
   return ({ isPlaying, seconds }: Transport) => {
-    return SubscriptionRef.set(
+    const gone = SubscriptionRef.set(
       run,
       StageRun.cases.Running.make({
         isFlashWarningGiven: true,
@@ -141,7 +148,26 @@ const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
         seconds,
       }),
     );
+
+    return Effect.delay(gone, STEP);
   };
+};
+
+/**
+ * Plays the Show on by one telling, where it plays.
+ */
+const playedOn = (run: StageRun): Option.Option<StageRun> => {
+  if (!StageRun.guards.Running(run) || !run.isPlaying) {
+    return Option.none();
+  }
+
+  return Option.some(
+    StageRun.cases.Running.make({
+      isFlashWarningGiven: true,
+      isPlaying: true,
+      seconds: (run.seconds + Duration.toSeconds(TELLING)) % SHOW_SECONDS,
+    }),
+  );
 };
 
 /**
@@ -176,6 +202,10 @@ const standInStage = Effect.gen(function* () {
   );
 
   const setTransport: StageControl['Service']['setTransport'] = Option.isSome(held) ? goNowhere : goTo(run);
+
+  if (Option.isNone(held)) {
+    yield* SubscriptionRef.updateSome(run, playedOn).pipe(Effect.repeat(Schedule.spaced(TELLING)), Effect.forkScoped);
+  }
 
   const beginning = setTransport({
     isPlaying: true,

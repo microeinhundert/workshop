@@ -43,13 +43,13 @@ const focusTitle = (title: HTMLHeadingElement | null) => {
 };
 
 /**
- * The words of a screen, in whose place those of a refused command stand until the next one is sent.
+ * What became of a refused command, until the next one is sent. It stands above everything the screen says, so it hides
+ * none of it, a warning least of all, and moves none of it from its place.
  */
-const PanelWords = ({ refusal, text }: { readonly refusal: Option.Option<string>; readonly text: string }) => {
+const RefusalNotice = ({ refusal }: Pick<CommandSender, 'refusal'>) => {
   return (
-    <div className="panel-words">
-      {Option.isNone(refusal) && <p>{text}</p>}
-      <p role="status">{Option.getOrNull(refusal)}</p>
+    <div className="panel-notice" role="status">
+      {Option.isSome(refusal) && <p>{refusal.value}</p>}
     </div>
   );
 };
@@ -65,7 +65,7 @@ const PanelActions = ({ commands, screen }: PanelFrameProps) => {
         isMain={isMain}
         key={command}
         onPress={() => {
-          commands.send(commandForm(command));
+          void commands.send(commandForm(command));
         }}
       >
         {label}
@@ -81,11 +81,12 @@ const PanelActions = ({ commands, screen }: PanelFrameProps) => {
 const PanelFrame = ({ beforeActions, commands, line, screen }: PanelFrameProps) => {
   return (
     <div className="panel">
+      <RefusalNotice refusal={commands.refusal} />
       <div className="panel-line">{line}</div>
       <h1 className="text-xl font-semibold" ref={focusTitle} tabIndex={-1}>
         {screen.title}
       </h1>
-      <PanelWords refusal={commands.refusal} text={screen.text} />
+      <p className="panel-words">{screen.text}</p>
       <div className="panel-actions">
         {beforeActions}
         <PanelActions commands={commands} screen={screen} />
@@ -120,35 +121,17 @@ const PlayWords = ({ isPlaying }: Pick<Transport, 'isPlaying'>) => {
  */
 const ShowPanel = ({ screen, transport }: ShowPanelProps) => {
   const commands = useCommand();
-  const { isPlaying } = transport;
 
-  /**
-   * Asks the Stage to play or pause the Show, from the moment given.
-   */
-  const setTransport = (next: Transport) => {
-    commands.send(transportForm(next));
-  };
-
-  const { hold, release, seconds } = useShowPosition(transport, (sought) => {
-    setTransport({
-      isPlaying,
-      seconds: sought,
-    });
+  const { hold, release, seconds, turn } = useShowPosition(transport, {
+    isRefused: Option.isSome(commands.refusal),
+    move: (next) => {
+      return commands.send(transportForm(next));
+    },
   });
-
-  /**
-   * Plays the paused Show, or pauses the playing one, where it is.
-   */
-  const turn = () => {
-    setTransport({
-      isPlaying: !isPlaying,
-      seconds,
-    });
-  };
 
   const playButton = (
     <ActionButton isBusy={false} isMain onPress={turn}>
-      <PlayWords isPlaying={isPlaying} />
+      <PlayWords isPlaying={transport.isPlaying} />
     </ActionButton>
   );
 

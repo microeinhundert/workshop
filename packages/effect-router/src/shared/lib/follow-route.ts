@@ -86,10 +86,12 @@ export const followRoute = <Event extends RouteSchema>(event: Event, url: string
     });
   });
 
+  const told = Effect.sync(onLost).pipe(Effect.tapCause(logCrash), Effect.exit);
+
   // However the reading ends, the page is told. The end of the mask then ends a follower that was interrupted, which
   // would otherwise take that for one more loss and go on for a page that left.
   const followedOnce = Effect.uninterruptibleMask((restore) => {
-    return restore(read).pipe(Effect.tapError(logUnread), Effect.tapCauseIf(Cause.hasDies, logCrash), Effect.exit, Effect.andThen(Effect.sync(onLost)));
+    return restore(read).pipe(Effect.tapError(logUnread), Effect.tapCauseIf(Cause.hasDies, logCrash), Effect.exit, Effect.andThen(told));
   });
 
   return followedOnce.pipe(Effect.repeat(ASKED_AGAIN), Effect.asVoid);
