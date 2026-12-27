@@ -1,63 +1,72 @@
-import { Array, Function, Option, Record, Result, Struct } from 'effect';
+import { Array, Function, Option, Result, Struct } from 'effect';
 
+import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedFiles, ObservedFilesVersion, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { planCurrent, planEarlier } from '#src/features/plan/model/file-version-plan.ts';
 import { combined, type FilePlan, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
-import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import { filesTargetOf, releasesVersions, requireFilesLane } from '#src/features/plan/model/release-lanes.ts';
+import { deployedLane, requireVersionLane } from '#src/features/plan/model/files-lane.ts';
+import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
+import { releasesVersions } from '#src/features/plan/model/release-lanes.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**
- * The lane whose environment a version's Deployment is in, so that the version stays in the lane it was released into
- * whatever the configuration says since.
- */
-const deployedLane = (config: ReleaseConfig, observed: ObservedFilesVersion) => {
-  return Option.flatMap(observed.deployment, ({ environment }) => {
-    return Array.findFirst(Record.keys(config.lanes), (lane) => {
-      return laneEnvironment(config.name, lane) === environment;
-    });
-  });
-};
-
-/**
- * What the plan does about a target's manifest version: in the lane its Deployment is in, else the one the version is
- * released into ({@link requireFilesLane}), or the notices that say why it has none.
+ * What the plan does about a target's manifest version in its lane ({@link requireVersionLane}), or the notices that
+ * say why it has none.
  */
 const planManifestVersion = (config: ReleaseConfig, state: ObservedState, target: ObservedFiles): FilePlan => {
-  const declared = Result.fromOption(filesTargetOf(config, target.workspace), Array.empty<string>);
-
-  const lane = Option.match(deployedLane(config, target), {
-    onNone: () => {
-      return Result.flatMap(declared, (found) => {
-        return requireFilesLane(config, found, target.version);
-      });
-    },
-    onSome: Result.succeed,
-  });
-
-  return Result.match(lane, {
+  return Result.match(requireVersionLane(config, target.workspace, target), {
     onFailure: (notices) => {
       return onlyNoting(...notices);
     },
     onSuccess: (found) => {
       return planCurrent(
         {
+          commit: state.commit,
           config,
           lane: found,
           observed: target,
           target,
         },
-        state,
+        state.bumped,
       );
     },
   });
 };
 
 /**
+ * A `files` target as the plan of a run counts it: a version the run's `reject` input names is rejected already, so
+ * that no job of the run builds or publishes it before its deploy job recorded the rejection. One whose GitHub Release
+ * is published is planned as it is observed, since no rejection undoes it, and the deploy job refuses to record one.
+ */
+const countingRejection = (target: ObservedFiles, rejection: Option.Option<VersionReference>): ObservedFiles => {
+  /**
+   * A version of the target as the plan counts it.
+   */
+  const counted = <Version extends ObservedFilesVersion>(observed: Version): Version => {
+    const isNamed = Option.exists(rejection, ({ version, workspace }) => {
+      return workspace === target.workspace && version === observed.version;
+    });
+
+    if (!isNamed || !Array.every(observed.releases, Struct.get('draft'))) {
+      return observed;
+    }
+
+    return {
+      ...observed,
+      rejected: true,
+    };
+  };
+
+  return {
+    ...counted(target),
+    earlier: Array.map(target.earlier, counted),
+  };
+};
+
+/**
  * What the plan does about one `files` target: its earlier versions, then its manifest's, with the publications oldest
- * first, so that the newest ends as its lane's intended release and with the latest badge.
+ * first, so that the newest ends with the latest badge.
  */
 const planTarget = (config: ReleaseConfig, state: ObservedState) => {
   return (target: ObservedFiles): FilePlan => {
@@ -66,6 +75,7 @@ const planTarget = (config: ReleaseConfig, state: ObservedState) => {
         onNone: Function.constant(NO_FILES),
         onSome: (lane) => {
           return planEarlier({
+            commit: state.commit,
             config,
             lane,
             observed,
@@ -92,7 +102,13 @@ export const planFiles = (config: ReleaseConfig, state: ObservedState, event: Re
     return NO_FILES;
   }
 
-  return Array.reduce(Array.map(state.files, planTarget(config, state)), NO_FILES, combined);
+  const rejection = rejectedReference(event);
+
+  const plans = Array.map(state.files, (target) => {
+    return planTarget(config, state)(countingRejection(target, rejection));
+  });
+
+  return Array.reduce(plans, NO_FILES, combined);
 };
 
 /**
@@ -106,5 +122,6 @@ export const withFiles = <Plan extends FilePlan>(plan: Plan, files: FilePlan): P
     filePublications: added.filePublications,
     fileReleases: added.fileReleases,
     notices: added.notices,
+    rejectedFiles: added.rejectedFiles,
   };
 };

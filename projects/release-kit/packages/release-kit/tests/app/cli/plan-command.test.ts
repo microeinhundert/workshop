@@ -22,13 +22,13 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, [
-        '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
+        '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"rejectedFiles":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
       ]);
       assert.deepStrictEqual(run.report, {
         annotations: [],
         notices: [],
         outputs: {
-          plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
+          plan: '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"rejectedFiles":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
         },
         summary:
           '## Release plan of widgets\n\nNothing to release.\n\n### Approval\n\n- `next` of `@acme/widgets`: a manual run of the release workflow or `release-kit deploy` signs it off\n- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)\n- `staging` of `@acme/widgets`: no approval\n',
@@ -123,7 +123,7 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, [
-        '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
+        '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"filePublications":[],"fileReleases":[],"notices":[],"project":"widgets","rejected":[],"rejectedFiles":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}',
       ]);
       assert.deepStrictEqual(run.report.notices, ['release-kit could not tell whether `@acme/widgets` changed since its last release: git found no checkout.']);
     });

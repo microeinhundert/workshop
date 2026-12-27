@@ -22,7 +22,7 @@ interface FilesTargetWorkspace {
 /**
  * The `files` target of a workspace with its workspace.
  */
-const filesWorkspace = Effect.fn('filesWorkspace')(function* (targets: readonly TargetWorkspace[], workspace: string) {
+export const filesWorkspace = Effect.fn('filesWorkspace')(function* (targets: readonly TargetWorkspace[], workspace: string) {
   const found = Array.findFirst(targets, (candidate): candidate is FilesTargetWorkspace => {
     return candidate.target.kind === 'files' && candidate.target.workspace === workspace;
   });

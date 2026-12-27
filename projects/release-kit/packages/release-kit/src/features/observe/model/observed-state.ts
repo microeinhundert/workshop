@@ -101,8 +101,9 @@ export type ObservedFilesVersion = typeof ObservedFilesVersionSchema.Type;
 
 /**
  * A `files` target's durable state: its manifest's version as {@link ObservedFilesVersionSchema} reads it, `earlier`,
- * the other versions whose Deployment is still open, which a newer version never blocks, and its Deployments in the
- * Project's lanes, newest first within each lane, without those of another target of its workspace.
+ * the other versions with a Deployment and none that says they are released (open, failed or rejected), which a newer
+ * version never blocks, and its Deployments in the Project's lanes, newest first within each lane, without those of
+ * another target of its workspace.
  */
 const ObservedFilesSchema = Schema.Struct({
   ...ObservedFilesVersionSchema.fields,

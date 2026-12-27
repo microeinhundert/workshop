@@ -84,6 +84,76 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
     });
   });
 
+  it.effect('starts every job a run with only files needs, and neither the publish nor the Pages job', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const run: RunSoFar = {
+        outcomes: {
+          build: 'success',
+          plan: 'success',
+          publish: 'skipped',
+          release: 'success',
+          verify: 'success',
+        },
+        outputs: {
+          ...NOTHING_RELEASED,
+          pages: '[]',
+          releases: 'true',
+        },
+      };
+
+      const starts = yield* Effect.all(
+        {
+          build: startedBy(jobs, 'build', run),
+          deploy: startedBy(jobs, 'deploy', run),
+          pages: startedBy(jobs, 'pages', run),
+          publish: startedBy(jobs, 'publish', run),
+          release: startedBy(jobs, 'release', run),
+          verify: startedBy(jobs, 'verify', run),
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(starts, {
+        build: true,
+        deploy: true,
+        pages: false,
+        publish: false,
+        release: true,
+        verify: true,
+      });
+    });
+  });
+
+  it.effect('releases and publishes no files behind a failed build job', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const run: RunSoFar = {
+        outcomes: {
+          build: 'failure',
+          plan: 'success',
+          publish: 'skipped',
+          release: 'skipped',
+          verify: 'success',
+        },
+        outputs: {
+          ...NOTHING_RELEASED,
+          pages: '[]',
+          releases: 'true',
+        },
+      };
+
+      const release = yield* startedBy(jobs, 'release', run);
+      const deploy = yield* startedBy(jobs, 'deploy', run);
+
+      assert.deepStrictEqual([release, deploy], [false, false]);
+    });
+  });
+
   it.effect('skips the release, deploy and Pages jobs behind a failed publish job', () => {
     return Effect.gen(function* () {
       const jobs = yield* shippedJobs();

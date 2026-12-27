@@ -1,43 +1,33 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect, Option, Struct } from 'effect';
 
-import type { ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import type { DeploymentStatus } from '#src/shared/model/github-records.ts';
-import { type FilesRow, noted, plannedFiles } from '#tests/helpers/file-plan-rows.ts';
-import { draftedFiles, FILE_RELEASE, FILES_PUBLISHED, filesDeployment, observedFiles, publicationOf, publishedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
+import { COMPLETE, deployed, type FilesRow, noted, plannedFiles, REJECTING, SECOND_RELEASE } from '#tests/helpers/file-plan-rows.ts';
+import { draftedFiles, FILE_RELEASE, observedFiles, publicationOf, unreleasedFiles } from '#tests/helpers/observed-files.ts';
 
 /**
- * 1.3.0 tagged and drafted with every file.
+ * The status that records a rejection.
  */
-const COMPLETE = draftedFiles('1.3.0', 'schema.json', 'widgets-1.3.0.tar.gz');
-
-/**
- * 1.3.0 published with every file.
- */
-const PUBLISHED = publishedFiles('1.3.0', 'schema.json', 'widgets-1.3.0.tar.gz');
-
-/**
- * 1.3.0 observed with its Deployment into `prod`, whose statuses are given, newest first.
- */
-const deployed = (version: ObservedFilesVersion, ...statuses: readonly DeploymentStatus[]): ObservedFiles => {
-  const deployment = filesDeployment('1.3.0', statuses);
-
-  return observedFiles(
-    {
-      ...version,
-      deployment: Option.some(deployment),
-    },
-    [deployment],
-  );
+const REJECTED: DeploymentStatus = {
+  description: REJECTION_MARKER,
+  state: 'failure',
 };
 
 /**
- * What the plan says of 1.3.0 with two GitHub Releases on its tag.
+ * The tag of 1.3.0 on another commit than the run's.
  */
-const SECOND_RELEASE = "@acme/widgets 1.3.0 has 2 GitHub Releases on widgets@1.3.0, so it is not published: delete the extra ones, keeping the one that is this release's.";
+const ELSEWHERE = {
+  commit: Option.some('c0ffee0000000000000000000000000000000002'),
+  name: 'widgets@1.3.0',
+};
+
+/**
+ * The rejected 1.3.0 with a draft to delete.
+ */
+const REJECTED_FILES = Struct.omit(publicationOf('1.3.0'), ['files']);
 
 describe('File plan', () => {
   it.effect.each<FilesRow>([
@@ -82,8 +72,21 @@ describe('File plan', () => {
           name: 'widgets@1.3.0',
         },
       }),
-      plan: noted('@acme/widgets 1.3.0 still lacks schema.json, widgets-1.3.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from.'),
-      title: 'never builds the files of a version tagged on another commit',
+      plan: noted(
+        '@acme/widgets 1.3.0 lacks schema.json, widgets-1.3.0.tar.gz on its GitHub Release, and no Deployment says a run got as far as releasing it: where the run that tagged widgets@1.3.0 was cut off, rerun it; where the tag is older than the files target, release a new version, since no run builds files for this one.',
+      ),
+      title: 'never builds the files of a version tagged on another commit, saying what helps a tag older than the target',
+    },
+    {
+      files: deployed({
+        ...draftedFiles('1.3.0', 'schema.json'),
+        tag: {
+          commit: Option.some('c0ffee0000000000000000000000000000000002'),
+          name: 'widgets@1.3.0',
+        },
+      }),
+      plan: noted('@acme/widgets 1.3.0 still lacks widgets-1.3.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from.'),
+      title: 'names the run to rerun for a version of another commit whose draft lost a file',
     },
     {
       files: observedFiles({
@@ -116,20 +119,31 @@ describe('File plan', () => {
       title: 'never publishes a version with a second draft on its tag, saying so',
     },
     {
-      files: deployed({
-        ...COMPLETE,
-        releases: Array.appendAll(publishedFiles('1.3.0', 'schema.json').releases, COMPLETE.releases),
-      }),
-      plan: noted(SECOND_RELEASE),
-      title: 'takes no file of a second draft for one of the published release',
-    },
-    {
       files: observedFiles(COMPLETE),
       plan: {
         ...NO_FILES,
         filePublications: [publicationOf('1.3.0')],
       },
       title: 'publishes a draft that carries every file',
+    },
+    {
+      files: observedFiles({
+        ...COMPLETE,
+        tag: ELSEWHERE,
+      }),
+      plan: noted('@acme/widgets 1.3.0 carries every file the configuration names today, but it is tagged on another commit and no Deployment says which files it was drafted for, so it is not published: rerun the run that tagged widgets@1.3.0.'),
+      title: 'never publishes a draft of another commit without a Deployment, since that commit may have declared more files',
+    },
+    {
+      files: deployed({
+        ...COMPLETE,
+        tag: ELSEWHERE,
+      }),
+      plan: {
+        ...NO_FILES,
+        filePublications: [publicationOf('1.3.0')],
+      },
+      title: 'publishes a draft of another commit whose Deployment says which files it was drafted for',
     },
     {
       files: deployed(COMPLETE),
@@ -140,38 +154,45 @@ describe('File plan', () => {
       title: 'goes on with a publication cut off after its Deployment was made',
     },
     {
-      files: deployed(PUBLISHED),
+      files: {
+        ...deployed(COMPLETE, REJECTED),
+        rejected: true,
+      },
+      plan: {
+        ...NO_FILES,
+        notices: ['@acme/widgets 1.3.0 was rejected, so its files are never released.'],
+        rejectedFiles: [REJECTED_FILES],
+      },
+      title: 'never publishes a rejected version, though every file is there, and deletes its draft',
+    },
+    {
+      files: {
+        ...deployed(unreleasedFiles('1.3.0'), REJECTED),
+        rejected: true,
+      },
+      plan: noted('@acme/widgets 1.3.0 was rejected, so its files are never released.'),
+      title: 'does nothing more about a rejected version without a draft',
+    },
+    {
+      event: REJECTING,
+      files: observedFiles(COMPLETE),
+      plan: {
+        ...NO_FILES,
+        notices: ['@acme/widgets 1.3.0 was rejected, so its files are never released.'],
+        rejectedFiles: [REJECTED_FILES],
+      },
+      title: 'counts the version the run’s `reject` input names as rejected before its deploy job recorded it',
+    },
+    {
+      files: deployed(COMPLETE, {
+        description: 'The environment refused it.',
+        state: 'failure',
+      }),
       plan: {
         ...NO_FILES,
         filePublications: [publicationOf('1.3.0')],
       },
-      title: 'finishes a publication cut off before its Deployment succeeded',
-    },
-    {
-      files: deployed(PUBLISHED, FILES_PUBLISHED),
-      plan: NO_FILES,
-      title: 'does nothing about a finished release',
-    },
-    {
-      files: observedFiles(publishedFiles('1.3.0')),
-      plan: NO_FILES,
-      title: 'leaves a version alone that was published before its workspace had the target',
-    },
-    {
-      files: deployed(publishedFiles('1.3.0', 'schema.json')),
-      plan: noted('@acme/widgets 1.3.0 is published without widgets-1.3.0.tar.gz, and nothing is attached to a published GitHub Release: release a new version, which carries every file.'),
-      title: 'changes nothing of a release published without a file, saying so',
-    },
-    {
-      files: {
-        ...deployed(COMPLETE, {
-          description: REJECTION_MARKER,
-          state: 'failure',
-        }),
-        rejected: true,
-      },
-      plan: noted('@acme/widgets 1.3.0 was rejected, so its files are never released.'),
-      title: 'never publishes a rejected version, though every file is there',
+      title: 'publishes a version again whose Deployment failed without a rejection',
     },
     {
       bumped: ['@acme/widgets'],

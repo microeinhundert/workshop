@@ -1,4 +1,4 @@
-import { Array, Schema } from 'effect';
+import { Array, Schema, Struct } from 'effect';
 
 import { LaneNameSchema } from '#src/features/config/model/release-config.ts';
 import { RecordedFileSchema } from '#src/shared/model/github-records.ts';
@@ -24,7 +24,8 @@ export type FileRelease = typeof FileReleaseSchema.Type;
 
 /**
  * The publication of a version of a `files` target whose gate is open: the release files its Deployment records, its
- * lane, and `newer`, the lane's intended release where that is a newer version, which then stays the intended one.
+ * lane, and `newer`, the newest version released or already published there where that is a newer one, which then keeps
+ * the lane's place and the latest badge.
  */
 export const FilePublicationSchema = Schema.Struct({
   files: Schema.Array(RecordedFileSchema),
@@ -42,13 +43,24 @@ export const FilePublicationSchema = Schema.Struct({
 export type FilePublication = typeof FilePublicationSchema.Type;
 
 /**
+ * A rejected version of a `files` target whose draft GitHub Release is left, which the run deletes.
+ */
+export const FileRejectionSchema = Schema.Struct(Struct.pick(FilePublicationSchema.fields, ['lane', 'prerelease', 'tag', 'version', 'workspace']));
+
+/**
+ * A file rejection.
+ */
+export type FileRejection = typeof FileRejectionSchema.Type;
+
+/**
  * What a plan does about the Project's `files` targets: the versions it builds, tags, drafts and attaches files to, the
- * complete drafts it publishes, and the notices a person should read.
+ * complete drafts it publishes, the drafts of rejected versions it deletes, and the notices a person should read.
  */
 export interface FilePlan {
   readonly filePublications: readonly FilePublication[];
   readonly fileReleases: readonly FileRelease[];
   readonly notices: readonly string[];
+  readonly rejectedFiles: readonly FileRejection[];
 }
 
 /**
@@ -58,6 +70,7 @@ export const NO_FILES: FilePlan = {
   filePublications: [],
   fileReleases: [],
   notices: [],
+  rejectedFiles: [],
 };
 
 /**
@@ -78,5 +91,6 @@ export const combined = (one: FilePlan, other: FilePlan): FilePlan => {
     filePublications: Array.appendAll(one.filePublications, other.filePublications),
     fileReleases: Array.appendAll(one.fileReleases, other.fileReleases),
     notices: Array.appendAll(one.notices, other.notices),
+    rejectedFiles: Array.appendAll(one.rejectedFiles, other.rejectedFiles),
   };
 };

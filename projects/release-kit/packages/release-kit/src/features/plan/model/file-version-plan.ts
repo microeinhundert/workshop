@@ -1,19 +1,21 @@
-import { Array, Function, Option, Order, pipe, Predicate, Result, Struct } from 'effect';
+import { Array, Function, Option, Order, Predicate, Result, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { isOpen, laneEnvironment } from '#src/features/observe/model/deployments.ts';
-import type { ObservedFile, ObservedFiles, ObservedFilesVersion, ObservedState } from '#src/features/observe/model/observed-state.ts';
-import { type FilePlan, type FilePublication, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
-import { finishedIn, intendedVersion } from '#src/features/plan/model/lane-history.ts';
+import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
+import type { ObservedFile, ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import { combined, type FilePlan, type FilePublication, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
+import { requireVersionLane } from '#src/features/plan/model/files-lane.ts';
+import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { opensGate } from '#src/features/plan/model/release-gate.ts';
 import { heldNotice, trainNotice } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
 /**
- * A version of a `files` target in its lane.
+ * A version of a `files` target in its lane, as a run on a commit finds it.
  */
 interface VersionInLane {
+  readonly commit: string;
   readonly config: ReleaseConfig;
   readonly lane: string;
   readonly observed: ObservedFilesVersion;
@@ -51,16 +53,36 @@ const historyOf = ({ config, lane, target }: VersionInLane) => {
 };
 
 /**
- * The lane's intended release, where it is newer than a version, which then does not take its place.
+ * The versions of a target whose GitHub Release is published in the version's lane ({@link requireVersionLane}), though
+ * no Deployment may say so yet, or at all: a run cut off between the publication and the last status, or the person who
+ * published the draft, has given it the latest badge.
  */
-const newerIntended = (version: VersionInLane) => {
-  const newer = pipe(intendedVersion(version.target.deployments, historyOf(version)), Option.filter(Order.isGreaterThan(VersionOrder)(version.observed.version)));
+const publishedInLane = ({ config, lane, target }: VersionInLane) => {
+  return Array.filterMap([target, ...target.earlier], (observed) => {
+    const isInLane = Option.contains(Result.getSuccess(requireVersionLane(config, target.workspace, observed)), lane);
 
-  return Option.match(newer, {
-    onNone: Function.constant({}),
-    onSome: (intended) => {
+    if (!isInLane || Array.every(observed.releases, Struct.get('draft'))) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(observed.version);
+  });
+};
+
+/**
+ * The newest version the lane has, where it is newer than a version, which then takes neither its place nor the latest
+ * badge: the lane's intended release, or one published and still to be recorded ({@link publishedInLane}).
+ */
+const newerReleased = (version: VersionInLane) => {
+  const intended = Option.toArray(intendedFiles(version.target.deployments, historyOf(version)));
+
+  const newer = Array.filter(Array.appendAll(intended, publishedInLane(version)), Order.isGreaterThan(VersionOrder)(version.observed.version));
+
+  return Array.match(newer, {
+    onEmpty: Function.constant({}),
+    onNonEmpty: (versions) => {
       return {
-        newer: intended,
+        newer: Array.max(versions, VersionOrder),
       };
     },
   });
@@ -84,7 +106,7 @@ const releaseFields = ({ lane, observed, target }: VersionInLane) => {
  */
 const publishing = (version: VersionInLane): FilePlan => {
   const publication: FilePublication = {
-    ...newerIntended(version),
+    ...newerReleased(version),
     ...releaseFields(version),
     files: Array.map(version.observed.files, Struct.pick(['builder', 'name'])),
   };
@@ -106,21 +128,59 @@ const severalReleases = (version: VersionInLane) => {
 };
 
 /**
- * The plan of a version whose GitHub Release is published: its publication is finished where its Deployment is still
- * open; one without an open Deployment is left alone, released before its workspace had the target. One published
- * without a file, by a person, stays as it is, since a published release never changes.
+ * The plan of a rejected version: a notice, and its draft deleted where one is left. A published GitHub Release stays.
+ */
+const planRejected = (version: VersionInLane): FilePlan => {
+  const notes = onlyNoting(`${labelOf(version)} was rejected, so its files are never released.`);
+
+  if (!Array.some(version.observed.releases, Struct.get('draft'))) {
+    return notes;
+  }
+
+  return {
+    ...notes,
+    rejectedFiles: [releaseFields(version)],
+  };
+};
+
+/**
+ * Whether the files a version was drafted for are known: its Deployment records them, or the run is on the commit that
+ * is tagged, whose configuration declares them. A version without its tag is of no known commit, and its draft is
+ * never published, since GitHub would then make the tag itself.
+ */
+const knowsFiles = ({ commit, observed }: VersionInLane) => {
+  return Option.exists(observed.tag.commit, (tagged) => {
+    return Option.isSome(observed.deployment) || tagged === commit;
+  });
+};
+
+/**
+ * The plan of a version whose GitHub Release is published but which no Deployment says is released: its publication is
+ * finished where it has a Deployment, one still open or one that failed, which is tried again, or carries every file,
+ * since a person may have published the draft of a run that was cut off. One with neither a Deployment nor any of the
+ * files was published before its workspace had the target, and is left alone. One published without a file stays as it
+ * is, since a published release never changes.
  */
 const planPublished = (version: VersionInLane): FilePlan => {
-  if (!Option.exists(version.observed.deployment, isOpen)) {
+  const { deployment, files, releases } = version.observed;
+
+  if (Option.isNone(deployment) && !Array.some(files, Struct.get('whole'))) {
     return NO_FILES;
   }
 
-  if (version.observed.releases.length > 1) {
+  if (releases.length > 1) {
     return severalReleases(version);
   }
 
   if (!opensGate(version.observed)) {
-    return onlyNoting(`${labelOf(version)} is published without ${Array.join(lackedFiles(version.observed.files), ', ')}, and nothing is attached to a published GitHub Release: release a new version, which carries every file.`);
+    return onlyNoting(`${labelOf(version)} is published without ${Array.join(lackedFiles(files), ', ')}, and nothing is attached to a published GitHub Release: release a new version, which carries every file.`);
+  }
+
+  if (!knowsFiles(version)) {
+    return combined(
+      onlyNoting(`${labelOf(version)} was published by hand from another commit, before a Deployment said which files it was drafted for: it is recorded as released with those the configuration names today, though that commit may have named more.`),
+      publishing(version),
+    );
   }
 
   return publishing(version);
@@ -128,9 +188,8 @@ const planPublished = (version: VersionInLane): FilePlan => {
 
 /**
  * The plan of a version with no published GitHub Release, where it is no longer up to the run to build it: a notice of
- * a second release on its tag ({@link severalReleases}), or its publication where it is tagged and the gate of its
- * draft is open ({@link opensGate}). A draft without its tag is never published, since GitHub would then make the tag
- * itself.
+ * a second release on its tag ({@link severalReleases}), or its publication where its files are known
+ * ({@link knowsFiles}) and the gate of its draft is open ({@link opensGate}).
  */
 const planDraft = (version: VersionInLane): Option.Option<FilePlan> => {
   const { observed } = version;
@@ -139,7 +198,7 @@ const planDraft = (version: VersionInLane): Option.Option<FilePlan> => {
     return Option.some(severalReleases(version));
   }
 
-  if (Option.isSome(observed.tag.commit) && opensGate(observed)) {
+  if (knowsFiles(version) && opensGate(observed)) {
     return Option.some(publishing(version));
   }
 
@@ -147,18 +206,19 @@ const planDraft = (version: VersionInLane): Option.Option<FilePlan> => {
 };
 
 /**
- * The plan of a version still to be settled, where it is no longer up to the run to build it: nothing where its lane is
- * done with it or it was rejected, {@link planPublished}, or {@link planDraft}. None where the version is unfinished.
+ * The plan of a version still to be settled, where it is no longer up to the run to build it: nothing where a
+ * Deployment says it is released, {@link planRejected}, {@link planPublished}, or {@link planDraft}. None where the
+ * version is unfinished.
  */
 const planSettled = (version: VersionInLane): Option.Option<FilePlan> => {
   const { observed, target } = version;
 
-  if (observed.rejected) {
-    return Option.some(onlyNoting(`${labelOf(version)} was rejected, so its files are never released.`));
+  if (releasedOnce(target.deployments, observed.version)) {
+    return Option.some(NO_FILES);
   }
 
-  if (finishedIn(target.deployments, historyOf(version), observed.version)) {
-    return Option.some(NO_FILES);
+  if (observed.rejected) {
+    return Option.some(planRejected(version));
   }
 
   if (Array.some(observed.releases, Predicate.not(Struct.get('draft')))) {
@@ -190,14 +250,34 @@ const heldBack = (version: VersionInLane, bumped: readonly string[]) => {
 };
 
 /**
+ * What a version of another commit without a Deployment waits for. Nobody knows what its commit declared, so even a
+ * draft with every file declared today may lack one; nor whether a run of the target ever tagged it: a tag older than
+ * the target has no run that builds its files, so the notice says what helps there too.
+ */
+const undeployed = (version: VersionInLane) => {
+  const { files, tag } = version.observed;
+  const lacked = lackedFiles(files);
+
+  if (Array.isReadonlyArrayEmpty(lacked)) {
+    return `${labelOf(version)} carries every file the configuration names today, but it is tagged on another commit and no Deployment says which files it was drafted for, so it is not published: rerun the run that tagged ${tag.name}.`;
+  }
+
+  return `${labelOf(version)} lacks ${Array.join(lacked, ', ')} on its GitHub Release, and no Deployment says a run got as far as releasing it: where the run that tagged ${tag.name} was cut off, rerun it; where the tag is older than the files target, release a new version, since no run builds files for this one.`;
+};
+
+/**
  * What an unfinished version waits for that the run cannot do: its tag, where it has none, or the files it lacks, which
- * only the run of its own commit builds.
+ * only the run of its own commit builds; without a Deployment, {@link undeployed} says it.
  */
 const unfinished = (version: VersionInLane) => {
-  const { files, tag } = version.observed;
+  const { deployment, files, tag } = version.observed;
 
   if (Option.isNone(tag.commit)) {
     return onlyNoting(`${labelOf(version)} was begun but has no tag ${tag.name}, so it is not published: put the tag on the commit its files are built from.`);
+  }
+
+  if (Option.isNone(deployment)) {
+    return onlyNoting(undeployed(version));
   }
 
   return onlyNoting(`${labelOf(version)} still lacks ${Array.join(lackedFiles(files), ', ')} on its GitHub Release: rerun the run that tagged ${tag.name}, whose commit its files are built from.`);
@@ -209,7 +289,7 @@ const unfinished = (version: VersionInLane) => {
  * does, but no drafts, so the tag also keeps it from building again what a draft already carries; the files of a draft
  * without a tag it builds for nothing.
  */
-const isOfAnotherCommit = ({ observed }: VersionInLane, commit: string) => {
+const isOfAnotherCommit = ({ commit, observed }: VersionInLane) => {
   return Option.match(observed.tag.commit, {
     onNone: () => {
       return Array.some(observed.files, Struct.get('whole'));
@@ -225,20 +305,20 @@ const isOfAnotherCommit = ({ observed }: VersionInLane, commit: string) => {
  * run's commit with the files its draft lacks, unless it is another commit's to finish ({@link unfinished}) or it is
  * held back ({@link heldBack}).
  */
-export const planCurrent = (version: VersionInLane, state: ObservedState): FilePlan => {
+export const planCurrent = (version: VersionInLane, bumped: readonly string[]): FilePlan => {
   return Option.getOrElse(planSettled(version), () => {
-    if (isOfAnotherCommit(version, state.commit)) {
+    if (isOfAnotherCommit(version)) {
       return unfinished(version);
     }
 
-    return Option.match(heldBack(version, state.bumped), {
+    return Option.match(heldBack(version, bumped), {
       onNone: (): FilePlan => {
         return {
           ...NO_FILES,
           fileReleases: [
             {
               ...releaseFields(version),
-              commit: state.commit,
+              commit: version.commit,
               files: lackedFiles(version.observed.files),
             },
           ],
@@ -250,10 +330,15 @@ export const planCurrent = (version: VersionInLane, state: ObservedState): FileP
 };
 
 /**
- * What the plan does about a version older than the manifest's whose Deployment is open: {@link planSettled}, or a
- * notice of what keeps it from being published ({@link unfinished}).
+ * What the plan does about a version older than the manifest's that no Deployment says is released:
+ * {@link planSettled}, or a notice of what keeps it from being published ({@link unfinished}). A rejected one of which
+ * no draft is left is history, and nothing is said of it.
  */
 export const planEarlier = (version: VersionInLane): FilePlan => {
+  if (version.observed.rejected && Array.isReadonlyArrayEmpty(version.observed.releases)) {
+    return NO_FILES;
+  }
+
   return Option.getOrElse(planSettled(version), () => {
     return unfinished(version);
   });

@@ -200,6 +200,7 @@ export const planOf = (...releases: readonly PlannedRelease[]): ReleasePlan => {
     notices: [],
     project: 'widgets',
     rejected: [],
+    rejectedFiles: [],
     releases,
     signOffs: [],
     siteDeploys: [],

@@ -29,10 +29,10 @@ export const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Arr
 
 /**
  * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
- * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves, a
- * Pages site awaiting its sign-off included, and the version a manual run's `reject` input names, whose rejection the
- * deploy job records), and whether the run releases anything, npm package or Pages site, which starts the build and
- * release jobs. An empty matrix skips its job.
+ * (the plan's releases), those the deploy jobs run for (the releases, the versions made before, the files released,
+ * published or given up, and the lane moves, a Pages site awaiting its sign-off included, and the version a manual
+ * run's `reject` input names, whose rejection the deploy job records), and whether the run releases anything, npm
+ * package, Pages site or files, which starts the build and release jobs. An empty matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];
@@ -111,11 +111,13 @@ export const jobMatrices = (plan: ReleasePlan, secrets: NpmTokenSecrets, rejecti
 
   const publish = entriesOf([plan.releases], secrets);
 
+  const files = [plan.fileReleases, plan.filePublications, plan.rejectedFiles];
+
   return {
-    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs, Option.toArray(rejection)], secrets),
+    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs, ...files, Option.toArray(rejection)], secrets),
     pages: entriesOf([siteDeploys], secrets),
     publish,
-    releases: Array.isReadonlyArrayNonEmpty(plan.releases) || Array.isReadonlyArrayNonEmpty(plan.siteReleases),
+    releases: Array.some([plan.releases, plan.siteReleases, plan.fileReleases], Array.isReadonlyArrayNonEmpty),
     releaseSecret: pipe(
       publish,
       Array.findFirst(({ secret }) => {

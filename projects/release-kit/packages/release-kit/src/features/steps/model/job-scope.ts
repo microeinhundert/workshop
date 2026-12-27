@@ -46,8 +46,8 @@ export const inScope = (scope: JobScope) => {
 };
 
 /**
- * The part of a plan in a job's scope: its releases, the versions made before and the lane moves, of the job's target
- * and lane.
+ * The part of a plan in a job's scope: its releases, the versions made before, the files and the lane moves, of the
+ * job's target and lane.
  */
 export const scopedPlan = (plan: ReleasePlan, scope: JobScope): ReleasePlan => {
   const kept = inScope(scope);
@@ -57,7 +57,10 @@ export const scopedPlan = (plan: ReleasePlan, scope: JobScope): ReleasePlan => {
     awaitingApproval: Array.filter(kept),
     deploys: Array.filter(kept),
     drift: Array.filter(kept),
+    filePublications: Array.filter(kept),
+    fileReleases: Array.filter(kept),
     rejected: Array.filter(kept),
+    rejectedFiles: Array.filter(kept),
     releases: Array.filter(kept),
     signOffs: Array.filter(kept),
     siteDeploys: Array.filter(kept),

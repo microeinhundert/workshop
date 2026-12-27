@@ -244,7 +244,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
     });
   });
 
-  it.effect('refuses a configuration with a files target, which this version cannot release, naming what to do', () => {
+  it.effect('refuses a configuration with files this version cannot release, naming what to do', () => {
     return Effect.gen(function* () {
       const failure = yield* failureOf({
         ...VALID_CONFIG,
@@ -265,7 +265,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
       });
 
       assert.strictEqual(failure.tag, 'ConfigInvalid');
-      assert.include(failure.message, 'is invalid: `targets[1]` is a files target, which this version of release-kit checks but cannot release yet: remove it until a version that releases files is installed.');
+      assert.include(failure.message, 'is invalid: `targets[1]` adds files to the release `targets[0]` makes of the same workspace, which this version of release-kit checks but cannot do yet');
     });
   });
 });

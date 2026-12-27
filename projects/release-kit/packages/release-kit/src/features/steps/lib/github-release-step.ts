@@ -105,7 +105,7 @@ const readAgain = Effect.fnUntraced(function* (found: GitHubRelease, upload: Ass
  * an asset took the name meanwhile, the release is read again and the file attached to what it shows: a whole asset
  * counts as done, a half-uploaded one is replaced. A second such refusal fails.
  */
-const attachAsset = Effect.fn('attachAsset')(function* (found: GitHubRelease, upload: AssetUpload) {
+export const attachAsset = Effect.fn('attachAsset')(function* (found: GitHubRelease, upload: AssetUpload) {
   yield* attachOnce(found, upload).pipe(
     Effect.catchTag('AssetAlreadyExists', () => {
       return Effect.flatMap(readAgain(found, upload), (current) => {
@@ -122,18 +122,17 @@ const attachAsset = Effect.fn('attachAsset')(function* (found: GitHubRelease, up
 });
 
 /**
- * The `GitHubRelease` step: one draft GitHub Release on the tag, its body the version's changelog entry, `make_latest`
- * explicitly false, the prerelease flag set for a prerelease, and the built file attached (an npm tarball, a site's
- * tarball). Probe: the releases on the tag,
+ * The one GitHub Release on a release's tag, made as a draft where there is none: its body the version's changelog
+ * entry, `make_latest` explicitly false, the prerelease flag set for a prerelease. Probe: the releases on the tag,
  * drafts included; two or more fail ({@link onlyRelease}). GitHub accepts a second draft on the same tag, so probe and
- * action run inside the target's concurrency group, which the reusable workflow holds.
+ * action run inside the Project's concurrency group of releases, which the reusable workflow holds.
  */
-export const githubReleaseStep = Effect.fn('githubReleaseStep')(function* (release: ReleasedVersion, upload: AssetUpload, body: string) {
+export const draftRelease = Effect.fn('draftRelease')(function* (release: ReleasedVersion, body: string) {
   const gitHub = yield* GitHub;
   const found = yield* gitHub.releases(release.tag);
   const only = yield* onlyRelease(release, found);
 
-  const existing = yield* Option.match(only, {
+  return yield* Option.match(only, {
     onNone: () => {
       return gitHub.createRelease({
         body,
@@ -149,6 +148,14 @@ export const githubReleaseStep = Effect.fn('githubReleaseStep')(function* (relea
       return matchRelease(release, first);
     },
   });
+});
+
+/**
+ * The `GitHubRelease` step of a release of one built file, an npm tarball or a site's: the GitHub Release on its tag
+ * ({@link draftRelease}) with the file attached ({@link attachAsset}).
+ */
+export const githubReleaseStep = Effect.fn('githubReleaseStep')(function* (release: ReleasedVersion, upload: AssetUpload, body: string) {
+  const existing = yield* draftRelease(release, body);
 
   yield* attachAsset(existing, upload);
 
