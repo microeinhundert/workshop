@@ -87,6 +87,19 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
     });
   });
 
+  it.effect('leaves an argument with an equals sign as it is in the reason and the fix, and quotes a program that would assign', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const option = yield* decide(worktree, `cd ${main} && OPTIONS=--a=b tsc --outDir=${worktree}/dist`);
+      const program = yield* decide(worktree, `cd ${main} && 'MODE=strict' run`);
+
+      assert.include(Option.getOrThrow(denial(option)).reason, `\`tsc --outDir=${worktree}/dist\` runs in the main checkout`);
+      assert.strictEqual(Option.getOrThrow(denial(option)).fix, `cd ${worktree} && OPTIONS=--a=b tsc --outDir=${worktree}/dist`);
+      assert.strictEqual(Option.getOrThrow(denial(program)).fix, `cd ${worktree} && 'MODE=strict' run`);
+    });
+  });
+
   it.effect('writes the fix as a command line that runs as written, a newline inside a word included', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithTwoWorktrees();
@@ -119,7 +132,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
       const optioned = yield* decide(worktree, `GIT_PAGER=cat git -C ${main} -c core.pager=less log`);
       const other = yield* decide(worktree, `cd ${main} && make -C sub all`);
 
-      assert.strictEqual(Option.getOrThrow(denial(optioned)).fix, `GIT_PAGER=cat git -C ${worktree} -c 'core.pager=less' log`);
+      assert.strictEqual(Option.getOrThrow(denial(optioned)).fix, `GIT_PAGER=cat git -C ${worktree} -c core.pager=less log`);
       assert.strictEqual(Option.getOrThrow(denial(other)).fix, `cd ${worktree} && make -C sub all`);
     });
   });

@@ -3,6 +3,7 @@ import { Data, Function, Match } from 'effect';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
 import { answered } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { commandSpan } from '#src/shared/model/printed-text.ts';
 
 /**
  * What a line reached before its reading or its judgement was done: the time both may take, the work both may cost, or
@@ -87,7 +88,7 @@ export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision
     Folder: ({ command, fix }) => {
       return answered(
         decision,
-        `\`${command}\` runs in a folder a variable, a command substitution, \`cd -\` or a script it runs names, ${cannot}`,
+        `${commandSpan(command)} runs in a folder a variable, a command substitution, \`cd -\` or a script it runs names, ${cannot}`,
         `write the folder as an absolute path, such as ${fix} (after a script the line sources, write that cd after it)`,
       );
     },

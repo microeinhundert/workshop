@@ -8,7 +8,7 @@ import type { ToolCommand } from '#src/features/project-tool/model/project-tool.
 import { unfinishedText } from '#src/features/scoped-check/model/check-timeout.ts';
 import { limitOutput, type OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 import { countedNoun } from '#src/shared/model/counted-noun.ts';
-import { commandSpan, shellProgram, shellWord, shownName } from '#src/shared/model/printed-text.ts';
+import { commandSpan, shownName, shownWords } from '#src/shared/model/printed-text.ts';
 
 /**
  * How a linter ended: its exit code and everything it wrote.
@@ -70,17 +70,6 @@ const SHOWN_WORDS = 20;
  * What a linter that did not run leaves undone, as the end of a sentence.
  */
 const NOT_LINTED = 'the changed files it takes were not linted';
-
-/**
- * The words of a command as a shell takes them, one with a character that would not arrive as a sentence shows it.
- */
-const shownWords = (command: ToolCommand) => {
-  return Array.map(command, (word, index) => {
-    return Option.getOrElse(index === 0 ? shellProgram(word) : shellWord(word), () => {
-      return shownName(word);
-    });
-  });
-};
 
 /**
  * The words of a command as a report shows it, a long one with how many more words it has.

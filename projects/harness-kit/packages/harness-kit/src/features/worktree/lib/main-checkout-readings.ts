@@ -1,6 +1,5 @@
 import { engineLimit } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, pipe, type PlatformError, Ref, Result } from 'effect';
-import { CommandLine } from 'effect/process';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { engineLimitMet, limitRefusal, meterLimit, parseLimit } from '#src/features/worktree/lib/main-checkout-limits.ts';
@@ -10,6 +9,7 @@ import { mainCheckoutDecision } from '#src/features/worktree/model/main-checkout
 import type { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { commandIn } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { Unjudged, unjudgedDecision } from '#src/features/worktree/model/main-checkout-unjudged.ts';
+import { shownWords } from '#src/shared/model/printed-text.ts';
 import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
@@ -42,7 +42,7 @@ const unjudgedOf = ({ commands, line }: PlacedLine, worktree: string): Option.Op
   if (Option.isSome(lost)) {
     return Option.some(
       Unjudged.Folder({
-        command: CommandLine.display(lost.value.command.words),
+        command: Array.join(shownWords(lost.value.command.words), ' '),
         fix: commandIn(lost.value.command, worktree),
         worktree,
       }),
