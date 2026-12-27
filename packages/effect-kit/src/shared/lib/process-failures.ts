@@ -45,7 +45,7 @@ export class ProcessIdRefused extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('ProcessIdRefused', {
-  // @effect-diagnostics-next-line schemaNumber:off
+  // @effect-diagnostics-next-line schemaNumber:off -- NaN and the infinite numbers are ids it refuses too
   id: Schema.Number,
   message: Schema.String,
 }) {}
