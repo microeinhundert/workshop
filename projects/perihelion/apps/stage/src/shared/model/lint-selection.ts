@@ -54,6 +54,13 @@ interface UnitSelection {
 }
 
 /**
+ * The translation units to check for what has changed since a commit, where there is one at least.
+ */
+interface ReachedUnits extends UnitSelection {
+  readonly reasons: readonly [string, ...string[]];
+}
+
+/**
  * How the names of the files end that decide how every translation unit is analysed: the checks, and what the build
  * tool makes the units' arguments of.
  */
@@ -169,20 +176,22 @@ export const everyUnit = (units: readonly ProjectUnit[], deciding: readonly [str
 /**
  * All of the project's translation units, in words.
  */
-const allInWords = (total: number) => {
+export const allInWords = (total: number) => {
   return `the ${counted(total, 'translation unit')} of Source/`;
 };
 
 /**
- * What a lint is about to check for what has changed since a commit, of how many units and why, or that there is
- * nothing to check.
+ * The translation units to check for what has changed since a commit, in words: of how many they are, and why those.
  */
-export const selectionInWords = ({ files, reasons, total }: UnitSelection, base: string) => {
-  if (!Array.isReadonlyArrayNonEmpty(reasons)) {
-    return `nothing to check: none of ${allInWords(total)} has changed since ${base}, nor a file one of them includes`;
-  }
+export const reachedInWords = ({ files, reasons, total }: ReachedUnits, base: string) => {
+  return `${files.length} of ${allInWords(total)} for what has changed since ${base}: ${spokenList(reasons)}`;
+};
 
-  return `checking ${files.length} of ${allInWords(total)} for what has changed since ${base}: ${spokenList(reasons)}`;
+/**
+ * That what has changed since a commit reaches none of so many translation units, in words.
+ */
+export const noneReachedInWords = (total: number, base: string) => {
+  return `nothing to check: none of ${allInWords(total)} has changed since ${base}, nor a file one of them includes`;
 };
 
 /**
