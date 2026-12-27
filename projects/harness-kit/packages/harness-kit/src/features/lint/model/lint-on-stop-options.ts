@@ -53,8 +53,8 @@ const LinterCommandSchema = Schema.NonEmptyArray(
  *   ["bundle", "exec"] }`).
  * - `missingHint`: what to do when the program is not installed; `{install}` stands for the project's install command.
  * - `findings`: the shape its findings have (`FINDING_READERS`), by which one it prints several times is shown once.
- * - `rerunOn`: the changed files that can change its result though it does not take them, one glob or several: a linter
- *   that passed runs again once one of them changed.
+ * - `rerunOn`: the files that can change its result though it does not take them, one glob or several: a linter that
+ *   passed runs again once one of them changed. One that a glob names outright counts though git ignores it.
  */
 const CustomLinterSchema = Schema.Struct({
   ...writtenToolFields('linter'),
@@ -69,7 +69,7 @@ const CustomLinterSchema = Schema.Struct({
   rerunOn: Schema.optionalKey(
     ToolGlobsSchema.annotate({
       description:
-        'Other changed files that can change what the linter finds, such as its configuration or a header, one glob or several, relative to the folder the Policy works in: a linter that passed runs again once one of them changed, on the files its `glob` takes.',
+        'Other files that can change what the linter finds, such as its configuration or a header, one glob or several, relative to the folder the Policy works in: a linter that passed runs again once one of them changed, on the files its `glob` takes. A file git ignores counts only where the glob names it without a wildcard or braces (`build/compile_commands.json`), or behind `**/` alone, which looks in the folders of the files the linter takes and those above.',
     }),
   ),
   run: LinterCommandSchema.annotate({

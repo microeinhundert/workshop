@@ -16,8 +16,9 @@ export interface Linter extends ProjectTool {
    */
   readonly findings: Option.Option<FindingReaderName>;
   /**
-   * The changed files that can change its result though it does not take them (a header, its configuration), as globs
-   * relative to the folder the Policy works in: once it has passed, a change to one of them runs it again.
+   * The files that can change its result though it does not take them (a header, its configuration, a build), as globs
+   * relative to the folder the Policy works in: once it has passed, a change to one of them runs it again. A file git
+   * ignores counts where a glob names it outright (`namedFiles`).
    */
   readonly rerunOn: readonly string[];
 }

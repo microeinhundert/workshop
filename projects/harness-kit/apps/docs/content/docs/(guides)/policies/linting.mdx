@@ -112,15 +112,15 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 
 `{diff_base}` in any argument is the commit the changes are counted from, for a linter that finds the changed files itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
 
-| Option        | What it does                                                                                          |
-| ------------- | ----------------------------------------------------------------------------------------------------- |
-| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes            |
-| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it        |
-| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one                |
-| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                         |
-| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command         |
-| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once               |
-| `rerunOn`     | other changed files that run a linter again after it [passed](#a-linter-that-passed-is-not-run-again) |
+| Option        | What it does                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes             |
+| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it         |
+| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one                 |
+| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                          |
+| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command          |
+| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once                |
+| `rerunOn`     | other files whose change runs a linter again after it [passed](#a-linter-that-passed-is-not-run-again) |
 
 The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, such as `--max-warnings=0` for ESLint, `--deny-warnings` for Oxlint and `--error-on-warnings` for Biome.
 
@@ -132,11 +132,18 @@ By default they run only in a session that edited or committed something (it hol
 
 ### A linter that passed is not run again
 
-A linter that passed runs again in the same session once its command or one of the changed files its `glob` takes is different. Until then its pass stands, so a slow linter costs its time once and not at every end of a turn. A linter that failed runs at every stop.
+A linter that passed runs again in the same session once its command, a changed file its `glob` takes or a file its `rerunOn` names is different. Until then its pass stands, so a slow linter costs its time once and not at every end of a turn. A linter that failed runs at every stop.
 
 For a linter without `{files}`, `glob` must name every file that can change its result, or an old pass stands though a new run would fail: the type check of the [example above](#write-a-linter-out) takes `tsconfig.json` too. For a linter with `{files}`, name in `rerunOn` the files it reads without being given them, such as its configuration or headers, as the ESLint of that example does.
 
-The presets name these files themselves; the [presets reference](/docs/reference/presets#linter-presets) lists them. A change that git does not see, such as a new version of a tool or a file git ignores, runs no linter again.
+A file that git ignores counts only when `rerunOn` names it without a wildcard or braces:
+
+- `build/compile_commands.json` is that one file. When a linter passes because nothing is built yet, name a file the build writes, and the linter runs again once it is there.
+- `**/compile_commands.json` is looked up in the folder of each file the linter takes and in the folders above, up to the Policy's folder.
+
+Any other pattern, such as `**/*`, takes only changes that git shows, so ignored folders such as `node_modules` are never searched.
+
+The presets name these files themselves; the [presets reference](/docs/reference/presets#linter-presets) lists them. A new version of a tool runs no linter again.
 
 To have a linter run at every end of a turn, give its command to [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command) instead, which remembers no pass.
 

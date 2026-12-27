@@ -9,6 +9,7 @@ import { lintAnswer, loggedOutput } from '#src/features/lint/model/lint-answer.t
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
 import { ranOutOfTime } from '#src/features/lint/model/linter-record.ts';
 import { type Linter, namesFiles } from '#src/features/lint/model/linter.ts';
+import { namedFiles } from '#src/features/lint/model/named-files.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { stopChanges, stopDiffBase } from '#src/features/scoped-check/lib/check-scope.ts';
@@ -36,6 +37,16 @@ const lintableFiles = Effect.fnUntraced(function* (root: string, changed: readon
 });
 
 /**
+ * The files the result of a linter hangs on, in one order: the changed ones its globs and its `rerunOn` take, and those
+ * its `rerunOn` names outright, changed or not, since git shows no change of a file it ignores.
+ */
+const watchedFiles = (linter: Linter, changed: readonly string[], linted: readonly string[]) => {
+  const taken = Array.filter(changed, matchesAnyGlob([...linter.globs, ...linter.rerunOn]));
+
+  return pipe(taken, Array.appendAll(namedFiles(linter.rerunOn, linted)), Array.dedupe, Array.sort(Order.String));
+};
+
+/**
  * The linters that run at a stop, in the order written, each with the changed files its globs take: those that take at
  * least one and whose `whenFile` the folder holds. A linter whose command names files takes the ones that can be
  * linted; for one that lints the folder itself a deleted file is a change like any other, since it may break what is
@@ -56,7 +67,7 @@ const plannedLinters = Effect.fnUntraced(function* (linters: readonly Linter[], 
       return Option.some({
         files,
         linter,
-        watched: pipe(changed, Array.filter(matchesAnyGlob([...linter.globs, ...linter.rerunOn])), Array.sort(Order.String)),
+        watched: watchedFiles(linter, changed, files),
       });
     }),
     {

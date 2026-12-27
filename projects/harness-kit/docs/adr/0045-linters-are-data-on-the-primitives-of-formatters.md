@@ -33,5 +33,5 @@ A linter is data, as a formatter is, and one new Policy runs all of them.
 - A linter that needs a shell (`&&`, a variable, a pipe) is written as `['bash', '-c', …]` or stays a `stop-command`.
 - The options of the shared modules decode with their defaults, so the reference shows them for both Policies and the code never asks whether one was set.
 - A linter that takes no `{files}` is judged by the changed files its globs take, a deleted one included, though it may read more: a change outside its globs neither runs it nor makes its findings new.
-- Each linter is remembered by that same state (#3169, #3170): one that passed is not run again until its command or a file it takes changes, and the blocks in a row are its own. What can change its result without being linted, a header or its configuration, it names in `rerunOn`, which the Presets fill.
+- Each linter is remembered by that same state (#3169, #3170): one that passed is not run again until its command or a file it takes changes, and the blocks in a row are its own. What can change its result without being linted, a header or its configuration, it names in `rerunOn`, which the Presets fill. A file git ignores counts where `rerunOn` names it outright (#3207).
 - Removing `output.dedupe` breaks configurations that set it, so it ships in 3.0 with the way over.
