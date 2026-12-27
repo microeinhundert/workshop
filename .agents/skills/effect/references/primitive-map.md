@@ -94,6 +94,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 - **Command line: commands, flags, arguments, prompts**
   - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`, `effect/cli/CommandSpec` (a command's flags and arguments as data)
   - Where: `node_modules/effect/ai-docs/src/70_cli`
+  - A rule across several flags or arguments is `Command.validate`, which runs before the handler, not a check inside it.
 - **Persistence, rate limiting, circuit breaking, key-value stores**
   - Modules to check: `effect/persistence`, `effect/persistence/KeyValueStore`, `effect/persistence/RateLimiter`, `effect/persistence/CircuitBreaker`, `effect/persistence/PersistedCache`, `effect/persistence/PersistedQueue`
   - Where: `node_modules/effect/src/persistence`
