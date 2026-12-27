@@ -2,6 +2,7 @@ import { Predicate, Struct } from 'effect';
 import { addons, types } from 'storybook/manager-api';
 
 import { followScheme, systemScheme } from '#src/shared/lib/color-scheme.ts';
+import { brandTitle } from '#src/shared/model/brand-title.ts';
 import { shellTheme } from '#src/shared/model/shell-theme.ts';
 import { FittedCanvas } from '#src/shared/ui/fitted-canvas.ts';
 
@@ -25,14 +26,14 @@ const brand = () => {
 
   if (Predicate.isNullish(way)) {
     return {
-      brandTitle: name,
+      brandTitle: brandTitle(name, false),
       brandUrl: './',
     };
   }
 
   return {
     brandTarget: '_self',
-    brandTitle: `<span aria-hidden="true">←</span>&nbsp; ${name}`,
+    brandTitle: brandTitle(name, true),
     brandUrl: way,
   };
 };

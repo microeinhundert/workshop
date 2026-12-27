@@ -3,6 +3,8 @@ import { SITE_COLORS, type SiteColors, siteColorStyles } from '@microeinhundert/
 import { TYPEFACE_STYLESHEET } from '@microeinhundert/site-look/typeface';
 import { String } from 'effect';
 
+import { BRAND_STYLES } from '#src/shared/model/brand-title.ts';
+
 /**
  * The folder of the built pages the typeface is in.
  */
@@ -88,7 +90,7 @@ interface Place {
 export const frameHead = ({ isInSite, repository }: Place): string => {
   const way = isInSite ? '<link rel="up" href="../">' : '';
 
-  return `<meta name="application-name" content="${repository}">${way}${TYPEFACE_LINK}<style>${siteColorStyles}${FRAME_STYLES}</style>`;
+  return `<meta name="application-name" content="${repository}">${way}${TYPEFACE_LINK}<style>${siteColorStyles}${BRAND_STYLES}${FRAME_STYLES}</style>`;
 };
 
 /**

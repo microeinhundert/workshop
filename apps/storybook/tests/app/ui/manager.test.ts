@@ -171,7 +171,7 @@ layer(fixtureStorybookLayer, {
         yield* Effect.promise(() => {
           return page
             .getByRole('link', {
-              name: 'fixture-repository',
+              name: 'Up to the site of fixture-repository',
             })
             .click();
         });

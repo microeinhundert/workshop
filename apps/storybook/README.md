@@ -129,7 +129,7 @@ The rules of axe that run are those of WCAG 2.0 to 2.2 A and AA, its best practi
 
 The window round the stories and the docs pages have the look of the site they are a part of, from [`@microeinhundert/site-look`](../../packages/site-look/README.md): ink on paper, hairlines, one accent and its typeface. It names no project, and both halves follow the system of whoever reads, light or dark, also while the Storybook is open. The ground behind a story stays the one its workspace gives.
 
-- **The name of the repository** stands at the top left, from the `name` in the root `package.json`. In the Storybook of the site it leads up to the site.
+- **The name of the repository** stands at the top left, from the `name` in the root `package.json`. In the Storybook of the site an arrow stands before it, and both lead up to the site.
 - **The stories get the room.** The panel with the controls and the checks is closed until you open it (`⌥ A`), and Storybook remembers how you left it.
 - **A story with a window size of its own is shown whole.** Where your window is smaller, the story is made smaller as a picture is, and still has the size it asks for.
 
