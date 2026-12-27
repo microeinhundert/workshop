@@ -9,7 +9,6 @@ import { type Exemptions, packageConfig } from './src/app/package-config.ts';
 const TOOLING_EXEMPTIONS: Exemptions[number] = {
   files: ['src/**'],
   rules: {
-    'eslint/no-console': 'off',
     'eslint/no-restricted-imports': 'off',
     // Oxlint loads a plugin as its module's default export.
     'import/no-default-export': 'off',
@@ -123,7 +122,6 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
 const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
   files: ['src/features/lint-runs/lib/problem-count.ts', 'src/features/lint-runs/lib/unresolved-names.ts'],
   rules: {
-    'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [
       'error',
       {
@@ -140,8 +138,18 @@ const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
 const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
   files: ['src/shared/lib/effect/case-imports.ts', 'src/shared/lib/effect/effect-member-names.ts'],
   rules: {
-    'import/namespace': 'off',
     'import/no-namespace': 'off',
+  },
+};
+
+/**
+ * The module that looks a member up in one of those namespaces by a name read at run time, which `import/namespace`
+ * cannot check against the module's exports.
+ */
+const NAMESPACE_LOOKUP_EXEMPTIONS: Exemptions[number] = {
+  files: ['src/shared/lib/effect/effect-member-names.ts'],
+  rules: {
+    'import/namespace': 'off',
   },
 };
 
@@ -281,6 +289,7 @@ export default defineConfig(
       PACKAGE_FILE_EXEMPTIONS,
       TERMINAL_TEXT_EXEMPTIONS,
       NAMESPACE_IMPORT_EXEMPTIONS,
+      NAMESPACE_LOOKUP_EXEMPTIONS,
       GLOBAL_NAMES_EXEMPTION,
       RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,

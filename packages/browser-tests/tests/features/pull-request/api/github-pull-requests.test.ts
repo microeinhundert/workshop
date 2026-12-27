@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
 import { fakeGitHubCli } from '#tests/helpers/fake-github-cli.ts';
 
 layer(NodeServices.layer)('Pull requests', (it) => {

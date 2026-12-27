@@ -2,7 +2,8 @@ import { git } from '@microeinhundert/git/testing';
 import { Effect, Path, Schema } from 'effect';
 
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
-import { type PullRequest, PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
+import type { PullRequest } from '#src/features/pull-request/model/pull-request.ts';
 
 /**
  * The commit the checkout the tests run in is at.

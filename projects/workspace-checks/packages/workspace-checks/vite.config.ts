@@ -17,8 +17,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
-    // The library's entry modules re-export what the package offers, each named once, as every kit's do.
-    files: ['src/app/workspace-checks.ts', 'src/app/testing.ts', 'src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-encoding.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
+    // The `./effect` entries are the pinned Effect itself, all of it, so that a repository's own Check runs on the copy
+    // the bin loaded.
+    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-encoding.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
     },

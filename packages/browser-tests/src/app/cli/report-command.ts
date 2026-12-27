@@ -4,7 +4,7 @@ import { Command, Flag } from 'effect/cli';
 
 import { resultsFlag } from '#src/app/cli/results-flag.ts';
 import { PositiveIntSchema } from '#src/features/config/model/browser-tests-options.ts';
-import { upsertComment } from '#src/features/pull-request/api/pull-request-comments.ts';
+import { upsertComment } from '#src/features/pull-request/lib/comment-upsert.ts';
 import { REPORT_MARKER, reportComment } from '#src/features/report/model/report-comment.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
 import { commandFailed } from '#src/shared/model/command-failed.ts';

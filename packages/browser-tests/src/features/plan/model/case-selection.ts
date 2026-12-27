@@ -1,6 +1,7 @@
-import { ToolFailed } from '@microeinhundert/effect-kit';
+import type { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Match, Number, Option, Predicate, Result } from 'effect';
 
+import { unusablePlan } from '#src/features/claude/model/claude-failures.ts';
 import type { CandidatePlan, Plan, PlannedCase } from '#src/features/plan/model/plan.ts';
 import type { NothingToTestSchema } from '#src/features/results/model/manifest.ts';
 
@@ -16,16 +17,6 @@ interface SelectionRules {
   readonly maxCases: number;
   readonly testPlanItems: readonly string[];
 }
-
-/**
- * The failure of a plan that cannot be used as it is; no part of it runs.
- */
-const planInvalid = (reason: string) => {
-  return ToolFailed.make({
-    message: `Claude returned a plan that cannot be used: ${reason}`,
-    output: '',
-  });
-};
 
 /**
  * Whether a case covers the given item of the test plan.
@@ -102,7 +93,7 @@ const requireNothingToTest = (nothing: typeof NothingToTestSchema.Type, rules: S
       return Result.succeed(nothing);
     },
     onSome: (item) => {
-      return Result.fail(planInvalid(`it finds nothing to test ("${nothing.reason}"), but the pull request's test plan asks for "${item}".`));
+      return Result.fail(unusablePlan(`it finds nothing to test ("${nothing.reason}"), but the pull request's test plan asks for "${item}".`));
     },
   });
 };
@@ -127,7 +118,7 @@ const requireProposedCases = (cases: readonly PlannedCase[], rules: SelectionRul
       return Result.succeed(applyCap(cases, rules));
     },
     onSome: (reason) => {
-      return Result.fail(planInvalid(reason));
+      return Result.fail(unusablePlan(reason));
     },
   });
 };

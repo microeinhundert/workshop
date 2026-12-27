@@ -2,6 +2,7 @@ import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import type { PullRequest } from '#src/features/pull-request/model/pull-request.ts';
 import { gh } from '#src/shared/api/github-cli.ts';
 
 /**
@@ -27,17 +28,6 @@ const decodeDetails = Schema.decodeEffect(PullRequestDetailsSchema);
  * The media type GitHub answers a pull request's diff in.
  */
 const DIFF_MEDIA_TYPE = 'Accept: application/vnd.github.diff';
-
-/**
- * A pull request as the planner reads it: its number, title, body and diff, and the commit at its head.
- */
-export interface PullRequest {
-  readonly body: string;
-  readonly diff: string;
-  readonly headCommit: string;
-  readonly number: number;
-  readonly title: string;
-}
 
 /**
  * Reads a pull request of the checkout's repository through GitHub's CLI, which authenticates with `GH_TOKEN` or the
@@ -87,7 +77,7 @@ const make = Effect.gen(function* () {
 /**
  * The pull requests of the repository the CLI runs in.
  */
-export class PullRequests extends Context.Service<PullRequests>()('@microeinhundert/browser-tests/features/pull-request/api/pull-requests/PullRequests', {
+export class PullRequests extends Context.Service<PullRequests>()('@microeinhundert/browser-tests/features/pull-request/api/github-pull-requests/PullRequests', {
   make,
 }) {
   /**
