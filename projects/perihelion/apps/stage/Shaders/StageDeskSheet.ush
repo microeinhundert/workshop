@@ -68,20 +68,17 @@ float3 StageDeskSheet(float2 Coordinates, float Across, FPerihelionShow Show)
 	const float3 Colours[6] = {float3(0.55, 0.03, 0.03), float3(0.6, 0.24, 0.01), float3(0.05, 0.4, 0.09), float3(0.02, 0.32, 0.5), float3(0.08, 0.08, 0.6), float3(0.42, 0.03, 0.45)};
 	const float3 Head = Colours[int(frac(Pick * 37.0) * 6.0)];
 	const bool bIsRunning = frac(Pick * 91.0) > 0.78;
-	float3 Shown = bIsRunning ? float3(0.05, 0.055, 0.03) : float3(0.024, 0.026, 0.03);
+	const float3 Shown = bIsRunning ? float3(0.05, 0.055, 0.03) : float3(0.024, 0.026, 0.03);
 
 	if (Within.y < 0.28)
 	{
-		Shown = Head;
-	}
-	else if (Within.y < 0.76)
-	{
-		Shown += Ink * StageDeskWriting(float2(Within.x - 0.06, frac((Within.y - 0.28) / 0.24)), floor((Within.y - 0.28) / 0.24) + Pick * 60.0);
-	}
-	else if (bIsRunning)
-	{
-		Shown = lerp(Shown, float3(0.6, 0.5, 0.05), step(Within.x, frac(Show.Beat / 32.0 + Pick)));
+		return Head;
 	}
 
-	return Shown;
+	if (Within.y < 0.76)
+	{
+		return Shown + Ink * StageDeskWriting(float2(Within.x - 0.06, frac((Within.y - 0.28) / 0.24)), floor((Within.y - 0.28) / 0.24) + Pick * 60.0);
+	}
+
+	return bIsRunning ? lerp(Shown, float3(0.6, 0.5, 0.05), step(Within.x, frac(Show.Beat / 32.0 + Pick))) : Shown;
 }

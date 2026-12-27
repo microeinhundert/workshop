@@ -1,11 +1,11 @@
 import { Function, Match } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isPipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, packageReferences, type References } from '../../shared/lib/references.ts';
-import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
-import { vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isSuiteCallee } from '../../shared/lib/vitest/vitest-suites.ts';
+import { vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The package whose `Effect.run*` functions run an effect.

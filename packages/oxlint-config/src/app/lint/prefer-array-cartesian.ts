@@ -2,11 +2,12 @@ import { Array, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
-import { returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
+import { soleParameter } from '../../shared/lib/sole-parameters.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**

@@ -96,24 +96,61 @@ describe('Shader findings about statements', () => {
     assert.deepStrictEqual(statementReports('Index++;\nLevels[0]--;\n++Index;'), ['1 increment: `++` after what it steps: write it before (`++Index`), as the C++ does.', '2 increment: `--` after what it steps: write it before (`--Index`), as the C++ does.']);
   });
 
-  it('report a body without braces, and leave the else of an if and the while of a do', () => {
+  it('report an else and name the way out, in a shader and in the HLSL of the C++, and leave the one of a directive', () => {
+    const found = shaderReports({
+      'Shaders/StageBar.ush': unindent`
+        #pragma once
+
+        /**
+         * The bars.
+         */
+
+        #if BARS_ARE_WIDE
+        static const float StageBarWidth = 0.5;
+        #else
+        static const float StageBarWidth = 0.25;
+        #endif
+
+        float StageBarAt(float Beat)
+        {
+        \tif (Beat > 1.0)
+        \t{
+        \t\treturn 1.0;
+        \t}
+        \telse if (Beat > 0.5)
+        \t{
+        \t\treturn StageBarWidth;
+        \t}
+
+        \treturn 0.0;
+        }
+      `,
+      'Source/Bar.cpp': unindent`
+        TEXT(R"hlsl(
+          if (Bar > 1.0)
+          {
+          \treturn 1.0;
+          }
+          else
+          {
+          \treturn 2.0;
+          }
+        )hlsl")
+      `,
+    });
+
+    const wayOut = 'an `else`: a choice among named kinds is a `switch` over small functions, one of two values a `?:`, `lerp`, `min` or `max`, and an `if` that saves work or guards a step returns or stands alone.';
+
+    assert.deepStrictEqual(found, [`Shaders/StageBar.ush:19 else: ${wayOut}`, `Source/Bar.cpp:6 else: ${wayOut}`]);
+  });
+
+  it('report a body without braces, and leave the while of a do', () => {
     const found = statementReports(unindent`
       if (Bar > 1.0)
       \treturn 1.0;
-      else
-      \treturn 2.0;
 
       for (int Index = 0; Index < 4; ++Index)
       \tSum += Index;
-
-      if (Bar > 2.0)
-      {
-      \treturn 3.0;
-      }
-      else if (Bar > 3.0)
-      {
-      \treturn 4.0;
-      }
 
       do
       {
@@ -121,11 +158,7 @@ describe('Shader findings about statements', () => {
       } while (Bar > 1.0);
     `);
 
-    assert.deepStrictEqual(found, [
-      '1 braces: the body of this `if` has no braces: write them, each on a line of its own.',
-      '3 braces: the body of this `else` has no braces: write them, each on a line of its own.',
-      '6 braces: the body of this `for` has no braces: write them, each on a line of its own.',
-    ]);
+    assert.deepStrictEqual(found, ['1 braces: the body of this `if` has no braces: write them, each on a line of its own.', '4 braces: the body of this `for` has no braces: write them, each on a line of its own.']);
   });
 
   it('report a conditional inside another, also in the arguments of a call, and leave two beside each other', () => {
@@ -135,7 +168,10 @@ describe('Shader findings about statements', () => {
       Bar = min(Low ? 1.0 : 2.0, High ? 3.0 : 4.0) + (Low ? 1.0 : 2.0);
     `);
 
-    assert.deepStrictEqual(found, ['1 nested-conditional: a conditional inside another: give the inner one a name first, or write an `if`.', '2 nested-conditional: a conditional inside another: give the inner one a name first, or write an `if`.']);
+    assert.deepStrictEqual(found, [
+      '1 nested-conditional: a conditional inside another: give the inner one a name first, or write a `switch` over small functions.',
+      '2 nested-conditional: a conditional inside another: give the inner one a name first, or write a `switch` over small functions.',
+    ]);
   });
 
   it('report a block without an empty line above or below it, and leave one at the start or end of another', () => {
@@ -161,10 +197,6 @@ describe('Shader findings about statements', () => {
       \tif (Sum > 4.0)
       \t{
       \t\tbreak;
-      \t}
-      \telse
-      \t{
-      \t\tcontinue;
       \t}
       }
     `);

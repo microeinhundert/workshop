@@ -121,34 +121,97 @@ FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLay
  */
 float3 StageDrawingContrasted(float3 Colour, float Contrast)
 {
-	const float Light = max(Colour.x, max(Colour.y, Colour.z));
-	return pow(max(Light, 0.0001), Contrast - 1.0) * Colour;
+	return pow(max(StageStrongest(Colour), 0.0001), Contrast - 1.0) * Colour;
+}
+
+/**
+ * A drawing's own colour as it is where it hides all that lies beneath.
+ */
+float3 StageDrawingWhole(FStageDrawingLight Light)
+{
+	return float3(Light.Colour.x / max(Light.Cover.x, 0.0001), Light.Colour.y / max(Light.Cover.y, 0.0001), Light.Colour.z / max(Light.Cover.z, 0.0001));
+}
+
+/**
+ * How bright a drawing's own colour is beside a texel, by the texel's own where the drawing does not reach: where it
+ * ends, its light does not fall.
+ */
+float StageDrawingWholeBeside(FStageDrawingLight Beside, FStageDrawingLight Light)
+{
+	return StageStrongest(StageStrongest(Beside.Cover) > 0.0001 ? StageDrawingWhole(Beside) : StageDrawingWhole(Light));
+}
+
+/**
+ * What a layer's drawing gives a texel and two beside it.
+ */
+struct FStageDrawingLights
+{
+	/**
+	 * The texel.
+	 */
+	FStageDrawingLight Here;
+
+	/**
+	 * One beside it across.
+	 */
+	FStageDrawingLight Across;
+
+	/**
+	 * One above or below it.
+	 */
+	FStageDrawingLight Up;
+};
+
+/**
+ * How much a drawing's light changes from one texel to the next.
+ */
+struct FStageDrawingSlopes
+{
+	/**
+	 * That of its own colour.
+	 */
+	float Whole;
+
+	/**
+	 * That of the light round it.
+	 */
+	float Glow;
+};
+
+/**
+ * How much a drawing's light changes about a texel.
+ */
+FStageDrawingSlopes StageDrawingSlopesOf(FStageDrawingLights Lights)
+{
+	FStageDrawingSlopes Slopes;
+	Slopes.Whole = StageSlope(StageDrawingWholeBeside(Lights.Here, Lights.Here), StageDrawingWholeBeside(Lights.Across, Lights.Here), StageDrawingWholeBeside(Lights.Up, Lights.Here));
+	Slopes.Glow = StageSlope(StageStrongest(Lights.Here.Glow), StageStrongest(Lights.Across.Glow), StageStrongest(Lights.Up.Glow));
+	return Slopes;
 }
 
 /**
  * A light with its colours changed by an effect: the drawing's own, as they are where it hides what lies beneath, and
  * then as much of them as it hides, so an edge stays as clean as it was and what shines through shines through still.
  */
-FStageDrawingLight StageDrawingTinted(FStageDrawingLight Light, FStageEffect Effect, bool bIsGroundLit)
+FStageDrawingLight StageDrawingTinted(FStageDrawingLight Light, FStageEffect Effect, bool bIsGroundLit, FStageDrawingSlopes Slopes)
 {
 	FStageDrawingLight Tinted = Light;
 
 	if (Effect.Kind == StageEffectInvert && bIsGroundLit)
 	{
 		// Dark for light, the ground round the drawing too.
-		Tinted.Colour = StageTinted(Light.Colour + Light.Glow, Effect);
+		Tinted.Colour = StageTinted(Light.Colour + Light.Glow, Effect, 0.0);
 		Tinted.Cover = float3(1.0, 1.0, 1.0);
 		Tinted.Glow = float3(0.0, 0.0, 0.0);
 		return Tinted;
 	}
 
-	const float3 Whole = float3(Light.Colour.x / max(Light.Cover.x, 0.0001), Light.Colour.y / max(Light.Cover.y, 0.0001), Light.Colour.z / max(Light.Cover.z, 0.0001));
-	const float3 Changed = StageTinted(Whole, Effect);
+	const float3 Changed = StageTinted(StageDrawingWhole(Light), Effect, Slopes.Whole);
 	Tinted.Colour = float3(Light.Cover.x * Changed.x, Light.Cover.y * Changed.y, Light.Cover.z * Changed.z);
 
 	if (Effect.Kind != StageEffectInvert)
 	{
-		Tinted.Glow = StageTinted(Light.Glow, Effect);
+		Tinted.Glow = StageTinted(Light.Glow, Effect, Slopes.Glow);
 	}
 
 	return Tinted;
@@ -167,9 +230,10 @@ FStageScreenLayer StageDrawingPlaced(FStageScreenLayer Drawn, FStageDrawingLook 
 }
 
 /**
- * What a layer's drawing gives a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ * What a layer's drawing gives a point of a use's picture before the layer's effects change its colours, on a face that
+ * runs a number of cycles ahead of the others.
  */
-FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
 {
 	int EchoCount = 1;
 	float EchoSpacing = 0.0;
@@ -220,24 +284,51 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 		}
 	}
 
-	for (int Index = 0; Index < StageLayerEffects; ++Index)
-	{
-		if (Drawn.Effects[Index].Kind != StageEffectNone)
-		{
-			Light = StageDrawingTinted(Light, Drawn.Effects[Index], Drawn.Blend != StageBlendNormal);
-		}
-	}
-
 	return Light;
 }
 
 /**
- * A layer's drawing over what lies beneath it at a point of a use's picture: laid in its place, the ground shows
- * wherever the drawing is not.
+ * The light a layer's effects make of what its drawing gives a texel. The two beside it are read only where the layer
+ * is posterised.
  */
-float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+FStageDrawingLight StageDrawingLayerTinted(FStageDrawingLights Untinted, FStageScreenLayer Drawn)
 {
-	const FStageDrawingLight Light = StageDrawingLightAt(Point, Drawn, Phase);
+	const bool bIsPosterised = StageIsPosterised(Drawn);
+	const bool bIsGroundLit = Drawn.Blend != StageBlendNormal;
+	FStageDrawingLights Lights = Untinted;
+	FStageDrawingSlopes Slopes;
+	Slopes.Whole = 0.0;
+	Slopes.Glow = 0.0;
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		const FStageEffect Effect = Drawn.Effects[Index];
+
+		if (Effect.Kind == StageEffectNone)
+		{
+			continue;
+		}
+
+		// No other effect asks how the light changes, so the texels beside it are left out.
+		if (bIsPosterised)
+		{
+			Slopes = StageDrawingSlopesOf(Lights);
+			Lights.Across = StageDrawingTinted(Lights.Across, Effect, bIsGroundLit, Slopes);
+			Lights.Up = StageDrawingTinted(Lights.Up, Effect, bIsGroundLit, Slopes);
+		}
+
+		Lights.Here = StageDrawingTinted(Lights.Here, Effect, bIsGroundLit, Slopes);
+	}
+
+	return Lights.Here;
+}
+
+/**
+ * The light of a layer's drawing over what lies beneath it: laid in its place, the ground shows wherever the drawing is
+ * not.
+ */
+float3 StageDrawingOnto(float3 Beneath, FStageDrawingLight Light, FStageScreenLayer Drawn)
+{
 	const float3 Colour = Light.Colour + Light.Glow;
 
 	if (Drawn.Blend == StageBlendNormal)
@@ -247,4 +338,24 @@ float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScree
 	}
 
 	return StageBlended(Beneath, Colour, Drawn.Blend, Drawn.Level);
+}
+
+/**
+ * A layer's drawing over what lies beneath it at a point of a use's picture. The graphics card has the texels beside it
+ * in its tile (`ScreenDrawing.usf`); this asks for them.
+ */
+float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+{
+	FStageDrawingLights Lights;
+	Lights.Here = StageDrawingUntinted(Point, Drawn, Phase);
+	Lights.Across = Lights.Here;
+	Lights.Up = Lights.Here;
+
+	if (StageIsPosterised(Drawn))
+	{
+		Lights.Across = StageDrawingUntinted(StagePointBeside(Point, 1.0, 0.0), Drawn, Phase);
+		Lights.Up = StageDrawingUntinted(StagePointBeside(Point, 0.0, 1.0), Drawn, Phase);
+	}
+
+	return StageDrawingOnto(Beneath, StageDrawingLayerTinted(Lights, Drawn), Drawn);
 }

@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
-import { isKeyedArraySearch } from '../../shared/lib/array-lookup-tables.ts';
-import { isKeyedUse, isListedUse } from '../../shared/lib/keyed-reads.ts';
+import { isKeyedArraySearch } from '../../shared/lib/effect/array-lookup-tables.ts';
+import { isKeyedUse, isListedUse } from '../../shared/lib/effect/keyed-reads.ts';
 import { hasOnlyLiteralValues } from '../../shared/lib/literal-values.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';

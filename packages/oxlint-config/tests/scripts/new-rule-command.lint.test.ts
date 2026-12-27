@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, pipe, String } from 'effect';
 
-import { ruleModule, ruleSuite } from '#src/shared/lib/rule-scaffold.ts';
+import { ruleModule, ruleSuite } from '#src/features/rule-scaffold/lib/rule-templates.ts';
 import { wrapperLintAll } from '#tests/helpers/wrapper-lint.ts';
 
 /**

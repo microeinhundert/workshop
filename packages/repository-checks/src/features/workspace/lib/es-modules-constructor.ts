@@ -1,8 +1,8 @@
 import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
 import { Array, Effect, String } from 'effect';
 
-import { ownFiles } from '#src/features/docs/lib/own-documents.ts';
 import { commonJsLines, isCommonJsModule } from '#src/features/workspace/lib/es-modules.ts';
+import { ownFiles } from '#src/shared/lib/own-files.ts';
 
 /**
  * The fix for a CommonJS module.

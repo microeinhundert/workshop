@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { isReferenceStartingWith, packageReferences } from '../../shared/lib/references.ts';
 
 /**

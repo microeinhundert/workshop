@@ -306,13 +306,12 @@ FTrace Followed(FTrace Trace, float From, float To, float Through)
 		return On;
 	}
 
-	if (On.Kept >= 1.0)
+	const bool bIsFirst = On.Kept >= 1.0;
+	On.Near = bIsFirst ? From : On.Near;
+
+	// Clear air between two plumes takes nothing: the place where the second begins says so.
+	if (!bIsFirst && From > On.Far + 0.01)
 	{
-		On.Near = From;
-	}
-	else if (From > On.Far + 0.01)
-	{
-		// Clear air between two plumes takes nothing: the place where the second begins says so.
 		On.Far = From;
 		On = Remembering(On);
 	}
@@ -1028,11 +1027,8 @@ void See(int2 Block : SV_DispatchThreadID)
 		const float Here = SceneTexturesStruct.SceneDepthTexture.Load(int3(ViewStart + Pixel, 0)).r;
 
 		// The nearer a thing the larger its depth.
-		if (Here < Depth)
-		{
-			Farthest = Pixel;
-			Depth = Here;
-		}
+		Farthest = Here < Depth ? Pixel : Farthest;
+		Depth = min(Here, Depth);
 	}
 
 	const FLook Ray = LookOf(Farthest);

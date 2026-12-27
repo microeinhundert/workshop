@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Predicate, String, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
@@ -25,7 +25,7 @@ const LINE_BREAK = '\n';
  * What a report adds where `@microeinhundert/effect-kit` cannot be imported.
  */
 const FALLBACK =
-  '`unindent` keeps the indentation the lines have relative to each other, so a template whose indentation is part of its output (a generated source) is tagged too; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code and pass the template to `unindented` of `src/shared/lib/rule-scaffold.ts`.';
+  '`unindent` keeps the indentation the lines have relative to each other, so a template whose indentation is part of its output (a generated source) is tagged too; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code and pass the template to `unindented` of `src/shared/lib/unindented.ts`.';
 
 /**
  * Whether a template literal is the template of an `unindent` tag.
@@ -114,7 +114,7 @@ const isLineArrayJoin = (call: ESTree.CallExpression) => {
  * `@microeinhundert/effect-kit`, which removes that indentation again and keeps the indentation the lines have relative
  * to each other, so a snippet whose indentation is part of its output (a generated source) is tagged too.
  * `@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with, cannot import the tag and passes
- * such a snippet, indented with its code, to `unindented` of `src/shared/lib/rule-scaffold.ts`. A snippet built by
+ * such a snippet, indented with its code, to `unindented` of `src/shared/lib/unindented.ts`. A snippet built by
  * joining an array of string or template literals with a line break is reported too, to be written as one such template
  * literal.
  */

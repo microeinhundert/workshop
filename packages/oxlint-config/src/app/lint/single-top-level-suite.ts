@@ -2,8 +2,8 @@ import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import type { References } from '../../shared/lib/references.ts';
-import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
-import { vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isSuiteCallee } from '../../shared/lib/vitest/vitest-suites.ts';
+import { vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * Whether a top-level statement opens a suite.

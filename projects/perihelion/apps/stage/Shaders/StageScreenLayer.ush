@@ -218,13 +218,34 @@ float3 StageThresholded(float3 Colour, FStageEffect Effect)
 }
 
 /**
- * A colour at the nearest of a few steps of light.
+ * How bright the brightest of a colour's three parts is.
  */
-float3 StagePosterised(float3 Colour, FStageEffect Effect)
+float StageStrongest(float3 Colour)
 {
-	const float Light = max(Colour.x, max(Colour.y, Colour.z));
+	return max(Colour.x, max(Colour.y, Colour.z));
+}
+
+/**
+ * A number at the nearest whole one. Where it changes by a `Slope` from one texel to the next, the edge between two
+ * whole ones is a texel wide, and a texel on it shows as much of either as it holds. A plain number has no edge, nor
+ * has one that passes a whole step within a texel.
+ */
+float StageStepped(float Number, float Slope)
+{
+	const float Below = floor(Number);
+	const float Past = Number - Below;
+	const bool bIsSoft = Slope > 0.001 && Slope < 1.0;
+	return Below + (bIsSoft ? saturate((Past - 0.5) / Slope + 0.5) : step(0.5, Past));
+}
+
+/**
+ * A colour at the nearest of a few steps of light, which changes by a `Slope` from one texel to the next.
+ */
+float3 StagePosterised(float3 Colour, FStageEffect Effect, float Slope)
+{
+	const float Light = StageStrongest(Colour);
 	const float Steps = float(max(Effect.Count, 1));
-	return (floor(Light * Steps + 0.5) / (Steps * max(Light, 0.0001))) * Colour;
+	return (StageStepped(Light * Steps, Slope * Steps) / (Steps * max(Light, 0.0001))) * Colour;
 }
 
 /**
@@ -245,9 +266,10 @@ float3 StageStrobed(float3 Colour, FStageEffect Effect)
 }
 
 /**
- * The colour an effect makes of another where all of it shows: the same for an effect that changes none.
+ * The colour an effect makes of another where all of it shows: the same for an effect that changes none. `Slope` is how
+ * much the colour's light changes from one texel to the next.
  */
-float3 StageTintedWhole(float3 Colour, FStageEffect Effect)
+float3 StageTintedWhole(float3 Colour, FStageEffect Effect, float Slope)
 {
 	switch (Effect.Kind)
 	{
@@ -256,7 +278,7 @@ float3 StageTintedWhole(float3 Colour, FStageEffect Effect)
 		case StageEffectThreshold:
 			return StageThresholded(Colour, Effect);
 		case StageEffectPosterise:
-			return StagePosterised(Colour, Effect);
+			return StagePosterised(Colour, Effect, Slope);
 		case StageEffectInvert:
 			return StageInverted(Colour);
 		case StageEffectStrobe:
@@ -269,9 +291,9 @@ float3 StageTintedWhole(float3 Colour, FStageEffect Effect)
 /**
  * The colour an effect makes of another, as far as it shows.
  */
-float3 StageTinted(float3 Colour, FStageEffect Effect)
+float3 StageTinted(float3 Colour, FStageEffect Effect, float Slope)
 {
-	return Effect.Wet * StageTintedWhole(Colour, Effect) + (1.0 - Effect.Wet) * Colour;
+	return Effect.Wet * StageTintedWhole(Colour, Effect, Slope) + (1.0 - Effect.Wet) * Colour;
 }
 
 /**
@@ -535,9 +557,10 @@ float3 StageAskTaken(float3 Colour, float3 Given, int Ask)
 }
 
 /**
- * A layer's colour at a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ * A layer's colour before its effects change it, at a point of a use's picture, on a face that runs a number of cycles
+ * ahead of the others.
  */
-float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+float3 StageLayerUntinted(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
 {
 	const FStageAsks Asks = StageLayerAsks(Drawn);
 	float3 Colour = float3(0.0, 0.0, 0.0);
@@ -558,10 +581,114 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 		Colour = StageAskTaken(Colour, Given, Ask);
 	}
 
+	return Colour;
+}
+
+/**
+ * Whether a layer's light is cut into steps, whose edges need to know how the light changes about a texel.
+ */
+bool StageIsPosterised(FStageScreenLayer Drawn)
+{
+	bool bIsPosterised = false;
+
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
-		Colour = StageTinted(Colour, Drawn.Effects[Index]);
+		bIsPosterised = bIsPosterised || (Drawn.Effects[Index].Kind == StageEffectPosterise && Drawn.Effects[Index].Wet > 0.0);
 	}
 
-	return Colour;
+	return bIsPosterised;
+}
+
+/**
+ * How much a light changes from a texel to the next, whichever way it changes most, by what it is at the next one
+ * across and the next one up or down.
+ */
+float StageSlope(float Here, float Across, float Up)
+{
+	return length(float2(Across - Here, Up - Here));
+}
+
+/**
+ * The place, along one side of a tile, of a texel beside another: the next one, or the one before where the tile ends.
+ */
+int StageBesideInTile(int Place, int Side)
+{
+	return Place + 1 < Side ? Place + 1 : Place - 1;
+}
+
+/**
+ * The point of the picture so many texels across and up from another.
+ */
+FStagePicturePoint StagePointBeside(FStagePicturePoint Point, float Across, float Up)
+{
+	FStagePicturePoint Beside = Point;
+	Beside.Place = Point.Place + Point.Footprint * float2(Across, Up);
+	return Beside;
+}
+
+/**
+ * A layer's colour at a texel and at two beside it.
+ */
+struct FStageColours
+{
+	/**
+	 * At the texel.
+	 */
+	float3 Here;
+
+	/**
+	 * At one beside it across.
+	 */
+	float3 Across;
+
+	/**
+	 * At one above or below it.
+	 */
+	float3 Up;
+};
+
+/**
+ * The colour a layer's effects make of the one at a texel. The two beside it are read only where the layer is
+ * posterised.
+ */
+float3 StageLayerTinted(FStageColours Untinted, FStageScreenLayer Drawn)
+{
+	const bool bIsPosterised = StageIsPosterised(Drawn);
+	FStageColours Colours = Untinted;
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		const FStageEffect Effect = Drawn.Effects[Index];
+		const float Slope = bIsPosterised ? StageSlope(StageStrongest(Colours.Here), StageStrongest(Colours.Across), StageStrongest(Colours.Up)) : 0.0;
+		Colours.Here = StageTinted(Colours.Here, Effect, Slope);
+
+		// No other effect asks how the light changes, so the texels beside it are left out.
+		if (bIsPosterised)
+		{
+			Colours.Across = StageTinted(Colours.Across, Effect, Slope);
+			Colours.Up = StageTinted(Colours.Up, Effect, Slope);
+		}
+	}
+
+	return Colours.Here;
+}
+
+/**
+ * A layer's colour at a point of a use's picture, on a face that runs a number of cycles ahead of the others. The
+ * graphics card has the texels beside it in its tile (`ScreenLayer.usf`); this asks for them.
+ */
+float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+{
+	FStageColours Colours;
+	Colours.Here = StageLayerUntinted(Point, Drawn, Phase);
+	Colours.Across = Colours.Here;
+	Colours.Up = Colours.Here;
+
+	if (StageIsPosterised(Drawn))
+	{
+		Colours.Across = StageLayerUntinted(StagePointBeside(Point, 1.0, 0.0), Drawn, Phase);
+		Colours.Up = StageLayerUntinted(StagePointBeside(Point, 0.0, 1.0), Drawn, Phase);
+	}
+
+	return StageLayerTinted(Colours, Drawn);
 }

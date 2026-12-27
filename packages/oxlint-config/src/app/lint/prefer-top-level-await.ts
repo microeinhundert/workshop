@@ -1,13 +1,13 @@
 import { Array, Boolean, Function, Option } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
+import { constInitializer } from '../../shared/lib/const-initializers.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The methods a promise chain is built with.
