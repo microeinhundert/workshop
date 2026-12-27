@@ -125,6 +125,11 @@ void TestImagesShow(const FPerihelionFixtures& Command, double FromBeat, double 
  */
 int32 WithoutImageAfter(const FPerihelionFixtures& Command);
 
+/**
+ * The most heads the stage's state says go without an image over the next two seconds, in which the heads settle.
+ */
+int32 MostWithoutImage();
+
 END_DEFINE_SPEC(FRigImagesSpec)
 
 void FRigImagesSpec::Define()
@@ -175,6 +180,42 @@ void FRigImagesSpec::Define()
 		TestEqual(TEXT("With every head's gobo turned otherwise"), WithoutImageAfter(TurnedBy(Apart)), Lit - FixtureOptics::ImageCount);
 		TestEqual(TEXT("With all turned alike"), WithoutImageAfter(TurnedBy(0.0)), 0);
 		TestEqual(TEXT("With every head's turned otherwise again"), WithoutImageAfter(TurnedBy(Apart)), Lit - FixtureOptics::ImageCount);
+	});
+
+	It(TEXT("are counted as none missing at the moments and commands of the session docs/remote-control.md records"), [this]() {
+		FPerihelionTransport Transport;
+		Transport.Seconds = 2.8;
+		Stage->SetTransport(Transport);
+		TestEqual(TEXT("At the first state, 2.9 s into the show"), MostWithoutImage(), 0);
+
+		Transport.Seconds = 16.25;
+		Transport.bIsPlaying = false;
+		Stage->SetTransport(Transport);
+		FPerihelionShowParameters Finale;
+		Finale.Clock.Act = 4;
+		Stage->SetShow(Finale);
+		FPerihelionFixtures Fixtures;
+		FPerihelionFixture& Head = Fixtures.Fixtures.AddDefaulted_GetRef();
+		Head.Group = EPerihelionFixtureGroup::Rails;
+		Head.Index = 3;
+		Head.Parameters.Pan = FPerihelionNumbers::Hard(30.0);
+		Head.Parameters.Tilt = FPerihelionNumbers::Hard(45.0);
+		Head.Parameters.Dimmer = FPerihelionNumbers::Hard(1.0);
+		Stage->SetFixtures(Fixtures);
+		FPerihelionTrusses Trusses;
+		FPerihelionTruss& Rail = Trusses.Rails.AddDefaulted_GetRef();
+		Rail.Index = 3;
+		Rail.Parameters.Height = 12.0;
+		Rail.Parameters.Tilt = 10.0;
+		Stage->SetTrusses(Trusses);
+		TestEqual(TEXT("At the second, with every channel programmed"), MostWithoutImage(), 0);
+
+		Stage->Release({});
+		TestEqual(TEXT("At the third, with the heads released"), MostWithoutImage(), 0);
+
+		Stage->NextAct({});
+		TestEqual(TEXT("At the push, 31.25 s into the show"), Stage->GetState().Seconds, 31.25);
+		TestEqual(TEXT("At the push"), MostWithoutImage(), 0);
 	});
 
 	It(TEXT("come to the heads that went without as soon as others go dark, though those heads stand still"), [this]() {
@@ -272,6 +313,20 @@ int32 FRigImagesSpec::WithoutImageAfter(const FPerihelionFixtures& Command)
 	}
 
 	return Stage->GetState().HeadsWithoutImage;
+}
+
+int32 FRigImagesSpec::MostWithoutImage()
+{
+	constexpr int32 FramesASecond = 30;
+	int32 Most = 0;
+
+	for (int32 Frame = 0; Frame < 2 * FramesASecond; ++Frame)
+	{
+		Stage->Tick(1.0f / FramesASecond);
+		Most = FMath::Max(Most, Stage->GetState().HeadsWithoutImage);
+	}
+
+	return Most;
 }
 
 #endif

@@ -64,6 +64,7 @@
       }
     ],
     "Screens": [],
-    "bAreScreensHeldBack": false
+    "bAreScreensHeldBack": false,
+    "HeadsWithoutImage": 0
   }
 }
