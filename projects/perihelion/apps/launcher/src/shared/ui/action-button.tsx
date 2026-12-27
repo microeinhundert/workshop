@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 /**
  * How much a button asks to be pressed: the main step of its screen, or another one.
  */
-export type ActionLook = 'main' | 'other';
+type ActionLook = 'main' | 'other';
 
 /**
  * Props of {@link ActionButton}: what it says, what it does, whether a command is under way, and its look.
