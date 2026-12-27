@@ -46,6 +46,33 @@ const answerAfter = Effect.fnUntraced(function* (time: Duration.Duration, entry:
 });
 
 layer(SESSION_STATE_LAYER)('stop-command at its time limit', (it) => {
+  it.effect('starts no command once the time is up', () => {
+    return Effect.gen(function* () {
+      const { root, tools } = yield* touchedClone('');
+
+      yield* writeFiles(root, {
+        'apps/web/form.ts': 'export {};',
+      });
+
+      const rule = yield* Effect.fromResult(
+        STOP_COMMAND_CONSTRUCTOR.requireRule(
+          {
+            run: `echo started >> ${tools}/calls`,
+          },
+          {
+            timeout: Duration.zero,
+          },
+        ),
+      );
+
+      const decision = yield* rule.run(stopIn(root, tools)).pipe(placedAt(root));
+      const calls = yield* callsIn(tools);
+
+      assert.match(blockText(decision), /was not started before the time was up, so nothing was measured\./u);
+      assert.deepStrictEqual(calls, []);
+    }).pipe(withEnvironment({}));
+  });
+
   it.effect('blocks the stop with the command and how long it had', () => {
     return Effect.gen(function* () {
       const decision = yield* answerAfter(Duration.seconds(295));

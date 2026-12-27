@@ -5,7 +5,7 @@ import { ByteSize, Duration, Effect, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
-import { runProcessUntilExit } from '#src/shared/lib/run-process.ts';
+import { runProcess, runProcessUntilExit } from '#src/shared/lib/run-process.ts';
 
 /**
  * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).
@@ -54,6 +54,20 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(3));
         assert.isTrue(run.stdout === String.repeat('é', MEBIBYTE));
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'reads output cut inside a character as it is read where nothing holds it open',
+    () => {
+      return Effect.gen(function* () {
+        const held = yield* runProcessUntilExit(shell("set -m; sleep 25 & printf 'a\\303'"));
+        const closed = yield* runProcess(shell("printf 'a\\303'"));
+
+        assert.strictEqual(held.stdout, 'a\uFFFD');
+        assert.strictEqual(closed.stdout, held.stdout);
       });
     },
     CASE_TIMEOUT,

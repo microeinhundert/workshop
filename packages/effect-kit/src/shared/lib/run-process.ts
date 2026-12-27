@@ -1,6 +1,6 @@
 // @node-only: runs or signals a child process, which only Node can.
 
-import { Duration, Effect, type PlatformError, Predicate, Ref, Stream, String } from 'effect';
+import { Duration, Effect, type PlatformError, Predicate, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -44,23 +44,13 @@ const LAST_OUTPUT = Effect.sleep(Duration.millis(50)).pipe(
 
 /**
  * What a stream of the given process's output carried, as text, until the stream ends or the process has exited,
- * whichever comes first.
+ * whichever comes first. The bytes are cut and not the text, so what a character cut in two reads as does not depend on
+ * what holds the output open.
  */
 const collectTextUntilExit = (handle: ChildProcessSpawner.ChildProcessHandle) => {
-  return Effect.fnUntraced(function* (stream: ProcessOutput) {
-    const text = yield* Ref.make('');
-
-    const reading = stream.pipe(
-      Stream.decodeText,
-      Stream.runForEach((chunk) => {
-        return Ref.update(text, String.concat(chunk));
-      }),
-    );
-
-    yield* Effect.raceFirst(reading, Effect.andThen(handle.exitStatus, LAST_OUTPUT));
-
-    return yield* Ref.get(text);
-  });
+  return (stream: ProcessOutput) => {
+    return collectText(Stream.interruptWhen(stream, Effect.andThen(handle.exitStatus, LAST_OUTPUT)));
+  };
 };
 
 /**
@@ -123,7 +113,9 @@ export const runProcess = Effect.fn('runProcess')(function* (command: ChildProce
  * project.
  *
  * What it left behind in its own process group is stopped as the call ends, which is what the spawner does after every
- * command; a program that made a group of its own, as a daemon does, runs on.
+ * command; a program that made a group of its own, as a daemon does, runs on. The pipe it holds may then keep this
+ * program's event loop alive, so a command line that calls this ends its process itself (`exitProcess` of
+ * `@microeinhundert/kit-foundation`).
  */
 export const runProcessUntilExit = Effect.fn('runProcessUntilExit')(function* (command: ChildProcess.Command) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

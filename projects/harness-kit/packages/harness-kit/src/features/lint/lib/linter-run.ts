@@ -1,5 +1,5 @@
 import { type Deadline, timeLeft } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Option, String } from 'effect';
+import { Array, Duration, Effect, Equivalence, Option, String } from 'effect';
 
 import type { FailMode } from '#src/features/hook/model/policy.ts';
 import { runLinter } from '#src/features/lint/api/linter-program.ts';
@@ -132,12 +132,17 @@ const lintOnce = Effect.fnUntraced(function* ({ commit, deadline, limits, root }
 });
 
 /**
+ * Whether two problems of a linter are one: the same problem, or two runs that had no time to end.
+ */
+const sameProblem = Equivalence.make<LintProblem>((one, other) => {
+  return one.step === 'finish' && other.step === 'finish';
+});
+
+/**
  * The problems of a linter's runs, of which those that had no time to end are one.
  */
 const problemsOf = (runs: readonly Option.Option<LintProblem>[]) => {
-  return Array.dedupeWith(Array.getSomes(runs), (one, other) => {
-    return one.step === 'finish' && other.step === 'finish';
-  });
+  return Array.dedupeWith(Array.getSomes(runs), sameProblem);
 };
 
 /**
