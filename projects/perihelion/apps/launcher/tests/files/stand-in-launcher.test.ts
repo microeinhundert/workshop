@@ -71,13 +71,12 @@ layer(NodeServices.layer, {
     'downloads the Stage, starts it, warns, plays and seeks its Show, and quits',
     () => {
       return Effect.gen(function* () {
-        yield* buildLauncher(STAND_IN);
-
+        const build = yield* buildLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const finishFile = `${folder}/finish`;
 
-        const { application, page } = yield* openedLauncher(STAND_IN, {
+        const { application, page } = yield* openedLauncher(build, {
           STAND_IN_FINISH_FILE: finishFile,
           STAND_IN_FOLDER: folder,
         });
@@ -136,13 +135,12 @@ layer(NodeServices.layer, {
     'keeps the warning in sight in the smallest window where the Stage refuses its answer',
     () => {
       return Effect.gen(function* () {
-        yield* buildLauncher(STAND_IN);
-
+        const build = yield* buildLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const state = yield* encodeSnapshot(WARNING);
 
-        const { application, page } = yield* openedLauncher(STAND_IN, {
+        const { application, page } = yield* openedLauncher(build, {
           STAND_IN_FOLDER: folder,
           STAND_IN_STATE: state,
         });
@@ -175,11 +173,10 @@ layer(NodeServices.layer, {
     'keeps its files in a temporary folder where none is named, and removes it as it closes',
     () => {
       return Effect.gen(function* () {
-        yield* buildLauncher(STAND_IN);
-
+        const build = yield* buildLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const { application, page } = yield* openedLauncher(STAND_IN, {});
+        const { application, page } = yield* openedLauncher(build, {});
 
         yield* screenShown(page, 'The Stage is ready');
 

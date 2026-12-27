@@ -90,6 +90,53 @@ export const outOfWindow = (strip: number) => {
 };
 
 /**
+ * Leaves the page's order to close the Stage without an answer, as a Stage does that takes its time. It runs in the
+ * page.
+ */
+export const holdStopInPage = () => {
+  const page = document.defaultView;
+
+  if (page === null) {
+    return;
+  }
+
+  const send = page.fetch.bind(page);
+
+  page.fetch = (input, init) => {
+    const { url } = new Request(input, init);
+
+    if (url.includes('/stage/stop')) {
+      return Promise.withResolvers<Response>().promise;
+    }
+
+    return send(input, init);
+  };
+};
+
+/**
+ * What the screen offers and where the words that explain it stand. It runs in the page.
+ */
+export const screenInPage = () => {
+  const words = [...document.querySelectorAll('.panel:not(.panel-leaving) > .panel-text')].filter((part) => {
+    return part.checkVisibility({
+      visibilityProperty: true,
+    });
+  });
+
+  const name = document.querySelector('.name-word');
+
+  return {
+    controls: document.querySelectorAll('main > .panel:not(.panel-leaving) :is(button, input)').length,
+    isNameCovered: words.some((part) => {
+      return name !== null && part.getBoundingClientRect().top < name.getBoundingClientRect().bottom;
+    }),
+    words: words.map((part) => {
+      return part.textContent;
+    }),
+  };
+};
+
+/**
  * The folder the app keeps its files in, and the system's folder of temporary files. It runs in Electron's main
  * process.
  */

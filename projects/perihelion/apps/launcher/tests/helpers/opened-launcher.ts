@@ -1,11 +1,12 @@
 import { assert } from '@effect/vitest';
 import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Effect, Function, String } from 'effect';
+import { Effect, FileSystem, Function, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
 import { quitInElectron } from '#tests/helpers/in-electron.ts';
+import { BUILD_FOLDER } from '#tests/helpers/test-build.ts';
 
 /**
  * The Launcher's folder, two above this one.
@@ -13,31 +14,51 @@ import { quitInElectron } from '#tests/helpers/in-electron.ts';
 const LAUNCHER_FOLDER = `${import.meta.dirname}/../..`;
 
 /**
- * Builds the Launcher whose main module is in the folder, as React Router's command does it for the real one.
+ * Builds the Launcher whose main module is in the folder, as React Router's command does it for the real one: gives the
+ * folder of the build, which is the test's own and is removed with the scope. It lies in the package, whose manifest
+ * says that the program is an ES module.
  */
 export const buildLauncher = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const directory = `${LAUNCHER_FOLDER}/${folder}/dist`;
+
+  yield* fileSystem.makeDirectory(directory, {
+    recursive: true,
+  });
+
+  const build = yield* fileSystem.makeTempDirectoryScoped({
+    directory,
+    prefix: 'run-',
+  });
+
   const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make('npx', ['--no-install', 'react-router', 'build', folder], {
       cwd: LAUNCHER_FOLDER,
+      env: {
+        [BUILD_FOLDER]: build,
+      },
+      extendEnv: true,
       forceKillAfter: WRITE_GRACE,
       stdin: 'ignore',
     }),
   );
 
   assert.strictEqual(exitCode, 0, String.concat(stdout, stderr));
+
+  return build;
 });
 
 /**
- * Opens the Launcher built in the folder with these variables as its whole environment, and closes it with the scope
+ * Opens the Launcher of the build with these variables as its whole environment, and closes it with the scope
  * where the test has not: gives the Launcher and its page.
  */
-export const openedLauncher = Effect.fnUntraced(function* (folder: string, env: { readonly [name: string]: string }) {
+export const openedLauncher = Effect.fnUntraced(function* (build: string, env: { readonly [name: string]: string }) {
   const executablePath = yield* Effect.fromOption(electronPath());
 
   const application = yield* Effect.acquireRelease(
     Effect.promise(() => {
       return _electron.launch({
-        args: [`${LAUNCHER_FOLDER}/${folder}/dist/server/index.js`],
+        args: [`${build}/server/index.js`],
         env,
         executablePath,
       });
