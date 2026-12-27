@@ -3,10 +3,10 @@ import { git } from '@microeinhundert/git/testing';
 import { type FileTree, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, type Schema, String } from 'effect';
 
-import { type Files, worktreeOf } from '#tests/helpers/edits-project.ts';
 import { bashAfter, bashBefore, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { type Files, worktreeOf } from '#tests/helpers/shell-edits-project.ts';
 
 /**
  * A new text for a tracked file.

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Order, Path, pipe, String } from 'effect';
 
-import { boundaryUseReport, loadTimeBoundaryUses, offChunkExportsOf } from '#tooling/pack/chunk-boundary.ts';
+import { boundaryUseReport, loadTimeBoundaryUses, offChunkExportsOf } from '#tooling/pack/shell-syntax-boundary.ts';
 import { BOUNDARY_ADVICE, OFF_CHUNK_EXPORTS } from '#tooling/pack/shell-syntax-chunk.ts';
 
 /**

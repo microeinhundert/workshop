@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, pipe, Result, String } from 'effect';
 
-import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitReference } from '#src/shared/lib/harness-kit-sources.ts';
 import { policyReferenceUrl } from '#src/shared/model/reference/policies-page.ts';
 import { POLICY_AREAS, unknownPolicies, unplacedPolicies } from '#src/shared/model/reference/policy-areas.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';

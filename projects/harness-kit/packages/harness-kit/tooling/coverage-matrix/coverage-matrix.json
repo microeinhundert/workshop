@@ -2034,8 +2034,8 @@
       "fingerprint": "ec7633f059cb",
       "coverage": {
         "tests": [
-          "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
-          "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
+          "tests/features/work-saved/lib/work-saved-rule.test.ts > a session that recorded nothing owes nothing",
+          "tests/features/work-saved/lib/work-saved-rule.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
           "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P11, P12: a stop after an uncommitted change of the web app is blocked until lint can run and the work is committed and pushed"
         ]
       },
@@ -2062,7 +2062,7 @@
           "id": "core-hooks/check-work-saved/3",
           "fingerprint": "2e14b620088c",
           "coverage": {
-            "tests": ["tests/features/work-saved/lib/work-saved-constructor.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"]
+            "tests": ["tests/features/work-saved/lib/work-saved-rule.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"]
           }
         },
         {
@@ -2070,8 +2070,8 @@
           "fingerprint": "e0df52b2b778",
           "coverage": {
             "tests": [
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a clean, pushed branch owes nothing",
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a session that recorded nothing owes nothing",
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a clean, pushed branch owes nothing",
               "tests/features/session/lib/stop-check.test.ts > a session with no Touch is never blocked at Stop, and its check never runs"
             ]
           }
@@ -2081,7 +2081,7 @@
           "fingerprint": "616f17793693",
           "coverage": {
             "tests": [
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
               "tests/features/session/lib/stop-check.test.ts > blocks once per state: the same state blocks once, a new state blocks again"
             ]
           }
@@ -2090,7 +2090,7 @@
           "id": "core-hooks/check-work-saved/6",
           "fingerprint": "7878615b0087",
           "coverage": {
-            "tests": ["tests/features/work-saved/lib/work-saved-constructor.test.ts > a commit past the upstream gives \"Push: git push\"; a pushed branch owes nothing"]
+            "tests": ["tests/features/work-saved/lib/work-saved-rule.test.ts > a commit past the upstream gives \"Push: git push\"; a pushed branch owes nothing"]
           }
         },
         {
@@ -2098,8 +2098,8 @@
           "fingerprint": "f2bff2d8dde8",
           "coverage": {
             "tests": [
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a branch never pushed gives `git push -u origin HEAD`",
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a touched branch that is no longer checked out is judged by its unpushed commits"
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a branch never pushed gives `git push -u origin HEAD`",
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a touched branch that is no longer checked out is judged by its unpushed commits"
             ]
           }
         },
@@ -2108,9 +2108,9 @@
           "fingerprint": "8a862d40e2c6",
           "coverage": {
             "tests": [
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a merge, rebase, cherry-pick or revert in progress owes nothing",
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a working copy git cannot read fails the check, which fails open",
-              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a merge, rebase, cherry-pick or revert in progress owes nothing",
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a working copy git cannot read fails the check, which fails open",
+              "tests/features/work-saved/lib/work-saved-rule.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"
             ]
           }
         }
@@ -6688,8 +6688,8 @@
       "fingerprint": "e95d1e30bf02",
       "coverage": {
         "tests": [
-          "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
-          "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > is a built-in constructor",
+          "tests/features/stop-command/lib/stop-command-rule.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
+          "tests/features/stop-command/lib/stop-command-rule.run.test.ts > is a built-in constructor",
           "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P11, P12: a stop after an uncommitted change of the web app is blocked until lint can run and the work is committed and pushed"
         ]
       },
@@ -6699,7 +6699,7 @@
           "fingerprint": "bed3391613cf",
           "coverage": {
             "tests": [
-              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > loop guard: the same failing state blocks once",
+              "tests/features/stop-command/lib/stop-command-rule.run.test.ts > loop guard: the same failing state blocks once",
               "tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"
             ]
           }
@@ -6708,7 +6708,7 @@
           "id": "stacks/run-lint/2",
           "fingerprint": "f35f4cd8ef0e",
           "coverage": {
-            "tests": ["tests/features/stop-command/lib/stop-command-constructor.run.test.ts > a folder git cannot read fails the check, which fails closed"]
+            "tests": ["tests/features/stop-command/lib/stop-command-rule.run.test.ts > a folder git cannot read fails the check, which fails closed"]
           }
         },
         {
@@ -6716,8 +6716,8 @@
           "fingerprint": "2dce3d00d119",
           "coverage": {
             "tests": [
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > scope: a change outside `whenChanged` passes without running anything",
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > scope: a change outside `whenChanged` passes without running anything",
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
             ]
           }
         },
@@ -6725,7 +6725,7 @@
           "id": "stacks/run-lint/4",
           "fingerprint": "6699367ea1aa",
           "coverage": {
-            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"]
+            "tests": ["tests/features/stop-command/lib/stop-command-rule.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"]
           }
         },
         {
@@ -6739,14 +6739,14 @@
           "id": "stacks/run-lint/6",
           "fingerprint": "92b0a61ce57a",
           "coverage": {
-            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > without a diff base the fallback command runs on the whole tree"]
+            "tests": ["tests/features/stop-command/lib/stop-command-rule.test.ts > without a diff base the fallback command runs on the whole tree"]
           }
         },
         {
           "id": "stacks/run-lint/7",
           "fingerprint": "5de3e6f39c9e",
           "coverage": {
-            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > a branch sitting on its merge base while main moved on passes, with and without a dated transcript"]
+            "tests": ["tests/features/stop-command/lib/stop-command-rule.test.ts > a branch sitting on its merge base while main moved on passes, with and without a dated transcript"]
           }
         },
         {
@@ -6754,9 +6754,9 @@
           "fingerprint": "e793231d46bb",
           "coverage": {
             "tests": [
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a commit inherited before the session start is not checked; a commit during the session is",
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an unparseable start date falls back to the merge base, and the check fires",
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > a commit inherited before the session start is not checked; a commit during the session is",
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > an unparseable start date falls back to the merge base, and the check fires",
               "tests/features/stop-command/model/transcript-start-time.test.ts > an unparseable first date gives none, so the base falls back"
             ]
           }
@@ -6765,7 +6765,7 @@
           "id": "stacks/run-lint/9",
           "fingerprint": "532586905baa",
           "coverage": {
-            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > a branch cut from another parent is scoped to its own fork point"]
+            "tests": ["tests/features/stop-command/lib/stop-command-rule.test.ts > a branch cut from another parent is scoped to its own fork point"]
           }
         },
         {
@@ -6785,8 +6785,8 @@
               "tests/features/stop-command/model/output-bound.test.ts > 17 locations of one tsc message collapse with a count, behind a turbo prefix and with their continuation lines",
               "tests/features/stop-command/model/output-bound.test.ts > 200 distinct lines give 119 lines and the count of the hidden ones",
               "tests/features/stop-command/model/output-bound.test.ts > identical stylish lines under different headings all survive",
-              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > the output is bounded by the options and says it is shortened",
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"
+              "tests/features/stop-command/lib/stop-command-rule.run.test.ts > the output is bounded by the options and says it is shortened",
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"
             ]
           }
         },
@@ -6794,7 +6794,7 @@
           "id": "stacks/run-lint/12",
           "fingerprint": "ec9b8600633f",
           "coverage": {
-            "tests": ["tests/features/stop-command/lib/stop-command-constructor.run.test.ts > a folder git cannot read fails the check, which fails closed"]
+            "tests": ["tests/features/stop-command/lib/stop-command-rule.run.test.ts > a folder git cannot read fails the check, which fails closed"]
           }
         },
         {
@@ -6803,7 +6803,7 @@
           "coverage": {
             "tests": [
               "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
-              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
+              "tests/features/stop-command/lib/stop-command-rule.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
             ]
           }
         }

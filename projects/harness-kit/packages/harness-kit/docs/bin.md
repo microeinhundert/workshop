@@ -219,7 +219,7 @@ Keep it that way when the kit grows:
 
   The group's chunk and the chunk of the kit's modules that use it import each other, so whichever loads first runs before the other has defined what it exports: a module may use what it imports across the group's boundary only inside a function, never while it loads.
 
-  A top-level `Schema.is(Partial)` over a class of the parser (or any other call, `extends` or field of a class that reads such an import) reads `undefined` there and breaks the bundled bin with "Cannot read properties of undefined (reading 'ast')", which the build's compile-hints step met first (#868). `tests/tooling/pack/chunk-boundary.test.ts` reads every module of `src/` before any build and fails on such a use, naming the module and the import (`loadTimeBoundaryUses`); test a parse result's kind with `Predicate.isTagged(result, 'Partial')` inside the function that reads it.
+  A top-level `Schema.is(Partial)` over a class of the parser (or any other call, `extends` or field of a class that reads such an import) reads `undefined` there and breaks the bundled bin with "Cannot read properties of undefined (reading 'ast')", which the build's compile-hints step met first (#868). `tests/tooling/pack/shell-syntax-boundary.test.ts` reads every module of `src/` before any build and fails on such a use, naming the module and the import (`loadTimeBoundaryUses`); test a parse result's kind with `Predicate.isTagged(result, 'Partial')` inside the function that reads it.
 
   Taking the parser off the hook path (#766) cut the hook path from 879 587 bytes to 848 674 in 25 files. Measured interleaved against the build before it by the instructions a warm run executes (`valgrind --tool=callgrind`, which, unlike CPU time, does not vary with the machine's load; three runs each), a `UserPromptSubmit` runs about 1.5 % fewer (about 650 against 657 million) and a Bash `PreToolUse`, which then loaded the parser with `self-protection` (a 1.x Policy), as many as before (716 against 717 million).
 
@@ -292,7 +292,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | —                                                             | `src/shared/model/package-launchers.ts`                               |
 | —                                                             | `src/features/protection/model/shell-writes.ts`                       |
 | `SHELL_SYNTAX_CHUNK`                                          | `tooling/pack/shell-syntax-chunk.ts`                                  |
-| `loadTimeBoundaryUses`                                        | `tooling/pack/chunk-boundary.ts`                                      |
+| `loadTimeBoundaryUses`                                        | `tooling/pack/shell-syntax-boundary.ts`                               |
 | —                                                             | `src/features/forge/api/external-forge.ts`                            |
 | —                                                             | `src/features/tracker/api/external-tracker.ts`                        |
 | `npm run measure:instructions -- [before] [after] [--runs N]` | `tooling/instruction-count/`                                          |

@@ -8,7 +8,7 @@ import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/m
 import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { type LineReading, type ScreenedLine, screenedReadings } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
-import { ALLOWING, judging, reading, refusal, refusals, REFUSING, START } from '#tests/helpers/line-readings.ts';
+import { ALLOWING, judging, reading, refusal, refusals, REFUSING, START } from '#tests/helpers/main-checkout-line-readings.ts';
 
 /**
  * A reading that overflows the call stack, as that of a line nested too deeply does.
