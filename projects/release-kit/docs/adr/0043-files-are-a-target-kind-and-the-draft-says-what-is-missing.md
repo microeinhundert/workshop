@@ -1,0 +1,279 @@
+# Files are a target kind, and the draft release says which of them are missing
+
+- Status: proposed
+- Date: 2026-12-27
+- Issue: #3008
+
+## Context
+
+release-kit ships npm packages and Pages sites. A Project may also ship files: a program built for several platforms, a schema or a software bill of materials beside a package, a large folder that only one person's machine can build. GitHub Releases are where they belong, and immutable releases stay on (`setup` turns them on), so a release holds every file before it is published and nothing changes afterwards.
+
+Decided with the owner before this design: files are declared in `release.config.ts` and versioned like every target; the workflow attaches what it can build, and one command run by a person attaches the rest; the release stays a draft until every declared file is there, and the next run publishes it; no self-hosted runner is needed.
+
+What the code and the platforms say:
+
+- **Several targets of one workspace already share a release** by definition (ADR 0020), but nothing holds that release back until all of them are done: `releaseSite` publishes any draft on the tag, and `finishApproval` publishes it on npm's approval.
+- **An upload is held in memory and stops after 30 seconds.** `uploadAsset` reads the whole file (`fileSystem.readFile`), and every request of the connection carries `HttpClient.timeout(REQUEST_TIMEOUT)`. Sending 1 GiB that way peaked at 4.4 GB of memory in a local measurement.
+- **Streaming over the present client does not work.** `FetchHttpClient` removes `Content-Length` and sends a stream in chunks, while GitHub [requires the header](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset). `NodeHttpClient.layerNodeHttp` of `@effect/platform-node`, already a dependency, sent the same 1 GiB with its length at a peak of 430 MB.
+- **An asset can exist without its bytes.** After an upstream failure GitHub "may leave an empty asset with a state of `starter`". release-kit does not read the state today and counts an asset by its name.
+- **GitHub's limits**: a file is [under 2 GiB](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), a release holds up to 1000, a second asset of a name is refused with 422, names with special characters are changed on upload, and only a token with push access sees drafts.
+- **`tar` keeps what a folder needs, if it is left alone.** The site archive is made with the system's `tar`, which keeps symbolic links and executable bits. macOS keeps the signature of a script or a data file in extended attributes: a signed app with such a file verified after a plain `tar` round trip, and failed with "code object is not signed at all" with `COPYFILE_DISABLE=1`, with or without `--no-mac-metadata` or `--no-xattrs`. A plain `tar` also writes the packer's user name into the archive.
+- **release-kit runs on macOS and Linux only** (`SUPPORTED_ENVIRONMENT`, the manifest's `os`).
+
+## Decision
+
+### A target kind, `files`
+
+A `files` target ships a workspace's **release files** as assets of its version's GitHub Release. Alone, it makes a release of files only. Beside an `npm` or `pages` target of the same workspace, it adds files to that target's release, with no second concept. A workspace has at most one `files` target, as of every kind.
+
+```ts
+{
+  kind: 'files',
+  workspace: '@acme/studio',
+  files: [
+    { name: 'studio-{version}-macos-arm64.tar.gz', pack: ['dist/Studio.app'], builder: 'person' },
+  ],
+}
+```
+
+A release file has:
+
+- `name`, required: the asset's name, which identifies the file everywhere. `{version}` stands for the version, as in `tag`. Two files of a target never share a name, nor take the name of the workspace's npm tarball or site build. Only letters, digits, `.`, `-` and `_` are taken, since GitHub changes others and the file would then never be found. A version in the name keeps downloads of two versions apart; a name without one gives a stable address under `releases/latest/download/`.
+- exactly one of:
+  - `file`: one file, attached as it is. A folder is refused.
+  - `pack`: files and folders packed into one archive, each at its top level under its own base name. The name's ending is the format: `.tar.gz`.
+- `builder`: where the file is built.
+  - absent: the workflow's build job.
+  - `{ runsOn: 'macos-26' }`, or a list of labels: a job of its own on that runner.
+  - `'person'`: a person's machine, by `release-kit attach`.
+- `buildScript`: a script of the workspace's manifest, run as `npm run <script>` in its folder before the file is taken, by whichever builder; files with the same builder and script share one run. Absent: the file is taken as it lies there, built by the workflow's `setup` input or by the person. A script and not a turbo task, since a repository of one package need not have turbo.
+
+Paths are relative to the workspace, stay inside it and take `{version}`. The configuration is TypeScript, so a list of platforms is a `map` and needs no matrix syntax.
+
+New terms: **release file** (above), **builder** (above), **waiting for files** (a release tagged and drafted that lacks a release file), **attach** (put a release file on a draft). `Target` gains the kind; `Artifact` gains "a release file".
+
+### Packing
+
+- The system's `tar` with gzip, one `-C <folder> <base name>` per entry, `/usr/bin/tar` on macOS so that no other `tar` on the path drops what the signature needs. Links, executable bits and extended attributes stay as `tar` keeps them; the owner is written as `0:0` without names.
+- A link that is absolute or leads outside its entry is refused, since it is broken on every other machine.
+- Archives are written to a temporary folder outside the workspace and removed afterwards.
+
+### Lanes, approval and what is published when
+
+- A `files` target carries `release` lanes without `after`. A published file has a fixed address and no pointer to move, so there is nothing to promote, roll back or preview: `declinedBy` declines `push`, `pull_request` and `dispatch` lanes and chained ones.
+- A stable version goes to `prod` where the target carries it, else to its only release lane; a prerelease to the lane of its pre tag (ADR 0027), its GitHub Release marked as one. No version needs to be stable first.
+- Beside another target, both have the same `tag` and the same first lanes; the configuration check says so where they differ.
+- **One gate publishes the release**: every release file is there with GitHub's state `uploaded`, no rejection is recorded, and an npm sibling's version is published on the registry. The deploy job of the target × lane passes it and publishes. Where a site is the sibling, the release job does, since the `pages` job needs a published release. npm's own Deployment succeeds on approval as before, whatever the files do: npm serves the version, and holding it open would make drift correction move the dist-tag back.
+- **Approval.** Beside an npm target, npm's approval is the lane's. Any other `files` target in a lane with `approval: true` is refused at load in the first version. The design for later is the Pages sign-off: a manual run with `target`, `version` and `lane`, before which the draft is not published.
+- **The latest badge** goes to a release only where the Project claims it and no newer version is the lane's intended release, so a file attached late to an older version never takes it.
+
+### The state, and where it lives
+
+release-kit stores nothing. The draft's assets say what is attached. The target's Deployment in the lane says the rest: it is `pending` while the release waits, with the reason in its description, and `success` once the release is published. Its payload gains two optional keys: `kind: 'files'`, which keeps it apart from a sibling's Deployment of the same workspace, and `files`, the names the version was drafted with and who builds each. A later change of the configuration therefore never changes what an older version waits for, and an older version is still found once a newer one is merged, as npm's are. Neither waits for the other.
+
+From changeset to release:
+
+1. A changeset names the workspace; the release pull request versions it; merging it starts the run.
+2. `plan` (untagged version) → `verify` → `build` and one `files` job per runner → `publish` (npm sibling) → `release`: tag, one draft, the workflow's files attached → `deploy`.
+3. Every file there: `deploy` publishes the release, Deployment `success`. Done in one run.
+4. A person's file missing: Deployment `pending`, "Waiting for 1 file: …". The run succeeds; its summary and `status` print the command.
+5. The person runs `release-kit attach`. It attaches the files and, once none is missing, starts the release workflow, exactly as `release-kit approve` does today (the Deployment's payload names the run, the run its workflow file).
+6. That run's `deploy` job finds the gate open and publishes. It builds and verifies nothing, since the plan job sees the draft and releases nothing.
+
+A version whose release was published before its workspace had the target is left alone: its files start with the next version.
+
+### The command
+
+```sh
+release-kit attach <package>@<version> --config <path> [--file <name>]…
+```
+
+Run in a checkout of the release's tag. `--file` picks files by asset name, for a release whose files need different machines; without it, every file with `builder: 'person'` is taken. The token is `GITHUB_TOKEN`, else `gh`'s (`gitHubIdentity`); it needs `contents: write`, `deployments: read` and `actions: write`, all part of write access.
+
+Checks, all before the first upload, each refusal naming its next step:
+
+1. The version is this Project's `files` target at the checked-out manifest, and each `--file` is one of its files for a person.
+2. The tag exists on GitHub and `HEAD` is its commit. The next step is `git switch --detach <tag>`.
+3. The checkout has no changed file and no untracked one, but for the declared files themselves. Ignored files are not looked at, since built content usually is one.
+4. A draft is on the tag and the version waits. Published with the file: done. Published without it, or rejected: refused, release a new version.
+5. `buildScript` is run where there is one. Then the file exists, and its newest content is not older than the released commit: an older one was built from something else.
+6. The files are packed, and each is under 2 GiB as it will be sent.
+
+Then each file, one after another:
+
+- **Not there**: uploaded.
+- **Half uploaded** (any state but `uploaded`): deleted, then uploaded.
+- **There**: kept, and neither packed nor uploaded again. The command says when it was attached, by whom and with which digest, and that it was not compared with the build at hand: a second build rarely has the same bytes. So a rerun ends where the first run would have.
+
+After each upload the digest GitHub recorded is compared with the one computed while sending; a difference deletes the asset and fails. There is no `--replace`: replacing a file on a draft a run may be publishing can publish the release without it (see "Evidence"). A wrong file is removed by a person on the draft's page while no run is in progress, and attached again.
+
+```text
+$ release-kit attach @acme/studio@1.4.0 --config packages/studio/release.config.ts
+acme/studio, studio@1.4.0 at 3f9c2ab, draft; 1 of 3 files is missing.
+Packing studio-1.4.0-macos-arm64.tar.gz from dist/Studio.app
+Packed 2.9 GiB into 1.2 GiB (limit 2 GiB)
+Uploading studio-1.4.0-macos-arm64.tar.gz: 10 % (123 MiB of 1.2 GiB, 11 MiB/s, 1 min 40 s left)
+…
+Attached studio-1.4.0-macos-arm64.tar.gz, sha256:5d41…c592, as GitHub recorded it.
+Every file is attached. Started release.yml on main, which publishes the release.
+```
+
+After that the person has nothing to do. Where GitHub refuses the start, the files stay attached, and the command names the workflow to run by hand; any later run publishes too.
+
+### Uploading
+
+The `GitHub` port's upload streams from the file over `NodeHttpClient.layerNodeHttp`, with `Content-Length` from the file's size, and hashes what it sends. It replaces the present body for npm tarballs and sites too. Instead of the 30 seconds, an upload fails once no byte has moved for 60 seconds, or once GitHub has not answered 5 minutes after the last byte; the total is not limited. A `POST` is sent once, as today: the rerun finds and clears what a cut-off upload left. Digests of artifacts are computed over a stream as well. Progress is a line per tenth.
+
+### Who could publish wrong bytes
+
+| Way in                                                    | What stops it                                                                                                                                                                    |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A stale build, another commit, local changes              | The checks 2, 3 and 5; `buildScript`, which builds at the released commit                                                                                                        |
+| Bytes damaged on the way, or two people uploading at once | The digest compared after each upload; one asset per name on GitHub                                                                                                              |
+| A pull request from a fork                                | Its token is read-only and sees no draft; the configuration changes only through review                                                                                          |
+| Code of a dependency in a build                           | Build jobs hold a read-only token, which `buildScript` does not get; the release job runs no `buildScript`, only the install and the `setup` input it runs today                 |
+| Someone with write access attaching a file by hand        | Nothing new: they can already change the default branch. The summary lists each file's size, digest and uploader before it is final, and GitHub's release attestation fixes them |
+
+What stays: nobody can prove that a file built by a person came from the commit. The summary marks such files "built by a person".
+
+### Rejection, verification, dry runs, concurrency
+
+- **Rejection.** With an npm sibling, npm's rejection deletes the draft, its files with it, and closes the files' Deployment. A `files` target with no sibling that will never get its file is given up with the manual run's `reject` input, which records the rejection inside the lane's concurrency group and deletes the draft; `release-kit reject` refuses it and names that run, since outside the group it can race a publication.
+- **Verification** is as for every release, once, before anything is built.
+- **A dry run** builds and packs every file of the workflow, checks names and sizes, and attaches nothing.
+- **Concurrency.** The release job still is the only maker of drafts, in the Project's release group; publishing and rejecting are in the target × lane group. `attach` is in no group and needs none: it never makes a draft, and an attached file is never taken away, so an open gate stays open.
+
+### Evidence
+
+A TLA+ sketch of this protocol (two runs, two cuts, one file from the workflow, one from a person, with and without an npm sibling) passes: no release is published incomplete, unapproved or rejected, a tag has one release, and every version ends published or rejected. It fails for each variant left out above: assets counted by name (a half-uploaded file is published), a file replaced on the draft (the release is published without it), a rejection recorded outside the group (a rejected version is published), and an unserialized release job (two drafts). The build brings it in as a second model beside `ReleaseSteps.tla`, which keeps describing npm.
+
+## What the first version builds, and what it leaves room for
+
+| Case                                                | First version                                                             | Later, without breaking a configuration                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| A large folder built by one person                  | yes                                                                       | a rehearsal of `attach` before the release                                                                                                      |
+| A program for several platforms, each on its runner | macOS and Linux runners                                                   | a Windows runner, once release-kit runs on Windows; until then a Windows program is cross-compiled on Linux or attached as a `file`             |
+| Files from the workflow and by hand in one release  | yes                                                                       |                                                                                                                                                 |
+| Extra files on an npm release                       | yes                                                                       |                                                                                                                                                 |
+| Extra files on a Pages release                      | files of the workflow                                                     | files built by a person, refused at load now: put them in a workspace of their own                                                              |
+| One file as it is; several packed                   | yes                                                                       | globs and exclusions in `pack` and `file`: `*`, `?`, `[`, `]`, `!` and braces other than `{version}` are refused now, so they can get a meaning |
+| `.zip`                                              | attached as a `file` a build script made                                  | packed by release-kit: `pack` with such a name is refused now                                                                                   |
+| A repository of one package; only files             | yes; it needs a `package.json` with a name and a version                  |                                                                                                                                                 |
+| Prereleases                                         | yes                                                                       |                                                                                                                                                 |
+| Approval of files alone                             | refused at load now                                                       | a manual run's sign-off                                                                                                                         |
+| Checksum file                                       | no: GitHub shows each asset's SHA-256 and attests an immutable release    | a `checksums` key on the target, written from GitHub's digests before the gate opens                                                            |
+| Build attestations                                  | no: the release attestation covers the files' integrity, not their origin | in the jobs that build, with no key                                                                                                             |
+
+An entry of `pack` may later be an object (`{ path, as }`) beside the string.
+
+## What changes
+
+- **Configuration**: the kind, its Schema and descriptions, its problems (one pure check each).
+- **Observe**: the release files on each version's releases with their state, size and uploader; the target's Deployments, earlier versions included.
+- **Plan**: a `file-plan.ts` beside `site-plan.ts`, with what to release, what waits and what is ready. The `files` matrix is a new output.
+- **Steps**: `githubReleaseStep` splits into the draft and the attaching of one file; the gate is one function with the two callers named above; `publishDrafts` leaves a release with a `files` sibling to it.
+- **Workflow**: a `files` job per runner, read-only; `publish` and `release` also need it, so `publish` takes the condition `!failure() && !cancelled()` that `release` has. Every repository rewrites its copy with `release-kit workflow`.
+- **Status and summary**: a section per `files` target: the lane's intended release, each version that waits, its missing files, and the command.
+- **Documents**: the glossary, a docs page "Files", the workflow's and approval's pages, the `releasing` skill, a `minor` changeset.
+- **Tests**: planner tables; scenarios through the shipped workflow with a cut after every write; the live upload over a real local server, with its length, a stall and a peak of memory; a packed app-like folder with links, modes and attributes.
+
+For npm and Pages without a `files` sibling nothing changes: tags, asset names, steps, jobs, approval, dist-tags and the Deployment payloads stay as they are, and their scenarios pass unedited. The one exception is meant: a half-uploaded tarball or site no longer counts as attached.
+
+## Considered options
+
+- **A `files` field on every target.** Rejected: a release of files only would still need a kind, so there would be two ways to say one thing.
+- **A target per file or per platform.** Rejected: targets of one workspace share a release, and each would repeat tag, lanes and feeding.
+- **One `path` key, with packing decided by what is found there.** Rejected: what a configuration ships would depend on the disk, and a single program that must keep its executable bit could not be packed.
+- **`builder: 'person'` as a runner label or a flag beside `runsOn`.** Rejected: a label can be anything, and two keys can contradict each other. One key follows a lane's `source`.
+- **Dropping macOS metadata from archives.** Rejected on the measurement above; its cost is `._` files where such an archive is unpacked on Linux.
+- **`attach` publishing the release itself.** Rejected: the gate would have a second place outside the concurrency group, and the person's machine would decide on npm's approval.
+- **Waiting inside the run for the person.** Rejected by ADR 0024.
+
+## Consequences
+
+- A release can wait for days, and `status` shows it. A version whose npm sibling is already approved cannot be rejected any more, so its draft waits until its file is attached.
+- An upload that breaks off starts again from zero, since GitHub cannot resume one.
+- An archive packed on macOS is unpacked with macOS's own `tar` where a signature must hold; an unpacker that ignores its metadata can break the signature.
+- A run cut off after it tagged a version and before it attached the workflow's files is finished by rerunning that run, as today: a later run is on another commit and never attaches files built from it.
+- A minor edit of a tracked file on the person's machine stops `attach`; a second git worktree on the tag avoids it.
+
+## Appendix: configurations
+
+Each is one target or one `targets` list; `name`, `lanes` and `verify` are as in any Project, shown in full once.
+
+A large folder built by one person, in a Project of files only:
+
+```ts
+export default defineConfig({
+  lanes: { prod: { approval: false, source: 'release' } },
+  name: 'studio',
+  targets: [
+    {
+      files: [{ builder: 'person', name: 'studio-{version}-macos-arm64.tar.gz', pack: ['dist/Studio.app'] }],
+      kind: 'files',
+      tag: 'studio@{version}',
+      workspace: '@acme/studio',
+    },
+  ],
+  verify: { workflow: 'ci.yml' },
+});
+```
+
+A small file the workflow builds, attached as it is:
+
+```ts
+{ files: [{ buildScript: 'schema', file: 'dist/schema.json', name: 'schema.json' }], kind: 'files', workspace: '@acme/schema' }
+```
+
+A program for several platforms, each on its runner, with the Windows one cross-compiled:
+
+```ts
+const PLATFORMS = [
+  { name: 'macos-arm64', runsOn: 'macos-26' },
+  { name: 'macos-x64', runsOn: 'macos-26-intel' },
+  { name: 'linux-x64', runsOn: 'ubuntu-latest' },
+];
+
+const files = [
+  ...PLATFORMS.map(({ name, runsOn }) => {
+    return { builder: { runsOn }, buildScript: 'compile', name: `widgets-{version}-${name}.tar.gz`, pack: ['dist/widgets', 'LICENSE'] };
+  }),
+  { buildScript: 'compile:windows', file: 'dist/widgets.exe', name: 'widgets-{version}-windows-x64.exe' },
+];
+```
+
+Files from the workflow and by hand in one release:
+
+```ts
+files: [
+  { buildScript: 'manual', file: 'dist/manual.pdf', name: 'studio-{version}-manual.pdf' },
+  { builder: 'person', name: 'studio-{version}-macos-arm64.tar.gz', pack: ['dist/Studio.app'] },
+];
+```
+
+An npm package with extra files on the same release (a `pages` target takes the place of `npm` the same way):
+
+```ts
+targets: [
+  { kind: 'npm', workspace: '@acme/widgets' },
+  {
+    files: [
+      { buildScript: 'sbom', file: 'dist/sbom.json', name: 'widgets-{version}-sbom.json' },
+      { file: 'schema.json', name: 'schema.json' },
+    ],
+    kind: 'files',
+    workspace: '@acme/widgets',
+  },
+];
+```
+
+One file under a chosen name, and several packed into one archive:
+
+```ts
+files: [
+  { file: 'dist/index.umd.js', name: 'widgets.js' },
+  { name: 'widgets-{version}-examples.tar.gz', pack: ['examples', 'fixtures', 'LICENSE'] },
+];
+```
+
+A repository of one package: its `release.config.ts` lies at the root, and `workspace` is the root manifest's name. A prerelease adds `prerelease: 'next'` and a `next` lane, and changes nothing in `targets`.
