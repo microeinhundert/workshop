@@ -1,8 +1,10 @@
 import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { isRuleName, type NewRule, registerRule, registryHasRoom, registryParts, RuleArea, RuleLevel, ruleModule, ruleSuite } from '../src/shared/lib/rule-scaffold.ts';
-import { RuleNotScaffolded } from './lint-request-failures.ts';
+import { isRuleName } from '../src/features/rule-scaffold/lib/rule-name.ts';
+import { type NewRule, registerRule, registryHasRoom, registryParts, RuleArea, RuleLevel } from '../src/features/rule-scaffold/lib/rule-registry.ts';
+import { ruleModule, ruleSuite } from '../src/features/rule-scaffold/lib/rule-templates.ts';
+import { RuleNotScaffolded } from './new-rule-failures.ts';
 
 /**
  * What the command line asks for: the rule, the area of the registry that holds it, the level of its entry and, for a
@@ -111,7 +113,7 @@ const registryWithRoom = (registries: readonly Registry[], request: ScaffoldRequ
     {
       onNone: () => {
         return RuleNotScaffolded.make({
-          message: `No registry of the ${request.area} area has room for another rule within the line limit: ${filesOf(registries)}. Split the area by concern into parts (AREA_PARTS in src/shared/lib/rule-scaffold.ts).`,
+          message: `No registry of the ${request.area} area has room for another rule within the line limit: ${filesOf(registries)}. Split the area by concern into parts (AREA_PARTS in src/features/rule-scaffold/lib/rule-registry.ts).`,
         });
       },
       onSome: (registry) => {

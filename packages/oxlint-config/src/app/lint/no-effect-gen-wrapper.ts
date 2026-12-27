@@ -1,10 +1,10 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
+import { isServiceCall } from '../../shared/lib/effect/service-call-generator.ts';
 import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { isServiceCall } from '../../shared/lib/service-call-generator.ts';
 
 /**
  * A function the rule inspects: an arrow, a function expression or a function declaration.

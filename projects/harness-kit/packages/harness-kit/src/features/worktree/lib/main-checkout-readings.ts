@@ -5,7 +5,7 @@ import { CommandLine } from 'effect/process';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { engineLimitMet, limitRefusal, meterLimit, parseLimit } from '#src/features/worktree/lib/main-checkout-limits.ts';
 import { type Judging, type LineScope, type Placed, placedCommands, reachingMainCheckout } from '#src/features/worktree/lib/main-checkout-reaching.ts';
-import { noteStopped, readFailed, readingStopped } from '#src/features/worktree/lib/main-checkout-stops.ts';
+import { noteStopped, readFailed, readingStopped } from '#src/features/worktree/lib/main-checkout-unfinished-readings.ts';
 import { mainCheckoutDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
 import type { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { commandIn } from '#src/features/worktree/model/main-checkout-fix.ts';

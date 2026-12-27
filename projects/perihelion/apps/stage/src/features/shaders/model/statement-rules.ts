@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import { afterGroup, firstBeside, type ShaderReading } from '#src/features/shaders/model/shader-reading.ts';
@@ -6,11 +6,11 @@ import { type SourceText, tokenAt, tokenBefore, tokensBetween } from '#src/share
 
 /**
  * The index a body is expected at where the token at an index opens one: past the condition, or right after the word;
- * none for any other token.
+ * none for any other token, an `else` too, which has a rule of its own.
  */
 export const bodyStart = (source: SourceText, index: number): Option.Option<number> => {
   return Match.value(tokenAt(source, index).text).pipe(
-    Match.whenOr('do', 'else', () => {
+    Match.when('do', () => {
       return Option.some(index + 1);
     }),
     Match.whenOr('for', 'if', 'switch', 'while', () => {
@@ -21,21 +21,14 @@ export const bodyStart = (source: SourceText, index: number): Option.Option<numb
 };
 
 /**
- * Whether a word needs no brace where its body is expected: an `else` goes on with an `if`, and a `while` that closes a
- * `do` has no body.
+ * Whether the `while` at an index closes a `do`, and so has no body.
  */
-const goesOn = (source: SourceText, index: number, start: number) => {
-  const { text } = tokenAt(source, start);
+const closesLoop = (source: SourceText, index: number, start: number) => {
+  if (tokenAt(source, index).text !== 'while') {
+    return false;
+  }
 
-  return Match.value(tokenAt(source, index).text).pipe(
-    Match.when('else', () => {
-      return text === 'if';
-    }),
-    Match.when('while', () => {
-      return text === ';' && tokenBefore(source, index).text === '}';
-    }),
-    Match.orElse(Function.constFalse),
-  );
+  return tokenAt(source, start).text === ';' && tokenBefore(source, index).text === '}';
 };
 
 /**
@@ -46,7 +39,7 @@ export const bracelessBodies = ({ source }: ShaderReading): readonly ShaderFault
     return pipe(
       bodyStart(source, index),
       Option.filter((start) => {
-        return tokenAt(source, start).text !== '{' && !goesOn(source, index, start);
+        return tokenAt(source, start).text !== '{' && !closesLoop(source, index, start);
       }),
       Option.map((): ShaderFault => {
         return {
@@ -57,6 +50,25 @@ export const bracelessBodies = ({ source }: ShaderReading): readonly ShaderFault
       }),
       Option.toArray,
     );
+  });
+};
+
+/**
+ * Every `else`; the one of a directive (`#else`) is no token of the code.
+ */
+export const otherwises = ({ source }: ShaderReading): readonly ShaderFault[] => {
+  return Array.flatMap(source.code, (token) => {
+    if (token.text !== 'else') {
+      return [];
+    }
+
+    return [
+      {
+        message: 'an `else`: a choice among named kinds is a `switch` over small functions, one of two values a `?:`, `lerp`, `min` or `max`, and an `if` that saves work or guards a step returns or stands alone.',
+        rule: 'else',
+        token,
+      },
+    ];
   });
 };
 
@@ -83,7 +95,7 @@ export const nestedConditionals = (reading: ShaderReading): readonly ShaderFault
 
     return [
       {
-        message: 'a conditional inside another: give the inner one a name first, or write an `if`.',
+        message: 'a conditional inside another: give the inner one a name first, or write a `switch` over small functions.',
         rule: 'nested-conditional',
         token,
       },

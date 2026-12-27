@@ -10,6 +10,7 @@ type ShaderRule =
   | 'cast'
   | 'constant'
   | 'description'
+  | 'else'
   | 'guard'
   | 'include'
   | 'increment'

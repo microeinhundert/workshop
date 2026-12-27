@@ -2,7 +2,7 @@ import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { staticKeyName } from '../../shared/lib/static-name.ts';
-import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The `timeout` member of the options object literal of a `layer(layer, options)` call, if it has one.

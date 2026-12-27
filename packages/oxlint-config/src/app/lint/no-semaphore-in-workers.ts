@@ -1,7 +1,7 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
+import { isSemaphoreConstruction } from '../../shared/lib/effect/semaphore-constructions.ts';
 import { packageReferences } from '../../shared/lib/references.ts';
-import { isSemaphoreConstruction } from './no-manual-semaphore-permits.ts';
 
 /**
  * Bans constructing a semaphore (`Semaphore.make`, `Semaphore.makeUnsafe`) in a package that bundles into a Worker: a

@@ -3,8 +3,8 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { describeConcurrency } from '../../shared/lib/vitest-suites.ts';
-import { isLayerOpener, passedBooleanOption, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { describeConcurrency } from '../../shared/lib/vitest/vitest-suites.ts';
+import { isLayerOpener, passedBooleanOption, passesTrueOption, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The reads of what the test console has printed so far.

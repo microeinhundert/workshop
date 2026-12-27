@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Function, Option } from 'effect';
 
-import { gitCommands, resolvedPath } from '#src/shared/model/git-commands.ts';
+import { gitCommands } from '#src/shared/model/git-commands.ts';
 
 /**
  * Where the commands of these tests start.
@@ -109,9 +109,5 @@ describe('gitCommands', () => {
         }),
       ],
     );
-  });
-
-  it('resolves paths against a folder, collapsing ., .. and repeated slashes', () => {
-    assert.deepStrictEqual([resolvedPath('/a/b', '../c/d'), resolvedPath('/a', '/x/../y'), resolvedPath('/', '..')], ['/a/c/d', '/y', '/']);
   });
 });

@@ -1,6 +1,6 @@
 import { absentWhenMissing, absentWhenUnreadable, randomToken } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Clock, Duration, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, Predicate, String } from 'effect';
+import { Array, Clock, Duration, Effect, FileSystem, Function, Number, Option, Path, pipe, type PlatformError, Predicate, String } from 'effect';
 
 import { FOLDER_MODE, placeOf, requireUsable, type SessionCall, trusted } from '#src/features/session/api/state-entry.ts';
 import { CHECKED_MARKS } from '#src/features/session/api/worktree-marks.ts';
@@ -23,10 +23,22 @@ export const SWEEP_LIMIT = 32;
 export const SWEEP_CONCURRENCY = 16;
 
 /**
- * What ends the name of a folder a sweep set aside, before the token of the sweep that did. A session's folder is a
- * state name (`stateName`), which holds no `.`, so no session's folder is ever taken for one set aside.
+ * What ends the name of a folder a sweep set aside, before the time (epoch milliseconds) and the token of the sweep
+ * that did. A session's folder is a state name (`stateName`), which holds no `.`, so no session's folder is ever taken
+ * for one set aside.
  */
 const ASIDE_MARK = '.swept-';
+
+/**
+ * The time a folder was set aside at, as its name tells it ({@link ASIDE_MARK}).
+ */
+const ASIDE_TIME = /\.swept-(?<time>[0-9]+)-/u;
+
+/**
+ * How long a folder set aside is left to the sweep that did. A sweep waits two seconds at most (`sweepWithinDeadline`)
+ * and a removal under way ends with its hook's process, so a minute is a wide margin for both.
+ */
+const ASIDE_LEASE = Duration.minutes(1);
 
 /**
  * The folders beside the sessions' that every session shares, which no sweep removes.
@@ -153,16 +165,29 @@ const sessionOf = (name: string) => {
 type Measure = Pick<StaleQuestion, 'maxAge' | 'now'>;
 
 /**
- * Sets a folder aside for one sweep: renames it, beside itself, to its session's name with {@link ASIDE_MARK} and a
- * token of the sweep's own (`randomToken`). The rename moves the folder whole or not at all, so of two sweeps that
- * take one folder at once one gets it, and a session that writes from then on writes a folder of its own. The name it
- * was set aside under; none where another sweep took the folder first.
+ * Whether a folder's name says that another sweep set it aside so short a time ago that it may still be removing it
+ * ({@link ASIDE_LEASE}). Node's removal takes entries that another process moved away for removed, so a sweep that took
+ * such a folder over would leave both counting its session.
  */
-const setAside = Effect.fnUntraced(function* (parent: string, name: string) {
+const isBeingRemoved = (name: string, now: number) => {
+  const time = pipe(ASIDE_TIME.exec(name)?.groups?.time, Option.fromNullishOr, Option.flatMap(Number.parse));
+
+  return Option.exists(time, (setAsideAt) => {
+    return now - setAsideAt < Duration.toMillis(ASIDE_LEASE);
+  });
+};
+
+/**
+ * Sets a folder aside for one sweep: renames it, beside itself, to its session's name with {@link ASIDE_MARK}, the
+ * sweep's time and a token of its own (`randomToken`). The rename moves the folder whole or not at all, so of two
+ * sweeps that take one folder at once one gets it, and a session that writes from then on writes a folder of its own.
+ * The name it was set aside under; none where another sweep took the folder first.
+ */
+const setAside = Effect.fnUntraced(function* (parent: string, name: string, { now }: Measure) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const token = yield* randomToken;
-  const aside = pipe(sessionOf(name), String.concat(ASIDE_MARK), String.concat(token));
+  const aside = `${sessionOf(name)}${ASIDE_MARK}${now}-${token}`;
   const moved = yield* absentWhenMissing(fileSystem.rename(path.join(parent, name), path.join(parent, aside)));
 
   return Option.as(moved, aside);
@@ -310,7 +335,7 @@ const removeAside = Effect.fnUntraced(function* (parent: string, aside: string, 
  */
 const removeStaleFolder = Effect.fnUntraced(
   function* (parent: string, name: string, measure: Measure) {
-    const aside = yield* setAside(parent, name);
+    const aside = yield* setAside(parent, name, measure);
 
     if (Option.isNone(aside)) {
       return false;
@@ -332,11 +357,16 @@ const removeStaleFolder = Effect.fnUntraced(
 
 /**
  * The stale folders of a folder as a sweep takes them: the folders of the user's own ({@link listedFolder}) that
- * nothing wrote for the measure's age, without the session's own and the shared ones, at most {@link SWEEP_LIMIT}.
+ * nothing wrote for the measure's age, without the session's own, the shared ones and those another sweep may still be
+ * removing ({@link isBeingRemoved}), at most {@link SWEEP_LIMIT}.
  */
 const staleFolders = Effect.fnUntraced(function* (parent: string, own: string, measure: Measure) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const names = yield* fileSystem.readDirectory(parent);
+  const entries = yield* fileSystem.readDirectory(parent);
+
+  const names = Array.filter(entries, (name) => {
+    return !isBeingRemoved(name, measure.now);
+  });
 
   const listing = yield* Effect.forEach(
     names,

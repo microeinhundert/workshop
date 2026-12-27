@@ -2,9 +2,9 @@ import { Array, Match, Option, pipe, Record, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget, type ArrayMethodTarget } from '../../shared/lib/array-method.ts';
-import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/effect/known-array.ts';
+import { isPipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 

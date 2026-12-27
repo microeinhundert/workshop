@@ -5,7 +5,7 @@ import { CommandLine } from 'effect/process';
 import { ownFileAt, type Placing } from '#src/features/worktree/lib/main-checkout-places.ts';
 import { Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { commandWith, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
-import { namedPath } from '#src/features/worktree/model/main-checkout-paths.ts';
+import { namedPath } from '#src/features/worktree/model/named-path.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**

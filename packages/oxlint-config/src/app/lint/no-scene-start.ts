@@ -1,6 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
 
 /**

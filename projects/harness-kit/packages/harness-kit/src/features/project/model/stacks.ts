@@ -32,11 +32,6 @@ const StackSchema = Schema.Struct({
 });
 
 /**
- * A declared stack.
- */
-type Stack = typeof StackSchema.Type;
-
-/**
  * The stacks by name, in the order they are detected in.
  */
 const StackRecordSchema = Schema.Record(Schema.String, StackSchema).annotate({
@@ -133,52 +128,6 @@ export const StacksSchema = Schema.Union([
     ),
   ),
 ]);
-
-/**
- * The stacks a configuration without `stacks` detects, in the reference harness's order: a `Gemfile`, then a
- * `package.json` or `pnpm-lock.yaml`, then a `kustomization.yaml` in the folder or up to two levels below it.
- */
-const DEFAULT_STACK_ENTRIES: readonly (readonly [string, Stack])[] = [
-  [
-    'ruby',
-    {
-      detect: [
-        {
-          file: 'Gemfile',
-        },
-      ],
-    },
-  ],
-  [
-    'node',
-    {
-      detect: [
-        {
-          file: 'package.json',
-        },
-        {
-          file: 'pnpm-lock.yaml',
-        },
-      ],
-    },
-  ],
-  [
-    'kustomize',
-    {
-      detect: [
-        {
-          depth: 2,
-          file: 'kustomization.yaml',
-        },
-      ],
-    },
-  ],
-];
-
-/**
- * The stacks a configuration without `stacks` detects: {@link DEFAULT_STACK_ENTRIES} by name, in their order.
- */
-export const DEFAULT_STACKS: Stacks = Record.fromEntries(DEFAULT_STACK_ENTRIES);
 
 /**
  * Where a Policy entry runs, from its `stack` or `whenFile`: the markers that find its root, and how messages name it

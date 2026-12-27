@@ -1,8 +1,9 @@
 import { Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isInsideBroadEffectHandler } from '../../shared/lib/effect/broad-catch-handlers.ts';
+import { isReasonTaggedCall, isReasonTagMember, tagMemberFromComparison, tagMemberOf } from '../../shared/lib/effect/tag-reads.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { isInsideBroadEffectHandler, isReasonTaggedCall, isReasonTagMember, tagMemberFromComparison, tagMemberOf } from '../../shared/lib/tagged-values.ts';
 
 /**
  * Diagnostic for a `_tag` read: tagged reasons have their own catch helpers.

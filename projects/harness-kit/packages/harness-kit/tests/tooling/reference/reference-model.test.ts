@@ -3,7 +3,7 @@ import { Array, Effect, Layer, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
+import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';

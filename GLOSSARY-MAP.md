@@ -6,7 +6,7 @@ The repository has one context per project, each with its glossary and decisions
 
 - [Repository](GLOSSARY.md): the repository itself: projects, shared packages, consumption points and docs contributions. Its decisions are in [`docs/adr/`](docs/adr/).
 - [harness-kit](projects/harness-kit/GLOSSARY.md): the guardrails around coding agents, run as Claude Code hooks. Its decisions are in [`projects/harness-kit/docs/adr/`](projects/harness-kit/docs/adr/).
-- [perihelion](projects/perihelion/GLOSSARY.md): a concert stage rendered in Unreal Engine and played from the browser. Its decisions are in [`projects/perihelion/docs/adr/`](projects/perihelion/docs/adr/).
+- [perihelion](projects/perihelion/GLOSSARY.md): a concert stage rendered in Unreal Engine and played from a desktop app. Its decisions are in [`projects/perihelion/docs/adr/`](projects/perihelion/docs/adr/).
 - [release-kit](projects/release-kit/GLOSSARY.md): releasing a Project's targets into its lanes from GitHub Actions. Its decisions are in [`projects/release-kit/docs/adr/`](projects/release-kit/docs/adr/).
 - [workspace-checks](projects/workspace-checks/GLOSSARY.md): keeping an npm-workspaces monorepo honest as a whole, with Checks a configuration places and a baseline of known Violations. Its decisions are the repository's, in [`docs/adr/`](docs/adr/) (0030 and 0031).
 

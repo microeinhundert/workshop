@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, Path, pipe, Record, String, Struct } from 'e
 
 import { HOUSE_PLUGIN } from '#src/app/house-plugin.ts';
 import { bannedMemberRules } from '#src/app/lint/registry/banned-member-rules.ts';
-import { registryParts, RuleArea } from '#src/shared/lib/rule-scaffold.ts';
+import { registryParts, RuleArea } from '#src/features/rule-scaffold/lib/rule-registry.ts';
 
 /**
  * A suite of `tests/app/lint/`: the file it is in and the rule it is named after.

@@ -3,7 +3,6 @@ import { Array, Effect, Option, Path, pipe, Predicate, Record, Schema, String } 
 import { readDecoded } from '#src/features/plugins/api/decoded-file.ts';
 import type { PluginRef } from '#src/features/plugins/model/plugin-freshness.ts';
 import { oldestVersion } from '#src/features/plugins/model/plugin-version.ts';
-import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
@@ -42,21 +41,6 @@ export interface InstalledPlugin {
   readonly ref: PluginRef;
   readonly version: string;
 }
-
-/**
- * The Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), none when neither is known.
- */
-export const claudeConfigFolder = Effect.fnUntraced(function* () {
-  const path = yield* Path.Path;
-  const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
-  const home = yield* sessionVariable('HOME');
-
-  return Option.orElse(configured, () => {
-    return Option.map(home, (found) => {
-      return path.join(found, '.claude');
-    });
-  });
-});
 
 /**
  * The plugin a registry key names, `<plugin>@<marketplace>`; none for a key of another form.

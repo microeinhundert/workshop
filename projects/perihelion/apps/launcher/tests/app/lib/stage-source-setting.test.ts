@@ -1,0 +1,192 @@
+import { assert, describe, it } from '@effect/vitest';
+import { ConfigProvider, Effect, Option } from 'effect';
+
+import { stageSourceOfBuild, stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
+
+/**
+ * Variables of an environment, or of a build, by their names.
+ */
+type Variables = { readonly [Name in string]: string };
+
+/**
+ * A public key of 32 bytes that are all 1, as the setting holds it.
+ */
+const KEY = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
+
+/**
+ * The variables of a build that knows where the Stage is downloaded from.
+ */
+const VARIABLES = {
+  PERIHELION_STAGE_KEY: KEY,
+  PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+};
+
+/**
+ * The variables of a developer who downloads it from elsewhere, with a key of bytes that are all 2.
+ */
+const OTHER_VARIABLES = {
+  PERIHELION_STAGE_KEY: 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
+  PERIHELION_STAGE_RELEASES: 'https://other.test/releases.json',
+};
+
+/**
+ * Runs with these variables as the whole environment.
+ */
+const inEnvironment = (variables: Variables) => {
+  return Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(variables));
+};
+
+/**
+ * The address and the key's first byte a Launcher downloads with, none where it has none, with the developer's
+ * variables around it.
+ */
+const sourceOf = Effect.fnUntraced(function* (built: Variables, isPackaged: boolean) {
+  const source = yield* stageSourceOfLauncher(built, isPackaged);
+
+  return Option.map(source, ({ list, publicKey }) => {
+    return {
+      key: publicKey[0],
+      list: list.href,
+    };
+  });
+}, inEnvironment(OTHER_VARIABLES));
+
+describe('the setting of where the Stage is downloaded from', () => {
+  it.effect('is written into a build with both variables', () => {
+    return Effect.gen(function* () {
+      const built = yield* stageSourceOfBuild;
+
+      assert.deepStrictEqual(built, VARIABLES);
+    }).pipe(inEnvironment(VARIABLES));
+  });
+
+  it.effect.each([
+    {
+      name: 'set',
+      variables: {},
+    },
+    {
+      name: 'more than empty',
+      variables: {
+        PERIHELION_STAGE_KEY: '',
+        PERIHELION_STAGE_RELEASES: '',
+      },
+    },
+  ])('leaves a build empty where neither variable is $name', ({ variables }) => {
+    return Effect.gen(function* () {
+      const built = yield* stageSourceOfBuild;
+
+      assert.deepStrictEqual(built, {});
+    }).pipe(inEnvironment(variables));
+  });
+
+  it.effect.each([
+    {
+      name: 'a key alone',
+      variables: {
+        PERIHELION_STAGE_KEY: KEY,
+      },
+    },
+    {
+      name: 'a key beside an empty address',
+      variables: {
+        PERIHELION_STAGE_KEY: KEY,
+        PERIHELION_STAGE_RELEASES: '',
+      },
+    },
+    {
+      name: 'an address beside an empty key',
+      variables: {
+        PERIHELION_STAGE_KEY: '',
+        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+      },
+    },
+    {
+      name: 'a key that is too short',
+      variables: {
+        PERIHELION_STAGE_KEY: 'AQID',
+        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+      },
+    },
+    {
+      name: 'an address alone',
+      variables: {
+        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+      },
+    },
+    {
+      name: 'an address that is none',
+      variables: {
+        PERIHELION_STAGE_KEY: KEY,
+        PERIHELION_STAGE_RELEASES: 'no address',
+      },
+    },
+  ])('stops a build with $name', ({ variables }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(stageSourceOfBuild);
+
+      assert.strictEqual(failure._tag, 'ConfigError');
+    }).pipe(inEnvironment(variables));
+  });
+
+  it.effect('comes from the environment in a Launcher that is not packaged', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceOf(VARIABLES, false);
+
+      assert.deepStrictEqual(
+        source,
+        Option.some({
+          key: 2,
+          list: 'https://other.test/releases.json',
+        }),
+      );
+    });
+  });
+
+  it.effect('is never made of the environment and of the build together', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(stageSourceOfLauncher(VARIABLES, false));
+
+      assert.strictEqual(failure._tag, 'ConfigError');
+    }).pipe(
+      inEnvironment({
+        PERIHELION_STAGE_RELEASES: 'https://other.test/releases.json',
+      }),
+    );
+  });
+
+  it.effect('comes from the build in one that is not packaged where the environment has none', () => {
+    return Effect.gen(function* () {
+      const source = yield* stageSourceOfLauncher(VARIABLES, false);
+
+      assert.deepStrictEqual(
+        Option.map(source, ({ list }) => {
+          return list.href;
+        }),
+        Option.some('https://stage.test/releases.json'),
+      );
+    }).pipe(inEnvironment({}));
+  });
+
+  it.effect('comes from the build alone in a packaged one', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceOf(VARIABLES, true);
+
+      assert.deepStrictEqual(
+        source,
+        Option.some({
+          key: 1,
+          list: 'https://stage.test/releases.json',
+        }),
+      );
+    });
+  });
+
+  it.effect('is missing in a packaged one whose build carries none', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceOf({}, true);
+
+      assert.deepStrictEqual(source, Option.none());
+    });
+  });
+});

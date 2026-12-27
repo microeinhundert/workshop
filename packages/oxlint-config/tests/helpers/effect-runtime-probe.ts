@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, String, Tuple } from 'effect';
 
-import { splitName } from '#src/shared/lib/effect-installed-helpers.ts';
-import { HELPER_PACKAGES } from '#src/shared/lib/effect-packages.ts';
+import { splitName } from '#src/features/helper-tables/lib/effect-installed-helpers.ts';
+import { HELPER_PACKAGES } from '#src/shared/lib/effect/effect-packages.ts';
 
 /**
  * The most arguments the runtime probe passes.

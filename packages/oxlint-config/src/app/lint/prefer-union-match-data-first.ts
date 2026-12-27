@@ -1,9 +1,9 @@
 import { Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { pipedSteps } from '../../shared/lib/effect/pipe-calls.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { listContainsNode } from '../../shared/lib/node-types.ts';
-import { pipedSteps } from '../../shared/lib/pipe-calls.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

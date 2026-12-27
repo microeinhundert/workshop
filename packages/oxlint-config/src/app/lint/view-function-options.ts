@@ -1,9 +1,9 @@
 import { Array, Function, HashMap, HashSet, Match, Option, pipe, String, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { boundBuilderFunction, declaredBuilderFunction, type ViewFunction } from '../../shared/lib/component-files.ts';
+import { boundBuilderFunction, declaredBuilderFunction, type ViewFunction } from '../../shared/lib/effect-ui/component-bindings.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 
 /**
  * The name of a view function's one parameter after the builders `h`.

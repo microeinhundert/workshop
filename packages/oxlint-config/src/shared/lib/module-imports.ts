@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, String, Tuple } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { effectSpecifier } from './effect-reexports.ts';
+import { effectSpecifier } from './effect/effect-reexports.ts';
 import { staticName } from './static-name.ts';
 
 /**

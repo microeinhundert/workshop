@@ -2,13 +2,13 @@ import { Array, HashSet, Match, Option, pipe } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { broadTypeKind } from './broad-types.ts';
-import { KNOWN_VALUE_EXPRESSIONS } from './expression-evidence.ts';
+import { stableConstInitializer } from './const-initializers.ts';
 import { enclosingBoundary } from './function-boundary.ts';
-import { stableConstInitializer, variableDeclarator, variableTypeAnnotation } from './local-definitions.ts';
+import { KNOWN_VALUE_EXPRESSIONS } from './known-value-expressions.ts';
 import { resolveVariable } from './scope.ts';
 import { isTypeAssertion } from './type-assertions.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
-import { isVisited } from './value-evidence.ts';
+import { isAmongVariables, variableDeclarator, variableTypeAnnotation } from './variable-bindings.ts';
 
 /**
  * Expressions whose value is established by their own syntax.
@@ -105,7 +105,7 @@ export const referencedVariable = (sourceCode: SourceCode, expression: ESTree.Ex
  */
 const bindingEvidence = (expression: ESTree.Expression, search: EvidenceSearch, follow: FollowEvidence): Option.Option<KnownValueEvidence> => {
   return Option.flatMap(referencedVariable(search.sourceCode, expression), (variable) => {
-    if (isVisited(search.visited, variable)) {
+    if (isAmongVariables(search.visited, variable)) {
       return Option.none();
     }
 
