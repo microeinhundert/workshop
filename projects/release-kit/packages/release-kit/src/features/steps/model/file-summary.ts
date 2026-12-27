@@ -1,6 +1,8 @@
 import { Array, ByteSize, Function, Option } from 'effect';
 
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { FilePublication, FileRejection, FileRelease } from '#src/features/plan/model/file-work.ts';
+import { pagesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { RecordedFile, ReleaseAsset } from '#src/shared/model/github-records.ts';
 
 /**
@@ -48,18 +50,41 @@ const withAssets = (line: string, files: readonly RecordedFile[], assets: readon
 };
 
 /**
- * The lines of a release of files the release job made ready: the deploy job publishes it, or it waits for the files a
- * person attaches.
+ * What happens next to a release of files the release job made ready: the job itself publishes it with the site of the
+ * same workspace, or the deploy job does, or it waits for the files a person attaches, for npm to publish the version,
+ * or for both.
  */
-export const draftedLine = ({ assets, files, release }: DraftedFiles) => {
-  const next = Array.match(release.awaited, {
-    onEmpty: Function.constant('which the deploy job publishes'),
+const nextOf = (config: ReleaseConfig, { awaited, npmPublished, workspace }: FileRelease) => {
+  if (Option.isSome(pagesTargetOf(config, workspace))) {
+    return 'which is published with the site';
+  }
+
+  const onPerson = Array.match(awaited, {
+    onEmpty: Array.empty<string>,
     onNonEmpty: (names) => {
-      return `which waits for a person to attach ${Array.join(names, ', ')}`;
+      return [`for a person to attach ${Array.join(names, ', ')}`];
     },
   });
 
-  return withAssets(`- ${release.workspace} ${release.version}: tagged ${release.tag} with a draft GitHub Release of its files, ${next}.`, files, assets);
+  const waits = npmPublished === false ? [...onPerson, 'for npm to publish the version'] : onPerson;
+
+  return Array.match(waits, {
+    onEmpty: Function.constant('which the deploy job publishes'),
+    onNonEmpty: (words) => {
+      return `which waits ${Array.join(words, ' and ')}`;
+    },
+  });
+};
+
+/**
+ * The lines of a release of files the release job made ready, and what happens next to it ({@link nextOf}).
+ */
+export const draftedLine = (config: ReleaseConfig) => {
+  return ({ assets, files, release }: DraftedFiles) => {
+    const next = nextOf(config, release);
+
+    return withAssets(`- ${release.workspace} ${release.version}: tagged ${release.tag} with a draft GitHub Release of its files, ${next}.`, files, assets);
+  };
 };
 
 /**
@@ -83,8 +108,9 @@ export const publishedLine = ({ assets, publication }: PublishedFiles) => {
 };
 
 /**
- * The line of a rejected version of files whose draft a deploy job deleted.
+ * The line of a rejected version of files whose draft a deploy job deleted, or whose Deployment alone it still had to
+ * close.
  */
 export const givenUpLine = (rejection: FileRejection) => {
-  return `- ${rejection.workspace} ${rejection.version}: rejected; the draft GitHub Release left on ${rejection.tag} is deleted with its files, the tag kept.`;
+  return `- ${rejection.workspace} ${rejection.version}: rejected; no draft GitHub Release is left on ${rejection.tag}, its files deleted with it and the tag kept.`;
 };

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, Record, Ref, Schema, Struct, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, Record, Ref, Schema, Struct, Tuple } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import type { SiteBuild, SitePort } from '#src/shared/api/site.ts';
@@ -133,18 +133,20 @@ export const writingAssetContents = (world: FakeWorld, fileSystem: FileSystem.Fi
 
 /**
  * GitHub's `uploadAsset` that keeps the uploaded file's text in the world's `assetContents` once GitHub took it, as
- * GitHub keeps the file; keeping it is no write of its own.
+ * GitHub keeps the file, a run cut off right after the upload included; keeping it is no write of its own.
  */
 export const keepingAssetContents = (world: FakeWorld, fileSystem: FileSystem.FileSystem, upload: GitHubPort['uploadAsset']): GitHubPort['uploadAsset'] => {
   return Effect.fnUntraced(function* (id: number, asset: AssetUpload, onProgress?: (progress: UploadProgress) => Effect.Effect<void>) {
-    const uploaded = yield* upload(id, asset, onProgress);
     const text = yield* fileSystem.readFileString(asset.file).pipe(Effect.orDie);
 
-    yield* Ref.update(world.state, (state): World => {
+    const keep = Ref.update(world.state, (state): World => {
       return Struct.assign(state, {
         assetContents: Record.set(state.assetContents, assetKey(id, asset.name), text),
       });
     });
+
+    const uploaded = yield* Effect.onInterrupt(upload(id, asset, onProgress), Function.constant(keep));
+    yield* keep;
 
     return uploaded;
   });

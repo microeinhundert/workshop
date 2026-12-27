@@ -1,9 +1,10 @@
 import { Array, Data, Option, Predicate, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { isOpen } from '#src/features/observe/model/deployments.ts';
+import { isOpen, releasedOnce } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
+import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { carriesAsset } from '#src/shared/model/github-records.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
@@ -128,14 +129,30 @@ const olderThanIntended = ({ intended, observed }: DecidedVersion) => {
 };
 
 /**
- * The decisions for a version published on the registry: its approval is finished while a draft or an open
- * Deployment is left, unless it is older than the lane's intended release, which a late approval never moves back, so
- * it is recorded as superseded; one with neither (released before Deployments were recorded) is left alone.
+ * Whether a draft is left for the version's approval to finish. Beside a `files` target the gate of the release
+ * publishes the draft, which may wait for a file long after npm's approval was finished: it then counts only until the
+ * version's Deployment says that it is released or superseded.
+ */
+const awaitsPublication = ({ config, observed, workspace }: DecidedVersion) => {
+  const isFinished = Option.exists(observed.deployment, (deployment) => {
+    return releasedOnce([deployment], observed.version);
+  });
+
+  if (isFinished && releasesFiles(config, workspace)) {
+    return false;
+  }
+
+  return drafted(observed);
+};
+
+/**
+ * The decisions for a version published on the registry: its approval is finished while a draft
+ * ({@link awaitsPublication}) or an open Deployment is left, unless it is older than the lane's intended release, which
+ * a late approval never moves back, so it is recorded as superseded; one with neither (released before Deployments were
+ * recorded) is left alone.
  */
 const decidePublished = (version: DecidedVersion): readonly VersionDecision[] => {
-  const { observed } = version;
-
-  if (!drafted(observed) && !Option.exists(observed.deployment, isOpen)) {
+  if (!awaitsPublication(version) && !Option.exists(version.observed.deployment, isOpen)) {
     return [];
   }
 

@@ -5,7 +5,7 @@ import type { VersionReference } from '#src/features/approval/model/version-refe
 import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { FilesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { filesDeployments, observeFilesVersion } from '#src/features/observe/lib/observe-files.ts';
+import { filesDeployments, npmSibling, observeFilesVersion } from '#src/features/observe/lib/observe-files.ts';
 import { releaseDeployments } from '#src/features/observe/lib/observe-project.ts';
 import { manifestVersion } from '#src/features/observe/lib/observed-facts.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
@@ -100,7 +100,8 @@ export const workspaceFolder = Effect.fnUntraced(function* ({ root, workspace }:
 });
 
 /**
- * What GitHub holds of a checked-out version now: its Deployment, its tag, the GitHub Releases on it and its files.
+ * What GitHub and npm hold of a checked-out version now: its Deployment, its tag, the GitHub Releases on it and its
+ * files, and beside an npm target of its workspace whether npm has published it, which takes no npm login to read.
  */
 export const releasedVersion = Effect.fn('releasedVersion')(function* ({ config, target, version, workspace }: CheckedOutVersion) {
   const deployments = yield* releaseDeployments(config);
@@ -108,6 +109,7 @@ export const releasedVersion = Effect.fn('releasedVersion')(function* ({ config,
   return yield* observeFilesVersion(
     {
       deployments: filesDeployments(deployments, workspace.name),
+      sibling: yield* npmSibling(config, workspace.name, deployments),
       target,
       workspace,
     },

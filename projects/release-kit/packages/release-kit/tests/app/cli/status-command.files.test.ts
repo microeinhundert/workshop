@@ -1,45 +1,15 @@
 import { assert, layer } from '@effect/vitest';
-import { commandRuns, printedText } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, pipe, Ref, String, Struct } from 'effect';
-import { TestConsole } from 'effect/testing';
+import { Array, Effect, Ref, Struct } from 'effect';
 
-import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';
 import { waitingProject } from '#tests/helpers/attach-scenario.ts';
 import type { FakeWorld, World } from '#tests/helpers/fake-world.ts';
 import { changeRelease, checkoutNext, cutOffProject, deleteSchema, FILES_ATTACHED, filesProject, RELEASE_WRITES } from '#tests/helpers/files-run.ts';
-import { cutOffAfter, onMaintainersMachine, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { filesStatus } from '#tests/helpers/files-status.ts';
+import { cutOffAfter, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
-import { type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
-
-/**
- * release-kit's command tree, run on the given arguments.
- */
-const releaseKit = commandRuns(releaseKitCommand);
-
-/**
- * What `status` prints of the files of `@acme/widgets`: the lines below its heading, up to the next one.
- */
-const filesStatus = Effect.fnUntraced(function* (world: FakeWorld, configFile: string, overrides: PortOverrides = {}) {
-  const exit = yield* releaseKit(['status', '--config', configFile]).pipe(withWorldPlatforms(world, overrides), onMaintainersMachine(world));
-  const lines = yield* TestConsole.logLines;
-
-  assert.isTrue(Exit.isSuccess(exit));
-
-  return pipe(
-    printedText(lines),
-    String.split('\n'),
-    Array.dropWhile((line) => {
-      return line !== '### Files of `@acme/widgets`';
-    }),
-    Array.drop(1),
-    Array.takeWhile((line) => {
-      return !String.startsWith(line, '### ');
-    }),
-    Array.filter(String.isNonEmpty),
-  );
-});
+import type { PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
  * A GitHub that lists no drafts, as it answers a token without push access.

@@ -95,6 +95,20 @@ describe('Config references of files targets', () => {
     },
     {
       fields: {
+        lanes: {
+          prod: {
+            approval: true,
+            source: 'release',
+          },
+        },
+        targets: [NPM_TARGET, FILES_TARGET, PAGES_TARGET],
+      },
+      problem:
+        '`targets[1]` adds files to a GitHub Release that `targets[0]` and `targets[2]` would share with it, but the site is deployed from the published release, which waits for the approval on npm: ship the files, or the site, from a workspace of their own',
+      title: 'files beside both an npm package and a site',
+    },
+    {
+      fields: {
         lanes: OPEN_LANES,
         targets: [
           {

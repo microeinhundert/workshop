@@ -110,6 +110,14 @@ export const rejects = (deployment: Deployment) => {
 };
 
 /**
+ * Whether a rejection recorded elsewhere still has to close a Deployment: it takes the marker ({@link rejects}), or it
+ * is open though it carries one, which a job wrote over that had read it before the rejection.
+ */
+export const isLeftOpen = (deployment: Deployment) => {
+  return isOpen(deployment) || rejects(deployment);
+};
+
+/**
  * A Deployment with a status added as its newest, as GitHub lists it after the write.
  */
 export const withStatus = (deployment: Deployment, status: DeploymentStatus): Deployment => {

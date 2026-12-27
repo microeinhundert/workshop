@@ -173,7 +173,7 @@ layer(SCENARIO_SERVICES)('Refusals among the files of one deploy job', (it) => {
       assert.deepStrictEqual(failureTag(exit), Option.some('GitHubRequestFailed'));
       assert.strictEqual(shown.releases['widgets@1.4.0'], NEXT_PUBLISHED);
       assert.include(summary, releasedLine('1.4.0'));
-      assert.notInclude(summary, 'is deleted with its files');
+      assert.notInclude(summary, 'no draft GitHub Release is left');
     });
   });
 });

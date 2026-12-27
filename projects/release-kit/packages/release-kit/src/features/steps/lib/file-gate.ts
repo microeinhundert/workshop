@@ -1,17 +1,15 @@
-import { Array, Effect, Function, Option, Predicate, Result, Struct } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { declaredFiles, heldBy } from '#src/features/observe/lib/observe-files.ts';
-import type { ObservedFile } from '#src/features/observe/model/observed-state.ts';
-import type { FilePublication, FileRelease, WaitingFiles } from '#src/features/plan/model/file-work.ts';
-import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.ts';
+import type { FilePublication, FileRejection, FileRelease, WaitingFiles } from '#src/features/plan/model/file-work.ts';
 import { opensGate } from '#src/features/plan/model/release-gate.ts';
 import { filesTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
-import { waitingWords } from '#src/features/plan/model/waiting-files.ts';
+import { sweepFiles } from '#src/features/steps/lib/file-rejection.ts';
+import { openedRelease, type OpenedRelease, recordWaiting } from '#src/features/steps/lib/file-waiting.ts';
 import { advance, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
-import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
 import type { PublishedFiles } from '#src/features/steps/model/file-summary.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
@@ -20,7 +18,8 @@ import type { Deployment, GitHubRelease, RecordedFile } from '#src/shared/model/
 
 /**
  * The GitHub Release a publication is of, read right before it is published: the only one on the tag, carrying every
- * file whole. Anything else means that somebody changed it since the job planned, and fails.
+ * file whole. Anything else means that somebody changed it since the job planned, and fails. What npm says of the
+ * version is not asked again: once published there it stays so, and no rejection of it is recorded any more.
  */
 const completeRelease = Effect.fn('completeRelease')(function* ({ files, tag }: FilePublication) {
   const gitHub = yield* GitHub;
@@ -42,25 +41,46 @@ const completeRelease = Effect.fn('completeRelease')(function* ({ files, tag }: 
 });
 
 /**
- * The publication of a version of files whose gate is open, on its Deployment: the GitHub Release read once more
- * ({@link completeRelease}), the Deployment `in_progress`, the draft published, then the Deployment `success`; a
- * published release is never written to again. A version older than one released or published in the lane takes neither
- * its place (its Deployment ends `inactive`) nor the latest badge.
+ * Publishes the draft of a complete version, with the latest badge where the Project claims it and the version is
+ * neither a prerelease nor older than one of its lane. A published release is never written to again.
  */
-const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publication: FilePublication, deployment: Deployment) {
-  const gitHub = yield* GitHub;
-  const release = yield* completeRelease(publication);
-  const publishing = yield* advance(deployment, 'in_progress', 'Every release file is attached; publishing the GitHub Release.');
-  const newer = Option.fromUndefinedOr(publication.newer);
-
-  if (release.draft) {
-    yield* gitHub.publishRelease(release.id, {
-      makeLatest: Option.isNone(newer) && claimsLatest(config, publication),
-      prerelease: publication.prerelease,
-    });
+const publishDraft = Effect.fn('publishDraft')(function* (config: ReleaseConfig, publication: FilePublication, release: GitHubRelease) {
+  if (!release.draft) {
+    return;
   }
 
-  yield* Option.match(newer, {
+  const gitHub = yield* GitHub;
+
+  yield* gitHub.publishRelease(release.id, {
+    makeLatest: Predicate.isUndefined(publication.newer) && claimsLatest(config, publication),
+    prerelease: publication.prerelease,
+  });
+});
+
+/**
+ * The gate of a version whose files are released with a Pages site: its GitHub Release published by the release job,
+ * once it carries every file ({@link completeRelease}), since the site is deployed from the published release in the
+ * same run. The deploy job then records the files' Deployment.
+ */
+export const publishWithSite = Effect.fn('publishWithSite')(function* (config: ReleaseConfig, publication: FilePublication) {
+  const release = yield* completeRelease(publication);
+
+  yield* publishDraft(config, publication, release);
+});
+
+/**
+ * The publication of a version of files whose gate is open, on its Deployment: the GitHub Release read once more
+ * ({@link completeRelease}), the Deployment `in_progress`, the draft published ({@link publishDraft}), then the
+ * Deployment `success`. A version older than one released or published in the lane does not take its place: its
+ * Deployment ends `inactive`.
+ */
+const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publication: FilePublication, deployment: Deployment) {
+  const release = yield* completeRelease(publication);
+  const publishing = yield* advance(deployment, 'in_progress', 'Every release file is attached; publishing the GitHub Release.');
+
+  yield* publishDraft(config, publication, release);
+
+  yield* Option.match(Option.fromUndefinedOr(publication.newer), {
     onNone: () => {
       return advance(publishing, 'success', 'Every release file is attached and the GitHub Release is published.');
     },
@@ -78,6 +98,37 @@ const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publi
 });
 
 /**
+ * What the deploy job did about versions of files: those it published, the rejected ones it cleared the rest of, and
+ * those that wait for a person's files.
+ */
+interface Settlement {
+  readonly published: readonly PublishedFiles[];
+  readonly swept: readonly FileRejection[];
+  readonly waiting: readonly WaitingFiles[];
+}
+
+/**
+ * The settlement of nothing a summary tells.
+ */
+const NOTHING: Settlement = {
+  published: [],
+  swept: [],
+  waiting: [],
+};
+
+/**
+ * Settles a version by publishing it ({@link publishOn}).
+ */
+const settledByPublishing = (config: ReleaseConfig, publication: FilePublication, deployment: Deployment) => {
+  return Effect.map(publishOn(config, publication, deployment), (published): Settlement => {
+    return {
+      ...NOTHING,
+      published: [published],
+    };
+  });
+};
+
+/**
  * A version of files whose gate is open published ({@link publishOn}), its Deployment in the lane made or gone on with
  * first, so that the version is known by it from the first write on: whatever stops the job after it, a later run goes
  * on.
@@ -85,7 +136,7 @@ const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publi
 const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig, publication: FilePublication) {
   const deployment = yield* openOrNewDeployment(config, publication, publication.tag);
 
-  return yield* publishOn(config, publication, deployment);
+  return yield* settledByPublishing(config, publication, deployment);
 });
 
 /**
@@ -93,98 +144,69 @@ const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig,
  */
 const publicationOf = (release: FileRelease, files: readonly RecordedFile[]): FilePublication => {
   return {
-    ...Struct.omit(release, ['awaited', 'commit']),
+    ...Struct.omit(release, ['awaited', 'commit', 'npmPublished']),
     files,
   };
 };
 
 /**
- * What stops the job at a release of files that lacks some: a file of the workflow, which the release job had attached,
- * so somebody deleted it and only a run of the version's own commit builds it again; or a GitHub Release that is no
- * longer the one draft the release job left, to which a person could not attach theirs. None where the version only
- * waits for a person.
+ * A release of files whose rejection was recorded on npm's Deployment after the job planned: cleared as if the plan
+ * had known ({@link sweepFiles}).
  */
-const incompleteRefusal = ({ tag, version, workspace }: FileRelease, files: readonly ObservedFile[], found: readonly GitHubRelease[]) => {
-  const lacked = lackedFrom('workflow', files);
+const settledByRejection = Effect.fn('settledByRejection')(function* (config: ReleaseConfig, release: FileRelease) {
+  const rejection: FileRejection = Struct.pick(release, ['lane', 'prerelease', 'tag', 'version', 'workspace']);
 
-  if (Array.isReadonlyArrayNonEmpty(lacked)) {
-    return Option.some(
-      ReleaseConflict.make({
-        fix: 'Rerun the whole workflow run, which builds and attaches them again; check who deletes files from the draft.',
-        message: `The GitHub Release on ${tag} lacks ${Array.join(lacked, ', ')}, though the release job attached every file it builds, so ${workspace} ${version} is not published.`,
-      }),
-    );
-  }
+  yield* sweepFiles(config, rejection);
 
-  if (Predicate.isTupleOf(found, 1) && found[0].draft) {
-    return Option.none();
-  }
-
-  return Option.some(
-    ReleaseConflict.make({
-      fix: `Check who changes the GitHub Release on ${tag}, leave one draft there or none, and rerun the whole workflow run that tagged it, which drafts it where it is gone.`,
-      message: `The GitHub Release on ${tag} changed since the release job drafted it: it is no longer one draft that waits for ${Array.join(lackedFrom('person', files), ', ')}.`,
-    }),
-  );
-};
-
-/**
- * An incomplete release of files once its Deployment is there: the GitHub Releases read on its tag after it, and its
- * files as those hold them.
- */
-interface OpenedRelease {
-  readonly deployment: Deployment;
-  readonly files: readonly ObservedFile[];
-  readonly found: readonly GitHubRelease[];
-}
-
-/**
- * Records that a release of files waits for what it lacks: its Deployment `pending`, naming the files. Answers with
- * the version where they are all a person's, and fails otherwise ({@link incompleteRefusal}).
- */
-const recordWaiting = Effect.fn('recordWaiting')(function* (release: FileRelease, { deployment, files, found }: OpenedRelease) {
-  yield* advance(deployment, 'pending', `Waiting for ${waitingWords(lackedFiles(files))}.`);
-
-  const refusal = incompleteRefusal(release, files, found);
-
-  if (Option.isSome(refusal)) {
-    return yield* refusal.value;
-  }
-
-  const waiting: WaitingFiles = {
-    ...Struct.pick(release, ['lane', 'prerelease', 'tag', 'version', 'workspace']),
-    files: lackedFrom('person', files),
+  const settlement: Settlement = {
+    ...NOTHING,
+    swept: [rejection],
   };
 
-  return waiting;
+  return settlement;
 });
 
 /**
- * A release of files the job found incomplete: its Deployment in the lane is made or gone on with, so that every later
- * run knows the version and its files, and only then is the GitHub Release read again. Whoever attaches the last file
- * reads the Deployment after it, so one of the two always sees the other: where every file is there by now, the job
- * publishes it ({@link publishOn}), a success, and else it is recorded as waiting ({@link recordWaiting}).
+ * A release of files recorded as waiting ({@link recordWaiting}). One that waits for npm alone is no news: npm's own
+ * Deployment and the lists of what awaits approval say it.
+ */
+const settledByWaiting = Effect.fn('settledByWaiting')(function* (release: FileRelease, opened: OpenedRelease) {
+  const waiting = yield* recordWaiting(release, opened);
+
+  if (Array.isReadonlyArrayEmpty(waiting.files)) {
+    return NOTHING;
+  }
+
+  const settlement: Settlement = {
+    ...NOTHING,
+    waiting: [waiting],
+  };
+
+  return settlement;
+});
+
+/**
+ * A release of files whose gate the job found closed: its Deployment in the lane is made or gone on with, so that every
+ * later run knows the version and its files, and only then is all the gate asks read again ({@link openedRelease}).
+ * Where it is open by now, the job publishes the version ({@link publishOn}); where npm's rejection is recorded, it
+ * clears the rest ({@link settledByRejection}); else the version waits ({@link settledByWaiting}).
  */
 const settleIncomplete = Effect.fn('settleIncomplete')(function* (config: ReleaseConfig, release: FileRelease) {
-  const gitHub = yield* GitHub;
   // The plan only releases the configuration's `files` targets.
   const target = yield* Effect.fromOption(filesTargetOf(config, release.workspace)).pipe(Effect.orDie);
   const publication = publicationOf(release, declaredFiles(target, release.version));
   const deployment = yield* openOrNewDeployment(config, publication, release.tag);
-  const found = yield* gitHub.releases(release.tag);
-  const files = heldBy(publication.files, found);
+  const opened = yield* openedRelease(config, publication, deployment);
 
-  if (Array.isReadonlyArrayEmpty(lackedFiles(files))) {
-    return yield* Effect.map(publishOn(config, publication, deployment), Result.succeed);
+  if (opened.rejected) {
+    return yield* settledByRejection(config, release);
   }
 
-  const waiting = recordWaiting(release, {
-    deployment,
-    files,
-    found,
-  });
+  if (opensGate(opened)) {
+    return yield* settledByPublishing(config, publication, deployment);
+  }
 
-  return yield* Effect.map(waiting, Result.fail);
+  return yield* settledByWaiting(release, opened);
 });
 
 /**
@@ -197,22 +219,22 @@ const attemptEach = <Version, Value, Failure, Requirements>(versions: readonly V
 };
 
 /**
- * The deploy job's steps for the versions of files in its scope: the drafts of the rejected ones deleted, then the
- * others oldest first, those whose gate is open published ({@link publishFiles}) and those that lacked a file settled
- * ({@link settleIncomplete}). They share one order because the last file of the latter may be there by now: the newest
- * version is published last and ends with the latest badge. No version waits for another: each is tried though one
- * before it failed, and it never fails itself. Answers with the rejected versions whose drafts it deleted, the versions
- * it published, those that wait for a person's files and every failure, for the job to report before it ends with one
- * ({@link failWithFirst}).
+ * The deploy job's steps for the versions of files in its scope: what is left of the rejected ones cleared
+ * ({@link sweepFiles}), then the others oldest first, those whose gate is open published ({@link publishFiles}) and
+ * those whose gate was closed settled ({@link settleIncomplete}). They share one order because the gate of the latter
+ * may be open by now: the newest version is published last and ends with the latest badge. No version waits for
+ * another: each is tried though one before it failed, and it never fails itself. Answers with the rejected versions it
+ * cleared, the versions it published, those that wait for a person's files and every failure, for the job to report
+ * before it ends with one ({@link failWithFirst}).
  */
 export const settleFiles = Effect.fn('settleFiles')(function* (config: ReleaseConfig, scoped: Pick<ReleasePlan, 'filePublications' | 'fileReleases' | 'rejectedFiles'>) {
-  const [swept, undeleted] = yield* attemptEach(scoped.rejectedFiles, (rejection) => {
-    return Effect.as(deleteDrafts(rejection), rejection);
+  const [cleared, uncleared] = yield* attemptEach(scoped.rejectedFiles, (rejection) => {
+    return Effect.as(sweepFiles(config, rejection), rejection);
   });
 
   const publications = Array.map(scoped.filePublications, (publication) => {
     return {
-      settle: Effect.map(publishFiles(config, publication), Result.succeed),
+      settle: publishFiles(config, publication),
       version: publication.version,
     };
   });
@@ -228,10 +250,10 @@ export const settleFiles = Effect.fn('settleFiles')(function* (config: ReleaseCo
   const [settled, unsettled] = yield* attemptEach(oldestFirst, Struct.get('settle'));
 
   return {
-    failures: Array.appendAll(undeleted, unsettled),
-    published: Array.getSuccesses(settled),
-    swept,
-    waiting: Array.getFailures(settled),
+    failures: Array.appendAll(uncleared, unsettled),
+    published: Array.flatMap(settled, Struct.get('published')),
+    swept: Array.appendAll(cleared, Array.flatMap(settled, Struct.get('swept'))),
+    waiting: Array.flatMap(settled, Struct.get('waiting')),
   };
 });
 

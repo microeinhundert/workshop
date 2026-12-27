@@ -53,10 +53,12 @@ const namedFiles = (words: string, names: readonly string[]) => {
 
 /**
  * A release of a `files` target as the summary lists it, with the files its GitHub Release still lacks: those the run
- * attaches and those it then waits for.
+ * attaches and those it then waits for, and npm where it has the version too and has not published it.
  */
 const fileReleaseItem = (release: FileRelease) => {
-  return item(`${release.workspace} ${release.version} (files) into ${release.lane}, tagged ${release.tag}${namedFiles('attaching', release.files)}${namedFiles('then waiting for a person to attach', release.awaited)}`);
+  const onNpm = release.npmPublished === false ? ', published once npm has published the version' : '';
+
+  return item(`${release.workspace} ${release.version} (files) into ${release.lane}, tagged ${release.tag}${namedFiles('attaching', release.files)}${namedFiles('then waiting for a person to attach', release.awaited)}${onNpm}`);
 };
 
 /**

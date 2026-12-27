@@ -275,7 +275,7 @@ const observeTargets = Effect.fn('observeTargets')(function* (targets: readonly 
   );
 
   return {
-    files: yield* observeFiles(targets, deployments),
+    files: yield* observeFiles(targets, deployments, observed),
     sites: yield* observeSites(targets, others),
     targets: observed,
   };

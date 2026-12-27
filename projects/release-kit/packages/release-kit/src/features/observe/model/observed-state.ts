@@ -83,11 +83,15 @@ export type ObservedFile = typeof ObservedFileSchema.Type;
 /**
  * A `files` target's durable state at one version: its release files, those its Deployment recorded or, before one is
  * made, those the configuration names; its tag and the GitHub Releases on it; its Deployment, and whether one records
- * its rejection.
+ * its rejection, an npm target's of the same workspace included. `npmPublished` is given where the workspace has an npm
+ * target, whose release the files are attached to: whether npm has published the version. A version that is only staged
+ * is told apart from one npm lacks by nothing here, since only a login shows staged versions, which neither the plan
+ * job nor a person who attaches a file needs to have.
  */
 const ObservedFilesVersionSchema = Schema.Struct({
   deployment: Schema.Option(DeploymentSchema),
   files: Schema.Array(ObservedFileSchema),
+  npmPublished: Schema.Boolean.pipe(Schema.optionalKey),
   rejected: Schema.Boolean,
   releases: Schema.Array(GitHubReleaseSchema),
   tag: ObservedVersionSchema.fields.tag,

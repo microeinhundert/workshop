@@ -10,11 +10,11 @@ import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-ev
 import { emptyPlan, type LaneRelease, type PlannedRelease, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
 import { failWithFirst, settleFiles } from '#src/features/steps/lib/file-gate.ts';
-import { builtFiles, releaseFiles } from '#src/features/steps/lib/file-release.ts';
+import { builtFiles, releaseFiles, withoutRefused } from '#src/features/steps/lib/file-release.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
-import { deployStep, followersToCome, publishedReleases, type ReleasedProject, settleMade, siblingConfigs, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
-import { awaitSiteSignOffs, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
+import { deployStep, followersOf, type ReleasedProject, settleMade, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
+import { awaitSiteSignOffs, publishSitesWithFiles, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
 import { type Artifact, type BuiltArtifact, requireBuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import { type DeployReport, deploySummary, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
@@ -176,22 +176,6 @@ const publishedOutcomes = (outcomes: readonly ReleaseOutcome[]) => {
 };
 
 /**
- * The targets of the repository's other Projects that follow the releases a job found published; the other Projects
- * are loaded only where a stable one is among them.
- */
-const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, found: readonly LaneRelease[]) {
-  const published = publishedReleases(found);
-
-  if (Array.isReadonlyArrayEmpty(published)) {
-    return [];
-  }
-
-  const siblings = yield* siblingConfigs(project);
-
-  return followersToCome(siblings, published);
-});
-
-/**
  * The Project a job releases, with the plan of its run.
  */
 interface PlannedProject extends ReleasedProject {
@@ -200,8 +184,9 @@ interface PlannedProject extends ReleasedProject {
 
 /**
  * What the release job finds before its first write: how each planned release's `Publish` reads back, with its artifact
- * ({@link readBack}), the files built for each release of files ({@link builtFiles}) and the followers of the releases
- * found published ({@link followersOf}). A missing or mismatched artifact fails the job with nothing tagged.
+ * ({@link readBack}), the files built for each release of files ({@link builtFiles}; none of a version npm freed,
+ * {@link withoutRefused}) and the followers of the releases found published ({@link followersOf}). A missing or
+ * mismatched artifact fails the job with nothing tagged.
  */
 const readiedReleases = Effect.fn('readiedReleases')(function* (project: PlannedProject, artifacts: readonly BuiltArtifact[]) {
   const { config, plan } = project;
@@ -210,7 +195,7 @@ const readiedReleases = Effect.fn('readiedReleases')(function* (project: Planned
     return readBack(config, artifacts, release);
   });
 
-  const built = yield* builtFiles(artifacts, plan.fileReleases);
+  const built = yield* builtFiles(artifacts, withoutRefused(plan.fileReleases, outcomes));
   const followers = yield* followersOf(project, publishedOutcomes(outcomes));
 
   return {
@@ -223,8 +208,9 @@ const readiedReleases = Effect.fn('readiedReleases')(function* (project: Planned
 /**
  * The `release` job: observes and plans the Project afresh, finds all it needs of each release
  * ({@link readiedReleases}), then runs the `Tag` and `GitHubRelease` steps of each release the publish jobs staged, of
- * each Pages site it releases ({@link releaseSites}) and of each release of files ({@link releaseFiles}), and writes
- * its summary. A dry run does nothing.
+ * each Pages site it releases ({@link releaseSites}) and of each release of files ({@link releaseFiles}), publishes the
+ * sites that files are released with ({@link publishSitesWithFiles}), and writes its summary. The target of another
+ * kind comes first, so that the files join the draft it made. A dry run does nothing.
  */
 export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[]) {
   if (isDryRun(event)) {
@@ -248,9 +234,11 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 
   yield* releaseSites(project, artifacts);
   const files = yield* releaseFiles(project, built);
+  yield* publishSitesWithFiles(project);
 
   yield* runner.summary(
     runSummary(configFlag, project.plan, {
+      config: project.config,
       files,
       followers,
       outcomes,
@@ -260,27 +248,46 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 });
 
 /**
+ * The `Deploy` step of a planned release still unsettled, none for a version npm freed on a rejection, and how its
+ * `Publish` read back.
+ */
+const settleRelease = Effect.fn('settleRelease')(function* (config: ReleaseConfig, release: PlannedRelease) {
+  const publish = yield* probeNpm(config, release, Option.none());
+
+  if (publish !== 'refused') {
+    yield* deployStep(config, release, publish);
+  }
+
+  const outcome: ReleaseOutcome = {
+    publish,
+    release,
+  };
+
+  return outcome;
+});
+
+/**
  * The deploy job's steps for the part of the plan in its scope: the `Deploy` step of each planned release still
- * unsettled, the versions made before settled (awaiting approval, approved, superseded or rejected), the lanes moved
- * (promotions, a manual run's deployment, sign-offs awaited, drift corrected), each Pages site awaiting its sign-off
- * recorded, and the versions of files settled ({@link settleFiles}), with whose outcome it answers.
+ * unsettled ({@link settleRelease}), the versions made before settled (awaiting approval, approved, superseded or
+ * rejected), the lanes moved (promotions, a manual run's deployment, sign-offs awaited, drift corrected), each Pages
+ * site awaiting its sign-off recorded, and the versions of files settled ({@link settleFiles}), with whose outcome it
+ * answers.
  */
 const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, scoped: ReleasePlan) {
-  yield* eachRelease(scoped.releases, (release) => {
-    return Effect.flatMap(probeNpm(config, release, Option.none()), (publish) => {
-      if (publish !== 'refused') {
-        return deployStep(config, release, publish);
-      }
-
-      return Effect.void;
-    });
+  const outcomes = yield* eachRelease(scoped.releases, (release) => {
+    return settleRelease(config, release);
   });
 
   yield* settleMade(config, scoped);
   yield* moveLanes(config, scoped);
   yield* awaitSiteSignOffs(config, scoped.siteDeploys);
 
-  return yield* settleFiles(config, scoped);
+  return yield* settleFiles(
+    config,
+    Struct.assign(scoped, {
+      fileReleases: withoutRefused(scoped.fileReleases, outcomes),
+    }),
+  );
 });
 
 /**
@@ -355,6 +362,7 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   const { files, followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
     Effect.tapCauseIf(Predicate.not(Cause.hasInterruptsOnly), () => {
       return reportFailedDeploys(run.configFlag, emptyPlan(loaded.config), {
+        config: loaded.config,
         files: [],
         followers: [],
         rejection,
@@ -370,6 +378,7 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   const report = Array.isReadonlyArrayEmpty(files.failures) ? reportDeploys : reportFailedDeploys;
 
   yield* report(run.configFlag, settled, {
+    config: loaded.config,
     files: files.published,
     followers,
     rejection,

@@ -2,10 +2,14 @@ import { Array, Effect, Option, Predicate, Struct } from 'effect';
 
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { filesDeployments } from '#src/features/observe/lib/observe-files.ts';
+import { releaseDeployments } from '#src/features/observe/lib/observe-project.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { onceCurrent } from '#src/features/plan/model/lane-history.ts';
+import { npmTargetOf, releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { historyOf, laneDeployments, markRejected, openOrNewAmong } from '#src/features/steps/lib/lane-deployment.ts';
+import { closeRejected, historyOf, laneDeployments, markRejected, openOrNewAmong } from '#src/features/steps/lib/lane-deployment.ts';
+import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { RecordedFile } from '#src/shared/model/github-records.ts';
 
@@ -60,4 +64,36 @@ export const recordFilesRejection = Effect.fn('recordFilesRejection')(function* 
   const deployment = yield* openOrNewAmong(deployments)(config, release, release.tag);
 
   yield* markRejected(deployment);
+});
+
+/**
+ * Closes the Deployments of the files released with a version of an npm target once its rejection is recorded: the
+ * rejection's marker on each one left open ({@link closeRejected}), in whichever lane it is. None is made where
+ * there is none, since npm's Deployment already says that the version is rejected. Nothing for a workspace that has
+ * only one of the two targets.
+ */
+export const closeFilesDeployments = Effect.fn('closeFilesDeployments')(function* (config: ReleaseConfig, { version, workspace }: Pick<LaneRelease, 'version' | 'workspace'>) {
+  if (Option.isNone(npmTargetOf(config, workspace)) || !releasesFiles(config, workspace)) {
+    return;
+  }
+
+  const deployments = yield* releaseDeployments(config);
+
+  const ofVersion = Array.filter(filesDeployments(deployments, workspace), ({ payload }) => {
+    return payload.version === version;
+  });
+
+  yield* Effect.forEach(ofVersion, closeRejected, {
+    concurrency: 1,
+    discard: true,
+  });
+});
+
+/**
+ * Clears what is left of a rejected version of files: every draft GitHub Release on its tag deleted, and its open
+ * Deployments closed where npm's records the rejection ({@link closeFilesDeployments}).
+ */
+export const sweepFiles = Effect.fn('sweepFiles')(function* (config: ReleaseConfig, rejection: LaneRelease) {
+  yield* deleteDrafts(rejection);
+  yield* closeFilesDeployments(config, rejection);
 });
