@@ -4,7 +4,7 @@ import { stringOf } from '#src/features/claude/model/claude-json.ts';
 import { MANIFEST_FILE } from '#src/features/claude/model/claude-manifest.ts';
 import { fileAt, type FileEntry, type PluginSnapshot, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
-import type { ImageFormat } from '#src/shared/model/image-sides.ts';
+import type { ImageFormat } from '#src/shared/model/image-info.ts';
 import { resolvePath } from '#src/shared/model/package-path.ts';
 import { requireRasterImage } from '#src/shared/model/raster-image.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
@@ -121,15 +121,18 @@ const iconFileDiagnostics = (icon: FileEntry): readonly Diagnostic[] => {
     onFailure: (problem) => {
       return [warning(`icon_${problem.code}`, icon.path, problem.message)];
     },
-    // A raster image that is not square is already refused above, as `icon_raster_image_not_square`.
-    onSuccess: (image) => {
+    onSuccess: ({ height, width }) => {
+      if (width !== height) {
+        return [warning('icon_raster_image_not_square', icon.path, `the icon must be square, not ${width}x${height}`)];
+      }
+
       if (
-        !Number.between(image.width, {
+        !Number.between(width, {
           maximum: ICON_SIDES.max,
           minimum: ICON_SIDES.min,
         })
       ) {
-        return [warning('icon_size_out_of_range', icon.path, `the icon's sides must be ${ICON_SIDES.min} to ${ICON_SIDES.max} pixels, not ${image.width}`)];
+        return [warning('icon_size_out_of_range', icon.path, `the icon's sides must be ${ICON_SIDES.min} to ${ICON_SIDES.max} pixels, not ${width}`)];
       }
 
       return [];

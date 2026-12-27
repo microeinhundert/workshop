@@ -95,8 +95,15 @@ describe('requireSvgImage', () => {
     assert.strictEqual(codeOf('<svg width="-64" height="64"></svg>'), 'svg_dimensions_not_positive');
   });
 
-  it('checks the declared size against the host limits', () => {
-    assert.strictEqual(codeOf('<svg width="64" height="48"></svg>'), 'svg_dimensions_not_square');
-    assert.strictEqual(codeOf('<svg width="16" height="16"></svg>'), 'svg_dimensions_too_small');
+  it('reads an image of any size, square or not', () => {
+    assert.strictEqual(codeOf('<svg width="16" height="16"></svg>'), '');
+    assert.deepStrictEqual(
+      requireSvgImage(textBytes('<svg width="64" height="48"></svg>')),
+      Result.succeed({
+        format: 'svg',
+        height: 48,
+        width: 64,
+      }),
+    );
   });
 });

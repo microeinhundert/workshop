@@ -175,13 +175,13 @@ describe('Submission rules (icon)', () => {
           submit({
             [ICON]: pngBytes(40, 40),
           }),
-          [`warning icon_raster_image_dimensions_too_small ${ICON}`],
+          [`warning icon_size_out_of_range ${ICON}`],
         );
         yield* expectEqual(
           submit({
             [ICON]: pngBytes(5000, 5000),
           }),
-          [`warning icon_raster_image_dimensions_too_large ${ICON}`],
+          [`warning icon_size_out_of_range ${ICON}`],
         );
       });
     });
