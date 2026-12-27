@@ -1,11 +1,13 @@
 import { Effect, FileSystem, Function, Option, Path, Record, Ref, Struct } from 'effect';
 
+import { Archiver } from '#src/shared/api/archiver.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
 import { GitHub, type GitHubPort } from '#src/shared/api/github.ts';
 import { Npm, type NpmPort } from '#src/shared/api/npm.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { Site } from '#src/shared/api/site.ts';
+import { fakeArchiver } from '#tests/helpers/fake-archiver.ts';
 import { fakeChangesets } from '#tests/helpers/fake-changesets.ts';
 import { fakeGit } from '#tests/helpers/fake-git.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
@@ -68,8 +70,9 @@ const worldGitHub = (world: FakeWorld, fileSystem: FileSystem.FileSystem): GitHu
 };
 
 /**
- * Runs an effect with the world's GitHub, npm, git and Pages site build (with the case's overrides), for a case that
- * provides its own runner and Changesets: a command run in-process, or the check over a checkout's own `.changeset/`.
+ * Runs an effect with the world's GitHub, npm, git, Pages site build and packing (with the case's overrides), for a
+ * case that provides its own runner and Changesets: a command run in-process, or the check over a checkout's own
+ * `.changeset/`.
  */
 export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = {}) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
@@ -82,6 +85,7 @@ export const withWorldPlatforms = (world: FakeWorld, overrides: PortOverrides = 
       Effect.provideService(Npm, Npm.of(withOverrides(npm, overrides.npm))),
       Effect.provideService(Git, Git.of(withOverrides(fakeGit(world), overrides.git))),
       Effect.provideService(Site, Site.of(fakeSite(world, fileSystem, path))),
+      Effect.provideService(Archiver, Archiver.of(fakeArchiver(fileSystem, path))),
     );
   });
 };

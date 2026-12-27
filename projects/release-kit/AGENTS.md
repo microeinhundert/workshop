@@ -36,7 +36,7 @@ Code is sliced by feature under `src/features/<slice>/` (config, workspaces, obs
   - The plan job's outputs are tested in-process (`tests/app/cli/job-command.test.ts`).
 - **The docs' reference.** `tooling/reference/` prints the command tree and the configuration's JSON Schema through kit-foundation's `printJson`, which keeps standard output to the JSON (logs and failures go to standard error); the docs contribution ([`apps/docs/`](apps/docs/README.md)) generates its reference pages from it.
 - **release-kit's own release.** Its Project is `packages/release-kit/release.config.ts`, its thin workflow `.github/workflows/release-kit-release.yml` ("Releasing release-kit"). Neither the configuration, the manifest nor a release workflow has a test of its own ([Tests](../../docs/conventions.md#tests)), and a test here names no other project (the boundary rule).
-- **Platform services** (`GitHub`, `Npm`, `Git`, `Site`), their fakes, the retry budget and the world the scenarios run in: before adding or changing a port method, a fake or how a platform failure is retried, read [`docs/platform-services.md`](docs/platform-services.md).
+- **Platform services** (`GitHub`, `Npm`, `Git`, `Site`, `Archiver`), their fakes, the retry budget and the world the scenarios run in: before adding or changing a port method, a fake or how a platform failure is retried, read [`docs/platform-services.md`](docs/platform-services.md).
 
 ## Differences from the conventions
 

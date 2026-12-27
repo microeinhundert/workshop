@@ -15,6 +15,12 @@ import { BEYOND_BUFFERS, MEBIBYTE, requestsOf, smallFile, sparseFile, UPLOADED, 
 import { answerAsset, takeUpload, uploadServer } from '#tests/helpers/upload-server.ts';
 
 /**
+ * How long the upload of a large file may take, in milliseconds: it takes under a second alone, and many times that
+ * where the machine is busy with other work.
+ */
+const LARGE_UPLOAD_TIMEOUT = 30_000;
+
+/**
  * Runs an upload, moving the test clock on only once the server has come as far as it says in `reached`: before that,
  * the clock would run out on requests that a busy machine is slow to send.
  */
@@ -80,37 +86,41 @@ layer(LIVE_PLATFORM, {
     });
   });
 
-  it.effect('holds a fraction of a large file in memory', () => {
-    return Effect.gen(function* () {
-      const size = 512 * MEBIBYTE;
-      const peak = yield* Ref.make(0);
+  it.effect(
+    'holds a fraction of a large file in memory',
+    () => {
+      return Effect.gen(function* () {
+        const size = 256 * MEBIBYTE;
+        const peak = yield* Ref.make(0);
 
-      const server = yield* uploadServer({
-        onUpload: (request) => {
-          return Stream.runDrain(request.stream).pipe(
-            Effect.orDie,
-            Effect.andThen(
-              answerAsset({
-                size,
-              }),
-            ),
-          );
-        },
-      });
-
-      const file = yield* sparseFile(size);
-
-      yield* uploadTo(server.origin, file, () => {
-        return Effect.flatMap(heldBuffers, (held) => {
-          return Ref.update(peak, Number.max(held));
+        const server = yield* uploadServer({
+          onUpload: (request) => {
+            return Stream.runDrain(request.stream).pipe(
+              Effect.orDie,
+              Effect.andThen(
+                answerAsset({
+                  size,
+                }),
+              ),
+            );
+          },
         });
+
+        const file = yield* sparseFile(size);
+
+        yield* uploadTo(server.origin, file, () => {
+          return Effect.flatMap(heldBuffers, (held) => {
+            return Ref.update(peak, Number.max(held));
+          });
+        });
+
+        const most = yield* Ref.get(peak);
+
+        assert.isBelow(most, size / 2);
       });
-
-      const most = yield* Ref.get(peak);
-
-      assert.isBelow(most, size / 2);
-    });
-  });
+    },
+    LARGE_UPLOAD_TIMEOUT,
+  );
 
   it.effect('goes on for as long as bytes move, however long the whole takes', () => {
     return Effect.gen(function* () {

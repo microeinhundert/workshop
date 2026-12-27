@@ -59,4 +59,26 @@ describe('Config references of Pages targets', () => {
       assert.deepStrictEqual(problems, [problem]);
     });
   });
+
+  it.effect('takes a site and a package of one workspace with tags of their own, which release apart', () => {
+    return Effect.gen(function* () {
+      const problems = yield* problemsWith({
+        targets: [
+          {
+            kind: 'npm',
+            tag: 'widgets@{version}',
+            workspace: '@acme/widgets',
+          },
+          {
+            kind: 'pages',
+            lanes: ['prod'],
+            outputDirectory: 'dist',
+            workspace: '@acme/widgets',
+          },
+        ],
+      });
+
+      assert.deepStrictEqual(problems, []);
+    });
+  });
 });

@@ -5,3 +5,5 @@
 export { defineConfig } from '#src/features/config/model/define-config.ts';
 
 export type { Lane, LaneSource, ReleaseConfig, ReleaseConfigInput, Target } from '#src/features/config/model/release-config.ts';
+
+export type { ReleaseFile } from '#src/features/config/model/release-files.ts';

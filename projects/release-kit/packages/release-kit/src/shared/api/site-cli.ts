@@ -1,7 +1,7 @@
-import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, type FileSystem, pipe, Predicate, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
+import { type BoundedCommand, exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
 import type { SiteBuild } from '#src/shared/api/site.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
@@ -23,49 +23,29 @@ const TAR_TIMEOUT = Duration.minutes(5);
 const BASE_PATH_VARIABLE = 'PAGES_BASE_PATH';
 
 /**
- * The process spawner the commands run on.
+ * A command with the fix of its failure.
  */
-type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
-
-/**
- * A command line, its options, how long it may take and the fix of its failure.
- */
-interface SiteCommand {
+interface SiteCommand extends BoundedCommand {
   readonly fix: string;
-  readonly line: readonly [string, ...string[]];
-  readonly options: ChildProcess.CommandOptions;
-  readonly timeout: Duration.Duration;
 }
 
 /**
  * Runs a command to its end, failing with its fix where it exits with another code than 0.
  */
 const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: SiteCommand) {
-  const shown = `\`${Array.join(command.line, ' ')}\``;
-
-  const run = yield* runBoundedProcess(
-    ChildProcess.make(Array.headNonEmpty(command.line), Array.tailNonEmpty(command.line), {
-      ...command.options,
-      forceKillAfter: WRITE_GRACE,
-      stdin: 'ignore',
-    }),
-    command.timeout,
-  ).pipe(
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.mapError((error) => {
-      return SiteCommandFailed.make(
-        unfinishedWords({
-          line: Array.join(command.line, ' '),
-          tool: 'the command',
-        })(error),
-      );
-    }),
-  );
+  const run = yield* Effect.mapError(runBoundedCommand(spawner, command), (error) => {
+    return SiteCommandFailed.make(
+      unfinishedWords({
+        line: Array.join(command.line, ' '),
+        tool: 'the command',
+      })(error),
+    );
+  });
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* SiteCommandFailed.make({
       fix: command.fix,
-      message: `${shown} exited with ${run.exitCode}: ${String.trim(run.stderr) || String.trim(run.stdout) || 'it printed nothing'}`,
+      message: exitedWords(command.line, run),
     });
   }
 

@@ -8,6 +8,7 @@ import manifest from '#package.json' with { type: 'json' };
 import { withFailureAnnotation } from '#src/app/cli/failure-annotation.ts';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { UPLOAD_CLIENT } from '#src/app/upload-client-layer.ts';
+import { Archiver } from '#src/shared/api/archiver.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Git } from '#src/shared/api/git.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -31,7 +32,10 @@ Command.run(releaseKitCommand, {
   withFailureAnnotation,
   withFailureReport,
   Effect.provide(
-    Layer.mergeAll(Runner.layerNoDeps, Changesets.layerNoDeps, GitHub.layerNoDeps, Npm.layerNoDeps, Git.layerNoDeps, Site.layerNoDeps).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer, UPLOAD_CLIENT)), withLayerFailureReport),
+    Layer.mergeAll(Runner.layerNoDeps, Changesets.layerNoDeps, GitHub.layerNoDeps, Npm.layerNoDeps, Git.layerNoDeps, Site.layerNoDeps, Archiver.layerNoDeps).pipe(
+      Layer.provideMerge(Layer.mergeAll(NodeServices.layer, FetchHttpClient.layer, UPLOAD_CLIENT)),
+      withLayerFailureReport,
+    ),
   ),
   NodeRuntime.runMain({
     disableErrorReporting: true,

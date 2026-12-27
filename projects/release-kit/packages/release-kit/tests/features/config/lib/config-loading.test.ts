@@ -243,4 +243,29 @@ layer(NodeServices.layer)('Config loading', (it) => {
       assert.include(failure.fix, 'release-kit plan --config <path>');
     });
   });
+
+  it.effect('refuses a configuration with a files target, which this version cannot release, naming what to do', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failureOf({
+        ...VALID_CONFIG,
+        targets: [
+          ...VALID_CONFIG.targets,
+          {
+            files: [
+              {
+                file: 'schema.json',
+                name: 'schema.json',
+              },
+            ],
+            kind: 'files',
+            tag: 'widgets@{version}',
+            workspace: '@acme/widgets',
+          },
+        ],
+      });
+
+      assert.strictEqual(failure.tag, 'ConfigInvalid');
+      assert.include(failure.message, 'is invalid: `targets[1]` is a files target, which this version of release-kit checks but cannot release yet: remove it until a version that releases files is installed.');
+    });
+  });
 });
