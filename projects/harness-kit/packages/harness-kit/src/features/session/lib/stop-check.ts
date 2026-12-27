@@ -9,6 +9,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { type AgentId, runningBackgroundAgents } from '#src/features/session/model/background-agents.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
+import { blockAnswer, MAX_BLOCKS } from '#src/features/session/model/stop-blocks.ts';
 import type { StopWhen } from '#src/features/session/model/stop-when.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 
@@ -66,12 +67,6 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
  * The folder of the session state that holds each stop check's marker: the fingerprint of the state it last blocked on.
  */
 const MARKERS = 'stop';
-
-/**
- * How many times in a row a stop check blocks before it lets the session stop: a check that still objects after three
- * tries (a flaky or never-passing test) is left to CI instead of keeping the session busy.
- */
-const MAX_BLOCKS = 3;
 
 /**
  * The background agents of the stop's transcript that still run; a transcript that cannot be read shows none, so the
@@ -134,23 +129,25 @@ const givenUp = (id: PolicyId, objection: Objection) => {
 };
 
 /**
- * What an objection to a new state answers after the given number of blocks since the check last passed: a block up to
- * {@link MAX_BLOCKS}, then the note that the check gave up, then nothing.
+ * What an objection to a new state answers after the given number of blocks since the check last passed
+ * (`blockAnswer`).
  */
-const countedBlock = (id: PolicyId, objection: Objection, blocks: number): Decision => {
-  if (blocks > MAX_BLOCKS) {
-    return ALLOW;
-  }
-
-  if (blocks === MAX_BLOCKS) {
-    return givenUp(id, objection);
-  }
-
-  return DecisionSchema.cases.BlockStop.make({
-    ...Struct.pick(objection, ['facts', 'ownFix']),
-    fix: objection.fix,
-    reason: objection.reason,
-  });
+const countedBlock = (id: PolicyId, objection: Objection, blocks: number) => {
+  return Match.value(blockAnswer(blocks)).pipe(
+    Match.withReturnType<Decision>(),
+    Match.when('blocks', () => {
+      return DecisionSchema.cases.BlockStop.make({
+        ...Struct.pick(objection, ['facts', 'ownFix']),
+        fix: objection.fix,
+        reason: objection.reason,
+      });
+    }),
+    Match.when('gives-up', () => {
+      return givenUp(id, objection);
+    }),
+    Match.when('lets-go', Function.constant(ALLOW)),
+    Match.exhaustive,
+  );
 };
 
 /**
@@ -191,24 +188,41 @@ const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopIn
 });
 
 /**
- * A stop check that may also run in a session with no Touch: like a {@link StopCheck}, but it judges the session's
- * Touches, which may be none.
+ * When a stop check that may also run in a session with no Touch does run.
  */
-interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, ChangedRequirements = Requirements> {
+interface StopScope<Failure, Requirements> {
   /**
    * Answers whether the working copy has a change the check cares about.
    */
-  readonly changed: (input: StopInput) => Effect.Effect<boolean, ChangedFailure, ChangedRequirements>;
-  readonly id: PolicyId;
-  /**
-   * Judges the session's Touches, which may be none, and the stop.
-   */
-  readonly judge: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Option.Option<Objection>, Failure, Requirements>;
+  readonly changed: (input: StopInput) => Effect.Effect<boolean, Failure, Requirements>;
   /**
    * When the check runs: `touched`, only with a Touch; `changed`, also when its `changed` answers that the working copy
    * has a change the check cares about; `always`, at every stop.
    */
   readonly when: StopWhen;
+}
+
+/**
+ * A stop check that may also run in a session with no Touch: like a {@link StopCheck}, but it judges the session's
+ * Touches, which may be none.
+ */
+interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, ChangedRequirements = Requirements> extends StopScope<ChangedFailure, ChangedRequirements> {
+  readonly id: PolicyId;
+  /**
+   * Judges the session's Touches, which may be none, and the stop.
+   */
+  readonly judge: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Option.Option<Objection>, Failure, Requirements>;
+}
+
+/**
+ * A scoped stop check that answers a stop itself, since it remembers more of what it judged than the one state it
+ * blocked on.
+ */
+interface ScopedStopAnswer<Failure, Requirements, ChangedFailure, ChangedRequirements> extends StopScope<ChangedFailure, ChangedRequirements> {
+  /**
+   * Answers the stop of a session that the check judges.
+   */
+  readonly answer: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Decision, Failure, Requirements>;
 }
 
 /**
@@ -220,13 +234,9 @@ interface Judged<Failure, Requirements, AdmitFailure, AdmitRequirements> {
    */
   readonly admits: (touches: readonly Touch[], input: StopInput) => Effect.Effect<boolean, AdmitFailure, AdmitRequirements>;
   /**
-   * The check's id.
+   * What the check answers once the guards let it judge.
    */
-  readonly id: PolicyId;
-  /**
-   * What the check objects to.
-   */
-  readonly judge: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Option.Option<Objection>, Failure, Requirements>;
+  readonly answer: (touches: readonly Touch[], input: StopInput) => Effect.Effect<Decision, Failure, Requirements>;
 }
 
 /**
@@ -245,15 +255,24 @@ const judgeStop = Effect.fnUntraced(function* <Failure, Requirements, AdmitFailu
     return ALLOW;
   }
 
-  const objection = yield* judged.judge(touches, input);
-
-  return yield* answerJudgement(judged.id, input, objection);
+  return yield* judged.answer(touches, input);
 });
+
+/**
+ * The answer of a check that judges a stop with an objection or none: it blocks once per state (`answerJudgement`).
+ */
+const oncePerState = <Failure, Requirements>(check: Pick<ScopedStopCheck<Failure, Requirements>, 'id' | 'judge'>) => {
+  return (touches: readonly Touch[], input: StopInput) => {
+    return Effect.flatMap(check.judge(touches, input), (objection) => {
+      return answerJudgement(check.id, input, objection);
+    });
+  };
+};
 
 /**
  * Whether a scoped check runs for the session's Touches, by its `when`.
  */
-const scopedAdmits = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopCheck<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
+const scopedAdmits = <Failure, Requirements>(check: StopScope<Failure, Requirements>) => {
   return (touches: readonly Touch[], input: StopInput) => {
     if (Array.isReadonlyArrayNonEmpty(touches)) {
       return Effect.succeed(true);
@@ -282,14 +301,16 @@ const touchedOnly = <Failure, Requirements>(check: StopCheck<Failure, Requiremen
     admits: (touches: readonly Touch[]) => {
       return Effect.succeed(Array.isReadonlyArrayNonEmpty(touches));
     },
-    id: check.id,
-    judge: (touches: readonly Touch[], input: StopInput) => {
-      if (!Array.isReadonlyArrayNonEmpty(touches)) {
-        return Effect.succeedNone;
-      }
+    answer: oncePerState({
+      id: check.id,
+      judge: (touches, input) => {
+        if (!Array.isReadonlyArrayNonEmpty(touches)) {
+          return Effect.succeedNone;
+        }
 
-      return check.judge(touches, input);
-    },
+        return check.judge(touches, input);
+      },
+    }),
   };
 };
 
@@ -330,18 +351,30 @@ export const stopCheck = <Failure, Requirements>(check: StopCheck<Failure, Requi
 };
 
 /**
- * The `run` of a scoped stop check's Policy: a {@link stopCheck} whose `when` may run it in a session with no Touch.
- * The other guards hold: it waits for running background subagents and blocks once per state.
+ * The `run` of the Policy of a scoped stop check that answers a stop itself: `when` says whether it runs in a session
+ * with no Touch, and it waits for running background subagents as every stop check does. How often it blocks, and for
+ * what, is its own to remember (`blockAnswer`).
  */
-export const scopedStopCheck = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopCheck<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
+const scopedStopAnswer = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopAnswer<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
   return onStop((stop) => {
     return judgeStop(
       {
         admits: scopedAdmits(check),
-        id: check.id,
-        judge: check.judge,
+        answer: check.answer,
       },
       stop,
     );
+  });
+};
+
+/**
+ * The `run` of a scoped stop check's Policy: a {@link stopCheck} whose `when` may run it in a session with no Touch.
+ * The other guards hold: it waits for running background subagents and blocks once per state.
+ */
+export const scopedStopCheck = <Failure, Requirements, ChangedFailure, ChangedRequirements>(check: ScopedStopCheck<Failure, Requirements, ChangedFailure, ChangedRequirements>) => {
+  return scopedStopAnswer({
+    answer: oncePerState(check),
+    changed: check.changed,
+    when: check.when,
   });
 };
