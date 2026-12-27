@@ -54,7 +54,7 @@ When the program is not installed, the agent is told once in a session for each 
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-Every other note is for you, not the agent. It goes to standard error, which Claude Code shows in its transcript view:
+The agent is not told any other note. They are in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log):
 
 - a program that is still missing at a later edit
 - a formatter that cannot start, that a signal ends, or that outlasts `deadlineMillis` (10 seconds)
@@ -71,7 +71,7 @@ A generator, a script or a heredoc writes files the edit tools never see. Set `s
 - A file that was already changed before the call and the call did not touch is left alone, and so is a file git ignores.
 - A call that runs in a linked worktree of the repository (`git worktree`) is judged there: the worktree's files are formatted, in the worktree, and what other sessions change in the main checkout meanwhile is left alone.
 - Nothing is formatted while a merge, a rebase or a cherry-pick is in progress.
-- At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted and a note names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
+- At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted, and a note in Claude Code's debug log names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
 - The mark is kept in the session's state, one per Policy, folder it works in and tool call. So `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark, and a Policy limited by `stack` or `whenFile` formats in every folder a command writes in. Outside a git working copy nothing is marked or formatted.
 
 ## Turn it off
