@@ -69,6 +69,23 @@ const updating = (state: HeldStateMaker, update: UpdateState): HeldStateMaker =>
 };
 
 /**
+ * The same once the newer Stage is there, which is the newest installed one from then on.
+ */
+const updated = (state: HeldStateMaker): HeldStateMaker => {
+  return () => {
+    return {
+      ...state(),
+      install: InstallState.cases.Installed.make({
+        version: NEWER,
+      }),
+      update: UpdateState.cases.Ready.make({
+        version: NEWER,
+      }),
+    };
+  };
+};
+
+/**
  * An installation that ended in the failure.
  */
 const failed = (failure: () => InstallFailure): HeldStateMaker => {
@@ -185,12 +202,7 @@ const UPDATING_SCREENS: readonly HeldScreen[] = [
   },
   {
     name: 'a warning while a newer Stage is ready',
-    state: updating(
-      WARNING,
-      UpdateState.cases.Ready.make({
-        version: NEWER,
-      }),
-    ),
+    state: updated(WARNING),
   },
 ];
 
