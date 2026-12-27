@@ -38,6 +38,13 @@ namespace Perihelion::SvgCost
 	inline constexpr int32 LineSteps = 40;
 
 	/**
+	 * What a group of the SVG takes that fades as one, and an element a layer fades so: it is drawn by itself and then
+	 * laid over what is beneath it. The fit above has no share for it. By itself it was measured at 78 for a group and
+	 * at 42 for an element, and with the glow, which counts it twice, at 137 and 54.
+	 */
+	inline constexpr int32 FadeSteps = 80;
+
+	/**
 	 * How many samples a texel takes across and as many up, where a grid's cells hold what lies so near them and the
 	 * drawing is so many times as high as the picture.
 	 */
@@ -70,7 +77,7 @@ namespace Perihelion::SvgCost
 		bool bHasGlow = false;
 
 		/**
-		 * How many elements of several parts it fades, each as one.
+		 * How many elements it fades that are drawn by themselves for it.
 		 */
 		int32 Fades = 0;
 

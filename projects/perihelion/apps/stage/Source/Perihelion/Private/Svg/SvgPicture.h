@@ -378,6 +378,12 @@ namespace Perihelion
 		 * How many it has.
 		 */
 		int32 Count = 0;
+
+		/**
+		 * Whether a layer that fades it as one has it drawn by itself for that: of a finished drawing, one of several
+		 * parts that no group of the SVG has drawn by themselves already.
+		 */
+		bool bTakesSurface = false;
 	};
 
 	/**

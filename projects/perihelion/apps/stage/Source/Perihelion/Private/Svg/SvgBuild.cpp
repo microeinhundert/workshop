@@ -402,10 +402,33 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
+		 * How many parts the groups that fade as one have, by the first part of each; of two that begin with one part
+		 * both.
+		 */
+		TSet<TPair<int32, int32>> GroupedOf(const FSvgPicture& Picture, const TConstArrayView<int32> Shapes)
+		{
+			TArray<TPair<int32, int32>> Grouped;
+			Grouped.Init({INDEX_NONE, 0}, Picture.Groups.Num());
+
+			for (int32 Part = 0; Part < Shapes.Num(); ++Part)
+			{
+				for (int32 Group = Picture.Shapes[Shapes[Part]].Group; Group >= 0; Group = Picture.Groups[Group].Parent)
+				{
+					auto& [First, Count] = Grouped[Group];
+					First = Count == 0 ? Part : First;
+					++Count;
+				}
+			}
+
+			return TSet<TPair<int32, int32>>(Grouped);
+		}
+
+		/**
 		 * The names with the parts their elements have come to, in place of the shapes.
 		 */
 		TArray<FSvgName> NamesOf(const FSvgPicture& Picture, const TConstArrayView<int32> Shapes)
 		{
+			const TSet<TPair<int32, int32>> Grouped = GroupedOf(Picture, Shapes);
 			TArray<FSvgName> Names;
 
 			for (const FSvgName& Name : Picture.Names)
@@ -418,6 +441,7 @@ namespace Perihelion::SvgBuild
 					Named.Count += Shape >= Name.First && Shape < Name.First + Name.Count ? 1 : 0;
 				}
 
+				Named.bTakesSurface = Named.Count > 1 && !Grouped.Contains({Named.First, Named.Count});
 				Names.Add(MoveTemp(Named));
 			}
 

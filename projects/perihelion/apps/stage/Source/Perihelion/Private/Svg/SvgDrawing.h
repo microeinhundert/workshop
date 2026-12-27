@@ -31,7 +31,7 @@ namespace Perihelion
 		int32 SegmentsInReach = 0;
 
 		/**
-		 * The most elements with an `id` and several parts that one cell shows, each of which a layer may fade as one.
+		 * The most elements with an `id` that one cell shows and that a layer has drawn by themselves to fade them.
 		 */
 		int32 FadesInCell = 0;
 	};

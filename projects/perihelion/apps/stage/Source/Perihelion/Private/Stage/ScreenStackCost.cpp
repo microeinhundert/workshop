@@ -258,7 +258,7 @@ namespace Perihelion::ScreenStackCost
 		}
 
 		/**
-		 * How many elements of several parts a layer may come to fade.
+		 * How many elements a layer may come to fade that are drawn by themselves for it.
 		 */
 		int32 FadesOf(const FSvgDrawing& Drawing, const FLaid& Laid)
 		{
@@ -267,7 +267,7 @@ namespace Perihelion::ScreenStackCost
 					return Other.Id.Equals(Element.Id, ESearchCase::CaseSensitive);
 				});
 
-				return Name && Name->Count > 1 && ReachOf({&Element.Level}, 1.0, {0.0, 1.0}).Lowest < 1.0;
+				return Name && Name->bTakesSurface && ReachOf({&Element.Level}, 1.0, {0.0, 1.0}).Lowest < 1.0;
 			}));
 		}
 

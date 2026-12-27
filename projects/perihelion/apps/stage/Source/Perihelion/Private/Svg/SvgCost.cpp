@@ -22,11 +22,6 @@ namespace Perihelion::SvgCost
 		constexpr double OutlineSteps = 46.0;
 
 		/**
-		 * What an element takes that fades as one: it is drawn by itself and then laid over what is beneath it.
-		 */
-		constexpr double FadeSteps = 60.0;
-
-		/**
 		 * What the glow takes from the field.
 		 */
 		constexpr double FieldSteps = 300.0;

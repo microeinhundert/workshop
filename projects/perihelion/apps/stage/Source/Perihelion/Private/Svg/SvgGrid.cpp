@@ -420,6 +420,11 @@ namespace Perihelion::SvgGrid
 			TArray<int32> StepsIn;
 
 			/**
+			 * The innermost group round the last part of each cell, none where that stands in none.
+			 */
+			TArray<int32> GroupIn;
+
+			/**
 			 * How many pieces all cells have found.
 			 */
 			int32 Found = 0;
@@ -483,10 +488,36 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
+		 * How many groups stand round one, itself included, and not round another. Either may be none.
+		 */
+		int32 GroupsBetween(const TConstArrayView<FStageDrawingGroup> Groups, const int32 Group, const int32 Other)
+		{
+			int32 Inner = Group;
+			int32 Outer = Other;
+			int32 Count = 0;
+
+			while (Inner != Outer && Inner >= 0)
+			{
+				// The deeper of the two steps out, until they meet or the first stands in no more.
+				if (Outer >= 0 && Groups[Outer].Depth > Groups[Inner].Depth)
+				{
+					Outer = Groups[Outer].Parent;
+				}
+				else
+				{
+					Inner = Groups[Inner].Parent;
+					++Count;
+				}
+			}
+
+			return Count;
+		}
+
+		/**
 		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits, or the work is
 		 * spent.
 		 */
-		bool Place(FHeld& Held, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, const int32 FirstPiece, FSvgWork& Work)
+		bool Place(FHeld& Held, const FSvgRaster& Raster, const TConstArrayView<FStageDrawingGroup> Groups, const FSvgPart& Part, const int32 Index, const int32 FirstPiece, FSvgWork& Work)
 		{
 			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
 			const TOptional<TArray<FFound>> Finds = FoundOf(Part, Raster, Held.StepsIn, MostFound - Held.Found, Work);
@@ -527,7 +558,8 @@ namespace Perihelion::SvgGrid
 				Hold(Held, Part, FirstPiece, TConstArrayView<FFound>(Found).Mid(First, Run.Count));
 				Held.Entries.Add(Placed);
 				Held.FarIn[Cell] += Run.Count - NearCount;
-				Held.StepsIn[Cell] += StepsOf(Part) * NearCount + (NearCount > 0 || bIsWithin ? SvgCost::PartSteps : 0);
+				Held.StepsIn[Cell] += StepsOf(Part) * NearCount + (NearCount > 0 || bIsWithin ? SvgCost::PartSteps : 0) + SvgCost::FadeSteps * GroupsBetween(Groups, Part.Part.Group, Held.GroupIn[Cell]);
+				Held.GroupIn[Cell] = Part.Part.Group;
 
 				// Each near edge is held against every place that is tried for the reference.
 				const int32 Tried = bIsStroke ? 0 : (Tries * Tries + ColumnTries) * NearCount;
@@ -577,7 +609,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * The most elements with an `id` and several parts that one cell of a drawing shows.
+		 * The most elements with an `id` that one cell of a drawing shows and that a layer has drawn by themselves to
+		 * fade them.
 		 */
 		int32 FadesInCellOf(const FSvgDrawing& Drawing)
 		{
@@ -587,7 +620,7 @@ namespace Perihelion::SvgGrid
 
 			for (const FSvgName& Name : Drawing.Names)
 			{
-				for (int32 Part = Name.First; Name.Count > 1 && Part < Name.First + Name.Count; ++Part)
+				for (int32 Part = Name.First; Name.bTakesSurface && Part < Name.First + Name.Count; ++Part)
 				{
 					Around[Part].Add(Name.First);
 				}
@@ -698,10 +731,11 @@ namespace Perihelion::SvgGrid
 			FHeld Held;
 			Held.StepsIn.Init(0, Raster.Count());
 			Held.FarIn.Init(0, Raster.Count());
+			Held.GroupIn.Init(INDEX_NONE, Raster.Count());
 			int32 Placed = 0;
 			int32 First = 0;
 
-			while (Placed < Parts.Num() && Place(Held, Raster, Parts[Placed], Placed, First, Work))
+			while (Placed < Parts.Num() && Place(Held, Raster, Drawing.Groups, Parts[Placed], Placed, First, Work))
 			{
 				First += Parts[Placed].Pieces.Num();
 				++Placed;
