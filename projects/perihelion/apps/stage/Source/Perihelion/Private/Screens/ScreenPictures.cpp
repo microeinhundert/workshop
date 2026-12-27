@@ -253,10 +253,36 @@ namespace Perihelion::ScreenPictures
 			Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
 		}
 
-		for (FScreenUseDrawing& Picture : Drawing.Uses)
+		// The LED wall is the first of the panels.
+		const FIntPoint WallCorner = ScreenAtlas::Faces()[ScreenPanels::All()[0].Front].Corner;
+
+		/**
+		 * Whether a window is the LED wall's.
+		 */
+		const auto IsWall = [&WallCorner](const FStageFaceMap& Window) {
+			return WallCorner == FIntPoint(Window.CornerAcross, Window.CornerDown);
+		};
+
+		for (int32 Place = 0; Place < Drawing.Uses.Num(); ++Place)
 		{
-			Picture.Faces = Windows;
+			if (!Drawing.Uses[Place].bIsForWall)
+			{
+				Drawing.Uses[Place].Faces = Windows;
+				continue;
+			}
+
+			Drawing.Uses[Place].Faces = Windows.FilterByPredicate(IsWall);
+
+			// It has the wall to itself, which draws nothing beneath it.
+			for (int32 Before = 0; Before < Place; ++Before)
+			{
+				Drawing.Uses[Before].Faces.RemoveAll(IsWall);
+			}
 		}
+
+		Drawing.Uses.RemoveAll([](const FScreenUseDrawing& Picture) {
+			return Picture.Faces.IsEmpty();
+		});
 
 		Drawing.Uses.Append(ScreenUses::DrawingsOf(Frame));
 
@@ -277,14 +303,27 @@ namespace Perihelion::ScreenPictures
 	{
 		if (Screens.OpeningBeat && *Screens.OpeningBeat < Opening::Beats)
 		{
-			return {{.Layers = StackOf(OpeningPictures::LayersAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat)}};
+			return {{.Layers = StackOf(OpeningPictures::LayersAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat)}, {.Layers = StackOf(OpeningPictures::WallAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat), .bIsForWall = true}};
 		}
 
 		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
 
 		if (Screens.OpeningBeat)
 		{
-			Pictures[0].Layers.Append(StackOf(OpeningPictures::RingAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat));
+			Pictures[0].Layers.Append(StackOf(OpeningPictures::RingAt(*Screens.OpeningBeat), *Screens.OpeningBeat));
+
+			if (const TArray<FScreenLayer> Flight = OpeningPictures::FlightAt(Screens, *Screens.OpeningBeat); !Flight.IsEmpty())
+			{
+				FScreenUseDrawing Wall{.Layers = Pictures[0].Layers, .bIsForWall = true};
+
+				for (FScreenLayerDrawing& Layer : Wall.Layers)
+				{
+					Layer.Level *= static_cast<float>(OpeningPictures::BehindNameAt(Screens, *Screens.OpeningBeat));
+				}
+
+				Wall.Layers.Append(StackOf(Flight, *Screens.OpeningBeat));
+				Pictures.Add(MoveTemp(Wall));
+			}
 		}
 
 		if (Screens.ActCross > 0.0)

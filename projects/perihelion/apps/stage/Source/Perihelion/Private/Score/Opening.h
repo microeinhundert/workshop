@@ -24,8 +24,8 @@ namespace Perihelion::Opening
 	inline constexpr double LengthSeconds = Beats * 60.0 / Score::Tempo;
 
 	/**
-	 * The beat the LED wall wakes on: a small light on a long orbit round a sun far off, in a hall that has been dark
-	 * but for the runners under its roof.
+	 * The beat the light comes in on: small, on a long orbit round a sun far off, in a hall that has been dark but for
+	 * that sun's spark on the LED wall and the runners under its roof.
 	 */
 	inline constexpr double WallBeat = 12.0;
 
@@ -63,7 +63,7 @@ namespace Perihelion::Opening
 	/**
 	 * The blue of the night, sRGB: the shafts that stand in the dark.
 	 */
-	inline constexpr uint32 Night = 0x2450ff;
+	inline constexpr uint32 Night = 0x3a70ff;
 
 	/**
 	 * The pale blue of the lasers, the falling light and the stars, sRGB.

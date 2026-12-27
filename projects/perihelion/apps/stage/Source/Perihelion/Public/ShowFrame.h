@@ -1405,6 +1405,11 @@ namespace Perihelion
 		 * which are the last of the score's loop on the show's clock.
 		 */
 		bool bIsFromOpening = false;
+
+		/**
+		 * How bright what the audience films is, a share of a lit stage, 0 to 1: the screens of its phones show it.
+		 */
+		double Filmed = 1.0;
 	};
 
 	/**

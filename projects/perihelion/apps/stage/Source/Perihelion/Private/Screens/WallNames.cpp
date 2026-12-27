@@ -17,9 +17,14 @@ namespace Perihelion::WallNames
 	namespace
 	{
 		/**
-		 * From one line's foot to the next one's, ems: room for an accent over a capital and a tail under a letter.
+		 * From one line's foot to the next one's, ems, as the lines are chosen: capitals and the gap between two lines.
 		 */
-		constexpr double LineHeight = 1.25;
+		constexpr double LineHeight = 1.05;
+
+		/**
+		 * The gap between the letters of one line and those of the next where they come closest, ems.
+		 */
+		constexpr double LineGap = 0.18;
 
 		/**
 		 * The height of one line's letters, ems, as the lines are chosen.
@@ -161,6 +166,37 @@ namespace Perihelion::WallNames
 		}
 
 		/**
+		 * The box round the letters' own ink.
+		 */
+		FBox2D InkOf(const TConstArrayView<FLetterOutline> Letters)
+		{
+			FBox2D Ink(ForceInit);
+
+			for (const FLetterOutline& Letter : Letters)
+			{
+				for (const FSvgContour& Contour : Letter.Contours)
+				{
+					FVector2D From = Contour.Start;
+					Ink += From;
+
+					for (const FSvgCurve& Curve : Contour.Curves)
+					{
+						for (int32 Step = 1; Step <= (Curve.bIsStraight ? 1 : MeasuredSteps); ++Step)
+						{
+							const double Along = Curve.bIsStraight ? 1.0 : static_cast<double>(Step) / MeasuredSteps;
+							const double Left = 1.0 - Along;
+							Ink += Left * Left * Left * From + 3.0 * Left * Left * Along * Curve.First + 3.0 * Left * Along * Along * Curve.Second + Along * Along * Along * Curve.End;
+						}
+
+						From = Curve.End;
+					}
+				}
+			}
+
+			return Ink;
+		}
+
+		/**
 		 * The setting of a name: which typeface has which letter, and how wide and where each stands.
 		 */
 		class FSetting
@@ -225,16 +261,37 @@ namespace Perihelion::WallNames
 					}
 				}
 
-				TArray<FLetterOutline> Laid;
+				TArray<TArray<FLetterOutline>> Lines;
+				double Pitch = 0.0;
+				double Foot = 0.0;
 
-				for (int32 Line = 0; Line < Best.Lines.Num(); ++Line)
+				for (const FPiece& Line : Best.Lines)
 				{
-					TArray<FLetterOutline> Placed;
-					const double Width = Lay(Placed, Best.Lines[Line].Start, Best.Lines[Line].End);
+					TArray<FLetterOutline>& Placed = Lines.AddDefaulted_GetRef();
+					const double Width = Lay(Placed, Line.Start, Line.End);
+					const FBox2D Ink = InkOf(Placed);
+
+					if (Lines.Num() > 1)
+					{
+						// As close as the two lines that come closest allow, and every line as far from the next.
+						Pitch = FMath::Max(Pitch, LineGap - Foot + Ink.Max.Y);
+					}
+
+					Foot = Ink.Min.Y;
 
 					for (FLetterOutline& Outline : Placed)
 					{
-						Move(Outline, FVector2D(-0.5 * Width, -LineHeight * Line));
+						Move(Outline, FVector2D(-0.5 * Width, 0.0));
+					}
+				}
+
+				TArray<FLetterOutline> Laid;
+
+				for (int32 Line = 0; Line < Lines.Num(); ++Line)
+				{
+					for (FLetterOutline& Outline : Lines[Line])
+					{
+						Move(Outline, FVector2D(0.0, -Pitch * Line));
 						Laid.Add(MoveTemp(Outline));
 					}
 				}
@@ -512,37 +569,6 @@ namespace Perihelion::WallNames
 		};
 
 		/**
-		 * The box round the letters' own ink.
-		 */
-		FBox2D InkOf(const TConstArrayView<FLetterOutline> Letters)
-		{
-			FBox2D Ink(ForceInit);
-
-			for (const FLetterOutline& Letter : Letters)
-			{
-				for (const FSvgContour& Contour : Letter.Contours)
-				{
-					FVector2D From = Contour.Start;
-					Ink += From;
-
-					for (const FSvgCurve& Curve : Contour.Curves)
-					{
-						for (int32 Step = 1; Step <= (Curve.bIsStraight ? 1 : MeasuredSteps); ++Step)
-						{
-							const double Along = Curve.bIsStraight ? 1.0 : static_cast<double>(Step) / MeasuredSteps;
-							const double Left = 1.0 - Along;
-							Ink += Left * Left * Left * From + 3.0 * Left * Left * Along * Curve.First + 3.0 * Left * Along * Along * Curve.Second + Along * Along * Along * Curve.End;
-						}
-
-						From = Curve.End;
-					}
-				}
-			}
-
-			return Ink;
-		}
-
-		/**
 		 * A path as straight lines between those of its points that stand at least so far apart, ems.
 		 */
 		FSvgContour Coarse(const FSvgContour& Contour, const double Apart)
@@ -583,7 +609,7 @@ namespace Perihelion::WallNames
 
 			const FBox2D Ink = InkOf(Letters);
 			const double Em = 2.0 * FMath::Min(BoxHalfWidth / Ink.GetSize().X, BoxHalfHeight / Ink.GetSize().Y);
-			const FSvgMatrix Matrix{.Across = FVector2D(Em, 0.0), .Along = FVector2D(0.0, Em), .Origin = -Em * Ink.GetCenter()};
+			const FSvgMatrix Matrix{.Across = FVector2D(Em, 0.0), .Along = FVector2D(0.0, Em), .Origin = FVector2D(0.0, BoxMiddle) - Em * Ink.GetCenter()};
 			FSvgPicture Picture{.HalfWidth = WallHalfWidth};
 
 			for (FLetterOutline& Letter : Letters)

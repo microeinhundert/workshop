@@ -13,9 +13,9 @@
 
 /**
  * The opening's programme (`projects/perihelion/docs/design-sheet.md`, decision 26). It adds one thing at a time, each
- * where the one before it led the eye: the runners to the stage, the light on the wall, the back row's shafts round it,
- * the lasers over the audience, the trusses that rise lit, the name. Its colours are the night's deep blue and the
- * sun's gold; the show's own come with its first beat.
+ * where the one before it led the eye: a spark on the wall and the runners toward it, the light on its orbit, the back
+ * row's shafts round it, the lasers over the audience, the trusses that rise lit, the name. Its colours are the night's
+ * deep blue and the sun's gold; the show's own come with its first beat.
  */
 namespace Perihelion::Opening
 {
@@ -31,12 +31,12 @@ namespace Perihelion::Opening
 		/**
 		 * How bright a runner is that crosses the dark, 0 to 1 of the pixels' full light.
 		 */
-		constexpr double RunnerLevel = 0.16;
+		constexpr double RunnerLevel = 0.3;
 
 		/**
-		 * How bright the runners are that follow through the build.
+		 * How bright the runners are under the light of the build.
 		 */
-		constexpr double TrainLevel = 0.07;
+		constexpr double BuildRunnerLevel = 0.1;
 
 		/**
 		 * How long a runner is, metres.
@@ -54,15 +54,20 @@ namespace Perihelion::Opening
 		constexpr double RunnerBeats = 8.0;
 
 		/**
-		 * The beats one line's first runner starts after the one of the line inside it: the last arrives as the wall
-		 * wakes.
+		 * The beats a line's runners are behind those of the line inside it: together they fly as an arrow.
 		 */
 		constexpr double RunnerDelayBeats = 1.0;
 
 		/**
-		 * The beats from one runner of the build to the next.
+		 * The beats from one runner of a line to the next: one a bar.
 		 */
-		constexpr double TrainBeats = 4.0;
+		constexpr double RunnerSpacingBeats = 4.0;
+
+		/**
+		 * How far the first runners have come as the opening begins, beats: halfway to the stage, where the audience
+		 * looks, and not over its head.
+		 */
+		constexpr double RunnerLeadBeats = 5.0;
 
 		/**
 		 * How long the edge of a line that is drawn off is, a share of its length.
@@ -215,7 +220,7 @@ namespace Perihelion::Opening
 			const double Lean = Fixture.Cell / 14.0 * Envelope::SoftFade(Beat, 24.0, PullBeat);
 			const double Cleared = Out < WallCells ? 1.0 - Envelope::SoftFade(Beat, NameBeat - 3.0, NameBeat) : 1.0;
 
-			return Rising({.Focus = FVector(0.9 * Lean, 1.0, 0.18), .Level = 0.12 * Cleared, .Color = ScoreColors::FromHex(Night), .Spread = 0.6}, Beat, WallBeat + 2.0 + 0.5 * Out, 4.0);
+			return Rising({.Focus = FVector(0.9 * Lean, 1.0, 0.18), .Level = 0.3 * Cleared, .Color = ScoreColors::FromHex(Night), .Spread = 0.6}, Beat, WallBeat + 2.0 + 0.5 * Out, 4.0);
 		}
 
 		/**
@@ -226,7 +231,7 @@ namespace Perihelion::Opening
 		{
 			const double Up = FMath::Lerp(0.95, 0.22, Envelope::SoftFade(Beat, LasersBeat, PullBeat));
 
-			return Rising({.Focus = FVector(0.11 * Fixture.Cell, Up, 1.0), .Level = 0.07, .Color = ScoreColors::FromHex(Night), .Spread = 0.8}, Beat, LasersBeat + FMath::Abs(Fixture.CarrierIndex - 3), 4.0);
+			return Rising({.Focus = FVector(0.11 * Fixture.Cell, Up, 1.0), .Level = 0.18, .Color = ScoreColors::FromHex(Night), .Spread = 0.8}, Beat, LasersBeat + FMath::Abs(Fixture.CarrierIndex - 3), 4.0);
 		}
 
 		/**
@@ -235,7 +240,7 @@ namespace Perihelion::Opening
 		 */
 		FBeamLook FlownLook(const double Beat, const FRigFixture& Fixture, const int32 Bank)
 		{
-			return Rising({.Focus = FVector(0.05 * Fixture.Cell, -1.0, 0.0), .Level = 0.05, .Color = ScoreColors::FromHex(Ice), .Spread = 0.8}, Beat, LasersBeat + 2.0 * Bank, 4.0);
+			return Rising({.Focus = FVector(0.05 * Fixture.Cell, -1.0, 0.0), .Level = 0.12, .Color = ScoreColors::FromHex(Ice), .Spread = 0.8}, Beat, LasersBeat + 2.0 * Bank, 4.0);
 		}
 
 		/**
@@ -347,27 +352,42 @@ namespace Perihelion::Opening
 		}
 
 		/**
-		 * A tube of a pixel line, by its line and its place along it: one runner from the back of the hall to the stage
-		 * in the dark, the middle line's first, and from the lasers' beat on one after another, until the lines are
-		 * drawn off into the stage.
+		 * A tube of a pixel line, by its line and its place along it: runners from the back of the hall to the stage,
+		 * one a bar, an arrow of all the lines with the middle one's first. They are the light of the dark, step back
+		 * as the wall takes over and turn from ice to gold as the sun rises, until the lines are drawn off into the
+		 * stage.
 		 */
 		FPixelTubeState TubeIn(const double Beat, const int32 Line, const int32 Tube)
 		{
 			const double FromBack = (PixelLines::LineLength - Tube - 0.5) / PixelLines::LineLength;
-			const bool bIsTrain = Beat >= LasersBeat;
 			const double Delay = RunnerDelayBeats * FMath::Abs(Line - PixelLineCount / 2);
 			const double Front = (Beat - PullBeat) / (BlackBeat - PullBeat) * (1.0 + DrawnEdge);
+			const double Built = Envelope::SoftFade(Beat, WallBeat, WallBeat + 8.0);
+			const double Risen = Envelope::SoftFade(Beat, NameBeat - 4.0, NameBeat + 2.0);
 			FPixelTubeState Look;
-			Look.Level = (bIsTrain ? TrainLevel : RunnerLevel) * (1.0 - Envelope::Fade(Front - FromBack, 0.0, DrawnEdge));
-			Look.Color = ScoreColors::FromHex(bIsTrain ? Gold : Ice);
+			Look.Level = Envelope::Fade(Beat, 0.0, 1.0) * FMath::Lerp(RunnerLevel, BuildRunnerLevel, Built) * (1.0 - Envelope::Fade(Front - FromBack, 0.0, DrawnEdge));
+			Look.Color = FMath::Lerp(ScoreColors::FromHex(Ice), ScoreColors::FromHex(Gold), static_cast<float>(Risen));
 			Look.Source = EPixelLineSource::Runner;
 			Look.Length = RunnerLength;
 			Look.Tail = RunnerTail;
 			Look.Speed = -PixelLines::LineLength / SecondsOf(RunnerBeats);
-			Look.Spacing = bIsTrain ? PixelLines::LineLength * TrainBeats / RunnerBeats : 0.0;
-			Look.SinceStart = SecondsOf(Beat - (bIsTrain ? LasersBeat : 0.0) - Delay);
+			Look.Spacing = PixelLines::LineLength * RunnerSpacingBeats / RunnerBeats;
+			Look.SinceStart = SecondsOf(Beat + RunnerLeadBeats - Delay);
 
 			return Look;
+		}
+
+		/**
+		 * How bright what the audience films is, a share of a lit stage, in sixteenths: hundreds of screens are written
+		 * at each.
+		 */
+		double FilmedAt(const double Beat)
+		{
+			constexpr double Steps = 16.0;
+			constexpr double InTheDark = 0.3;
+			const double Risen = Envelope::SoftFade(Beat, NameBeat - 4.0, PullBeat);
+
+			return FMath::RoundToDouble(Steps * FMath::Lerp(InTheDark, 1.0, Risen * Kept(Beat))) / Steps;
 		}
 	}
 
@@ -411,6 +431,7 @@ namespace Perihelion::Opening
 		Frame.Show = State;
 		Frame.DeviceSeconds = State.Clock.Seconds;
 		Frame.Crowd.bIsFromOpening = true;
+		Frame.Crowd.Filmed = FilmedAt(Beat);
 
 		for (const FRail& Rail : RigLayout::Rails())
 		{

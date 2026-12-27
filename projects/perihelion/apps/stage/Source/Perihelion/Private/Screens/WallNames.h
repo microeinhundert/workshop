@@ -32,14 +32,19 @@ namespace Perihelion::WallNames
 
 	/**
 	 * Half the width of the box a name is set in, in half the wall's height: the wall's own less a margin that the
-	 * name's slow growth and its glow take.
+	 * name's slow growth takes.
 	 */
-	inline constexpr double BoxHalfWidth = 1.3;
+	inline constexpr double BoxHalfWidth = 1.36;
 
 	/**
-	 * Half the height of that box: a short name leaves the sun behind it room.
+	 * Half the height of that box.
 	 */
-	inline constexpr double BoxHalfHeight = 0.62;
+	inline constexpr double BoxHalfHeight = 0.7;
+
+	/**
+	 * How far over the wall's middle the box's own stands: seen from the floor, the booth hides the wall's foot.
+	 */
+	inline constexpr double BoxMiddle = 0.13;
 
 	/**
 	 * The drawing of an artist's name as it is written, as large as its box takes, on as many lines as that needs, and

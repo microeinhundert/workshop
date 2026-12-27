@@ -81,8 +81,10 @@ Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const in
 	const FBox2D Box = BoxOf(Drawing->Segments);
 	TestEqual(FString::Printf(TEXT("\"%s\": letters"), *Artist), Drawing->Names.Num(), Letters);
 	TestTrue(FString::Printf(TEXT("\"%s\" fits the wall across, %.3f to %.3f"), *Artist, Box.Min.X, Box.Max.X), Box.Min.X >= -WallNames::BoxHalfWidth - 0.001 && Box.Max.X <= WallNames::BoxHalfWidth + 0.001);
-	TestTrue(FString::Printf(TEXT("\"%s\" fits it up and down, %.3f to %.3f"), *Artist, Box.Min.Y, Box.Max.Y), Box.Min.Y >= -WallNames::BoxHalfHeight - 0.001 && Box.Max.Y <= WallNames::BoxHalfHeight + 0.001);
-	TestTrue(FString::Printf(TEXT("\"%s\" stands in the middle, at %.4f, %.4f"), *Artist, Box.GetCenter().X, Box.GetCenter().Y), Box.GetCenter().IsNearlyZero(0.005));
+	// Seen from the floor, the performer's head and his decks reach this far up the wall.
+	constexpr double BoothTop = -0.7;
+	TestTrue(FString::Printf(TEXT("\"%s\" stands clear of the booth and under the wall's edge, %.3f to %.3f"), *Artist, Box.Min.Y, Box.Max.Y), Box.Min.Y > BoothTop + 0.1 && Box.Max.Y < 0.9);
+	TestEqual(FString::Printf(TEXT("\"%s\" stands in the middle across"), *Artist), Box.GetCenter().X, 0.0, 0.005);
 
 	return *Drawing;
 }

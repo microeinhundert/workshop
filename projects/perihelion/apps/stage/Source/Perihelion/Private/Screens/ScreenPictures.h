@@ -18,8 +18,8 @@ namespace Perihelion::ScreenPictures
 
 	/**
 	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and, once the next act
-	 * crosses in, that one's over it. While the opening plays they are its own (`OpeningPictures`), and as it rings on
-	 * it flies over the act's.
+	 * crosses in, that one's over it. While the opening plays they are its own (`OpeningPictures`), one for every
+	 * face and one for the LED wall, and as it rings on it flies over the act's.
 	 */
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
 

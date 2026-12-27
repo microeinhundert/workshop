@@ -59,6 +59,11 @@ namespace Perihelion
 		 * How far it has come in, 0 to 1: at 1 nothing of the pictures before it is left on its faces.
 		 */
 		float Crossed = 1.0f;
+
+		/**
+		 * Whether it is for the LED wall alone, of a picture that no face has been chosen for yet.
+		 */
+		bool bIsForWall = false;
 	};
 
 	/**

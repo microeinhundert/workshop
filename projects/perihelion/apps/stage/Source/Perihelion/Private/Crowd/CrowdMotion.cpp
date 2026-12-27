@@ -666,7 +666,7 @@ namespace Perihelion::CrowdMotion
 		{
 			const FLayerPose& Fading = Pose.Layer(CrowdAssets::ELayer::FadingArms);
 			const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
-			Pose.ScreenLevel = FMath::Max(IsFilming(Arms.Motion) ? Arms.Weight : 0.0, IsFilming(Fading.Motion) ? Fading.Weight : 0.0);
+			Pose.ScreenLevel = Desk.Filmed * FMath::Max(IsFilming(Arms.Motion) ? Arms.Weight : 0.0, IsFilming(Fading.Motion) ? Fading.Weight : 0.0);
 		}
 
 		return Pose;

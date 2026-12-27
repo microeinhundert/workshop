@@ -299,6 +299,11 @@ namespace Perihelion::ScreenUses
 
 				for (const FScreenUseDrawing& Picture : Pictures)
 				{
+					if (Picture.bIsForWall && ScreenPanels::GroupOf(Place.Place.Face) != EPerihelionScreenSurfaces::Wall)
+					{
+						continue;
+					}
+
 					Place.Show = ScreenLight::ComposedOver(Place.Show, Picture, WindowsAtRest()[Place.Place.Face], Place.Place.Within);
 				}
 			}, Flags);

@@ -34,7 +34,17 @@ namespace Perihelion::OpeningPictures
 		/**
 		 * The same as the light falls into the sun, inside the sun's rim.
 		 */
-		constexpr double ClosestOrbit = 0.1;
+		constexpr double ClosestOrbit = 0.3;
+
+		/**
+		 * The size of the spark the opening begins with.
+		 */
+		constexpr double SparkScale = 0.14;
+
+		/**
+		 * The size of the sun the light falls into, before it rises.
+		 */
+		constexpr double WaitingScale = 0.34;
 
 		/**
 		 * How many times the light goes round until it does; the half ends it at its perihelion.
@@ -81,6 +91,26 @@ namespace Perihelion::OpeningPictures
 		 * The beats it takes to fly.
 		 */
 		constexpr double FlightBeats = 3.0;
+
+		/**
+		 * The share of its light the picture behind a short name keeps.
+		 */
+		constexpr double BehindShortName = 0.35;
+
+		/**
+		 * The same behind a long one.
+		 */
+		constexpr double BehindLongName = 0.12;
+
+		/**
+		 * The most letters of a short name.
+		 */
+		constexpr double ShortName = 12.0;
+
+		/**
+		 * The fewest letters of a long one.
+		 */
+		constexpr double LongName = 60.0;
 
 		/**
 		 * The colour of the name, sRGB: the white of a lamp.
@@ -179,9 +209,10 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The stars, which stand still at first and stream past ever faster as the fall goes on.
+		 * The stars, which stand still at first and stream past ever faster as the fall goes on, at a share of their
+		 * light.
 		 */
-		FScreenLayer Stars(const double Beat)
+		FScreenLayer Stars(const double Beat, const double Share)
 		{
 			const double Since = FMath::Max(Beat - Opening::WallBeat, 0.0);
 
@@ -195,17 +226,26 @@ namespace Perihelion::OpeningPictures
 				.Width = 0.3,
 				.Softness = 0.5,
 				.Glow = 0.3,
-				.First = 0.55 * Envelope::SoftFade(Beat, Opening::LasersBeat, Opening::PullBeat),
-				.Level = 0.45 * Envelope::SoftFade(Beat, Opening::WallBeat, Opening::WallBeat + 8.0) * Kept(Beat)};
+				.First = 0.65 * Envelope::SoftFade(Beat, Opening::LasersBeat - 8.0, Opening::NameBeat),
+				.Level = 0.6 * Share * Envelope::SoftFade(Beat, Opening::WallBeat, Opening::WallBeat + 8.0) * Kept(Beat)};
 		}
 
 		/**
-		 * The sun: a spark in the dark that the orbit runs round, and with the name a burning ring behind it.
+		 * How far the sun has risen, 0 to 1.
 		 */
-		FScreenLayer Sun(const FScreenState& Screens, const double Beat)
+		double RisenBy(const double Beat)
 		{
-			const double Risen = Envelope::SoftFade(Beat, Opening::NameBeat - 4.0, Opening::PullBeat);
-			const double Woken = Envelope::SoftFade(Beat, Opening::WallBeat + 2.0, Opening::LasersBeat);
+			return Envelope::SoftFade(Beat, Opening::NameBeat - 4.0, Opening::PullBeat);
+		}
+
+		/**
+		 * The sun at a level: a spark in the dark that grows as the light comes near, and with the name a burning ring
+		 * behind it.
+		 */
+		FScreenLayer Sun(const FScreenState& Screens, const double Beat, const double Level)
+		{
+			const double Risen = RisenBy(Beat);
+			const double Near = Envelope::SoftFade(Beat, Opening::LasersBeat - 4.0, Opening::NameBeat);
 
 			return {.Generator = EScreenGenerator::Corona,
 				.Palette = {Screens.Secondary, Screens.Primary, FMath::Lerp(Screens.Primary, FLinearColor::White, 0.5f)},
@@ -216,8 +256,19 @@ namespace Perihelion::OpeningPictures
 				.Glow = 1.0,
 				.Distortion = 0.5,
 				.First = 0.6 * Risen,
-				.Scale = FMath::Lerp(0.14, SunScale, Risen),
-				.Level = (0.4 * Woken + 0.25 * Risen) * Kept(Beat)};
+				.Scale = FMath::Lerp(FMath::Lerp(SparkScale, WaitingScale, Near), SunScale, Risen),
+				.Level = Level * Kept(Beat)};
+		}
+
+		/**
+		 * The level of the sun on the LED wall: it flares up with the first beat and burns on, and stronger as it
+		 * rises.
+		 */
+		double WallSunLevel(const double Beat)
+		{
+			const double Burning = FMath::Lerp(0.9, 0.55, Envelope::SoftFade(Beat, 1.0, 6.0));
+
+			return Envelope::Fade(Beat, 0.0, 1.0) * FMath::Lerp(Burning, 0.65, RisenBy(Beat));
 		}
 
 		/**
@@ -243,7 +294,23 @@ namespace Perihelion::OpeningPictures
 		}
 
 		/**
-		 * The name, its edges or its surfaces, each letter as far as it has come up.
+		 * Adds the light's way round as a hair, the tail it draws and its head, while it falls.
+		 */
+		void AddFall(TArray<FScreenLayer>& Layers, const double Beat)
+		{
+			if (Beat <= Opening::WallBeat || Beat >= Opening::NameBeat + 1.0)
+			{
+				return;
+			}
+
+			Layers.Add(Fall(Beat, 1.0, 0.6, 0.08, Opening::Ice));
+			Layers.Add(Fall(Beat, 0.22, 2.0, 0.5, Opening::Ice));
+			Layers.Add(Fall(Beat, 0.02, 4.0, 1.0, LampWhite));
+		}
+
+		/**
+		 * The name, its edges or its surfaces, each letter as far as it has come up. It throws no glow of its own: the
+		 * camera's bloom gives its hard edges a rim.
 		 */
 		FScreenLayer Name(const FScreenState& Screens, const double Beat, const bool bIsEdges)
 		{
@@ -260,31 +327,40 @@ namespace Perihelion::OpeningPictures
 			return {.Generator = EScreenGenerator::Drawing,
 				.Palette = {ScoreColors::FromHex(LampWhite)},
 				.Beats = 0.0,
-				.Glow = 0.25,
+				.Glow = 0.0,
 				.Scale = 1.0 + NamePush * FMath::Clamp((Beat - Opening::NameBeat) / (Opening::Beats - Opening::NameBeat), 0.0, 1.0),
 				.Drawing = Screens.OpeningName,
 				.DrawingLook = MoveTemp(Look),
 				.Blend = bIsEdges ? EScreenBlend::Max : EScreenBlend::Normal,
-				.Level = 0.9};
+				.Level = 0.8};
 		}
 	}
 
 	TArray<FScreenLayer> LayersAt(const FScreenState& Screens, const double Beat)
 	{
-		TArray<FScreenLayer> Layers = {Stars(Beat)};
+		TArray<FScreenLayer> Layers = {Stars(Beat, 1.0)};
 
-		if (Beat > Opening::WallBeat && Beat < Opening::BlackBeat)
+		if (const double Risen = RisenBy(Beat); Risen > 0.0 && Beat < Opening::BlackBeat)
 		{
-			Layers.Add(Sun(Screens, Beat));
+			Layers.Add(Sun(Screens, Beat, 0.65 * Risen));
 		}
 
-		if (Beat > Opening::WallBeat && Beat < Opening::NameBeat + 1.0)
+		AddFall(Layers, Beat);
+
+		return Layers;
+	}
+
+	TArray<FScreenLayer> WallAt(const FScreenState& Screens, const double Beat)
+	{
+		const double Behind = BehindNameAt(Screens, Beat);
+		TArray<FScreenLayer> Layers = {Stars(Beat, Behind)};
+
+		if (Beat < Opening::BlackBeat)
 		{
-			// Its way round as a hair, the tail it draws and its head.
-			Layers.Add(Fall(Beat, 1.0, 0.6, 0.08, Opening::Ice));
-			Layers.Add(Fall(Beat, 0.22, 2.0, 0.5, Opening::Ice));
-			Layers.Add(Fall(Beat, 0.02, 4.0, 1.0, LampWhite));
+			Layers.Add(Sun(Screens, Beat, Behind * WallSunLevel(Beat)));
 		}
+
+		AddFall(Layers, Beat);
 
 		if (Screens.OpeningName && Beat > Opening::NameBeat)
 		{
@@ -295,7 +371,20 @@ namespace Perihelion::OpeningPictures
 		return Layers;
 	}
 
-	TArray<FScreenLayer> RingAt(const FScreenState& Screens, const double Beat)
+	double BehindNameAt(const FScreenState& Screens, const double Beat)
+	{
+		if (!Screens.OpeningName)
+		{
+			return 1.0;
+		}
+
+		const double Behind = FMath::Lerp(BehindShortName, BehindLongName, FMath::Clamp((Screens.OpeningName->Names.Num() - ShortName) / (LongName - ShortName), 0.0, 1.0));
+		const double Flown = Envelope::SoftFade(Beat, Opening::Beats, Opening::Beats + FlightBeats);
+
+		return FMath::Lerp(1.0, Behind, Envelope::SoftFade(Beat, Opening::NameBeat - 1.0, Opening::NameBeat + 5.0) * (1.0 - Flown));
+	}
+
+	TArray<FScreenLayer> RingAt(const double Beat)
 	{
 		const double Since = Beat - Opening::Beats;
 		TArray<FScreenLayer> Layers;
@@ -318,7 +407,15 @@ namespace Perihelion::OpeningPictures
 			.First = 0.5,
 			.Level = 1.0 - Envelope::SoftFade(Since, 0.5 * Opening::RingBeats, Opening::RingBeats)});
 
-		if (Screens.OpeningName && Since < FlightBeats)
+		return Layers;
+	}
+
+	TArray<FScreenLayer> FlightAt(const FScreenState& Screens, const double Beat)
+	{
+		const double Since = Beat - Opening::Beats;
+		TArray<FScreenLayer> Layers;
+
+		if (Screens.OpeningName && Since >= 0.0 && Since < FlightBeats)
 		{
 			const double Flown = Since / FlightBeats;
 			FScreenLayer Flying = Name(Screens, Opening::Beats, false);
