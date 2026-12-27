@@ -20,6 +20,7 @@ import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/pu
 import { REACT_DOCTOR_CONSTRUCTOR } from '#src/features/workspace/lib/react-doctor-constructor.ts';
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
+import { SUPPRESSION_REASONS_CONSTRUCTOR } from '#src/features/workspace/lib/suppression-reasons-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
 import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
 
@@ -48,6 +49,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   KIT_LAUNCHERS_CONSTRUCTOR,
   LINT_OVERRIDES_CONSTRUCTOR,
   REACT_DOCTOR_CONSTRUCTOR,
+  SUPPRESSION_REASONS_CONSTRUCTOR,
 ];
 
 /**
