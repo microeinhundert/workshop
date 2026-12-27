@@ -1,6 +1,6 @@
 import { Effect, Struct } from 'effect';
 
-import { configProblems } from '#src/features/config/model/config-references.ts';
+import { configProblems } from '#src/features/config/model/config-problems.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 

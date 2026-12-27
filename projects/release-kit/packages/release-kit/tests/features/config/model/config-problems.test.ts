@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { type ProblemRow, problemsWith } from '#tests/helpers/config-references.ts';
+import { type ProblemRow, problemsWith } from '#tests/helpers/config-problems.ts';
 
-describe('Config references', () => {
+describe('Config problems', () => {
   it.effect('finds no problem in a configuration whose references hold', () => {
     return Effect.gen(function* () {
       const problems = yield* problemsWith({});

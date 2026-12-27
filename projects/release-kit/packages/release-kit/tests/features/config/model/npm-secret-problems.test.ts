@@ -2,10 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema, Struct } from 'effect';
 
 import { ReleaseConfigSchema } from '#src/features/config/model/release-config.ts';
-import { type ProblemRow, problemsWith } from '#tests/helpers/config-references.ts';
+import { type ProblemRow, problemsWith } from '#tests/helpers/config-problems.ts';
 import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
-describe('Config references of npm token secrets', () => {
+describe('Config problems of npm token secrets', () => {
   it.effect.each<ProblemRow>([
     {
       fields: {

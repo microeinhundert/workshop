@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Record, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { type ProblemRow, problemsWith } from '#tests/helpers/config-references.ts';
+import { type ProblemRow, problemsWith } from '#tests/helpers/config-problems.ts';
 import { FILES_TARGET, NPM_TARGET, OPEN_LANES, PAGES_TARGET } from '#tests/helpers/files-targets.ts';
 
 /**
@@ -19,7 +19,7 @@ const NO_PROD: ReleaseConfigInput['lanes'] = {
   },
 };
 
-describe('Config references of the lanes of files targets', () => {
+describe('Config problems of the lanes of files targets', () => {
   it.effect.each<ProblemRow>([
     {
       fields: {

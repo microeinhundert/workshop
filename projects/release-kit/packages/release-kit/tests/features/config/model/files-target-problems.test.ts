@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { type ProblemRow, problemsWith } from '#tests/helpers/config-references.ts';
+import { type ProblemRow, problemsWith } from '#tests/helpers/config-problems.ts';
 import { FILES_TARGET, NPM_TARGET, OPEN_LANES, PAGES_TARGET } from '#tests/helpers/files-targets.ts';
 
-describe('Config references of files targets', () => {
+describe('Config problems of files targets', () => {
   it.effect.each<ProblemRow>([
     {
       fields: {

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { configProblems } from '#src/features/config/model/config-references.ts';
+import { configProblems } from '#src/features/config/model/config-problems.ts';
 import { ReleaseConfigSchema } from '#src/features/config/model/release-config.ts';
 import { FILES_CONFIGURATIONS } from '#tests/helpers/files-configurations.ts';
 
