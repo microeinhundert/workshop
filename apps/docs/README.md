@@ -66,7 +66,7 @@ Every page can show a story of the repository's [Storybook](../storybook/README.
 
 A story is a picture to look at. It takes no focus, no click and no scrolling, and the link below it leads to the Storybook, where it can be tried. It loads when the reader is about to reach it, in a place kept from the start, and has the page's light or dark where its stylesheet knows both. Until then its place says what belongs there. It stays so without JavaScript and without a Storybook beside the site, as in `npm run dev`.
 
-Show a story only where the page is about what it shows: each one loads some 60 files, about 2 MB before compression, though a second one takes them from the browser's cache.
+Show a story only where the page is about what it shows: the first loads some 60 files, some 600 kB as sent, and the next takes most of them from the browser's cache.
 
 The docs app's `turbo.json` lists the files of the stories (`<app>/.storybook/**` and `<app>/src/**/*.stories.tsx`, from `$TURBO_ROOT$`) in the `inputs` of its `build`, or a cached build would hide that a story is gone.
 
