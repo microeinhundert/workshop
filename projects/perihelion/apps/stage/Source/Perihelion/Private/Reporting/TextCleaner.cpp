@@ -280,9 +280,9 @@ namespace Perihelion
 		});
 	}
 
-	FTextCleaner FTextCleaner::OfThisMac()
+	FTextCleaner FTextCleaner::OfThisMac(const FString& Consent)
 	{
-		return FTextCleaner({{WholePath(FPaths::ProjectDir()), TEXT("<stage>")}, {WholePath(FPaths::RootDir()), TEXT("<engine>")}, {WholePath(FPlatformProcess::UserHomeDir()), TEXT("~")}}, NamesOfThisMac());
+		return FTextCleaner({{Consent, TEXT("<consent>")}, {WholePath(FPaths::ProjectDir()), TEXT("<stage>")}, {WholePath(FPaths::RootDir()), TEXT("<engine>")}, {WholePath(FPlatformProcess::UserHomeDir()), TEXT("~")}}, NamesOfThisMac());
 	}
 
 	FString FTextCleaner::Clean(const FString& Text) const

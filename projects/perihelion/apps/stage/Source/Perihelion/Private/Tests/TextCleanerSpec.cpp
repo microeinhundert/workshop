@@ -135,8 +135,15 @@ void FTextCleanerSpec::Define()
 					  });
 	});
 
+	It(TEXT("takes out the id of the yes it reports under, in a path and alone"), [this]() {
+		const TCHAR* const Consent = TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab");
+		const FTextCleaner Cleaner = FTextCleaner::OfThisMac(Consent);
+		TestEqual(TEXT("In a path"), Cleaner.Clean(FString::Printf(TEXT("../Saved/Sentry/%s/cache"), Consent)), TEXT("../Saved/Sentry/<consent>/cache"));
+		TestEqual(TEXT("Alone"), Cleaner.Clean(Consent), TEXT("<consent>"));
+	});
+
 	It(TEXT("knows whose Mac it runs on"), [this]() {
-		const FTextCleaner Cleaner = FTextCleaner::OfThisMac();
+		const FTextCleaner Cleaner = FTextCleaner::OfThisMac(TEXT(""));
 		const FString Home = FPlatformProcess::UserHomeDir();
 		const FString User = FPlatformProcess::UserName(false);
 

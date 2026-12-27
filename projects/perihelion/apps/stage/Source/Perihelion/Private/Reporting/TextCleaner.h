@@ -43,9 +43,10 @@ namespace Perihelion
 		FTextCleaner(TArray<FPlace> Places, const TArray<FString>& Names);
 
 		/**
-		 * A cleaner that knows this run's folders and whose Mac it runs on.
+		 * A cleaner that knows this run's folders, whose Mac it runs on, and the id of the yes it reports under, which
+		 * becomes `<consent>` and is empty where there is none.
 		 */
-		static FTextCleaner OfThisMac();
+		static FTextCleaner OfThisMac(const FString& Consent);
 
 		/**
 		 * The text without any of it.
