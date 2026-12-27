@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Cause, Effect, ErrorReporter, FileSystem } from 'effect';
+import { failingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Cause, Effect, ErrorReporter, Exit, FileSystem, Ref } from 'effect';
 
 import { Reports } from '#src/features/reports/model/reports.ts';
 import { choose, chosen, reportedIn } from '#tests/helpers/reporting-reports.ts';
@@ -28,6 +28,26 @@ const consentOfStage = Effect.map(
  */
 const consentAfter = (areSent: boolean) => {
   return Effect.andThen(choose(areSent), consentOfStage);
+};
+
+/**
+ * Makes the listing of a folder fail as a disk with an error does, while `fails` says so.
+ */
+const withFailingLists = (fails: Effect.Effect<boolean>) => {
+  return Effect.updateService(FileSystem.FileSystem, (fileSystem) => {
+    return FileSystem.FileSystem.of({
+      ...fileSystem,
+      readDirectory: (path, options) => {
+        return Effect.flatMap(fails, (isFailing) => {
+          if (isFailing) {
+            return failingFileSystem('readDirectory', 'Unknown').readDirectory(path);
+          }
+
+          return fileSystem.readDirectory(path, options);
+        });
+      },
+    });
+  });
 };
 
 layer(NodeServices.layer)('the yes a Stage reports under', (it) => {
@@ -152,6 +172,43 @@ layer(NodeServices.layer)('the yes a Stage reports under', (it) => {
       );
 
       assert.deepStrictEqual(value, ['unasked', 'none']);
+    });
+  });
+
+  it.effect('is there for a yes without an id though the disk fails as it is written down', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({
+        'reports.json': '{"areSent":true}',
+      });
+
+      const { value } = yield* reportedIn(folder, consentOfStage).pipe(withFailingLists(Effect.succeed(true)));
+
+      assert.match(value, CONSENT);
+    });
+  });
+
+  it.effect('says that a no is not kept where the disk fails as it is', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const failsNow = yield* Ref.make(false);
+
+      const { value } = yield* reportedIn(
+        folder,
+        Effect.gen(function* () {
+          yield* choose(true);
+          yield* Ref.set(failsNow, true);
+
+          const answer = yield* Effect.exit(choose(false));
+
+          return {
+            answer,
+            state: yield* chosen,
+          };
+        }),
+      ).pipe(withFailingLists(Ref.get(failsNow)));
+
+      assert.isTrue(Exit.hasDies(value.answer));
+      assert.strictEqual(value.state, 'declinedUnkept');
     });
   });
 });

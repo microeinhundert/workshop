@@ -1,4 +1,4 @@
-import { Context, Effect, FileSystem, Function, Option, Path, Predicate, Semaphore, SubscriptionRef } from 'effect';
+import { Cause, Context, Effect, FileSystem, Function, Option, Path, Predicate, Semaphore, SubscriptionRef } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { forgetChoice, type KeptChoice, readChoice, writeChoice } from '#src/features/reports/api/kept-choice.ts';
@@ -39,6 +39,10 @@ const identified = Effect.gen(function* () {
   }).pipe(
     Effect.catch(({ _tag }) => {
       return Effect.logWarning('reports_consent_unkept').pipe(Effect.annotateLogs('reason', _tag));
+    }),
+    // A disk with an error of its own is a defect to what writes the file, and no reason not to open.
+    Effect.catchDefect((defect) => {
+      return Effect.logWarning('reports_consent_unkept').pipe(Effect.annotateLogs('cause', Cause.pretty(Cause.die(defect))));
     }),
   );
 
@@ -126,7 +130,8 @@ const decline = Effect.fnUntraced(function* (standing: StandingRef) {
     areSent: false,
   }).pipe(
     Effect.catch(Function.constant(forgetChoice)),
-    Effect.tapError(() => {
+    // A defect too, such as an error of the disk's own: a yes from before may then still be there.
+    Effect.tapCause(() => {
       return SubscriptionRef.set(standing, REPORTS_STANDING.DeclinedUnkept());
     }),
   );

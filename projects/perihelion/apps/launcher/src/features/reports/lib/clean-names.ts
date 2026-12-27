@@ -37,7 +37,15 @@ const wordsOf = (text: string): readonly string[] => {
 };
 
 /**
- * A person's whole name, each part of it, the words of each, and the words joined, as in the name of an account.
+ * Whether a part of a name says anything of whose it is: a number or a sign stands in too many other texts.
+ */
+const hasLetter: Predicate.Predicate<string> = (text) => {
+  return /\p{L}/u.test(text);
+};
+
+/**
+ * A person's whole name, each part of it, the words of each, and the words joined, as in the name of an account; no
+ * part without a letter.
  */
 export const namesOfPerson = (whole: string): readonly string[] => {
   const parts = pipe(
@@ -51,7 +59,7 @@ export const namesOfPerson = (whole: string): readonly string[] => {
     }),
   );
 
-  return [whole, Array.join(wordsOf(whole), ''), ...parts];
+  return Array.filter([whole, Array.join(wordsOf(whole), ''), ...parts], hasLetter);
 };
 
 /**

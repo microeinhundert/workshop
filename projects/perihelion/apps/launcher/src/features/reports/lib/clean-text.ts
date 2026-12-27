@@ -31,9 +31,10 @@ const IPV6 = new RegExp.RegExp(String.String.raw`(?:(?<![\w.:])|(?<=[g-z_][\w-]*
 const FOLDER = String.String.raw`(?:(?!${SLASH})[^\s"'(),:;<>|\\])+`;
 
 /**
- * The home folder of anyone, but for the one all people of a Mac share, and not in the path of a page on the web.
+ * The home folder of anyone, but for the one all people of a Mac share, and not where the path of a page on the
+ * web begins with it.
  */
-const HOME = new RegExp.RegExp(String.String.raw`(?<!https?:\/\/[^\s"'\/]+)${SLASH}(?:Users(?!${SLASH}Shared${NAME_END})|home)${SLASH}${FOLDER}`, 'giu');
+const HOME = new RegExp.RegExp(String.String.raw`${SLASH}(?<!https?:\/\/[^\s"'\/]+\/)(?:Users(?!${SLASH}Shared${NAME_END})|home)${SLASH}${FOLDER}`, 'giu');
 
 /**
  * A disk, whose name often holds its owner's, and spaces. The folder of the system's own disks is another.
@@ -92,10 +93,11 @@ export const textCleaner = ({ computer, home, machine, person, user }: PrivateNa
     String.replaceAll(HOME, '~'),
     String.replaceAll(VOLUME, '[volume]'),
     String.replaceAll(TEMPORARY, '[temporary]'),
+    // Before the names, one of which may be a number.
+    String.replaceAll(IPV4, '[address]'),
+    String.replaceAll(IPV6, '[address]'),
     // Before the names of the person, one of which that of the machine often holds.
     namesReplaced([machine, label, computer], '[machine]'),
     namesReplaced([user, ...namesOfPerson(person)], '[user]'),
-    String.replaceAll(IPV4, '[address]'),
-    String.replaceAll(IPV6, '[address]'),
   );
 };

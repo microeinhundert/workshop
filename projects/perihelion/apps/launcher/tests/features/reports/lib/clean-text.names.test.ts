@@ -95,6 +95,31 @@ describe('textCleaner, of the names a Mac knows', () => {
     assert.strictEqual(cleanLab('on Mia (Labs1)'), 'on Mia ([user])');
   });
 
+  it.each([
+    {
+      expected: '19 lamps, [address], 12:34:56',
+      person: 'Studio 19',
+      text: '19 lamps, 192.168.1.5, 12:34:56',
+    },
+    {
+      expected: 'lit – or not, [user]',
+      person: 'Ada – Büro',
+      text: 'lit – or not, Büro',
+    },
+  ])('leaves the numbers and signs of the name "$person" in "$text"', ({ expected, person, text }) => {
+    assert.strictEqual(cleanOf(person)(text), expected);
+  });
+
+  it('takes out the whole address of a machine, though a machine or an account is called by a part of it', () => {
+    const cleanNumbered = textCleaner({
+      ...NAMELESS,
+      machine: '192.168.1.23',
+      user: '192',
+    });
+
+    assert.strictEqual(cleanNumbered('192.168.1.5 and 192.168.1.23'), '[address] and [address]');
+  });
+
   it('calls a machine that has the name of its person a machine', () => {
     const cleanNamesake = textCleaner({
       ...NAMELESS,
