@@ -6,6 +6,7 @@ Perihelion is a concert stage rendered in Unreal Engine 5.9 with Nanite and hard
 
 - [`apps/stage/`](apps/stage/README.md): `@microeinhundert/perihelion-stage`, the Unreal project (`Perihelion.uproject`) and the command line that builds, generates, tests, runs and drives it, and measures its captures. It is private.
 - [`apps/docs/`](apps/docs/README.md): `@microeinhundert/perihelion-docs`, the documentation of programming the stage's lights and visuals and of its Remote Control, which the repository's docs site serves at `/perihelion/`. It is private.
+- [`apps/launcher/`](apps/launcher/README.md): `@microeinhundert/perihelion-launcher`, the desktop app for Macs with Apple silicon that downloads the stage, starts and stops it and plays its show. It is private.
 - [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control, over HTTP or WebSocket, for the command line and the Launcher. It is private.
 
 ## Usage
