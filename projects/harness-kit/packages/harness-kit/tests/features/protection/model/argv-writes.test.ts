@@ -46,8 +46,23 @@ describe('argvTargets', () => {
         want: ['one.json'],
       },
       {
+        args: ['-i', '-es/a/b/', 'one.json'],
+        name: 'takes every operand for a file when -e gives the script in its own word',
+        want: ['one.json'],
+      },
+      {
+        args: ['-I', '', 's/a/b/', 'one.json'],
+        name: 'reads the -I of the BSD form as an edit in place too',
+        want: ['one.json'],
+      },
+      {
         args: ['s/a/b/', 'one.json'],
         name: 'writes nothing without -i',
+        want: [],
+      },
+      {
+        args: ['-n', '-fedit.sed', 'one.json'],
+        name: 'writes nothing where the i is of the script file its own word names',
         want: [],
       },
     ])('$name', ({ args, want }) => {
@@ -56,6 +71,37 @@ describe('argvTargets', () => {
 
     it('reads gsed as sed', () => {
       assert.deepStrictEqual(filesOf('gsed', ['-i', 's/a/b/', 'one.json']), ['one.json']);
+    });
+  });
+
+  describe('of perl and ruby', () => {
+    it.each([
+      {
+        args: ['-0777pi', '-e', 's/a/b/', 'one.json'],
+        name: 'takes the operands of an edit in place, the program of -e among them',
+        program: 'perl',
+        want: ['s/a/b/', 'one.json'],
+      },
+      {
+        args: ['-MList::Util=sum', '-ne', 'print', 'one.json'],
+        name: 'writes nothing where the i is of a module name',
+        program: 'perl',
+        want: [],
+      },
+      {
+        args: ['-W', '-i.bak', '-ne', 'print', 'one.json'],
+        name: 'reads the option after a bare -W, whose level only its own word holds',
+        program: 'ruby',
+        want: ['print', 'one.json'],
+      },
+      {
+        args: ['report.rb', '-i', 'one.json'],
+        name: 'writes nothing where the -i is of the script',
+        program: 'ruby',
+        want: [],
+      },
+    ])('$program: $name', ({ args, program, want }) => {
+      assert.deepStrictEqual(filesOf(program, args), want);
     });
   });
 
