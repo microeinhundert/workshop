@@ -83,7 +83,7 @@ layer(SCENARIO_SERVICES)('Release stages in a prerelease train', (it) => {
       const gadgetsRun = yield* workflowRun(world, repository.gadgets, 'gadgets-run');
 
       const facts = yield* factsOf(world);
-      assert.deepStrictEqual([widgetsTitles, gadgetsTitles], [['Release widgets (next): @acme/widgets 1.3.0-next.0'], ['Release gadgets: @acme/gadgets 2.0.1']]);
+      assert.deepStrictEqual([widgetsTitles, gadgetsTitles], [['chore(release): widgets (next): @acme/widgets 1.3.0-next.0'], ['chore(release): gadgets: @acme/gadgets 2.0.1']]);
       assert.deepStrictEqual(Array.map(facts.changesets, Struct.get('id')), ['pre/flat-widgets']);
       assert.deepStrictEqual([Exit.isSuccess(widgetsRun), Exit.isSuccess(gadgetsRun)], [true, true]);
       assert.deepStrictEqual(registryOf(facts.registry), [
@@ -120,7 +120,7 @@ layer(SCENARIO_SERVICES)('Release stages in a prerelease train', (it) => {
       yield* mergeReleasePullRequest(world, ended.root, 'widgets');
       const facts = yield* factsOf(world);
       assert.include(quiet, 'No release pull request');
-      assert.deepStrictEqual(titles, ['Release widgets: @acme/widgets 1.3.0']);
+      assert.deepStrictEqual(titles, ['chore(release): widgets: @acme/widgets 1.3.0']);
       assert.deepStrictEqual(facts.changesets, []);
       assert.deepStrictEqual(facts.workspaces['@acme/widgets']?.version, '1.3.0');
     });

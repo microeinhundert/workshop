@@ -15,7 +15,7 @@ interface DemoStop {
 export const LANDING_DEMO: readonly DemoStop[] = [
   {
     actor: 'You merge the release pull request',
-    shown: 'Release widgets: @acme/widgets 1.4.0',
+    shown: 'chore(release): widgets: @acme/widgets 1.4.0',
     what: 'It applies the pending changesets: the new version and its changelog.',
   },
   {
