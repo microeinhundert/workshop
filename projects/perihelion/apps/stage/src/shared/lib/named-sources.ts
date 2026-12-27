@@ -1,4 +1,4 @@
-import { Array, Boolean, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
 import { ownSources } from '#src/shared/lib/own-sources.ts';
 import { repositoryFolder } from '#src/shared/lib/source-git.ts';
@@ -50,21 +50,28 @@ interface NamedPlace {
 }
 
 /**
+ * Whether a file or folder is there; one below what has become a file is not, which the system tells apart from a name
+ * it does not find.
+ */
+const isThere = Effect.fnUntraced(function* (place: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return yield* fileSystem.exists(place).pipe(Effect.catchReason('PlatformError', 'BadResource', Function.constant(Effect.succeed(false))));
+});
+
+/**
  * The place of a file or folder a person named, from the stage's folder or, as git names it, from the repository's;
  * fails with the name where there is no such file.
  */
 const placeOf = (folders: readonly string[]) => {
   return Effect.fnUntraced(function* (name: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
 
     const candidates = Array.map(folders, (folder) => {
       return path.resolve(folder, name);
     });
 
-    const place = yield* Effect.findFirst(candidates, (candidate) => {
-      return fileSystem.exists(candidate);
-    });
+    const place = yield* Effect.findFirst(candidates, isThere);
 
     return Option.match(place, {
       onNone: () => {
@@ -81,45 +88,70 @@ const placeOf = (folders: readonly string[]) => {
 };
 
 /**
- * The places of the files and folders a person named. Fails with `SourcesMissing` where one is not there, and with
- * `SourcesOutside` where one lies outside the stage's folder.
+ * Where the files and folders a person named stand: the places in the stage's folder, and the names of those outside it
+ * and of those that are not there.
  */
-const placesOf = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
+interface FoundPlaces {
+  readonly missing: readonly string[];
+  readonly outside: readonly string[];
+  readonly places: readonly string[];
+}
+
+/**
+ * Looks for the files and folders a person named that may be sources; the names of any others are left out.
+ */
+const findPlaces = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;
   const repository = yield* repositoryFolder(root);
 
-  const found = yield* Effect.forEach(names, placeOf([root, repository]), {
+  const looked = yield* Effect.forEach(Array.filter(names, mayNameSources(path)), placeOf([root, repository]), {
     concurrency: 1,
   });
 
-  const [places, missing] = Array.separate(found);
+  const [there, missing] = Array.separate(looked);
 
-  if (Array.isReadonlyArrayNonEmpty(missing)) {
-    return yield* SourcesMissing.make({
-      message: `no such file: ${Array.join(missing, ', ')}. Name files from the stage's folder or the repository's; \`git diff --name-only --diff-filter=d\` leaves deleted ones out.`,
-      names: missing,
-    });
-  }
-
-  const outside = Array.filterMap(places, ({ name, place }) => {
-    if (isWithin(path, place, root)) {
-      return Result.failVoid;
+  const [within, outside] = Array.partition(there, ({ name, place }) => {
+    if (!isWithin(path, place, root)) {
+      return Result.fail(name);
     }
 
-    return Result.succeed(name);
+    return Result.succeed(place);
   });
 
-  if (Array.isReadonlyArrayNonEmpty(outside)) {
-    return yield* SourcesOutside.make({
-      message: `outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${Array.join(outside, ', ')}.`,
-      names: outside,
-    });
+  const found: FoundPlaces = {
+    missing,
+    outside,
+    places: within,
+  };
+
+  return found;
+});
+
+/**
+ * The places a person named. Fails with `SourcesMissing` where one is not there, and with `SourcesOutside` where one
+ * lies outside the stage's folder.
+ */
+const requirePlaces = ({ missing, outside, places }: FoundPlaces): Result.Result<readonly string[], SourcesMissing | SourcesOutside> => {
+  if (Array.isReadonlyArrayNonEmpty(missing)) {
+    return Result.fail(
+      SourcesMissing.make({
+        message: `no such file: ${Array.join(missing, ', ')}. Name files from the stage's folder or the repository's; \`git diff --name-only --diff-filter=d\` leaves deleted ones out.`,
+        names: missing,
+      }),
+    );
   }
 
-  return Array.map(places, ({ place }) => {
-    return place;
-  });
-});
+  if (Array.isReadonlyArrayNonEmpty(outside)) {
+    return Result.fail(
+      SourcesOutside.make({
+        message: `outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${Array.join(outside, ', ')}.`,
+        names: outside,
+      }),
+    );
+  }
+
+  return Result.succeed(places);
+};
 
 /**
  * The part of a place that lies in the source folders: the place itself where it lies in one, the source folders it
@@ -165,15 +197,11 @@ const sourcesAt = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to the stage's
- * folder, each once, sorted. What a tool writes, what git ignores and files in other languages are left out. Fails with
- * `SourcesMissing` where a source or folder is not there, with `SourcesOutside` where one lies outside the stage, and
- * with `SourcesLinked` where one stands behind a link.
+ * The stage's own sources at some places of its folder, relative to it, each once, sorted.
  */
-export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
+const sourcesOf = Effect.fnUntraced(function* (root: string, named: readonly string[]) {
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
-  const named = yield* placesOf(root, Array.filter(names, mayNameSources(path)));
 
   const candidates = Array.flatMap(named, (place) => {
     return sourcePlaces(path, root, place);
@@ -198,6 +226,30 @@ export const namedSources = Effect.fn('namedSources')(function* (root: string, n
   });
 
   return yield* ownSources(root, pipe(files, Array.dedupe, Array.sort(String.Order)));
+});
+
+/**
+ * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to the stage's
+ * folder, each once, sorted. What a tool writes, what git ignores and files in other languages are left out. Fails with
+ * `SourcesMissing` where a source or folder is not there, with `SourcesOutside` where one lies outside the stage, and
+ * with `SourcesLinked` where one stands behind a link.
+ */
+export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
+  const found = yield* findPlaces(root, names);
+  const places = yield* Effect.fromResult(requirePlaces(found));
+
+  return yield* sourcesOf(root, places);
+});
+
+/**
+ * The files that the given names and {@link stageSources} share, as {@link namedSources} answers them, but for a name
+ * that is not there or lies outside the stage, which is passed over: for a caller that hands on every file somebody
+ * changed. A link that leads nowhere counts as not there, though {@link stageSources} fails on it.
+ */
+export const sourcesAmong = Effect.fn('sourcesAmong')(function* (root: string, names: readonly string[]) {
+  const { places } = yield* findPlaces(root, names);
+
+  return yield* sourcesOf(root, places);
 });
 
 /**

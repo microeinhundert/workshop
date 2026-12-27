@@ -3,7 +3,6 @@ import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
 import { hermeticGit } from '@microeinhundert/git/testing';
-import { packageRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Option, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -12,6 +11,7 @@ import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comm
 import { checkSources } from '#src/shared/lib/source-format.ts';
 import { SourcesMissing } from '#src/shared/model/source-failures.ts';
 import { CARELESS, carelessStage, DOCUMENTED, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
+import { stageStyle } from '#tests/helpers/laid-out-project.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -156,13 +156,8 @@ layer(NodeServices.layer, {
 
   it.effect('--fix leaves a file as clang-format lays it out, the blocks it writes included', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const workspace = yield* packageRoot(import.meta.dirname);
-      const style = yield* fileSystem.readFileString(path.join(workspace, '.clang-format'));
-
       const root = yield* stageRepository({
-        '.clang-format': style,
+        '.clang-format': yield* stageStyle,
         'Shaders/Beats.ush': DOCUMENTED,
         'Source/Beats.h': unindent`
           namespace Perihelion

@@ -122,14 +122,14 @@ const sourceLayout = (style: string) => {
 };
 
 /**
- * The shaders and the C++ and C# files of the project that clang-format would change, in the layout of the project's
- * `.clang-format`, sorted by path.
+ * The shaders and the C++ and C# files of the project, or of these the named ones, that clang-format would change, in
+ * the layout of the project's `.clang-format`, sorted by path.
  */
-const unformattedSources = Effect.fnUntraced(function* (root: string) {
+const unformattedSources = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const style = yield* fileSystem.readFileString(path.join(root, '.clang-format'));
-  const sources = yield* readSources(root);
+  const sources = yield* readSources(root, names);
 
   const layouts = yield* Effect.forEach(sources, sourceLayout(style), {
     concurrency: 1,
@@ -140,10 +140,11 @@ const unformattedSources = Effect.fnUntraced(function* (root: string) {
 
 /**
  * Fails with `SourcesUnformatted`, which lists them, where clang-format would change a shader or a C++ or C# file of
- * the project, and as {@link writeSources} does where it would change more of one than its layout.
+ * the project, and as {@link writeSources} does where it would change more of one than its layout. Where names are
+ * given, only the files among them are checked, and a name of no file of the project's source is passed over.
  */
-export const checkSources = Effect.fn('checkSources')(function* (root: string) {
-  const unformatted = yield* unformattedSources(root);
+export const checkSources = Effect.fn('checkSources')(function* (root: string, names: readonly string[] = []) {
+  const unformatted = yield* unformattedSources(root, names);
 
   if (Array.isReadonlyArrayNonEmpty(unformatted)) {
     const files = Array.map(unformatted, ({ file }) => {
@@ -161,10 +162,11 @@ export const checkSources = Effect.fn('checkSources')(function* (root: string) {
  * Lays out every shader and every C++ and C# file of the project as clang-format does, and prints each file it changed.
  * Fails before it writes any where that would change more of a file than its layout: with `SourceTokensChanged` where
  * its HLSL would say something else, with `SourcePlaceholderHeld` where its HLSL is to be printed, and with
- * `SourceUndecodable` where it is not UTF-8.
+ * `SourceUndecodable` where it is not UTF-8. Where names are given, only the files among them are read and written, as
+ * {@link checkSources} checks them.
  */
-export const writeSources = Effect.fn('writeSources')(function* (root: string) {
-  const unformatted = yield* unformattedSources(root);
+export const writeSources = Effect.fn('writeSources')(function* (root: string, names: readonly string[] = []) {
+  const unformatted = yield* unformattedSources(root, names);
 
   yield* Effect.forEach(
     unformatted,
