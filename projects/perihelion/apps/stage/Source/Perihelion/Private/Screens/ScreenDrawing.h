@@ -27,6 +27,12 @@ namespace Perihelion
 		 * What the layer changes on each of its parts, look by look, empty where it changes none.
 		 */
 		TArray<ScreenText::FStageDrawingChange> Changes;
+
+		/**
+		 * What fades as one, look by look, empty where the layer fades no element of several parts: such elements and
+		 * the SVG's own groups.
+		 */
+		TArray<ScreenText::FStageDrawingGroup> Fades;
 	};
 
 	/**

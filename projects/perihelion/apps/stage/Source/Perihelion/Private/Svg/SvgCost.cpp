@@ -22,6 +22,11 @@ namespace Perihelion::SvgCost
 		constexpr double OutlineSteps = 46.0;
 
 		/**
+		 * What an element takes that fades as one: it is drawn by itself and then laid over what is beneath it.
+		 */
+		constexpr double FadeSteps = 60.0;
+
+		/**
 		 * What the glow takes from the field.
 		 */
 		constexpr double FieldSteps = 300.0;
@@ -90,7 +95,7 @@ namespace Perihelion::SvgCost
 	int32 PicturesAt(const FSvgDrawing& Drawing, const FUse& Use)
 	{
 		const FSvgCost& Cost = Drawing.Cost;
-		const double Sample = Cost.StepsInCell + (Use.bHasOutline ? OutlineSteps * Cost.EdgesInReach : 0.0);
+		const double Sample = Cost.StepsInCell + (Use.bHasOutline ? OutlineSteps * Cost.EdgesInReach : 0.0) + FadeSteps * FMath::Min(Use.Fades, Cost.FadesInCell);
 
 		// The light is laid on each part in turn, which takes as long again as a look at the parts does.
 		const double Glow = Use.bHasGlow ? FieldSteps + LightSteps * Cost.SegmentsInReach + Sample : 0.0;

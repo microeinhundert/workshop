@@ -29,6 +29,11 @@ namespace Perihelion
 		 * The most segments that one cell reads for the glow.
 		 */
 		int32 SegmentsInReach = 0;
+
+		/**
+		 * The most elements with an `id` and several parts that one cell shows, each of which a layer may fade as one.
+		 */
+		int32 FadesInCell = 0;
 	};
 
 	/**

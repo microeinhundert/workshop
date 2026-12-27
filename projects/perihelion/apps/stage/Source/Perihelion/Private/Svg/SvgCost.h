@@ -70,6 +70,11 @@ namespace Perihelion::SvgCost
 		bool bHasGlow = false;
 
 		/**
+		 * How many elements of several parts it fades, each as one.
+		 */
+		int32 Fades = 0;
+
+		/**
 		 * The layer's effects. How often an echo, a split or a glitch draws the drawing is not counted here.
 		 */
 		TConstArrayView<FScreenEffect> Effects;

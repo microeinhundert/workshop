@@ -1,5 +1,6 @@
 #include "Stage/ScreenStackCost.h"
 
+#include "Algo/Count.h"
 #include "Algo/Transform.h"
 
 #include "Screens/ScreenUses.h"
@@ -178,6 +179,14 @@ namespace Perihelion::ScreenStackCost
 			}
 
 			/**
+			 * The elements they change, an override's in place of all the layer's as with the effects.
+			 */
+			const TArray<FPerihelionScreenDrawingElement>& Elements() const
+			{
+				return Override && !Override->Elements.IsEmpty() ? Override->Elements : Layer.Elements;
+			}
+
+			/**
 			 * The name of the drawing.
 			 */
 			const FString& Drawing() const
@@ -249,6 +258,20 @@ namespace Perihelion::ScreenStackCost
 		}
 
 		/**
+		 * How many elements of several parts a layer may come to fade.
+		 */
+		int32 FadesOf(const FSvgDrawing& Drawing, const FLaid& Laid)
+		{
+			return static_cast<int32>(Algo::CountIf(Laid.Elements(), [&Drawing](const FPerihelionScreenDrawingElement& Element) {
+				const FSvgName* const Name = Drawing.Names.FindByPredicate([&Element](const FSvgName& Other) {
+					return Other.Id.Equals(Element.Id, ESearchCase::CaseSensitive);
+				});
+
+				return Name && Name->Count > 1 && ReachOf({&Element.Level}, 1.0, {0.0, 1.0}).Lowest < 1.0;
+			}));
+		}
+
+		/**
 		 * How many pictures a texel of a drawing costs in a layer, over the panels that show it.
 		 */
 		int32 CostOf(const FSvgDrawing& Drawing, const FLaid& Laid, const TConstArrayView<ScreenUses::FGrain> Grains)
@@ -260,6 +283,7 @@ namespace Perihelion::ScreenStackCost
 			SvgCost::FUse Use{
 				.bHasOutline = Laid.Reach(&FPerihelionScreenLayerParameters::Outline, TEXT("Outline"), Plain.DrawingLook.Outline).Highest > 0.0,
 				.bHasGlow = Laid.Reach(&FPerihelionScreenLayerParameters::Glow, TEXT("Glow"), Plain.Glow).Highest > 0.0,
+				.Fades = FadesOf(Drawing, Laid),
 			};
 			int32 Most = 0;
 

@@ -127,6 +127,110 @@ void FScreenStackCostSpec::Define()
 		TestTrue(TEXT("Which costs"), Cost({.bHasGlow = true}) > Cost());
 	});
 
+	Describe(TEXT("counts an element that fades as one"), [this]() {
+		/**
+		 * A drawing of eight elements of two lines each, so far below one another, and one of a single line.
+		 */
+		const auto Crossings = [](const double Apart) {
+			FString Elements = TEXT("<path id=\"single\" stroke=\"red\" d=\"M4 4H60\"/>");
+
+			for (int32 Index = 0; Index < 8; ++Index)
+			{
+				Elements += FString::Printf(TEXT("<g id=\"e%d\" stroke=\"red\" transform=\"translate(0 %g)\"><path d=\"M4 0H60\"/><path d=\"M32-2V2\"/></g>"), Index, 6.0 + Apart * Index);
+			}
+
+			const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+
+			return MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+		};
+
+		/**
+		 * All eight at one level.
+		 */
+		const auto AllAt = [](const FPerihelionNumbers& Level) {
+			TArray<FPerihelionScreenDrawingElement> Elements;
+
+			for (int32 Index = 0; Index < 8; ++Index)
+			{
+				FPerihelionScreenDrawingElement& Element = Elements.AddDefaulted_GetRef();
+				Element.Id = FString::Printf(TEXT("e%d"), Index);
+				Element.Level = Level;
+			}
+
+			return Elements;
+		};
+
+		BeforeEach([this, Crossings]() {
+			Drawings.Store({TEXT("Stacked"), Crossings(0.0)});
+			Drawings.Store({TEXT("Apart"), Crossings(7.0)});
+		});
+
+		It(TEXT("as one more surface, by the most it may come to"), [this, AllAt]() {
+			FPerihelionScreenLayer Layer = Showing(TEXT("Stacked"));
+			const int32 Whole = Count(Layer);
+			FPerihelionNumbers Level;
+			Level.Values = {0.5};
+			Layer.Elements = AllAt(Level);
+			const int32 Dimmed = Count(Layer);
+			TestTrue(FString::Printf(TEXT("Eight in one place: %d pictures, and %d whole"), Dimmed, Whole), Dimmed >= Whole + 2);
+
+			FPerihelionNumbers Pulsing;
+			Pulsing.Phaser = Between(1.0, 0.0);
+			Layer.Elements = AllAt(Pulsing);
+			TestEqual(TEXT("In a phaser that begins whole"), Count(Layer), Dimmed);
+
+			FPerihelionNumbers Swinging;
+			Swinging.Swing = Between(0.0, -0.2);
+			Layer.Elements = AllAt(Swinging);
+			TestEqual(TEXT("In a swing below the whole"), Count(Layer), Dimmed);
+		});
+
+		It(TEXT("and none that stays whole, has a single part or is not there"), [this, AllAt]() {
+			FPerihelionScreenLayer Layer = Showing(TEXT("Stacked"));
+			const int32 Whole = Count(Layer);
+			FPerihelionNumbers Level;
+			Level.Values = {1.0};
+			Layer.Elements = AllAt(Level);
+			TestEqual(TEXT("At their full level"), Count(Layer), Whole);
+
+			Level.Values = {0.5};
+			Layer.Elements = AllAt(Level);
+
+			for (FPerihelionScreenDrawingElement& Element : Layer.Elements)
+			{
+				Element.Id = Element.Id.Equals(TEXT("e0")) ? TEXT("single") : TEXT("E1");
+			}
+
+			TestEqual(TEXT("A single line, and others the drawing does not have"), Count(Layer), Whole);
+		});
+
+		It(TEXT("once for those that lie apart"), [this, AllAt]() {
+			FPerihelionScreenLayer Layer = Showing(TEXT("Apart"));
+			const int32 Whole = Count(Layer);
+			FPerihelionNumbers Level;
+			Level.Values = {0.5};
+			Layer.Elements = AllAt(Level);
+			TestTrue(FString::Printf(TEXT("%d pictures, and %d whole"), Count(Layer), Whole), Count(Layer) <= Whole + 1);
+		});
+
+		It(TEXT("of an override in place of the layer's"), [this, AllAt]() {
+			FPerihelionScreenLayer Layer = Showing(TEXT("Stacked"));
+			const int32 Whole = Count(Layer);
+			FPerihelionNumbers Level;
+			Level.Values = {0.5};
+			FPerihelionScreenUse Use;
+			Use.Overrides.AddDefaulted_GetRef().Name = Layer.Name;
+			Use.Overrides[0].Elements = AllAt(Level);
+			const int32 Dimmed = Count(Layer, Use);
+			TestTrue(TEXT("Its own count"), Dimmed > Whole);
+
+			Layer.Elements = AllAt(Level);
+			Level.Values = {1.0};
+			Use.Overrides[0].Elements = AllAt(Level);
+			TestEqual(TEXT("The layer's no longer"), Count(Layer, Use), Whole);
+		});
+	});
+
 	It(TEXT("counts what moves an effect by the most it reaches"), [this]() {
 		/**
 		 * What the drawing costs in a warp of a strength, whole, of a size.

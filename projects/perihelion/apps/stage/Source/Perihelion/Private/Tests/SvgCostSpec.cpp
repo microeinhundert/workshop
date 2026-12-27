@@ -87,6 +87,28 @@ void FSvgCostSpec::Define()
 		}
 	});
 
+	It(TEXT("counts the elements it fades as far as one place shows them"), [this]() {
+		/**
+		 * The pictures of eight elements of two lines each, so far below one another, where so many of them fade.
+		 */
+		const auto Fading = [this](const double Apart, const int32 Fades, const bool bHasGlow) {
+			FString Elements;
+
+			for (int32 Index = 0; Index < 8; ++Index)
+			{
+				Elements += FString::Printf(TEXT("<g id=\"e%d\" stroke=\"red\" transform=\"translate(0 %g)\"><path d=\"M4 0H60\"/><path d=\"M32-2V2\"/></g>"), Index, 6.0 + Apart * Index);
+			}
+
+			const auto Drawing = DrawingOf(Elements);
+
+			return TestTrue(TEXT("it is taken"), Drawing.HasValue()) ? SvgCost::PicturesAt(Drawing.GetValue(), {.bHasGlow = bHasGlow, .Fades = Fades}) : 0;
+		};
+
+		TestTrue(TEXT("each in one place costs more"), Fading(0.0, 4, false) > Fading(0.0, 0, false) && Fading(0.0, 8, false) > Fading(0.0, 4, false));
+		TestTrue(TEXT("the glow has them once more"), Fading(0.0, 8, true) - Fading(0.0, 0, true) > Fading(0.0, 8, false) - Fading(0.0, 0, false));
+		TestEqual(TEXT("eight apart cost as one"), Fading(7.0, 8, false), Fading(7.0, 1, false));
+	});
+
 	It(TEXT("counts an effect that has a texel look at more of the drawing"), [this]() {
 		const auto Drawing = DrawingOf(Tangle(4));
 

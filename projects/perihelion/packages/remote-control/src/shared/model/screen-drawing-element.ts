@@ -23,7 +23,7 @@ export const ScreenDrawingElement = Schema.Struct({
   }),
   level: pictureNumbersOf(LEVEL)
     .annotate({
-      description: 'How strongly it shows, times that of the elements around it. Left out, it shows in full.',
+      description: 'How strongly it shows, times that of the elements around it. A group fades as one, so its shapes do not show through each other. Left out, it shows in full.',
     })
     .pipe(Schema.optionalKey),
 });

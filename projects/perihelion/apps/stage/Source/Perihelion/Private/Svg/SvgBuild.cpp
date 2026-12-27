@@ -167,7 +167,8 @@ namespace Perihelion::SvgBuild
 		constexpr const TCHAR* TooManyPoints = TEXT("the drawing has too many curves and points up to here; simplify its paths.");
 
 		/**
-		 * What is wrong with a drawing that takes longer to be made than one may, at the shape that brings it past that.
+		 * What is wrong with a drawing that takes longer to be made than one may, at the shape that brings it past
+		 * that.
 		 */
 		constexpr const TCHAR* TooMuchWork = TEXT("the drawing takes too long to be made ready up to here; simplify its paths or merge its shapes.");
 
@@ -424,8 +425,8 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Makes a drawing of a picture, its curves cut so finely, out of what is left to its paths. Gives why not, where
-		 * that is too much.
+		 * Makes a drawing of a picture, its curves cut so finely, out of what is left to its paths. Gives why not,
+		 * where that is too much.
 		 */
 		TOptional<FSvgRefusal> Make(FSvgDrawing& Drawing, const FSvgPicture& Picture, const double Tolerance, FSvgLineBudget& Left)
 		{
@@ -472,12 +473,12 @@ namespace Perihelion::SvgBuild
 
 			for (const FSvgGroup& Group : Picture.Groups)
 			{
-				Drawing.Groups.Add({.Opacity = static_cast<float>(Group.Opacity), .Parent = Group.Parent, .Depth = Group.Depth});
+				Drawing.Groups.Add({.Opacity = static_cast<float>(Group.Opacity), .Parent = Group.Parent, .Depth = Group.Depth, .Level = 1.0f});
 			}
 
 			if (Drawing.Groups.IsEmpty())
 			{
-				Drawing.Groups.Add({.Opacity = 1.0f, .Parent = -1});
+				Drawing.Groups.Add({.Opacity = 1.0f, .Parent = -1, .Level = 1.0f});
 			}
 
 			if (Parts.Stops.IsEmpty())

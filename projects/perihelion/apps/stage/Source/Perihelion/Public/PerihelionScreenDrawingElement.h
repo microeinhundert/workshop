@@ -30,7 +30,8 @@ struct PERIHELION_API FPerihelionScreenDrawingElement
 	TOptional<FPerihelionColor> Color;
 
 	/**
-	 * How strongly it shows, 0 to 1, times that of the elements round it.
+	 * How strongly it shows, 0 to 1, times that of the elements round it. Its shapes fade as one and do not show
+	 * through each other.
 	 */
 	UPROPERTY()
 	FPerihelionNumbers Level;

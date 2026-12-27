@@ -577,6 +577,47 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
+		 * The most elements with an `id` and several parts that one cell of a drawing shows.
+		 */
+		int32 FadesInCellOf(const FSvgDrawing& Drawing)
+		{
+			// The first part of each such element round a part.
+			TArray<TArray<int32>> Around;
+			Around.SetNum(Drawing.Parts.Num());
+
+			for (const FSvgName& Name : Drawing.Names)
+			{
+				for (int32 Part = Name.First; Name.Count > 1 && Part < Name.First + Name.Count; ++Part)
+				{
+					Around[Part].Add(Name.First);
+				}
+			}
+
+			int32 Most = 0;
+
+			for (const FStageDrawingCell& Cell : Drawing.Cells)
+			{
+				int32 Count = 0;
+				int32 Before = INDEX_NONE;
+
+				// One that begins no later than the part before holds that part too, and is counted.
+				for (const FStageDrawingEntry& Entry : TConstArrayView<FStageDrawingEntry>(Drawing.Entries).Mid(Cell.FirstEntry, Cell.EntryCount))
+				{
+					for (const int32 First : Around[Entry.Part])
+					{
+						Count += First > Before ? 1 : 0;
+					}
+
+					Before = Entry.Part;
+				}
+
+				Most = FMath::Max(Most, Count);
+			}
+
+			return Most;
+		}
+
+		/**
 		 * Gives a drawing a grid with what its cells hold, in the order of the cells and in each as it is painted.
 		 */
 		void Take(FSvgDrawing& Drawing, const FSvgRaster& Raster, const FHeld& Held)
@@ -637,7 +678,7 @@ namespace Perihelion::SvgGrid
 			Drawing.Whole.CellSize = static_cast<float>(Raster.Size);
 			Drawing.Whole.Near = static_cast<float>(NearShare * Raster.Size);
 			Drawing.Whole.Reach = static_cast<float>(Reach);
-			Drawing.Cost = {.Segments = Drawing.Segments.Num(), .StepsInCell = FMath::Max(Held.StepsIn), .EdgesInReach = FMath::Max(EdgesIn), .SegmentsInReach = FMath::Max(SegmentsIn)};
+			Drawing.Cost = {.Segments = Drawing.Segments.Num(), .StepsInCell = FMath::Max(Held.StepsIn), .EdgesInReach = FMath::Max(EdgesIn), .SegmentsInReach = FMath::Max(SegmentsIn), .FadesInCell = FadesInCellOf(Drawing)};
 		}
 	}
 

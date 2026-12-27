@@ -88,6 +88,11 @@ namespace Perihelion::ScreenText
 			 */
 			TConstArrayView<FStageDrawingChange> StageDrawingChanges;
 
+			/**
+			 * What fades as one, look by look, where the layer fades any element of several parts.
+			 */
+			TConstArrayView<FStageDrawingGroup> StageDrawingFades;
+
 #include "StageDrawing.ush"
 #include "StageDrawingGradient.ush"
 #include "StageDrawingLayer.ush"
@@ -118,7 +123,8 @@ namespace Perihelion::ScreenLight
 				.StageDrawingGroups = Drawing.Groups,
 				.StageDrawingField = Drawing.Field,
 				.StageDrawingLooks = Layer.Looks,
-				.StageDrawingChanges = Layer.Changes};
+				.StageDrawingChanges = Layer.Changes,
+				.StageDrawingFades = Layer.Fades};
 
 			return Text.StageDrawingBlended(Beneath, Point, Layer, Phase);
 		}

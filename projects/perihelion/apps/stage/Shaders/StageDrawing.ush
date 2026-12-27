@@ -65,6 +65,11 @@ StructuredBuffer<FStageDrawingLook> StageDrawingLooks;
  * What the layer changes on each part, look by look, where it changes any.
  */
 StructuredBuffer<FStageDrawingChange> StageDrawingChanges;
+
+/**
+ * The groups that fade as one, look by look, where the layer fades any: the drawing's own and its elements.
+ */
+StructuredBuffer<FStageDrawingGroup> StageDrawingFades;
 #endif
 
 /**
@@ -125,7 +130,7 @@ struct FStageDrawingInk
 };
 
 /**
- * The light that a drawing's parts throw on a texel, as far as they are painted.
+ * The light that a drawing's parts throw on a texel, as far as they are painted: those of one group, or of none.
  */
 struct FStageDrawingGlow
 {
@@ -148,7 +153,13 @@ struct FStageDrawingGlow
 	 * The wide light at each of the four texels of the field round the place, squared.
 	 */
 	float3 Squares[4];
+};
 
+/**
+ * The four texels of the field round a place, and how far their parts are read.
+ */
+struct FStageDrawingCorners
+{
 	/**
 	 * How much each of them counts.
 	 */
@@ -765,8 +776,22 @@ FStageDrawingChange StageDrawingChangeOf(FStageDrawingLook Look, int Part)
 	Change.Colour.w = 0.0;
 	Change.Level = 1.0;
 	Change.Draw = -1.0;
-	Change.Filler = float2(0.0, 0.0);
+	Change.Group = StageDrawingParts[Part].Group;
+	Change.Filler = 0.0;
 	return Change;
+}
+
+/**
+ * A group that fades as one, by its place among those of a look.
+ */
+FStageDrawingGroup StageDrawingGroupOf(FStageDrawingLook Look, int Group)
+{
+	if (Look.FirstGroup >= 0)
+	{
+		return StageDrawingFades[Look.FirstGroup + Group];
+	}
+
+	return StageDrawingGroups[Group];
 }
 
 /**
@@ -819,15 +844,15 @@ FStageDrawingInk StageDrawingPainted(FStageDrawingInk Beneath, float4 Light, flo
 /**
  * Ink with a group's own laid over it, faded as one.
  */
-FStageDrawingInk StageDrawingGrouped(FStageDrawingInk Beneath, FStageDrawingInk Group, float Opacity)
+FStageDrawingInk StageDrawingGrouped(FStageDrawingInk Beneath, FStageDrawingInk Own, FStageDrawingGroup Group)
 {
-	if (Group.Touched <= 0.0)
+	if (Own.Touched <= 0.0)
 	{
 		return Beneath;
 	}
 
-	const float Whole = 1.0 / Group.Touched;
-	return StageDrawingOver(Beneath, Opacity * StageDrawingEncoded(Whole * Group.Colour), Opacity * Whole * Group.Cover, Group.Touched);
+	const float Whole = 1.0 / Own.Touched;
+	return StageDrawingOver(Beneath, Group.Opacity * StageDrawingEncoded(Whole * Own.Colour), Group.Opacity * Whole * Own.Cover, Group.Level * Own.Touched);
 }
 
 /**
@@ -1016,23 +1041,6 @@ float StageDrawingNearGlowOf(FStageDrawingLook Look, FStageDrawingEntry Entry, F
 }
 
 /**
- * How much of a part shows through the groups round it.
- */
-float StageDrawingOpacityOf(FStageDrawingPart Part)
-{
-	float Opacity = 1.0;
-	int Group = Part.Group;
-
-	for (int Level = 0; Level < StageDrawingGroupDepth && Group >= 0; ++Level)
-	{
-		Opacity = Opacity * StageDrawingGroups[Group].Opacity;
-		Group = StageDrawingGroups[Group].Parent;
-	}
-
-	return Opacity;
-}
-
-/**
  * How much of a light shows on a colour: all of it on black, and the less the brighter the colour is to the eye, so
  * the light of one part leaves another's colours clean.
  */
@@ -1043,69 +1051,62 @@ float StageDrawingTakenBy(float3 Colour)
 }
 
 /**
- * A light that lies nowhere yet, at a place of the field.
+ * A light that lies nowhere yet, on what takes so much of it.
  */
-FStageDrawingGlow StageDrawingGlowAt(float2 Place)
+FStageDrawingGlow StageDrawingNoGlow(float Taken)
 {
-	const FStageDrawing Drawing = StageDrawings[0];
-	const float Across = (Place.x - Drawing.FieldCorner.x) / Drawing.FieldTexel - 0.5;
-	const float Up = (Place.y - Drawing.FieldCorner.y) / Drawing.FieldTexel - 0.5;
-	const bool bIsWithin = Across >= 0.0 && Up >= 0.0 && Across < float(Drawing.FieldAcross - 1) && Up < float(Drawing.FieldUp - 1);
 	FStageDrawingGlow Glow;
 	Glow.Near = float3(0.0, 0.0, 0.0);
 	Glow.NearWhole = 0.0;
-	Glow.Taken = 1.0;
+	Glow.Taken = Taken;
 
 	for (int Corner = 0; Corner < 4; ++Corner)
 	{
-		const int Right = Corner % 2;
-		const int Above = Corner / 2;
-		const int Texel = bIsWithin ? (int(Up) + Above) * Drawing.FieldAcross + int(Across) + Right : 0;
 		Glow.Squares[Corner] = float3(0.0, 0.0, 0.0);
-		Glow.Shares[Corner] = abs(1.0 - float(Right) - frac(Across)) * abs(1.0 - float(Above) - frac(Up));
-		Glow.Next[Corner] = StageDrawingGlowParts * Texel;
-		Glow.Last[Corner] = StageDrawingGlowParts * (bIsWithin ? Texel + 1 : 0);
 	}
 
 	return Glow;
 }
 
 /**
- * A light with the wide one added of every part up to one in their order. The parts' light adds up as sound does, so a
- * dark part takes none from a bright one beside it.
+ * The texels of the field round a place, none of their parts read. Outside the field they have none.
  */
-FStageDrawingGlow StageDrawingWidened(FStageScreenLayer Drawn, FStageDrawingLook Look, FStageDrawingGlow Beneath, int Last, float Cycle)
+FStageDrawingCorners StageDrawingCornersAt(float2 Place)
 {
-	FStageDrawingGlow Glow = Beneath;
+	const FStageDrawing Drawing = StageDrawings[0];
+	const float Across = (Place.x - Drawing.FieldCorner.x) / Drawing.FieldTexel - 0.5;
+	const float Up = (Place.y - Drawing.FieldCorner.y) / Drawing.FieldTexel - 0.5;
+	const bool bIsWithin = Across >= 0.0 && Up >= 0.0 && Across < float(Drawing.FieldAcross - 1) && Up < float(Drawing.FieldUp - 1);
+	FStageDrawingCorners Corners;
 
 	for (int Corner = 0; Corner < 4; ++Corner)
 	{
-		while (Glow.Next[Corner] < Glow.Last[Corner])
-		{
-			const FStageDrawingFieldTexel Lit = StageDrawingField[Glow.Next[Corner]];
-
-			if (Lit.Part < 0 || Lit.Part > Last)
-			{
-				break;
-			}
-
-			const FStageDrawingPart Part = StageDrawingParts[Lit.Part];
-			const FStageDrawingChange Change = StageDrawingChangeOf(Look, Lit.Part);
-			const float Bloom = StageDrawingBloom(StageDrawingRunOf(Look, Change, Cycle));
-			const float Shown = Part.Kind == StageDrawingStroke ? Bloom : max(Look.Fill, saturate(Look.Outline) * Bloom);
-			float4 Own;
-			Own.x = float(Lit.Colour & 255) / 255.0;
-			Own.y = float((Lit.Colour >> 8) & 255) / 255.0;
-			Own.z = float((Lit.Colour >> 16) & 255) / 255.0;
-			Own.w = float((Lit.Colour >> 24) & 255) / 255.0;
-			const float4 Paint = StageDrawingPaintOf(Drawn, Part, Change, Own);
-			const float3 Light = Glow.Taken * Shown * Lit.Strength * Change.Level * StageDrawingOpacityOf(Part) * Paint.w * float3(Paint.x, Paint.y, Paint.z);
-			Glow.Squares[Corner] = Glow.Squares[Corner] + float3(Light.x * Light.x, Light.y * Light.y, Light.z * Light.z);
-			Glow.Next[Corner] = Glow.Next[Corner] + 1;
-		}
+		const int Right = Corner % 2;
+		const int Above = Corner / 2;
+		const int Texel = bIsWithin ? (int(Up) + Above) * Drawing.FieldAcross + int(Across) + Right : 0;
+		Corners.Shares[Corner] = abs(1.0 - float(Right) - frac(Across)) * abs(1.0 - float(Above) - frac(Up));
+		Corners.Next[Corner] = StageDrawingGlowParts * Texel;
+		Corners.Last[Corner] = StageDrawingGlowParts * (bIsWithin ? Texel + 1 : 0);
 	}
 
-	return Glow;
+	return Corners;
+}
+
+/**
+ * The wide light a part gives a texel of the field, linear, before the groups round it fade it.
+ */
+float3 StageDrawingWideLightOf(FStageScreenLayer Drawn, FStageDrawingLook Look, FStageDrawingFieldTexel Lit, FStageDrawingChange Change, float Cycle)
+{
+	const FStageDrawingPart Part = StageDrawingParts[Lit.Part];
+	const float Bloom = StageDrawingBloom(StageDrawingRunOf(Look, Change, Cycle));
+	const float Shown = Part.Kind == StageDrawingStroke ? Bloom : max(Look.Fill, saturate(Look.Outline) * Bloom);
+	float4 Own;
+	Own.x = float(Lit.Colour & 255) / 255.0;
+	Own.y = float((Lit.Colour >> 8) & 255) / 255.0;
+	Own.z = float((Lit.Colour >> 16) & 255) / 255.0;
+	Own.w = float((Lit.Colour >> 24) & 255) / 255.0;
+	const float4 Paint = StageDrawingPaintOf(Drawn, Part, Change, Own);
+	return Shown * Lit.Strength * Change.Level * Paint.w * float3(Paint.x, Paint.y, Paint.z);
 }
 
 /**
@@ -1128,9 +1129,27 @@ FStageDrawingGlow StageDrawingCoveredGlow(FStageDrawingGlow Beneath, float3 Colo
 }
 
 /**
+ * A light with a group's own ink and light laid over it, faded as one.
+ */
+FStageDrawingGlow StageDrawingGroupedGlow(FStageDrawingGlow Beneath, FStageDrawingGlow Own, FStageDrawingInk Ink, FStageDrawingGroup Group)
+{
+	const float Shows = Group.Opacity * Group.Level;
+	FStageDrawingGlow Glow = StageDrawingCoveredGlow(Beneath, 1.0 / max(Ink.Cover, 1e-6) * Ink.Colour, Shows * Ink.Cover);
+	Glow.Near = Glow.Near + Shows * Own.Near;
+	Glow.NearWhole = Glow.NearWhole + Shows * Own.NearWhole;
+
+	for (int Corner = 0; Corner < 4; ++Corner)
+	{
+		Glow.Squares[Corner] = Glow.Squares[Corner] + Shows * Shows * Own.Squares[Corner];
+	}
+
+	return Glow;
+}
+
+/**
  * What a light is in all, linear.
  */
-float3 StageDrawingGlowOf(FStageDrawingGlow Glow)
+float3 StageDrawingGlowOf(FStageDrawingGlow Glow, FStageDrawingCorners Corners)
 {
 	// Where many lines meet their light fills up and does not grow without end.
 	float3 Whole = 1.0 / (1.0 + 0.5 * Glow.NearWhole) * Glow.Near;
@@ -1138,7 +1157,7 @@ float3 StageDrawingGlowOf(FStageDrawingGlow Glow)
 	for (int Corner = 0; Corner < 4; ++Corner)
 	{
 		const float3 Squares = Glow.Squares[Corner];
-		Whole = Whole + Glow.Shares[Corner] * float3(sqrt(Squares.x), sqrt(Squares.y), sqrt(Squares.z));
+		Whole = Whole + Corners.Shares[Corner] * float3(sqrt(Squares.x), sqrt(Squares.y), sqrt(Squares.z));
 	}
 
 	return Whole;
@@ -1151,49 +1170,56 @@ float3 StageDrawingGlowOf(FStageDrawingGlow Glow)
 FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel Texel, float Cycle, bool bHasGlow)
 {
 	const FStageDrawingLook Look = StageDrawingLooks[Texel.Point.Look];
-	FStageDrawingGlow Glow = StageDrawingGlowAt(Texel.Point.Place);
 	const int CellIndex = StageDrawingCellOf(Texel.Point.Place);
+	int FirstEntry = 0;
+	int EntryCount = 0;
 
-	if (CellIndex < 0 || StageDrawingCells[max(CellIndex, 0)].EntryCount == 0)
+	if (CellIndex >= 0)
 	{
-		// Nothing is painted near by, but the light of what is further off comes here.
-		FStageDrawingInk Empty = StageDrawingNone();
-
-		if (bHasGlow)
-		{
-			Empty.Glow = StageDrawingGlowOf(StageDrawingWidened(Drawn, Look, Glow, StageDrawingAllParts, Cycle));
-		}
-
-		return Empty;
+		FirstEntry = StageDrawingCells[CellIndex].FirstEntry;
+		EntryCount = StageDrawingCells[CellIndex].EntryCount;
 	}
 
-	const FStageDrawingCell Cell = StageDrawingCells[CellIndex];
+	// Where nothing is painted near by, the light of what is further off still comes.
+	if (EntryCount == 0 && !bHasGlow)
+	{
+		return StageDrawingNone();
+	}
+
 	const float Within = StageDrawingWithin(Texel, 0.0);
+	FStageDrawingCorners Corners = StageDrawingCornersAt(Texel.Point.Place);
 	FStageDrawingInk Inks[StageDrawingGroupDepth + 1];
+	FStageDrawingGlow Glows[StageDrawingGroupDepth + 1];
 	int Open[StageDrawingGroupDepth + 1];
 	int Depth = 0;
 	Inks[0] = StageDrawingNone();
+	Glows[0] = StageDrawingNoGlow(1.0);
 	Open[0] = -1;
 
-	for (int Index = 0; Index <= Cell.EntryCount; ++Index)
+	for (int Index = 0; Index <= EntryCount; ++Index)
 	{
 		// Past the last part every group is closed.
-		const bool bIsLast = Index == Cell.EntryCount;
-		const FStageDrawingEntry Entry = StageDrawingEntries[Cell.FirstEntry + (bIsLast ? 0 : Index)];
-		const FStageDrawingPart Part = StageDrawingParts[bIsLast ? 0 : Entry.Part];
+		const bool bIsLast = Index == EntryCount;
 		int Path[StageDrawingGroupDepth + 1];
 		int Wanted = 0;
-		int Group = bIsLast ? -1 : Part.Group;
+		int Group = -1;
+		int LastLit = StageDrawingAllParts;
+
+		if (!bIsLast)
+		{
+			LastLit = StageDrawingEntries[FirstEntry + Index].Part;
+			Group = StageDrawingChangeOf(Look, LastLit).Group;
+		}
 
 		if (Group >= 0)
 		{
-			Wanted = StageDrawingGroups[Group].Depth + 1;
+			Wanted = StageDrawingGroupOf(Look, Group).Depth + 1;
 		}
 
 		for (int Level = Wanted; Level > 0; --Level)
 		{
 			Path[Level] = Group;
-			Group = StageDrawingGroups[Group].Parent;
+			Group = StageDrawingGroupOf(Look, Group).Parent;
 		}
 
 		int Shared = 0;
@@ -1205,7 +1231,14 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 
 		while (Depth > Shared)
 		{
-			Inks[Depth - 1] = StageDrawingGrouped(Inks[Depth - 1], Inks[Depth], StageDrawingGroups[Open[Depth]].Opacity);
+			const FStageDrawingGroup Closed = StageDrawingGroupOf(Look, Open[Depth]);
+
+			if (bHasGlow)
+			{
+				Glows[Depth - 1] = StageDrawingGroupedGlow(Glows[Depth - 1], Glows[Depth], Inks[Depth], Closed);
+			}
+
+			Inks[Depth - 1] = StageDrawingGrouped(Inks[Depth - 1], Inks[Depth], Closed);
 			--Depth;
 		}
 
@@ -1214,11 +1247,41 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 			++Depth;
 			Open[Depth] = Path[Depth];
 			Inks[Depth] = StageDrawingNone();
+			Glows[Depth] = StageDrawingNoGlow(Glows[Depth - 1].Taken);
 		}
 
-		if (bHasGlow)
+		// The wide light of every part up to this one. It adds up as sound does, so a dark part takes none from a
+		// bright one beside it.
+		for (int Corner = 0; Corner < 4 && bHasGlow; ++Corner)
 		{
-			Glow = StageDrawingWidened(Drawn, Look, Glow, bIsLast ? StageDrawingAllParts : Entry.Part, Cycle);
+			while (Corners.Next[Corner] < Corners.Last[Corner])
+			{
+				const FStageDrawingFieldTexel Lit = StageDrawingField[Corners.Next[Corner]];
+
+				if (Lit.Part < 0 || Lit.Part > LastLit)
+				{
+					break;
+				}
+
+				const FStageDrawingChange Lighting = StageDrawingChangeOf(Look, Lit.Part);
+				float Shows = 1.0;
+				int Into = 0;
+				int Outer = Lighting.Group;
+
+				// It joins the innermost group round its part that is open, faded by those within that.
+				while (Outer >= 0 && Into == 0)
+				{
+					const FStageDrawingGroup Round = StageDrawingGroupOf(Look, Outer);
+					const bool bIsOpen = Open[Round.Depth < Depth ? Round.Depth + 1 : 0] == Outer;
+					Into = bIsOpen ? Round.Depth + 1 : 0;
+					Shows = bIsOpen ? Shows : Shows * Round.Opacity * Round.Level;
+					Outer = Round.Parent;
+				}
+
+				const float3 Light = Glows[Into].Taken * Shows * StageDrawingWideLightOf(Drawn, Look, Lit, Lighting, Cycle);
+				Glows[Into].Squares[Corner] = Glows[Into].Squares[Corner] + float3(Light.x * Light.x, Light.y * Light.y, Light.z * Light.z);
+				Corners.Next[Corner] = Corners.Next[Corner] + 1;
+			}
 		}
 
 		if (bIsLast)
@@ -1226,6 +1289,8 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 			break;
 		}
 
+		const FStageDrawingEntry Entry = StageDrawingEntries[FirstEntry + Index];
+		const FStageDrawingPart Part = StageDrawingParts[Entry.Part];
 		const FStageDrawingChange Change = StageDrawingChangeOf(Look, Entry.Part);
 		const FStageDrawingRun Run = StageDrawingRunOf(Look, Change, Cycle);
 		const float Share = Change.Level > 0.0 ? Change.Level * StageDrawingShareAt(Texel, Entry, Part, Run, Within) : 0.0;
@@ -1241,18 +1306,17 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 
 		if (bHasGlow)
 		{
-			const float Shows = StageDrawingOpacityOf(Part) * Paint.w;
-			const float Strength = Glow.Taken * Lights * Change.Level * Shows;
+			const float Strength = Glows[Depth].Taken * Lights * Change.Level * Paint.w;
 			const float3 Colour = float3(Paint.x, Paint.y, Paint.z);
-			Glow.Near = Glow.Near + Strength * Colour;
-			Glow.NearWhole = Glow.NearWhole + Strength * max(Colour.x, max(Colour.y, Colour.z));
-			Glow = StageDrawingCoveredGlow(Glow, Colour, Share * Shows);
+			Glows[Depth].Near = Glows[Depth].Near + Strength * Colour;
+			Glows[Depth].NearWhole = Glows[Depth].NearWhole + Strength * max(Colour.x, max(Colour.y, Colour.z));
+			Glows[Depth] = StageDrawingCoveredGlow(Glows[Depth], Colour, Share * Paint.w);
 		}
 	}
 
 	if (bHasGlow)
 	{
-		Inks[0].Glow = StageDrawingGlowOf(Glow);
+		Inks[0].Glow = StageDrawingGlowOf(Glows[0], Corners);
 	}
 
 	return Inks[0];

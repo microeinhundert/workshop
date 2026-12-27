@@ -472,7 +472,7 @@ struct FStageDrawingStop
 struct FStageDrawingGroup
 {
 	/**
-	 * How much of it shows, 0 to 1.
+	 * How much of it the drawing's own text shows, 0 to 1: a share of its colour's steps in sRGB.
 	 */
 	float Opacity;
 
@@ -487,9 +487,9 @@ struct FStageDrawingGroup
 	int Depth;
 
 	/**
-	 * Fills the struct to whole 16 bytes.
+	 * How strongly the layer shows it, 0 to 1: a share of its light.
 	 */
-	float Filler;
+	float Level;
 };
 
 /**
@@ -530,7 +530,7 @@ struct FStageDrawingChange
 	float4 Colour;
 
 	/**
-	 * How strongly it shows, 0 to 1.
+	 * How strongly it shows, 0 to 1, beside the groups round it.
 	 */
 	float Level;
 
@@ -540,9 +540,14 @@ struct FStageDrawingChange
 	float Draw;
 
 	/**
+	 * The innermost group round it that fades as one, among those of its look, -1 for none.
+	 */
+	int Group;
+
+	/**
 	 * Fills the struct to whole 16 bytes.
 	 */
-	float2 Filler;
+	float Filler;
 };
 
 /**
@@ -621,12 +626,12 @@ struct FStageDrawingLook
 	float Rotation;
 
 	/**
-	 * Fills the struct to whole 16 bytes, with the next.
+	 * The place of its first group among those of all looks, -1 where the layer fades none and the drawing's own count.
 	 */
-	float Filler;
+	int FirstGroup;
 
 	/**
 	 * Fills the struct to whole 16 bytes.
 	 */
-	float2 FillerRest;
+	float2 Filler;
 };

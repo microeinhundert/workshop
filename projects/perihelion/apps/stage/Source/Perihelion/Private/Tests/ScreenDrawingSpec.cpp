@@ -692,6 +692,111 @@ void FScreenDrawingSpec::Define()
 		TestTrue(TEXT("one line drawn half"), At(Drawn, 48, 16).G < 0.1f && At(Drawn, 48, 48).G > 0.9f);
 	});
 
+	Describe(TEXT("fades an element with several parts as one"), [this]() {
+		/**
+		 * Two white lines that cross in the middle, in a group with an `id` and what else is given.
+		 */
+		const auto Crossing = [this](const TCHAR* const Given = TEXT("")) {
+			return LayerOf(FString::Printf(TEXT("<g id=\"cross\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\"%s><path d=\"M8 32H56\"/><path d=\"M32 8V56\"/></g>"), Given));
+		};
+
+		/**
+		 * A layer with its element shown at a level.
+		 */
+		const auto Dimmed = [](FScreenLayer Layer, const TCHAR* const Id, const double Level) {
+			Layer.DrawingLook.Elements = {{.Id = Id, .Level = Level}};
+
+			return Layer;
+		};
+
+		/**
+		 * A picture at a share of its light.
+		 */
+		const auto ShareOf = [](TArray<FLinearColor> Picture, const float Share) {
+			for (FLinearColor& Color : Picture)
+			{
+				Color *= Share;
+			}
+
+			return Picture;
+		};
+
+		It(TEXT("evenly where its lines cross"), [this, Crossing, Dimmed, ShareOf]() {
+			for (const float Level : {0.75f, 0.5f, 0.1f})
+			{
+				const double Difference = DifferenceOf(PictureOf(Dimmed(Crossing(), TEXT("cross"), Level)), ShareOf(PictureOf(Crossing()), Level));
+				TestTrue(FString::Printf(TEXT("at %g it differs by %.4f from the whole at that light"), Level, Difference), Difference < 0.002);
+			}
+
+			TestTrue(TEXT("at 0 nothing of it is left"), AreaOf(PictureOf(Dimmed(Crossing(), TEXT("cross"), 0.0))) == 0.0);
+		});
+
+		It(TEXT("a surface and the line round it too"), [this, Dimmed, ShareOf]() {
+			const FScreenLayer Whole = LayerOf(TEXT("<circle id=\"disc\" fill=\"red\" stroke=\"#0f0\" stroke-width=\"12\" cx=\"32\" cy=\"32\" r=\"18\"/>"));
+			TestTrue(TEXT("no red shows through the line"), DifferenceOf(PictureOf(Dimmed(Whole, TEXT("disc"), 0.5)), ShareOf(PictureOf(Whole), 0.5f)) < 0.002);
+		});
+
+		It(TEXT("over what lies beneath it"), [this, Dimmed]() {
+			const FScreenLayer Whole = LayerOf(TEXT("<rect fill=\"#00f\" width=\"64\" height=\"64\"/><g id=\"top\" fill=\"red\"><rect y=\"8\" width=\"64\" height=\"32\"/><rect y=\"24\" width=\"64\" height=\"32\"/></g>"));
+			const TArray<FLinearColor> Picture = PictureOf(Dimmed(Whole, TEXT("top"), 0.5));
+			TestShows(TEXT("where one is"), At(Picture, 32, 12), FLinearColor(0.5f, 0.0f, 0.5f));
+			TestShows(TEXT("where both are"), At(Picture, 32, 32), FLinearColor(0.5f, 0.0f, 0.5f));
+			TestShows(TEXT("where neither is"), At(Picture, 32, 60), FLinearColor(0.0f, 0.0f, 1.0f));
+		});
+
+		It(TEXT("with an opacity of the text's own"), [this, Crossing, Dimmed, ShareOf]() {
+			const FScreenLayer Faint = Crossing(TEXT(" opacity=\".5\""));
+			TestTrue(TEXT("the same element's"), DifferenceOf(PictureOf(Dimmed(Faint, TEXT("cross"), 0.5)), ShareOf(PictureOf(Faint), 0.5f)) < 0.002);
+			const FScreenLayer Within =
+				LayerOf(TEXT("<g id=\"all\" fill=\"#fff\"><g opacity=\".5\"><rect x=\"8\" y=\"8\" width=\"30\" height=\"30\"/><rect x=\"20\" y=\"20\" width=\"30\" height=\"30\"/></g><rect x=\"40\" y=\"40\" width=\"16\" height=\"16\"/></g>"));
+			TestTrue(TEXT("one's within it"), DifferenceOf(PictureOf(Dimmed(Within, TEXT("all"), 0.5)), ShareOf(PictureOf(Within), 0.5f)) < 0.002);
+		});
+
+		It(TEXT("elements within each other, however deep"), [this]() {
+			FScreenLayer Layer =
+				LayerOf(TEXT("<g id=\"a\" fill=\"#fff\"><rect width=\"8\" height=\"64\"/><g id=\"b\"><rect x=\"8\" width=\"8\" height=\"64\"/><g id=\"c\"><rect x=\"16\" width=\"8\" height=\"64\"/><g id=\"d\"><rect x=\"24\" width=\"8\" height=\"64\"/>")
+						TEXT("<g id=\"e\"><rect x=\"32\" width=\"8\" height=\"64\"/><g id=\"f\"><rect x=\"40\" width=\"8\" height=\"64\"/><rect x=\"48\" width=\"8\" height=\"64\"/></g></g></g></g></g></g>"));
+
+			for (const TCHAR* const Id : {TEXT("f"), TEXT("a"), TEXT("e"), TEXT("b"), TEXT("d"), TEXT("c")})
+			{
+				Layer.DrawingLook.Elements.Add({.Id = Id, .Level = 0.8});
+			}
+
+			const TArray<FLinearColor> Picture = PictureOf(Layer);
+
+			for (int32 Depth = 1; Depth <= 6; ++Depth)
+			{
+				TestNearlyEqual(FString::Printf(TEXT("%d of them"), Depth), At(Picture, 8 * Depth - 4, 32).G, FMath::Pow(0.8f, Depth), 0.002f);
+			}
+		});
+
+		It(TEXT("with its glow, which no line lets through more than another"), [this, Crossing, Dimmed]() {
+			FScreenLayer Whole = Crossing();
+			Whole.Glow = 1.0;
+			const TArray<FLinearColor> Picture = PictureOf(Dimmed(Whole, TEXT("cross"), 0.5));
+			TestNearlyEqual(TEXT("where the lines cross as along one"), At(Picture, 32, 32).G, At(Picture, 14, 32).G, 0.005f);
+			TestNearlyEqual(TEXT("and along the other"), At(Picture, 32, 32).G, At(Picture, 32, 14).G, 0.005f);
+			const float Beside = At(Picture, 26, 26).G;
+			TestTrue(FString::Printf(TEXT("beside them it glows (%.4f), and less than undimmed"), Beside), Beside > 0.05f && Beside < At(PictureOf(Whole), 26, 26).G);
+		});
+
+		It(TEXT("without taking the glow of what lies beneath it as if it were whole"), [this, Dimmed]() {
+			FScreenLayer Whole = LayerOf(TEXT("<path stroke=\"red\" stroke-width=\"4\" d=\"M28 0V64\"/><g id=\"top\"><rect x=\"32\" y=\"8\" width=\"24\" height=\"32\"/><rect x=\"32\" y=\"24\" width=\"24\" height=\"32\"/></g>"));
+			Whole.Glow = 1.0;
+			const float Free = At(PictureOf(Dimmed(Whole, TEXT("top"), 0.0)), 35, 32).R;
+			TestTrue(TEXT("the line glows there"), Free > 0.05f);
+			TestNearlyEqual(TEXT("half of it under both dark surfaces"), At(PictureOf(Dimmed(Whole, TEXT("top"), 0.5)), 35, 32).R, 0.5f * Free, 0.02f * Free);
+			TestNearlyEqual(TEXT("and under one"), At(PictureOf(Dimmed(Whole, TEXT("top"), 0.5)), 35, 14).R, 0.5f * Free, 0.02f * Free);
+		});
+
+		It(TEXT("in each picture of an echo as it was then"), [this, Crossing, Dimmed, ShareOf]() {
+			FScreenLayer Layer = Dimmed(Crossing(), TEXT("cross"), 0.0);
+			Layer.Effects = {{.Kind = EScreenEffect::Echo, .Amount = 0.5, .Size = 0.1, .Count = 2}};
+			Layer.DrawingBefore = {{.Look = Dimmed(Crossing(), TEXT("cross"), 0.5).DrawingLook}};
+			TestTrue(TEXT("gone now, half as light a picture ago"), DifferenceOf(PictureOf(Layer), ShareOf(PictureOf(Crossing()), 0.25f)) < 0.002);
+		});
+	});
+
 	It(TEXT("glows round the drawing, as one light and only where it is not"), [this]() {
 		FScreenLayer Layer = LayerOf(TEXT("<g fill=\"#fff\"><rect x=\"8\" y=\"16\" width=\"20\" height=\"32\"/><rect x=\"36\" y=\"16\" width=\"20\" height=\"32\"/></g>"));
 		Layer.Glow = 1.0;
