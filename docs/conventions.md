@@ -8,6 +8,7 @@ The conventions below are the ones no automated check enforces in every workspac
 - Generic code and the code of one vendor or one case live in separate modules, and the second kind says whose it is in its file name or a folder's (`plugin-download.ts` fetches any plugin; `sentry-plugin.ts` holds the address, paths and wording of one and hands them in as values). `house/vendor-module-name` reports a module that names a vendor in an export or a string where its path does not. Review looks for what no rule sees:
   - a helper that works for any caller and stayed in the file of its first one;
   - a name too vague to say what the module is for, or one that promises more than the module does;
+  - a module that serves one kind under a general name in a package about that vendor (a release tool and npm): the package lists the vendor in the rule's `subjects`, and there the rule sees the adapters alone;
   - one case among several of the code's own (a device, a kind of asset) mixed into the code for all of them;
   - C++ and shaders, which name no vendor of the rule's list but the engine they are written for: what gets mixed there is such cases, so a check by names would find nothing.
 - Code a tool runs as configuration sits with the adapter it plugs into (`house/package-layout`, ADR 0007): a factory of a Vite or React Router configuration, or a Vite plugin, in `src/app/vite/`; the logic of a command-line command in `src/app/cli/`, with the entry module in `src/app/`; a lint rule in `src/app/lint/`. The `*.config.ts` files at the package root only call them.
