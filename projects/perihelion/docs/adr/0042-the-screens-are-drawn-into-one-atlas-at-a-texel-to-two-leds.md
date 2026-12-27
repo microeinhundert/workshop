@@ -42,5 +42,20 @@ A programmed picture for the LED panels is a stack of layers, drawn anew in ever
   A plain layer in place of the show's own look costs nothing the bench can tell. The most a stack may draw, 24 pictures at every texel, costs 6.1 to 7.2 ms more of the graphics card's time and 2.3 to 2.7 ms more of the game thread's, which takes the light of all faces at 839 places for the hall and the limit on flicker.
 
 - **A mask over the whole atlas** costs 4.0 ms more of the graphics card's time (69.0 to 73.0) and 0.3 ms more of the game thread's (6.6 to 6.9). Measured on 27 December 2026 from Floor at zoom 3, the show playing, load average 2.3 to 2.5: means of 95 frames of one `Plasma` layer on every panel (`Frame` `Panel`), without a mask and with one of a logo of three paths, each twice; the two rounds differ by 0.02 ms or less on the card and 0.05 ms on the game thread.
-- **A step of the desk on the processor** takes under 3 ms for every full stack with masks that was timed, but those of `Burst` (#3084). Masks were timed on `Flash`, `Starfield`, `Burst` and drawings; the other generators take 2.5 ms at most without one. A picture of a mask takes about 0.05 ms and a full stack that masks `Flash` or a drawing 1.8 ms at most, one of `Starfield` 2.6 ms. Four layers of `Burst` take 4.4 ms by themselves, about 0.15 ms a picture, and 4.2 ms where a mask takes two of the 24. Measured on 27 December 2026: the shortest of 20 rounds of 60 steps, each generator at its defaults with `Twirl` and `Warp`, load average 5 to 11.
+- **A step of the desk on the processor** may take 3 ms while the show plays. The dearest stacks the guard lets through stand at that limit, not under it, and all others take 2.5 ms at most (#3084). A row within 15 % of 3 ms counts as at the limit, since the measurement is good to 10 to 15 %:
+
+  | Generator                   | The dearest full stack found, ms |
+  | --------------------------- | -------------------------------- |
+  | `Starfield`                 | 3.25                             |
+  | `Filaments`                 | 3.2                              |
+  | `Frames`, `Polygon`         | 3.15                             |
+  | `Burst`, `Cells`            | 3.0                              |
+  | `Corona`                    | 2.9                              |
+  | `Aurora`, `Liquid`, `Wires` | 2.8                              |
+  | `Blinders`, `FloorGrid`     | 2.7                              |
+
+  Drawings take 1.6 ms at most. Before their shader text was made cheaper, with the same picture bit for bit, `Burst` took 5.1 ms, `Polygon` 4.5 ms and `Starfield` 3.6 ms, each timed in alternating rounds with the new text. Measured on 27 December 2026 at a load average of 13 to 44, as the Mac was never quiet: the shortest of 40 rounds, each beside a round of one reference stack, whose slowest quiet time of 2.52 ms turns the ratio into milliseconds. The search changes one parameter of a layer at a time and keeps the dearest, so it finds a local worst case and a dearer stack may exist. `Perihelion.ScreenGeneratorCost` holds each generator to its share against fixed arithmetic.
+
+- **A posterised layer counts three times its pictures.** The desk asks for its colour at three places, its own and two beside it, to know how wide the edge between two steps is, where the graphics card has the neighbours at hand. Counted once, a full stack took up to 8 ms; counted twice, 3.3 to 3.7 ms. Counted three times it takes 3.1 ms at most in the last measurement, and 3.2 ms with `Frames` in the one before. The layer counts so once, however many `Posterise` it has, and at a `Wet` of 0 too, which a channel can raise. Its mask is asked for once and is not multiplied. Drawings are held to the same rule although they cost less, so that one count holds for every layer.
+- **A picture of a mask** takes about 0.05 ms. A full stack that masks `Flash` or a drawing took 1.8 ms at most, one of `Starfield` 2.6 ms, at the generators' defaults with `Twirl` and `Warp` (27 December 2026, load average 5 to 11). The other generators were not timed with a mask.
 - **Not measured:** a stack of four plain layers, for which #2566 asked under 1 ms, and the time of the drawing pass by itself: `GPU/PerihelionScreens` reads 4.6 ms with the mask and 0 without it, though the plain layer is drawn (#3040).
