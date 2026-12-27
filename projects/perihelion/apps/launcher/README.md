@@ -72,22 +72,35 @@ Set the first two or neither: one without the other fails the build, as an addre
 
 The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
 
-The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps-its-files)), as `{ "areSent": true }` or `{ "areSent": false }`. No file, or one that cannot be read, counts as not asked.
+The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps-its-files)), as `{ "areSent": true, "consentId": "<id>" }` or `{ "areSent": false }`. No file, or one that cannot be read, counts as not asked.
 
-The page asks between the name and the title of whatever screen there is, and holds nothing up: the download goes on, and the Stage can be started. The question stands until it is answered, on every screen but the warning of flashing light. Afterwards a line at the top right, "Reports are on" or "Reports are off", opens the same place again, on every screen. An answer that cannot be saved is said there. The words are in `reports-words.ts` and `sentry-words.ts` of `src/pages/launcher-page/`, and the guide [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) says at length what the page says in short: it is not linked from the page, since the Launcher opens no other.
+Each yes that follows a no, or no answer, has a random id of its own, which the Stage keeps its reports under. So what a Stage left before a no is never sent after a later yes. A yes that was kept without an id is given one as the Launcher starts, and the log says `reports_consent_unkept` where that one cannot be kept. The id is in no report.
+
+The page asks between the name and the title of whatever screen there is, and holds nothing up: the download goes on, and the Stage can be started. The question stands until it is answered, on every screen but the warning of flashing light. Afterwards a line at the top right, "Reports are on" or "Reports are off", opens the same place again, on every screen. An answer that cannot be saved is said there. Where a no can be neither saved nor the yes before it forgotten, nothing is sent until the Launcher quits, and the place offers "Turn them off" again until that is saved. The words are in `reports-words.ts` and `sentry-words.ts` of `src/pages/launcher-page/`, and the guide [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) says at length what the page says in short: it is not linked from the page, since the Launcher opens no other.
 
 What is sent after a yes:
 
 - **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
 - **Logs**: every line of `launcher.log` from then on.
 - **Traces**: how long it took to open, to install the Stage, to start it until it answers, and each command to it. All of them are sent, since only a person's doing begins one. What the Launcher asks a running Stage all the time makes none.
-- **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
+- **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_CONSENT`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
 Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
 
 The Launcher's own reports describe nothing of the Mac. The Stage's do: its chip, memory, graphics processor and version of macOS ([the Stage's reports](../stage/README.md#reports)).
 
-What is taken out is the name of the person and of the machine, the path of the home folder, IP addresses, and what follows the `?` of an address. Each text goes through one filter before it leaves, which writes `~`, `[user]`, `[machine]` and `[address]` in their place. A name the Mac does not know may stay, such as a nickname or another person's, and Sentry sees the address a report comes from, as every server does ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)). `launcher.log` itself stays as it is, on this machine.
+Each text goes through one filter before it leaves, which takes out:
+
+| What                                                                                           | What stands in its place  |
+| ---------------------------------------------------------------------------------------------- | ------------------------- |
+| The name of the person: the account's, their whole name and each word of it                    | `[user]`                  |
+| The name of the machine, on its network and as its owner reads it                              | `[machine]`               |
+| The path of the home folder, and of anybody else's                                             | `~`                       |
+| The name of a disk, and the temporary folder                                                   | `[volume]`, `[temporary]` |
+| IP addresses                                                                                   | `[address]`               |
+| Of the address of a page, what follows its `?` or `#`, and a name and password before its host | nothing                   |
+
+A name is found with its accents and without them, and as an address encodes it, by the rule the Stage has too. The Launcher asks the Mac for the whole name and the machine's own as it starts, and goes without one that does not come within a second; `launcher.log` then says `reports_name_unknown`. A number or a sign in the whole name is left, since it stands in too many other texts. A name the Mac does not know may stay, such as a nickname or another person's, and Sentry sees the address a report comes from, as every server does ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)). `launcher.log` itself stays as it is, on this machine.
 
 What is never sent is a picture of the screen, a dump of memory, or what is in the person's files.
 
@@ -100,7 +113,7 @@ The packaged app cannot be started as plain Node (`ELECTRON_RUN_AS_NODE`) and ig
 Everything is in `~/Library/Application Support/Perihelion`. To start afresh, quit the Launcher and delete that folder.
 
 - `stage/versions/` holds the Stage it installed, in a folder named after its version, and `stage/archives/` a download that has not ended. Stages of earlier versions stay in `stage/versions/`: delete their folders by hand if you want the room back, while the Launcher is closed.
-- `reports.json` holds whether the person agreed to [reports](#reports).
+- `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
 ### Quitting
