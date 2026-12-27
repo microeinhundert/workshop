@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { Array, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { componentConstructions, EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions, EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { modulePlace } from '../../shared/lib/module-place.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 

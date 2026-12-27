@@ -11,8 +11,8 @@ import { containsNode } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest-scoped-tests.ts';
-import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest/vitest-scoped-tests.ts';
+import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The packages the test services, `Effect` and `TestHost` are imported from: `effect`, its `effect/testing` and the

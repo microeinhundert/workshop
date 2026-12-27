@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { memberName } from './member-name.ts';
-import { isReferenceTo, type References } from './references.ts';
-import { resolveVariable } from './scope.ts';
+import { memberName } from '../member-name.ts';
+import { isReferenceTo, type References } from '../references.ts';
+import { resolveVariable } from '../scope.ts';
 import { isLayerOpener, passedBooleanOption } from './vitest-testers.ts';
 
 /**

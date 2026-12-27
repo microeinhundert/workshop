@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions } from '../../shared/lib/effect-ui/component-constructions.ts';
 
 /**
  * Keeps each Effect UI component in a module of its own, named for it, with its test at the mirrored path: a module

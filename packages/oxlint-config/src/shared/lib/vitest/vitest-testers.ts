@@ -1,10 +1,10 @@
 import { Array, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { memberName } from './member-name.ts';
-import { isReferenceTo, packageReferences, type References } from './references.ts';
-import { resolveVariable } from './scope.ts';
-import { staticKeyName } from './static-name.ts';
+import { memberName } from '../member-name.ts';
+import { isReferenceTo, packageReferences, type References } from '../references.ts';
+import { resolveVariable } from '../scope.ts';
+import { staticKeyName } from '../static-name.ts';
 
 /**
  * The package whose `it` registers Effect tests.

@@ -1,7 +1,6 @@
 import { Array, Match, Option, pipe } from 'effect';
 import type { Definition, ESTree, Variable } from 'vite-plus/lint/plugins';
 
-import { memberReadFrom } from './assertion-calls.ts';
 import { readsOf } from './declared-reads.ts';
 import { isMemberNamed, memberName } from './member-name.ts';
 import { containsNode, type IdentifierNode, parentOfType } from './node-types.ts';
@@ -10,7 +9,8 @@ import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
-import { reachesAssertion } from './value-flow.ts';
+import { memberReadFrom } from './vitest/assertion-calls.ts';
+import { reachesAssertion } from './vitest/assertion-flow.ts';
 
 /**
  * The members of a narrowed value that say which failure it is: the cause of an `Exit`, the failure of a `Result`, the

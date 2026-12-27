@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Result } from 'effect';
 import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isStableConst } from '../../shared/lib/const-initializers.ts';
-import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { containsNode, listContainsNode } from '../../shared/lib/node-types.ts';
 import { isPipeFunction, isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';

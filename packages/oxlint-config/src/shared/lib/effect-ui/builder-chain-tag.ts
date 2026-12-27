@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { memberName } from './member-name.ts';
+import { memberName } from '../member-name.ts';
 
 /**
  * The name the Effect UI HTML builder goes by, as in `h.input`.

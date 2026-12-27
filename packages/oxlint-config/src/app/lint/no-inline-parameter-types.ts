@@ -1,10 +1,10 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isViewFunction } from '../../shared/lib/effect-ui/view-functions.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { isViewFunction } from '../../shared/lib/view-functions.ts';
 
 /**
  * Most members an object type written inline in a parameter annotation may have.

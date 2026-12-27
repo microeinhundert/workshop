@@ -6,7 +6,7 @@ import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import type { References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
-import { isVitestIt, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isVitestIt, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * Whether a callee registers a table of cases on the `it` of `@effect/vitest`: `it.each` or the `each` of one of its

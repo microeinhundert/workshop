@@ -1,8 +1,8 @@
 import { Array, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { ancestorsBelowProgram } from './node-ancestors.ts';
-import { isReferenceTo, type References } from './references.ts';
+import { ancestorsBelowProgram } from '../node-ancestors.ts';
+import { isReferenceTo, type References } from '../references.ts';
 
 /**
  * The constructor of a Command class below the package: `class SaveNote extends Command.Service<SaveNote>()(…)`.

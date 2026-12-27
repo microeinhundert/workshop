@@ -1,7 +1,6 @@
 import { Array, Function, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { assertedComparison } from './assertion-calls.ts';
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
 import { identifierName } from './identifier-name.ts';
@@ -10,6 +9,7 @@ import { isNodeOfType } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { staticString } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
+import { assertedComparison } from './vitest/assertion-calls.ts';
 
 /**
  * A comparison of a value with a tag written out: the tag, whether they are said to be equal, whether the file shows

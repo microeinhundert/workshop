@@ -1,7 +1,6 @@
 import { Array, Function, HashMap, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { assertedComparison, assertsFalse, isAssertion, literalBoolean } from '../../shared/lib/assertion-calls.ts';
 import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
 import { isNarrowedForAssertion } from '../../shared/lib/failure-reads.ts';
@@ -9,6 +8,7 @@ import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { assertedTag, conditionTag, type TagComparison } from '../../shared/lib/tag-comparisons.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
+import { assertedComparison, assertsFalse, isAssertion, literalBoolean } from '../../shared/lib/vitest/assertion-calls.ts';
 
 /**
  * The tests that hold for every failure of their kind, by the message each earns: an `Exit`'s holds for a typed

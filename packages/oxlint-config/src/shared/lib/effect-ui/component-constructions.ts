@@ -1,9 +1,9 @@
 import { Array, Function, Match, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { childNodes, type VisitorKeys } from './child-nodes.ts';
-import { isReferenceTo, packageReferences, type References } from './references.ts';
-import { declarators } from './top-level-declarations.ts';
+import { childNodes, type VisitorKeys } from '../child-nodes.ts';
+import { isReferenceTo, packageReferences, type References } from '../references.ts';
+import { declarators } from '../top-level-declarations.ts';
 
 /**
  * The package that defines Effect UI components, Commands and mounts.

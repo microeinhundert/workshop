@@ -1,13 +1,13 @@
 import { Array, Data, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { holdsNode } from '../child-nodes.ts';
+import { readsOfDeclared } from '../declared-reads.ts';
+import { enclosingBoundary } from '../function-boundary.ts';
+import { isNodeOfType, isRuntimeFunction } from '../node-types.ts';
+import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from '../references.ts';
+import { resolveVariable } from '../scope.ts';
 import { isAssertion } from './assertion-calls.ts';
-import { holdsNode } from './child-nodes.ts';
-import { readsOfDeclared } from './declared-reads.ts';
-import { enclosingBoundary } from './function-boundary.ts';
-import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
-import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from './references.ts';
-import { resolveVariable } from './scope.ts';
 
 /**
  * The owners and prefixes of the functions that only print what they are given.

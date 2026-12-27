@@ -2,7 +2,6 @@ import { Array, Match, Option, pipe } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { constInitializer } from '../const-initializers.ts';
-import { componentDefinitions } from '../effect-ui-components.ts';
 import { isIdentifierNamed } from '../identifier-name.ts';
 import { type FunctionLike, isNodeOfType, isRuntimeFunction } from '../node-types.ts';
 import { resolveVariable } from '../scope.ts';
@@ -10,7 +9,8 @@ import { staticKeyName, staticString } from '../static-name.ts';
 import { declarators } from '../top-level-declarations.ts';
 import { declaredNode } from '../type-environment.ts';
 import { unwrapTypedExpression } from '../typed-wrappers.ts';
-import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from '../view-functions.ts';
+import { componentDefinitions } from './component-constructions.ts';
+import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from './view-functions.ts';
 
 /**
  * The name an `Html.component` definition gives itself, and the node that gives it: the value of its `name` property.

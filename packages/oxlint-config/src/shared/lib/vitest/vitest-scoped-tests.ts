@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { memberName } from './member-name.ts';
-import { isNodeOfType } from './node-types.ts';
-import { isReferenceTo, type References } from './references.ts';
+import { memberName } from '../member-name.ts';
+import { isNodeOfType } from '../node-types.ts';
+import { isReferenceTo, type References } from '../references.ts';
 import { isVitestIt } from './vitest-testers.ts';
 
 /**

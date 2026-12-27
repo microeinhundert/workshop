@@ -1,10 +1,10 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { memberName } from './member-name.ts';
-import { importedName } from './module-imports.ts';
-import type { IdentifierNode } from './node-types.ts';
-import { resolveVariable } from './scope.ts';
+import { memberName } from '../member-name.ts';
+import { importedName } from '../module-imports.ts';
+import type { IdentifierNode } from '../node-types.ts';
+import { resolveVariable } from '../scope.ts';
 
 /**
  * The binding of a component's messages: `NoteEditorMessage`, `HostMessage`.

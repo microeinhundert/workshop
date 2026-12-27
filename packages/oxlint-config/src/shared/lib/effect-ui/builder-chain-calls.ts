@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from './member-name.ts';
-import { parentOfType } from './node-types.ts';
-import { staticString } from './static-name.ts';
+import { isMemberNamed } from '../member-name.ts';
+import { parentOfType } from '../node-types.ts';
+import { staticString } from '../static-name.ts';
 
 /**
  * Whether a call is of a member named `name`.

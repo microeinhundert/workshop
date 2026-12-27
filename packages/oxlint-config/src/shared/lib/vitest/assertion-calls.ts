@@ -1,11 +1,11 @@
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { writtenValue } from './called-definition.ts';
-import { isMemberNamed, memberName } from './member-name.ts';
-import { isNodeOfType } from './node-types.ts';
-import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
-import { unwrapSyntax } from './typed-wrappers.ts';
+import { writtenValue } from '../called-definition.ts';
+import { isMemberNamed, memberName } from '../member-name.ts';
+import { isNodeOfType } from '../node-types.ts';
+import { isReferenceStartingWith, isReferenceTo, type References } from '../references.ts';
+import { unwrapSyntax } from '../typed-wrappers.ts';
 
 /**
  * The assertions that take the value they check as their first argument, called on their own: Chai's `assert`,

@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { resolveVariable } from './scope.ts';
-import { staticKeyName } from './static-name.ts';
+import { resolveVariable } from '../scope.ts';
+import { staticKeyName } from '../static-name.ts';
 
 /**
  * The type a map of event handlers satisfies: `View.Child.EmitHandlers<Events, Message>`.
