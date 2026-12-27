@@ -60,6 +60,10 @@ npm run package
 
 Set both or neither: an empty variable counts as not set, and one without the other fails the build. A build keeps them, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
+### What the packaged app refuses
+
+The packaged app cannot be started as plain Node (`ELECTRON_RUN_AS_NODE`) and ignores `NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS` and `--inspect`. It runs only the code of its own archive, and ends as soon as it reads a part of it that was changed.
+
 ### Where it keeps its files
 
 Everything is in `~/Library/Application Support/Perihelion`. To start afresh, quit the Launcher and delete that folder.
