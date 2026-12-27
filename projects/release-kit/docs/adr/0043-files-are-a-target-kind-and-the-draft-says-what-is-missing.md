@@ -133,11 +133,23 @@ After that the person has nothing to do. Where GitHub refuses the start, the fil
 
 The `GitHub` port's upload streams from the file over `NodeHttpClient.layerNodeHttp`, with `Content-Length` from the file's size, and hashes what it sends. It replaces the present body for npm tarballs and sites too. Instead of the 30 seconds, an upload fails once no byte has moved for 60 seconds, or once GitHub has not answered 5 minutes after the last byte; the total is not limited. A `POST` is sent once, as today: the rerun finds and clears what a cut-off upload left. Digests of artifacts are computed over a stream as well. Progress is a line per tenth.
 
-### The build job's time, and the files on their way to the release job
+### A job per runner
 
-GitHub cancels a job at its limit without a word, and a native build may take an hour. So the reusable workflow takes a `build-timeout` in minutes, 60 where the caller gives none, and the build job's first step tells release-kit when that is. A build script or a site's build is stopped five minutes before it, and its failure names the input; scripts that follow each other share the time. The release job, which downloads and uploads every file, has a fixed limit of 60 minutes, since an upload that stands still ends by itself.
+The files with `builder: { runsOn }` are built in the workflow's `files` job, beside the build job: a matrix with one leg per target and runner, whose labels count as one runner whatever their order and case, and none for a runner whose files the draft has already. Each leg re-plans like every job and builds the files of its target and runner (`release-kit job files`); the build job builds the files without a runner.
 
-The build job hands the files over as a workflow artifact. GitHub's documentation says of it:
+- **Nothing is written before everything is built.** `publish` needs both jobs, and `release` needs `publish`. A job skipped for want of work skips [every job behind it](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds) unless their `if` holds a status check function, and `files` is skipped in every run without such files. So `publish` starts unless the run was cancelled, where the build job succeeded and the `files` job neither failed nor was cancelled. `!failure() && !cancelled()`, which `release` has, would not do there: a job that GitHub cancels at its time limit may end as cancelled and not as failed. Behind such a leg the release job does start, and fails on the missing file before its first write.
+- **A failed leg leaves the others running** (`fail-fast: false`), so "Re-run failed jobs" builds only its files, and finds what the others uploaded.
+- **Artifacts are named after what they hold**, the target and the runner's labels, each character GitHub may refuse written as its code point. An artifact's name is taken once per run, so the legs cannot share one, and a number of the leg would name other files once a rerun plans fewer legs. The release job downloads them by their common start, only where the plan has such files.
+- **No concurrency group.** GitHub keeps [one job of a group running and one waiting](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency) and cancels the one that waited when another comes, so three legs in the Project's release group would lose one; `queue: max` would keep them all, and run hour-long builds one after another. A leg needs no group: it reads the repository and writes to its own run alone. In `ReleaseSteps.tla` `Build` is in no critical section either, and only the release job must be alone. The cost is that two runs at once may build the same files twice.
+- **Permissions** are the build job's without `pages: read`, which only a site's build needs: `contents: read` and `deployments: read`. A `buildScript` gets no token there either.
+- **`build-timeout` and `build-setup`** hold for each leg as for the build job. A `build-setup` that differs by system reads `RUNNER_OS`.
+- **No Windows runner.** release-kit does not run there. A `runsOn` with one of the labels GitHub gives Windows runners is refused as the configuration loads, and the first step of a leg refuses a runner whose labels did not say so, in a line that PowerShell and bash read alike. A program for Windows is cross-compiled on macOS or Linux.
+
+### The builds' time, and the files on their way to the release job
+
+GitHub cancels a job at its limit without a word, and a native build may take an hour. So the reusable workflow takes a `build-timeout` in minutes, 60 where the caller gives none, and each job that builds first tells release-kit when that is. A build script or a site's build is stopped five minutes before it, and its failure names the input; scripts that follow each other share the time. The release job, which downloads and uploads every file, has a fixed limit of 60 minutes, since an upload that stands still ends by itself.
+
+The build job, and each leg of the `files` job, hands its files over as a workflow artifact. GitHub's documentation says of it:
 
 - [The upload action](https://github.com/actions/upload-artifact#readme) names no limit on the size of an artifact or of a file in it, and 500 artifacts per job. The limit that holds is the plan's [artifact storage](https://docs.github.com/en/billing/concepts/product-billing/github-actions), 500 MB on GitHub Free to 50 GB on Enterprise Cloud, shared with GitHub Packages: a file near 2 GiB is more than a small plan includes. The page says nothing of an exception for public repositories, so none is assumed.
 - The action compresses what it uploads (zlib level 6) unless it is told not to. Release files are mostly compressed already, so the workflow uploads with `compression-level: 0`. The artifact drops file modes, which a packed archive keeps for its own content.
@@ -171,7 +183,7 @@ The build brought it in as a second model beside `ReleaseSteps.tla`, which keeps
 
 ## What is built so far
 
-The files of the workflow's build job, alone in their workspace, are released. Refused as the configuration loads, each with its own message, until the ticket that builds it: `builder: 'person'` with `release-kit attach`, `builder: { runsOn }`, and a `files` target beside an npm or Pages target of its workspace. So no file is ever left out in silence.
+The files the workflow builds, in its build job or on a runner of their own, alone in their workspace, are released. Refused as the configuration loads, each with its own message, until the ticket that builds it: `builder: 'person'` with `release-kit attach`, and a `files` target beside an npm or Pages target of its workspace. So no file is ever left out in silence.
 
 ## What the first version builds, and what it leaves room for
 
@@ -198,7 +210,7 @@ An entry of `pack` may later be an object (`{ path, as }`) beside the string.
 - **Observe**: the release files on each version's releases with their state, size and uploader; the target's Deployments, earlier versions included.
 - **Plan**: a `file-plan.ts` beside `site-plan.ts`, with what to release, what waits and what is ready. The `files` matrix is a new output.
 - **Steps**: `githubReleaseStep` splits into the draft and the attaching of one file; the gate is one function with the two callers named above; `publishDrafts` leaves a release with a `files` sibling to it.
-- **Workflow**: a `files` job per runner, read-only; `publish` and `release` also need it, so `publish` takes the condition `!failure() && !cancelled()` that `release` has. Every repository rewrites its copy with `release-kit workflow`.
+- **Workflow**: a `files` job per target and runner, read-only, which `publish` also needs and `release` waits for through it ("A job per runner"). Every repository rewrites its copy with `release-kit workflow`.
 - **Status and summary**: a section per `files` target: the lane's intended release, each version that waits, its missing files, and the command.
 - **Documents**: the glossary, a docs page "Files", the workflow's and approval's pages, the `releasing` skill, a `minor` changeset.
 - **Tests**: planner tables; scenarios through the shipped workflow with a cut after every write; the live upload over a real local server, with its length, a stall and a peak of memory; a packed app-like folder with links, modes and attributes.
