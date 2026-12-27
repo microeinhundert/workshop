@@ -70,23 +70,22 @@ const broken = (page: Page, message: string) => {
  */
 const reporting = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const { launcherAddress, sent: envelopes, stageAddress } = yield* sentryServer;
+  const { address, sent: envelopes } = yield* sentryServer;
   const names = yield* thisMachine;
   const { folder, open, ...stage } = yield* readyToOpen(REPORTED);
 
   return {
     ...stage,
+    address,
     envelopes,
     folder,
     log: fileSystem.readFileString(`${folder}/launcher.log`),
     names,
     open: open({
-      PERIHELION_LAUNCHER_SENTRY_DSN: launcherAddress,
-      PERIHELION_STAGE_SENTRY_DSN: stageAddress,
+      PERIHELION_SENTRY_DSN: address,
       REPORTED_DEFECT: `no lamp in ${names.home}/Shows/first.json of ${names.user} on ${names.machine}`,
       SENTRY_RELEASE: 'shell@1',
     }),
-    stageAddress,
   };
 });
 
@@ -98,7 +97,7 @@ layer(INSTALL_PLATFORM, {
     'are sent from a yes to a no alone, and name neither this machine nor its person',
     () => {
       return Effect.gen(function* () {
-        const { envelopes, log, names, open, pid, reportVariables, stageAddress } = yield* reporting;
+        const { address, envelopes, log, names, open, pid, reportVariables } = yield* reporting;
         const { application, page } = yield* open;
 
         yield* screenShown(page, 'The Stage is ready');
@@ -137,7 +136,7 @@ layer(INSTALL_PLATFORM, {
         assert.notInclude(reported, names.machine);
         assert.notInclude(reported, names.user);
         assert.deepStrictEqual(tracesIn(reported), ['stage.start']);
-        assert.include(variables, `SENTRY_DSN=${stageAddress}`);
+        assert.include(variables, `SENTRY_DSN=${address}`);
         assert.include(variables, 'SENTRY_ENVIRONMENT=development');
         assert.include(variables, 'SENTRY_RELEASE=perihelion-stage@1.0.0');
 

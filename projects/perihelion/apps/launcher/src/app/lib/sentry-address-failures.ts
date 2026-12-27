@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 /**
- * A setting for the reports is not the address of a project in Sentry. It names the variable and never what it holds.
+ * The setting for the reports is not the address of a project in Sentry. It names the variable and never what it holds.
  */
 export class SentryAddressInvalid extends Schema.TaggedError<
   SentryAddressInvalid,
@@ -10,5 +10,4 @@ export class SentryAddressInvalid extends Schema.TaggedError<
   }
 >()('SentryAddressInvalid', {
   message: Schema.String,
-  variable: Schema.String,
 }) {}

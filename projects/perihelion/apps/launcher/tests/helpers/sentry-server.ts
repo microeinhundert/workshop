@@ -4,8 +4,8 @@ import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } fr
 import { NetAddress } from 'effect/net';
 
 /**
- * A stand-in for Sentry on a free loopback port, for the scope: gives the addresses of its two projects, and every
- * envelope it was sent so far.
+ * A stand-in for Sentry on a free loopback port, for the scope: gives the address of its project, and every envelope
+ * it was sent so far.
  */
 export const sentryServer = Effect.gen(function* () {
   const envelopes = MutableRef.make<readonly string[]>([]);
@@ -35,10 +35,9 @@ export const sentryServer = Effect.gen(function* () {
   }
 
   return {
-    launcherAddress: `http://launcher@127.0.0.1:${address.port}/1`,
+    address: `http://perihelion@127.0.0.1:${address.port}/1`,
     sent: Effect.sync(() => {
       return Array.join(MutableRef.get(envelopes), '\n');
     }),
-    stageAddress: `http://stage@127.0.0.1:${address.port}/2`,
   };
 });

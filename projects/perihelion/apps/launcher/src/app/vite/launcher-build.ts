@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { Effect, Schema, Struct } from 'effect';
 import type { UserConfig } from 'vite-plus';
 
-import { sentryAddressesOfBuild } from '#src/app/lib/sentry-address-setting.ts';
+import { sentryAddressOfBuild } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfBuild } from '#src/app/lib/stage-source-setting.ts';
 
 /**
@@ -23,9 +23,9 @@ const encodeVariables = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(
  */
 const settingsText = Effect.gen(function* () {
   const stageSource = yield* stageSourceOfBuild;
-  const sentryAddresses = yield* sentryAddressesOfBuild;
+  const sentryAddress = yield* sentryAddressOfBuild;
 
-  return yield* encodeVariables(Struct.assign(stageSource, sentryAddresses));
+  return yield* encodeVariables(Struct.assign(stageSource, sentryAddress));
 });
 
 /**

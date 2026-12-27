@@ -29,6 +29,40 @@ namespace Perihelion
 		const TArray<FString> PathFields{TEXT("abs_path"), TEXT("code_file"), TEXT("debug_file"), TEXT("package")};
 
 		/**
+		 * The tag, or a log line's attribute, that says which program a report comes from, as the Launcher's name it
+		 * too.
+		 */
+		constexpr const TCHAR* AppField = TEXT("app");
+
+		/**
+		 * What the stage's reports say there.
+		 */
+		constexpr const TCHAR* AppName = TEXT("stage");
+
+		/**
+		 * What Sentry groups an event by where nothing else is said, as a fingerprint names it.
+		 */
+		constexpr const TCHAR* DefaultFingerprint = TEXT("{{ default }}");
+
+		/**
+		 * The object in a field of another, added where there is none.
+		 */
+		TSharedRef<FJsonObject> ObjectIn(FJsonObject& Object, const TCHAR* const Field)
+		{
+			const TSharedPtr<FJsonObject>* Found = nullptr;
+
+			if (Object.TryGetObjectField(Field, Found) && Found->IsValid())
+			{
+				return Found->ToSharedRef();
+			}
+
+			const TSharedRef<FJsonObject> Added = MakeShared<FJsonObject>();
+			Object.SetObjectField(Field, Added);
+
+			return Added;
+		}
+
+		/**
 		 * The object a line of JSON holds, its numbers kept digit by digit; null where it holds none.
 		 */
 		TSharedPtr<FJsonObject> Read(const FString& Json)
@@ -206,6 +240,51 @@ namespace Perihelion
 		return Write(Report.ToSharedRef());
 	}
 
+	TOptional<FString> FSentryReportCleaner::CleanEvent(const FString& Json) const
+	{
+		const TSharedPtr<FJsonObject> Event = Read(Json);
+
+		if (!Event.IsValid())
+		{
+			return {};
+		}
+
+		CleanObject(*Event);
+		ObjectIn(*Event, TEXT("tags"))->SetStringField(AppField, AppName);
+
+		if (FString Type; !Event->TryGetStringField(TEXT("type"), Type) || Type != TEXT("transaction"))
+		{
+			TArray<TSharedPtr<FJsonValue>> Fingerprint{MakeShared<FJsonValueString>(DefaultFingerprint)};
+
+			if (const TArray<TSharedPtr<FJsonValue>>* Own = nullptr; Event->TryGetArrayField(TEXT("fingerprint"), Own))
+			{
+				Fingerprint = *Own;
+			}
+
+			Fingerprint.Add(MakeShared<FJsonValueString>(AppName));
+			Event->SetArrayField(TEXT("fingerprint"), Fingerprint);
+		}
+
+		return Write(Event.ToSharedRef());
+	}
+
+	TOptional<FString> FSentryReportCleaner::CleanLogLine(const FString& Json) const
+	{
+		const TSharedPtr<FJsonObject> Line = Read(Json);
+
+		if (!Line.IsValid())
+		{
+			return {};
+		}
+
+		CleanObject(*Line);
+		const TSharedRef<FJsonObject> App = ObjectIn(*ObjectIn(*Line, TEXT("attributes")), AppField);
+		App->SetStringField(TEXT("type"), TEXT("string"));
+		App->SetStringField(TEXT("value"), AppName);
+
+		return Write(Line.ToSharedRef());
+	}
+
 	TOptional<TArray<uint8>> FSentryReportCleaner::CleanEnvelope(const TArray<uint8>& Envelope) const
 	{
 		FEnvelopeReader Reader(Envelope);
@@ -228,7 +307,7 @@ namespace Perihelion
 				continue;
 			}
 
-			const TOptional<FString> Event = Clean(TextOf(Payload));
+			const TOptional<FString> Event = CleanEvent(TextOf(Payload));
 
 			if (!Event.IsSet())
 			{

@@ -2,42 +2,25 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Cause, Effect, ErrorReporter, FileSystem, Layer, Option, Stream, String } from 'effect';
+import { Array, Cause, Effect, ErrorReporter, FileSystem, Layer, Option, type Redacted, Stream, String } from 'effect';
 
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { MOST_PAGE_FAULTS } from '#src/features/reports/model/page-fault.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
-import type { SentryAddresses } from '#src/features/reports/model/sentry-addresses.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
-import { countIn, LAUNCHER_ADDRESS, recordedSentry, STAGE_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
-
-/**
- * The addresses of a build whose Launcher and Stage both report.
- */
-const BOTH: SentryAddresses = {
-  launcher: LAUNCHER_ADDRESS,
-  stage: STAGE_ADDRESS,
-};
-
-/**
- * The addresses of a build that reports nothing.
- */
-const NONE: SentryAddresses = {
-  launcher: Option.none(),
-  stage: Option.none(),
-};
+import { countIn, recordedSentry, SENTRY_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
 
 /**
  * Lets a Launcher do something that reports in the folder, and closes it: gives what it did, and what was sent.
  */
-const reportedIn = Effect.fnUntraced(function* <Value, Failure>(folder: string, effect: Effect.Effect<Value, Failure, Reports>, addresses = BOTH) {
+const reportedIn = Effect.fnUntraced(function* <Value, Failure>(folder: string, effect: Effect.Effect<Value, Failure, Reports>, address: Option.Option<Redacted.Redacted> = SENTRY_ADDRESS) {
   const { clientLayer, sent } = yield* recordedSentry;
 
   const reportsLayer = consentedReportsLayer(
     sentryReportServiceLayer({
-      addresses,
+      address,
       environment: 'production',
       version: '0.1.0',
     }),
@@ -107,6 +90,17 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
       Array.forEach(['crash after', 'log after', 'trace after', '"environment":"production"', '"release":"perihelion-launcher@0.1.0"'], (text) => {
         assert.include(sent, text);
       });
+    });
+  });
+
+  it.effect('says of each error, log and trace that it is the Launcher’s, since the Stage reports to the same place', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const { sent } = yield* reportedIn(folder, Effect.andThen(choose(true), goneWrong('told')));
+
+      assert.strictEqual(countIn(sent, '"tags":{"app":"launcher"}'), 2);
+      assert.strictEqual(countIn(sent, '"app":{"type":"string","value":"launcher"}'), countIn(sent, '"body":'));
+      assert.isAbove(countIn(sent, '"body":'), 0);
     });
   });
 
@@ -225,7 +219,7 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const folder = yield* temporaryDirectory();
-      const { sent, value } = yield* reportedIn(folder, choose(true).pipe(Effect.andThen(goneWrong('after')), Effect.andThen(chosen)), NONE);
+      const { sent, value } = yield* reportedIn(folder, choose(true).pipe(Effect.andThen(goneWrong('after')), Effect.andThen(chosen)), Option.none());
       const isKept = yield* fileSystem.exists(`${folder}/reports.json`);
 
       assert.strictEqual(value, 'unavailable');

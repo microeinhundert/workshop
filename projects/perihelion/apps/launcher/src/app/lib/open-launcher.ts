@@ -7,7 +7,7 @@ import manifest from '#package.json' with { type: 'json' };
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
-import { sentryAddressesOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
+import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
 import type { StageSource } from '#src/features/install/model/stage-source.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
@@ -93,7 +93,7 @@ const PRIVILEGED_SCHEME: CustomScheme = {
 const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, services }: LauncherOptions) {
   const path = yield* Path.Path;
   const source = yield* stageSourceOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
-  const addresses = yield* sentryAddressesOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
+  const address = yield* sentryAddressOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
   const name = yield* folder;
   const launcherFolder = path.resolve(app.getPath('appData'), name);
 
@@ -105,7 +105,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
     clientFolder: path.join(import.meta.dirname, '..', 'client'),
     reports: consentedReportsLayer(
       sentryReportServiceLayer({
-        addresses,
+        address,
         environment: app.isPackaged ? 'production' : 'development',
         version: manifest.version,
       }),

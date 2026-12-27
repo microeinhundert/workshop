@@ -2,14 +2,9 @@ import { Array, Effect, Function, Layer, Match, Option, pipe, Redacted, Ref, Sch
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 /**
- * The address the Launcher of a test reports to.
+ * The address the Launcher and the Stage of a test report to.
  */
-export const LAUNCHER_ADDRESS = Option.some(Redacted.make('https://launcher@sentry.test/1'));
-
-/**
- * The address the Stage of a test reports to.
- */
-export const STAGE_ADDRESS = Option.some(Redacted.make('https://stage@sentry.test/2'));
+export const SENTRY_ADDRESS = Option.some(Redacted.make('https://perihelion@sentry.test/1'));
 
 /**
  * The text of a request.

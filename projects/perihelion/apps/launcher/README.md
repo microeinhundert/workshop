@@ -60,18 +60,17 @@ Both files can also lie in one folder of any server: leave `--archive-address` o
 
 ### Settings
 
-| Variable                         | What it is                                                                                                            |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `PERIHELION_STAGE_RELEASES`      | The address of the signed list of versions: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`). |
-| `PERIHELION_STAGE_KEY`           | The Ed25519 public key that has to have signed the list, as `create-key` prints it. It is no secret.                  |
-| `PERIHELION_LAUNCHER_SENTRY_DSN` | The address (DSN) of the project in Sentry the Launcher reports to. Without it, it reports nothing.                   |
-| `PERIHELION_STAGE_SENTRY_DSN`    | The address (DSN) of the project in Sentry the Stage reports to. Without it, the Stage reports nothing.               |
+| Variable                    | What it is                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `PERIHELION_STAGE_RELEASES` | The address of the signed list of versions: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`).  |
+| `PERIHELION_STAGE_KEY`      | The Ed25519 public key that has to have signed the list, as `create-key` prints it. It is no secret.                   |
+| `PERIHELION_SENTRY_DSN`     | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything. |
 
 Set the first two or neither: one without the other fails the build, as an address that is none of a project in Sentry does. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
 ### Reports
 
-The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without either address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
+The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
 
 The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps-its-files)), as `{ "areSent": true }` or `{ "areSent": false }`. No file, or one that cannot be read, counts as not asked. The page has no question yet: to answer it by hand, or to turn the reports off, write the file while the Launcher is closed.
 
@@ -82,7 +81,7 @@ What is sent after a yes:
 - **Traces**: how long it took to open, to install the Stage, to start it until it answers, and each command to it. All of them are sent, since only a person's doing begins one. What the Launcher asks a running Stage all the time makes none.
 - **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
-The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
+Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
 
 What is never sent is the name of the person or of the machine, the path of the home folder, an IP address, what follows the `?` of an address, a picture of the screen, or a dump of memory. Each text goes through one filter before it leaves, which writes `~`, `[user]`, `[machine]` and `[address]` in their place. `launcher.log` itself stays as it is, on this machine.
 

@@ -2,14 +2,13 @@ import { assert, describe, it } from '@effect/vitest';
 import { ConfigProvider, Effect, Inspectable, Option, Redacted } from 'effect';
 
 import type { BuiltVariables } from '#src/app/lib/built-setting.ts';
-import { sentryAddressesOfBuild, sentryAddressesOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
+import { sentryAddressOfBuild, sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 
 /**
- * The variables of a build whose Launcher and Stage both report.
+ * The variables of a build that reports.
  */
 const VARIABLES = {
-  PERIHELION_LAUNCHER_SENTRY_DSN: 'https://launcher@sentry.test/1',
-  PERIHELION_STAGE_SENTRY_DSN: 'https://stage@sentry.test/2',
+  PERIHELION_SENTRY_DSN: 'https://perihelion@sentry.test/1',
 };
 
 /**
@@ -20,79 +19,69 @@ const inEnvironment = (variables: BuiltVariables) => {
 };
 
 /**
- * The addresses a Launcher reports to, as texts, with a developer's own address for the Launcher around it.
+ * The address a Launcher reports to, as a text, null where it has none.
  */
-const addressesOf = Effect.fnUntraced(
-  function* (built: BuiltVariables, isPackaged: boolean) {
-    const { launcher, stage } = yield* sentryAddressesOfLauncher(built, isPackaged);
-
-    return {
-      launcher: Option.getOrNull(Option.map(launcher, Redacted.value)),
-      stage: Option.getOrNull(Option.map(stage, Redacted.value)),
-    };
-  },
-  inEnvironment({
-    PERIHELION_LAUNCHER_SENTRY_DSN: 'http://mine@127.0.0.1/3',
-  }),
-);
+const addressOf = (built: BuiltVariables, isPackaged: boolean) => {
+  return Effect.map(sentryAddressOfLauncher(built, isPackaged), (address) => {
+    return Option.getOrNull(Option.map(address, Redacted.value));
+  });
+};
 
 describe('the setting of where reports go', () => {
   it.effect('is written into a build', () => {
     return Effect.gen(function* () {
-      const built = yield* sentryAddressesOfBuild;
+      const built = yield* sentryAddressOfBuild;
 
       assert.deepStrictEqual(built, VARIABLES);
     }).pipe(inEnvironment(VARIABLES));
   });
 
-  it.effect('leaves a build without the one that is empty, and has the other', () => {
+  it.effect('leaves a build without it where it is empty', () => {
     return Effect.gen(function* () {
-      const built = yield* sentryAddressesOfBuild;
+      const built = yield* sentryAddressOfBuild;
 
-      assert.deepStrictEqual(built, {
-        PERIHELION_STAGE_SENTRY_DSN: 'https://stage@sentry.test/2',
-      });
+      assert.deepStrictEqual(built, {});
     }).pipe(
       inEnvironment({
-        ...VARIABLES,
-        PERIHELION_LAUNCHER_SENTRY_DSN: '',
+        PERIHELION_SENTRY_DSN: '',
       }),
     );
   });
 
-  it.effect.each([{ address: 'no address' }, { address: 'https://sentry.test/1' }, { address: 'https://launcher@sentry.test/' }, { address: 'file://launcher@sentry.test/1' }])('stops a build with "$address", which it does not repeat', ({ address }) => {
+  it.effect.each([{ address: 'no address' }, { address: 'https://sentry.test/1' }, { address: 'https://perihelion@sentry.test/' }, { address: 'file://perihelion@sentry.test/1' }])('stops a build with "$address", which it does not repeat', ({ address }) => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(sentryAddressesOfBuild);
+      const failure = yield* Effect.flip(sentryAddressOfBuild);
 
       assert.strictEqual(failure._tag, 'SentryAddressInvalid');
-      assert.include(failure.message, 'PERIHELION_LAUNCHER_SENTRY_DSN');
+      assert.include(failure.message, 'PERIHELION_SENTRY_DSN');
       assert.notInclude(Inspectable.toStringUnknown(failure), address);
     }).pipe(
       inEnvironment({
-        PERIHELION_LAUNCHER_SENTRY_DSN: address,
+        PERIHELION_SENTRY_DSN: address,
       }),
     );
   });
 
-  it.effect('comes from the environment, each address by itself, in a Launcher that is not packaged', () => {
+  it.effect('comes from the environment in a Launcher that is not packaged, and else from the build', () => {
     return Effect.gen(function* () {
-      const addresses = yield* addressesOf(VARIABLES, false);
+      const given = yield* addressOf(VARIABLES, false).pipe(
+        inEnvironment({
+          PERIHELION_SENTRY_DSN: 'http://mine@127.0.0.1/3',
+        }),
+      );
 
-      assert.deepStrictEqual(addresses, {
-        launcher: 'http://mine@127.0.0.1/3',
-        stage: 'https://stage@sentry.test/2',
-      });
+      const carried = yield* addressOf(VARIABLES, false).pipe(inEnvironment({}));
+
+      assert.strictEqual(given, 'http://mine@127.0.0.1/3');
+      assert.strictEqual(carried, 'https://perihelion@sentry.test/1');
     });
   });
 
   it.effect('comes from the build alone in a packaged one', () => {
     return Effect.gen(function* () {
-      const addresses = yield* addressesOf({}, true);
+      const address = yield* addressOf({}, true);
 
-      assert.deepStrictEqual(addresses, {
-        launcher: null,
-        stage: null,
-      });
-    });
+      assert.isNull(address);
+    }).pipe(inEnvironment(VARIABLES));
   });
 });

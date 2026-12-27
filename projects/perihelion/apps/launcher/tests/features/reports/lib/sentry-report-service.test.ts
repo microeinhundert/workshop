@@ -2,25 +2,24 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Layer, Option } from 'effect';
+import { Effect, Layer, Option, type Redacted } from 'effect';
 
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
-import type { SentryAddresses } from '#src/features/reports/model/sentry-addresses.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
-import { LAUNCHER_ADDRESS, recordedSentry, STAGE_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
+import { recordedSentry, SENTRY_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
 
 /**
  * What a Stage of version 1.4.0 is started with after the choices, inside a span whose ids it also gives.
  */
-const startedWith = Effect.fnUntraced(function* (addresses: SentryAddresses, choices: readonly boolean[]) {
+const startedWith = Effect.fnUntraced(function* (address: Option.Option<Redacted.Redacted>, choices: readonly boolean[]) {
   const folder = yield* temporaryDirectory();
   const { clientLayer } = yield* recordedSentry;
 
   const reportsLayer = consentedReportsLayer(
     sentryReportServiceLayer({
-      addresses,
+      address,
       environment: 'development',
       version: '0.1.0',
     }),
@@ -51,18 +50,12 @@ const startedWith = Effect.fnUntraced(function* (addresses: SentryAddresses, cho
 layer(NodeServices.layer)('what a Stage is started with', (it) => {
   it.effect('names its address, release and trace after a yes', () => {
     return Effect.gen(function* () {
-      const { span, variables } = yield* startedWith(
-        {
-          launcher: LAUNCHER_ADDRESS,
-          stage: STAGE_ADDRESS,
-        },
-        [true],
-      );
+      const { span, variables } = yield* startedWith(SENTRY_ADDRESS, [true]);
 
       const { SENTRY_BAGGAGE, ...rest } = variables;
 
       assert.deepStrictEqual(rest, {
-        SENTRY_DSN: 'https://stage@sentry.test/2',
+        SENTRY_DSN: 'https://perihelion@sentry.test/1',
         SENTRY_ENVIRONMENT: 'development',
         SENTRY_RELEASE: 'perihelion-stage@1.4.0',
         SENTRY_TRACE: span,
@@ -72,50 +65,25 @@ layer(NodeServices.layer)('what a Stage is started with', (it) => {
     });
   });
 
-  it.effect('names no trace where the Launcher itself has no address', () => {
-    return Effect.gen(function* () {
-      const { variables } = yield* startedWith(
-        {
-          launcher: Option.none(),
-          stage: STAGE_ADDRESS,
-        },
-        [true],
-      );
-
-      assert.deepStrictEqual(variables, {
-        SENTRY_DSN: 'https://stage@sentry.test/2',
-        SENTRY_ENVIRONMENT: 'development',
-        SENTRY_RELEASE: 'perihelion-stage@1.4.0',
-        SENTRY_TRACES_SAMPLE_RATE: '1',
-      });
-    });
-  });
-
   it.effect.each([
     {
+      address: SENTRY_ADDRESS,
       choices: [],
-      stage: STAGE_ADDRESS,
       title: 'without a choice',
     },
     {
+      address: SENTRY_ADDRESS,
       choices: [true, false],
-      stage: STAGE_ADDRESS,
       title: 'after a no',
     },
     {
+      address: Option.none(),
       choices: [true],
-      stage: Option.none(),
-      title: 'in a build without its address',
+      title: 'in a build without an address',
     },
-  ])('is nothing $title', ({ choices, stage }) => {
+  ])('is nothing $title', ({ address, choices }) => {
     return Effect.gen(function* () {
-      const { variables } = yield* startedWith(
-        {
-          launcher: LAUNCHER_ADDRESS,
-          stage,
-        },
-        choices,
-      );
+      const { variables } = yield* startedWith(address, choices);
 
       assert.deepStrictEqual(variables, {});
     });

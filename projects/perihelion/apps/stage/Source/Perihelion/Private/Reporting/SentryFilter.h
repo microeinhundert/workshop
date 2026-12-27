@@ -36,15 +36,20 @@ namespace Perihelion
 
 	private:
 		/**
-		 * A value of the SDK's, cleaned; null where it cannot be. It takes the value over.
+		 * One of the ways a cleaner cleans.
 		 */
-		sentry_value_t Cleaned(sentry_value_t Value) const;
+		using FCleaning = TOptional<FString> (FSentryReportCleaner::*)(const FString&) const;
 
 		/**
-		 * A line of the log or a breadcrumb of a category, cleaned; null where the sieve leaves it out. It takes the
-		 * value over.
+		 * A value of the SDK's, cleaned in the given way; null where it cannot be. It takes the value over.
 		 */
-		sentry_value_t Sifted(sentry_value_t Value, sentry_value_t Category, FLogSieve& Sieve);
+		sentry_value_t Cleaned(sentry_value_t Value, FCleaning Cleaning) const;
+
+		/**
+		 * A line of the log or a breadcrumb of a category, cleaned in the given way; null where the sieve leaves it
+		 * out. It takes the value over.
+		 */
+		sentry_value_t Sifted(sentry_value_t Value, sentry_value_t Category, FLogSieve& Sieve, FCleaning Cleaning);
 
 		/**
 		 * What the reports are cleaned with.

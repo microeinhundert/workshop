@@ -74,7 +74,27 @@ void FSentryReportCleanerSpec::Define()
 		TestFalse(TEXT("Half an object"), Cleaner().Clean(TEXT(R"({"message":"at /Users)")).IsSet());
 	});
 
-	It(TEXT("keeps the event of a crash, cleaned, and nothing that is attached to it"), [this]() {
+	It(TEXT("says of an error that it is the stage's, beside the tags and the fingerprint it has"), [this]() {
+		TestEqual(TEXT("One without either"), Cleaner().CleanEvent(TEXT(R"({"message":"for ada"})")).Get(TEXT("")), TEXT(R"({"message":"for <name>","tags":{"app":"stage"},"fingerprint":["{{ default }}","stage"]})"));
+		TestEqual(TEXT("One with both"), Cleaner().CleanEvent(TEXT(R"({"tags":{"CrashType":"Assert","app":"x"},"fingerprint":["ensure"]})")).Get(TEXT("")), TEXT(R"({"tags":{"CrashType":"Assert","app":"stage"},"fingerprint":["ensure","stage"]})"));
+	});
+
+	It(TEXT("says of a trace that it is the stage's, with no fingerprint, since nothing groups traces"), [this]() {
+		TestEqual(TEXT("The trace"), Cleaner().CleanEvent(TEXT(R"({"type":"transaction"})")).Get(TEXT("")), TEXT(R"({"type":"transaction","tags":{"app":"stage"}})"));
+	});
+
+	It(TEXT("says of a line of the log that it is the stage's in an attribute, since a line has no tags"), [this]() {
+		TestEqual(TEXT("A line with attributes"), Cleaner().CleanLogLine(TEXT(R"({"body":"for ada","attributes":{"category":{"value":"LogInit"}}})")).Get(TEXT("")),
+			TEXT(R"({"body":"for <name>","attributes":{"category":{"value":"LogInit"},"app":{"type":"string","value":"stage"}}})"));
+		TestEqual(TEXT("A line without"), Cleaner().CleanLogLine(TEXT(R"({"body":""})")).Get(TEXT("")), TEXT(R"({"body":"","attributes":{"app":{"type":"string","value":"stage"}}})"));
+	});
+
+	It(TEXT("refuses an error and a line it cannot read"), [this]() {
+		TestFalse(TEXT("An error"), Cleaner().CleanEvent(TEXT("ada")).IsSet());
+		TestFalse(TEXT("A line"), Cleaner().CleanLogLine(TEXT("ada")).IsSet());
+	});
+
+	It(TEXT("keeps the event of a crash, cleaned and with whose it is, and nothing that is attached to it"), [this]() {
 		// The length of an item counts bytes, and the umlaut has two.
 		const FString Event = TEXT(R"({"message":"für ada"})");
 		const FString Envelope =
@@ -83,7 +103,7 @@ void FSentryReportCleanerSpec::Define()
 
 		if (TestTrue(TEXT("It is cleaned"), Cleaned.IsSet()))
 		{
-			TestEqual(TEXT("The envelope"), Text(Cleaned.GetValue()), TEXT("{\"event_id\":\"1\"}\n{\"type\":\"event\",\"length\":25}\n{\"message\":\"für <name>\"}\n"));
+			TestEqual(TEXT("The envelope"), Text(Cleaned.GetValue()), TEXT("{\"event_id\":\"1\"}\n{\"type\":\"event\",\"length\":88}\n{\"message\":\"für <name>\",\"tags\":{\"app\":\"stage\"},\"fingerprint\":[\"{{ default }}\",\"stage\"]}\n"));
 		}
 	});
 

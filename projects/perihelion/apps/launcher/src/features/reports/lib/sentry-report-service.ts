@@ -1,12 +1,11 @@
-import { captureCause, captureEvent, layerSwitch, type SentryOptions, SentrySwitch, stackFramesOf, traceHeaders } from '@microeinhundert/sentry';
-import { Array, Effect, Function, Layer, Option, Redacted } from 'effect';
+import { captureCause, captureEvent, layerSwitch, type SentryEvent, type SentryLog, type SentryOptions, SentrySwitch, stackFramesOf, traceHeaders } from '@microeinhundert/sentry';
+import { Effect, Function, Layer, Option, Redacted, Struct } from 'effect';
 import type { HttpClient } from 'effect/http';
 
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { textCleaner } from '#src/features/reports/lib/clean-text.ts';
 import type { PageFault } from '#src/features/reports/model/page-fault.ts';
 import { type EnvironmentVariables, ReportService } from '#src/features/reports/model/report-service.ts';
-import type { SentryAddresses } from '#src/features/reports/model/sentry-addresses.ts';
 
 /**
  * The share of traces that is sent: every one. Only what the person does begins a trace, a few times an hour, and a
@@ -15,10 +14,45 @@ import type { SentryAddresses } from '#src/features/reports/model/sentry-address
 const TRACED_SHARE = 1;
 
 /**
+ * What a report says of the program it comes from, since the Stage reports to the same project in Sentry, as `stage`.
+ */
+const APP = 'launcher';
+
+/**
+ * An error or a trace that says it is the Launcher's.
+ */
+const ofLauncher = (event: SentryEvent) => {
+  return Option.some<SentryEvent>({
+    ...event,
+    tags: Struct.assign(event.tags ?? {}, {
+      app: APP,
+    }),
+  });
+};
+
+/**
+ * A log that says it is the Launcher's: a log has attributes and no tags.
+ */
+const logOfLauncher = (log: SentryLog) => {
+  return Option.some<SentryLog>({
+    ...log,
+    attributes: Struct.assign(log.attributes, {
+      app: {
+        type: 'string',
+        value: APP,
+      },
+    }),
+  });
+};
+
+/**
  * What the reports of a Launcher say of it, and where they go.
  */
 interface SentryReportOptions {
-  readonly addresses: SentryAddresses;
+  /**
+   * The address in Sentry the Launcher and the Stage report to, none in a build that reports nothing.
+   */
+  readonly address: Option.Option<Redacted.Redacted>;
   /**
    * Whether this is the app people download or one a developer runs.
    */
@@ -30,7 +64,7 @@ interface SentryReportOptions {
 }
 
 /**
- * The switch of a build without the Launcher's address: the Launcher itself then reports nothing.
+ * The switch of a build without an address, which reports nothing.
  */
 const switchlessLayer = Layer.succeed(
   SentrySwitch,
@@ -44,12 +78,15 @@ const switchlessLayer = Layer.succeed(
  * Sends the Launcher's errors, logs and traces to the address while the switch is on, each text without whatever says
  * whose machine this is.
  */
-const switchLayer = ({ addresses, environment, version }: SentryReportOptions) => {
-  return Option.match(addresses.launcher, {
+const switchLayer = ({ address, environment, version }: SentryReportOptions) => {
+  return Option.match(address, {
     onNone: Function.constant(switchlessLayer),
     onSome: (dsn) => {
       const options = Effect.map(thisMachine, (names): SentryOptions => {
         return {
+          beforeSend: ofLauncher,
+          beforeSendLog: logOfLauncher,
+          beforeSendTransaction: ofLauncher,
           dsn,
           enableLogs: true,
           environment,
@@ -88,13 +125,13 @@ const traceVariables = Effect.map(traceHeaders, (headers): EnvironmentVariables 
 });
 
 /**
- * What a Stage reports to its own address with, nothing where the build has none for it.
+ * What a Stage reports with, nothing where the build has no address.
  */
-const stageVariablesOf = ({ addresses, environment }: SentryReportOptions) => {
+const stageVariablesOf = ({ address, environment }: SentryReportOptions) => {
   return Effect.fnUntraced(function* (version: string) {
     const trace = yield* traceVariables;
 
-    return Option.match(addresses.stage, {
+    return Option.match(address, {
       onNone: Function.constant<EnvironmentVariables>({}),
       onSome: (dsn): EnvironmentVariables => {
         return {
@@ -133,16 +170,14 @@ const capturePageFault = ({ message, name, stack }: PageFault) => {
 };
 
 /**
- * Reports the Launcher to Sentry, and the Stage where the build has an address for it.
+ * Reports the Launcher and the Stage to Sentry, where the build has an address.
  */
 export const sentryReportServiceLayer = (options: SentryReportOptions): Layer.Layer<ReportService, never, HttpClient.HttpClient> => {
-  const { launcher, stage } = options.addresses;
-
   const serviceLayer = Layer.effect(
     ReportService,
     Effect.map(SentrySwitch, ({ turnOff, turnOn }) => {
       return ReportService.of({
-        isAvailable: Array.some([launcher, stage], Option.isSome),
+        isAvailable: Option.isSome(options.address),
         reportCause: (cause) => {
           return Effect.asVoid(captureCause(cause));
         },

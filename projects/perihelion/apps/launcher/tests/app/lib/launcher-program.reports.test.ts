@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Layer, Option } from 'effect';
+import { Array, Effect, FileSystem, Function, Layer } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
@@ -9,7 +9,7 @@ import { consentedReportsLayer } from '#src/features/reports/lib/consented-repor
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { type FakeShell, fakeShell } from '#tests/helpers/fake-shell.ts';
-import { countIn, LAUNCHER_ADDRESS, recordedSentry, tracesIn } from '#tests/helpers/recorded-sentry.ts';
+import { countIn, recordedSentry, SENTRY_ADDRESS, tracesIn } from '#tests/helpers/recorded-sentry.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
@@ -33,10 +33,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
     clientFolder: folder,
     reports: consentedReportsLayer(
       sentryReportServiceLayer({
-        addresses: {
-          launcher: LAUNCHER_ADDRESS,
-          stage: Option.none(),
-        },
+        address: SENTRY_ADDRESS,
         environment: 'development',
         version: '0.1.0',
       }),
