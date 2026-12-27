@@ -40,6 +40,11 @@ type WordsByAnswer = { readonly [Answer in ReportsAnswer]: ReportsWords };
 export const REPORTS_LEAVE_OUT = 'We remove your name and address. Your files and screen are never sent.';
 
 /**
+ * What the page says of an answer that could not be kept.
+ */
+export const CHOICE_NOT_KEPT = 'Your choice could not be saved. Try once more, or look whether this computer has room left.';
+
+/**
  * The words of each answer, the missing one included.
  */
 export const REPORTS_WORDS: WordsByAnswer = {
@@ -63,6 +68,17 @@ export const REPORTS_WORDS: WordsByAnswer = {
     ],
     line: 'Reports are off',
     note: 'The Launcher sends nothing. A Stage still open from before reports until you close it.',
+    title: ['Reports', 'are off'],
+  },
+  declinedUnkept: {
+    answers: [
+      {
+        areSent: false,
+        label: 'Turn them off',
+      },
+    ],
+    line: 'Reports are off',
+    note: CHOICE_NOT_KEPT,
     title: ['Reports', 'are off'],
   },
   unasked: {

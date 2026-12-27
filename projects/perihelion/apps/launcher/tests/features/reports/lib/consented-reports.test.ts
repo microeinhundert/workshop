@@ -193,12 +193,12 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
     });
   });
 
-  it.effect('holds a no that cannot be kept, and forgets the yes before it', () => {
+  it.effect('holds a no that can neither be kept nor the yes before it forgotten, and says so until it is kept', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const folder = yield* temporaryDirectory();
 
-      const { sent } = yield* reportedIn(
+      const { sent, value } = yield* reportedIn(
         folder,
         Effect.gen(function* () {
           yield* choose(true);
@@ -207,11 +207,24 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
           yield* fileSystem.makeDirectory(`${folder}/reports.json/kept`, {
             recursive: true,
           });
-          yield* Effect.flip(choose(false));
+
+          const failure = yield* Effect.flip(choose(false));
+          const unkept = yield* chosen;
+
           yield* goneWrong('after');
+          yield* fileSystem.remove(`${folder}/reports.json`, {
+            recursive: true,
+          });
+          yield* choose(false);
+
+          return [failure._tag, unkept, yield* chosen];
         }),
       );
 
+      const next = yield* reportedIn(folder, chosen);
+
+      assert.deepStrictEqual(value, ['ChoiceNotKept', 'declinedUnkept', 'declined']);
+      assert.strictEqual(next.value, 'declined');
       assert.notInclude(sent, 'after');
     });
   });

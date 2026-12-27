@@ -28,7 +28,8 @@ type ChoiceServices = FileSystem.FileSystem | LauncherFolder | Path.Path;
 
 /**
  * Carries out a choice. A yes sends nothing before it is kept, since nobody would know of it at the next start; a no
- * holds before it is, and where it cannot be kept a yes from before is at least forgotten.
+ * holds before it is, and where it cannot be kept a yes from before is at least forgotten. Where neither can be done,
+ * the state says so until a no is kept after all.
  */
 const carryOut = Effect.fnUntraced(function* (state: SubscriptionRef.SubscriptionRef<ReportsState>, areSent: boolean) {
   const { turnOff, turnOn } = yield* ReportService;
@@ -42,7 +43,12 @@ const carryOut = Effect.fnUntraced(function* (state: SubscriptionRef.Subscriptio
 
   yield* SubscriptionRef.set(state, 'declined');
   yield* turnOff;
-  yield* writeChoice(false).pipe(Effect.catch(Function.constant(forgetChoice)));
+  yield* writeChoice(false).pipe(
+    Effect.catch(Function.constant(forgetChoice)),
+    Effect.tapError(() => {
+      return SubscriptionRef.set(state, 'declinedUnkept');
+    }),
+  );
 });
 
 /**

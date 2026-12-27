@@ -222,6 +222,42 @@ layer(NodeServices.layer, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
+    'offers a no again until it is kept, though nothing is sent meanwhile',
+    () => {
+      return Effect.gen(function* () {
+        const { choice, fileSystem, folder, page } = yield* opened(READY, reportingTo);
+
+        yield* pressed(page, 'Yes, send reports');
+        yield* pressed(page, 'Reports are on');
+        yield* fileSystem.remove(`${folder}/reports.json`);
+        yield* fileSystem.makeDirectory(`${folder}/reports.json/in-the-way`, {
+          recursive: true,
+        });
+        yield* pressed(page, 'Turn them off');
+        yield* screenShown(page, 'Reports are off');
+
+        yield* Effect.promise(() => {
+          return page.getByText('Your choice could not be saved.').waitFor();
+        });
+
+        yield* fileSystem.remove(`${folder}/reports.json`, {
+          recursive: true,
+        });
+        yield* pressed(page, 'Turn them off');
+
+        yield* Effect.promise(() => {
+          return page.getByText('Turn them on').waitFor();
+        });
+
+        const kept = yield* choice;
+
+        assert.include(kept, 'false');
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
     'leaves the warning of flashing light alone, where the line at the top opens it inside the smallest window',
     () => {
       return Effect.gen(function* () {
