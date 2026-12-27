@@ -25,11 +25,11 @@ const takenStatus = Effect.fnUntraced(function* (linters: readonly Linter[]) {
  * The rule of `lint-on-stop` (`lint-on-stop-constructor.ts`): a stop check of the main agent's stops, keyed by the
  * entry's id, that remembers each linter apart. Its `when` option runs it in a session with no Touch.
  */
-export const lintOnStopRule = (options: LintOnStopOptions, { id }: ConstructedEntry): RuleRun => {
+export const lintOnStopRule = (options: LintOnStopOptions, entry: ConstructedEntry): RuleRun => {
   const linters = Array.map(options.linters, linterOf);
 
   return scopedStopAnswer({
-    answer: answerLintOnStop(linters, options, id),
+    answer: answerLintOnStop(linters, options, entry),
     changed: () => {
       return takenStatus(linters);
     },

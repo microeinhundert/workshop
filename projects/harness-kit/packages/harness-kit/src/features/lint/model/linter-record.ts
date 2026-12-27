@@ -1,4 +1,4 @@
-import { Function, Option, pipe, Schema, Struct } from 'effect';
+import { Function, Option, pipe, type Predicate, Schema, Struct } from 'effect';
 
 import { type BlockAnswer, blockAnswer, MAX_BLOCKS } from '#src/features/session/model/stop-blocks.ts';
 
@@ -8,6 +8,8 @@ import { type BlockAnswer, blockAnswer, MAX_BLOCKS } from '#src/features/session
  * - `Failed`: how many times in a row it objected to a new state, and the fingerprint of the last of them
  *   (`linterState`).
  * - `Passed`: the fingerprint of what it passed on (`lintedSubject`).
+ * - `Unfinished`: the same as `Failed` for one that was ended because the time was up, which runs after the others at
+ *   the next stop, so that it does not take their time again.
  */
 const LinterRecordSchema = Schema.TaggedUnion({
   Failed: {
@@ -16,6 +18,10 @@ const LinterRecordSchema = Schema.TaggedUnion({
   },
   Passed: {
     subject: Schema.String,
+  },
+  Unfinished: {
+    blocks: Schema.Int,
+    state: Schema.String,
   },
 });
 
@@ -51,10 +57,33 @@ export const hasPassed = (record: Option.Option<LinterRecord>, subject: string) 
 };
 
 /**
- * What a linter that objects does to the stop: what a new state does (`blockAnswer`), or `repeats` the state it last
- * blocked for, which holds no turn a second time.
+ * Whether a linter was ended because the time was up when it last ran.
  */
-export type LinterAnswer = 'repeats' | BlockAnswer;
+export const ranOutOfTime: Predicate.Predicate<Option.Option<LinterRecord>> = Option.exists(LinterRecordSchema.guards.Unfinished);
+
+/**
+ * What a linter that objects does to the stop: what a new state does (`blockAnswer`), or `repeats` the state it last
+ * objected to, which holds no turn a second time, or is only noted (`notes`), since it holds no turn at all.
+ */
+export type LinterAnswer = 'notes' | 'repeats' | BlockAnswer;
+
+/**
+ * What a linter objects to at a stop.
+ */
+interface LinterObjection {
+  /**
+   * Whether it holds the turn: one that only could not finish does not where the Policy fails open.
+   */
+  readonly holds: boolean;
+  /**
+   * Whether it was ended because the time was up.
+   */
+  readonly isUnfinished: boolean;
+  /**
+   * The fingerprint of the state it objects to (`linterState`).
+   */
+  readonly state: string;
+}
 
 /**
  * What a linter that objects does to the stop, and what the session remembers of it from then on.
@@ -65,29 +94,51 @@ interface CountedLinter {
 }
 
 /**
- * Counts a linter that objects to the state of the given fingerprint, by what the session remembers of it: a new state
- * is one more block in a row, the one it last objected to none.
+ * The record of a linter that objects, after the given number of blocks in a row.
  */
-export const countLinter = (before: Option.Option<LinterRecord>, state: string): CountedLinter => {
-  const failed = Option.filter(before, LinterRecordSchema.guards.Failed);
+const objectedRecord = ({ isUnfinished, state }: LinterObjection, blocks: number): LinterRecord => {
+  const { Failed, Unfinished } = LinterRecordSchema.cases;
 
-  if (Option.isSome(failed) && failed.value.state === state) {
+  const fields = {
+    blocks,
+    state,
+  };
+
+  if (isUnfinished) {
+    return Unfinished.make(fields);
+  }
+
+  return Failed.make(fields);
+};
+
+/**
+ * Counts what a linter objects to by what the session remembers of it: a new state that holds the turn is one more
+ * block in a row, the one it last objected to none.
+ */
+export const countLinter = (before: Option.Option<LinterRecord>, objection: LinterObjection): CountedLinter => {
+  const objected = Option.filter(before, LinterRecordSchema.isAnyOf(['Failed', 'Unfinished']));
+
+  if (Option.isSome(objected) && objected.value.state === objection.state) {
     return {
-      answer: failed.value.blocks > MAX_BLOCKS ? 'lets-go' : 'repeats',
-      record: failed.value,
+      answer: objected.value.blocks > MAX_BLOCKS ? 'lets-go' : 'repeats',
+      record: objected.value,
     };
   }
 
-  const blocks = Option.match(failed, {
+  const blocks = Option.match(objected, {
     onNone: Function.constant(0),
     onSome: Struct.get('blocks'),
   });
 
+  if (!objection.holds) {
+    return {
+      answer: 'notes',
+      record: objectedRecord(objection, blocks),
+    };
+  }
+
   return {
     answer: blockAnswer(blocks),
-    record: LinterRecordSchema.cases.Failed.make({
-      blocks: blocks + 1,
-      state,
-    }),
+    record: objectedRecord(objection, blocks + 1),
   };
 };

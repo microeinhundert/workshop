@@ -38,10 +38,13 @@ The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUIL
   - A linter without `{files}` is remembered the same way, so its `glob` and `rerunOn` must name every file that can change its result.
   - A pass during which one of these files changed is not remembered: a linter that corrects what it can runs once more, on what it left.
   - There is no option to turn this off: a command that has to run at every stop is a `stop-command`.
-- **It fails closed** under `CHECK_TIMEOUT` (5 minutes, `stop-command`'s too): linters still running then, and a git that cannot read the folder, block the stop with the problem. A linter has no deadline of its own.
+- **The linters share the time of the entry**, `CHECK_TIMEOUT` (5 minutes, `stop-command`'s too) unless it sets `timeoutMillis`, less what the check keeps to answer (`commandsTime`: 5 seconds, or half of a time too short for that), so the check itself says what did not finish before the dispatcher stops it. No linter has a deadline of its own.
+  - When the time is up, the running linter is stopped and named with how long it had, and each that has not started is named too (`unfinishedProblem`). What the others ended with stands: their findings are in the same answer, and their records are kept. A linter in batches keeps the findings of the batches that ended.
+  - A linter that did not finish is an objection like any other: its state holds that it did not end, so it blocks once for it and counts as one of the three in a row, and findings it reports later are a new state. Its record is `Unfinished`, by which it runs after the others at the next stop (`slowestLast`): a linter that hangs would else keep the ones behind it from ever running.
+- **It fails closed**: a git that cannot read the folder blocks the stop with the problem. With `failMode: 'open'` a linter that only did not finish holds no turn and is no block in a row; a note names it (`notes`). Findings, a missing program and a broken linter hold the turn either way.
 - **`harness-kit explain`** runs the linters of a stop it is given, since their result is the Decision.
 
-What it still gets wrong: a stop that changed only headers runs no `clang-tidy`; a linter that passed does not run again after a change git does not see (a new version of the tool, a build folder git ignores); a linter without `{files}` that fails on something outside its `glob` and `rerunOn` blocks once and is not judged again until a file these take changes; a whole-folder linter reports problems that were there before the session; a finding that two batches of one linter report is shown for each, since a batch is a report of its own; and when the time of the Policy is up, what the linters before the slow one found is lost, and the next stop runs them all again, as `stop-command` does.
+What it still gets wrong: a stop that changed only headers runs no `clang-tidy`; a linter that passed does not run again after a change git does not see (a new version of the tool, a build folder git ignores); a linter without `{files}` that fails on something outside its `glob` and `rerunOn` blocks once and is not judged again until a file these take changes; a whole-folder linter reports problems that were there before the session; a finding that two batches of one linter report is shown for each, since a batch is a report of its own; and what a linter wrote before its time was up is not shown.
 
 ## Where a new part of a linter goes
 
@@ -96,5 +99,6 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `stopChanges`             | `src/features/scoped-check/lib/check-scope.ts`       |
 | `limitOutput`             | `src/features/scoped-check/model/output-limit.ts`    |
 | `CHECK_TIMEOUT`           | `src/features/scoped-check/model/check-timeout.ts`   |
+| `commandsTime`            | `src/features/scoped-check/model/check-timeout.ts`   |
 | `scopedStopAnswer`        | `src/features/session/lib/stop-check.ts`             |
 | `regularFileWithin`       | `src/shared/api/folder-files.ts`                     |

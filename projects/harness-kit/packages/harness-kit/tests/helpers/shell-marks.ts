@@ -98,8 +98,10 @@ export const markTextsAfterReading = Effect.fnUntraced(function* (project: Forma
 
   const afterVerdict = formatOnEditRuleWith(options, {
     configFolder: Option.none(),
+    failMode: FORMAT_ON_EDIT.failMode,
     id: PolicyIdSchema.make('format'),
     override: Option.none(),
+    timeout: FORMAT_ON_EDIT.timeoutFor(OPTIONS),
   });
 
   yield* afterVerdict(call, ALLOWED).pipe(Effect.provideService(GitReads, gitReads), placedAt(project.root));

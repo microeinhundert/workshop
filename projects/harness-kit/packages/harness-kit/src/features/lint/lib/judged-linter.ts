@@ -1,9 +1,10 @@
 import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
-import { type LinterOwner, readLinterRecord, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
+import { readLinterRecord, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
 import { type LintStop, lintWith, type PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
 import type { ObjectingLinter } from '#src/features/lint/model/lint-answer.ts';
+import { onlyUnfinished, wasEnded } from '#src/features/lint/model/lint-problem.ts';
 import { lintedSubject, linterState, type LintSubject } from '#src/features/lint/model/lint-subject.ts';
 import { countLinter, hasPassed, passedOn } from '#src/features/lint/model/linter-record.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -62,11 +63,11 @@ const fingerprintOf = (text: string) => {
 };
 
 /**
- * A linter that ran: whose it is, what it ran on, and what its files are after its run.
+ * A linter that ran at a stop: what it ran on, and what its files are after its run.
  */
 interface RanLinter {
   readonly after: LintSubject;
-  readonly owner: LinterOwner;
+  readonly stop: LintStop;
   /**
    * The fingerprint of what it ran on.
    */
@@ -77,14 +78,14 @@ interface RanLinter {
  * Remembers what a linter passed on, unless one of its files changed while it ran, as those of a linter that corrects
  * what it can do: it then runs once more, on what it left.
  */
-const rememberPass = Effect.fnUntraced(function* ({ after, owner, subject }: RanLinter) {
+const rememberPass = Effect.fnUntraced(function* ({ after, stop, subject }: RanLinter) {
   const left = yield* fingerprintOf(lintedSubject(after));
 
   const record = Option.liftPredicate(passedOn(subject), () => {
     return left === subject;
   });
 
-  yield* writeLinterRecord(owner, after.linter, record);
+  yield* writeLinterRecord(stop, after.linter, record);
 });
 
 /**
@@ -92,12 +93,18 @@ const rememberPass = Effect.fnUntraced(function* ({ after, owner, subject }: Ran
  * remembered. The state it objects to holds its files as they are after its run: a linter that also corrects what it
  * can leaves them as it wants them, which is the state the next stop finds unless the agent changes them.
  */
-const countProblems = Effect.fnUntraced(function* ({ after, owner }: RanLinter, problems: ObjectingLinter['problems']) {
+const countProblems = Effect.fnUntraced(function* ({ after, stop }: RanLinter, problems: ObjectingLinter['problems']) {
   const { linter } = after;
   const state = yield* fingerprintOf(linterState(after, problems));
-  const before = yield* readLinterRecord(owner, linter);
-  const { answer, record } = countLinter(before, state);
-  yield* writeLinterRecord(owner, linter, Option.some(record));
+  const before = yield* readLinterRecord(stop, linter);
+
+  const { answer, record } = countLinter(before, {
+    holds: stop.failMode === 'closed' || !onlyUnfinished(problems),
+    isUnfinished: wasEnded(problems),
+    state,
+  });
+
+  yield* writeLinterRecord(stop, linter, Option.some(record));
 
   const objecting: ObjectingLinter = {
     answer,
@@ -117,7 +124,7 @@ const runOn = Effect.fnUntraced(function* (subject: string, stop: LintStop, plan
 
   const ran: RanLinter = {
     after: yield* currentSubject(stop, planned),
-    owner: stop,
+    stop,
     subject,
   };
 

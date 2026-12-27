@@ -1,11 +1,14 @@
-import { Array, Effect, Option, String } from 'effect';
+import { type Deadline, timeLeft } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Option, String } from 'effect';
 
+import type { FailMode } from '#src/features/hook/model/policy.ts';
 import { runLinter } from '#src/features/lint/api/linter-program.ts';
 import type { LinterOwner } from '#src/features/lint/lib/linter-records.ts';
-import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem, uncheckedProblem } from '#src/features/lint/model/lint-problem.ts';
+import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem, uncheckedProblem, unfinishedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { fillLinter, type LintedFiles, type Linter, linterRuns } from '#src/features/lint/model/linter.ts';
 import { uncheckedFiles } from '#src/features/lint/model/unchecked-files.ts';
 import { readyCommand } from '#src/features/project-tool/lib/tool-command.ts';
+import type { ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
 import type { OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 
 /**
@@ -26,7 +29,23 @@ export interface LintStop extends LinterOwner {
    * The commit the changes are counted from, which `{diff_base}` stands for.
    */
   readonly commit: string;
+  /**
+   * When the linters' time is up, which they share.
+   */
+  readonly deadline: Deadline;
+  /**
+   * What a linter that had no time to end does to the turn: it holds it where the Policy fails `closed`.
+   */
+  readonly failMode: FailMode;
   readonly limits: OutputLimits;
+}
+
+/**
+ * A linter that runs, with the time it had left when it began.
+ */
+interface RunningLinter {
+  readonly had: Duration.Duration;
+  readonly linter: Linter;
 }
 
 /**
@@ -63,13 +82,10 @@ const brokenObjection = (ending: string, output: string) => {
 };
 
 /**
- * Runs a linter once on the given files and answers what it objects to: nothing when it passes. Fails with
- * `ToolProgramMissing` when its program is not installed.
+ * Runs a linter's command to its end and answers what it objects to: nothing when it passes.
  */
-const lintOnce = Effect.fnUntraced(function* ({ commit, limits, root }: LintStop, linter: Linter, files: LintedFiles) {
-  const { command, program } = yield* readyCommand(linter, root, fillLinter(files, commit));
-
-  const objection = yield* runLinter(root, command).pipe(
+const runToEnd = (root: string, linter: Linter, command: ToolCommand) => {
+  return runLinter(root, command).pipe(
     Effect.map(endedObjection(linter)),
     Effect.catchTags({
       // The reason alone: the error's message repeats the whole command, as long as its list of files is.
@@ -81,6 +97,30 @@ const lintOnce = Effect.fnUntraced(function* ({ commit, limits, root }: LintStop
       },
     }),
   );
+};
+
+/**
+ * Runs what answers a linter's objection within the time left until the deadline: one that has not ended then is
+ * stopped, and none is started once the time is up, which are objections of their own.
+ */
+const inTimeLeft = Effect.fnUntraced(function* <Failure, Requirements>(deadline: Deadline, had: Duration.Duration, run: Effect.Effect<Option.Option<RunObjection>, Failure, Requirements>) {
+  const left = yield* timeLeft(deadline);
+  const ended = Duration.isZero(left) ? Option.none() : yield* Effect.timeoutOption(run, left);
+
+  return Option.getOrElse(ended, () => {
+    return Option.some<RunObjection>((linterRun) => {
+      return unfinishedProblem(linterRun, had);
+    });
+  });
+});
+
+/**
+ * Runs a linter once on the given files and answers what it objects to: nothing when it passes. Fails with
+ * `ToolProgramMissing` when its program is not installed.
+ */
+const lintOnce = Effect.fnUntraced(function* ({ commit, deadline, limits, root }: LintStop, { had, linter }: RunningLinter, files: LintedFiles) {
+  const { command, program } = yield* readyCommand(linter, root, fillLinter(files, commit));
+  const objection = yield* inTimeLeft(deadline, had, runToEnd(root, linter, command));
 
   return Option.map(objection, (problemOf) => {
     return problemOf({
@@ -92,22 +132,39 @@ const lintOnce = Effect.fnUntraced(function* ({ commit, limits, root }: LintStop
 });
 
 /**
- * Runs a linter on the changed files it takes, a list too long for one command line in several runs, one after another
- * and all of them, and answers what they object to. A linter whose program is not installed objects to that alone.
+ * The problems of a linter's runs, of which those that had no time to end are one.
  */
-export const lintWith = (stop: LintStop, { files, linter }: PlannedLinter) => {
-  return Effect.forEach(
-    linterRuns(linter, files),
-    (batch) => {
-      return lintOnce(stop, linter, batch);
-    },
-    {
-      concurrency: 1,
-    },
-  ).pipe(
-    Effect.map(Array.getSomes),
-    Effect.catchTag('ToolProgramMissing', (missing) => {
-      return Effect.succeed([missingProblem(missing)]);
-    }),
-  );
+const problemsOf = (runs: readonly Option.Option<LintProblem>[]) => {
+  return Array.dedupeWith(Array.getSomes(runs), (one, other) => {
+    return one.step === 'finish' && other.step === 'finish';
+  });
 };
+
+/**
+ * Runs a linter on the changed files it takes, a list too long for one command line in several runs, one after another
+ * and all of them while there is time, and answers what they object to. A linter whose program is not installed objects
+ * to that alone.
+ */
+export const lintWith = Effect.fnUntraced(
+  function* (stop: LintStop, { files, linter }: PlannedLinter) {
+    const running: RunningLinter = {
+      had: yield* timeLeft(stop.deadline),
+      linter,
+    };
+
+    const runs = yield* Effect.forEach(
+      linterRuns(linter, files),
+      (batch) => {
+        return lintOnce(stop, running, batch);
+      },
+      {
+        concurrency: 1,
+      },
+    );
+
+    return problemsOf(runs);
+  },
+  Effect.catchTag('ToolProgramMissing', (missing) => {
+    return Effect.succeed([missingProblem(missing)]);
+  }),
+);

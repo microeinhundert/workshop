@@ -1,10 +1,11 @@
-import { Array, Function, Option, type Predicate, String } from 'effect';
+import { Array, Duration, Function, Option, type Predicate, String } from 'effect';
 
 import { foldFindings } from '#src/features/lint/model/finding-folding.ts';
 import type { Linter } from '#src/features/lint/model/linter.ts';
 import { missingProgramText } from '#src/features/project-tool/model/missing-program.ts';
 import type { ToolProgramMissing } from '#src/features/project-tool/model/project-tool-failures.ts';
 import type { ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
+import { unfinishedText } from '#src/features/scoped-check/model/check-timeout.ts';
 import { limitOutput, type OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
 import { countedNoun } from '#src/shared/model/counted-noun.ts';
 import { commandSpan, shellProgram, shellWord, shownName } from '#src/shared/model/printed-text.ts';
@@ -54,9 +55,10 @@ export interface LintProblem {
    */
   readonly shortened: boolean;
   /**
-   * What it takes to clear it: `fix` what the linter found, or make the linter `run`.
+   * What it takes to clear it: `fix` what the linter found, make the linter `run`, or `finish` by hand what it had no
+   * time for.
    */
-  readonly step: 'fix' | 'run';
+  readonly step: 'finish' | 'fix' | 'run';
 }
 
 /**
@@ -110,6 +112,11 @@ const isBlank: Predicate.Predicate<string> = Function.flow(String.trim, String.i
  * How a linter ends whose program is not installed.
  */
 export const MISSING = 'missing';
+
+/**
+ * How a linter ends that ran when the time was up.
+ */
+const UNFINISHED = 'unfinished';
 
 /**
  * What is said of a run: its command with what became of it, then what it wrote, each finding once as the linter's
@@ -179,6 +186,39 @@ export const brokenProblem = (run: LinterRun, ending: string, output: string): L
     step: 'run',
   };
 };
+
+/**
+ * What a run objects to that had no time to end, with the time its linter had: none for one that never started.
+ */
+export const unfinishedProblem = (run: LinterRun, had: Duration.Duration): LintProblem => {
+  if (Duration.isZero(had)) {
+    return {
+      ...saidOf(run, `${unfinishedText(had)}, so ${NOT_LINTED}.`, ''),
+      ending: 'not started',
+      step: 'finish',
+    };
+  }
+
+  return {
+    ...saidOf(run, `${unfinishedText(had)}, so the changed files it takes were not all linted.`, ''),
+    ending: UNFINISHED,
+    step: 'finish',
+  };
+};
+
+/**
+ * Whether the linter with these problems was ended because the time was up.
+ */
+export const wasEnded: Predicate.Predicate<readonly LintProblem[]> = Array.some(({ ending }) => {
+  return ending === UNFINISHED;
+});
+
+/**
+ * Whether all a linter objects to is that it had no time to end.
+ */
+export const onlyUnfinished: Predicate.Predicate<readonly LintProblem[]> = Array.every(({ step }) => {
+  return step === 'finish';
+});
 
 /**
  * What a linter objects to whose program is not installed, which its hint says how to change.

@@ -65,7 +65,7 @@ clang-tidy checks a header through the sources that include it, so a problem in 
 - **The agent reads `Skipping …/src/cart.cpp. Compile command not found.`** The compile database is there but empty, so clang-tidy checked nothing, and passed. The kit holds the turn instead and tells the agent to write `compile_commands.json` again: configure the build with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` once it has a target with C++ sources. A source you just added needs no new database, since clang-tidy takes the command of the closest source it lists.
 - **clang-tidy never runs.** The folder that holds `harness.config.ts` has no `.clang-tidy`. A `.clang-tidy` in a folder below does not count; name another file with `whenFile` beside `preset`.
 - **The agent is held up because `clang-tidy` is not on `PATH`.** Install it as the message says. The stop is held on purpose, so that a missing linter is never taken for a clean one.
-- **The linters run out of time.** clang-tidy compiles each source it checks. Raise the entry's `timeoutMillis` above its 5 minutes.
+- **The agent reads that clang-tidy did not finish in the time it had.** clang-tidy compiles each source it checks. Raise the entry's `timeoutMillis` above its 5 minutes, and run `npx harness-kit settings sync`.
 
 <Accordions>
 <Accordion title="Let only some checks hold the turn">

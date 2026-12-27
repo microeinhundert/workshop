@@ -1,17 +1,19 @@
-import { matchesAnyGlob } from '@microeinhundert/effect-kit';
+import { deadlineAfter, matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Effect, Equivalence, Option, Order, Path, pipe, Struct } from 'effect';
 
-import type { PolicyId } from '#src/features/hook/model/policy.ts';
+import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { judgeLinter } from '#src/features/lint/lib/judged-linter.ts';
-import { type LinterOwner, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
-import type { PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
+import { type LinterOwner, readLinterRecord, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
+import type { LintStop, PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
 import { lintAnswer, loggedOutput } from '#src/features/lint/model/lint-answer.ts';
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
+import { ranOutOfTime } from '#src/features/lint/model/linter-record.ts';
 import { type Linter, namesFiles } from '#src/features/lint/model/linter.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { stopChanges, stopDiffBase } from '#src/features/scoped-check/lib/check-scope.ts';
 import { keepOutput, outputLog } from '#src/features/scoped-check/lib/output-log.ts';
+import { commandsTime } from '#src/features/scoped-check/model/check-timeout.ts';
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import { regularFileWithin } from '#src/shared/api/folder-files.ts';
 
@@ -84,21 +86,47 @@ const forgetOthers = (owner: LinterOwner, linters: readonly Linter[], planned: r
 };
 
 /**
+ * The planned linters in the order they run: one that ran out of time at its last stop after the others, so that it
+ * takes no time of a linter that would end.
+ */
+const slowestLast = Effect.fnUntraced(function* (owner: LinterOwner, planned: readonly PlannedLinter[]) {
+  const slow = yield* Effect.filter(
+    planned,
+    ({ linter }) => {
+      return Effect.map(readLinterRecord(owner, linter), ranOutOfTime);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return [...Array.differenceWith(Equivalence.strictEqual<PlannedLinter>())(planned, slow), ...slow];
+});
+
+/**
+ * A stop to lint, before its changes are known: whose linters, when their time is up, and what one that has not ended
+ * then does to the turn.
+ */
+type TimedStop = Omit<LintStop, 'commit' | 'limits'>;
+
+/**
  * Judges every linter that takes a file changed since the diff base, one after another and all of them, and answers
  * those that object to something.
  */
-const objectingLinters = Effect.fnUntraced(function* (owner: LinterOwner, linters: readonly Linter[], options: LintOnStopOptions) {
-  const { input, root } = owner;
+const objectingLinters = Effect.fnUntraced(function* (stop: TimedStop, linters: readonly Linter[], options: LintOnStopOptions) {
+  const { input, root } = stop;
   const base = yield* stopDiffBase(root, options.diffBase, input);
   const { commit, files } = yield* stopChanges(root, base);
   const planned = yield* plannedLinters(linters, root, files);
 
-  yield* forgetOthers(owner, linters, planned);
+  yield* forgetOthers(stop, linters, planned);
+
+  const ordered = yield* slowestLast(stop, planned);
 
   const judged = yield* Effect.forEach(
-    planned,
+    ordered,
     judgeLinter({
-      ...owner,
+      ...stop,
       commit,
       limits: options.output,
     }),
@@ -111,16 +139,20 @@ const objectingLinters = Effect.fnUntraced(function* (owner: LinterOwner, linter
 });
 
 /**
- * The `answer` of `lint-on-stop` with the given linters and options, for the Policy of the given id: in the folder the
- * Policy works in (`PolicyRoot`), it runs the linters and answers everything they object to at once (`lintAnswer`).
- * Their full output is kept in the session state while one of them fails (`keepOutput`).
+ * The `answer` of `lint-on-stop` with the given linters and options, for the Policy of the given entry: in the folder
+ * the Policy works in (`PolicyRoot`), it runs the linters within the entry's time (`commandsTime`) and answers
+ * everything they object to at once (`lintAnswer`). Their full output is kept in the session state while one of them
+ * fails (`keepOutput`).
  */
-export const answerLintOnStop = (linters: readonly Linter[], options: LintOnStopOptions, id: PolicyId) => {
+export const answerLintOnStop = (linters: readonly Linter[], options: LintOnStopOptions, { failMode, id, timeout }: ConstructedEntry) => {
   return Effect.fnUntraced(function* (_touches: readonly unknown[], input: StopInput) {
+    const deadline = yield* deadlineAfter(commandsTime(timeout));
     const { root } = yield* PolicyRoot;
 
     const objecting = yield* objectingLinters(
       {
+        deadline,
+        failMode,
         id,
         input,
         root,

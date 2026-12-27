@@ -24,13 +24,13 @@ const coveredStatus = Effect.fnUntraced(function* (options: StopCommandOptions) 
  * A stop command's rule (`stop-command-constructor.ts`): a stop check of the main agent's stops, keyed by the entry's
  * id. Its `when` option runs it in a session with no Touch.
  */
-export const stopCommandRule = (options: StopCommandOptions, { id }: ConstructedEntry): RuleRun => {
+export const stopCommandRule = (options: StopCommandOptions, entry: ConstructedEntry): RuleRun => {
   return scopedStopCheck({
     changed: () => {
       return coveredStatus(options);
     },
-    id,
-    judge: judgeStopCommand(options, id),
+    id: entry.id,
+    judge: judgeStopCommand(options, entry),
     when: options.when,
   });
 };

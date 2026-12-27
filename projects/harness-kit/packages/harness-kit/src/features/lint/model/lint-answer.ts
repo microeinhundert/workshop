@@ -50,15 +50,41 @@ const reportsOf = (linters: readonly ObjectingLinter[], log: string) => {
 };
 
 /**
- * What clears the problems, as the start of a sentence: fixing what the linters found, making every linter run, or
- * both.
+ * A step that clears problems, as a message says it.
+ */
+interface ClearingStep extends Pick<LintProblem, 'step'> {
+  readonly text: string;
+}
+
+/**
+ * The steps that clear problems, in the order the agent takes them.
+ */
+const STEPS: readonly ClearingStep[] = [
+  {
+    step: 'fix',
+    text: 'fix these issues',
+  },
+  {
+    step: 'run',
+    text: 'make every linter run',
+  },
+  {
+    step: 'finish',
+    text: 'run by hand the linters that did not finish',
+  },
+];
+
+/**
+ * What clears the problems, as the start of a sentence: each step one of them takes, once.
  */
 const stepsText = (problems: readonly LintProblem[]) => {
-  const steps = Array.map(problems, Struct.get('step'));
+  const taken = Array.map(problems, Struct.get('step'));
 
-  const texts = [...(Array.contains(steps, 'fix') ? ['fix these issues'] : []), ...(Array.contains(steps, 'run') ? ['make every linter run'] : [])];
+  const steps = Array.filter(STEPS, ({ step }) => {
+    return Array.contains(taken, step);
+  });
 
-  return String.capitalize(Array.join(texts, ' and '));
+  return pipe(steps, Array.map(Struct.get('text')), Array.join(' and '), String.capitalize);
 };
 
 /**
@@ -100,7 +126,7 @@ const answering = (linters: readonly ObjectingLinter[], ...answers: readonly Obj
  * through.
  */
 const blockOf = ({ log, root }: LintedPlace, linters: readonly ObjectingLinter[]) => {
-  const holding = answering(linters, 'blocks', 'repeats');
+  const holding = answering(linters, 'blocks', 'repeats', 'notes');
   const { place, reports } = reportsOf(holding, log);
 
   return DecisionSchema.cases.BlockStop.make({
@@ -111,22 +137,22 @@ const blockOf = ({ log, root }: LintedPlace, linters: readonly ObjectingLinter[]
 
 /**
  * The one answer to everything the linters of a stop object to in a folder: a block where one of them blocks it, else
- * a note that names each linter that is let through from now on, with what it reports, else nothing.
+ * a note with what the linters report that are let through from now on or hold no turn (`notes`), else nothing.
  */
 export const lintAnswer = (place: LintedPlace, linters: readonly ObjectingLinter[]): Decision => {
   if (Array.isReadonlyArrayNonEmpty(answering(linters, 'blocks'))) {
     return blockOf(place, linters);
   }
 
-  const givenUp = answering(linters, 'gives-up');
+  const noted = answering(linters, 'gives-up', 'notes');
 
-  if (!Array.isReadonlyArrayNonEmpty(givenUp)) {
+  if (!Array.isReadonlyArrayNonEmpty(noted)) {
     return DecisionSchema.cases.Allow.make({});
   }
 
-  const { place: output, reports } = reportsOf(givenUp, place.log);
+  const { place: output, reports } = reportsOf(noted, place.log);
 
   return DecisionSchema.cases.Context.make({
-    text: Array.join([...Array.map(givenUp, givenUpText(place.id)), ...reports, ...output], '\n\n'),
+    text: Array.join([...Array.map(answering(linters, 'gives-up'), givenUpText(place.id)), ...reports, ...output], '\n\n'),
   });
 };

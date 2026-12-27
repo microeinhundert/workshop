@@ -146,11 +146,20 @@ To have a linter run at every end of a turn, give its command to [`stop-command`
 
 ### When the time is up
 
-They have 5 minutes in all, which the entry's `timeoutMillis` changes. Linters still running then hold the turn, as does anything else that keeps them from running.
+The linters of a stop share 5 minutes, which the entry's `timeoutMillis` changes. Shortly before that, the kit stops the linter that still runs and answers. The agent reads what the finished linters found, and the name of each linter that did not finish or never started:
+
+```text title="What the agent reads"
+`node_modules/.bin/tsc --noEmit` did not finish in the 3m 12s it had, so the changed files it takes were not all linted.
+Fix: Run by hand the linters that did not finish in /work/repository, then end the turn again, which lints the changed files again.
+```
+
+That holds the turn once for the same files, as a failed linter does, and counts as one of the 3 blocks in a row. At the next stop the linter that ran out of time runs after the others.
+
+If it happens often, raise `timeoutMillis` and run `npx harness-kit settings sync`, or give the linter fewer files.
 
 ## Turn it off
 
-Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end when the linters run out of time; a linter that fails or is missing still holds it.
+Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end though a linter ran out of time, with a note that names it; a linter that fails or is missing still holds the turn.
 
 ## Related
 
