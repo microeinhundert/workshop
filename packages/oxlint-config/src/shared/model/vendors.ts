@@ -50,15 +50,15 @@ export const VENDORS: readonly Vendor[] = [
   {
     key: 'github',
     label: 'GitHub',
-    named: /[Gg]it[Hh]ub|GITHUB|(?<![A-Za-z\d])gh(?![a-z\d])|Gh(?![a-z])|(?<![A-Z])GH(?![A-Za-z])/u,
-    written: /[Gg]it[Hh]ub|GITHUB|(?<![\w+])gh(?![\w+/])|(?<![\w+])GH_[A-Z]+/u,
+    named: /[Gg]it[Hh]ub|GITHUB|(?<![A-Za-z\d])gh(?![a-z\d])|Gh(?![a-z])|(?<![A-Z])GH(?![a-z]|[A-Z](?![a-z]))/u,
+    written: /[Gg]it[Hh]ub|GITHUB|(?<![\w+])(?:gh|Gh|GH)(?![\w+/])|(?<![\w+])GH_[A-Z]+/u,
   },
   namedAsWritten('gitlab', 'GitLab', /gitlab/iu),
   {
     key: 'homebrew',
     label: 'Homebrew',
-    named: /[Hh]omebrew|HOMEBREW|(?<![A-Za-z\d])brew(?![a-z\d])|Brew(?![a-z])|(?<![A-Z])BREW(?![A-Za-z])/u,
-    written: /[Hh]omebrew|HOMEBREW|(?<![\w+])brew(?![\w+/])/u,
+    named: /[Hh]omebrew|HOMEBREW|(?<![A-Za-z\d])brew(?![a-z\d])|Brew(?![a-z])|(?<![A-Z])BREW(?![a-z]|[A-Z](?![a-z]))/u,
+    written: /[Hh]omebrew|HOMEBREW|(?<![\w+])(?:brew|Brew|BREW)(?![\w+/])/u,
   },
   {
     key: 'npm',

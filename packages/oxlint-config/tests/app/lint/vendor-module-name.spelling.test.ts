@@ -35,6 +35,42 @@ ruleTester.run('house/vendor-module-name', vendorModuleName, {
       name: "GitHub's program in a constant's name",
     },
     {
+      code: 'export const GHArgs = 1;',
+      errors: [ERROR],
+      filename: GENERAL,
+      name: "GitHub's program in capitals at the start of a name",
+    },
+    {
+      code: 'export const useGHCli = 1;',
+      errors: [ERROR],
+      filename: GENERAL,
+      name: "GitHub's program in capitals inside a name",
+    },
+    {
+      code: 'export const BREWPrefix = 1;',
+      errors: [ERROR],
+      filename: GENERAL,
+      name: "Homebrew's program in capitals at the start of a name",
+    },
+    {
+      code: "const message = 'GH CLI failed';",
+      errors: [ERROR],
+      filename: GENERAL,
+      name: "GitHub's program in capitals in a sentence",
+    },
+    {
+      code: "const message = 'Gh is missing';",
+      errors: [ERROR],
+      filename: GENERAL,
+      name: "GitHub's program at the start of a sentence",
+    },
+    {
+      code: "const message = 'Brew is missing';",
+      errors: [ERROR],
+      filename: GENERAL,
+      name: "Homebrew's program at the start of a sentence",
+    },
+    {
       code: "const token = Config.string('GH_TOKEN');",
       errors: [ERROR],
       filename: GENERAL,
@@ -83,10 +119,24 @@ ruleTester.run('house/vendor-module-name', vendorModuleName, {
       name: 'the handler of a command described data-first',
     },
     {
-      code: 'const Step = () => { return <p>Sign in to GitHub first.</p>; };',
-      errors: [ERROR],
+      code: 'const Step = () => { return <p>\n  Sign in to GitHub first.\n</p>; };',
+      errors: [
+        {
+          ...ERROR,
+          data: {
+            text: 'Sign in to GitHub first.',
+            vendor: 'GitHub',
+          },
+        },
+      ],
       filename: 'src/shared/ui/step.tsx',
       name: 'the text of an element',
+    },
+    {
+      code: "const slug = Schema.makeFilter(isSlug, { description: 'a slug on GitHub' });",
+      errors: [ERROR],
+      filename: GENERAL,
+      name: 'a description handed to a check as an argument, which `annotate` takes instead',
     },
     {
       code: "const link = { description: 'Read it on GitHub', to: '/start' };",
@@ -113,7 +163,7 @@ ruleTester.run('house/vendor-module-name', vendorModuleName, {
       name: "a folder named for Homebrew's program",
     },
     {
-      code: 'export const highGhost = 1; export const roughHouse = 1; export const clockGHz = 1; export const HIGH_GHOST = 1; export const brewing = 1; export const Brewery = 1; export const unrealistic = 1; export const unrealized = 1;',
+      code: 'export const highGhost = 1; export const roughHouse = 1; export const GHz = 1; export const clockGHz = 1; export const GHOST = 1; export const BREWERY = 1;export const HIGH_GHOST = 1; export const brewing = 1; export const Brewery = 1; export const unrealistic = 1; export const unrealized = 1;',
       filename: GENERAL,
       name: 'words that hold the letters of a vendor or its program',
     },

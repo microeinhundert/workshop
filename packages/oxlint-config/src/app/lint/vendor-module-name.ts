@@ -86,7 +86,7 @@ const mentionVisitors = (report: MentionReport) => {
       });
     },
     JSXText: (node: ESTree.JSXText) => {
-      reportString(node, node.value);
+      reportString(node, String.trim(node.value));
     },
     Literal: (node: LiteralNode) => {
       if (Predicate.isString(node.value)) {
