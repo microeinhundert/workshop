@@ -54,7 +54,7 @@ When the program is not installed, the agent is told once in a session for each 
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-Neither you nor the agent is shown any other note. Claude Code keeps them in its debug log, which you get by starting it with `claude --debug`:
+The agent is not told any other note. They are in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log):
 
 - a program that is still missing at a later edit
 - a formatter that cannot start, that a signal ends, or that outlasts `deadlineMillis` (10 seconds)

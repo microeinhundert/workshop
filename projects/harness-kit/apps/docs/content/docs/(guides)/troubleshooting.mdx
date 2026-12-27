@@ -84,7 +84,7 @@ Approve it when it is harmless. To stop the question, remove the `ask` rule from
 
 ## A guardrail did not apply: `policy_failed_open`
 
-**Cause:** the Policy failed or ran out of time, and its fail mode let the call through. Claude Code does not show the line that names the Policy and the problem: it is in its debug log (`claude --debug`), and in the kit's when [that is on](/docs/operate/debugging#what-happened-in-a-real-session). Common causes:
+**Cause:** the Policy failed or ran out of time, and its fail mode let the call through. The agent is not told. The line that names the Policy and the problem is in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log), and in [the kit's](/docs/operate/debugging#what-happened-in-a-real-session) when that is on. Common causes:
 
 - git or `gh` missing from the hook's `PATH`;
 - a slow network call;

@@ -13,7 +13,7 @@ import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools
  * file, on that one file and only inside the folder the Policy works in (`format-on-edit-rule.ts`). It never blocks: it
  * allows every call. A formatter that exits with a code other than 0 leaves a note for the agent in the call's answer,
  * as one that is missing does once in a session; one that fails to start or outlasts its deadline leaves a note on
- * standard error, which only Claude Code's debug log holds. With `shellWrites: true` it also formats the files a `Bash`
+ * standard error, which is in Claude Code's debug log. With `shellWrites: true` it also formats the files a `Bash`
  * call writes: it marks the working copy before the call and formats what is new or newer after it. Its timeout covers
  * the deadline its options give. It fails open, and no change of its options loosens a guardrail, since it guards
  * nothing.
