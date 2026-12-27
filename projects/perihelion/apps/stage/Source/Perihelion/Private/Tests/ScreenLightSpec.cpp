@@ -471,6 +471,66 @@ void FScreenLightSpec::Define()
 		}
 	});
 
+	It(TEXT("cuts light into steps in Posterise whose edges are a texel wide, and leaves what lies between two edges on its step"), [this]() {
+		constexpr double Steps = 4.0;
+		constexpr int32 Shares = 8;
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Gradient);
+		Layer.Beats = 0.0;
+		Layer.Rotation = 25.0;
+		const FScreenLayerDrawing Smooth = ScreenMoment::LayerAt(Layer, 0.0);
+		Layer.Effects = {{.Kind = EScreenEffect::Posterise, .Wet = 1.0, .Count = static_cast<int32>(Steps)}};
+		const FScreenLayerDrawing Stepped = ScreenMoment::LayerAt(Layer, 0.0);
+		// A texel of the face, as far across and up it.
+		const FVector2D Texel(0.5 * Face().Footprint, Face().Footprint);
+
+		/**
+		 * The light of a layer at a place, in steps.
+		 */
+		const auto LightAt = [](const FScreenLayerDrawing& Drawn, const FVector2D& Within) {
+			return Steps * ScreenLight::ColorAt({&Drawn, 1}, Face(), Within).G;
+		};
+		double Astray = 0.0;
+		double Between = 0.0;
+		int32 Edges = 0;
+
+		for (int32 Place = 0; Place < 80 * 80; ++Place)
+		{
+			const FVector2D Within = FVector2D(-0.4, -0.8) + FVector2D(Place % 80, Place / 80) * Texel;
+			double Sum = 0.0;
+			double Least = Steps;
+			double Most = 0.0;
+
+			for (int32 Share = 0; Share < Shares * Shares; ++Share)
+			{
+				const FVector2D Off = (FVector2D(Share % Shares, Share / Shares) + 0.5) / Shares - 0.5;
+				const double Nearest = FMath::FloorToDouble(LightAt(Smooth, Within + Off * Texel) + 0.5);
+				Sum += Nearest;
+				Least = FMath::Min(Least, Nearest);
+				Most = FMath::Max(Most, Nearest);
+			}
+
+			const double Shown = LightAt(Stepped, Within);
+			const bool bIsEdge = Most > Least;
+			Edges += bIsEdge ? 1 : 0;
+			Astray = FMath::Max(Astray, FMath::Abs(Shown - Sum / (Shares * Shares)));
+			Between = bIsEdge ? Between : FMath::Max(Between, FMath::Abs(Shown - Least));
+		}
+
+		TestTrue(FString::Printf(TEXT("%d texels on an edge"), Edges), Edges > 40);
+		TestTrue(FString::Printf(TEXT("a texel shows the mean of the steps in it, but for %.3f of one"), Astray), Astray < 0.15);
+		TestTrue(FString::Printf(TEXT("a texel between two edges is %.5f off its step"), Between), Between < 1e-4);
+	});
+
+	It(TEXT("keeps a plain light on its step in Posterise, one that lies on an edge too"), [this]() {
+		FScreenLayer Layer = Plain();
+		Layer.Palette = {FLinearColor(0.375f, 0.375f, 0.375f)};
+		Layer.Effects = {{.Kind = EScreenEffect::Posterise, .Wet = 1.0, .Count = 4}};
+		const TArray<FLinearColor> Stepped = Picture({Layer}, 0.0);
+		TestTrue(FString::Printf(TEXT("the light is %.3f"), Stepped[0].G), !Stepped.ContainsByPredicate([](const FLinearColor& Color) {
+			return !FMath::IsNearlyEqual(Color.G, 0.5f, 1e-4f);
+		}));
+	});
+
 	It(TEXT("lays one picture over another as mixing the two in one pass does, in every crossing"), [this]() {
 		const FScreenUseDrawing Beneath = Coming({LayerOf(EScreenGenerator::Plasma)}, ScreenText::StageCrossingCut, 1.0f);
 
