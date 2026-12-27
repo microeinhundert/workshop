@@ -25,6 +25,7 @@
     "lint": "turbo run lint",
     "lint:workflows": "sh scripts/lint-workflows.sh",
     "prepare": "sh scripts/prepare.sh",
+    "react-doctor": "REACT_DOCTOR_NO_TELEMETRY=1 react-doctor",
     "settings:check": "MICROEINHUNDERT_SOURCE=true harness-kit settings check",
     "stop:check": "sh scripts/stop-check.sh",
     "test": "turbo run test --concurrency=3",
@@ -41,6 +42,8 @@
     "@microeinhundert/workspaces": "*",
     "effect": "4.2.1",
     "everystate": "0.4.11",
+    "oxlint-plugin-react-doctor": "0.9.23",
+    "react-doctor": "0.9.23",
     "turbo": "2.11.14",
     "vite-plus": "1.10.0"
   },
