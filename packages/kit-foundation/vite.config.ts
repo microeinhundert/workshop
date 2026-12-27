@@ -44,7 +44,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The code a process that ends of itself takes is a member of Node's `process`, which nothing but a write sets.
-    files: ['src/app/ending-process.ts'],
+    files: ['src/app/flushed-exit.ts'],
     rules: {
       'house/no-mutation': 'off',
       'house/readonly-types': 'off',

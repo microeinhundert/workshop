@@ -1,9 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Option } from 'effect';
 
 import { ConfigInvalid, ConfigLoosened, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
-import { invalidConfig, loosenedConfig, missingExport, outdatedImportConfig, swappedBundle, unloadableConfig } from '#src/features/config/model/config-file.ts';
+import { invalidConfig, loosenedConfig, outdatedImportConfig, unloadableConfig } from '#src/features/config/model/config-refusals.ts';
 import { DEMO_TOOL } from '#tests/helpers/demo-tool.ts';
 
 /**
@@ -14,7 +13,7 @@ const FILE = {
   path: '/work/demo.config.json',
 };
 
-describe('Config file', () => {
+describe('Config refusals', () => {
   it('words an invalid configuration in the tool’s terms', () => {
     deepStrictEqual(
       invalidConfig(DEMO_TOOL, FILE, 'it lists nothing'),
@@ -35,22 +34,6 @@ describe('Config file', () => {
         message: 'The demo configuration /work/demo.config.json could not be loaded: it is empty.',
       }),
     );
-  });
-
-  it('reads the module and the name from Node’s refusal of an import whose module lacks the name', () => {
-    deepStrictEqual(
-      missingExport(new SyntaxError("The requested module '@demo/kit' does not provide an export named 'NEWER'")),
-      Option.some({
-        module: '@demo/kit',
-        name: 'NEWER',
-      }),
-    );
-  });
-
-  it('reads no refused import from any other failure', () => {
-    deepStrictEqual(missingExport(new SyntaxError('Unexpected token')), Option.none());
-    deepStrictEqual(missingExport(new TypeError("The requested module 'x' does not provide an export named 'y'")), Option.none());
-    deepStrictEqual(missingExport('not an error'), Option.none());
   });
 
   it('words an import a package’s installed build lacks as a build older than the configuration', () => {
@@ -79,16 +62,6 @@ describe('Config file', () => {
         message: 'The demo configuration /work/demo.config.json could not be loaded: `./Latch-f93e0d6b.mjs` does not export `Fy`, as when a bundle it loads holds the chunks of two builds while a build rewrites it.',
       }),
     );
-  });
-
-  it('reads a bundle swapped under a running load from the TypeError of a missing bind and the runLoop failure', () => {
-    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'bind')")), true);
-    deepStrictEqual(swappedBundle(new Error('Fiber.runLoop: Not a valid effect: undefined')), true);
-    deepStrictEqual(swappedBundle('Fiber.runLoop: Not a valid effect: undefined'), true);
-    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'map')")), false);
-    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of null (reading 'bind')")), false);
-    deepStrictEqual(swappedBundle('not an error'), false);
-    deepStrictEqual(swappedBundle(undefined), false);
   });
 
   it('lists every loosening of a configuration that loosens the one it extends', () => {

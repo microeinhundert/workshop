@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, HashMap, MutableRef, Option, pipe, Predicate, String } from 'effect';
 
-import { endingProcess } from '#src/app/ending-process.ts';
+import { endingProcess } from '#src/app/flushed-exit.ts';
 
 /**
  * A process that ends nothing and records what is done to it, in order: the code it is given, each output it is asked
