@@ -1,9 +1,10 @@
 import { writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Console, Effect } from 'effect';
+import { Console, Effect, type Option } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { signRelease } from '#src/features/install/lib/release-signing.ts';
 import { StagePlatform, StageRelease, StageVersion } from '#src/features/install/model/stage-release.ts';
+import { SourceAddress } from '#src/features/install/model/stage-source.ts';
 
 /**
  * The flags of `sign-release`.
@@ -11,6 +12,7 @@ import { StagePlatform, StageRelease, StageVersion } from '#src/features/install
 interface SignReleaseFlags {
   readonly apiVersion: number;
   readonly archive: string;
+  readonly archiveAddress: Option.Option<URL>;
   readonly executable: StageRelease['executable'];
   readonly list: string;
   readonly platform: StagePlatform;
@@ -21,8 +23,9 @@ interface SignReleaseFlags {
 /**
  * Signs a list that names one packaged Stage, and writes it into a file.
  */
-const signReleaseList = Effect.fn('signReleaseList')(function* ({ apiVersion, archive, executable, list, platform, privateKey, stageVersion }: SignReleaseFlags) {
+const signReleaseList = Effect.fn('signReleaseList')(function* ({ apiVersion, archive, archiveAddress, executable, list, platform, privateKey, stageVersion }: SignReleaseFlags) {
   const signed = yield* signRelease(privateKey, {
+    address: archiveAddress,
     apiVersion,
     executable,
     file: archive,
@@ -43,7 +46,12 @@ export const signReleaseCommand = Command.make(
     apiVersion: Flag.Int('api-version').pipe(Flag.withDescription('The version of the Remote Control API the Stage speaks')),
     archive: Flag.File('archive', {
       mustExist: true,
-    }).pipe(Flag.withDescription('The .tar.gz of the packaged Stage, to be published beside the list under this name')),
+    }).pipe(Flag.withDescription('The .tar.gz of the packaged Stage, to be published as it is')),
+    archiveAddress: Flag.String('archive-address').pipe(
+      Flag.withSchema(SourceAddress),
+      Flag.withDescription('The full address the archive is published at, which is not asked for anything here (default: beside the list, under the name of its file)'),
+      Flag.optional,
+    ),
     executable: Flag.String('executable').pipe(Flag.withSchema(StageRelease.fields.executable), Flag.withDescription('The path of the program inside the archive that starts the Stage')),
     list: Flag.Path('list').pipe(Flag.withDescription('The file the signed list is written into')),
     platform: Flag.String('platform').pipe(Flag.withSchema(StagePlatform), Flag.withDescription('The kind of machine the Stage runs on, as Node names its platform and processor: darwin-arm64')),

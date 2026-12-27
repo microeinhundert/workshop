@@ -76,15 +76,20 @@ export const mayLeadTo = (list: URL, address: URL) => {
 };
 
 /**
+ * An address a person names for the Launcher to download from.
+ */
+export const SourceAddress = Schema.URLFromString.check(
+  Schema.makeFilter((address) => {
+    return isSafeAddress(address) || 'an https address, or an http address of this machine';
+  }),
+);
+
+/**
  * Where the Stage is downloaded from: the address of the signed list of versions, and the Ed25519 public key that has
  * to have signed it.
  */
 export const StageSource = Schema.Struct({
-  list: Schema.URLFromString.check(
-    Schema.makeFilter((address) => {
-      return isSafeAddress(address) || 'an https address, or an http address of this machine';
-    }),
-  ),
+  list: SourceAddress,
   publicKey: Schema.Uint8ArrayFromBase64,
 });
 

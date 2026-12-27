@@ -43,7 +43,7 @@ export const StageRelease = Schema.Struct({
    */
   apiVersion: Schema.Int,
   /**
-   * The address of the archive, from the address of the list.
+   * The address of the archive: a full one, or one from the address of the list.
    */
   archive: Schema.NonEmptyString,
   /**
