@@ -1,0 +1,41 @@
+#!/bin/sh
+# git runs this hook on every commit, with the file that holds the message: it checks the subject against Conventional
+# Commits (docs/conventions/commits.md) and refuses a wrong one. An install switches it on (scripts/switch-on-hooks.sh).
+# It runs at the root of the checkout that commits, on that checkout's own copy of the check.
+#
+# Only a verdict refuses a commit. Where the check cannot run, the hook says so and lets the commit through, since CI
+# checks the title of the pull request, which becomes the subject on `main`.
+set -u
+
+unchecked() {
+  echo "commit-msg: this subject was not checked: $1. The commit goes through; CI checks the pull request's title." >&2
+  exit 0
+}
+
+# The subject as git will read it: without the diff that `git commit --verbose` shows below its scissors line, and
+# without comments.
+subject="$(sed '/^[^ ]* -* >8 -*$/,$d' "$1" | git stripspace --strip-comments | sed -n 1p)"
+
+# Without an editor, for which git sets GIT_EDITOR to `:`, git keeps a line that starts like a comment (`#12 …`).
+if [ -z "$subject" ] && [ "${GIT_EDITOR:-}" = ':' ]; then
+  subject="$(git stripspace < "$1" | sed -n 1p)"
+fi
+
+# A message emptied in the editor gives the commit up, which git says itself.
+[ -n "$subject" ] || exit 0
+
+[ -d node_modules ] || unchecked "the packages are not installed here (npm ci --prefix $PWD)"
+command -v node > /dev/null 2>&1 || unchecked 'there is no node on the PATH'
+
+# Node.js keeps the compiled modules here, which saves a third of the check's work on every commit.
+export NODE_COMPILE_CACHE="$PWD/node_modules/.cache/commit-subject"
+
+# The command by its path and not through node_modules/.bin, which lacks it where the install is older than the hook.
+printf '%s\n' "$subject" | node packages/repository-checks/src/app/cli.ts
+status=$?
+
+case "$status" in
+  0) exit 0 ;;
+  65) exit 1 ;;
+  *) unchecked "the check ended with exit code $status" ;;
+esac

@@ -1,8 +1,13 @@
 # @microeinhundert/repository-checks
 
-This repository's own Checks: the ones that encode its own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options. The package is private and never published.
+This repository's own checks. The package is private and never published. It holds:
+
+- **The Checks** that encode the repository's own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options.
+- **`commit-subject`**, the command that checks a commit's subject or a pull request's title against [the form of commits](../../docs/conventions/commits.md). It stands apart from the Checks, since it judges one text and not the files of the repository.
 
 ## Usage
+
+### The Checks
 
 `REPOSITORY_CHECKS` is the list of the Checks, each under its constructor's name, to place in the `checks` of a `workspace-checks.config.ts` as Checks written in code.
 
@@ -12,7 +17,31 @@ import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 export default { checks: [...REPOSITORY_CHECKS] };
 ```
 
+### `commit-subject`
+
+The command reads the subject from the first line of standard input, so no shell takes a title for code, and the scopes from the folders of the repository it runs in.
+
+```sh
+printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title
+```
+
+The [`commit-msg` hook](../../docs/agents/git-workflow.md#the-commit-hook) runs it on every commit, by its path as here, since an install from before the command has no `commit-subject` in `node_modules/.bin`. It needs an install and no build.
+
 ## Reference
+
+### `commit-subject`
+
+| Flag      | Effect                                                                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--title` | Checks a pull request's title: the subjects git writes itself (`Merge …`, `Revert "…"`, `Reapply "…"`, `fixup!`, `squash!`, `amend!`), which pass as a commit's, are refused. |
+
+| Exit code | Meaning                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| 0         | The subject follows the form.                                                                                   |
+| 65        | It does not: standard error names each fault, with the types, the scopes and an example.                        |
+| other     | The subject was not checked: no repository around the working directory, a module that does not load, `--help`. |
+
+### The Checks
 
 | Check                  | What it checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
