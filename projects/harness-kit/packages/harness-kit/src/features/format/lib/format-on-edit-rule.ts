@@ -4,7 +4,8 @@ import { Array, type Duration, Effect, Option, Path, pipe, String } from 'effect
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import { writtenSince } from '#src/features/format/api/shell-mark-store.ts';
-import { formatWith, skipNote } from '#src/features/format/lib/formatter-run.ts';
+import { skipNote } from '#src/features/format/lib/format-notes.ts';
+import { type FormatRun, formatWith, type TakenFile } from '#src/features/format/lib/formatter-run.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
 import { formatDeadline, type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/format-on-edit-options.ts';
@@ -53,18 +54,6 @@ const chosenFormatter = (formatters: readonly ProjectTool[], root: string, relat
 };
 
 /**
- * A file with the formatter that takes it.
- */
-interface TakenFile {
-  readonly file: string;
-  readonly formatter: ProjectTool;
-  /**
-   * The file's path relative to the folder.
-   */
-  readonly relative: string;
-}
-
-/**
  * The files a call changed that a formatter takes, each with the first formatter that takes it: regular files inside
  * the given folder only.
  */
@@ -102,19 +91,11 @@ const takenFiles = (formatters: readonly ProjectTool[], root: string) => {
  * Formats the given files, each with its formatter, a few at a time, and tells the agent which of them a formatter
  * refused.
  */
-const formatAll = Effect.fnUntraced(function* (taken: readonly TakenFile[], root: string, deadline: Duration.Duration) {
+const formatAll = Effect.fnUntraced(function* (taken: readonly TakenFile[], run: FormatRun) {
   const refusals = yield* Effect.forEach(
     taken,
-    ({ file, formatter, relative }) => {
-      return formatWith(
-        formatter,
-        {
-          file,
-          relative,
-          root,
-        },
-        deadline,
-      );
+    (file) => {
+      return formatWith(file, run);
     },
     {
       concurrency: SHELL_WRITES_CONCURRENCY,
@@ -144,7 +125,11 @@ const formatEdited = (formatters: readonly ProjectTool[], deadline: Duration.Dur
     const folder = yield* folderForFile(root, file.value);
     const taken = yield* takenFiles(formatters, folder)([file.value]);
 
-    yield* formatAll(taken, folder, deadline);
+    yield* formatAll(taken, {
+      call: input,
+      deadline,
+      root: folder,
+    });
   });
 };
 
@@ -178,7 +163,11 @@ const formatWritten = (formatters: readonly ProjectTool[], options: FormatOnEdit
       return;
     }
 
-    yield* formatAll(taken, folder, deadline);
+    yield* formatAll(taken, {
+      call: input,
+      deadline,
+      root: folder,
+    });
   });
 };
 

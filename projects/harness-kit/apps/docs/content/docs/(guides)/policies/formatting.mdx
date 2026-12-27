@@ -47,11 +47,17 @@ Error occurred when checking code style in the above files.
 
 After a `Bash` call that wrote several such files, it reads this for the first three and the names of the rest.
 
-When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
+When the program is not installed, the agent is told once in a session for each program and each working copy, with what to do about it:
 
-```text title="What the session shows"
+```text title="What the agent reads"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
+
+Every other note is for you, not the agent. It goes to standard error, which Claude Code shows in its transcript view:
+
+- a program that is still missing at a later edit
+- a formatter that cannot start, that a signal ends, or that outlasts `deadlineMillis` (10 seconds)
+- a `Bash` call that wrote more files than `shellWritesLimit`
 
 A file in a linked worktree of the repository (`git worktree`) is formatted there, by the formatter installed in that worktree and with its configuration, wherever the session started.
 

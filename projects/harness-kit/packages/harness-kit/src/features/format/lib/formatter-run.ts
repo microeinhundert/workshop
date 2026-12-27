@@ -1,19 +1,12 @@
-import { Console, Duration, Effect, Option } from 'effect';
+import { Duration, Effect, Option } from 'effect';
 
 import { runFormatter } from '#src/features/format/api/formatter-program.ts';
+import { noteMissing, skipNote } from '#src/features/format/lib/format-notes.ts';
 import type { FormatRefusal } from '#src/features/format/model/format-refusal.ts';
 import { fillFile } from '#src/features/format/model/formatter.ts';
 import { readyCommand } from '#src/features/project-tool/lib/tool-command.ts';
-import { missingProgramText } from '#src/features/project-tool/model/missing-program.ts';
 import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
-
-/**
- * Writes a skip note on standard error, which Claude Code keeps in the session's transcript for the user: a hook that
- * exits with 0 hands none of it to the agent.
- */
-export const skipNote = (note: string) => {
-  return Console.error(`format-on-edit: ${note}`);
-};
+import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 
 /**
  * Writes the skip note of a formatter that gave no exit code, which leaves nothing for the agent to correct.
@@ -23,22 +16,37 @@ const skipped = (note: string) => {
 };
 
 /**
- * A file to format: its absolute path, its name relative to the folder, and the folder.
+ * A file with the formatter that takes it.
  */
-interface FormatPlace {
+export interface TakenFile {
+  /**
+   * The file's absolute path.
+   */
   readonly file: string;
+  readonly formatter: ProjectTool;
+  /**
+   * The file's path relative to the folder it is formatted in.
+   */
   readonly relative: string;
+}
+
+/**
+ * What the files of one call are formatted under: the call, how long each formatter may run and the folder it runs in.
+ */
+export interface FormatRun {
+  readonly call: SessionCall;
+  readonly deadline: Duration.Duration;
   readonly root: string;
 }
 
 /**
- * Formats the given file with the chosen formatter, in the folder: its command behind its prefix where the folder holds
- * the prefix's file. Gives the refusal of a formatter that exits with a code other than 0. A program that is not
- * installed, a formatter that cannot be started, that a signal ends or that outlasts its deadline writes a skip note,
- * each its own.
+ * Formats a file with its formatter, in the folder: its command behind its prefix where the folder holds the prefix's
+ * file. Gives the refusal of a formatter that exits with a code other than 0. A program that is not installed is noted
+ * (`noteMissing`), and a formatter that cannot be started, that a signal ends or that outlasts its deadline writes a
+ * skip note, each its own.
  */
 export const formatWith = Effect.fnUntraced(
-  function* (formatter: ProjectTool, { file, relative, root }: FormatPlace, deadline: Duration.Duration) {
+  function* ({ file, formatter, relative }: TakenFile, { deadline, root }: FormatRun) {
     const { command, program } = yield* readyCommand(formatter, root, fillFile(file));
 
     return yield* runFormatter(root, command, deadline).pipe(
@@ -69,7 +77,9 @@ export const formatWith = Effect.fnUntraced(
       }),
     );
   },
-  Effect.catchTag('ToolProgramMissing', (missing) => {
-    return skipped(missingProgramText(missing, 'the edited file was not formatted'));
-  }),
+  (formatting, _taken, { call, root }) => {
+    return Effect.catchTag(formatting, 'ToolProgramMissing', (missing) => {
+      return Effect.as(noteMissing(call, root, missing), Option.none<FormatRefusal>());
+    });
+  },
 );

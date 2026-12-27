@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
-**In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a formatter that refuses the file tells the agent why, and a missing or slow one only leaves a note. `shell-edits` tells the agent which tracked files a Bash call changed through a script or a stream editor, past the edit tools.
+**In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a formatter that refuses the file tells the agent why, a missing one tells it once in a session, and a slow one only leaves a note for the user. `shell-edits` tells the agent which tracked files a Bash call changed through a script or a stream editor, past the edit tools.
 
 ## An edited file is formatted, and a formatter never blocks
 
@@ -18,7 +18,8 @@ The constructor `format-on-edit` (P10, its rule `format-on-edit-rule.ts`, listed
 - **It never blocks**: it allows every call and formats once the Policies have decided (`afterVerdict`), so `harness-kit explain` formats nothing.
 - **A formatter that refuses the file tells the agent**: one that exits with a code other than 0, as on a file it cannot parse, leaves a note in the context of the call's answer (`tellAgent`, [A hook call runs every Policy that applies to it](hooks.md#a-hook-call-runs-every-policy-that-applies-to-it)) with the file, the exit code and the first ten lines the formatter wrote (`refusalNotes`, cut by `limitOutput` as a stop check's output is), and the edit stands. After a `Bash` call the first three refusals are told so and the others by name. The note says that the file may not be formatted, since RuboCop and Standard exit so after they formatted a file that keeps an offense they cannot correct. Exit code 0 leaves no note, whatever was printed.
 - **The run ends with the formatter's exit** (`runFormatter`, `readUntil: 'exit'` of `runBoundedProcess`), so a daemon it starts, which holds its output, does not keep the call waiting.
-- **What goes to standard error** is for the user, since Claude Code hands the agent nothing a hook with exit code 0 writes there: a program that is missing (a path such as `node_modules/.bin/prettier` relative to the folder, any other name looked up on `PATH`), a formatter that cannot be started and one that outlasts `deadlineMillis` (10 seconds; the Policy's timeout is 3 seconds longer) leave a skip note on standard error (`format-on-edit: bundle is not on PATH, so the edited file was not formatted; …`). It fails open, and no change of its options loosens a guardrail.
+- **A missing program tells the agent once** (`noteMissing`): a path such as `node_modules/.bin/prettier` is looked up relative to the folder, any other name on `PATH`. The first miss of a program in a session and a checkout, which has an install of its own, is a note for the agent with the hint (`format-on-edit: bundle is not on PATH, so the edited file was not formatted; …`), claimed as an entry of the session state below `missing-formatters/`; every later one goes to standard error, as does any where the session state cannot be written.
+- **What goes to standard error** is for the user, since Claude Code hands the agent nothing a hook with exit code 0 writes there: a later miss, a formatter that cannot be started, one that a signal ends and one that outlasts `deadlineMillis` (10 seconds; the Policy's timeout is 3 seconds longer) leave a skip note there. It fails open, and no change of its options loosens a guardrail.
 - **Finding the program** is `readyCommand`, which looks it up with `findProgram`, the kit's one program lookup: a program path below `node_modules/` is looked up in each module folder of the project's package manager (pnpm's `node_modules/.pnpm/node_modules` too), and `{install}` in a `missingHint` (the Node presets' "run {install}; a fresh worktree has no node_modules") is its install command, or, where the manager cannot be named, "the project's install command" with the reason. What a formatter shares with any tool of the project, such as a [linter](lint.md) (its fields, its command, its process, the text for a missing program), is `src/features/project-tool/`, which names no Policy: a caller passes what it did not do, and puts its own name before the text.
 
 ## Shell writes: `shellWrites` and `shellWritesLimit`
@@ -70,6 +71,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | what presets share      | `src/features/project-tool/model/tool-ecosystems.ts`    |
 | `runFormatter`          | `src/features/format/api/formatter-program.ts`          |
 | `refusalNotes`          | `src/features/format/model/format-refusal.ts`           |
+| `noteMissing`           | `src/features/format/lib/format-notes.ts`               |
 | `tellAgent`             | `src/features/hook/lib/agent-notes.ts`                  |
 | `readyCommand`          | `src/features/project-tool/lib/tool-command.ts`         |
 | `findProgram`           | `src/shared/api/program-lookup.ts`                      |

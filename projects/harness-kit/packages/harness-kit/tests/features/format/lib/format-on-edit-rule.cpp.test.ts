@@ -104,7 +104,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for C and C++', (it) => {
 
   it.effect('a missing clang-format leaves a note that says how to install it, and the edit stands', () => {
     return Effect.gen(function* () {
-      const { calls, stderr, verdict } = yield* afterEdit(
+      const { calls, verdict } = yield* afterEdit(
         CPP_CONFIG,
         {
           files: {
@@ -116,7 +116,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for C and C++', (it) => {
       );
 
       assert.deepStrictEqual(calls, []);
-      assert.deepStrictEqual(stderr, ['format-on-edit: clang-format is not on PATH, so the edited file was not formatted; install clang-format, such as with `brew install clang-format` or `apt install clang-format`.']);
+      assert.deepStrictEqual(verdict.context, Option.some('format-on-edit: clang-format is not on PATH, so the edited file was not formatted; install clang-format, such as with `brew install clang-format` or `apt install clang-format`.'));
       assert.isTrue(Option.isNone(verdict.denial));
     });
   });

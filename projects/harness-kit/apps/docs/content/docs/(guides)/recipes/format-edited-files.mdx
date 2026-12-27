@@ -21,9 +21,9 @@ Ask the agent to change a file, such as `src/cart.ts`. When the edit lands, the 
 
 ## If it does not work
 
-The edit always stands. When Prettier refuses the file, as on a syntax error, the agent reads what Prettier wrote and can correct the file. A formatter that takes more than 10 seconds is stopped and leaves a note. When Prettier is not installed, the file stays as it was and a note says why:
+The edit always stands. When Prettier refuses the file, as on a syntax error, the agent reads what Prettier wrote and can correct the file. A formatter that takes more than 10 seconds is stopped and leaves a note in the transcript view. When Prettier is not installed, the file stays as it was, and the agent is told why at its first edit:
 
-```text title="What the session shows"
+```text title="What the agent reads"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
