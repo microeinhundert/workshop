@@ -6,6 +6,13 @@ import { Array, Function, Option, pipe, Predicate, Schema, String } from 'effect
 const FILE_NAME = /^(?!\.)(?:[A-Za-z0-9._-]|\{version\})+(?<!\.)$/u;
 
 /**
+ * Whether GitHub keeps a release file's name as it is, `{version}` in it standing for a version.
+ */
+export const isKeptName = (name: string) => {
+  return FILE_NAME.test(name);
+};
+
+/**
  * The version's placeholder, which a path may hold as a name does.
  */
 const VERSION_PLACEHOLDER = '{version}';
@@ -111,7 +118,7 @@ export const comparableName = (name: string) => {
  * The first name several entries of an archive go by where it is unpacked, their own name without the folders before
  * it; none where each has a name of its own.
  */
-const sharedEntryName = (paths: readonly string[]) => {
+export const sharedEntryName = (paths: readonly string[]) => {
   const names = Array.map(paths, (path) => {
     return pipe(Array.last(pathNames(path)), Option.getOrElse(Function.constant('')));
   });

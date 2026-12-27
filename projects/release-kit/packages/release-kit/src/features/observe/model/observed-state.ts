@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
-import { NpmTargetSchema, PagesTargetSchema } from '#src/features/config/model/release-config.ts';
-import { DeploymentSchema, GitHubReleaseSchema } from '#src/shared/model/github-records.ts';
+import { FilesTargetSchema, NpmTargetSchema, PagesTargetSchema } from '#src/features/config/model/release-config.ts';
+import { DeploymentSchema, GitHubReleaseSchema, RecordedFileSchema } from '#src/shared/model/github-records.ts';
 import { RegistryVersionSchema } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -67,16 +67,69 @@ const ObservedSiteSchema = Schema.Struct({
 export type ObservedSite = typeof ObservedSiteSchema.Type;
 
 /**
+ * A release file of a version as observed: its name at the version and who builds it, and whether the GitHub Release on
+ * the version's tag carries it whole; a half-uploaded one does not count.
+ */
+const ObservedFileSchema = Schema.Struct({
+  ...RecordedFileSchema.fields,
+  whole: Schema.Boolean,
+});
+
+/**
+ * An observed release file.
+ */
+export type ObservedFile = typeof ObservedFileSchema.Type;
+
+/**
+ * A `files` target's durable state at one version: its release files, those its Deployment recorded or, before one is
+ * made, those the configuration names; its tag and the GitHub Releases on it; its Deployment, and whether one records
+ * its rejection.
+ */
+const ObservedFilesVersionSchema = Schema.Struct({
+  deployment: Schema.Option(DeploymentSchema),
+  files: Schema.Array(ObservedFileSchema),
+  rejected: Schema.Boolean,
+  releases: Schema.Array(GitHubReleaseSchema),
+  tag: ObservedVersionSchema.fields.tag,
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * An observed version of a `files` target.
+ */
+export type ObservedFilesVersion = typeof ObservedFilesVersionSchema.Type;
+
+/**
+ * A `files` target's durable state: its manifest's version as {@link ObservedFilesVersionSchema} reads it, `earlier`,
+ * the other versions whose Deployment is still open, which a newer version never blocks, and its Deployments in the
+ * Project's lanes, newest first within each lane, without those of another target of its workspace.
+ */
+const ObservedFilesSchema = Schema.Struct({
+  ...ObservedFilesVersionSchema.fields,
+  deployments: Schema.Array(DeploymentSchema),
+  earlier: Schema.Array(ObservedFilesVersionSchema),
+  kind: FilesTargetSchema.fields.kind,
+  workspace: Schema.NonEmptyString,
+});
+
+/**
+ * An observed `files` target.
+ */
+export type ObservedFiles = typeof ObservedFilesSchema.Type;
+
+/**
  * One Project's durable state as `observe` reads it in one snapshot: the commit the run is on, the repository's
- * default branch, each npm target's release facts and each Pages target's (`sites`), and the Project's workspaces its
- * pending changesets bump (`bumped`), whose new versions wait for the release pull request that versions them. A
- * `status` whose read of the Deployments GitHub refused has no Deployments, and `deploymentsUnread` says why.
+ * default branch, each npm target's release facts, each Pages target's (`sites`) and each `files` target's (`files`),
+ * and the Project's workspaces its pending changesets bump (`bumped`), whose new versions wait for the release pull
+ * request that versions them. A `status` whose read of the Deployments GitHub refused has no Deployments, and
+ * `deploymentsUnread` says why.
  */
 const ObservedStateSchema = Schema.Struct({
   bumped: Schema.Array(Schema.NonEmptyString),
   commit: Schema.NonEmptyString,
   defaultBranch: Schema.NonEmptyString,
   deploymentsUnread: Schema.optionalKey(Schema.NonEmptyString),
+  files: Schema.Array(ObservedFilesSchema),
   sites: Schema.Array(ObservedSiteSchema),
   targets: Schema.Array(ObservedNpmTargetSchema),
 });

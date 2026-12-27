@@ -249,7 +249,7 @@ export type PagesTarget = typeof PagesTargetSchema.Type;
  * of its own, or the one of the workspace's npm or Pages target. `files` is a plain array with a check, not a
  * non-empty one, so that a configuration can make it with a `map` over its platforms.
  */
-const FilesTargetSchema = Schema.Struct({
+export const FilesTargetSchema = Schema.Struct({
   ...TARGET_FIELDS,
   files: Schema.Array(ReleaseFileSchema)
     .check(

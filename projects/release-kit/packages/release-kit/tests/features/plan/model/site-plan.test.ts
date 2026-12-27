@@ -241,6 +241,7 @@ describe('Site plan', () => {
           bumped: [],
           commit: RELEASED_COMMIT,
           defaultBranch: 'main',
+          files: [],
           sites: [site],
           targets: [],
         },

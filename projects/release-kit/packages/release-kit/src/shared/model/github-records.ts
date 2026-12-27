@@ -132,12 +132,30 @@ export const DeploymentStatusSchema = Schema.Struct({
 export type DeploymentStatus = typeof DeploymentStatusSchema.Type;
 
 /**
+ * A release file a version was released with, as its Deployment records it: its name at the version, and whether the
+ * workflow or a person builds it.
+ */
+export const RecordedFileSchema = Schema.Struct({
+  builder: Schema.Literals(['person', 'workflow']),
+  name: Schema.NonEmptyString,
+});
+
+/**
+ * A recorded release file.
+ */
+export type RecordedFile = typeof RecordedFileSchema.Type;
+
+/**
  * What a Deployment's payload records: the target (its workspace's package name) and version deployed, the id of the
  * workflow run that made the Deployment, and the platform handle captured at publishing (on npm `<name>@<version>`),
- * which a rollback deploys.
+ * which a rollback deploys. The Deployment of a `files` target also has its `kind`, which keeps it apart from those of
+ * another target of the workspace, and its `files`, so that a later change of the configuration never changes which
+ * files the version is made of.
  */
 export const DeploymentPayloadSchema = Schema.Struct({
+  files: Schema.Array(RecordedFileSchema).pipe(Schema.optionalKey),
   handle: Schema.NonEmptyString,
+  kind: Schema.Literal('files').pipe(Schema.optionalKey),
   run: Schema.NonEmptyString,
   target: Schema.NonEmptyString,
   version: Schema.NonEmptyString,

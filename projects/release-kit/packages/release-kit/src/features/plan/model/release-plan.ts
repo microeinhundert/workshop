@@ -5,6 +5,8 @@ import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/
 import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
+import { planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
+import { FilePublicationSchema, FileReleaseSchema, NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';
@@ -19,7 +21,7 @@ import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
 
 /**
- * The kind of a target, `npm` or `pages`, each one a member of `TargetSchema` declares.
+ * The kind of a target, `files`, `npm` or `pages`, each one a member of `TargetSchema` declares.
  */
 const TargetKindSchema = Schema.Union(
   Array.map(TargetSchema.members, (member) => {
@@ -52,13 +54,7 @@ export type PlannedRelease = typeof PlannedReleaseSchema.Type;
  * A version of a target already made (staged, tagged and drafted) in its release lane: its workspace, version, tag and
  * lane, and whether it is a prerelease.
  */
-const LaneReleaseSchema = Schema.Struct({
-  lane: LaneNameSchema,
-  prerelease: Schema.Boolean,
-  tag: Schema.NonEmptyString,
-  version: Schema.NonEmptyString,
-  workspace: Schema.NonEmptyString,
-});
+const LaneReleaseSchema = Schema.Struct(Struct.pick(PlannedReleaseSchema.fields, ['lane', 'prerelease', 'tag', 'version', 'workspace']));
 
 /**
  * A lane release.
@@ -74,14 +70,17 @@ export type LaneRelease = typeof LaneReleaseSchema.Type;
  * Release published without the latest badge), those rejected with a draft GitHub Release left (which the run
  * deletes), the lane deployments it makes by moving a dist-tag (`deploys`: promotions along an `after` chain into a
  * lane without approval, and a manual run's promotion or rollback), the promotions awaiting a manual run's sign-off
- * (`signOffs`, whose Deployment it keeps `pending`), the drift it corrects, the Pages sites it releases and deploys
- * (`siteReleases`, `siteDeploys`), and the notices a person should read.
+ * (`signOffs`, whose Deployment it keeps `pending`), the drift it corrects, the versions of `files` targets it releases
+ * and the complete drafts of them it publishes (`fileReleases`, `filePublications`), the Pages sites it releases and
+ * deploys (`siteReleases`, `siteDeploys`), and the notices a person should read.
  */
 export const ReleasePlanSchema = Schema.Struct({
   approved: Schema.Array(LaneReleaseSchema),
   awaitingApproval: Schema.Array(LaneReleaseSchema),
   deploys: Schema.Array(LaneDeploySchema),
   drift: Schema.Array(DriftSchema),
+  filePublications: Schema.Array(FilePublicationSchema),
+  fileReleases: Schema.Array(FileReleaseSchema),
   notices: Schema.Array(Schema.String),
   project: Schema.NonEmptyString,
   rejected: Schema.Array(LaneReleaseSchema),
@@ -106,6 +105,7 @@ export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
     awaitingApproval: [],
     deploys: [],
     drift: [],
+    ...NO_FILES,
     ...NO_SITES,
     project: config.name,
     rejected: [],
@@ -355,7 +355,8 @@ const planLanes = (config: ReleaseConfig) => {
  * approval, approved, superseded or rejected, a version the run's `reject` input names counting as rejected once the
  * registry lacks it); a manual run's `target`, `version` and `lane` inputs deploy that release
  * ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
- * `after` chains and corrects every lane's drift. The Pages targets are planned alongside ({@link planSites}).
+ * `after` chains and corrects every lane's drift. The Pages and `files` targets are planned alongside
+ * ({@link planSites}, {@link planFiles}).
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {
   const released = releasesVersions(config, event, state.defaultBranch) ? Array.reduce(state.targets, emptyPlan(config), planTarget(config, state, rejectedReference(event))) : emptyPlan(config);
@@ -366,5 +367,7 @@ export const planReleases = (config: ReleaseConfig, state: ObservedState, event:
     deploys: Array.appendAll(Option.toArray(requested)),
   });
 
-  return Array.reduce(state.targets, withSites(withRequested, planSites(config, state, event)), planLanes(config));
+  const withOthers = withFiles(withSites(withRequested, planSites(config, state, event)), planFiles(config, state, event));
+
+  return Array.reduce(state.targets, withOthers, planLanes(config));
 };

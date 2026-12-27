@@ -2,7 +2,10 @@ import { Array, Effect, Function } from 'effect';
 
 import { feedingNotices } from '#src/features/check/lib/feeding-notices.ts';
 import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
+import { filledNameProblems } from '#src/features/config/model/filled-name-problems.ts';
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
+import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { partitionedChangesets, pendingBumps } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { eventProblems } from '#src/features/plan/model/deploy-request.ts';
 import { PlanRefused } from '#src/features/plan/model/plan-failures.ts';
@@ -81,11 +84,38 @@ const refuseTrain = (project: string, problems: readonly string[]) => {
 };
 
 /**
+ * The plan of a Project ({@link planReleases}), refused where it releases a version whose release files' names do not
+ * hold with the version filled in ({@link filledNameProblems}), which the configuration could not show as it loaded.
+ */
+const namedPlan = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent) => {
+  const plan = planReleases(config, state, event);
+
+  const problems = Array.flatMap(plan.fileReleases, (release) => {
+    return Array.map(filledNameProblems(config, release), (problem) => {
+      return `at ${release.version}, ${problem}`;
+    });
+  });
+
+  return Array.match(problems, {
+    onEmpty: Function.constant(Effect.succeed(plan)),
+    onNonEmpty: (found) => {
+      return Effect.fail(
+        PlanRefused.make({
+          fix: 'Correct what is named in the configuration, then release again.',
+          message: `release-kit cannot release ${config.name}'s files: ${Array.join(found, '; ')}.`,
+        }),
+      );
+    },
+  });
+};
+
+/**
  * A loaded Project, observed through the platform services, with the workspaces its pending changesets bump
  * ({@link pendingBumps}), and planned for the event that started the run: its configuration and its file, the
  * repository root and workspaces, each target with its workspace, and the plan. An event no lane accepts, a manual
  * run's refused deployment, and a prerelease train whose npm target has no stable version on the registry are refused
- * before anything is planned.
+ * before anything is planned, and a plan that releases files under names that do not hold at their version is refused
+ * as a whole.
  */
 export const observedPlanOf = Effect.fn('observedPlanOf')(function* (loaded: LoadedConfig, event: ReleaseEvent) {
   const { config, file } = loaded;
@@ -105,7 +135,7 @@ export const observedPlanOf = Effect.fn('observedPlanOf')(function* (loaded: Loa
   return {
     config,
     file,
-    plan: planReleases(config, state, event),
+    plan: yield* namedPlan(config, state, event),
     root,
     targets,
     workspaces,
