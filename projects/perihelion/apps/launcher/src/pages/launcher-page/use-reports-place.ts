@@ -55,7 +55,7 @@ const knownAnswer = Option.liftPredicate((reports: ReportsState): reports is Rep
  * be saved, and whether they have turned to the Stage since.
  */
 const useLastAnswer = (reports: ReportsState, { isBusy, refusal }: CommandSender) => {
-  const [answered, setAnswered] = useState(Option.none<ReportsAnswer>());
+  const [answered, setAnswered] = useState(Option.none<ReportsAnswer>);
   const [isLatest, setIsLatest] = useState(true);
   const [isRead, setIsRead] = useState(false);
   const isUnsaved = Option.isSome(refusal) && !isRead;
@@ -83,7 +83,7 @@ const useLastAnswer = (reports: ReportsState, { isBusy, refusal }: CommandSender
 export const useReportsPlace = (reports: ReportsState): ReportsControl => {
   const command = useCommand(REPORTS_KEY);
   const { answering, begin, isLatest, isUnsaved, refusal, setIsLatest, setIsRead } = useLastAnswer(reports, command);
-  const [openedOn, setOpenedOn] = useState(Option.none<OpenedReports>());
+  const [openedOn, setOpenedOn] = useState(Option.none<OpenedReports>);
 
   return {
     answer: (areSent) => {

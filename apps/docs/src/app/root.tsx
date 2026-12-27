@@ -1,7 +1,7 @@
 import { Predicate } from 'effect';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import type { ReactElement, ReactNode } from 'react';
-import { isRouteErrorResponse, type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts, ScrollRestoration, useRouteError } from 'react-router';
+import { isRouteErrorResponse, Link, type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts, ScrollRestoration, useLocation, useRouteError } from 'react-router';
 import { CONTRIBUTION } from 'virtual:docs-site';
 
 import NotFoundPage from '#src/pages/not-found-page/not-found-page.tsx';
@@ -83,7 +83,7 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
         <Meta />
         <Links />
       </head>
-      <body className="flex min-h-screen flex-col">
+      <body className="flex min-h-dvh flex-col">
         <RootProvider
           search={{
             SearchDialog: StaticSearchDialog,
@@ -105,6 +105,8 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
  */
 export const ErrorBoundary = (): ReactElement => {
   const error = useRouteError();
+  // Without the address's `#…`: with it, the browser would only scroll there.
+  const { pathname, search } = useLocation();
 
   if (
     isMissing({
@@ -116,9 +118,16 @@ export const ErrorBoundary = (): ReactElement => {
 
   return (
     <MessagePage text="Your connection may have dropped. Loading the page again usually helps." title="This page did not load">
-      <a className={MAIN_ACTION} href="">
+      <Link
+        className={MAIN_ACTION}
+        reloadDocument
+        to={{
+          pathname,
+          search,
+        }}
+      >
         Load it again
-      </a>
+      </Link>
     </MessagePage>
   );
 };

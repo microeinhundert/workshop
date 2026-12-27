@@ -17,6 +17,7 @@ import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies
 import { KIT_LAUNCHERS_CONSTRUCTOR } from '#src/features/workspace/lib/kit-launchers-constructor.ts';
 import { LINT_OVERRIDES_CONSTRUCTOR } from '#src/features/workspace/lib/lint-overrides-constructor.ts';
 import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/published-repository-constructor.ts';
+import { REACT_DOCTOR_CONSTRUCTOR } from '#src/features/workspace/lib/react-doctor-constructor.ts';
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
@@ -46,6 +47,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   ES_MODULES_CONSTRUCTOR,
   KIT_LAUNCHERS_CONSTRUCTOR,
   LINT_OVERRIDES_CONSTRUCTOR,
+  REACT_DOCTOR_CONSTRUCTOR,
 ];
 
 /**

@@ -39,7 +39,7 @@ interface SentCommand extends Pick<CommandForm, 'path'> {
  */
 export const useCommand = (screenKey: string): CommandSender => {
   const { data, state, submit } = useFetcher<CommandOutcome>();
-  const [sent, setSent] = useState(Option.none<SentCommand>());
+  const [sent, setSent] = useState(Option.none<SentCommand>);
   const isBusy = state !== 'idle';
   const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalWords(data.failure)) : Option.none<readonly string[]>();
 
