@@ -108,7 +108,7 @@ The Launcher closes the Stage as it quits and waits for that, 18 seconds at most
 - **It does not update.** A new version of the Launcher is downloaded by hand. An installed Stage stays as it is until a Launcher comes that speaks another version of its API. That Launcher downloads a Stage of its own and does not remove the earlier one ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.
-- **A report on its way may still arrive after a no**, where the network already has it. A Stage that runs keeps what it was started with, and reports until it is closed.
+- **A report on its way may still arrive after a no**, where the network already has it. A Stage that runs or is just starting keeps what it was started with, and reports until it is closed.
 - **Sentry sees the address a report comes from**, as every server does. It is told not to keep it, but may derive a city from it, which only the project's settings in Sentry stop.
 - **Its page's stacks cannot be read.** The build makes the page's scripts small and writes no source maps, so a frame there names a short name in a file of the build. Those of the main program keep the names of the functions, but give the line in the build's one file. Both need source maps, uploaded to Sentry with each release.
 - **A crash of Electron's own code is not reported** where it ends the main program: nothing is left to report it.

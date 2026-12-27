@@ -6,11 +6,11 @@ import { isRouteErrorResponse } from 'react-router';
 import { MESSAGE_LENGTH, MOST_PAGE_FAULTS, NAME_LENGTH, type PageFault, STACK_LENGTH } from '#src/features/reports/model/page-fault.ts';
 
 /**
- * The stack of an error, none where it has none and where a look at it throws.
+ * The stack of an error, none where it has none or an empty one and where a look at it throws.
  */
 const stackOf = flow(
   Option.liftThrowable((cause: unknown) => {
-    return pipe(cause, Option.liftPredicate(Predicate.hasProperty('stack')), Option.map(Struct.get('stack')), Option.filter(Predicate.isString));
+    return pipe(cause, Option.liftPredicate(Predicate.hasProperty('stack')), Option.map(Struct.get('stack')), Option.filter(Predicate.isString), Option.filter(String.isNonEmpty));
   }),
   Option.flatten,
 );

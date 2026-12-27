@@ -1,5 +1,5 @@
 import { StageEndpoint, type StageRemote, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Context, Effect, ErrorReporter, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
+import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -10,6 +10,7 @@ import { StageEnvironment } from '#src/features/playback/model/stage-environment
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
+import { reportCrash } from '#src/shared/lib/report-crash.ts';
 
 /**
  * Reads a moment as one the transport takes, which refuses a number that is none.
@@ -103,9 +104,7 @@ const runToEnd = (board: StageBoard, program: StageProgram) => {
         }),
       );
     }),
-    Effect.tapDefect((defect) => {
-      return ErrorReporter.report(Cause.die(defect));
-    }),
+    Effect.tapCauseIf(Cause.hasDies, reportCrash),
     Effect.onExit((exit) => {
       return SubscriptionRef.set(board.run, lastRunOf(exit));
     }),

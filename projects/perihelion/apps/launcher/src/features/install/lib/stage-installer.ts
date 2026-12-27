@@ -1,5 +1,5 @@
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Effect, ErrorReporter, Layer, MutableRef, Option, Queue, Ref, SubscriptionRef, Tuple } from 'effect';
+import { Cause, Effect, Layer, MutableRef, Option, Queue, Ref, SubscriptionRef, Tuple } from 'effect';
 
 import { type OnArrived, prepareArchive, receiveArchive, verifyArchive } from '#src/features/install/api/arriving-archive.ts';
 import { clearDownloads, findInstalled, installArchive, makeWay } from '#src/features/install/api/installed-stages.ts';
@@ -13,6 +13,7 @@ import { type InstalledStage, StageInstall } from '#src/features/install/model/s
 import type { StageRelease } from '#src/features/install/model/stage-release.ts';
 import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
+import { reportCrash } from '#src/shared/lib/report-crash.ts';
 
 /**
  * How many steps a whole download is reported in at most, beside its beginning: enough for a bar that moves smoothly,
@@ -129,16 +130,14 @@ const obtainStage = Effect.fn('obtainStage')(function* (announce: Announce) {
 });
 
 /**
- * Gives a crash to the reports and shows it as a library that cannot be used, so that whoever waits for the Stage is
- * not left waiting for an attempt that has ended.
+ * Shows a crash as a library that cannot be used, so that whoever waits for the Stage is not left waiting for an
+ * attempt that has ended.
  */
-const crashed = Effect.fnUntraced(function* (cause: unknown) {
-  yield* ErrorReporter.report(Cause.die(cause));
-
-  return yield* LibraryUnusable.make({
+const crashed = (cause: unknown) => {
+  return LibraryUnusable.make({
     cause,
   });
-});
+};
 
 /**
  * What the attempts to install and those who follow them share.
@@ -182,7 +181,7 @@ const attemptUntilInstalled = Effect.fnUntraced(function* (installation: Install
 
   const stage = yield* obtainStage((next) => {
     return SubscriptionRef.set(state, next);
-  }).pipe(Effect.catchDefect(crashed), Effect.tapError(awaitRetry(installation)), Effect.eventually);
+  }).pipe(Effect.tapCauseIf(Cause.hasDies, reportCrash), Effect.catchDefect(crashed), Effect.tapError(awaitRetry(installation)), Effect.eventually);
 
   yield* Ref.set(installed, Option.some(stage));
   yield* SubscriptionRef.set(

@@ -14,15 +14,21 @@ type Clean = (text: string) => string;
 const ADDRESS = /([a-z][\d+.a-z-]*:\/\/)(?:[^\s"'/<>@]*@)?([^\s"'#<>?]*)(?:[#?][^\s"'<>)]*)?/giu;
 
 /**
+ * What ends an escape and may be a letter or a digit, though what comes after it begins anew: a line break in JSON
+ * (`\n`, `\u2028`), a colour for a terminal (`[31m`) or a character an address encodes (`%0A`).
+ */
+const ESCAPE_END = String.String.raw`(?<=\\[bfnrt]|\\u[\da-f]{4}|\[[\d;]*m|%[\da-f]{2})`;
+
+/**
  * The address of a machine in four numbers, but for those of every machine for itself.
  */
-const IPV4 = /(?<![\w.])(?!127\.|0\.0\.0\.0)\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)/gu;
+const IPV4 = new RegExp.RegExp(String.String.raw`(?:(?<![\w.])|${ESCAPE_END})(?!127\.|0\.0\.0\.0)\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)`, 'giu');
 
 /**
  * The address of a machine in groups of hexadecimal digits, all eight or with a gap, but for those of every machine for
- * itself. A time of day and a place in a file have fewer groups and no gap.
+ * itself. A time of day and a place in a file have fewer groups and no gap. A word and a colon may stand before it.
  */
-const IPV6 = /(?<![\w.:])(?!::1?(?![\w:]))(?:(?:[\da-f]{1,4}:){7}[\da-f]{1,4}|(?=[\d:a-f]*::)[\da-f]{0,4}(?::[\da-f]{0,4}){2,7})(?![\w:[])/giu;
+const IPV6 = new RegExp.RegExp(String.String.raw`(?:(?<![\w.:])|(?<=[g-z_][\w-]*:)|${ESCAPE_END})(?!::1?(?![\w:]))(?:(?:[\da-f]{1,4}:){7}[\da-f]{1,4}|(?=[\d:a-f]*::)[\da-f]{0,4}(?::[\da-f]{0,4}){2,7})(?![\w:[])`, 'giu');
 
 /**
  * The names a machine has where it has none of its own.
@@ -56,9 +62,9 @@ const looselyWritten = (text: string) => {
 const NAME_END = String.String.raw`(?![\p{L}\p{M}\p{N}])`;
 
 /**
- * The beginning of a name: no letter or digit before it, but for the last ones of a character an address encodes.
+ * The beginning of a name: no letter or digit before it, but for those that end an escape.
  */
-const NAME_START = String.String.raw`(?:(?<![\p{L}\p{N}])|(?<=%[\da-f]{2}))`;
+const NAME_START = String.String.raw`(?:(?<![\p{L}\p{N}])|${ESCAPE_END})`;
 
 /**
  * Replaces a text with a sign, where it is not the beginning of a longer name, and only after what `start` asks for. A
