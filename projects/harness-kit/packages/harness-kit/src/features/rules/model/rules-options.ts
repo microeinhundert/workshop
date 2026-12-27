@@ -28,12 +28,10 @@ const RuleSourceSchema = Schema.Struct({
     description: 'The folder of `*.md` rules to copy, absolute or relative to the folder of the configuration the hook loaded; it may name `{stack}` and `{group}`.',
     examples: ['rules/{stack}'],
   }),
-  into: Schema.optionalKey(
-    Schema.String.annotate({
-      description: 'The folder below the target the rules are copied into; the target itself when absent. It may name `{stack}` and `{group}`.',
-      examples: ['{stack}'],
-    }),
-  ),
+  into: Schema.String.annotate({
+    description: 'The folder below the target the rules are copied into, an empty text being the target itself. It may name `{stack}` and `{group}`.',
+    examples: ['{stack}'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),
   scope: RuleScopeSchema.annotate({
     description: 'Where the source applies: `always`, in a repository of any stack (`stack`), or in a repository of a project of any group (`group`).',
   }),
@@ -251,7 +249,7 @@ export const appliedSources = (sources: readonly RuleSource[], traits: Repositor
         Option.flatMap((candidate) => {
           return Option.all({
             from: filled(candidate.from, traits),
-            into: filled(candidate.into ?? '', traits),
+            into: filled(candidate.into, traits),
           });
         }),
         Option.map(({ from, into }): AppliedSource => {

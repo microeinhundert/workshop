@@ -55,6 +55,16 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
+  it.effect("shows the fields of a list option's entries below it, each once however the entry is written, and required only where every way needs it", () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+
+      const fields = Array.filter(String.split(text, '\n'), String.startsWith('| `items[].'));
+
+      assert.deepStrictEqual(fields, ['| `items[].name` | `string` | required | — |', '| `items[].strict` | `boolean` | `true` | Whether it holds. |', '| `items[].version` | `string` | — | — |', '| `items[].file` | `string` | — | — |']);
+    });
+  });
+
   it.effect('shows a permission preset under its name, with how a configuration spreads it and the rules it writes', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;

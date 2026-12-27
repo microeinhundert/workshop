@@ -65,7 +65,7 @@ export const versionCommands = (pin: ToolPin): readonly [VersionCommand, ...Vers
  */
 const PIN_FIELDS = {
   blocking: Schema.Boolean.annotate({
-    description: "Whether a mismatch refuses the session's prompts; `true` when absent.",
+    description: "Whether a mismatch refuses the session's prompts.",
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
@@ -75,7 +75,7 @@ const PIN_FIELDS = {
   ),
   match: VersionMatchSchema.annotate({
     description:
-      'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it), `major` (the same first number) or `atLeast` (the pin or a newer version of the same major, compared as semver; a newer one only adds a note); `exact` when absent.',
+      'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it), `major` (the same first number) or `atLeast` (the pin or a newer version of the same major, compared as semver; a newer one only adds a note).',
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'exact'>('exact'))),
   name: Schema.NonEmptyString.annotate({
     description: "The tool's name, which names its record and its messages.",

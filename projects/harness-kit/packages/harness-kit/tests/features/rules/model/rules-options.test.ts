@@ -33,18 +33,22 @@ describe('rules options', () => {
       sources: [
         {
           from: 'group',
+          into: '',
           scope: 'group',
         },
         {
           from: 'stack-a',
+          into: '',
           scope: 'stack',
         },
         {
           from: 'always',
+          into: '',
           scope: 'always',
         },
         {
           from: 'stack-b',
+          into: '',
           scope: 'stack',
         },
       ],

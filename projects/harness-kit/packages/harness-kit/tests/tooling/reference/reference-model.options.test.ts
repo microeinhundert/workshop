@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { Array, Effect, Function, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
 
 import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
 import { type PolicyReference, referenceModel } from '#tooling/reference/reference-model.ts';
@@ -38,6 +38,60 @@ const policyOptions = Effect.fnUntraced(function* (policy: PolicyReference) {
       option: `${policy.name}.${name}`,
     };
   });
+});
+
+/**
+ * Reads the options of an options JSON Schema whose value is a list, with the JSON Schema of the list's entries.
+ */
+const decodeListOptions = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    properties: Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        items: Schema.optionalKey(Schema.Unknown),
+      }),
+    ),
+  }),
+);
+
+/**
+ * Reads the fields of a list's entry, or those of each alternative of one that may be written in several ways.
+ */
+const decodeEntryFields = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    anyOf: Schema.Struct({
+      properties: Schema.Record(Schema.String, OptionDocsSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+    }).pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
+    properties: Schema.Record(Schema.String, OptionDocsSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  }),
+);
+
+/**
+ * The fields of the entries of a built-in Policy's list options, each named `<policy>.<option>[].<field>` with what its
+ * JSON Schema says of it, once for each way of writing the entry that has it.
+ */
+const entryFields = Effect.fnUntraced(function* (policy: PolicyReference) {
+  const { properties: options } = yield* decodeListOptions(policy.options);
+
+  const fields = yield* Effect.forEach(
+    Record.toEntries(options),
+    Effect.fnUntraced(function* ([name, { items = {} }]) {
+      const { anyOf, properties } = yield* decodeEntryFields(items);
+      const written = Array.flatMap([properties, ...Array.map(anyOf, Struct.get('properties'))], Record.toEntries);
+
+      return Array.map(written, ([field, docs]) => {
+        return {
+          docs,
+          option: `${policy.name}.${name}[].${field}`,
+        };
+      });
+    }),
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.flatten(fields);
 });
 
 /**
@@ -136,15 +190,51 @@ layer(REFERENCE_LAYER)('The reference of the options', (it) => {
     });
   });
 
-  it.effect('says no default in the words of an option, which its default column gives', () => {
+  it.effect("gives each field of a list's entry with a default that default, in every way of writing the entry", () => {
     return Effect.gen(function* () {
       const reference = yield* referenceModel;
 
-      const options = yield* Effect.forEach(reference.policies, policyOptions, {
+      const fields = yield* Effect.forEach(reference.policies, entryFields, {
         concurrency: 1,
       }).pipe(Effect.map(Array.flatten));
 
-      const repeated = Array.filterMap(options, ({ docs, option }) => {
+      const given = Array.filterMap(fields, ({ docs, option }) => {
+        return Result.liftPredicate(
+          [option, defaultOf(docs)],
+          () => {
+            return Predicate.hasProperty(docs, 'default');
+          },
+          Function.constVoid,
+        );
+      });
+
+      assert.deepStrictEqual(given, [
+        ['toolchain.pins[].blocking', true],
+        ['toolchain.pins[].match', 'exact'],
+        ['toolchain.pins[].blocking', true],
+        ['toolchain.pins[].match', 'exact'],
+        ['rules.sources[].into', ''],
+      ]);
+    });
+  });
+
+  it.effect("says no default in the words of an option or of a field of a list's entry, which its default column gives", () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      const documented = yield* Effect.forEach(
+        [policyOptions, entryFields],
+        (read) => {
+          return Effect.forEach(reference.policies, read, {
+            concurrency: 1,
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      ).pipe(Effect.map(Array.flatten), Effect.map(Array.flatten));
+
+      const repeated = Array.filterMap(documented, ({ docs, option }) => {
         return Result.liftPredicate(
           option,
           () => {

@@ -70,6 +70,50 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
             },
             type: 'array',
           },
+          items: {
+            items: {
+              anyOf: [
+                {
+                  properties: {
+                    file: {
+                      not: {},
+                    },
+                    name: {
+                      type: 'string',
+                    },
+                    strict: {
+                      default: true,
+                      description: 'Whether it holds.',
+                      type: 'boolean',
+                    },
+                    version: {
+                      type: 'string',
+                    },
+                  },
+                  required: ['name', 'version'],
+                  type: 'object',
+                },
+                {
+                  properties: {
+                    file: {
+                      type: 'string',
+                    },
+                    name: {
+                      type: 'string',
+                    },
+                    strict: {
+                      default: true,
+                      description: 'Whether it holds.',
+                      type: 'boolean',
+                    },
+                  },
+                  required: ['name', 'file'],
+                  type: 'object',
+                },
+              ],
+            },
+            type: 'array',
+          },
           mode: {
             default: 'a',
             description: 'Which {mode} it | uses.',
