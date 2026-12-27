@@ -4,7 +4,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { rejectionRecorded } from '#src/features/observe/lib/observe-project.ts';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import { type ArtifactMismatch, type ArtifactMissing, PublishMissing, VersionConflict } from '#src/features/steps/model/step-failures.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Npm } from '#src/shared/api/npm.ts';
@@ -20,7 +20,7 @@ export const buildNpm = Effect.fn('buildNpm')(function* (release: PlannedRelease
   const npm = yield* Npm;
   const tarball = yield* npm.pack(folder, readme);
 
-  const artifact: Artifact = {
+  const artifact: NpmArtifact = {
     commit: release.commit,
     kind: 'npm',
     tarball,
@@ -142,7 +142,7 @@ const handled = Effect.fn('handled')(function* (config: ReleaseConfig, release: 
  * rejected and npm freed it, so it is never staged again (`refused`). Action: `npm stage publish` under the lane's
  * dist-tag; a version staged by another run meanwhile is compared like the probe's.
  */
-export const publishNpm = Effect.fn('publishNpm')(function* (config: ReleaseConfig, release: PlannedRelease, artifact: Artifact) {
+export const publishNpm = Effect.fn('publishNpm')(function* (config: ReleaseConfig, release: PlannedRelease, artifact: NpmArtifact) {
   const npm = yield* Npm;
   const found = yield* npm.version(release.workspace, release.version);
 

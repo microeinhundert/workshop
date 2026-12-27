@@ -4,10 +4,10 @@ import { ArtifactMismatch, ArtifactMissing } from '#src/features/steps/model/ste
 import { TarballSchema } from '#src/shared/model/npm-records.ts';
 
 /**
- * What the `Build` step made for one release: the target (its kind and workspace), the version and commit it was built
- * from, and the npm tarball. Every later step uses this artifact, never a rebuild.
+ * What the `Build` step made for one release of an npm target: the target (its kind and workspace), the version and
+ * commit it was built from, and the npm tarball. Every later step uses this artifact, never a rebuild.
  */
-const ArtifactSchema = Schema.Struct({
+const NpmArtifactSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
   kind: Schema.Literal('npm'),
   tarball: TarballSchema,
@@ -16,16 +16,16 @@ const ArtifactSchema = Schema.Struct({
 });
 
 /**
- * An artifact.
+ * An npm artifact.
  */
-export type Artifact = typeof ArtifactSchema.Type;
+export type NpmArtifact = typeof NpmArtifactSchema.Type;
 
 /**
  * What the `Build` step made for one release of a Pages target: the target (its kind and workspace), the version and
  * commit it was built from, and the site's gzipped tarball, which the release attaches to its GitHub Release and every
  * deployment unpacks.
  */
-const SiteArtifactSchema = Schema.Struct({
+export const SiteArtifactSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
   kind: Schema.Literal('pages'),
   site: Schema.Struct({
@@ -44,7 +44,7 @@ export type SiteArtifact = typeof SiteArtifactSchema.Type;
  * What the `Build` step made ready of one release file of a `files` target: the target (its kind and workspace), the
  * version and commit it was built from, and the file with the name it is attached under at the version.
  */
-const FileArtifactSchema = Schema.Struct({
+export const FileArtifactSchema = Schema.Struct({
   commit: Schema.NonEmptyString,
   file: Schema.Struct({
     file: Schema.NonEmptyString,
@@ -61,10 +61,10 @@ const FileArtifactSchema = Schema.Struct({
 export type FileArtifact = typeof FileArtifactSchema.Type;
 
 /**
- * What a build made, of any kind: an npm tarball ({@link Artifact}), a site ({@link SiteArtifact}) or a release file
- * ({@link FileArtifact}).
+ * What a build made, of any kind: an npm tarball ({@link NpmArtifact}), a site ({@link SiteArtifact}) or a release
+ * file ({@link FileArtifact}).
  */
-export type BuiltArtifact = Artifact | FileArtifact | SiteArtifact;
+export type BuiltArtifact = FileArtifact | NpmArtifact | SiteArtifact;
 
 /**
  * Whether an artifact was built of a workspace's version.
@@ -76,7 +76,7 @@ const builtOf = (artifact: BuiltArtifact, version: { readonly version: string; r
 /**
  * What a build made of a release that has one artifact, where a release of files has one per file.
  */
-type OnlyArtifact = Artifact | SiteArtifact;
+type OnlyArtifact = NpmArtifact | SiteArtifact;
 
 /**
  * How a failure names what a build makes of a kind, and what a job plans of it.
@@ -157,63 +157,3 @@ export const requireBuiltArtifact = <Kind extends OnlyArtifact['kind']>(artifact
 
   return Result.succeed(found.value);
 };
-
-/**
- * The content digest of an artifact's file, `sha256:<hex>`.
- */
-const DIGEST = Schema.String.check(Schema.isPattern(/^sha256:[0-9a-f]{64}$/u));
-
-/**
- * An npm artifact's `artifact.json`.
- */
-const NpmArtifactFileSchema = Schema.Struct({
-  commit: Schema.NonEmptyString,
-  digest: DIGEST,
-  tarball: TarballSchema,
-  target: Schema.Struct({
-    kind: Schema.Literal('npm'),
-    workspace: Schema.NonEmptyString,
-  }),
-  version: Schema.NonEmptyString,
-});
-
-/**
- * A site artifact's `artifact.json`: the site's tarball named relative to the folder.
- */
-const SiteArtifactFileSchema = Schema.Struct({
-  commit: Schema.NonEmptyString,
-  digest: DIGEST,
-  site: SiteArtifactSchema.fields.site,
-  target: Schema.Struct({
-    kind: Schema.Literal('pages'),
-    workspace: Schema.NonEmptyString,
-  }),
-  version: Schema.NonEmptyString,
-});
-
-/**
- * A release file's `artifact.json`: the file named relative to the folder, beside the name it is attached under.
- */
-const ReleaseFileArtifactFileSchema = Schema.Struct({
-  commit: Schema.NonEmptyString,
-  digest: DIGEST,
-  file: FileArtifactSchema.fields.file,
-  target: Schema.Struct({
-    kind: Schema.Literal('files'),
-    workspace: Schema.NonEmptyString,
-  }),
-  version: Schema.NonEmptyString,
-});
-
-/**
- * An artifact's `artifact.json`, written beside its file by the build stage and read by every later job of the
- * reusable workflow: the target, the version, the commit it was built from and the content digest of its file
- * (`sha256:<hex>`), which the publish and release jobs check before they use it, and the tarball's record (for a site,
- * the site's tarball; for a release file, the name it is attached under), its file named relative to the folder.
- */
-export const ArtifactFileSchema = Schema.Union([NpmArtifactFileSchema, SiteArtifactFileSchema, ReleaseFileArtifactFileSchema]);
-
-/**
- * An artifact file.
- */
-export type ArtifactFile = typeof ArtifactFileSchema.Type;

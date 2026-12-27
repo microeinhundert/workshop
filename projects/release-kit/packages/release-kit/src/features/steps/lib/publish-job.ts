@@ -6,14 +6,14 @@ import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import { artifactFor, eachRelease, runBuild } from '#src/features/steps/lib/planned-releases.ts';
-import type { Artifact, BuiltArtifact } from '#src/features/steps/model/artifact.ts';
+import type { BuiltArtifact, NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**
  * A dry run's `Publish` step: `npm publish --dry-run` of the release's artifact under its dist-tag, writing nothing.
  */
-const rehearsePublish = Effect.fn('rehearsePublish')(function* (release: PlannedRelease, artifact: Artifact) {
+const rehearsePublish = Effect.fn('rehearsePublish')(function* (release: PlannedRelease, artifact: NpmArtifact) {
   const npm = yield* Npm;
 
   yield* npm.publishDryRun(artifact.tarball, release.distTag);
@@ -24,9 +24,9 @@ const rehearsePublish = Effect.fn('rehearsePublish')(function* (release: Planned
  * `npm publish --dry-run`. The artifact where the step staged it, for the workflow to attest.
  */
 const stageOrRehearse = (config: ReleaseConfig, event: ReleaseEvent, release: PlannedRelease) => {
-  return (artifact: Artifact) => {
+  return (artifact: NpmArtifact) => {
     if (isDryRun(event)) {
-      return Effect.as(rehearsePublish(release, artifact), Option.none<Artifact>());
+      return Effect.as(rehearsePublish(release, artifact), Option.none<NpmArtifact>());
     }
 
     return Effect.as(publishNpm(config, release, artifact), Option.some(artifact));
@@ -41,7 +41,7 @@ const stageOrRehearse = (config: ReleaseConfig, event: ReleaseEvent, release: Pl
  */
 const artifactToStage = (config: ReleaseConfig, artifacts: readonly BuiltArtifact[], release: PlannedRelease) => {
   return probeNpm(config, release, runBuild(artifacts, release)).pipe(
-    Effect.as(Option.none<Artifact>()),
+    Effect.as(Option.none<NpmArtifact>()),
     Effect.catchTag('PublishMissing', () => {
       return Effect.asSome(artifactFor(artifacts, release));
     }),

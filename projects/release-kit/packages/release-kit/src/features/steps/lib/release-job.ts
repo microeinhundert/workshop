@@ -12,7 +12,7 @@ import { artifactFor, eachRelease, runBuild } from '#src/features/steps/lib/plan
 import { deleteDrafts } from '#src/features/steps/lib/release-drafts.ts';
 import { followersOf, type ReleasedProject, tagAndDraft } from '#src/features/steps/lib/release-stages.ts';
 import { publishSitesWithFiles, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
-import type { Artifact, BuiltArtifact } from '#src/features/steps/model/artifact.ts';
+import type { BuiltArtifact, NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import type { StageRun } from '#src/features/steps/model/job-scope.ts';
 import { type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { Runner } from '#src/shared/api/runner.ts';
@@ -36,7 +36,7 @@ const readBack = Effect.fn('readBack')(function* (config: ReleaseConfig, artifac
   }
 
   return {
-    artifact: Option.none<Artifact>(),
+    artifact: Option.none<NpmArtifact>(),
     publish,
     release,
   };
@@ -46,7 +46,7 @@ const readBack = Effect.fn('readBack')(function* (config: ReleaseConfig, artifac
  * The `Tag` and `GitHubRelease` steps of a planned release from its artifact; a version npm freed on a rejection has
  * none, and loses any draft left on its tag instead.
  */
-const tagOrSweep = (project: ReleasedProject, release: PlannedRelease, artifact: Option.Option<Artifact>) => {
+const tagOrSweep = (project: ReleasedProject, release: PlannedRelease, artifact: Option.Option<NpmArtifact>) => {
   return Option.match(artifact, {
     onNone: () => {
       return deleteDrafts(release);

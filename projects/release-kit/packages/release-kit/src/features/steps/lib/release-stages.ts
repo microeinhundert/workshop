@@ -12,7 +12,7 @@ import { awaitApproval, finishApproval } from '#src/features/steps/lib/npm-appro
 import { supersede } from '#src/features/steps/lib/npm-lane-step.ts';
 import { sweepRejected } from '#src/features/steps/lib/npm-rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import type { FollowerToCome } from '#src/features/steps/model/run-summary.ts';
 import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
@@ -76,7 +76,7 @@ export interface ReleasedProject {
 /**
  * The `Tag` and `GitHubRelease` steps of a release, its body the version's changelog entry.
  */
-export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
+export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: NpmArtifact) {
   const folder = yield* releaseFolder(root, targets, release);
   const body = yield* releaseBody(folder, release.version);
 

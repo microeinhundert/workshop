@@ -1,6 +1,67 @@
-import { Match, Predicate, Struct } from 'effect';
+import { Match, Predicate, Schema, Struct } from 'effect';
 
-import type { ArtifactFile, BuiltArtifact } from '#src/features/steps/model/artifact.ts';
+import { type BuiltArtifact, FileArtifactSchema, SiteArtifactSchema } from '#src/features/steps/model/artifact.ts';
+import { TarballSchema } from '#src/shared/model/npm-records.ts';
+
+/**
+ * The content digest of an artifact's file, `sha256:<hex>`.
+ */
+const DIGEST = Schema.String.check(Schema.isPattern(/^sha256:[0-9a-f]{64}$/u));
+
+/**
+ * An npm artifact's `artifact.json`.
+ */
+const NpmArtifactFileSchema = Schema.Struct({
+  commit: Schema.NonEmptyString,
+  digest: DIGEST,
+  tarball: TarballSchema,
+  target: Schema.Struct({
+    kind: Schema.Literal('npm'),
+    workspace: Schema.NonEmptyString,
+  }),
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * A site artifact's `artifact.json`: the site's tarball named relative to the folder.
+ */
+const SiteArtifactFileSchema = Schema.Struct({
+  commit: Schema.NonEmptyString,
+  digest: DIGEST,
+  site: SiteArtifactSchema.fields.site,
+  target: Schema.Struct({
+    kind: Schema.Literal('pages'),
+    workspace: Schema.NonEmptyString,
+  }),
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * A release file's `artifact.json`: the file named relative to the folder, beside the name it is attached under.
+ */
+const ReleaseFileArtifactFileSchema = Schema.Struct({
+  commit: Schema.NonEmptyString,
+  digest: DIGEST,
+  file: FileArtifactSchema.fields.file,
+  target: Schema.Struct({
+    kind: Schema.Literal('files'),
+    workspace: Schema.NonEmptyString,
+  }),
+  version: Schema.NonEmptyString,
+});
+
+/**
+ * An artifact's `artifact.json`, written beside its file by the build stage and read by every later job of the
+ * reusable workflow: the target, the version, the commit it was built from and the content digest of its file
+ * (`sha256:<hex>`), which the publish and release jobs check before they use it, and the tarball's record (for a site,
+ * the site's tarball; for a release file, the name it is attached under), its file named relative to the folder.
+ */
+export const ArtifactFileSchema = Schema.Union([NpmArtifactFileSchema, SiteArtifactFileSchema, ReleaseFileArtifactFileSchema]);
+
+/**
+ * An artifact file.
+ */
+type ArtifactFile = typeof ArtifactFileSchema.Type;
 
 /**
  * What every `artifact.json` records of an artifact beside its target and file.
