@@ -1,65 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { hermeticGit } from '@microeinhundert/git/testing';
-import { type FileTree, printedBy, writeFiles } from '@microeinhundert/test-kit';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Path } from 'effect';
 
 import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/shared/model/format-failures.ts';
-import { SourcesLinked } from '#src/shared/model/source-failures.ts';
-import { stageRepository } from '#tests/helpers/careless-stage.ts';
-import { stageStyle } from '#tests/helpers/laid-out-project.ts';
-import { inStage } from '#tests/helpers/stage-fixtures.ts';
-import { stage } from '#tests/helpers/stage-runs.ts';
-
-/**
- * A line of C++, and of HLSL, with its layout lost.
- */
-const CRAMPED = 'static const float  Bars=8.0;\n';
-
-/**
- * {@link CRAMPED} as the project lays it out.
- */
-const LAID_OUT = 'static const float Bars = 8.0;\n';
-
-/**
- * A stage in a repository, in this workspace's style, with a header and a shader whose layout is lost, a header that is
- * laid out, and the given files.
- */
-const crampedStage = Effect.fnUntraced(function* (files: FileTree = {}) {
-  return yield* stageRepository({
-    '.clang-format': yield* stageStyle,
-    'Shaders/Bars.ush': CRAMPED,
-    'Source/Bars.h': CRAMPED,
-    'Source/Beats.h': LAID_OUT,
-    ...files,
-  });
-});
-
-/**
- * Runs `format` with the given arguments in a stage: how it ended, and the lines it printed.
- */
-const runFormat = (root: string, args: readonly string[]) => {
-  return printedBy(stage(['format', ...args]).pipe(inStage(root), hermeticGit, Effect.result));
-};
-
-/**
- * What files of a stage hold.
- */
-const textsOf = Effect.fnUntraced(function* (root: string, files: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  return yield* Effect.forEach(
-    files,
-    (file) => {
-      return fileSystem.readFileString(path.join(root, file));
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
+import { CRAMPED, crampedStage, LAID_OUT, runFormat, textsOf } from '#tests/helpers/cramped-stage.ts';
 
 layer(NodeServices.layer)('Format command', (it) => {
   it.effect('lays out the whole source where it is given no file, and with --check fails on every file it would change', () => {
@@ -109,18 +55,18 @@ layer(NodeServices.layer)('Format command', (it) => {
     });
   });
 
-  it.effect('--check fails on those of the files it is given that are not laid out, and passes where they are, whatever another file holds', () => {
+  it.effect('--check fails on those of the files it is given that are not laid out, naming the command for them alone, and passes where they are, whatever another file holds', () => {
     return Effect.gen(function* () {
       const root = yield* crampedStage();
-      const mixed = yield* runFormat(root, ['--check', 'Source/Beats.h', 'Source/Bars.h']);
+      const mixed = yield* runFormat(root, ['--check', 'Source/Beats.h', 'Source/Bars.h', 'Shaders/Bars.ush']);
       const laidOut = yield* runFormat(root, ['--check', 'Source/Beats.h']);
       const texts = yield* textsOf(root, ['Source/Bars.h']);
 
       assertFailure(
         mixed.value,
         SourcesUnformatted.make({
-          files: ['Source/Bars.h'],
-          message: 'clang-format would change Source/Bars.h: run `npm run fmt`.',
+          files: ['Shaders/Bars.ush', 'Source/Bars.h'],
+          message: "clang-format would change Shaders/Bars.ush, Source/Bars.h: run `npm run fmt:source -- Shaders/Bars.ush Source/Bars.h` in the stage's folder.",
         }),
       );
       assertSuccess(laidOut.value, undefined);
@@ -227,33 +173,6 @@ layer(NodeServices.layer)('Format command', (it) => {
       assert.deepStrictEqual(kept, Array.replicate(CRAMPED, kept.length));
       assertSuccess(among.value, undefined);
       assert.deepStrictEqual(among.logLines, ['formatted Shaders/Bars.ush']);
-    });
-  });
-
-  it.effect('refuses a link it is given out of Source/ as it does in the whole source, and writes nothing through it', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* crampedStage();
-      const elsewhere = path.join(root, '../../../elsewhere');
-
-      yield* writeFiles(elsewhere, {
-        'Bars.h': CRAMPED,
-      });
-      yield* fileSystem.symlink(path.join(elsewhere, 'Bars.h'), path.join(root, 'Source/Linked.h'));
-
-      const whole = yield* runFormat(root, []);
-      const named = yield* runFormat(root, ['Source/Linked.h']);
-      const texts = yield* textsOf(elsewhere, ['Bars.h']);
-
-      const refusal = SourcesLinked.make({
-        links: ['Source/Linked.h'],
-        message: 'links, which are neither read nor written through: Source/Linked.h. Take them out of Source/ and Shaders/, and name a file where it stands.',
-      });
-
-      assertFailure(whole.value, refusal);
-      assertFailure(named.value, refusal);
-      assert.deepStrictEqual(texts, [CRAMPED]);
     });
   });
 });

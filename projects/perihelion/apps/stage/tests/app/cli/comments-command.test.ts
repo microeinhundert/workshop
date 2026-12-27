@@ -136,6 +136,21 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('fails on a file it is given below what has become a file, as on any that is not there', () => {
+    return Effect.gen(function* () {
+      const root = yield* carelessStage;
+      const below = yield* runComments(root, ['Source/Perihelion/Bars.h/Gone.h']);
+
+      assertFailure(
+        below,
+        SourcesMissing.make({
+          message: "no such file: Source/Perihelion/Bars.h/Gone.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
+          names: ['Source/Perihelion/Bars.h/Gone.h'],
+        }),
+      );
+    });
+  });
+
   it.effect('fails on the whole source where one of its folders is not there, and names the folder', () => {
     return Effect.gen(function* () {
       const root = yield* stageRepository({

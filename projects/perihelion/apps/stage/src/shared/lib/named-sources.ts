@@ -1,4 +1,4 @@
-import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, Result, String, Tuple } from 'effect';
 
 import { ownSources } from '#src/shared/lib/own-sources.ts';
 import { repositoryFolder } from '#src/shared/lib/source-git.ts';
@@ -88,6 +88,46 @@ const placeOf = (folders: readonly string[]) => {
 };
 
 /**
+ * The folders on the way to a place, the topmost first and the place itself last.
+ */
+const wayDownTo = (path: Path.Path, place: string): readonly string[] => {
+  const up = Array.unfold(Option.some(place), (reached) => {
+    return Option.map(reached, (current) => {
+      const above = Option.liftPredicate(path.dirname(current), (folder) => {
+        return folder !== current;
+      });
+
+      return Tuple.make(current, above);
+    });
+  });
+
+  return Array.reverse(up);
+};
+
+/**
+ * A place as the stage's folder holds it, none for one outside it. A name may lead into the stage through a link, as
+ * one below a linked home folder does. From the first folder on its way that stands in the stage, the way is kept as it
+ * is named, so a link among the sources is still seen as one.
+ */
+const placeInStage = (root: string) => {
+  return Effect.fnUntraced(function* (place: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const stage = yield* fileSystem.realPath(root);
+
+    return yield* Effect.findFirstFilter(wayDownTo(path, place), (folder) => {
+      return Effect.map(fileSystem.realPath(folder), (real) => {
+        if (!isWithin(path, real, stage)) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(path.join(root, path.relative(stage, real), path.relative(folder, place)));
+      });
+    });
+  });
+};
+
+/**
  * Where the files and folders a person named stand: the places in the stage's folder, and the names of those outside it
  * and of those that are not there.
  */
@@ -110,18 +150,22 @@ const findPlaces = Effect.fnUntraced(function* (root: string, names: readonly st
 
   const [there, missing] = Array.separate(looked);
 
-  const [within, outside] = Array.partition(there, ({ name, place }) => {
-    if (!isWithin(path, place, root)) {
-      return Result.fail(name);
-    }
+  const placed = yield* Effect.forEach(
+    there,
+    ({ name, place }) => {
+      return Effect.map(placeInStage(root)(place), Result.fromOption(Function.constant(name)));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
-    return Result.succeed(place);
-  });
+  const [places, outside] = Array.separate(placed);
 
   const found: FoundPlaces = {
     missing,
     outside,
-    places: within,
+    places,
   };
 
   return found;
@@ -244,7 +288,9 @@ export const namedSources = Effect.fn('namedSources')(function* (root: string, n
 /**
  * The files that the given names and {@link stageSources} share, as {@link namedSources} answers them, but for a name
  * that is not there or lies outside the stage, which is passed over: for a caller that hands on every file somebody
- * changed. A link that leads nowhere counts as not there, though {@link stageSources} fails on it.
+ * changed. Passed over too are a folder that holds the whole stage, a link that leads nowhere, though
+ * {@link stageSources} fails on one, and a file whose folder is named in another case than it has, which no real path
+ * corrects.
  */
 export const sourcesAmong = Effect.fn('sourcesAmong')(function* (root: string, names: readonly string[]) {
   const { places } = yield* findPlaces(root, names);

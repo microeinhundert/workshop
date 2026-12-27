@@ -139,6 +139,18 @@ const unformattedSources = Effect.fnUntraced(function* (root: string, names: rea
 });
 
 /**
+ * What to run about the files a check found not laid out: the format of the whole workspace, or that of those files
+ * alone where the check was given names.
+ */
+const layoutCommand = (unformatted: readonly string[], names: readonly string[]) => {
+  if (Array.isReadonlyArrayEmpty(names)) {
+    return '`npm run fmt`';
+  }
+
+  return `\`npm run fmt:source -- ${Array.join(unformatted, ' ')}\` in the stage's folder`;
+};
+
+/**
  * Fails with `SourcesUnformatted`, which lists them, where clang-format would change a shader or a C++ or C# file of
  * the project, and as {@link writeSources} does where it would change more of one than its layout. Where names are
  * given, only the files among them are checked, and a name of no file of the project's source is passed over.
@@ -153,7 +165,7 @@ export const checkSources = Effect.fn('checkSources')(function* (root: string, n
 
     return yield* SourcesUnformatted.make({
       files,
-      message: `clang-format would change ${Array.join(files, ', ')}: run \`npm run fmt\`.`,
+      message: `clang-format would change ${Array.join(files, ', ')}: run ${layoutCommand(files, names)}.`,
     });
   }
 });
