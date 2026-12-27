@@ -1,8 +1,8 @@
 import { expect } from '@playwright/test';
 import { Array } from 'effect';
 
-import { browserTest } from '#src/features/checks/api/specs/browser-test.ts';
-import { type CheckedPage, checkedPage } from '#src/features/checks/model/checked-page.ts';
+import { browserTest } from '#src/features/page-checks/api/specs/browser-test.ts';
+import { type CheckedPage, checkedPage } from '#src/features/page-checks/model/checked-page.ts';
 
 /**
  * Declares one test per page, named after it: the page opens without problems (`pageProblems`), axe finds no

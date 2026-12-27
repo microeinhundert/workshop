@@ -2,8 +2,8 @@ import { executableOptions } from '@microeinhundert/test-kit/browsers';
 import type { PlaywrightTestConfig } from '@playwright/test';
 import { Array, type Option, Predicate, Struct, Tuple } from 'effect';
 
-import type { BrowserTestOptions } from '#src/features/checks/model/test-options.ts';
 import type { BrowserTestsOptions, ScreenshotOptions, StartCommand } from '#src/features/config/model/browser-tests-options.ts';
+import type { BrowserTestOptions } from '#src/features/page-checks/model/test-options.ts';
 
 /**
  * The viewport widths a run tests where its options name none: a phone, a tablet and a laptop.

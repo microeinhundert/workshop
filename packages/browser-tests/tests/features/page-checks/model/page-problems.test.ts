@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { consoleProblem, errorProblem, reportedProblems, requestProblem, responseProblem } from '#src/features/checks/model/page-problems.ts';
+import { consoleProblem, errorProblem, reportedProblems, requestProblem, responseProblem } from '#src/features/page-checks/model/page-problems.ts';
 
 describe('page problems', () => {
   it('report an error the page threw', () => {

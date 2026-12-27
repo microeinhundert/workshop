@@ -2,9 +2,9 @@ import { analyzedPage, axeProblems } from '@microeinhundert/test-kit/browsers';
 import { expect, type Response, test } from '@playwright/test';
 import { Array, Function, MutableRef, Option } from 'effect';
 
-import { settlePage } from '#src/features/checks/api/specs/in-page.ts';
-import { consoleProblem, errorProblem, reportedProblems, requestProblem, responseProblem } from '#src/features/checks/model/page-problems.ts';
-import type { BrowserTestOptions } from '#src/features/checks/model/test-options.ts';
+import { settlePage } from '#src/features/page-checks/api/specs/in-page.ts';
+import { consoleProblem, errorProblem, reportedProblems, requestProblem, responseProblem } from '#src/features/page-checks/model/page-problems.ts';
+import type { BrowserTestOptions } from '#src/features/page-checks/model/test-options.ts';
 
 /**
  * What every browser test can ask for beside Playwright's own fixtures.

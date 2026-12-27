@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { checkedPage, pageName } from '#src/features/checks/model/checked-page.ts';
+import { checkedPage, pageName } from '#src/features/page-checks/model/checked-page.ts';
 
 describe('checked pages', () => {
   it('name the root page home', () => {
