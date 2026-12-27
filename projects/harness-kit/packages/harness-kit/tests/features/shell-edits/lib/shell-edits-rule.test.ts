@@ -190,6 +190,57 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
     });
   });
 
+  it.effect('says nothing of what a formatter wrote on a line that gives tee or sponge another file, or none', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          'npx vp fmt src | tee fmt.log',
+          'npx vp fmt src 2>&1 | tee -a /tmp/fmt.log README.md | tail -3',
+          'npx vp fmt src | sponge fmt.log',
+          'npx vp fmt src | tee',
+          'npx vp fmt src | tee fmt.log; mv old.log new.log',
+          'npx vp fmt src 2>&1 | tee >(grep error > err.log)',
+          "npx vp fmt src; cat app.conf | ssh host 'tee app.conf'",
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(notes, Array.replicate(NONE, 7));
+    });
+  });
+
+  it.effect('names of the files a call changed those tee or sponge was given and those a redirection wrote, and no other', () => {
+    return Effect.gen(function* () {
+      const both: Files = {
+        ...A_CHANGED,
+        'README.md': '# Read me\n',
+      };
+
+      const notes = yield* notesOf(
+        ['npx vp fmt README.md; printf x | tee src/a.ts', 'npx vp fmt README.md; cd src && printf x | sponge ./a.ts', 'printf x | tee fmt.log src/a.ts; printf y > README.md', 'npx vp fmt README.md; F=src/a.ts; printf x | tee "$F"'],
+        both,
+      );
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), [namesA('tee'), namesA('sponge'), 'This Bash call changed 2 tracked files through `tee` and a redirection: `README.md`, `src/a.ts`', namesA('tee')]);
+    });
+  });
+
+  it.effect('names every file a call changed where tee or sponge is given one the line does not tell, which may be any of them', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(['for f in src/*.ts; do sed s/1/2/ "$f" | sponge "$f"; done', 'printf x | tee "$(git ls-files src)"', 'printf x | tee src/*.ts', 'printf x | tee src/{a,b}.ts'], A_CHANGED);
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sponge', 'tee', 'tee', 'tee'], namesA));
+    });
+  });
+
+  it.effect('names a file a filter edited through a copy tee wrote, which the line then moves onto it', () => {
+    return Effect.gen(function* () {
+      const note = yield* noteText('sed s/1/2/ src/a.ts | tee a.tmp && mv a.tmp src/a.ts', A_CHANGED);
+
+      assert.strictEqual(firstSentence(note), namesA('sed'));
+    });
+  });
+
   it.effect('says nothing of a filter where the line redirects into a file and moves none, or moves one and redirects into none', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['npx vp fmt src | sed -n 1,5p > fmt.log', 'npx vp fmt src 2>/dev/null | sed -n 1,5p; mv old.log new.log'], A_CHANGED);

@@ -10,8 +10,9 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { trackedFiles } from '#src/features/shell-edits/api/tracked-files.ts';
+import { editedFiles } from '#src/features/shell-edits/model/edited-files.ts';
+import { editedNote } from '#src/features/shell-edits/model/edited-note.ts';
 import type { ShellEditsOptions } from '#src/features/shell-edits/model/shell-edits-options.ts';
-import { editedFiles, editedNote, type EditingLine } from '#src/features/shell-edits/model/shell-edits.ts';
 import { screenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
@@ -31,24 +32,6 @@ const ranLine = (input: HookInput) => {
     });
   });
 };
-
-/**
- * What the Policy reads of a command line run from a folder: the words of each command and the files its redirections
- * write.
- */
-const editingLine = Effect.fnUntraced(function* (line: string, cwd: string) {
-  const start = yield* commandStart(cwd);
-  const screened = screenedLine(line, start);
-
-  const read: EditingLine = {
-    commands: Array.map(screened.commands, ({ words }) => {
-      return words;
-    }),
-    writes: screened.writes,
-  };
-
-  return read;
-});
 
 /**
  * What a `Bash` call wrote (`writtenSince`) with only the files git tracks in the folder the Policy works in for it;
@@ -99,9 +82,9 @@ const noteOf = Effect.fnUntraced(function* (input: HookInput, line: string, { en
     return Option.none<string>();
   }
 
-  const read = yield* editingLine(line, input.cwd);
+  const start = yield* commandStart(input.cwd);
 
-  return Option.map(editedFiles(changed.value.files, read, options.editors), (edited) => {
+  return Option.map(editedFiles(changed.value.files, screenedLine(line, start), options.editors), (edited) => {
     const files = Array.map(edited.files, (file) => {
       return path.relative(changed.value.folder, file);
     });
