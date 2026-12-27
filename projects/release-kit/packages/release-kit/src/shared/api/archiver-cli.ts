@@ -34,12 +34,25 @@ const TAR_ENVIRONMENT = {
 };
 
 /**
- * The makes of `tar` release-kit packs with: what its version says, and the options that name no owner and, for GNU
- * `tar`, keep the extended attributes a user sets and take a file name with a colon as a file on this machine.
+ * The option that has bsdtar pack a file with holes as a plain file. Without it, such a file is written in GNU's sparse
+ * form, which BusyBox's `tar` and npm's unpack to another name and size without a word. bsdtar has it since libarchive
+ * 3.6.0 and macOS's since macOS 15.4, while Node.js 26 runs from 13.5 on ({@link LACKS_PLAIN_HOLES}).
+ */
+const PLAIN_HOLES = '--no-read-sparse';
+
+/**
+ * What a bsdtar that lacks {@link PLAIN_HOLES} prints before it reads any file.
+ */
+const LACKS_PLAIN_HOLES = /Option --no-read-sparse is not supported/u;
+
+/**
+ * The makes of `tar` release-kit packs with: what its version says, and the options that name no owner and, for
+ * bsdtar, pack holes plainly, which GNU `tar` does where `--sparse` is left out; for GNU `tar`, keep the extended
+ * attributes a user sets and take a file name with a colon as a file on this machine.
  */
 const TAR_MAKES = [
   {
-    options: ['--uid', '0', '--gid', '0', '--uname', '', '--gname', ''],
+    options: [PLAIN_HOLES, '--uid', '0', '--gid', '0', '--uname', '', '--gname', ''],
     version: 'bsdtar',
   },
   {
@@ -164,9 +177,17 @@ const asOperand = (name: string) => {
 };
 
 /**
- * The failure of a `tar` that exited with another code than 0: a full disk by its line, anything else as printed.
+ * The failure of a `tar` that exited with another code than 0: one too old and a full disk by their lines, anything
+ * else as printed.
  */
 const packingFailure = (line: readonly string[], file: string, run: ProcessRun) => {
+  if (Option.isSome(printedLine(run, LACKS_PLAIN_HOLES))) {
+    return ArchiveFailed.make({
+      fix: 'Update macOS to 15.4 or newer, or elsewhere bsdtar to 3.6 or newer, then run release-kit again. Without the update, have a build script make the archive, and attach it with `file` in place of `pack`.',
+      message: `This machine’s \`tar\` is too old to pack with: it lacks \`${PLAIN_HOLES}\`, without which a file with large empty stretches arrives broken where another program than macOS’s unpacks it.`,
+    });
+  }
+
   return Option.match(printedLine(run, FULL_DISK), {
     onNone: () => {
       return ArchiveFailed.make({
