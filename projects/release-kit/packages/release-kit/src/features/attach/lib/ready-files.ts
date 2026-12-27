@@ -1,11 +1,12 @@
-import { Array, ByteSize, Console, DateTime, Effect, Option, Predicate } from 'effect';
+import { Array, ByteSize, Console, DateTime, Effect, Equal, FileSystem, Option, Path, Predicate, Struct } from 'effect';
 
 import { type CheckedOutVersion, workspaceFolder } from '#src/features/attach/lib/checked-out-version.ts';
 import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
 import { shownTime } from '#src/features/attach/model/attach-words.ts';
 import { type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
-import type { BuiltContent } from '#src/features/kinds/lib/built-file.ts';
+import type { BuiltContent, ReadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
 import { builtContent, isPacked, readyReleaseFile, RELEASE_FILE_LIMIT } from '#src/features/kinds/lib/release-file.ts';
+import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
 import { type FileGroup, fileGroups } from '#src/features/steps/lib/file-build.ts';
 import { BuildScripts } from '#src/shared/api/build-scripts.ts';
 
@@ -59,6 +60,58 @@ const freshContent = Effect.fnUntraced(function* ({ checkedOut, committedAt }: U
 });
 
 /**
+ * A copy of a file attached as it is, in a temporary folder that is removed with the scope: what is uploaded is then
+ * what was checked, though the script of another file, or the person, writes the original anew before or during its
+ * upload.
+ */
+const copied = Effect.fnUntraced(
+  function* (ready: ReadyReleaseFile) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    const folder = yield* fileSystem.makeTempDirectoryScoped({
+      prefix: 'release-kit-',
+    });
+
+    const file = path.join(folder, ready.name);
+
+    yield* fileSystem.copyFile(ready.file, file);
+
+    return Struct.assign(ready, {
+      file,
+    });
+  },
+  (copying, { name }) => {
+    return Effect.mapError(copying, ({ message }) => {
+      return ReleaseFileRefused.make({
+        fix: 'Free space on the disk of the temporary folder, or name another folder in `TMPDIR`, and check that this user can read the file, then run the command again.',
+        message: `\`${name}\` could not be copied into a temporary folder before its upload: ${message}.`,
+      });
+    });
+  },
+);
+
+/**
+ * A file attached as it is made ready as a copy ({@link copied}), refused where it is no longer what was checked once
+ * it is copied: a build that still writes it leaves a copy of half a file, which GitHub would record as whole.
+ */
+const readyCopy = Effect.fnUntraced(function* ({ checkedOut }: UnbuiltFiles, file: ReleaseFile, checked: BuiltContent) {
+  const { version } = checkedOut;
+  const folder = yield* workspaceFolder(checkedOut);
+  const ready = yield* Effect.flatMap(readyReleaseFile(folder, file, version), copied);
+  const content = yield* builtContent(folder, file, version);
+
+  if (!Equal.equals(content, checked)) {
+    return yield* ReleaseFileRefused.make({
+      fix: 'See that nothing writes to the file until it is attached, a build that still runs above all, then run the command again.',
+      message: `\`${ready.name}\` may not hold what was built: ${sourceWords(file, version)} changed while it was copied.`,
+    });
+  }
+
+  return ready;
+});
+
+/**
  * Makes one built file ready, saying what is packed and what came of it: a large folder takes minutes.
  */
 const readyFile = Effect.fnUntraced(function* (unbuilt: UnbuiltFiles, file: ReleaseFile) {
@@ -69,7 +122,7 @@ const readyFile = Effect.fnUntraced(function* (unbuilt: UnbuiltFiles, file: Rele
   yield* freshContent(unbuilt, file, content);
 
   if (!isPacked(file)) {
-    return yield* readyReleaseFile(folder, file, version);
+    return yield* readyCopy(unbuilt, file, content);
   }
 
   yield* Console.log(`Packing ${withVersion(file.name, version)} from ${sourceWords(file, version)}`);

@@ -1,9 +1,9 @@
-import { Array, Clock, Console, Duration, Effect, Ref, Struct } from 'effect';
+import { Array, Clock, Console, Effect, Option, Ref, Struct } from 'effect';
 
 import { type CheckedOutVersion, releasedVersion } from '#src/features/attach/lib/checked-out-version.ts';
 import { attachedLine, keptLine } from '#src/features/attach/model/attach-words.ts';
 import { requireAttachable } from '#src/features/attach/model/attachable-release.ts';
-import { progressLine, sentTenths } from '#src/features/attach/model/upload-progress.ts';
+import { startedUpload, toldAfter } from '#src/features/attach/model/upload-progress.ts';
 import type { ReadyReleaseFile } from '#src/features/kinds/lib/built-file.ts';
 import { attachAsset } from '#src/features/steps/lib/github-release-step.ts';
 import type { UploadProgress } from '#src/shared/model/github-records.ts';
@@ -14,19 +14,22 @@ import type { UploadProgress } from '#src/shared/model/github-records.ts';
  */
 const uploadReport = Effect.fnUntraced(function* (name: string) {
   const startedAt = yield* Clock.monotonicTimeNanos;
-  const told = yield* Ref.make(0);
+  const told = yield* Ref.make(startedUpload(startedAt));
 
   return Effect.fnUntraced(function* (progress: UploadProgress) {
-    const tenths = sentTenths(progress);
-    const before = yield* Ref.getAndSet(told, tenths);
-
-    if (tenths === before || tenths === 0) {
-      return;
-    }
-
     const now = yield* Clock.monotonicTimeNanos;
 
-    yield* Console.log(progressLine(name, progress, Duration.nanos(now - startedAt)));
+    const line = yield* Ref.modify(told, (before) => {
+      return toldAfter(before, {
+        name,
+        now,
+        progress,
+      });
+    });
+
+    if (Option.isSome(line)) {
+      yield* Console.log(line.value);
+    }
   });
 });
 
@@ -43,7 +46,8 @@ const attachableNow = Effect.fnUntraced(function* (checkedOut: CheckedOutVersion
 /**
  * Attaches a ready file to its version's draft, read right before ({@link attachableNow}), and says so; a file the
  * draft got meanwhile is kept. Where GitHub refuses the upload as if the draft were not there, the draft is looked at
- * again, so that one deleted during the upload is named and not taken for a missing permission.
+ * again, so that one deleted during the upload is named and not taken for a missing permission; where that look fails
+ * too, the refusal of the upload is what is said.
  */
 export const uploadFile = Effect.fn('uploadFile')(function* (checkedOut: CheckedOutVersion, ready: ReadyReleaseFile) {
   const release = yield* attachableNow(checkedOut, ready.name);
@@ -51,7 +55,12 @@ export const uploadFile = Effect.fn('uploadFile')(function* (checkedOut: Checked
 
   const { asset, kept } = yield* attachAsset(release, Struct.pick(ready, ['file', 'name']), report).pipe(
     Effect.catchReason('GitHubRequestFailed', 'GitHubRefused', (_refusal, failure) => {
-      return Effect.andThen(attachableNow(checkedOut, ready.name), Effect.fail(failure));
+      return attachableNow(checkedOut, ready.name).pipe(
+        Effect.catchTag('GitHubRequestFailed', () => {
+          return Effect.fail(failure);
+        }),
+        Effect.andThen(Effect.fail(failure)),
+      );
     }),
   );
 

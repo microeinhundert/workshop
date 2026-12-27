@@ -1,10 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { DateTime, Effect, FileSystem, Option, Path, Ref, Struct } from 'effect';
+import { DateTime, Effect, FileSystem, Option, Path, Record, Ref, Struct } from 'effect';
 
 import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
 import { attach, attachedNames, HANDMADE_NAME, refusedByGitHub, TWO_HANDMADE_CONFIG, waitingProject, withChanges, writeBuilt } from '#tests/helpers/attach-scenario.ts';
+import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { COMMITTED_AT } from '#tests/helpers/fake-world.ts';
 import { writesDuring } from '#tests/helpers/files-run.ts';
+import { releasing } from '#tests/helpers/person-files.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
@@ -13,6 +15,24 @@ import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 const BEFORE_COMMIT = DateTime.subtract(COMMITTED_AT, {
   hours: 1,
 });
+
+/**
+ * `@acme/widgets` with two files a person attaches as they are: notes written by hand, and a manual the `manual`
+ * script prints.
+ */
+const NOTES_AND_MANUAL_CONFIG = releasing(
+  {
+    builder: 'person',
+    file: 'dist/notes.txt',
+    name: 'notes.txt',
+  },
+  {
+    builder: 'person',
+    buildScript: 'manual',
+    file: 'dist/manual.pdf',
+    name: 'manual.pdf',
+  },
+);
 
 /**
  * Dates a built file.
@@ -119,6 +139,74 @@ layer(SCENARIO_SERVICES)('What release-kit attach asks of the files built by han
     });
   });
 
+  it.effect('attaches a file as it was checked, though the script of another file writes over it before the upload', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* waitingProject(NOTES_AND_MANUAL_CONFIG);
+
+      const sent = yield* Ref.make<{
+        readonly [key: string]: string;
+      }>({});
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      yield* writeBuilt(configFile, 'dist/notes.txt');
+
+      yield* Ref.update(
+        world.state,
+        Struct.assign({
+          scriptOutputs: {
+            manual: {
+              'dist/manual.pdf': 'printed',
+              'dist/notes.txt': 'written over',
+            },
+          },
+        }),
+      );
+
+      yield* attach({
+        configFile,
+        overrides: {
+          github: {
+            uploadAsset: Effect.fnUntraced(function* (release, upload, onProgress) {
+              const text = yield* Effect.orDie(fileSystem.readFileString(upload.file));
+              yield* Ref.update(sent, Record.set(upload.name, text));
+
+              return yield* fakeGitHub(world).uploadAsset(release, upload, onProgress);
+            }),
+          },
+        },
+        world,
+      });
+
+      const texts = yield* Ref.get(sent);
+      assert.strictEqual(texts['notes.txt'], 'built by hand');
+      assert.include(texts['manual.pdf'], 'printed');
+    });
+  });
+
+  it.effect('refuses, before attaching any file, one a build still writes while it is copied', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* waitingProject(NOTES_AND_MANUAL_CONFIG);
+      const fileSystem = yield* FileSystem.FileSystem;
+      yield* writeBuilt(configFile, 'dist/notes.txt');
+
+      const stillBuilding: FileSystem.FileSystem = {
+        ...fileSystem,
+        copyFile: (from, to) => {
+          return Effect.andThen(fileSystem.copyFile(from, to), fileSystem.writeFileString(from, 'built by hand, to its end'));
+        },
+      };
+
+      const exit = yield* attach({
+        configFile,
+        world,
+      }).pipe(Effect.provideService(FileSystem.FileSystem, stillBuilding));
+
+      const names = yield* attachedNames(world);
+      assert.strictEqual(refusalText(exit), '`notes.txt` may not hold what was built: dist/notes.txt changed while it was copied.\nSee that nothing writes to the file until it is attached, a build that still runs above all, then run the command again.');
+      assert.deepStrictEqual(names, []);
+    });
+  });
+
   it.effect('says that the draft is gone where GitHub refuses the upload because somebody deleted it', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* waitingProject();
@@ -166,6 +254,34 @@ layer(SCENARIO_SERVICES)('What release-kit attach asks of the files built by han
       const exit = yield* attaching;
 
       assert.strictEqual(writes, 0);
+      assert.strictEqual(refusalText(exit), 'GitHub answered 403 to the upload.\nUse a token that may do it.');
+    });
+  });
+
+  it.effect('says what GitHub answered to the upload where the draft cannot be looked at again either', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* waitingProject();
+      const isRefused = yield* Ref.make(false);
+
+      const exit = yield* attach({
+        configFile,
+        overrides: {
+          github: {
+            releases: Effect.fnUntraced(function* (tag) {
+              if (yield* Ref.get(isRefused)) {
+                return yield* refusedByGitHub('GitHub answered 403 to the reading.');
+              }
+
+              return yield* fakeGitHub(world).releases(tag);
+            }),
+            uploadAsset: () => {
+              return Effect.andThen(Ref.set(isRefused, true), Effect.fail(refusedByGitHub('GitHub answered 403 to the upload.')));
+            },
+          },
+        },
+        world,
+      });
+
       assert.strictEqual(refusalText(exit), 'GitHub answered 403 to the upload.\nUse a token that may do it.');
     });
   });

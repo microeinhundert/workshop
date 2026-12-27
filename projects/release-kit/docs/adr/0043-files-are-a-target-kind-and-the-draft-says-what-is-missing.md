@@ -108,7 +108,7 @@ Checks, all before the first upload, each refusal naming its next step:
 3. The checkout has no changed file and no untracked one, but for the declared files of a person themselves: a file of the workflow that lies there changed may have gone into the build. Looked at only where a file is still to be attached. Ignored files are not looked at, since built content usually is one.
 4. A draft is on the tag and the version waits. Published with the file: done. Published without it, or rejected: refused, release a new version.
 5. `buildScript` is run where there is one. Then the file exists, and its newest content is not older than the released commit: an older one was built from something else.
-6. The files are packed, and each is under 2 GiB as it will be sent.
+6. The files are packed, a `file` that is attached as it is copied, and each is under 2 GiB as it will be sent. What is uploaded is thus what was checked, though a later `buildScript` cleans the folder or writes the file anew.
 
 Then each file, one after another:
 

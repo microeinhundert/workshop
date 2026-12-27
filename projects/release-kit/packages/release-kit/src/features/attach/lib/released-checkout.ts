@@ -34,8 +34,8 @@ export const releasedCheckout = Effect.fn('releasedCheckout')(function* ({ root 
 });
 
 /**
- * The paths a person's files are made of, from the repository's root: what a build writes there is no change of the
- * source.
+ * The paths a person's files are made of, from the repository's root, which git's own paths start at too, since GitHub
+ * runs the release workflow from there: what a build writes there is no change of the source.
  */
 const builtPaths = Effect.fnUntraced(function* (checkedOut: CheckedOutVersion) {
   const path = yield* Path.Path;

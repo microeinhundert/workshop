@@ -88,7 +88,7 @@ const changedPathsRead = (spawner: Spawner) => {
  */
 const addedWith = (spawner: Spawner) => {
   return Effect.fn('Git.addedWith')(function* (root: string, since: string, path: string) {
-    const commit = yield* onSpawner(spawner, gitText(root, ['log', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path], GIT_TIMEOUT));
+    const commit = yield* onSpawner(spawner, gitText(root, ['log', '--no-show-signature', '--no-renames', '--diff-filter=A', '--format=%H', '-1', `${since}..HEAD`, '--', path], GIT_TIMEOUT));
 
     if (!String.isNonEmpty(commit)) {
       return Option.none<readonly string[]>();
@@ -158,6 +158,19 @@ const failedOnMachine = gitCommandFailed(refusedWords('Run release-kit in a git 
 const decodeCommit = Schema.decodeUnknownEffect(Schema.Tuple([Schema.NonEmptyString, Schema.DateTimeUtcFromString]));
 
 /**
+ * The failure of a checkout whose commit `git log` printed in another form than it was asked for, which a setting of
+ * the person's git has it do.
+ */
+const unreadableCommit = (root: string) => {
+  return ({ message }: Schema.SchemaError) => {
+    return GitCommandFailed.make({
+      fix: 'Run `git log -1` there and look for what it prints beside the commit, turn off the setting of git that adds it (`git config --show-origin --get-regexp log`), then run release-kit again.',
+      message: `\`git log\` in ${root} did not print the commit checked out as release-kit asks for it: ${message}.`,
+    });
+  };
+};
+
+/**
  * The length of what `git status --porcelain=v1` puts before a path: its two states and a space.
  */
 const STATES_LENGTH = 3;
@@ -175,9 +188,8 @@ const workingTree = (spawner: Spawner) => {
   };
 
   return Effect.fn('Git.workingTree')(function* (root: string) {
-    const logged = yield* onMachine(gitText(root, ['log', '-1', '--format=%H%n%cI', 'HEAD'], GIT_TIMEOUT));
-    // git prints the format it is given, so anything else is no failure a person can clear.
-    const [commit, committedAt] = yield* Effect.orDie(decodeCommit(String.split(logged, '\n')));
+    const logged = yield* onMachine(gitText(root, ['log', '--no-show-signature', '-1', '--format=%H%n%cI', 'HEAD'], GIT_TIMEOUT));
+    const [commit, committedAt] = yield* Effect.mapError(decodeCommit(String.split(logged, '\n')), unreadableCommit(root));
     const listed = yield* onMachine(gitStdout(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], GIT_TIMEOUT));
 
     const changed = Array.filterMap(String.split(listed, '\0'), (entry) => {

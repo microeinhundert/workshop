@@ -42,16 +42,13 @@ const completeRelease = Effect.fn('completeRelease')(function* ({ files, tag }: 
 });
 
 /**
- * The publication of a version of files whose gate is open: its Deployment in the lane made or gone on with, the GitHub
- * Release read once more ({@link completeRelease}), the Deployment `in_progress`, the draft published, then the
- * Deployment `success`; a published release is never written to again. A version older than one released or published
- * in the lane takes neither its place (its Deployment ends `inactive`) nor the latest badge. The Deployment comes
- * first, so that a version is known by it from the first write on: whatever stops the job after it, a later run goes
- * on.
+ * The publication of a version of files whose gate is open, on its Deployment: the GitHub Release read once more
+ * ({@link completeRelease}), the Deployment `in_progress`, the draft published, then the Deployment `success`; a
+ * published release is never written to again. A version older than one released or published in the lane takes neither
+ * its place (its Deployment ends `inactive`) nor the latest badge.
  */
-const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig, publication: FilePublication) {
+const publishOn = Effect.fn('publishOn')(function* (config: ReleaseConfig, publication: FilePublication, deployment: Deployment) {
   const gitHub = yield* GitHub;
-  const deployment = yield* openOrNewDeployment(config, publication, publication.tag);
   const release = yield* completeRelease(publication);
   const publishing = yield* advance(deployment, 'in_progress', 'Every release file is attached; publishing the GitHub Release.');
   const newer = Option.fromUndefinedOr(publication.newer);
@@ -78,6 +75,17 @@ const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig,
   };
 
   return published;
+});
+
+/**
+ * A version of files whose gate is open published ({@link publishOn}), its Deployment in the lane made or gone on with
+ * first, so that the version is known by it from the first write on: whatever stops the job after it, a later run goes
+ * on.
+ */
+const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig, publication: FilePublication) {
+  const deployment = yield* openOrNewDeployment(config, publication, publication.tag);
+
+  return yield* publishOn(config, publication, deployment);
 });
 
 /**
@@ -155,7 +163,7 @@ const recordWaiting = Effect.fn('recordWaiting')(function* (release: FileRelease
  * A release of files the job found incomplete: its Deployment in the lane is made or gone on with, so that every later
  * run knows the version and its files, and only then is the GitHub Release read again. Whoever attaches the last file
  * reads the Deployment after it, so one of the two always sees the other: where every file is there by now, the job
- * publishes it ({@link publishFiles}), a success, and else it is recorded as waiting ({@link recordWaiting}).
+ * publishes it ({@link publishOn}), a success, and else it is recorded as waiting ({@link recordWaiting}).
  */
 const settleIncomplete = Effect.fn('settleIncomplete')(function* (config: ReleaseConfig, release: FileRelease) {
   const gitHub = yield* GitHub;
@@ -167,7 +175,7 @@ const settleIncomplete = Effect.fn('settleIncomplete')(function* (config: Releas
   const files = heldBy(publication.files, found);
 
   if (Array.isReadonlyArrayEmpty(lackedFiles(files))) {
-    return yield* Effect.map(publishFiles(config, publication), Result.succeed);
+    return yield* Effect.map(publishOn(config, publication, deployment), Result.succeed);
   }
 
   const waiting = recordWaiting(release, {

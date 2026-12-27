@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { describe, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/git/testing';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, Option, Predicate, Struct } from 'effect';
+import { Effect, FileSystem, Option, Path, Predicate, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { Git } from '#src/shared/api/git.ts';
@@ -28,6 +29,33 @@ const WORLD_FACTS: GitFacts = {
 };
 
 /**
+ * A signing program in place of `gpg`: it signs with an empty signature, and says so when it is to verify one.
+ */
+const SIGNER = unindent`
+  #!/bin/sh
+  echo '[GNUPG:] SIG_CREATED ' >&2
+  echo '-----BEGIN PGP SIGNATURE-----'
+  echo '-----END PGP SIGNATURE-----'
+`;
+
+/**
+ * Has a repository sign its commits and show each signature with it, as somebody who signs may have set git up for
+ * every repository of theirs: `git log` then prints what the signing program says of a commit before the commit.
+ */
+const showSignatures = Effect.fnUntraced(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const signer = path.join(root, '.git', 'signer');
+
+  yield* fileSystem.writeFileString(signer, SIGNER);
+  yield* fileSystem.chmod(signer, 0o755);
+  yield* git(root, ['config', 'gpg.program', signer]);
+  yield* git(root, ['config', 'commit.gpgSign', 'true']);
+  yield* git(root, ['config', 'user.signingKey', 'widgets']);
+  yield* git(root, ['config', 'log.showSignature', 'true']);
+}, Effect.orDie);
+
+/**
  * A temporary repository of the contract's facts, read by git itself.
  */
 const releasedRepository = Effect.fn('releasedRepository')(function* () {
@@ -35,6 +63,7 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
     'CHANGELOG.md': RELEASED_CHANGELOG,
   });
 
+  yield* showSignatures(root);
   yield* git(root, ['tag', 'widgets@1.0.0']);
 
   const released = yield* git(root, ['rev-parse', 'HEAD']);
@@ -55,7 +84,7 @@ const releasedRepository = Effect.fn('releasedRepository')(function* () {
     'notes/a "first" draft.txt': 'Widgets',
   }).pipe(Effect.orDie);
 
-  const committed = yield* git(root, ['show', '--no-patch', '--format=%ct', 'HEAD']);
+  const committed = yield* git(root, ['show', '--no-patch', '--no-show-signature', '--format=%ct', 'HEAD']);
 
   const facts: GitFacts = {
     committedAt: committed,
