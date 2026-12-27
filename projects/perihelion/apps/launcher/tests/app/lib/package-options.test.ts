@@ -15,10 +15,30 @@ const packaged = (paths: readonly string[]) => {
 };
 
 describe('packageOptions', () => {
-  it('puts the manifest and the build into the app, and nothing else', () => {
-    const paths = packaged(['', '/package.json', '/dist', '/dist/server/index.js', '/distant.ts', '/src/app/main.ts', '/tests/stand-in/dist/server/index.js', '/node_modules/effect']);
+  it('puts the manifest, the build and the voice into the app, and nothing else', () => {
+    const paths = packaged([
+      '',
+      '/package.json',
+      '/dist',
+      '/dist/server/index.js',
+      '/distant.ts',
+      '/src/app/main.ts',
+      '/tests/stand-in/dist/server/index.js',
+      '/node_modules/effect',
+      '/voice',
+      '/voice/model.q8.gguf',
+      '/voices.ts',
+      '/voice/licenses',
+      '/voice/licenses/notice.txt',
+    ]);
 
-    assert.deepStrictEqual(paths, ['', '/package.json', '/dist', '/dist/server/index.js']);
+    assert.deepStrictEqual(paths, ['', '/package.json', '/dist', '/dist/server/index.js', '/voice', '/voice/model.q8.gguf']);
+  });
+
+  it("puts the voice's licences where people can read them", () => {
+    const { extraResource } = packageOptions('/launcher', '45.0.0');
+
+    assert.strictEqual(extraResource, '/launcher/voice/licenses');
   });
 
   it('makes an app for Apple silicon, signed ad hoc', () => {

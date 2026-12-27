@@ -59,6 +59,19 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Effect's layers of a thread and of a server take Node's own of both.
+    files: ['src/features/announcement/api/announcement-server.ts', 'src/features/announcement/api/voice-thread.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:http', 'node:worker_threads'],
+        },
+      ],
+    },
+  },
+  {
     // The names are only known as the Launcher starts, and every character of them is escaped before it is looked for.
     files: ['src/features/reports/lib/clean-text.ts'],
     rules: {
@@ -212,6 +225,10 @@ const CHECKS = packageConfig({
         'src/app/main.ts',
         'src/app/lib/open-launcher.ts',
         'src/app/package-main.ts',
+        // Only run in the thread of the voice, with the model: `real-voice.test.ts` runs them, where it is fetched.
+        'src/app/voice-thread.ts',
+        'src/features/announcement/api/phonon-model.ts',
+        'src/features/announcement/lib/voice-program.ts',
         // Only a build reads the settings of a build and the table of the routes: the same test runs one.
         'src/app/vite/launcher-build.ts',
         'src/app/routes.ts',
@@ -224,8 +241,9 @@ const CHECKS = packageConfig({
       // As a developer's shell may have it: no test's Stage may inherit it.
       SENTRY_DSN: 'https://shell@sentry.test/9',
     },
-    // The test that opens the Launcher asks for Electron's program, once, before the files load.
-    globalSetup: ['tests/helpers/electron-probe.ts'],
+    // The tests that open the Launcher ask for Electron's program, and those of the real voice for its files, once,
+    // before the files load.
+    globalSetup: ['tests/helpers/electron-probe.ts', 'tests/helpers/fetched-voice.ts'],
   },
 });
 

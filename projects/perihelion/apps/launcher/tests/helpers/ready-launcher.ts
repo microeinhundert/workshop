@@ -23,7 +23,7 @@ const encodeSource = Schema.encodeEffect(StageSource);
 export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
   const build = yield* buildLauncher(folder);
   const launcher = yield* freshLauncher;
-  const { endpoint, pid, reportVariables, script } = yield* standInScript();
+  const { announcementsVariables, endpoint, pid, reportVariables, script } = yield* standInScript();
 
   const stage = yield* packagedStage({
     program: script,
@@ -35,6 +35,7 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
   const { list, publicKey } = yield* encodeSource(source);
 
   return {
+    announcementsVariables,
     folder: launcher.folder,
     open: (variables: { readonly [Name in string]: string } = {}) => {
       return openedLauncher(build, {

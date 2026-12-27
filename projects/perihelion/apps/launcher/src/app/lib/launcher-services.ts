@@ -1,14 +1,15 @@
 import { NodeHttpClient } from '@effect/platform-node';
-import { Effect, Function, Layer, type Option, Struct } from 'effect';
+import { Effect, Function, Layer, type Option } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
 import { Socket } from 'effect/socket';
 
+import { startedStageLayer } from '#src/app/lib/started-stage.ts';
+import { threadedVoiceLayer, type VoicePlace } from '#src/features/announcement/api/threaded-voice.ts';
+import { spokenAnnouncementsLayer } from '#src/features/announcement/lib/spoken-announcements.ts';
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
 import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
-import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
-import { Reports } from '#src/features/reports/model/reports.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
 
 /**
@@ -29,14 +30,15 @@ const INSTALL_PLATFORM = Layer.mergeAll(downloadClientLayer, FreeSpace.layer, Si
 const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal));
 
 /**
- * The services of the Launcher: an installation that downloads the Stage from the source, and the control of the Stage
- * it installs.
+ * The services of the Launcher: an installation that downloads the Stage from the source, the control of the Stage it
+ * installs, and the announcements that Stage plays, in the voice at its place.
  */
-export const launcherServices = (source: Option.Option<StageSource>) => {
-  // The Stage may only report where the person has agreed, which the reports know.
-  const stageEnvironmentLayer = Layer.effect(StageEnvironment, Effect.map(Reports, Struct.get('stageVariables')));
-
+export const launcherServices = (source: Option.Option<StageSource>, voice: VoicePlace) => {
   const stageInstallLayer = stageInstallLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, Layer.succeed(LauncherStageSource, source)]));
+  const announcementsLayer = spokenAnnouncementsLayer.pipe(Layer.provide(threadedVoiceLayer(voice)));
 
-  return Layer.merge(stageInstallLayer, Layer.provide(stageControlLayer, stageEnvironmentLayer));
+  // The Stage closes before what serves it.
+  const playbackLayer = stageControlLayer.pipe(Layer.provide(startedStageLayer), Layer.provideMerge(announcementsLayer));
+
+  return Layer.merge(stageInstallLayer, playbackLayer);
 };

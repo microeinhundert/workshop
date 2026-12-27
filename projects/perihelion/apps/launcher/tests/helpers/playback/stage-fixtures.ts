@@ -105,8 +105,8 @@ const nodePath = runProcess(
 );
 
 /**
- * The lines of a file in their order, but for those that are empty: what a stand-in was told of where it reports to,
- * one variable a line.
+ * The lines of a file in their order, but for those that are empty: what a stand-in was told of where it reports to, or
+ * of where the announcements are, one variable a line.
  */
 const linesOf = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -138,6 +138,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
   });
 
   return {
+    announcementsVariables: linesOf(`${pidFile}.announcements`),
     endpoint: {
       ...STAGE_ENDPOINT,
       webSocketPort: port ?? free,
@@ -148,6 +149,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
     script: unindent`
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
+      env | grep '^PERIHELION_ANNOUNCEMENTS_' > '${pidFile}.announcements'
       STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
     `,
   };

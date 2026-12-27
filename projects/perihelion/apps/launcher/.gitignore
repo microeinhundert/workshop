@@ -3,5 +3,8 @@ dist/
 # The route typings React Router generates in every build.
 .react-router/
 
+# The voice `launcher fetch-voice` brings.
+voice/
+
 # The apps `npm run package` makes.
 release/
