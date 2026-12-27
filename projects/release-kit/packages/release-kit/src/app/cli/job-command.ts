@@ -1,18 +1,19 @@
-import { Array, Console, Effect, type Option, Path, Schema } from 'effect';
+import { Array, Console, Effect, type Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
-import { Digest } from 'effect/crypto';
 
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { reportSettings } from '#src/app/cli/settings-report.ts';
 import { withWorkflowFile } from '#src/app/cli/workflow-file.ts';
+import { RunnerLabelsSchema } from '#src/features/config/model/file-runner.ts';
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
-import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
+import { buildJob, filesJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/file-legs.ts';
 import { encodeMatrix, type JobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';
@@ -23,9 +24,9 @@ import { Runner } from '#src/shared/api/runner.ts';
 const encodePlan = Schema.encodeEffect(Schema.fromJsonString(ReleasePlanSchema));
 
 /**
- * `--artifacts <folder>`: where the job downloaded the build job's artifacts.
+ * `--artifacts <folder>`: where the job downloaded what the run's jobs built.
  */
-const artifactsFlag = Flag.String('artifacts').pipe(Flag.withDescription("The folder the build job's artifacts were downloaded to"));
+const artifactsFlag = Flag.String('artifacts').pipe(Flag.withDescription("The folder the artifacts of the run's build jobs were downloaded to"));
 
 /**
  * `--target` and `--lane`: the job's matrix entry; every target and lane where absent.
@@ -55,10 +56,21 @@ const matrixOutputs = Effect.fn('matrixOutputs')(function* (matrices: JobMatrice
 });
 
 /**
+ * Sets the output that starts or skips the files job: the `files` matrix.
+ */
+const filesOutput = Effect.fn('filesOutput')(function* (legs: readonly FileLeg[]) {
+  const runner = yield* Runner;
+  const files = yield* encodeFileLegs(legs).pipe(Effect.orDie);
+
+  yield* runner.output('files', files);
+});
+
+/**
  * The plan job: prints the plan's JSON and sets the outputs the later jobs start from: `plan`, the `publish`, `deploy`
- * and `pages` matrices, `releases` (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose
- * success on the commit a release requires. The summary also says how each lane is approved, and the run warns of each
- * setting that drifted from what `setup` makes.
+ * and `pages` matrices, the `files` one (a job per target and runner that builds release files of its own), `releases`
+ * (whether the build and release jobs run), `dry-run` and `verify`, the workflow whose success on the commit a release
+ * requires. The summary also says how each lane is approved, and the run warns of each setting that drifted from what
+ * `setup` makes.
  */
 const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
   const runner = yield* Runner;
@@ -67,6 +79,7 @@ const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
 
   yield* Console.log(json);
   yield* runner.output('plan', json);
+  yield* filesOutput(planned.legs);
   yield* matrixOutputs(planned.matrices, planned.run.event);
   yield* runner.output('verify', planned.verify);
   yield* runner.summary(planSummary(flags.config, planned.plan));
@@ -99,6 +112,29 @@ const buildJobCommand = Command.make(
     yield* buildJob(run, flags.out);
   }),
 ).pipe(Command.withDescription("Build each planned release's artifact once, with its artifact.json"));
+
+/**
+ * Reads the labels of a runner from the JSON list the `files` matrix has them in.
+ */
+const RunnerLabelsJsonSchema = Schema.fromJsonString(RunnerLabelsSchema);
+
+/**
+ * `job files`: the files job of a target and a runner, writing each release file and its `artifact.json` into `--out`.
+ */
+const filesJobCommand = Command.make(
+  'files',
+  {
+    config: configFlag,
+    out: Flag.String('out').pipe(Flag.withDescription('The folder to write the files into, which the job uploads')),
+    runner: Flag.String('runner').pipe(Flag.withSchema(RunnerLabelsJsonSchema), Flag.withDescription('The labels of the runner the job is on, as a JSON list, which its files name as their `builder`')),
+    target: Flag.String('target').pipe(Flag.withDescription('The target whose files the job builds, its package name')),
+  },
+  Effect.fn('jobFiles')(function* (flags) {
+    const run = yield* jobRun(flags.config);
+
+    yield* filesJob(run, Struct.pick(flags, ['runner', 'target']), flags.out);
+  }),
+).pipe(Command.withDescription("Build the release files of the job's target whose builder is the job's runner, each with its artifact.json"));
 
 /**
  * The job's scope from its matrix flags.
@@ -230,19 +266,20 @@ const siteFailedJobCommand = Command.make(
 ).pipe(Command.withDescription("Mark the Deployment of the site the job's target and lane could not deploy failed, so that the next run deploys it again"));
 
 /**
- * A job of the reusable workflow: it refuses to run under a reusable workflow of another release-kit version
- * ({@link withWorkflowFile}), and digests each artifact's tarball with Web Crypto, the digest its `artifact.json`
- * names.
- */
-const asJob = <const Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) => {
-  return withWorkflowFile(command).pipe(Command.provide(Digest.layerWebCrypto));
-};
-
-/**
- * `job <stage>`: the jobs of the reusable workflow ({@link asJob}), each re-planning its own slice from fresh state. A
- * maintainer runs none of them.
+ * `job <stage>`: the jobs of the reusable workflow, each re-planning its own slice from fresh state and refusing to run
+ * under a reusable workflow of another release-kit version ({@link withWorkflowFile}). A maintainer runs none of them.
  */
 export const jobCommand = Command.make('job').pipe(
-  Command.withDescription('The jobs of the reusable workflow: plan, build, publish, release, deploy and the Pages deployment'),
-  Command.withSubcommands([asJob(planJobCommand), asJob(buildJobCommand), asJob(publishJobCommand), asJob(releaseJobCommand), asJob(deployJobCommand), asJob(siteJobCommand), asJob(siteDeployedJobCommand), asJob(siteFailedJobCommand)]),
+  Command.withDescription('The jobs of the reusable workflow: plan, build, files, publish, release, deploy and the Pages deployment'),
+  Command.withSubcommands([
+    withWorkflowFile(planJobCommand),
+    withWorkflowFile(buildJobCommand),
+    withWorkflowFile(filesJobCommand),
+    withWorkflowFile(publishJobCommand),
+    withWorkflowFile(releaseJobCommand),
+    withWorkflowFile(deployJobCommand),
+    withWorkflowFile(siteJobCommand),
+    withWorkflowFile(siteDeployedJobCommand),
+    withWorkflowFile(siteFailedJobCommand),
+  ]),
 );

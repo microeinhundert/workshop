@@ -94,7 +94,7 @@ const driftFrom = (observed: ObservedNpmTarget, lane: NpmLane) => {
     const unfinished = unfinishedAt(observed, lane, current);
 
     if (Option.isSome(unfinished)) {
-      return leftAlone(lane, `has an unfinished Deployment of ${unfinished.value}, so its dist-tag \`${lane.distTag}\` is left at ${unfinished.value}: rerun the run that started it to finish it, or ${deployFix(lane)}`);
+      return leftAlone(lane, `has an unfinished Deployment of ${unfinished.value}, so its dist-tag \`${lane.distTag}\` is left at ${unfinished.value}: rerun the run that started it to finish it, which GitHub allows for 30 days, or ${deployFix(lane)}`);
     }
 
     return {

@@ -1,8 +1,8 @@
 import { Array, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isServiceClass } from '../../shared/lib/effect/service-class.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { isServiceClass } from '../../shared/lib/service-class.ts';
 
 /**
  * Matches a use-case module: a `*-service.ts` file in a `lib/` directory.

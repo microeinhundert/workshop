@@ -85,10 +85,10 @@ const awaitSignOff = Effect.fn('awaitSignOff')(function* (config: ReleaseConfig,
 /**
  * The `Deploy` step of a version approved on npm after a newer release became its lane's intended one: its draft
  * GitHub Release published without the latest badge, which a release older than its lane's intended one never claims
- * (the version is on npm), then its Deployment `inactive`, never `success`, so the lane's intended release stays the
- * newer one; the plan's drift correction moves the dist-tag npm moved back. Probe: the drafts on the tag and the
- * newest Deployment of the version in the lane, read after the drafts are published; none is made where the version
- * has none, and a closed one keeps its status.
+ * (the version is on npm; a draft that files are released with is left to their gate), then its Deployment `inactive`,
+ * never `success`, so the lane's intended release stays the newer one; the plan's drift correction moves the dist-tag
+ * npm moved back. Probe: the drafts on the tag and the newest Deployment of the version in the lane, read after the
+ * drafts are published; none is made where the version has none, and a closed one keeps its status.
  */
 export const supersede = Effect.fn('supersede')(function* (config: ReleaseConfig, release: LaneRelease) {
   yield* publishDrafts(release, false);

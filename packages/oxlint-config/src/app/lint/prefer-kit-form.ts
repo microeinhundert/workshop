@@ -1,7 +1,7 @@
 import { Array, Boolean, Function, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { BUILDER_NAME, chainTag } from '../../shared/lib/builder-chain-tag.ts';
+import { BUILDER_NAME, chainTag } from '../../shared/lib/effect-ui/builder-chain-tag.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { parentOfType } from '../../shared/lib/node-types.ts';
 

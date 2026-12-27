@@ -7,6 +7,7 @@ import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { planSites, type SitePlan } from '#src/features/plan/model/site-plan.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { attachedAsset, halfUploaded } from '#tests/helpers/release-assets.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { PUSH_TO_MAIN } from '#tests/helpers/release-scenario.ts';
 import { SITE_CONFIG } from '#tests/helpers/site-scenario.ts';
@@ -42,12 +43,7 @@ const UNRELEASED: ObservedSite = {
 const RELEASED = Struct.assign(UNRELEASED, {
   releases: [
     {
-      assets: [
-        {
-          digest: Option.none(),
-          name: 'acme-site-1.3.0-site.tar.gz',
-        },
-      ],
+      assets: [attachedAsset(7, 'acme-site-1.3.0-site.tar.gz')],
       body: 'The site gains a dark theme.',
       draft: false,
       id: 7,
@@ -127,6 +123,27 @@ describe('Site plan', () => {
       },
       site: RELEASED,
       title: 'only deploys a version whose release carries its site build',
+    },
+    {
+      config: SITE_CONFIG,
+      plan: {
+        notices: [],
+        siteDeploys: [DEPLOY],
+        siteReleases: [
+          {
+            commit: RELEASED_COMMIT,
+            lane: 'prod',
+            prerelease: false,
+            tag: 'site@1.3.0',
+            version: '1.3.0',
+            workspace: '@acme/site',
+          },
+        ],
+      },
+      site: Struct.assign(RELEASED, {
+        releases: halfUploaded(RELEASED.releases),
+      }),
+      title: 'releases a version again whose site build was only half uploaded',
     },
     {
       config: SITE_CONFIG,
@@ -224,6 +241,7 @@ describe('Site plan', () => {
           bumped: [],
           commit: RELEASED_COMMIT,
           defaultBranch: 'main',
+          files: [],
           sites: [site],
           targets: [],
         },

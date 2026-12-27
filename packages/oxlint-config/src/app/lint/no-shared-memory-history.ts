@@ -1,7 +1,7 @@
 import { Array, Function, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';

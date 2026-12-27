@@ -1,7 +1,8 @@
-import { Array, Option, Predicate } from 'effect';
+import { Array, Option, Predicate, Result } from 'effect';
 
-import { isOpen, newestState } from '#src/features/observe/model/deployments.ts';
+import { isOpen, newestState, succeededOnce } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
+import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 
 /**
@@ -22,16 +23,6 @@ const inLane = (deployments: readonly Deployment[], { environment, workspace }: 
 };
 
 /**
- * Whether a Deployment ever succeeded: a `success` anywhere in its statuses, which GitHub's `auto_inactive` later
- * covers with `inactive` once a newer one succeeds.
- */
-const succeededOnce = (deployment: Deployment) => {
-  return Array.some(deployment.statuses, (status) => {
-    return status.state === 'success';
-  });
-};
-
-/**
  * A lane's intended release for a target: the version of its newest Deployment that succeeded, none where none did.
  */
 export const intendedVersion = (deployments: readonly Deployment[], lane: LaneOfTarget) => {
@@ -40,6 +31,28 @@ export const intendedVersion = (deployments: readonly Deployment[], lane: LaneOf
       return deployment.payload.version;
     }),
   );
+};
+
+/**
+ * A lane's intended release for a `files` target: the newest version released there, whichever Deployment was made
+ * last. Files are never rolled back, so an older version published late never takes the place of a newer one, though
+ * its Deployment may be the younger.
+ */
+export const intendedFiles = (deployments: readonly Deployment[], lane: LaneOfTarget) => {
+  const released = Array.filterMap(inLane(deployments, lane), (deployment) => {
+    if (!succeededOnce(deployment)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(deployment.payload.version);
+  });
+
+  return Array.match(released, {
+    onEmpty: Option.none<string>,
+    onNonEmpty: (versions) => {
+      return Option.some(Array.max(versions, VersionOrder));
+    },
+  });
 };
 
 /**

@@ -35,6 +35,8 @@ A lane with `approval: true` holds the deployment for a sign-off first: by the e
 
 A dry run builds the site and deploys nothing.
 
+A [`files` target](/docs/targets/files#beside-a-github-pages-site) of the same workspace adds more files to the release. The workflow must build all of them, and the lane needs `approval: false`.
+
 ## When a deployment is refused
 
 - **The release carries no site build**, such as a version released before its target was a Pages target. Deploy a version released with its site attached.

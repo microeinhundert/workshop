@@ -3,8 +3,10 @@ import { assert, layer } from '@effect/vitest';
 import { failing, printing, respondWith, type StartedProcess } from '@microeinhundert/test-kit';
 import { Effect, Match, Ref } from 'effect';
 
+import { refusalText } from '#tests/helpers/approval-scenario.ts';
+import { withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
-import { overScriptedGitHub, refusal, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
+import { overScriptedGitHub, refusal, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
 
 /**
  * A GitHub that knows the repository's default branch.
@@ -125,6 +127,57 @@ layer(NodeServices.layer)("GitHub over REST on a maintainer's machine", (it) => 
 
       assert.notInclude(failure.fix, 'permissions');
       assert.include(failure.fix, 'token');
+    });
+  });
+
+  it.effect.each([
+    {
+      fetch: refusal(503, 'Service unavailable'),
+      fix: 'Run the command again once GitHub answers again; it goes on from what GitHub has.',
+      title: 'does not answer',
+    },
+    {
+      fetch: respondWith(() => {
+        return jsonResponse(200, {});
+      }),
+      fix: 'Run the command again; should GitHub keep answering so, report it to release-kit with this message.',
+      title: 'answers what release-kit cannot read',
+    },
+  ])('has the person run the command again, not a job, where GitHub $title', ({ fetch, fix }) => {
+    return Effect.gen(function* () {
+      const failure = yield* readBranch.pipe(
+        overScriptedGitHub({
+          env: {},
+          fetch,
+          processes: signedInCheckout,
+        }),
+        withRetriesElapsed,
+        Effect.flip,
+      );
+
+      assert.strictEqual(failure.fix, fix);
+    });
+  });
+
+  it.effect('has the person look at the file and run the command again where a file to upload is not there', () => {
+    return Effect.gen(function* () {
+      const exit = yield* withGitHub((gitHub) => {
+        return gitHub.uploadAsset(7, {
+          file: '/nowhere/widgets.zip',
+          name: 'widgets.zip',
+        });
+      }).pipe(
+        overScriptedGitHub({
+          env: {},
+          fetch: respondWith(() => {
+            return jsonResponse(200, releaseBody(releaseOn('widgets@1.3.0', 7)));
+          }),
+          processes: signedInCheckout,
+        }),
+        Effect.exit,
+      );
+
+      assert.include(refusalText(exit), 'Check that this user can read and write the file, then run the command again.');
     });
   });
 });

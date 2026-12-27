@@ -3,7 +3,8 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path, pipe, type Predicate, String } from 'effect';
 
 import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
-import { runBundledBinCpuIn, runBundledBinWithPrograms } from '#tests/helpers/bundled-bin.ts';
+import { runBundledBinCpuWithPrograms } from '#tests/helpers/bundled-bin-cpu.ts';
+import { runBundledBinWithPrograms } from '#tests/helpers/bundled-bin.ts';
 import { bashFromSubagent, bashIn } from '#tests/helpers/command-guards.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
@@ -33,6 +34,17 @@ const GH = unindent`
     */pulls/${PULL_REQUESTS.intoBranch}) echo 'base=feature' ;;
     *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
   esac
+`;
+
+/**
+ * A stand-in for `df`, so that no test hangs on how full the machine's own disk is: whatever it is asked about has a
+ * terabyte free, and the `worktree-health` Policy, which warns of a full disk at the first call from a worktree, has
+ * nothing to say.
+ */
+const DF = unindent`
+  #!/bin/sh
+  echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'
+  echo '/dev/roomy 2147483648 1073741824 1073741824 50% /'
 `;
 
 /**
@@ -98,17 +110,27 @@ export const isPassed: Predicate.Predicate<HookAnswer> = (answer) => {
 };
 
 /**
- * A folder of programs holding the stand-in for `gh`.
+ * A folder of programs holding the stand-ins for `df` and `gh`.
  */
 const standInPrograms = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const programs = yield* temporaryDirectory({
+    df: DF,
     gh: GH,
   });
 
-  yield* fileSystem.chmod(path.join(programs, 'gh'), EXECUTABLE_MODE);
+  yield* Effect.forEach(
+    ['df', 'gh'],
+    (program) => {
+      return fileSystem.chmod(path.join(programs, program), EXECUTABLE_MODE);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 
   return programs;
 });
@@ -181,6 +203,7 @@ export const strays = Effect.fnUntraced(function* (caller: Caller, commands: rea
  */
 export const timedAnswer = Effect.fnUntraced(function* (caller: Caller, command: string) {
   const { payloadOf, project } = yield* repositoryCalls;
+  const programs = yield* standInPrograms;
 
-  return yield* runBundledBinCpuIn(project, ['hook', 'PreToolUse'], payloadOf(caller, command));
+  return yield* runBundledBinCpuWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, command));
 });

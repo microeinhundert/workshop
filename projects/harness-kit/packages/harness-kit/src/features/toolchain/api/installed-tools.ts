@@ -1,13 +1,9 @@
 import { absentWhenUnreadable, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { executableOnPath, firstExecutable } from '#src/shared/api/program-lookup.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
-
-/**
- * The permission bits that let anyone execute a file.
- */
-const EXECUTABLE_BITS = 0o111;
 
 /**
  * The `PATH` of the environment the hook runs in, which Claude Code gives it from the session's start; none when unset.
@@ -15,42 +11,15 @@ const EXECUTABLE_BITS = 0o111;
 export const searchPath = sessionVariable('PATH');
 
 /**
- * Whether a file exists, is a regular file and may be executed.
- */
-const isExecutable = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* absentWhenUnreadable(fileSystem.stat(file));
-
-  return Option.exists(info, (found) => {
-    return found.type === 'File' && (found.mode & EXECUTABLE_BITS) !== 0;
-  });
-});
-
-/**
  * Where the program of the given name is: the name itself when it holds a `/`, else the first executable file of that
  * name in a folder of the given `PATH`; none when it is not installed.
  */
 export const findProgram = Effect.fn('findProgram')(function* (name: string, pathValue: Option.Option<string>) {
-  const path = yield* Path.Path;
-
   if (pipe(name, String.includes('/'))) {
-    return yield* Effect.findFirst([name], isExecutable);
+    return yield* firstExecutable([name]);
   }
 
-  const candidates = pipe(
-    pathValue,
-    Option.map(String.split(':')),
-    Option.getOrElse(Array.empty<string>),
-    Array.filterMap((folder) => {
-      if (String.isEmpty(folder)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(path.join(folder, name));
-    }),
-  );
-
-  return yield* Effect.findFirst(candidates, isExecutable);
+  return yield* executableOnPath(name, pathValue);
 });
 
 /**

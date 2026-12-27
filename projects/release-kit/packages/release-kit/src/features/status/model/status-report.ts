@@ -7,6 +7,7 @@ import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { type NpmLane, npmLanes } from '#src/features/plan/model/lane-moves.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { approvalLines, type LaneApproval } from '#src/features/settings/model/lane-approvals.ts';
+import { filesSection, removedFilesSection } from '#src/features/status/model/files-section.ts';
 
 /**
  * The versions awaiting approval in a target's lane: those whose newest Deployment there is `pending`, newest first.
@@ -116,11 +117,22 @@ const settingsLines = (findings: SettingsFindings) => {
 };
 
 /**
- * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
- * approval there; how each target's lane is approved; and the warnings about its GitHub settings, or that they are what
- * `setup` makes, with the settings it could not check named apart.
+ * The Project a status is of: its configuration, and the file of it as the command was given it, which the commands the
+ * status names are run with.
  */
-export const statusReport = (config: ReleaseConfig, state: ObservedState, findings: SettingsFindings) => {
+interface StatusProject {
+  readonly config: ReleaseConfig;
+  readonly configFile: string;
+}
+
+/**
+ * The status of a Project as Markdown: per npm target, each lane's intended and current release and what awaits
+ * approval there; per `files` target, what each lane released and what its unfinished versions lack
+ * ({@link filesSection}), and what is left of a removed one ({@link removedFilesSection}); how each target's lane is
+ * approved; and the warnings about its GitHub settings, or that they are what `setup` makes, with the settings it could
+ * not check named apart.
+ */
+export const statusReport = ({ config, configFile }: StatusProject, state: ObservedState, findings: SettingsFindings) => {
   const unread = Option.fromNullishOr(state.deploymentsUnread);
 
   const unreadNote = Option.match(unread, {
@@ -130,11 +142,19 @@ export const statusReport = (config: ReleaseConfig, state: ObservedState, findin
     },
   });
 
+  const source = {
+    config,
+    configFile,
+    deploymentsRead: Option.isNone(unread),
+  };
+
   return Array.join(
     Array.flatten([
       [`## Status of ${config.name}`, ''],
       unreadNote,
-      Array.flatMap(state.targets, targetSection(config, Option.isNone(unread))),
+      Array.flatMap(state.targets, targetSection(config, source.deploymentsRead)),
+      Array.flatMap(state.files, filesSection(source)),
+      Array.flatMap(state.removedFiles ?? [], removedFilesSection(source)),
       ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settingsLines(findings), ''],
     ]),
     '\n',

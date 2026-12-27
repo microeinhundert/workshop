@@ -2,8 +2,8 @@ import type { JsonRecord, Keywords, SchemaDocument } from '@microeinhundert/docs
 import { Array, Function, Match, Number, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 import { exampleValue } from '#src/shared/model/reference/example-value.ts';
-import { descriptionOf, isJsonArray, isJsonObject, isNever } from '#src/shared/model/reference/schema-example.ts';
 import { itemSchema, keywordsFor, propertySchema } from '#src/shared/model/reference/schema-fit.ts';
+import { descriptionOf, isJsonArray, isJsonObject, isNever } from '#src/shared/model/reference/schema-keywords.ts';
 
 /**
  * The language a value is written in: TypeScript, as a configuration writes it, or JSON with comments, as a protocol

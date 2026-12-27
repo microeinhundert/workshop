@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { hermeticGit } from '@microeinhundert/git/testing';
-import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String, Tuple } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Schema, String, Tuple } from 'effect';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
 import { projectWith } from '#tests/helpers/laid-out-project.ts';
@@ -58,12 +58,18 @@ const Statement = Schema.Literals([
 ]);
 
 /**
+ * How many declarations or statements stand in a row at most. Without a bound a list may grow as long as the list of
+ * shaders around it.
+ */
+const IN_A_ROW = Schema.isMaxLength(10);
+
+/**
  * A shader of a few declarations, one of them a function with a few statements.
  */
 const Shader = Schema.Struct({
-  after: Schema.Array(Declaration),
-  before: Schema.Array(Declaration),
-  statements: Schema.Array(Statement),
+  after: Schema.Array(Declaration).check(IN_A_ROW),
+  before: Schema.Array(Declaration).check(IN_A_ROW),
+  statements: Schema.Array(Statement).check(IN_A_ROW),
 });
 
 /**
@@ -89,14 +95,21 @@ const directivesOf = (text: string) => {
 };
 
 /**
- * How many shaders one project holds.
+ * How many shaders the property is tried on.
  */
-const SHADERS = 10;
+const SHADERS = 50;
 
 /**
- * The shaders of one project: many, since each project starts git a few times, which takes longer than to lay them out.
+ * The shaders of one project: all that the property is tried on, since each project starts git several times, which
+ * takes about as long as to lay a dozen of them out.
  */
 const Shaders = Schema.Array(Shader).check(Schema.isMinLength(SHADERS), Schema.isMaxLength(SHADERS));
+
+/**
+ * How long the property may take: it lays every shader out twice and compares each layout with the text before it,
+ * about a second of computing, which takes several times as long where other work holds every core.
+ */
+const LAYOUT_TIMEOUT = Duration.toMillis(Duration.seconds(20));
 
 /**
  * The file of a project a shader stands in, by its place among the others.
@@ -143,8 +156,9 @@ layer(NodeServices.layer)('Source format over any shader', (it) => {
     },
     {
       arbitrary: {
-        runs: 5,
+        runs: 1,
       },
+      timeout: LAYOUT_TIMEOUT,
     },
   );
 });

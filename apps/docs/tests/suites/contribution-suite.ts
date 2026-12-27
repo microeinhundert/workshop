@@ -1,8 +1,8 @@
+import { builtPageMarkdownSuite } from '#tests/suites/built-page-markdown-suite.ts';
 import { builtSiteSuite } from '#tests/suites/built-site-suite.ts';
 import { docsSourceSuite } from '#tests/suites/docs-source-suite.ts';
 import { findableSuite } from '#tests/suites/findable-suite.ts';
 import { linksSuite } from '#tests/suites/links-suite.ts';
-import { pageMarkdownSuite } from '#tests/suites/page-markdown-suite.ts';
 
 /**
  * What a contribution gives the checks every docs contribution runs: the URLs its docs source must serve, and the
@@ -14,8 +14,8 @@ export interface ContributionSuiteOptions {
 }
 
 /**
- * Registers the generic checks of a contribution that drive no browser: the docs source, the Markdown for agents, and
- * the suites of its built sub-site (`dist/pages`: its pages, what search engines and link previews read, and its
+ * Registers the generic checks of a contribution that drive no browser: the docs source, and the suites of its built
+ * sub-site (`dist/pages`: the Markdown for agents, its pages, what search engines and link previews read, and its
  * links). A contribution's one test file for them calls this; what is its own (its landing page, its pages' content,
  * assertions against its code) stays in its other test files.
  *
@@ -25,7 +25,7 @@ export interface ContributionSuiteOptions {
  */
 export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSuiteOptions) => {
   docsSourceSuite(expectedUrls);
-  pageMarkdownSuite(minimumPages);
+  builtPageMarkdownSuite(minimumPages);
   builtSiteSuite();
   findableSuite();
   linksSuite();

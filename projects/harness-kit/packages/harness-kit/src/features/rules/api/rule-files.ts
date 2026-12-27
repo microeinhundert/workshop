@@ -2,6 +2,7 @@ import { absentWhenUnreadable, folderEntries } from '@microeinhundert/effect-kit
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, String, Struct } from 'effect';
 
 import { hasOtherManifest, manifestName, readManifest, removeIfEmpty, removeStale, removeUnlisted, writeManifest } from '#src/features/rules/api/rule-manifest.ts';
+import { claudeConfigFolder } from '#src/shared/lib/claude-config-folder.ts';
 import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
@@ -34,15 +35,8 @@ const realOrGiven = Effect.fnUntraced(function* (folder: string) {
  * `~/.claude`), each when known.
  */
 const HOME_AND_CONFIG = Effect.gen(function* () {
-  const path = yield* Path.Path;
   const homeValue = yield* sessionVariable('HOME');
-  const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
-
-  const configFolder = Option.orElse(configured, () => {
-    return Option.map(homeValue, (found) => {
-      return path.join(found, '.claude');
-    });
-  });
+  const configFolder = yield* claudeConfigFolder();
 
   return {
     config: yield* Effect.transposeOption(Option.map(configFolder, realOrGiven)),

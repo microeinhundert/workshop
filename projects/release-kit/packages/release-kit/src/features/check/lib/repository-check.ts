@@ -6,6 +6,7 @@ import { changesSince, releasingNothingSince } from '#src/features/check/lib/fee
 import { CheckFailed } from '#src/features/check/model/check-failures.ts';
 import { uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
+import { personFileLines } from '#src/features/config/model/person-files.ts';
 import { bumpsOf, projectVersioning, versionRequest } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { projectWorkspaces, repositoryConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { bumpProblems, partitionProblems, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
@@ -165,6 +166,18 @@ const workflowProblems = Effect.fn('workflowProblems')(function* (repository: Ch
 });
 
 /**
+ * What the releases of the repository's Projects need a person for ({@link personFileLines}), with each configuration
+ * file as it is named from the repository's root.
+ */
+const repositoryPersonFiles = Effect.fn('repositoryPersonFiles')(function* ({ configs, root }: CheckedRepository) {
+  const path = yield* Path.Path;
+
+  return Array.flatMap(configs, ({ config, file }) => {
+    return personFileLines(config, path.relative(root, file));
+  });
+});
+
+/**
  * Fails the check with the given problems, if there are any.
  */
 const failOn = (problems: readonly string[]) => {
@@ -188,17 +201,20 @@ const failOn = (problems: readonly string[]) => {
  * Changesets' own pre mode (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset
  * spanning two Projects or naming a package no Project ships, a workspace in two Projects, two Projects of one name, a
  * dependent bump across Projects) and on each target whose feeding workspaces the pull request changed with no pending
- * changeset covering it, what versioning wrote left out. It gives how many Projects and targets it checked.
+ * changeset covering it, what versioning wrote left out. It gives how many Projects and targets it checked, and what
+ * their releases need a person for.
  */
 export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: string, base: string) {
   const repository = yield* checkedRepository(folder);
   const workflow = yield* workflowProblems(repository);
   const changesets = yield* changesetProblems(repository);
   const feeding = yield* feedingProblems(repository, base);
+  const personFiles = yield* repositoryPersonFiles(repository);
 
   yield* failOn([...workflow, ...followOnProblems(repository), ...changesets, ...feeding.problems]);
 
   return {
+    personFiles,
     projects: repository.configs.length,
     targets: feeding.targets.length,
   };

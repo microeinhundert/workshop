@@ -1,10 +1,10 @@
 import { Array, HashSet, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { variableTypeAnnotation } from '../../shared/lib/local-definitions.ts';
 import { globalTypeName } from '../../shared/lib/readonly-wrappers.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
 import { createTypeAliasEnvironment, resolvedTypeMatchesThrough } from '../../shared/lib/type-alias-resolution.ts';
+import { variableTypeAnnotation } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The built-in wrappers that keep which keys of their argument are optional.

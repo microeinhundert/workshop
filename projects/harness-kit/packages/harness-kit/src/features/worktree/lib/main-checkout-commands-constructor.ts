@@ -4,7 +4,7 @@ import { Duration, Effect, Function, Option } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { linkedWorktreeOf } from '#src/features/session/api/worktree-marks.ts';
-import { mainCheckoutCommandsLoosenings, MainCheckoutCommandsOptionsSchema } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { mainCheckoutCommandsLoosenings, MainCheckoutCommandsOptionsSchema } from '#src/features/worktree/model/main-checkout-commands-options.ts';
 
 /**
  * The constructor `main-checkout-commands`: `{ "use": "main-checkout-commands", "id": "main-checkout-commands" }`

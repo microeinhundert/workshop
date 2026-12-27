@@ -4,8 +4,8 @@ import { git } from '@microeinhundert/git/testing';
 import { Effect, Layer } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
-import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { defaultBranch } from '#src/features/git/lib/git-facts.ts';
+import { folderLocation } from '#src/shared/model/git-location.ts';
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 
 layer(GitReads.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer)))('defaultBranch', (it) => {

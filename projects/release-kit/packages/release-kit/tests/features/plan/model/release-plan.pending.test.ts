@@ -85,6 +85,7 @@ describe('Release plan with pending changesets', () => {
           bumped: ['@acme/site'],
           commit: RELEASED_COMMIT,
           defaultBranch: 'main',
+          files: [],
           sites: [UNRELEASED_SITE],
           targets: [],
         },

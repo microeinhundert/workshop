@@ -38,17 +38,15 @@ float3 StageSpineLed(float3 Point, FPerihelionShow Show)
  */
 float3 StageCanopyOfAct(int Act, float3 Point, FPerihelionShow Show)
 {
-	if (Act == 4)
+	switch (Act)
 	{
-		return float3(0.38, 0.23, 0.96) * 2.4;
+		case 4:
+			return float3(0.38, 0.23, 0.96) * 2.4;
+		case 5:
+			return float3(1.0, 0.28, 0.73) * 2.4;
+		default:
+			return lerp(Show.Secondary, Show.Primary, 0.5) * lerp(0.05, 0.4, saturate((Point.z - 30.0) / 35.0));
 	}
-
-	if (Act == 5)
-	{
-		return float3(1.0, 0.28, 0.73) * 2.4;
-	}
-
-	return lerp(Show.Secondary, Show.Primary, 0.5) * lerp(0.05, 0.4, saturate((Point.z - 30.0) / 35.0));
 }
 
 /**

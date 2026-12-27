@@ -3,8 +3,8 @@ import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Reco
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import { installCheckStep } from '#src/features/settings/model/install-record.ts';
 import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
+import { installCheckStep } from '#src/features/settings/model/npm-install-check.ts';
 import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
 
 /**

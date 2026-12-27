@@ -2,7 +2,8 @@
 
 import { Array } from 'effect';
 
-import { CODEGRAPH_EXPLORE_TOOL, CodeGraphOptionsSchema, codeGraphSettings } from '#src/features/codegraph/model/codegraph-context.ts';
+import { CodeGraphOptionsSchema, codeGraphSettings } from '#src/features/codegraph/model/codegraph-options.ts';
+import { CODEGRAPH_EXPLORE_TOOL } from '#src/features/codegraph/model/codegraph-refusals.ts';
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 

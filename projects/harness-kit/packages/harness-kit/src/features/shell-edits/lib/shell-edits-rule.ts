@@ -2,7 +2,7 @@ import { Array, Effect, Option, Path } from 'effect';
 
 import type { RuleAfterVerdict, RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
-import { type ShellWritten, writtenSince, wroteAny } from '#src/features/format/api/shell-writes.ts';
+import { type ShellWritten, writtenSince, wroteAny } from '#src/features/format/api/shell-mark-store.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';

@@ -1,8 +1,8 @@
 import { Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isPipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isNodeOfType, isRuntimeFunction, listContainsNode } from '../../shared/lib/node-types.ts';
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

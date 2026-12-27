@@ -6,7 +6,7 @@ import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
 import { checkWrapper } from './check-wrapper.ts';
 import { HOUSE_PLUGIN } from './house-plugin.ts';
-import { HOUSE_RULE_EXEMPTIONS } from './house-rules.ts';
+import { HOUSE_RULE_EXEMPTIONS } from './house-rule-exemptions.ts';
 import { PERFECTIONIST_RULES } from './perfectionist-rules.ts';
 
 /**

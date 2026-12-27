@@ -4,7 +4,7 @@ import { Array, Console, Duration, Effect, Function, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
-import { runBundledBinCpuIn, runReferenceCpuIn } from '#tests/helpers/bundled-bin.ts';
+import { runBundledBinCpuIn, runReferenceCpuIn } from '#tests/helpers/bundled-bin-cpu.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';

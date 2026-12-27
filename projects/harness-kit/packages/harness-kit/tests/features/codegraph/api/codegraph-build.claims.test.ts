@@ -5,8 +5,8 @@ import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { latestGeneration, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
-import { buildStarted, checkout, firstBuild, logsIn, secondBuild } from '#tests/helpers/build-logs.ts';
-import { interruptedWhilePaused, PAUSE, pausingListing, pausingOpen } from '#tests/helpers/claim-interruption.ts';
+import { interruptedWhilePaused, PAUSE, pausingListing, pausingOpen } from '#tests/helpers/codegraph-build-interruption.ts';
+import { buildStarted, checkout, firstBuild, logsIn, secondBuild } from '#tests/helpers/codegraph-build-logs.ts';
 import { awaitRecordedBuilds } from '#tests/helpers/fake-codegraph.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 

@@ -31,17 +31,27 @@ float StageRepeated(float Along, float Edge, bool bShouldMirror)
 }
 
 /**
+ * The point of a picture that stands over and over beside itself, each way, that is drawn at a point of picture space.
+ */
+float2 StageRepeatedPlace(FStageFaceMap Map, float2 Place, bool bShouldMirror)
+{
+	return float2(StageRepeated(Place.x, Map.Aspect, bShouldMirror), StageRepeated(Place.y, 1.0, bShouldMirror));
+}
+
+/**
  * The point of the picture that is drawn at a point of picture space.
  */
 float2 StageFramedPlace(FStageFaceMap Map, float2 Place)
 {
-	if (Map.Outside == StageOutsideRepeats || Map.Outside == StageOutsideMirrors)
+	switch (Map.Outside)
 	{
-		const bool bShouldMirror = Map.Outside == StageOutsideMirrors;
-		return float2(StageRepeated(Place.x, Map.Aspect, bShouldMirror), StageRepeated(Place.y, 1.0, bShouldMirror));
+		case StageOutsideRepeats:
+			return StageRepeatedPlace(Map, Place, false);
+		case StageOutsideMirrors:
+			return StageRepeatedPlace(Map, Place, true);
+		default:
+			return Place;
 	}
-
-	return Place;
 }
 
 /**

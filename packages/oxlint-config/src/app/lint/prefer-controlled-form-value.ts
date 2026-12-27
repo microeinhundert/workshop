@@ -1,8 +1,8 @@
 import { Array, Function, HashMap, Match, Option, Predicate, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { chainCalls, chainEnd, isInputHandler } from '../../shared/lib/builder-chain-calls.ts';
-import { chainTag } from '../../shared/lib/builder-chain-tag.ts';
+import { chainCalls, chainEnd, isInputHandler } from '../../shared/lib/effect-ui/builder-chain-calls.ts';
+import { chainTag } from '../../shared/lib/effect-ui/builder-chain-tag.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
 

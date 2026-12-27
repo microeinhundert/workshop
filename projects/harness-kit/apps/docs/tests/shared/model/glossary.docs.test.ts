@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { repositoryGlossary } from '#src/shared/lib/generated-pages.ts';
+import { repositoryGlossary } from '#src/shared/lib/harness-kit-sources.ts';
 import { GLOSSARY_TERMS } from '#src/shared/model/glossary-links.ts';
 import { glossaryTerms } from '#src/shared/model/glossary.ts';
 

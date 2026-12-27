@@ -2,7 +2,7 @@ import { Effect, Function, Match, Number, Ref, Stdio, Tuple } from 'effect';
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { runPackageLint } from '#src/shared/lib/package-lint.ts';
+import { runPackageLint } from '#src/features/lint-runs/lib/package-lint.ts';
 import { capturingStdio, finishedHandle } from '#tests/helpers/lint-spawner.ts';
 
 /**

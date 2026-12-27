@@ -1,6 +1,6 @@
 import { vendorModuleName } from '#src/app/lint/vendor-module-name.ts';
-import { unindented } from '#src/shared/lib/rule-scaffold.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { unindented } from '#src/shared/lib/unindented.ts';
 
 // The modules this rule was written for, reduced: code that fetches any plugin, tied to one vendor by its messages and
 // its paths, and the same modules once the plugin is a value they are given.

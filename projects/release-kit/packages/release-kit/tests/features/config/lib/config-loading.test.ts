@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
 import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Fiber, Path, type Schema, String } from 'effect';
+import { Array, Effect, Fiber, Path, type Schema, String, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
@@ -241,6 +241,30 @@ layer(NodeServices.layer)('Config loading', (it) => {
       assert.deepStrictEqual(failure.tag, 'ConfigInvalid');
       assert.include(failure.message, '`targets[0].lanes` names `beta`, which `lanes` does not declare: declare it under `lanes` or remove it');
       assert.include(failure.fix, 'release-kit plan --config <path>');
+    });
+  });
+
+  it.effect('loads a configuration whose files are released with an npm target of their workspace', () => {
+    return Effect.gen(function* () {
+      const { config } = yield* loadWritten({
+        ...VALID_CONFIG,
+        targets: [
+          ...VALID_CONFIG.targets,
+          {
+            files: [
+              {
+                file: 'schema.json',
+                name: 'schema.json',
+              },
+            ],
+            kind: 'files',
+            tag: 'widgets@{version}',
+            workspace: '@acme/widgets',
+          },
+        ],
+      });
+
+      assert.deepStrictEqual(Array.map(config.targets, Struct.get('kind')), ['npm', 'files']);
     });
   });
 });

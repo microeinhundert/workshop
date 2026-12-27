@@ -1,13 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
-import { Array, Effect, FileSystem, Path, PlatformError, Record, Schema } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, PlatformError, Record, Schema } from 'effect';
 import { Yaml } from 'effect/encoding';
 
 import { shippedWorkflow, WORKFLOW_COPY, workflowCopy, writeWorkflowCopy } from '#src/shared/api/shipped-workflow.ts';
 
 /**
- * The reusable workflow, as far as this test reads it: each job's steps and the environment each passes.
+ * The reusable workflow, as far as this test reads it: each job's limit, and its steps with the command each runs, the
+ * condition it runs under and the environment it passes.
  */
 const WorkflowSchema = Schema.Struct({
   jobs: Schema.Record(
@@ -16,8 +17,11 @@ const WorkflowSchema = Schema.Struct({
       steps: Schema.Array(
         Schema.Struct({
           env: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
+          if: Schema.String.pipe(Schema.optionalKey),
+          run: Schema.String.pipe(Schema.optionalKey),
         }),
       ),
+      'timeout-minutes': Schema.Union([Schema.Finite, Schema.String]),
     }),
   ),
 });
@@ -43,14 +47,43 @@ const jobsReading = (workflow: typeof WorkflowSchema.Type, input: string) => {
 };
 
 layer(NodeServices.layer)('The shipped workflow', (it) => {
-  it.effect('runs the `setup` input in every job that installs and the `build-setup` input in the build job alone', () => {
+  it.effect('runs the `setup` input in every job that installs and the `build-setup` input in the jobs that build alone', () => {
     return Effect.gen(function* () {
       const text = yield* shippedWorkflow();
       const parsed = yield* Effect.fromResult(Yaml.parse(text));
       const workflow = yield* decodeWorkflow(parsed);
 
-      assert.deepStrictEqual(jobsReading(workflow, 'build-setup'), ['build']);
-      assert.deepStrictEqual(jobsReading(workflow, 'setup'), ['plan', 'release-pr', 'build', 'publish', 'release', 'deploy', 'pages']);
+      assert.deepStrictEqual(jobsReading(workflow, 'build-setup'), ['build', 'files']);
+      assert.deepStrictEqual(jobsReading(workflow, 'setup'), ['plan', 'release-pr', 'build', 'files', 'publish', 'release', 'deploy', 'pages']);
+    });
+  });
+
+  it.effect('limits each job that builds by the `build-timeout` input and tells release-kit when it ends, before any step that takes time', () => {
+    return Effect.gen(function* () {
+      const text = yield* shippedWorkflow();
+      const parsed = yield* Effect.fromResult(Yaml.parse(text));
+      const workflow = yield* decodeWorkflow(parsed);
+      const build = yield* Effect.fromOption(Record.get(workflow.jobs, 'build'));
+      const files = yield* Effect.fromOption(Record.get(workflow.jobs, 'files'));
+      const first = yield* Effect.fromOption(Array.head(build.steps));
+
+      assert.deepStrictEqual([build['timeout-minutes'], files['timeout-minutes']], [`\${{ inputs.build-timeout }}`, `\${{ inputs.build-timeout }}`]);
+      assert.deepStrictEqual(jobsReading(workflow, 'build-timeout'), ['build', 'files']);
+      assert.strictEqual(first.run, `echo "RELEASE_KIT_BUILD_ENDS=$(($(date +%s) + \${BUILD_TIMEOUT%.*} * 60))" >> "$GITHUB_ENV"`);
+      assert.deepStrictEqual(Array.get(files.steps, 1), Option.some(first));
+    });
+  });
+
+  it.effect('refuses a Windows runner in the first step of a files job, before any step written for bash', () => {
+    return Effect.gen(function* () {
+      const text = yield* shippedWorkflow();
+      const parsed = yield* Effect.fromResult(Yaml.parse(text));
+      const workflow = yield* decodeWorkflow(parsed);
+      const files = yield* Effect.fromOption(Record.get(workflow.jobs, 'files'));
+      const first = yield* Effect.fromOption(Array.head(files.steps));
+
+      assert.strictEqual(first.if, "runner.os == 'Windows'");
+      assert.match(first.run ?? '', /^echo "::error [^"$`]*"\nexit 1\n$/u);
     });
   });
 

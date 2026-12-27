@@ -1,11 +1,24 @@
-import { Console, Effect, Path } from 'effect';
+import { Array, Console, Effect, Function, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { repositoryCheck } from '#src/features/check/lib/repository-check.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
 /**
- * Runs the repository-wide check and says what it checked, on standard output and in the job summary.
+ * What the releases need a person for, as the part of the job summary below the counts; empty where they need none.
+ */
+const personFilesSection = (lines: readonly string[]) => {
+  return Array.match(lines, {
+    onEmpty: Function.constant(''),
+    onNonEmpty: (found) => {
+      return `\n### Files a person attaches\n\n${Array.join(found, '\n')}\n`;
+    },
+  });
+};
+
+/**
+ * Runs the repository-wide check and says what it checked, and what the releases need a person for, on standard output
+ * and in the job summary.
  */
 const check = Effect.fn('check')(function* (flags: { readonly base: string; readonly root: string }) {
   const path = yield* Path.Path;
@@ -13,8 +26,12 @@ const check = Effect.fn('check')(function* (flags: { readonly base: string; read
   const checked = yield* repositoryCheck(path.resolve(flags.root), flags.base);
   const counts = `${checked.projects} Projects, ${checked.targets} targets`;
 
-  yield* Console.log(`release-kit check passed: ${counts}.`);
-  yield* runner.summary(`## release-kit check\n\nPassed: ${counts}.\n`);
+  const personFiles = Array.map(checked.personFiles, (line) => {
+    return `- ${line}`;
+  });
+
+  yield* Console.log(Array.join([`release-kit check passed: ${counts}.`, ...personFiles], '\n'));
+  yield* runner.summary(`## release-kit check\n\nPassed: ${counts}.\n${personFilesSection(personFiles)}`);
 });
 
 /**

@@ -162,7 +162,7 @@ export const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConf
  * The stable releases among those a job found published on npm, which other Projects' targets may follow: each version
  * once, whichever lanes it reached.
  */
-export const publishedReleases = (published: readonly LaneRelease[]): readonly LaneRelease[] => {
+const publishedReleases = (published: readonly LaneRelease[]): readonly LaneRelease[] => {
   return pipe(
     published,
     Array.filter((release) => {
@@ -180,7 +180,7 @@ export const publishedReleases = (published: readonly LaneRelease[]): readonly L
  * valid Project) is named in a notice and left out rather than failing a release. Listing the configuration files can
  * still fail the run (`WorkspaceNotFound`, a workspace folder that cannot be read), before any write.
  */
-export const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
+const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
   const runner = yield* Runner;
   const { broken, loaded } = yield* otherConfigs(project.root, project.workspaces, project.file);
 
@@ -201,7 +201,7 @@ export const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: Re
 /**
  * The targets of the repository's other Projects that follow the releases the run published.
  */
-export const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
+const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
   return Array.flatMap(published, (release) => {
     return Array.map(followers(others, release.workspace), (follower): FollowerToCome => {
       return {
@@ -211,3 +211,19 @@ export const followersToCome = (others: readonly ReleaseConfig[], published: rea
     });
   });
 };
+
+/**
+ * The targets of the repository's other Projects that follow the releases a job found published; the other Projects
+ * are loaded only where a stable one is among them.
+ */
+export const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, found: readonly LaneRelease[]) {
+  const published = publishedReleases(found);
+
+  if (Array.isReadonlyArrayEmpty(published)) {
+    return [];
+  }
+
+  const siblings = yield* siblingConfigs(project);
+
+  return followersToCome(siblings, published);
+});

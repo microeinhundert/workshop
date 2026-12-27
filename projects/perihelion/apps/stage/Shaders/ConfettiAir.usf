@@ -256,11 +256,9 @@ void Fall(int Index : SV_DispatchThreadID)
 	const float3 Aim = Barrels[2 * Barrel + 1].xyz;
 	FStageConfettiPiece Piece = Falling[Index];
 
-	if (FirstStep == 0)
-	{
-		Piece.Place = Muzzle;
-		Piece.Landed = 0;
-	}
+	const bool bIsShot = FirstStep == 0;
+	Piece.Place = bIsShot ? Muzzle : Piece.Place;
+	Piece.Landed = bIsShot ? 0 : Piece.Landed;
 
 	for (int Step = FirstStep; Step < FirstStep + StepCount && Piece.Landed == 0; ++Step)
 	{
@@ -826,6 +824,29 @@ float3 MirroredOn(float3 InCells, float3 Way)
 static const float BetweenScreens = 0.5;
 
 /**
+ * The light round a piece that the face the camera sees throws back, before the stock takes its share: tissue throws
+ * back what falls on it, and film mirrors what comes from where it reflects the camera's look. The engine adds both to
+ * a piece it lights, but its reflections show the screens alone, and black between them.
+ */
+float3 RoundBackOf(FLitPiece Piece, float3 InCells)
+{
+	const bool bIsFilm = Piece.Stock.Film > 0.5;
+
+	if (Piece.bIsSpeck)
+	{
+		return bIsFilm ? MirroredOn(InCells, reflect(-Piece.ToCamera, Piece.Seen)) : RoundOn(InCells, Piece.Seen);
+	}
+
+	// Each look at the light round reads the volume, which tissue the engine lights does without.
+	if (!bIsFilm)
+	{
+		return 0.0;
+	}
+
+	return BetweenScreens * RoundOn(InCells, 0.0);
+}
+
+/**
  * What a piece sends toward the camera beside what the engine adds, nits.
  */
 float3 ShiningOf(FLitPiece Piece)
@@ -856,22 +877,9 @@ float3 ShiningOf(FLitPiece Piece)
 		}
 	}
 
-	// Tissue lets through what falls on the face the camera does not see. What falls on the other one it throws back,
-	// and film mirrors what comes from where it reflects the camera's look. The engine adds both to a piece it lights,
-	// but its reflections show the screens alone, and black between them.
+	// Tissue lets through what falls on the face the camera does not see.
 	const float3 Read = InCells / Cells;
-	const bool bIsFilm = Piece.Stock.Film > 0.5;
-	float3 Round = Piece.Stock.Through * RoundOn(Read, -Piece.Seen);
-
-	if (Piece.bIsSpeck)
-	{
-		Round += Piece.Stock.Back * (bIsFilm ? MirroredOn(Read, reflect(-Piece.ToCamera, Piece.Seen)) : RoundOn(Read, Piece.Seen));
-	}
-	else if (bIsFilm)
-	{
-		Round += Piece.Stock.Back * BetweenScreens * RoundOn(Read, 0.0);
-	}
-
+	const float3 Round = Piece.Stock.Through * RoundOn(Read, -Piece.Seen) + Piece.Stock.Back * RoundBackOf(Piece, Read);
 	return Sum + Round * OpenAmongPeople(Piece.Place) * OpenBetweenWalls(Piece.Place) / PI;
 }
 

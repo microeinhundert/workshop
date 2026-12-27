@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect
 import { TestClock } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
+import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 import { installScript, managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';

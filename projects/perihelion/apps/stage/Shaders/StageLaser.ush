@@ -563,20 +563,24 @@ float StageLaserWindow(FStageLaserStretch Stretch, FStageLaserSight Sight, float
 }
 
 /**
+ * What the haze shows of a stretch along a ray, nits per lumen of its flux: a beam's where it is one, and otherwise the
+ * sheet it sweeps. Each is a march through the air, so only the one that is there is worked out.
+ */
+float StageLaserInHaze(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
+{
+	if (Stretch.Angle == 0.0)
+	{
+		return StageLaserBeamInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
+	}
+
+	return StageLaserSheetInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
+}
+
+/**
  * Everything of a stretch the camera sees along a ray, nits per lumen of its flux.
  */
 float StageLaserLight(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, float SurfaceSlant, float Reflectance, float3 Window, Texture3D Air, SamplerState AirSampler)
 {
-	float InHaze;
-
-	if (Stretch.Angle == 0.0)
-	{
-		InHaze = StageLaserBeamInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
-	}
-	else
-	{
-		InHaze = StageLaserSheetInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
-	}
-
+	const float InHaze = StageLaserInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
 	return InHaze + StageLaserOnSurface(Stretch, Reaches, SmokeOnLights, Sight, Beam, SurfaceSlant, Reflectance) + StageLaserWindow(Stretch, Sight, Window);
 }

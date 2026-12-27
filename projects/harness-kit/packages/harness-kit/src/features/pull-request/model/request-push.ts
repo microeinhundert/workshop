@@ -1,6 +1,7 @@
 import { Option } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
+import { headBranchView } from '#src/features/github/model/gh-pull-request.ts';
 import { printedPush } from '#src/shared/model/printed-push.ts';
 import { commandSpan, UNNAMABLE } from '#src/shared/model/printed-text.ts';
 
@@ -34,7 +35,7 @@ export const requestPush = ({ branch, checkedOut, pullRequest }: UnpushedRequest
   const fromHead = pushOf(Option.none());
 
   if (Option.isNone(fromHead)) {
-    return `no command here can name the branch to push to. \`gh pr view ${pullRequest.number} --json headRefName\` shows it.`;
+    return `no command here can name the branch to push to. \`${headBranchView(pullRequest.number)}\` shows it.`;
   }
 
   if (checkedOut) {

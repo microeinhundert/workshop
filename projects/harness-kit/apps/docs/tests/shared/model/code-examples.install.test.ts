@@ -6,7 +6,7 @@ import { SecureRandom } from 'effect/crypto';
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
-import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 
 /**

@@ -4,8 +4,9 @@ import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import { expanded } from '#src/features/protection/model/expanded-text.ts';
-import { type FileWrite, resolvePath } from '#src/features/protection/model/file-write.ts';
+import type { FileWrite } from '#src/features/protection/model/file-write.ts';
 import { type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
+import { resolvedPath } from '#src/shared/model/resolved-path.ts';
 
 /**
  * What the hook reads of a Bash command: the files it would write.
@@ -40,7 +41,7 @@ const commandWrites = (command: ChildProcess.Command, location: Location): reado
   return Array.map(argvTargets(command.command, args), ({ file, form, removal }) => {
     return {
       form,
-      path: resolvePath(folder, file),
+      path: resolvedPath(folder, file),
       removal,
     };
   });
@@ -73,7 +74,7 @@ const redirectionWrites = (redirections: readonly WritingRedirection[], location
     return Result.succeed({
       form,
       path: Option.getOrElse(path, () => {
-        return resolvePath(location.cwd, expanded(location, target));
+        return resolvedPath(location.cwd, expanded(location, target));
       }),
       removal: false,
     });

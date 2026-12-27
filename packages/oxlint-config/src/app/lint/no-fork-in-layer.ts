@@ -1,12 +1,12 @@
 import { Array, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isInLayer } from '../../shared/lib/layer-constructions.ts';
+import { isInLayer } from '../../shared/lib/effect/layer-constructions.ts';
+import { isLastingScope, providesLastingScope, readIdentifier } from '../../shared/lib/effect/outer-scopes.ts';
+import { previousStep } from '../../shared/lib/effect/pipe-calls.ts';
+import { callersFunctionAround } from '../../shared/lib/effect/service-methods.ts';
 import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
-import { isLastingScope, providesLastingScope, readIdentifier } from '../../shared/lib/outer-scopes.ts';
-import { previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { callersFunctionAround } from '../../shared/lib/service-methods.ts';
 
 /**
  * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does, and the

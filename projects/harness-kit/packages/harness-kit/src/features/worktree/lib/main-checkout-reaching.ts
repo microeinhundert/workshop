@@ -4,7 +4,8 @@ import { CommandLine } from 'effect/process';
 
 import { pathsReaching, type Reaching } from '#src/features/worktree/lib/main-checkout-paths.ts';
 import { inMainCheckoutAt, type Placing } from '#src/features/worktree/lib/main-checkout-places.ts';
-import { type MainCheckoutCommandsOptions, Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
+import { Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { commandIn, moveTo, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { gitCommandFolder } from '#src/shared/model/git-commands.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
