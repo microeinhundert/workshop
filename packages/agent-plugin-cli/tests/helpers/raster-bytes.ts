@@ -1,6 +1,6 @@
 import { Array, Function, Option, Result, String } from 'effect';
 
-import type { ImageInfo, ImageProblem } from '#src/shared/model/image-sides.ts';
+import type { ImageInfo, ImageProblem } from '#src/shared/model/image-info.ts';
 
 /**
  * Four ASCII characters as bytes.

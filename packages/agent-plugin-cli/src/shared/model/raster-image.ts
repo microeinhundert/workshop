@@ -1,6 +1,6 @@
 import { Array, Iterable, Match, Option, Result } from 'effect';
 
-import { type ImageFormat, type ImageInfo, imageProblem, type ImageProblem, requireSides, type Sides } from '#src/shared/model/image-sides.ts';
+import { type ImageFormat, type ImageInfo, imageProblem, type ImageProblem, type Sides } from '#src/shared/model/image-info.ts';
 
 /**
  * The image formats read from their bytes' signature: every format but SVG, which is text.
@@ -253,6 +253,7 @@ const rasterSides = (bytes: Uint8Array, format: RasterFormat) => {
 
 /**
  * Requires a raster image to be a PNG, JPEG or WebP image of the format its extension promises, and reads its size.
+ * What size it may have is each platform's rule.
  */
 export const requireRasterImage = (bytes: Uint8Array, expected: ImageFormat): Result.Result<ImageInfo, ImageProblem> => {
   const detected = rasterFormatOf(bytes);
@@ -270,7 +271,7 @@ export const requireRasterImage = (bytes: Uint8Array, expected: ImageFormat): Re
         return Result.fail(imageProblem('raster_image_decode_failed', `is not a ${expected} image that can be decoded`));
       },
       onSome: (found) => {
-        return requireSides('raster_image', {
+        return Result.succeed({
           format: expected,
           ...found,
         });
