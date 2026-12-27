@@ -1,4 +1,4 @@
-import { ArchiveDamaged, DiskFull, type InstallFailure, InstallState, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing, VersionNumber } from '@microeinhundert/updates';
+import { ArchiveDamaged, DiskFull, type InstallFailure, InstallState, LibraryUnusable, SourceUnknown, SourceUnreachable, UpdateState, VersionListUntrusted, VersionMissing, VersionNumber } from '@microeinhundert/updates';
 import { Array, Function } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -25,12 +25,23 @@ const INSTALLED = InstallState.cases.Installed.make({
 });
 
 /**
+ * A newer Stage, in as long a version as there may be.
+ */
+const NEWER = VersionNumber.make('10.21.30');
+
+/**
+ * No newer Stage that is known of.
+ */
+const IDLE = UpdateState.cases.Idle.make({});
+
+/**
  * An installation while no Stage runs.
  */
 const installing = (install: InstallState): HeldStateMaker => {
   return Function.constant({
     install,
     run: StageRun.cases.Stopped.make({}),
+    update: IDLE,
   });
 };
 
@@ -41,7 +52,20 @@ const running = (run: StageRun): HeldStateMaker => {
   return Function.constant({
     install: INSTALLED,
     run,
+    update: IDLE,
   });
+};
+
+/**
+ * The same while an update of the Stage is that far.
+ */
+const updating = (state: HeldStateMaker, update: UpdateState): HeldStateMaker => {
+  return () => {
+    return {
+      ...state(),
+      update,
+    };
+  };
 };
 
 /**
@@ -54,6 +78,7 @@ const failed = (failure: () => InstallFailure): HeldStateMaker => {
         failure: failure(),
       }),
       run: StageRun.cases.Stopped.make({}),
+      update: IDLE,
     };
   };
 };
@@ -126,6 +151,50 @@ export const WARNING = showing(false, false);
 export const PLAYING = showing(true, true);
 
 /**
+ * A Stage that has closed while a newer one is unpacked.
+ */
+export const LOST_UNPACKING = updating(
+  LOST,
+  UpdateState.cases.Unpacking.make({
+    version: NEWER,
+  }),
+);
+
+/**
+ * How far a newer Stage can be, on the screens a person most often sees it on.
+ */
+const UPDATING_SCREENS: readonly HeldScreen[] = [
+  {
+    name: 'a ready Stage while a newer one is looked for',
+    state: updating(READY, UpdateState.cases.Checking.make({})),
+  },
+  {
+    name: 'a playing Show while a newer Stage arrives',
+    state: updating(
+      PLAYING,
+      UpdateState.cases.Downloading.make({
+        received: 47_100_000_000,
+        size: 110_800_000_000,
+        version: NEWER,
+      }),
+    ),
+  },
+  {
+    name: 'a closed Stage while a newer one is unpacked',
+    state: LOST_UNPACKING,
+  },
+  {
+    name: 'a warning while a newer Stage is ready',
+    state: updating(
+      WARNING,
+      UpdateState.cases.Ready.make({
+        version: NEWER,
+      }),
+    ),
+  },
+];
+
+/**
  * Every failure of an installation, with its longest texts.
  */
 const FAILED_SCREENS: readonly HeldScreen[] = [
@@ -178,7 +247,7 @@ const FAILED_SCREENS: readonly HeldScreen[] = [
 /**
  * Every screen about the Stage, with its longest texts.
  */
-export const HELD_SCREENS: readonly HeldScreen[] = Array.appendAll(
+export const HELD_SCREENS: readonly HeldScreen[] = Array.flatten([
   [
     {
       name: 'a Stage that is looked for',
@@ -229,5 +298,6 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.appendAll(
       state: running(StageRun.cases.VersionMismatch.make({})),
     },
   ],
+  UPDATING_SCREENS,
   FAILED_SCREENS,
-);
+]);

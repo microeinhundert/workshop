@@ -14,4 +14,6 @@ export { type OfferingSource, offeringSource, versionOffer } from '#tests/helper
 
 export { packedArchive } from '#tests/helpers/packed-archive.ts';
 
+export { updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
+
 export { FIRST_PART } from '#tests/helpers/version-server.ts';

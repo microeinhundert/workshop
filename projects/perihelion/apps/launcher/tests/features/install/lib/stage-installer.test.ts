@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import { InstallState, Platform, VersionNumber } from '@microeinhundert/updates';
-import { failureTag, INSTALL_PLATFORM, kindsOf, statesToEnd } from '@microeinhundert/updates/testing';
+import { InstallState, Platform, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { failureTag, INSTALL_PLATFORM, kindsOf, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, MutableRef, Option, Path, pipe, String, Struct } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
-import { freshLauncher, offer, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
+import { freshLauncher, offer, offeredUpdate, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
@@ -59,7 +59,37 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('finds the Stage on a later opening without asking the network', () => {
+  it.effect('gets a newer Stage beside the installed one, and starts it from then on', () => {
+    return Effect.gen(function* () {
+      const { launcher, newer, stage } = yield* offeredUpdate;
+
+      const { after, before, updates } = yield* opened(
+        launcher,
+        Effect.fnUntraced(function* (install) {
+          yield* statesToEnd(install);
+          const taken = yield* install.takeNewest;
+          const states = yield* updatesToReady(install);
+
+          return {
+            after: yield* install.takeNewest,
+            before: taken,
+            updates: states,
+          };
+        }),
+      );
+
+      assertSome(Option.map(before, Struct.get('version')), stage.version);
+      assertSome(
+        Array.last(updates),
+        UpdateState.cases.Ready.make({
+          version: newer.version,
+        }),
+      );
+      assertSome(Option.map(after, Struct.get('version')), newer.version);
+    });
+  });
+
+  it.effect('finds the Stage on a later opening without the network', () => {
     return Effect.gen(function* () {
       const launcher = yield* freshLauncher;
       const stage = yield* packagedStage();

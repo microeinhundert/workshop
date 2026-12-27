@@ -6,7 +6,7 @@ import { ChildProcess } from 'effect/process';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
-import { freshApp, offer, opened, openedToEnd, VIEWER_RECORD } from '#tests/helpers/install-runs.ts';
+import { freshApp, offer, opened, openedToEnd, unplug, VIEWER_RECORD } from '#tests/helpers/install-runs.ts';
 import { failureOf, kindsOf, receivedOf, statesToEnd } from '#tests/helpers/install-states.ts';
 import { packagedViewer } from '#tests/helpers/packaged-viewer.ts';
 
@@ -99,14 +99,14 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('finds the Version on a later opening without asking the network', () => {
+  it.effect('finds the Version on a later opening without the network', () => {
     return Effect.gen(function* () {
       const app = yield* freshApp;
       const viewer = yield* packagedViewer();
 
       yield* offer(app, viewer);
       yield* opened(app, statesToEnd);
-      MutableRef.set(app.source, Option.none());
+      yield* unplug(app);
 
       const { installed, states } = yield* openedToEnd(app);
 

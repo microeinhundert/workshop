@@ -1,6 +1,6 @@
 import { Array, Option, Order, type Predicate, Result, SemVer } from 'effect';
 
-import type { Version } from '#src/features/version-list/model/version.ts';
+import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
  * A Version with its number as one that can be compared.
@@ -16,6 +16,17 @@ interface RankedVersion<Listed extends Version> {
 const byRank = Order.mapInput(SemVer.Order, ({ rank }: RankedVersion<Version>) => {
   return rank;
 });
+
+/**
+ * Whether the first of two Versions is newer than the second.
+ */
+export const isNewer = (version: VersionNumber, known: VersionNumber) => {
+  const ranks = Result.getSuccess(Result.all([SemVer.parse(version), SemVer.parse(known)]));
+
+  return Option.exists(ranks, ([rank, knownRank]) => {
+    return SemVer.isGreaterThan(rank, knownRank);
+  });
+};
 
 /**
  * The newest of the Versions that fit, none where none of them does.

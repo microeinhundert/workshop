@@ -1,13 +1,14 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import type { InstallFailure } from '@microeinhundert/updates';
-import { failureReason, openVersionInstall } from '@microeinhundert/updates/installing';
+import { failureReason, type FetchPurpose, openVersionInstall } from '@microeinhundert/updates/installing';
 import { Effect, Layer, Path } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { STAGE, type StageVersion } from '#src/features/install/model/stage-version.ts';
-import { traced } from '#src/shared/lib/launcher-trace.ts';
+import { traced, type TraceName } from '#src/shared/lib/launcher-trace.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -24,15 +25,30 @@ const isFitting = ({ apiVersion, platform }: StageVersion) => {
 };
 
 /**
- * Writes the reason of a failure to the log, since the state carries no cause out of this process.
+ * What the trace of a Stage that is fetched is called: the first one, which a person waits for, or a newer one.
  */
-const logFailure = (failure: InstallFailure) => {
-  return Effect.logWarning('stage_install_failed').pipe(
-    Effect.annotateLogs({
-      failure: failure._tag,
-      reason: failureReason(failure),
-    }),
-  );
+const TRACES = LookupTable.make<FetchPurpose, TraceName>({
+  install: 'stage.install',
+  update: 'stage.update',
+});
+
+/**
+ * Writes to the log that a Stage did not arrive.
+ */
+const WARNINGS = LookupTable.make<FetchPurpose, Effect.Effect<void>>({
+  install: Effect.logWarning('stage_install_failed'),
+  update: Effect.logWarning('stage_update_failed'),
+});
+
+/**
+ * Writes the reason of a failure to the log, since the state carries no cause out of this process, and no screen shows
+ * that a newer Stage failed to arrive.
+ */
+const logFailure = (failure: InstallFailure, purpose: FetchPurpose) => {
+  return Effect.annotateLogs(WARNINGS.get(purpose), {
+    failure: failure._tag,
+    reason: failureReason(failure),
+  });
 };
 
 /**
@@ -43,7 +59,9 @@ const openInstall = Effect.gen(function* () {
   const launcherFolder = yield* LauncherFolder;
 
   const install = yield* openVersionInstall({
-    aroundFetch: traced('stage.install'),
+    aroundFetch: (fetch, purpose) => {
+      return traced(TRACES.get(purpose))(fetch);
+    },
     folder: path.join(launcherFolder, 'stage'),
     isFitting,
     onFailed: logFailure,

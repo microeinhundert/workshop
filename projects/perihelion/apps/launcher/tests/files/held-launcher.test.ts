@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { InstallState, VersionNumber } from '@microeinhundert/updates';
+import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Duration, Effect, FileSystem, Option, Schema } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -31,6 +31,7 @@ const PLAYING = {
     isPlaying: true,
     seconds: 31,
   }),
+  update: UpdateState.cases.Idle.make({}),
 };
 
 // The live clock, so that a build or a program that hangs is ended.

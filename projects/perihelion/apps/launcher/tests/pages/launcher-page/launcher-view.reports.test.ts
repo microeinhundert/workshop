@@ -8,6 +8,18 @@ import { type LauncherHeader, launcherView } from '#src/pages/launcher-page/laun
 import { DOWNLOADING, failedOnDisk, installing, LOST, type PageState, READY, running, showing, shown, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
 
 /**
+ * What stands in the header because of the screen below it.
+ */
+type ScreenHeader = Omit<LauncherHeader, 'notice'>;
+
+/**
+ * What stands in the header because of the screen below it, before anything was pressed.
+ */
+const headerOver = (snapshot: LauncherSnapshot): ScreenHeader => {
+  return Struct.omit(launcherView(snapshot, UNTOUCHED).header, ['notice']);
+};
+
+/**
  * A screen of the Stage the settings are opened over.
  */
 interface OpenedOver {
@@ -134,16 +146,13 @@ describe('the view of reports', () => {
   });
 
   it('never asks in a build that has nowhere to report to, which says nothing of reports', () => {
-    const { header, screen } = launcherView(
-      {
-        ...READY,
-        reports: 'unavailable',
-      },
-      UNTOUCHED,
-    );
+    const snapshot: LauncherSnapshot = {
+      ...READY,
+      reports: 'unavailable',
+    };
 
-    assert.strictEqual(screen.key, 'ready');
-    assert.deepStrictEqual(header, {
+    assert.deepStrictEqual(shown(snapshot), ['poster', 'ready']);
+    assert.deepStrictEqual(headerOver(snapshot), {
       link: Option.none(),
       start: Option.none(),
       status: Option.none(),
@@ -151,7 +160,7 @@ describe('the view of reports', () => {
   });
 
   it('holds nothing up: its header says how far the Stage is, and starts it once it is there', () => {
-    assert.deepStrictEqual(launcherView(DOWNLOADING, UNTOUCHED).header, {
+    assert.deepStrictEqual(headerOver(DOWNLOADING), {
       link: Option.none(),
       start: Option.none(),
       status: Option.some({
@@ -162,7 +171,7 @@ describe('the view of reports', () => {
         text: 'Downloading the Stage',
       }),
     });
-    assert.deepStrictEqual<LauncherHeader>(launcherView(READY, UNTOUCHED).header, {
+    assert.deepStrictEqual<ScreenHeader>(headerOver(READY), {
       link: Option.none(),
       start: Option.some({
         command: 'start',

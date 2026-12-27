@@ -1,5 +1,9 @@
+import { provideBuilt } from '@microeinhundert/effect-kit';
+import * as Sentry from '@microeinhundert/sentry';
 import { Array, Effect, Function, Layer, Match, Option, pipe, Redacted, Ref, Schema, String, Struct } from 'effect';
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
+
+import { withoutTraces } from '#src/shared/lib/launcher-trace.ts';
 
 /**
  * The address the Launcher and the Stage of a test report to.
@@ -33,6 +37,23 @@ export const recordedSentry = Effect.gen(function* () {
     clientLayer: Layer.succeed(HttpClient.HttpClient, client),
     sent: Effect.map(Ref.get(envelopes), Array.join('\n')),
   };
+});
+
+/**
+ * Runs the Launcher's part of a test as the Launcher does, with everything it traces sent to a stand-in for Sentry:
+ * gives what was sent.
+ */
+export const tracesOf = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
+  const { clientLayer, sent } = yield* recordedSentry;
+
+  const reportsLayer = Sentry.layer({
+    dsn: Redacted.make('https://launcher@sentry.test/1'),
+    tracesSampleRate: 1,
+  });
+
+  yield* effect.pipe(withoutTraces, provideBuilt(Layer.provide(reportsLayer, clientLayer)));
+
+  return yield* sent;
 });
 
 /**

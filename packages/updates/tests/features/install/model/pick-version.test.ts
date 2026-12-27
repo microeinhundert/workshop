@@ -1,8 +1,8 @@
-import { describe, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Function } from 'effect';
 
-import { pickNewest } from '#src/features/install/model/pick-version.ts';
+import { isNewer, pickNewest } from '#src/features/install/model/pick-version.ts';
 import { VersionNumber } from '#src/features/version-list/model/version.ts';
 import type { ViewerVersion } from '#tests/helpers/example-products.ts';
 import { A_VERSION } from '#tests/helpers/scripted-source.ts';
@@ -24,7 +24,7 @@ const isFitting = ({ protocol }: ViewerVersion) => {
   return protocol === A_VERSION.protocol;
 };
 
-describe('pickNewest', () => {
+describe('Picking a Version', () => {
   it.each([
     {
       newest: '1.10.0',
@@ -52,5 +52,35 @@ describe('pickNewest', () => {
 
     assertSome(pickNewest([other, fitting], isFitting), fitting);
     assertNone(pickNewest([other], isFitting));
+  });
+
+  it.each([
+    {
+      expected: true,
+      known: '1.9.0',
+      version: '1.10.0',
+    },
+    {
+      expected: true,
+      known: '2.0.0-rc.1',
+      version: '2.0.0',
+    },
+    {
+      expected: false,
+      known: '1.10.0',
+      version: '1.10.0',
+    },
+    {
+      expected: false,
+      known: '1.10.0',
+      version: '1.9.0',
+    },
+    {
+      expected: false,
+      known: '1.0.0+first',
+      version: '1.0.0+second',
+    },
+  ])('says $expected of whether $version is newer than $known', ({ expected, known, version }) => {
+    assert.strictEqual(isNewer(VersionNumber.make(version), VersionNumber.make(known)), expected);
   });
 });

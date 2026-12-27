@@ -2,6 +2,8 @@ export { ArchiveDamaged, DiskFull, InstallFailure, LibraryUnusable, SourceUnknow
 
 export { InstallState } from '#src/features/install/model/install-state.ts';
 
+export { UpdateState } from '#src/features/install/model/update-state.ts';
+
 export type { InstalledVersion, VersionInstall } from '#src/features/install/model/version-install.ts';
 
 export type { NamedVersion, Product } from '#src/features/version-list/model/product.ts';

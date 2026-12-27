@@ -170,3 +170,18 @@ export const amountsUpTo = (largest: number) => {
     });
   };
 };
+
+/**
+ * How much of a download has arrived: in both amounts, as a part from 0 to 1, and in percent. What is not all there
+ * yet is never called so.
+ */
+export const arrivedOf = (received: number, size: number) => {
+  const amount = amountsUpTo(size);
+  const part = received / size;
+
+  return {
+    amount: `${amount(received)} of ${amount(size)}`,
+    part,
+    percent: `${Math.floor(part * 100)}%`,
+  };
+};

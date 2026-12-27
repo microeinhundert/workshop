@@ -4,7 +4,7 @@ import { Function, Match, Option } from 'effect';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { failurePage, failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { amountsUpTo, type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
+import { arrivedOf, type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
 import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
 
 /**
@@ -60,21 +60,16 @@ const startWith = (label: string): readonly ScreenAction[] => {
  * The poster of a download: the Stage appears in the name as far as it has arrived.
  */
 const downloadPoster = (received: number, size: number): StagePoster => {
-  const part = received / size;
-  const amount = amountsUpTo(size);
+  const arrived = arrivedOf(received, size);
 
   return {
     ...STILL_POSTER,
     key: 'downloading',
     light: {
       kind: 'fill',
-      part,
+      part: arrived.part,
     },
-    progress: ScreenProgress.cases.Download.make({
-      amount: `${amount(received)} of ${amount(size)}`,
-      part,
-      percent: `${Math.floor(part * 100)}%`,
-    }),
+    progress: ScreenProgress.cases.Download.make(arrived),
     title: 'Downloading the Stage',
     words: ['You can close the Launcher at any time.', 'The download picks up where it left off.'],
   };

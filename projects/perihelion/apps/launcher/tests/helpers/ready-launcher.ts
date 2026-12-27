@@ -1,7 +1,7 @@
 import { VersionSource } from '@microeinhundert/updates';
 import { Effect, MutableRef, Schema } from 'effect';
 
-import { freshLauncher, offer } from '#tests/helpers/install-runs.ts';
+import { freshLauncher, offer, type TestLauncher } from '#tests/helpers/install-runs.ts';
 import { buildLauncher, openedLauncher } from '#tests/helpers/opened-launcher.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
@@ -17,25 +17,39 @@ const FINDER_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
 const encodeSource = Schema.encodeEffect(VersionSource);
 
 /**
+ * Makes what offers a program as a version of the Stage on a launcher's source, in the place of what it offered.
+ */
+const versionOfferer = (launcher: TestLauncher, program: string) => {
+  return Effect.fnUntraced(function* (version: string) {
+    const stage = yield* packagedStage({
+      program,
+      version,
+    });
+
+    yield* offer(launcher, stage);
+  });
+};
+
+/**
  * A Launcher nobody has opened, built from the folder, whose source offers a stand-in for the Stage: its folder and
- * its server, the stand-in, and what opens it, with further variables of its environment.
+ * its server, the stand-in, what offers another version of it, and what opens the Launcher, with further variables of
+ * its environment.
  */
 export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
   const build = yield* buildLauncher(folder);
   const launcher = yield* freshLauncher;
   const { endpoint, pid, reportVariables, script } = yield* standInScript();
 
-  const stage = yield* packagedStage({
-    program: script,
-  });
+  const offerVersion = versionOfferer(launcher, script);
 
-  yield* offer(launcher, stage);
+  yield* offerVersion('1.0.0');
 
   const source = yield* Effect.fromOption(MutableRef.get(launcher.source));
   const { list, publicKey } = yield* encodeSource(source);
 
   return {
     folder: launcher.folder,
+    offerVersion,
     open: (variables: { readonly [Name in string]: string } = {}) => {
       return openedLauncher(build, {
         PATH: FINDER_PATH,

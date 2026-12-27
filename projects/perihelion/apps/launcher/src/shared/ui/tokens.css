@@ -226,11 +226,13 @@
   --space-columns: calc(32 * var(--unit));
 
   /**
-   * Header and buttons: the header leaves room for the window's own buttons, and what is pressed is as large as it
-   * looks, and at least as large as a finger or an unsteady hand needs.
+   * Header and buttons: the header leaves room for the window's own buttons and for the way to another page, whichever
+   * words that has, and what is pressed is as large as it looks, and at least as large as a finger or an unsteady hand
+   * needs.
    */
   --header-height: 3rem;
   --header-start: 6rem;
+  --header-link-width: 6rem;
   --button-height: calc(48 * var(--unit));
   --button-width: calc(188 * var(--unit));
   --button-padding: calc(24 * var(--unit));

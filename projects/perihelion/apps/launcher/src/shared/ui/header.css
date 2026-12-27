@@ -16,3 +16,18 @@
   display: flex;
   gap: var(--space-header);
 }
+
+/**
+ * Words without a frame get the space of the header twice, since they lack the room a frame would take.
+ */
+.header-end {
+  align-items: center;
+  display: flex;
+  gap: calc(2 * var(--space-header));
+}
+
+.header-link {
+  display: flex;
+  justify-content: end;
+  min-inline-size: var(--header-link-width);
+}

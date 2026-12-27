@@ -1,5 +1,5 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, type Predicate } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, type PlatformError, type Predicate } from 'effect';
 
 import { archiveFile, discardArchive } from '#src/features/install/api/arriving-archive.ts';
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
@@ -200,21 +200,34 @@ export const installArchive = Effect.fn('installArchive')(function* <Listed exte
 }, orUnusable);
 
 /**
- * Removes what a download leaves behind once a Version is installed. What cannot be removed stays, with a line in the
- * debug log, for the next opening to remove: the Version is usable either way.
+ * Lets what cannot be removed stay, with a line in the debug log, for the next opening to remove: the installed Version
+ * is usable either way.
  */
-export const clearDownloads = Effect.fn('clearDownloads')(
-  function* () {
-    const { archives, unpacking } = yield* libraryFolders;
-
-    yield* clearFolder(archives);
-    yield* clearFolder(unpacking);
-  },
-  Effect.catchTag('PlatformError', ({ reason }) => {
+const orLeft = <Requirements>(removal: Effect.Effect<void, PlatformError.PlatformError, Requirements>) => {
+  return Effect.catchTag(removal, 'PlatformError', ({ reason }) => {
     return Effect.logDebug('downloads_not_cleared').pipe(
       Effect.annotateLogs({
         reason: reason._tag,
       }),
     );
-  }),
-);
+  });
+};
+
+/**
+ * Removes what an interrupted attempt has unpacked, which nothing goes on with.
+ */
+export const clearUnpacked = Effect.fn('clearUnpacked')(function* () {
+  const { unpacking } = yield* libraryFolders;
+
+  yield* clearFolder(unpacking);
+}, orLeft);
+
+/**
+ * Removes what downloads leave behind, once nothing goes on with any of them.
+ */
+export const clearDownloads = Effect.fn('clearDownloads')(function* () {
+  const { archives, unpacking } = yield* libraryFolders;
+
+  yield* clearFolder(archives);
+  yield* clearFolder(unpacking);
+}, orLeft);

@@ -147,11 +147,12 @@ interface FramesInPage extends PartsInPage {
 }
 
 /**
- * Every line of every text that can be read. It runs in the page.
+ * Every line of every text that can be read, but for the details of the notice, which lie over the screen while they
+ * are asked for. It runs in the page.
  */
 export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage[] => {
   const all: readonly (Element | null)[] = [...document.querySelectorAll('.window *')];
-  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *)')];
+  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *, .notice-details *, .notice-news)')];
 
   return read.flatMap((element) => {
     const block = all.indexOf(element.closest(blocks) ?? element);

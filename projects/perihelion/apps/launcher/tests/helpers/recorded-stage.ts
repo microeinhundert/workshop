@@ -1,4 +1,4 @@
-import { InstallState } from '@microeinhundert/updates';
+import { InstallState, UpdateState } from '@microeinhundert/updates';
 import { Effect, Layer, Option, Ref, Stream } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
@@ -16,6 +16,10 @@ interface RecordedStage {
   readonly calls: Ref.Ref<readonly string[]>;
   readonly install: InstallState;
   readonly isRefusing?: boolean;
+  /**
+   * How far a newer Stage is, where a test says so: none is known of otherwise.
+   */
+  readonly update?: UpdateState;
 }
 
 /**
@@ -32,14 +36,15 @@ const recordIn = (calls: RecordedStage['calls']) => {
 /**
  * An installation that stays as it is, with a Stage to start once it is installed.
  */
-const stageInstallLayer = ({ calls, install }: RecordedStage) => {
+const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.make({}) }: RecordedStage) => {
   const installed = Option.liftPredicate(install, InstallState.guards.Installed);
 
   return Layer.succeed(
     StageInstall,
     StageInstall.of({
       changes: Stream.succeed(install),
-      installed: Effect.succeed(
+      retry: recordIn(calls)('retry'),
+      takeNewest: Effect.succeed(
         Option.map(installed, ({ version }) => {
           return {
             executable: '/stage/Perihelion',
@@ -47,7 +52,7 @@ const stageInstallLayer = ({ calls, install }: RecordedStage) => {
           };
         }),
       ),
-      retry: recordIn(calls)('retry'),
+      updates: Stream.succeed(update),
     }),
   );
 };
@@ -103,12 +108,13 @@ export const recordedStageLayer = (stage: RecordedStage) => {
 /**
  * The services of the routes, with a Stage of which no test reads what it was told.
  */
-export const stillStageLayer = (install: InstallState) => {
+export const stillStageLayer = (install: InstallState, update: UpdateState = UpdateState.cases.Idle.make({})) => {
   return Layer.unwrap(
     Effect.map(Ref.make<readonly string[]>([]), (calls) => {
       return recordedStageLayer({
         calls,
         install,
+        update,
       });
     }),
   );

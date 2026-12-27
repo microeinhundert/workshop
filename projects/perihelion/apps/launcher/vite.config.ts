@@ -57,7 +57,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The package names its layer `layer`, as the test's own runner does.
-    files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts'],
+    files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts', 'tests/helpers/recorded-sentry.ts'],
     rules: {
       'import/no-namespace': 'off',
     },
@@ -119,8 +119,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
-    // the whole document, and a screen takes the focus as it appears.
-    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/use-screen-focus.ts'],
+    // the whole document, a screen takes the focus as it appears, and Escape hides details wherever the focus is.
+    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },

@@ -1,5 +1,7 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { firstOf, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, MutableRef, Option, Record, String } from 'effect';
+import { Array, Effect, MutableRef, Option, Record, String, Struct } from 'effect';
+import { Url } from 'effect/http';
 
 import { openVersionInstall } from '#src/features/install/lib/version-installer.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
@@ -11,7 +13,7 @@ import { VIEWER, type ViewerVersion } from '#tests/helpers/example-products.ts';
 import { PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
 import { statesToEnd } from '#tests/helpers/install-states.ts';
 import { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
-import { VIEWER_PLATFORM, VIEWER_PROTOCOL } from '#tests/helpers/packaged-viewer.ts';
+import { packagedViewer, VIEWER_PLATFORM, VIEWER_PROTOCOL } from '#tests/helpers/packaged-viewer.ts';
 import { signedAsIs } from '#tests/helpers/signed-as-is.ts';
 
 /**
@@ -26,13 +28,14 @@ const verifyList = listVerifier(VIEWER);
 
 /**
  * An app of a test that installs the viewer: the folder it keeps it in, the source it downloads from, the room its disk
- * has and the failures it was told of.
+ * has and the failures it was told of, those of an update apart.
  */
 export interface TestApp extends Omit<OfferingSource, 'source'> {
   readonly failures: MutableRef.MutableRef<readonly InstallFailure[]>;
   readonly folder: string;
   readonly free: MutableRef.MutableRef<number>;
   readonly source: MutableRef.MutableRef<Option.Option<VersionSource>>;
+  readonly updateFailures: MutableRef.MutableRef<readonly InstallFailure[]>;
 }
 
 /**
@@ -96,24 +99,47 @@ export const freshApp = Effect.gen(function* () {
     folder: yield* temporaryDirectory(),
     free: MutableRef.make(PLENTY),
     source: MutableRef.make(Option.some(source)),
+    updateFailures: MutableRef.make<readonly InstallFailure[]>([]),
   };
 
   return app;
 });
 
 /**
+ * Moves the source of an app to an address where nobody serves anything, as a machine without a network finds it.
+ */
+export const unplug = Effect.fnUntraced(function* ({ source }: TestApp) {
+  // Nothing listens on the first port of a machine.
+  const nowhere = yield* Effect.fromResult(Url.fromString('http://127.0.0.1:1/list.json'));
+
+  MutableRef.update(
+    source,
+    Option.map(
+      Struct.assign({
+        list: nowhere,
+      }),
+    ),
+  );
+});
+
+/**
  * Opens an app for as long as the effect runs, which gets the viewer's installation. It takes the viewer for its
  * machine that speaks its protocol.
  */
-export const opened = <Value, Failure, Requirements>({ failures, folder, free, source }: TestApp, use: (install: VersionInstall) => Effect.Effect<Value, Failure, Requirements>) => {
+export const opened = <Value, Failure, Requirements>({ failures, folder, free, source, updateFailures }: TestApp, use: (install: VersionInstall) => Effect.Effect<Value, Failure, Requirements>) => {
+  const toldOf = LookupTable.make({
+    install: failures,
+    update: updateFailures,
+  });
+
   const opening = openVersionInstall({
     folder,
     isFitting: ({ platform, protocol }) => {
       return platform === VIEWER_PLATFORM && protocol === VIEWER_PROTOCOL;
     },
-    onFailed: (failure) => {
+    onFailed: (failure, purpose) => {
       return Effect.sync(() => {
-        MutableRef.update(failures, Array.append(failure));
+        MutableRef.update(toldOf.get(purpose), Array.append(failure));
       });
     },
     product: VIEWER,
@@ -153,7 +179,7 @@ export const openedToEnd = (app: TestApp) => {
     app,
     Effect.fnUntraced(function* (install) {
       const states = yield* statesToEnd(install);
-      const installed = yield* install.installed;
+      const installed = yield* install.takeNewest;
 
       return {
         installed,
@@ -162,3 +188,29 @@ export const openedToEnd = (app: TestApp) => {
     }),
   );
 };
+
+/**
+ * An app with an installed viewer, whose source then offers a newer one. It is closed.
+ */
+export const offeredUpdate = Effect.gen(function* () {
+  const app = yield* freshApp;
+  const viewer = yield* packagedViewer();
+
+  const newer = yield* packagedViewer({
+    version: '1.1.0',
+  });
+
+  yield* offer(app, viewer);
+  const { installed } = yield* openedToEnd(app);
+  const first = yield* Effect.fromOption(installed);
+
+  yield* offer(app, newer);
+  MutableRef.set(app.server.asked, []);
+  MutableRef.set(app.server.listings, 0);
+
+  return {
+    app,
+    first,
+    newer,
+  };
+});

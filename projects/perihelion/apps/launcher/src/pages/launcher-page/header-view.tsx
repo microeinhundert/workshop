@@ -4,9 +4,11 @@ import type { ReactElement, Ref } from 'react';
 import type { LauncherHeader } from '#src/pages/launcher-page/launcher-view.ts';
 import { ScreenButtons } from '#src/pages/launcher-page/screen-buttons.tsx';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
+import type { StageNotice } from '#src/pages/launcher-page/stage-notice.ts';
 import { Button } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
+import { Notice } from '#src/shared/ui/notice.tsx';
 import { Status } from '#src/shared/ui/status.tsx';
 
 /**
@@ -21,12 +23,31 @@ interface HeaderViewProps {
 }
 
 /**
+ * Props of {@link StageNoticeView}: what is said of the installed Stage and of a newer one.
+ */
+interface StageNoticeViewProps {
+  readonly notice: StageNotice;
+}
+
+/**
+ * What the header says of the installed Stage and of a newer one.
+ */
+const StageNoticeView = ({ notice: { value, ...said } }: StageNoticeViewProps): ReactElement => {
+  if (value.kind !== 'figure') {
+    return <Notice {...said} light={value.light} value={value.text} />;
+  }
+
+  return <Notice {...said} light="none" value={<Figure isDecorative={false} part={value.part} text={value.text} />} />;
+};
+
+/**
  * The header over a screen of the Launcher.
  */
-export const HeaderView = ({ hands, header: { link, start, status }, linkRef, onReports }: HeaderViewProps): ReactElement => {
+export const HeaderView = ({ hands, header: { link, notice, start, status }, linkRef, onReports }: HeaderViewProps): ReactElement => {
   return (
     <Header
       link={Option.isSome(link) && <Button buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
+      notice={Option.isSome(notice) && <StageNoticeView notice={notice.value} />}
       status={Option.match(status, {
         onNone: Function.constNull,
         onSome: ({ figure, text }) => {

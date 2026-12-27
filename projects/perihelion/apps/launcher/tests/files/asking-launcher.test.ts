@@ -60,7 +60,10 @@ layer(NodeServices.layer, {
         assert.strictEqual(beforeAnswer, '');
 
         yield* keyed(page, 'Shift+Tab');
+        yield* focused(page, 'Stage 10.20.30');
+        yield* keyed(page, 'Shift+Tab');
         yield* focused(page, 'Start the Stage');
+        yield* keyed(page, 'Tab');
         yield* keyed(page, 'Tab');
         yield* focused(page, 'Yes, send reports');
         yield* keyed(page, 'Tab');

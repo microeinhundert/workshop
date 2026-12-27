@@ -1,4 +1,4 @@
-import { DiskFull, InstallState, SourceUnknown, VersionNumber } from '@microeinhundert/updates';
+import { DiskFull, InstallState, SourceUnknown, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Option } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -31,6 +31,7 @@ export const READY: LauncherSnapshot = {
   }),
   reports: 'unasked',
   run: StageRun.cases.Stopped.make({}),
+  update: UpdateState.cases.Idle.make({}),
 };
 
 /**

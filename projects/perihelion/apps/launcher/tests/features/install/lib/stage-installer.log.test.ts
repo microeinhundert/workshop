@@ -1,13 +1,13 @@
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { exitedWith, printedBy, standInSpawner, structuredLogs, unspawnableSpawner } from '@microeinhundert/test-kit';
-import { INSTALL_PLATFORM, statesToEnd } from '@microeinhundert/updates/testing';
+import { INSTALL_PLATFORM, statesToEnd, updatesToRest } from '@microeinhundert/updates/testing';
 import { Effect, FileSystem, Layer, MutableRef, Option, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { freshLauncher, offer, opened } from '#tests/helpers/install-runs.ts';
+import { freshLauncher, offer, offeredUpdate, opened } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
@@ -54,6 +54,22 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
       const { logLines } = yield* printedBy(opened(launcher, statesToEnd));
 
       deepStrictEqual(logLines, [lineOf('SourceUnknown', 'none')]);
+    });
+  });
+
+  it.effect('tells a newer Stage that fails to arrive apart from an installation', () => {
+    return Effect.gen(function* () {
+      const { launcher } = yield* offeredUpdate;
+
+      MutableRef.set(launcher.server.files, {});
+      const { logLines } = yield* printedBy(opened(launcher, updatesToRest));
+
+      deepStrictEqual(logLines, [
+        {
+          ...lineOf('SourceUnreachable', 'The source answered 404.'),
+          message: 'stage_update_failed',
+        },
+      ]);
     });
   });
 

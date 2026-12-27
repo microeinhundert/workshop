@@ -1,31 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
 import * as Sentry from '@microeinhundert/sentry';
-import { Array, Duration, Effect, Function, Layer, Option, Redacted, Stream } from 'effect';
+import { Array, Duration, Effect, Function, Option, Stream } from 'effect';
 
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { withoutTraces } from '#src/shared/lib/launcher-trace.ts';
 import { CASE_TIMEOUT, controlAt, freeze, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
-import { failuresIn, recordedSentry, traceIdsIn, tracesIn } from '#tests/helpers/recorded-sentry.ts';
-
-/**
- * Runs the Launcher's part of a test as the Launcher does, with everything it traces sent to a stand-in for Sentry:
- * gives what was sent.
- */
-const tracesOf = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
-  const { clientLayer, sent } = yield* recordedSentry;
-
-  const reportsLayer = Sentry.layer({
-    dsn: Redacted.make('https://launcher@sentry.test/1'),
-    tracesSampleRate: 1,
-  });
-
-  yield* effect.pipe(withoutTraces, provideBuilt(Layer.provide(reportsLayer, clientLayer)));
-
-  return yield* sent;
-});
+import { failuresIn, traceIdsIn, tracesIn, tracesOf } from '#tests/helpers/recorded-sentry.ts';
 
 describe(
   'What the control of the Stage reports',

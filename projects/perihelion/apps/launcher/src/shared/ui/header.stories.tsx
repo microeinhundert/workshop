@@ -6,12 +6,18 @@ import { EmptyWindow, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { Button } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
+import { Notice } from '#src/shared/ui/notice.tsx';
 import { Status } from '#src/shared/ui/status.tsx';
 
 /**
  * The line that opens the page about reports.
  */
 const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
+
+/**
+ * What holds on every screen, in its longest words.
+ */
+const NOTICE = <Notice details={['Version 10.21.30 has arrived.', 'The Launcher is unpacking it.']} label="New Stage" light="passing" news="" phase="unpacking" value="unpacking" />;
 
 /**
  * The step on from what goes on.
@@ -23,12 +29,14 @@ const STEP = <Button buttonRef={null} isBusy={false} label="Start it again" look
  * what is read says that they are two things.
  *
  * - At its left stands what goes on, with the step on from there: only while a page about something else is shown.
- * - At its right stands the way to a page of its own: only while no such page is.
+ * - At its right stands what holds on every screen, and beside it the way to a page of its own: only while no such page
+ *   is. Its place is kept, so that what holds on every screen never moves.
  * - It does not grow with the window, as little as the window's own buttons do.
  */
 const meta = preview.meta({
   args: {
     link: false,
+    notice: NOTICE,
     status: <Status figure={<Figure isDecorative={false} part={0.42} text="42 %" />} text="Downloading the Stage" />,
     step: null,
   },
@@ -64,7 +72,12 @@ export const WithStep = meta.story({
 
 WithStep.test('keeps its words and the step apart in the smallest window', SMALLEST_WINDOW, async ({ canvas }) => {
   const words = canvas.getByText('The Stage is no longer running').getBoundingClientRect();
-  const step = canvas.getByRole('button').getBoundingClientRect();
+
+  const step = canvas
+    .getByRole('button', {
+      name: 'Start it again',
+    })
+    .getBoundingClientRect();
 
   await expect(step.left - words.right).toBeCloseTo(16, 0);
 });

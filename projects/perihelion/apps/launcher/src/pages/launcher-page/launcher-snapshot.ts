@@ -1,4 +1,4 @@
-import { InstallState } from '@microeinhundert/updates';
+import { InstallState, UpdateState } from '@microeinhundert/updates';
 import { Effect, Schema, Stream } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
@@ -14,6 +14,7 @@ export const LauncherSnapshot = Schema.Struct({
   install: InstallState,
   reports: ReportsState,
   run: StageRun,
+  update: UpdateState,
 });
 
 /**
@@ -29,12 +30,13 @@ export const launcherSnapshots = Effect.gen(function* () {
   const stageControl = yield* StageControl;
   const reports = yield* Reports;
 
-  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes).pipe(
-    Stream.map(([install, areReported, run]): LauncherSnapshot => {
+  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes, stageInstall.updates).pipe(
+    Stream.map(([install, areReported, run, update]): LauncherSnapshot => {
       return {
         install,
         reports: areReported,
         run,
+        update,
       };
     }),
   );

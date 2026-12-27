@@ -10,6 +10,7 @@ import { LauncherStageSource } from '#src/features/install/model/launcher-stage-
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { STAGE } from '#src/features/install/model/stage-version.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
+import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
  * A Launcher of a test: its folder and the source it downloads from.
@@ -56,7 +57,7 @@ export const openedToEnd = (launcher: TestLauncher) => {
     launcher,
     Effect.fnUntraced(function* (install) {
       const states = yield* statesToEnd(install);
-      const installed = yield* install.installed;
+      const installed = yield* install.takeNewest;
 
       return {
         installed,
@@ -65,3 +66,25 @@ export const openedToEnd = (launcher: TestLauncher) => {
     }),
   );
 };
+
+/**
+ * A launcher with an installed Stage, whose server then offers a newer one. It is closed.
+ */
+export const offeredUpdate = Effect.gen(function* () {
+  const launcher = yield* freshLauncher;
+  const stage = yield* packagedStage();
+
+  const newer = yield* packagedStage({
+    version: '1.1.0',
+  });
+
+  yield* offer(launcher, stage);
+  yield* opened(launcher, statesToEnd);
+  yield* offer(launcher, newer);
+
+  return {
+    launcher,
+    newer,
+    stage,
+  };
+});

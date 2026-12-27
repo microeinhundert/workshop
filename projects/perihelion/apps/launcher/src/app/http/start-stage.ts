@@ -7,20 +7,20 @@ import { StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 
 /**
- * Starts the installed Stage.
+ * Starts the newest installed Stage.
  */
 export const action = routes.handler(() => {
   return commandOutcome(
     Effect.gen(function* () {
       const stageInstall = yield* StageInstall;
       const stageControl = yield* StageControl;
-      const installed = yield* stageInstall.installed;
+      const newest = yield* stageInstall.takeNewest;
 
-      if (Option.isNone(installed)) {
+      if (Option.isNone(newest)) {
         return yield* StageNotInstalled.make({});
       }
 
-      return yield* stageControl.start(installed.value);
+      return yield* stageControl.start(newest.value);
     }),
   );
 });

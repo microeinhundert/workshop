@@ -1,6 +1,6 @@
 # @microeinhundert/perihelion-launcher
 
-The Launcher is the desktop app people play Perihelion with. It downloads the Stage when it is first opened, starts and stops it, warns of its flashing lights, and plays, pauses and seeks its Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). It is private.
+The Launcher is the desktop app people play Perihelion with. It downloads the Stage when it is first opened, keeps it current, starts and stops it, warns of its flashing lights, and plays, pauses and seeks its Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). It is private.
 
 ![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](tests/pictures/perihelion-launcher-screens-stage-ready.png)
 
@@ -32,7 +32,7 @@ npm run package
 
 ### Publish a Version of the Stage
 
-A Launcher finds the Versions of the Stage in a signed Version list, and downloads the newest that fits it.
+A Launcher finds the Versions of the Stage in a signed Version list, and downloads the newest that fits it. One that has a Stage already gets the newer one within hours, without asking ([How a newer Stage arrives](#how-a-newer-stage-arrives)).
 
 1. **Create the key**, once. The command writes the private key into a new file that only you can read, and prints the public key, which is the value of `PERIHELION_STAGE_KEY`:
 
@@ -80,6 +80,14 @@ Both files can also lie in one folder of any server: leave `--archive-address` o
 
 Set the first two or neither: one without the other fails the build, as an address that is none of a project in Sentry does. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
+### How a newer Stage arrives
+
+An installed Stage is ready without the network. The Launcher then asks for the Version list, as it opens and every 4 hours while it stays open, or after 15 minutes where the source could not be reached. It downloads a newer Stage that fits it, checks it and unpacks it beside the installed one, which stays as it is even while it plays. The next start opens the newer one.
+
+A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking" or "New Stage ready". The pointer, the keyboard or a tap on it shows the rest. It never asks for anything.
+
+An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped.
+
 ### Reports
 
 The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
@@ -98,7 +106,7 @@ What is sent after a yes:
 
 - **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
 - **Logs**: every line of `launcher.log` from then on.
-- **Traces**: how long it took to open, to install the Stage, to start it until it answers, and each command to it. All of them are sent, since only a person's doing begins one. What the Launcher asks a running Stage all the time makes none.
+- **Traces**: how long it took to open, to install the Stage, to look for a newer one and get it, to start it until it answers, and each command to it. All of them are sent, since only a person's doing begins one, but for the look for a newer Stage, which comes every few hours. What the Launcher asks a running Stage all the time makes none.
 - **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_CONSENT`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
 Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
@@ -128,7 +136,7 @@ The packaged app cannot be started as plain Node (`ELECTRON_RUN_AS_NODE`) and ig
 
 Everything is in `~/Library/Application Support/Perihelion`. To start afresh, quit the Launcher and delete that folder.
 
-- `stage/versions/` holds the Stage it installed, in a folder named after its version, and `stage/archives/` a download that has not ended. Stages of earlier versions stay in `stage/versions/`: delete their folders by hand if you want the room back, while the Launcher is closed.
+- `stage/versions/` holds the Stages it installed, each in a folder named after its version, and `stage/archives/` a download that has not ended. The newest that fits is the one that starts. Those before it stay: delete their folders by hand if you want the room back, while the Launcher is closed.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
@@ -159,7 +167,8 @@ A new space also needs an example on the page about spacing, and a new colour it
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
-- **It does not update.** A new version of the Launcher is downloaded by hand. An installed Stage stays as it is until a Launcher comes that speaks another version of its API. That Launcher downloads a Stage of its own and does not remove the earlier one ([Where it keeps its files](#where-it-keeps-its-files)).
+- **It does not update itself.** A new version of the Launcher is downloaded by hand. The Stage updates by itself ([How a newer Stage arrives](#how-a-newer-stage-arrives)), but only to one that speaks this Launcher's version of the API.
+- **It does not go back.** The newest installed Stage is the one that starts, even where it doesn't work. Every Stage before it stays on the disk and takes its room ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.
 - **A report on its way may still arrive after a no**, where the network already has it. A Stage that runs or is just starting keeps what it was started with, and reports until it is closed.

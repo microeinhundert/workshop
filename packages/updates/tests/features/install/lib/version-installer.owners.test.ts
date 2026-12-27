@@ -5,16 +5,19 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, ErrorReporter, Function, MutableRef, Option, String, Struct } from 'effect';
 
 import { openVersionInstall } from '#src/features/install/lib/version-installer.ts';
+import type { FetchPurpose } from '#src/features/install/model/install-settings.ts';
+import type { VersionInstall } from '#src/features/install/model/version-install.ts';
 import { VersionNumber } from '#src/features/version-list/model/version.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
 import { bundleFiles } from '#tests/helpers/bundle-files.ts';
-import { PLAYER, PLAYER_PROGRAM } from '#tests/helpers/example-products.ts';
+import { PLAYER, PLAYER_PROGRAM, VIEWER } from '#tests/helpers/example-products.ts';
 import { INSTALL_PLATFORM, PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
-import { freshApp, offer, opened, retriedAfter } from '#tests/helpers/install-runs.ts';
+import { freshApp, offer, offeredUpdate, opened, retriedAfter, VIEWER_RECORD } from '#tests/helpers/install-runs.ts';
 import { failureOf, failureTag, statesToEnd } from '#tests/helpers/install-states.ts';
 import { offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
 import { packagedViewer, VIEWER_PLATFORM } from '#tests/helpers/packaged-viewer.ts';
 import { packedArchive } from '#tests/helpers/packed-archive.ts';
+import { updatesToRest } from '#tests/helpers/update-states.ts';
 
 /**
  * Offers a packaged player on the server of a source.
@@ -41,44 +44,86 @@ const packagedPlayer = Effect.gen(function* () {
 });
 
 /**
- * An app of the player whose source offers it, opened until it is installed, and what ran within its fetching: how
- * often it fetched, and the states up to the end of the last opening.
+ * An app of the player whose source offers it, how to open it for as long as an effect takes, and what it fetched for.
  */
 const playerApp = Effect.gen(function* () {
   const offering = yield* offeringSource;
   const player = yield* packagedPlayer;
   const folder = yield* temporaryDirectory();
-  const fetches = MutableRef.make(0);
+  const fetches = MutableRef.make<readonly FetchPurpose[]>([]);
 
   yield* offerPlayer(offering, player);
 
-  const open = Effect.gen(function* () {
-    const install = yield* openVersionInstall({
-      aroundFetch: (fetch) => {
-        return Effect.andThen(
-          Effect.sync(() => {
-            MutableRef.increment(fetches);
-          }),
-          fetch,
-        );
-      },
-      folder,
-      isFitting: Function.constTrue,
-      onFailed: Function.constant(Effect.void),
-      product: PLAYER,
-      recordFile: 'player.json',
-      source: Option.some(offering.source),
-    });
+  const opening = openVersionInstall({
+    aroundFetch: (fetch, purpose) => {
+      return Effect.andThen(
+        Effect.sync(() => {
+          MutableRef.update(fetches, Array.append(purpose));
+        }),
+        fetch,
+      );
+    },
+    folder,
+    isFitting: Function.constTrue,
+    onFailed: Function.constant(Effect.void),
+    product: PLAYER,
+    recordFile: 'player.json',
+    source: Option.some(offering.source),
+  });
 
-    yield* statesToEnd(install);
-
-    return yield* install.installed;
-  }).pipe(Effect.scoped, Effect.provideService(FreeSpace, roomOf(MutableRef.make(PLENTY))));
+  /**
+   * Opens the app for as long as the effect runs, which gets the player's installation.
+   */
+  const open = <Value, Failure, Requirements>(use: (install: VersionInstall) => Effect.Effect<Value, Failure, Requirements>) => {
+    return Effect.flatMap(opening, use).pipe(Effect.scoped, Effect.provideService(FreeSpace, roomOf(MutableRef.make(PLENTY))));
+  };
 
   return {
     fetches,
     open,
     player,
+  };
+});
+
+/**
+ * What the fetching of an update breaks with.
+ */
+const FETCH_CRASH = 'the trace is broken';
+
+/**
+ * What comes of a look for an update of an installed viewer where what its owner runs around it crashes: the failures
+ * the owner was told of, and the crashes that were reported.
+ */
+const crashingUpdate = Effect.gen(function* () {
+  const { app } = yield* offeredUpdate;
+  const crashes = MutableRef.make<readonly string[]>([]);
+  const failures = MutableRef.make<readonly string[]>([]);
+
+  const reporter = ErrorReporter.make(({ error }) => {
+    MutableRef.update(crashes, Array.append(error.message));
+  });
+
+  const opening = openVersionInstall({
+    aroundFetch: () => {
+      return Effect.die(new Error(FETCH_CRASH));
+    },
+    folder: app.folder,
+    isFitting: Function.constTrue,
+    onFailed: ({ _tag }, purpose) => {
+      return Effect.sync(() => {
+        MutableRef.update(failures, Array.append(`${purpose}: ${_tag}`));
+      });
+    },
+    product: VIEWER,
+    recordFile: VIEWER_RECORD,
+    source: MutableRef.get(app.source),
+  });
+
+  yield* Effect.flatMap(opening, updatesToRest).pipe(Effect.scoped, Effect.provideService(FreeSpace, roomOf(MutableRef.make(PLENTY))), provideBuilt(ErrorReporter.layer([reporter])));
+
+  return {
+    crashes: MutableRef.get(crashes),
+    failures: MutableRef.get(failures),
   };
 });
 
@@ -131,7 +176,11 @@ layer(INSTALL_PLATFORM, {
   it.effect('installs a Version of a product that says nothing of its own', () => {
     return Effect.gen(function* () {
       const { open, player } = yield* playerApp;
-      const installed = yield* open;
+
+      const installed = yield* open((install) => {
+        return Effect.andThen(statesToEnd(install), install.takeNewest);
+      });
+
       const { executable } = yield* Effect.fromOption(installed);
 
       assertSome(Option.map(installed, Struct.get('version')), player.version);
@@ -139,17 +188,26 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('fetches within what the owner runs around it, and never where a Version is installed', () => {
+  it.effect('fetches within what the owner runs around it, and says what for', () => {
     return Effect.gen(function* () {
       const { fetches, open } = yield* playerApp;
 
-      yield* open;
-      const afterFirst = MutableRef.get(fetches);
+      yield* open(statesToEnd);
+      const onFirst = MutableRef.get(fetches);
 
-      yield* open;
+      yield* open(updatesToRest);
 
-      assert.strictEqual(afterFirst, 1);
-      assert.strictEqual(MutableRef.get(fetches), 1);
+      deepStrictEqual(onFirst, ['install']);
+      deepStrictEqual(MutableRef.get(fetches), ['install', 'update']);
+    });
+  });
+
+  it.effect('reports a crash of an update, tells the owner of it and rests', () => {
+    return Effect.gen(function* () {
+      const { crashes, failures } = yield* crashingUpdate;
+
+      deepStrictEqual(crashes, [FETCH_CRASH]);
+      deepStrictEqual(failures, ['update: LibraryUnusable']);
     });
   });
 

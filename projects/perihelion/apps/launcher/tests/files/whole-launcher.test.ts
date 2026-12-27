@@ -29,6 +29,20 @@ const begun = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
+ * Waits until the notice of the header says these words, and no others.
+ */
+const noticeShown = (page: Page, name: string) => {
+  return Effect.promise(() => {
+    return page
+      .getByRole('button', {
+        exact: true,
+        name,
+      })
+      .waitFor();
+  });
+};
+
+/**
  * Quits the Launcher while its Stage runs: gives its exit code, and whether a process of the Stage's is left.
  */
 const quitWithStage = Effect.fnUntraced(function* (application: ElectronApplication, stagePid: number) {
@@ -94,6 +108,33 @@ layer(INSTALL_PLATFORM, {
 
         assert.strictEqual(lastExitCode, 0);
         assert.lengthOf(MutableRef.get(server.asked), 1);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'gets a newer Stage by itself beside the installed one, and starts it the next time',
+    () => {
+      return Effect.gen(function* () {
+        const { offerVersion, open, server } = yield* readyToOpen(WHOLE);
+        const first = yield* open();
+
+        yield* noticeShown(first.page, 'Stage 1.0.0');
+        yield* quit(first.application);
+        yield* offerVersion('1.1.0');
+
+        const { application, page } = yield* open();
+
+        yield* noticeShown(page, 'New Stage ready');
+        yield* screenShown(page, 'The Stage is ready');
+        yield* begun(page);
+        yield* noticeShown(page, 'Stage 1.1.0');
+
+        const exitCode = yield* quit(application);
+
+        assert.strictEqual(exitCode, 0);
+        assert.lengthOf(MutableRef.get(server.asked), 2);
       });
     },
     RUN_TIMEOUT,

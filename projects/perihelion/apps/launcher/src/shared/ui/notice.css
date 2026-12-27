@@ -1,0 +1,160 @@
+.notice {
+  -webkit-app-region: no-drag;
+  position: relative;
+}
+
+/**
+ * As quiet as the line beside it, and as large to press.
+ */
+.notice-button {
+  align-items: center;
+  background: none;
+  block-size: var(--button-small-height);
+  border: 0;
+  color: var(--color-quiet);
+  display: flex;
+  font: var(--control-small-font);
+  font-stretch: var(--control-width);
+  letter-spacing: var(--control-small-spacing);
+  padding: 0;
+  position: relative;
+  transition: color var(--time-answer) var(--ease-soft);
+  white-space: nowrap;
+
+  &::after {
+    block-size: var(--target);
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  &:hover {
+    color: var(--color-paper);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-paper);
+    outline-offset: var(--stroke-focus);
+  }
+}
+
+/**
+ * Words that take the place of others come as those of a screen do.
+ */
+.notice-words {
+  animation: notice-arrive var(--time-arrive) var(--ease-soft) backwards;
+  text-box: trim-both cap alphabetic;
+  text-decoration: underline dotted var(--stroke-rule) var(--color-underline);
+  text-underline-offset: var(--control-underline-offset);
+}
+
+/**
+ * The colours of the light lie behind the letters, and show where the letters give up their own. While the light
+ * passes they are spread so far that the letters stand in one of them.
+ */
+.notice-value {
+  background-clip: text;
+  background-image: linear-gradient(90deg, var(--colors-light));
+  font-variant-numeric: tabular-nums;
+  transition: color var(--time-arrive) var(--ease-soft);
+
+  &[data-light='passing'] {
+    animation: notice-pass var(--time-pass) linear infinite alternate;
+    background-size: 5000% 100%;
+    color: transparent;
+  }
+
+  &[data-light='full'] {
+    color: transparent;
+  }
+}
+
+/**
+ * The room above the panel belongs to it, so that the pointer reaches it without losing it.
+ */
+.notice-details {
+  color: var(--color-quiet);
+  font: var(--control-small-font);
+  font-stretch: var(--control-width);
+  inline-size: max-content;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  letter-spacing: var(--control-small-spacing);
+  opacity: 0;
+  padding-block-start: var(--space-word);
+  position: absolute;
+  transition:
+    opacity var(--time-answer) var(--ease-soft),
+    visibility var(--time-answer);
+  visibility: hidden;
+
+  &[data-shown='true'] {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.notice-panel {
+  background-color: var(--color-ground);
+  border: var(--stroke-rule) solid var(--color-frame);
+  display: grid;
+  gap: var(--space-word);
+  padding: var(--space-header);
+
+  & > :first-child {
+    color: var(--color-paper);
+  }
+}
+
+.notice-news {
+  block-size: var(--unseen);
+  clip-path: inset(50%);
+  inline-size: var(--unseen);
+  overflow: hidden;
+  position: absolute;
+}
+
+@keyframes notice-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes notice-pass {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+/**
+ * What passes stands still, in one colour of the light.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .notice-value[data-light='passing'] {
+    animation: none;
+  }
+}
+
+/**
+ * In colours of the person's own every word has the colour of what it is part of.
+ */
+@media (forced-colors: active) {
+  .notice-button {
+    color: ButtonText;
+  }
+
+  .notice-panel,
+  .notice-panel > :first-child {
+    color: CanvasText;
+  }
+
+  .notice-value {
+    background: none;
+
+    &[data-light] {
+      color: ButtonText;
+    }
+  }
+}

@@ -1,5 +1,5 @@
-import { InstallState, VersionNumber } from '@microeinhundert/updates';
-import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
+import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Schedule, Schema, Stream, Struct, SubscriptionRef } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
@@ -38,6 +38,15 @@ const ARRIVED = [0, 0.25, 0.5, 0.75, 1];
  * too.
  */
 export const HeldState = Schema.fromJsonString(LauncherSnapshot.mapFields(Struct.omit(['reports'])));
+
+/**
+ * What the stand-in begins in where it is not held.
+ */
+const BEGINNING: typeof HeldState.Type = {
+  install: InstallState.cases.Checking.make({}),
+  run: StageRun.cases.Stopped.make({}),
+  update: UpdateState.cases.Idle.make({}),
+};
 
 /**
  * The one state the stand-in begins in and stays in, for a picture of it; none where it plays its part from the start.
@@ -103,16 +112,8 @@ const installIn = (state: SubscriptionRef.SubscriptionRef<InstallState>) => {
  */
 const standInInstall = Effect.gen(function* () {
   const held = yield* heldSnapshot;
-
-  const state = yield* SubscriptionRef.make<InstallState>(
-    Option.match(held, {
-      onNone: () => {
-        return InstallState.cases.Checking.make({});
-      },
-      onSome: Struct.get('install'),
-    }),
-  );
-
+  const { install, update } = Option.getOrElse(held, Function.constant(BEGINNING));
+  const state = yield* SubscriptionRef.make<InstallState>(install);
   const fileSystem = yield* FileSystem.FileSystem;
   const installation = installIn(state).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem));
 
@@ -122,8 +123,9 @@ const standInInstall = Effect.gen(function* () {
 
   return StageInstall.of({
     changes: SubscriptionRef.changes(state),
+    retry: installation,
     // Held in one state, it has nothing to start, so a start is refused too.
-    installed: pipe(
+    takeNewest: pipe(
       Option.liftPredicate(held, Option.isNone),
       Option.as({
         executable: '/stand-in/Perihelion',
@@ -131,7 +133,7 @@ const standInInstall = Effect.gen(function* () {
       }),
       Effect.succeed,
     ),
-    retry: installation,
+    updates: Stream.succeed(update),
   });
 });
 
@@ -201,15 +203,8 @@ const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRe
  */
 const standInStage = Effect.gen(function* () {
   const held = yield* heldSnapshot;
-
-  const run = yield* SubscriptionRef.make<StageRun>(
-    Option.match(held, {
-      onNone: () => {
-        return StageRun.cases.Stopped.make({});
-      },
-      onSome: Struct.get('run'),
-    }),
-  );
+  const begun = Option.getOrElse(held, Function.constant(BEGINNING));
+  const run = yield* SubscriptionRef.make<StageRun>(begun.run);
 
   const setTransport: StageControl['Service']['setTransport'] = Option.isSome(held) ? goNowhere : goTo(run);
 

@@ -1,0 +1,214 @@
+import { Array, Function } from 'effect';
+import { expect, type screen, waitFor } from 'storybook/test';
+
+import preview from '#.storybook/preview.ts';
+import { EmptyWindow, FORCED_COLORS, REDUCED_MOTION, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
+import { Button } from '#src/shared/ui/button.tsx';
+import { Figure } from '#src/shared/ui/figure.tsx';
+import { Header } from '#src/shared/ui/header.tsx';
+import { Notice } from '#src/shared/ui/notice.tsx';
+
+/**
+ * The line that stands beside it.
+ */
+const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
+
+/**
+ * What finds the details in a story.
+ */
+type DetailsCanvas = Pick<typeof screen, 'findByRole' | 'queryByRole'>;
+
+/**
+ * Waits until the details have come and stand: gives them. Details that are on their way out are not shown.
+ */
+const shown = async (canvas: DetailsCanvas) => {
+  const details = await canvas.findByRole('tooltip');
+
+  await Promise.all(
+    Array.map(details.getAnimations(), ({ finished }) => {
+      return finished;
+    }),
+  );
+  await expect(details).toBeVisible();
+
+  return details;
+};
+
+/**
+ * Waits until the details are gone.
+ */
+const hidden = async (canvas: DetailsCanvas) => {
+  await waitFor(async () => {
+    await expect(canvas.queryByRole('tooltip')).toBeNull();
+  });
+};
+
+/**
+ * What holds on every screen, in the corner of the window: a label with one number or one word. What there is to know
+ * beside it shows under the pointer, with the keyboard on it and after a tap.
+ *
+ * - It never asks for anything: a person who does not care never has to look at it.
+ * - Colour alone lifts it: the light passes through its word while something goes on, and stands in it where something
+ *   new is there. At rest it is as quiet as the line beside it.
+ * - It grows away from what stands beside it, so that nothing moves as its words change.
+ * - A screen reader is told what is new, once, and never a percent.
+ */
+const meta = preview.meta({
+  args: {
+    details: ['Version 1.4.0 is installed.', 'A newer one arrives by itself.'],
+    label: 'Stage',
+    light: 'none',
+    news: '',
+    phase: 'installed',
+    value: '1.4.0',
+  },
+  component: Notice,
+  render: (args) => {
+    return (
+      <EmptyWindow>
+        <Header link={LINK} notice={<Notice {...args} />} status={null} step={null} />
+      </EmptyWindow>
+    );
+  },
+  title: 'Parts/Notice',
+});
+
+/**
+ * At rest: nothing new, and nothing to do.
+ */
+export const AtRest = meta.story({
+  name: 'At rest',
+});
+
+AtRest.test('shows its details while the pointer is over it or over them', async ({ canvas, userEvent }) => {
+  const notice = canvas.getByRole('button', {
+    name: 'Stage 1.4.0',
+  });
+
+  await hidden(canvas);
+  await userEvent.hover(notice);
+  await shown(canvas);
+  await userEvent.hover(canvas.getByText('Version 1.4.0 is installed.'));
+  await shown(canvas);
+  await userEvent.unhover(canvas.getByText('Version 1.4.0 is installed.'));
+  await hidden(canvas);
+});
+
+AtRest.test('shows and describes itself with the keyboard on it, and Escape hides its details alone', async ({ canvas, userEvent }) => {
+  await userEvent.tab();
+
+  const notice = canvas.getByRole('button', {
+    name: 'Stage 1.4.0',
+  });
+
+  await expect(notice).toHaveFocus();
+  await shown(canvas);
+  await expect(notice).toHaveAccessibleDescription('Version 1.4.0 is installed. A newer one arrives by itself.');
+  await userEvent.keyboard('{Escape}');
+  await hidden(canvas);
+  await expect(notice).toHaveFocus();
+});
+
+AtRest.test('keeps its details after a tap until something else is tapped', async ({ canvas, userEvent }) => {
+  const notice = canvas.getByRole('button', {
+    name: 'Stage 1.4.0',
+  });
+
+  await userEvent.pointer({
+    keys: '[TouchA]',
+    target: notice,
+  });
+  await shown(canvas);
+  await userEvent.pointer({
+    keys: '[TouchA]',
+    target: canvas.getByRole('button', {
+      name: 'Reports are off',
+    }),
+  });
+  await hidden(canvas);
+});
+
+AtRest.test('keeps its details inside the smallest window', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      name: 'Stage 1.4.0',
+    }),
+  );
+
+  const details = await shown(canvas);
+  const { bottom, left, right } = details.getBoundingClientRect();
+
+  await expect(left).toBeGreaterThan(0);
+  await expect(right).toBeLessThan(innerWidth);
+  await expect(bottom).toBeLessThan(innerHeight);
+});
+
+/**
+ * Something of unknown length goes on: the light passes through its colours in the word that is there.
+ */
+export const Passing = meta.story({
+  args: {
+    details: ['Version 1.4.0 is installed.', 'The Launcher is looking for a newer one.'],
+    light: 'passing',
+  },
+});
+
+Passing.test('stands still where less motion is asked for', REDUCED_MOTION, async ({ canvas }) => {
+  await expect(canvas.getByText('1.4.0').getAnimations()).toHaveLength(0);
+});
+
+/**
+ * Something whose end is known, in the colour the light has at its part.
+ */
+export const Counting = meta.story({
+  args: {
+    details: ['Version 1.5.0 is on its way.', '1.1 GB of 2.6 GB'],
+    label: 'New Stage',
+    news: 'A new Stage is on its way.',
+    phase: 'downloading',
+    value: <Figure isDecorative={false} part={0.42} text="42%" />,
+  },
+});
+
+Counting.test('tells what is new without its figure', async ({ canvas }) => {
+  await expect(canvas.getByRole('status')).toHaveTextContent(/^A new Stage is on its way\.$/u);
+});
+
+/**
+ * Something new is there, in all the colours of the light, with its details open.
+ */
+export const Arrived = meta.story({
+  args: {
+    details: ['Version 1.5.0 is ready.', 'It opens the next time you start the Stage.'],
+    label: 'New Stage',
+    light: 'full',
+    news: 'A new Stage is ready.',
+    phase: 'ready',
+    value: 'ready',
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    await shown(canvas);
+  },
+  tags: ['picture'],
+});
+
+Arrived.test('is read in the reader’s own colours', FORCED_COLORS, async ({ canvas }) => {
+  const { backgroundImage, color } = getComputedStyle(canvas.getByText('ready'));
+
+  await expect(backgroundImage).toBe('none');
+  await expect(color).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+/**
+ * The longest words there are.
+ */
+export const Longest = meta.story({
+  args: {
+    details: ['Version 10.21.30 has arrived.', 'The Launcher is unpacking it.'],
+    label: 'New Stage',
+    light: 'passing',
+    phase: 'unpacking',
+    value: 'unpacking',
+  },
+});

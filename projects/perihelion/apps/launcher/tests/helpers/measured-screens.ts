@@ -1,6 +1,6 @@
 import { Array } from 'effect';
 
-import { DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
+import { DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, LOST_UNPACKING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
 
 /**
  * What lies where the Launcher keeps the answer about reports: a yes, a no, nothing yet, or something that keeps it
@@ -132,6 +132,12 @@ const REPORTS_SCREENS: readonly MeasuredScreen[] = [
     name: 'the question once the Stage has closed',
     presses: [],
     state: LOST,
+  },
+  {
+    answer: 'none',
+    name: 'the question while a newer Stage is unpacked',
+    presses: [],
+    state: LOST_UNPACKING,
   },
   {
     answer: 'blocked',

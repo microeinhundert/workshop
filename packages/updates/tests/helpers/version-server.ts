@@ -44,6 +44,10 @@ export interface VersionServer {
    * What it offers, by path.
    */
   readonly files: MutableRef.MutableRef<OfferedFiles>;
+  /**
+   * How often it was asked for the list.
+   */
+  readonly listings: MutableRef.MutableRef<number>;
   readonly manner: MutableRef.MutableRef<ArchiveManner>;
   /**
    * The archives it sends a request on for, each as the address it sends it to, by path.
@@ -105,30 +109,40 @@ const answerArchive = (bytes: Uint8Array, range: Option.Option<string>, manner: 
 };
 
 /**
- * Answers a request with the file at its path, or with the address it moved to, and keeps what was asked of an archive.
+ * Keeps what a request asked for: how often the list, and which range of an archive.
  */
-const answerWith = ({ asked, files, manner, moved }: Omit<VersionServer, 'address'>) => {
+const keepAsked = ({ asked, listings }: Omit<VersionServer, 'address'>, { url }: HttpServerRequest.HttpServerRequest, range: Option.Option<string>) => {
+  return Effect.sync(() => {
+    if (String.endsWith(url, '.json')) {
+      MutableRef.increment(listings);
+    } else {
+      MutableRef.update(asked, Array.append(range));
+    }
+  });
+};
+
+/**
+ * Answers a request with the file at its path, or with the address it moved to, and keeps what was asked for.
+ */
+const answerWith = (server: Omit<VersionServer, 'address'>) => {
   return Effect.fnUntraced(
     function* (httpServerRequest: HttpServerRequest.HttpServerRequest) {
-      const elsewhere = Record.get(MutableRef.get(moved), httpServerRequest.url);
+      const elsewhere = Record.get(MutableRef.get(server.moved), httpServerRequest.url);
+      const range = Headers.get(httpServerRequest.headers, 'range');
+
+      yield* keepAsked(server, httpServerRequest, range);
 
       if (Option.isSome(elsewhere)) {
-        MutableRef.update(asked, Array.append(Headers.get(httpServerRequest.headers, 'range')));
-
         return HttpServerResponse.redirect(elsewhere.value);
       }
 
-      const file = yield* Effect.fromOption(Record.get(MutableRef.get(files), httpServerRequest.url));
+      const file = yield* Effect.fromOption(Record.get(MutableRef.get(server.files), httpServerRequest.url));
 
       if (String.endsWith(httpServerRequest.url, '.json')) {
         return HttpServerResponse.uint8Array(file);
       }
 
-      const range = Headers.get(httpServerRequest.headers, 'range');
-
-      MutableRef.update(asked, Array.append(range));
-
-      return answerArchive(file, range, MutableRef.get(manner));
+      return answerArchive(file, range, MutableRef.get(server.manner));
     },
     Effect.orElseSucceed(() => {
       return HttpServerResponse.empty({
@@ -145,6 +159,7 @@ export const versionServer = Effect.gen(function* () {
   const server = {
     asked: MutableRef.make<readonly Option.Option<string>[]>([]),
     files: MutableRef.make<OfferedFiles>({}),
+    listings: MutableRef.make(0),
     manner: MutableRef.make<ArchiveManner>('serves'),
     moved: MutableRef.make<MovedFiles>({}),
   };

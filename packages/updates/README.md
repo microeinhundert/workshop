@@ -1,6 +1,6 @@
 # @microeinhundert/updates
 
-What an app needs to bring out new builds of a product and to take them safely: the installation that finds, downloads, checks and unpacks a build, the signed list of the published builds it reads, and the commands that create the key and sign a build. The package is private and knows no product: an app describes its own.
+What an app needs to bring out new builds of a product and to take them safely: the installation that finds, downloads, checks and unpacks a build and brings newer ones by itself, the signed list of the published builds it reads, and the commands that create the key and sign a build. The package is private and knows no product: an app describes its own.
 
 A **Version** is one downloadable build of a product, named by a Semantic Version. The **Version list** is the signed text that names each Version's archive, size and hash.
 
@@ -45,8 +45,8 @@ const openInstall = openVersionInstall({
   isFitting: ({ platform, protocol }) => {
     return platform === 'darwin-arm64' && protocol === 3;
   },
-  onFailed: (failure) => {
-    return Effect.logWarning('viewer_install_failed').pipe(Effect.annotateLogs('reason', failureReason(failure)));
+  onFailed: (failure, purpose) => {
+    return Effect.logWarning('viewer_fetch_failed').pipe(Effect.annotateLogs({ purpose, reason: failureReason(failure) }));
   },
   product: VIEWER,
   recordFile: 'version.json',
@@ -56,7 +56,7 @@ const openInstall = openVersionInstall({
 const viewerInstallLayer = Layer.effect(ViewerInstall, openInstall);
 ```
 
-Show `changes` to the person, start `installed` and offer `retry` after a failure.
+Show `changes` to the person and offer `retry` after a failure. Each time the person starts the product, run `takeNewest` and start the program it gives: that is how a newer Version comes into use. Show `updates` somewhere quiet, since nobody has to do anything about them.
 
 Give whoever publishes the product a command line:
 
@@ -82,8 +82,13 @@ const command = Command.make('viewer').pipe(Command.withSubcommands([createKeyCo
 
 This entry can be bundled for a page.
 
-- `VersionInstall` is the port an app follows an installation through: `changes` streams its state, `installed` gives the installed Version and the path of its program, and `retry` begins again after a failure.
+- `VersionInstall` is the port an app follows an installation through:
+  - `changes` streams how far the product is from being installed, as an `InstallState`.
+  - `retry` begins again after a failure.
+  - `takeNewest` gives the newest installed Version and the path of its program, for whoever starts it now. An update that was ready is in use from then on.
+  - `updates` streams how far a newer Version is, as an `UpdateState`.
 - `InstallState` is the schema of the state: `Checking`, `Downloading` with the bytes received and the whole size, `Unpacking`, `Installed` with the Version's number, and `Failed` with an `InstallFailure`. It encodes without the cause of a failure.
+- `UpdateState` is the schema of the state beside it: `Idle`, `Checking`, `Downloading` with the bytes received, the whole size and the newer Version's number, `Unpacking` and `Ready` with that number. It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
@@ -99,14 +104,14 @@ This entry can be bundled for a page.
 
 What works on the machine. It is an entry of its own because it runs only in Node.js.
 
-- `openVersionInstall(settings)` begins an installation. It takes an installed Version that fits, and otherwise fetches the newest one that does. A download that broke off goes on where it stopped. The settings:
+- `openVersionInstall(settings)` begins an installation. It takes an installed Version that fits, and otherwise fetches the newest one that does. A download that broke off goes on where it stopped. An installed Version is ready without the network. The installation then looks for a newer one, at once and every 4 hours, or after 15 minutes where the source could not be reached, and installs it beside the one in use. The settings:
   - `folder`: the folder the Versions are kept in, for this product alone.
   - `isFitting`: whether the app can use a Version on this machine. The package compares no platform itself.
-  - `onFailed`: hears of each failure, with its cause, before the state shows it. The state waits for it, so keep it short.
+  - `onFailed`: hears of each failure, with its cause and its `FetchPurpose`: `install` for a Version the person waits for, `update` for a newer one. The state waits for it, so keep it short.
   - `product`: the product.
   - `recordFile`: the name of the file in an installed Version's folder that says which Version it is, as the JSON of the product's schema. Never change it: Versions with a record of another name are not found.
   - `source`: an `Option` of the `VersionSource`.
-  - `aroundFetch` (optional): wraps the fetching of a Version, for a trace of your own.
+  - `aroundFetch` (optional): wraps the fetching of a Version, for a trace of your own, and is told its `FetchPurpose` too. A look that finds nothing newer runs through it as well.
 - `FreeSpace` is the service that says how much room a disk has. `openVersionInstall` needs it, beside Effect's `FileSystem`, `Path`, `HttpClient`, `ChildProcessSpawner` and `Signature`; provide `FreeSpace.layer`.
 - `failureReason(failure)` words a failure for a log, without an address or a folder of the person's.
 
@@ -125,12 +130,14 @@ Helpers for the tests of an app.
 - `offeringSource` starts a source on this machine with a key of its own, and `versionOffer(product)` makes what offers a packaged build there. Its `server` records what was asked for and can hold, break off or refuse an archive; `FIRST_PART` is how much of one arrives before that.
 - `bundleFiles(program, text)` gives the files of a stand-in build, large enough to arrive in several pieces, and `packedArchive` packs them.
 - `INSTALL_PLATFORM` is the platform an installation runs on. `roomOf(free)` is a disk with as much room as the test says, and `PLENTY` is enough for any build.
-- `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them.
+- `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one.
 - `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands.
 
 ## Limits
 
-- An installation looks for a new Version only while none that fits is installed.
+- The newest installed Version is the one that starts, even where it turns out not to work: nothing goes back to the one before it.
+- The Versions before the newest stay on the disk.
+- An archive that was damaged at the source is fetched whole again at each look, every 4 hours.
 - The HTTP client you provide must not follow redirects by itself, as `NodeHttpClient`'s do not. The installation follows them and checks each address.
 - A list is signed by one key, and signing writes a list of one Version.
 - An archive is a `.tar.gz`, unpacked with `/usr/bin/tar` as macOS has it.
