@@ -45,7 +45,7 @@ static constexpr int32 YardstickSteps = 20000;
 /**
  * How long something takes, seconds.
  */
-static double SecondsOf(const TFunctionRef<void()> Work)
+static double SecondsOf(const TFunctionRef<void()>& Work)
 {
 	const double Start = FPlatformTime::Seconds();
 	Work();
