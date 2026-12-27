@@ -1078,9 +1078,9 @@ void FScreenDrawingSpec::Define()
 				++Levels.FindOrAdd(FMath::RoundToInt32(1000.0f * At(Steps, Across, 32).G));
 			}
 
-			const int32 Wide = Algo::CountIf(Levels, [](const TPair<int32, int32>& Level) {
+			const int32 Wide = static_cast<int32>(Algo::CountIf(Levels, [](const TPair<int32, int32>& Level) {
 				return Level.Value > 1;
-			});
+			}));
 			TestTrue(FString::Printf(TEXT("a gradient in %d steps"), Wide), Wide >= 2 && Wide <= 4);
 			const TArray<FLinearColor> Inverted = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" width=\"32\" height=\"64\"/>")), {.Kind = EScreenEffect::Invert}));
 			TestTrue(TEXT("dark for light"), At(Inverted, 16, 32).G < 0.05f && At(Inverted, 48, 32).G > 0.9f);

@@ -495,14 +495,14 @@ void FScreenLightSpec::Define()
 
 		for (int32 Place = 0; Place < 80 * 80; ++Place)
 		{
-			const FVector2D Within = FVector2D(-0.4, -0.8) + FVector2D(Place % 80, Place / 80) * Texel;
+			const FVector2D Within = FVector2D(-0.4, -0.8) + FVector2D(FIntPoint(Place % 80, Place / 80)) * Texel;
 			double Sum = 0.0;
 			double Least = Steps;
 			double Most = 0.0;
 
 			for (int32 Share = 0; Share < Shares * Shares; ++Share)
 			{
-				const FVector2D Off = (FVector2D(Share % Shares, Share / Shares) + 0.5) / Shares - 0.5;
+				const FVector2D Off = (FVector2D(FIntPoint(Share % Shares, Share / Shares)) + 0.5) / Shares - 0.5;
 				const double Nearest = FMath::FloorToDouble(LightAt(Smooth, Within + Off * Texel) + 0.5);
 				Sum += Nearest;
 				Least = FMath::Min(Least, Nearest);
