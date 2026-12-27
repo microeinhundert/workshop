@@ -125,7 +125,6 @@
     "projects/harness-kit/packages/harness-kit/src/features/protection/model/argv-writes.ts: test-only export WRITING_PROGRAM_NAMES",
     "projects/harness-kit/packages/harness-kit/src/features/session/model/background-agents.ts: test-only export LaunchSchema",
     "projects/harness-kit/packages/harness-kit/src/features/session/model/background-agents.ts: test-only export NoticeSchema",
-    "projects/harness-kit/packages/harness-kit/src/features/session/model/session-start-deadline.ts: test-only export SESSION_START_DEADLINE",
     "projects/harness-kit/packages/harness-kit/src/features/settings/lib/settings-sync-policies.ts: test-only export policyReports",
     "projects/harness-kit/packages/harness-kit/src/features/settings/lib/settings-sync-policies.ts: test-only export syncPolicyReports",
     "projects/harness-kit/packages/harness-kit/src/features/settings/model/hook-settings.ts: test-only export hookCommand",

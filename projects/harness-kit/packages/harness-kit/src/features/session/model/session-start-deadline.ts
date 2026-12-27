@@ -1,4 +1,4 @@
-import { Duration, Function, Option } from 'effect';
+import { Duration } from 'effect';
 
 import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts';
 
@@ -9,16 +9,6 @@ import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts'
  * configuration, and the cleanup after an interruption (see {@link sessionStartTimeout}).
  */
 export const SESSION_START_DEADLINE = Duration.seconds(6);
-
-/**
- * The deadline of a session-start check whose options give `deadlineMillis`, else {@link SESSION_START_DEADLINE}.
- */
-export const sessionStartDeadline = (deadlineMillis: Option.Option<number>): Duration.Duration => {
-  return Option.match(deadlineMillis, {
-    onNone: Function.constant(SESSION_START_DEADLINE),
-    onSome: Duration.millis,
-  });
-};
 
 /**
  * The Policy timeout of a session-start check with the given deadline: the deadline and the cleanup after it, so the

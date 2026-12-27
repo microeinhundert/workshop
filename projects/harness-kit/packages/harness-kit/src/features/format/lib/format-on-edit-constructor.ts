@@ -26,7 +26,7 @@ export const FORMAT_ON_EDIT = builtInConstructor({
     return Array.empty<string>();
   },
   matchers: (options) => {
-    if (options.shellWrites === true) {
+    if (options.shellWrites) {
       return {
         events: ['PreToolUse', 'PostToolUse'],
         tools: [...TEXT_EDITING_TOOLS, 'Bash'],

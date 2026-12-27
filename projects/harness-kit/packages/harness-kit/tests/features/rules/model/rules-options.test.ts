@@ -1,14 +1,23 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Schema } from 'effect';
 
-import { appliedSources, RulesOptionsSchema, rulesSettings } from '#src/features/rules/model/rules-options.ts';
+import { appliedSources, type RulesOptions, RulesOptionsSchema, rulesSettings } from '#src/features/rules/model/rules-options.ts';
+
+/**
+ * Options of the Policy, decoded, whose sources a case writes.
+ */
+const PLAIN_OPTIONS: RulesOptions = {
+  deadlineMillis: 1000,
+  sources: [],
+  target: '.claude/rules/acme',
+};
 
 /**
  * Whether options with the given target decode.
  */
 const decodesTarget = (target: string): boolean => {
   return Schema.is(RulesOptionsSchema)({
-    sources: [],
+    ...PLAIN_OPTIONS,
     target,
   });
 };
@@ -20,6 +29,7 @@ describe('rules options', () => {
 
   it('orders the sources always, then stack, then group, keeping the written order within a scope', () => {
     const settings = rulesSettings({
+      ...PLAIN_OPTIONS,
       sources: [
         {
           from: 'group',
@@ -46,11 +56,11 @@ describe('rules options', () => {
       }),
       ['always', 'stack-a', 'stack-b', 'group'],
     );
-    assert.strictEqual(settings.target, '.claude/rules/harness');
   });
 
   it('fills a stack and a group that are plain folder names, and skips a source whose placeholder has no plain value', () => {
     const sources = rulesSettings({
+      ...PLAIN_OPTIONS,
       sources: [
         {
           from: 'rules/{stack}',

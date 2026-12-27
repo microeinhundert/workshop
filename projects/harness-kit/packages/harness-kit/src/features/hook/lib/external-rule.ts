@@ -4,7 +4,7 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { ConfigAdapters, type ExternalAdapter } from '#src/features/config/model/config-adapters.ts';
 import { externalDecision } from '#src/features/hook/lib/external-policy.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
-import { decideTimeout, type ExternalPolicyOptions } from '#src/features/hook/model/external-policy-options.ts';
+import type { ExternalPolicyOptions } from '#src/features/hook/model/external-policy-options.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
@@ -28,7 +28,7 @@ const deciderNamed = Effect.fn('deciderNamed')(function* (name: string) {
  * configured adapter with the hook call and reads its Decision.
  */
 export const externalRule = (options: ExternalPolicyOptions): RuleRun => {
-  const callTimeout = decideTimeout(options);
+  const callTimeout = Duration.millis(options.timeoutMillis);
 
   return (input) => {
     return Effect.flatMap(deciderNamed(options.adapter), (decider) => {

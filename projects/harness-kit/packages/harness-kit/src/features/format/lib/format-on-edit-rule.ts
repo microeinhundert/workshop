@@ -1,5 +1,5 @@
 import { matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
@@ -8,7 +8,7 @@ import { skipNote } from '#src/features/format/lib/format-notes.ts';
 import { type FormatRun, formatWith, type TakenFile } from '#src/features/format/lib/formatter-run.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
-import { formatDeadline, type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/format-on-edit-options.ts';
+import { type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY } from '#src/features/format/model/format-on-edit-options.ts';
 import { refusalNotes } from '#src/features/format/model/format-refusal.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { tellAgent } from '#src/features/hook/lib/agent-notes.ts';
@@ -138,8 +138,8 @@ const formatEdited = (formatters: readonly ProjectTool[], deadline: Duration.Dur
  * a note names the count.
  */
 const formatWritten = (formatters: readonly ProjectTool[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
-  const deadline = formatDeadline(options);
-  const limit = shellWritesLimit(options);
+  const deadline = Duration.millis(options.deadlineMillis);
+  const limit = options.shellWritesLimit;
 
   return Effect.fnUntraced(function* (input: HookInput) {
     const { root } = yield* PolicyRoot;
@@ -185,16 +185,16 @@ type RuleAfterVerdictReadingGit = (input: HookInput, verdict: Verdict) => Effect
  */
 export const formatOnEditRuleWith = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdictReadingGit => {
   const formatters = Array.map(options.formatters, formatterOf);
-  const format = formatEdited(formatters, formatDeadline(options));
+  const format = formatEdited(formatters, Duration.millis(options.deadlineMillis));
   const mark = markWorkingCopy(entry);
   const formatShell = formatWritten(formatters, options, entry);
 
   return (input, verdict) => {
-    if (options.shellWrites === true && HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash') {
+    if (options.shellWrites && HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash') {
       return mark(input, verdict);
     }
 
-    if (options.shellWrites === true && HookInputSchema.isAnyOf(['PostToolUse'])(input) && input.toolName === 'Bash') {
+    if (options.shellWrites && HookInputSchema.isAnyOf(['PostToolUse'])(input) && input.toolName === 'Bash') {
       return formatShell(input);
     }
 

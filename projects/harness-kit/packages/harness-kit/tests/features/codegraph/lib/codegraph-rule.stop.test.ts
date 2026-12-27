@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, Layer, Path, Schema } from 
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
+import type { CodeGraphOptionsSchema } from '#src/features/codegraph/model/codegraph-options.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
@@ -14,16 +14,21 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
 
 /**
+ * The options of the Policy as a configuration writes them.
+ */
+type WrittenOptions = typeof CodeGraphOptionsSchema.Encoded;
+
+/**
  * Turns the sync at a stop on.
  */
-const SYNCING: CodeGraphOptions = {
+const SYNCING: WrittenOptions = {
   syncAtStop: true,
 };
 
 /**
  * Runs the Policy the options build at a stop in the given checkout, and returns its Decision.
  */
-const stopAt = Effect.fnUntraced(function* (root: string, options: CodeGraphOptions) {
+const stopAt = Effect.fnUntraced(function* (root: string, options: WrittenOptions) {
   const rule = yield* Effect.fromResult(CODEGRAPH_CONSTRUCTOR.requireRule(options));
 
   return yield* rule.run(stopIn(root, root)).pipe(placedAt(root));
@@ -148,7 +153,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
     return Effect.gen(function* () {
       const root = yield* touchedCheckout;
 
-      const options: CodeGraphOptions = {
+      const options: WrittenOptions = {
         ...SYNCING,
         debounceMillis: 60_000,
       };

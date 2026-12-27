@@ -1,8 +1,8 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, type Duration, Option, pipe, Predicate, Result, Schema } from 'effect';
+import { Array, Duration, Effect, Option, pipe, Predicate, Result, Schema } from 'effect';
 
-import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 import { VersionMatchSchema } from '#src/features/toolchain/model/version-pin.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
@@ -172,27 +172,25 @@ export type ToolPin = typeof ToolPinSchema.Type;
  * docs site's option tables render.
  */
 export const ToolchainOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How long the session-start check may take, in milliseconds, before it says why it could not finish (6000 when absent).',
-    }),
-  ),
-  overrideEnv: Schema.optionalKey(
-    Schema.NonEmptyString.annotate({
-      description: "The variable that, set at the session's start to anything but nothing or `0`, lets prompts through a mismatch; `HARNESS_ALLOW_ENV_SKEW` when absent.",
-      examples: ['HARNESS_ALLOW_ENV_SKEW'],
-    }),
-  ),
+  deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'How long the session-start check may take, in milliseconds, before it says why it could not finish.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(Duration.toMillis(SESSION_START_DEADLINE)))),
+  overrideEnv: Schema.NonEmptyString.annotate({
+    description: "The variable that, set at the session's start to anything but nothing or `0`, lets prompts through a mismatch.",
+    examples: ['HARNESS_ALLOW_ENV_SKEW'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('HARNESS_ALLOW_ENV_SKEW'))),
   pins: ToolPinSchema.pipe(Schema.Array)
     .annotate({
       description: 'The tools whose version is compared with a pin at each session start, each `{ name, versionCommand, expect or expectFromFile, match?, blocking?, hint? }`.',
     })
-    .pipe(Schema.optionalKey),
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   required: RequiredToolSchema.pipe(Schema.Array)
     .annotate({
       description: 'The tools the session needs on `PATH`, each `{ name, hint }`, named with its hint when missing.',
     })
-    .pipe(Schema.optionalKey),
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });
 
 /**
@@ -201,7 +199,7 @@ export const ToolchainOptionsSchema = Schema.Struct({
 export type ToolchainOptions = typeof ToolchainOptionsSchema.Type;
 
 /**
- * The toolchain options with their defaults filled in.
+ * The toolchain options as the Policy uses them.
  */
 export interface ToolchainSettings {
   readonly deadline: Duration.Duration;
@@ -211,19 +209,14 @@ export interface ToolchainSettings {
 }
 
 /**
- * The variable that lets prompts through a mismatch when the options name none.
- */
-const DEFAULT_OVERRIDE_ENV = 'HARNESS_ALLOW_ENV_SKEW';
-
-/**
- * The settings for the given options, defaults filled in.
+ * The settings for the given options.
  */
 export const toolchainSettings = (options: ToolchainOptions): ToolchainSettings => {
   return {
-    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
-    overrideEnv: options.overrideEnv ?? DEFAULT_OVERRIDE_ENV,
-    pins: options.pins ?? [],
-    required: options.required ?? [],
+    deadline: Duration.millis(options.deadlineMillis),
+    overrideEnv: options.overrideEnv,
+    pins: options.pins,
+    required: options.required,
   };
 };
 
@@ -290,11 +283,8 @@ const pinLoosening = (local: readonly ToolPin[]) => {
  * changed, another override variable.
  */
 export const toolchainLoosenings = (central: ToolchainOptions, local: ToolchainOptions): readonly string[] => {
-  const centralSettings = toolchainSettings(central);
-  const localSettings = toolchainSettings(local);
-
-  const droppedTools = Array.filterMap(centralSettings.required, (tool) => {
-    const kept = Array.some(localSettings.required, (localTool) => {
+  const droppedTools = Array.filterMap(central.required, (tool) => {
+    const kept = Array.some(local.required, (localTool) => {
       return localTool.name === tool.name;
     });
 
@@ -306,11 +296,11 @@ export const toolchainLoosenings = (central: ToolchainOptions, local: ToolchainO
   });
 
   const override = pipe(
-    Option.some(`changes the override variable from ${centralSettings.overrideEnv} to ${localSettings.overrideEnv}`),
+    Option.some(`changes the override variable from ${central.overrideEnv} to ${local.overrideEnv}`),
     Option.filter(() => {
-      return centralSettings.overrideEnv !== localSettings.overrideEnv;
+      return central.overrideEnv !== local.overrideEnv;
     }),
   );
 
-  return [...droppedTools, ...Array.getSomes(Array.map(centralSettings.pins, pinLoosening(localSettings.pins))), ...Option.toArray(override)];
+  return [...droppedTools, ...Array.getSomes(Array.map(central.pins, pinLoosening(local.pins))), ...Option.toArray(override)];
 };
