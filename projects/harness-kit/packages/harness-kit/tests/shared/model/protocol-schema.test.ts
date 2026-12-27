@@ -24,7 +24,7 @@ describe('standaloneSchema', () => {
     );
   });
 
-  it('inlines such a record inside an encodeKeys record, as Effect 4.1.6 builds its encoded side with toEncoded', () => {
+  it('inlines such a record inside an encodeKeys record, as Effect builds its encoded side with toEncoded', () => {
     assert.deepStrictEqual(
       definitionNames(
         Schema.Struct({
@@ -35,7 +35,7 @@ describe('standaloneSchema', () => {
     );
   });
 
-  it('names a second copy of an identified record with a suffix, as Effect 4.1.6 numbers two ASTs of one identifier', () => {
+  it('names a second copy of an identified record with a suffix, as Effect numbers two ASTs of one identifier', () => {
     assert.deepStrictEqual(
       definitionNames(
         Schema.Struct({

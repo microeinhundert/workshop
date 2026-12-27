@@ -136,7 +136,7 @@ function make<Key extends string, Value>(entries: ClosedKeys<EntriesOf<Key, Valu
 function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<string, Value>> {
   // `Schema.Literals` documents widened arrays as unsupported, so the key set of a run-time object is a `declare` with
   // a membership guard, typed as the `Codec` of the keys, which is all `keys` promises. Effect documents `expected` for
-  // filter failures; that a declaration's type failure reads it too is Effect 4.1.6's implementation
+  // filter failures; that a declaration's type failure reads it too is only its implementation
   // (`Declaration.getExpected`), which the test of the decoding message guards.
   return new Table(
     Object.freeze(entries),
