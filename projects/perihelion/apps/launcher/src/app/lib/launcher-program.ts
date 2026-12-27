@@ -8,8 +8,11 @@ import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { launcherAnswers, type LauncherSources } from '#src/app/lib/launcher-answers.ts';
 import { launcherLogLayer } from '#src/app/lib/launcher-log.ts';
 import { launcherWindow, showWindow } from '#src/app/lib/launcher-window.ts';
-import type { LauncherServices } from '#src/pages/launcher-page/launcher-routes.ts';
+import { type FaultSources, watchFaults } from '#src/app/lib/process-faults.ts';
+import { Reports } from '#src/features/reports/model/reports.ts';
+import type { StageServices } from '#src/pages/launcher-page/launcher-routes.ts';
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
+import { traced, withoutTraces } from '#src/shared/lib/launcher-trace.ts';
 import type { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -20,14 +23,14 @@ const FILES_LAYER = HttpPlatform.layer.pipe(Layer.provide(Etag.layer));
 /**
  * How long the Launcher may take to close. The Stage and an unpacking get five seconds each to end before they are
  * killed, one after the other at worst; what takes longer than this hangs, as a process the system cannot end does, and
- * must not keep the Launcher from quitting.
+ * must not keep the Launcher from quitting. The last reports then get two seconds more, so a quit takes 20 at most.
  */
-const CLOSING_LIMIT = Duration.seconds(20);
+const CLOSING_LIMIT = Duration.seconds(18);
 
 /**
  * What the Launcher uses of Electron.
  */
-export interface LauncherShell {
+export interface LauncherShell extends FaultSources {
   readonly app: Pick<App, 'off' | 'on' | 'quit' | 'requestSingleInstanceLock' | 'whenReady'>;
   readonly openWindow: () => BrowserWindow;
   readonly protocol: Pick<Protocol, 'handle' | 'unhandle'>;
@@ -39,18 +42,18 @@ export interface LauncherShell {
 export type LauncherPlatform = LauncherFolder | NodeServices.NodeServices;
 
 /**
- * What a Launcher is made of: where its answers come from, and the layer of the services its routes run with.
+ * What a Launcher is made of: where its answers come from, the layer of its reports, which also sends what goes wrong
+ * around it, and the layer of what installs and runs the Stage.
  */
 interface LauncherParts extends LauncherSources {
-  readonly services: Layer.Layer<LauncherServices, never, LauncherPlatform>;
+  readonly reports: Layer.Layer<Reports, never, LauncherPlatform>;
+  readonly services: Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
 }
 
 /**
  * Answers the page's requests over the Launcher's own scheme, inside the app and with no port, for the scope.
  */
-const servedByScheme = Effect.fn('servedByScheme')(function* ({ protocol }: LauncherShell, sources: LauncherSources) {
-  const answer = yield* launcherAnswers(sources);
-
+const servedByScheme = Effect.fn('servedByScheme')(function* ({ protocol }: LauncherShell, answer: (request: Request) => Promise<Response>) {
   yield* Effect.acquireRelease(
     Effect.sync(() => {
       protocol.handle(LAUNCHER_SCHEME, answer);
@@ -89,33 +92,46 @@ const windowShown = Effect.fn('windowShown')(function* ({ app, openWindow }: Lau
 });
 
 /**
- * Logs what brought the Launcher down.
+ * Logs what brought the Launcher down, and reports it.
  */
-const logCrash = (cause: Cause.Cause<unknown>) => {
-  return Effect.logError('launcher_crashed').pipe(Effect.annotateLogs('cause', Cause.pretty(cause)));
+const reportCrash = (cause: Cause.Cause<unknown>) => {
+  return Effect.logError('launcher_crashed').pipe(
+    Effect.annotateLogs('cause', Cause.pretty(cause)),
+    Effect.andThen(
+      Reports.use(({ reportCause }) => {
+        return reportCause(cause);
+      }),
+    ),
+  );
 };
 
 /**
  * The Launcher from its page to its services, which runs until it is interrupted. What was opened last closes first:
  * the window, then the routes, then the services.
  */
-const launcher = (shell: LauncherShell, { services, ...sources }: LauncherParts) => {
+const launcher = (shell: LauncherShell, { services, ...sources }: Omit<LauncherParts, 'reports'>) => {
   /**
    * Opens the page once Electron is ready, and keeps it open.
    */
   const opened = Effect.gen(function* () {
-    yield* crashOnRejection(() => {
-      return shell.app.whenReady();
-    });
-    yield* servedByScheme(shell, sources);
-    yield* windowShown(shell);
+    // Outside the trace: the answers go on for as long as the page is open.
+    const answer = yield* launcherAnswers(sources);
+
+    yield* Effect.gen(function* () {
+      yield* crashOnRejection(() => {
+        return shell.app.whenReady();
+      });
+      yield* servedByScheme(shell, answer);
+      yield* windowShown(shell);
+    }).pipe(traced('launcher.open'));
 
     return yield* Effect.never;
   });
 
   const running = opened.pipe(Effect.scoped, provideBuilt(Layer.merge(services, FILES_LAYER)));
+  const watched = Effect.andThen(watchFaults(shell), running).pipe(Effect.scoped);
 
-  return Effect.onErrorIf(running, Cause.hasDies, logCrash);
+  return Effect.onErrorIf(watched, Cause.hasDies, reportCrash).pipe(withoutTraces);
 };
 
 /**
@@ -195,7 +211,7 @@ const runUntil = <Failure, Requirements>(running: Effect.Effect<void, Failure, R
  * Runs the Launcher until the person quits it, and ends once its window, its routes and its services have closed. It
  * ends at once where a Launcher runs already, which comes to the front instead.
  */
-export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherShell, parts: LauncherParts) {
+export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherShell, { reports, ...parts }: LauncherParts) {
   // Before the log is opened, which would take the place of that of the Launcher that runs.
   if (!shell.app.requestSingleInstanceLock()) {
     return;
@@ -205,6 +221,6 @@ export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherSh
 
   // Around the log, whose last lines are written as it closes.
   yield* holdQuit(shell.app, quitAsked);
-  // The log is around the Launcher, so it also has what goes wrong as the services open and close.
-  yield* runUntil(launcher(shell, parts), quitAsked).pipe(provideBuilt(launcherLogLayer));
+  // The log and the reports are around the Launcher, so they also have what goes wrong as the services open and close.
+  yield* runUntil(launcher(shell, parts), quitAsked).pipe(provideBuilt(reports), provideBuilt(launcherLogLayer));
 }, Effect.scoped);

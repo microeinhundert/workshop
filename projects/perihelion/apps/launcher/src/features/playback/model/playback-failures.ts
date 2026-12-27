@@ -14,6 +14,16 @@ export class StageCommandRefused extends Schema.TaggedError<
 }) {}
 
 /**
+ * The process of the Stage has ended, though nobody asked it to.
+ */
+export class StageEnded extends Schema.TaggedError<
+  StageEnded,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StageEnded', {}) {}
+
+/**
  * What answers on the Stage's port is not the Stage the Launcher started.
  */
 export class StagePortTaken extends Schema.TaggedError<

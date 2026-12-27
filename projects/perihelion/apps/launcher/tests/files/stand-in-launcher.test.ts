@@ -6,10 +6,10 @@ import type { Page } from 'playwright';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { foldersInElectron, reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf } from '#tests/helpers/opened-launcher.ts';
+import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
  * The folder of the Launcher with stand-ins.
@@ -29,7 +29,7 @@ const SOUGHT = 60;
 /**
  * Writes the state the stand-in is held in.
  */
-const encodeSnapshot = Schema.encodeEffect(Schema.fromJsonString(LauncherSnapshot));
+const encodeSnapshot = Schema.encodeEffect(HeldState);
 
 /**
  * The state of a Launcher whose Stage waits for the answer to its warning.

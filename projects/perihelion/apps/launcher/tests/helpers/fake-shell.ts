@@ -9,17 +9,9 @@ import type { LauncherShell } from '#src/app/lib/launcher-program.ts';
 type RecordDeed = (deed: string) => void;
 
 /**
- * What the Launcher reads of an event of Electron's, and does to it.
- */
-interface FakeEvent {
-  readonly preventDefault: () => void;
-  readonly url: string;
-}
-
-/**
  * What answers an event.
  */
-type Listener = (event: FakeEvent) => void;
+type Listener = (...told: readonly unknown[]) => void;
 
 /**
  * A listener and the event it waits for.
@@ -28,6 +20,11 @@ interface Listening {
   readonly listener: Listener;
   readonly name: string;
 }
+
+/**
+ * Lets an event happen, with what its listeners are told.
+ */
+type Tell = (name: string, ...told: readonly unknown[]) => void;
 
 /**
  * A fake Electron, and what a person does to it.
@@ -51,6 +48,14 @@ export interface FakeShell {
    */
   readonly reopen: () => void;
   readonly shell: LauncherShell;
+  /**
+   * Lets the app say that something happened.
+   */
+  readonly tellOfApp: Tell;
+  /**
+   * Lets the program's own process say that something happened.
+   */
+  readonly tellOfProcess: Tell;
 }
 
 /**
@@ -91,10 +96,10 @@ const fakeEvents = () => {
   const listening = MutableRef.make<readonly Listening[]>([]);
 
   return {
-    emit: (name: string, event: FakeEvent) => {
+    emit: (name: string, ...told: readonly unknown[]) => {
       Array.forEach(MutableRef.get(listening), (entry) => {
         if (entry.name === name) {
-          entry.listener(event);
+          entry.listener(...told);
         }
       });
     },
@@ -255,6 +260,7 @@ const recordOfDeeds = (): Pick<FakeShell, 'deeds' | 'record'> => {
 export const fakeShell = (isFirst: boolean): FakeShell => {
   const { deeds, record } = recordOfDeeds();
   const { app, emit } = fakeApp(isFirst);
+  const { emit: tellOfProcess, events } = fakeEvents();
 
   return {
     closeWindow: () => {
@@ -277,7 +283,11 @@ export const fakeShell = (isFirst: boolean): FakeShell => {
       openWindow: () => {
         return fakeWindow(record, fakePage(Function.constVoid).page);
       },
+      // As with a page.
+      process: Function.cast<typeof events, LauncherShell['process']>(events),
       protocol: fakeProtocol(record),
     },
+    tellOfApp: emit,
+    tellOfProcess,
   };
 };

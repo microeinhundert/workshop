@@ -1,5 +1,6 @@
-import { Array, Config, ConfigProvider, Effect, Option, Schema, String, Struct } from 'effect';
+import { Array, Config, Effect, Option, Schema, String, Struct } from 'effect';
 
+import { type BuiltVariables, settingOfLauncher } from '#src/app/lib/built-setting.ts';
 import { StageSource } from '#src/features/install/model/stage-source.ts';
 
 /**
@@ -59,12 +60,6 @@ const stageSourceSetting = isUnset.pipe(
 const encodeVariables = Schema.encodeEffect(StageSourceVariables);
 
 /**
- * The setting as a build carries it: the variables it was made with, by their whole names, empty where it was made
- * without them.
- */
-type BuiltStageSource = { readonly [Name in string]: string };
-
-/**
  * Reads the setting from the environment of a build, to be written into it. A setting that is half there or cannot be
  * read stops the build.
  */
@@ -87,22 +82,9 @@ export const stageSourceOfBuild = Effect.gen(function* () {
 });
 
 /**
- * Reads the setting as the Launcher starts: what its build carries, which the environment may replace only in a
- * Launcher that is not packaged, so nobody points an installed one at another source. It replaces the setting as a
- * whole: an address with another source's key would only fail later, as a signature that is wrong.
+ * Reads the setting as the Launcher starts, from its build or, where it is not packaged, from the environment. It is
+ * replaced as a whole: an address with another source's key would only fail later, as a signature that is wrong.
  */
-export const stageSourceOfLauncher = Effect.fn('stageSourceOfLauncher')(function* (built: BuiltStageSource, isPackaged: boolean) {
-  const carried = stageSourceSetting.parse(ConfigProvider.fromEnvRecord(built));
-
-  if (isPackaged) {
-    return yield* carried;
-  }
-
-  const given = yield* stageSourceSetting;
-
-  if (Option.isSome(given)) {
-    return given;
-  }
-
-  return yield* carried;
-});
+export const stageSourceOfLauncher = (built: BuiltVariables, isPackaged: boolean) => {
+  return settingOfLauncher(stageSourceSetting, built, isPackaged);
+};

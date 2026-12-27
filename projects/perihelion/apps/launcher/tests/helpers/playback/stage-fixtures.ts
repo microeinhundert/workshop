@@ -2,7 +2,7 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Context, Duration, Effect, FileSystem, Function, Layer, Match, Path, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -22,6 +22,11 @@ interface StandInOptions {
   readonly port?: number;
   readonly version?: number;
 }
+
+/**
+ * The version a stand-in is installed as.
+ */
+export const STAND_IN_VERSION = '1.4.0';
 
 /**
  * The limits of the tests: short, but for a start, which has to load Node.
@@ -100,6 +105,17 @@ const nodePath = runProcess(
 );
 
 /**
+ * The lines of a file in their order, but for those that are empty: what a stand-in was told of where it reports to,
+ * one variable a line.
+ */
+const linesOf = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const text = yield* fileSystem.readFileString(file);
+
+  return pipe(String.split(text, '\n'), Array.filter(String.isNonEmpty), Array.sort(Order.String));
+});
+
+/**
  * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
  * has run.
  */
@@ -128,8 +144,10 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
     },
     hasRun: fileSystem.exists(pidFile),
     pid: readPid.pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
+    reportVariables: linesOf(`${pidFile}.environment`),
     script: unindent`
       #!/bin/sh
+      env | grep '^SENTRY_' > '${pidFile}.environment'
       STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
     `,
   };
@@ -146,6 +164,7 @@ export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}
   return {
     ...stage,
     executable,
+    version: STAND_IN_VERSION,
   };
 });
 
@@ -178,7 +197,7 @@ export const startedStage = Effect.fnUntraced(function* (options: StandInOptions
   const stage = yield* standIn(options);
   const stageControl = yield* controlAt(stage.endpoint);
 
-  yield* stageControl.start(stage.executable);
+  yield* stageControl.start(stage);
   yield* runWhere(stageControl, StageRun.guards.Running);
 
   return {

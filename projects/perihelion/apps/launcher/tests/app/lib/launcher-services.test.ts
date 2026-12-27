@@ -10,6 +10,7 @@ import { StageSource } from '#src/features/install/model/stage-source.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
+import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 
 /**
  * Reads a source from the texts of its setting.
@@ -41,7 +42,7 @@ const failedSnapshot = Effect.fnUntraced(function* (source: Option.Option<StageS
     Stream.runHead,
   );
 
-  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provide(Layer.succeed(LauncherFolder, folder)))));
+  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provideMerge(stillReportsLayer), Layer.provide(Layer.succeed(LauncherFolder, folder)))));
 
   return yield* Effect.fromOption(head);
 });

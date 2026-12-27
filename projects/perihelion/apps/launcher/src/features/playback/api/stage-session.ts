@@ -2,12 +2,15 @@ import { StageEndpoint, type StageRemote } from '@microeinhundert/perihelion-rem
 import { Duration, Effect, Function, Option, Ref, Schedule, Stream, SubscriptionRef } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
-import { dialStage, isUnanswered } from '#src/features/playback/api/stage-connection.ts';
+import { dialStage, isUnanswered, type StageConnection } from '#src/features/playback/api/stage-connection.ts';
 import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { startStage } from '#src/features/playback/api/stage-process.ts';
+import { StageEnded, StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
+import type { StageProgram } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { isToldAlready, runningOf } from '#src/features/playback/model/stage-telling.ts';
+import { traced } from '#src/shared/lib/launcher-trace.ts';
 
 /**
  * How long a Stage whose connection broke is left before it is dialled again.
@@ -24,6 +27,18 @@ export interface StageBoard {
 }
 
 /**
+ * A Stage that has started and answers.
+ */
+interface StartedStage {
+  readonly connection: StageConnection;
+  /**
+   * Waits until its process has ended, and fails then.
+   */
+  readonly lost: Effect.Effect<never, StageEnded>;
+  readonly pid: ChildProcessSpawner.ProcessId;
+}
+
+/**
  * Asks the Stage for a value again and again, and ends once it does not answer in time.
  */
 const untilSilent = Effect.fnUntraced(function* (stageRemote: StageRemote['Service']) {
@@ -33,12 +48,11 @@ const untilSilent = Effect.fnUntraced(function* (stageRemote: StageRemote['Servi
 });
 
 /**
- * Connects to the Stage and tells what it does until the connection breaks or the Stage falls silent. It fails where no
- * connection comes about within the limit, and where the Stage says something the client cannot read.
+ * Tells what the Stage does until the connection breaks or the Stage falls silent, and closes the connection then. It
+ * fails where the Stage says something the client cannot read.
  */
-const follow = Effect.fnUntraced(function* (board: StageBoard, pid: ChildProcessSpawner.ProcessId, limit: Duration.Duration) {
-  const { stageRemote, states } = yield* dialStage(pid, limit);
-
+const follow = Effect.fnUntraced(function* (board: StageBoard, { close, stageRemote, states }: StageConnection) {
+  yield* Effect.addFinalizer(Function.constant(close));
   yield* Effect.acquireRelease(Ref.set(board.remote, Option.some(stageRemote)), () => {
     return Ref.set(board.remote, Option.none());
   });
@@ -55,37 +69,64 @@ const follow = Effect.fnUntraced(function* (board: StageBoard, pid: ChildProcess
 }, Effect.scoped);
 
 /**
- * Follows the Stage over one connection after the other, until one does not come about.
+ * Follows the Stage over its first connection and then over one after the other, until one does not come about.
  */
-const followOn = Effect.fnUntraced(function* (board: StageBoard, pid: ChildProcessSpawner.ProcessId) {
-  const { reconnect, start } = yield* StageLimits;
+const followOn = Effect.fnUntraced(function* (board: StageBoard, { connection, pid }: StartedStage) {
+  const { reconnect } = yield* StageLimits;
 
-  yield* follow(board, pid, start);
+  /**
+   * Connects once more and follows the Stage from there.
+   */
+  const followAgain = Effect.gen(function* () {
+    const next = yield* dialStage(pid, reconnect);
 
-  return yield* Effect.forever(Effect.delay(follow(board, pid, reconnect), REDIAL_WAIT));
+    yield* follow(board, next);
+  });
+
+  yield* follow(board, connection);
+
+  return yield* Effect.forever(Effect.delay(followAgain, REDIAL_WAIT));
 });
 
 /**
- * Runs the Stage from the path of its program until it is lost, and gives what became of it once its process has ended.
- * It starts nothing where something else answers on the Stage's port already.
+ * Starts the Stage and connects to it, for the scope. It starts nothing where something else answers on the Stage's
+ * port already.
  */
-export const runStage = Effect.fn('runStage')(
-  function* (board: StageBoard, executable: string) {
-    const stageEndpoint = yield* StageEndpoint;
-    const isTaken = yield* isPortAnswering(stageEndpoint);
+const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
+  const stageEndpoint = yield* StageEndpoint;
+  const { start } = yield* StageLimits;
+  const isTaken = yield* isPortAnswering(stageEndpoint);
 
-    if (isTaken) {
-      return StageRun.cases.PortTaken.make({});
-    }
+  if (isTaken) {
+    return yield* StagePortTaken.make({});
+  }
 
-    const { ended, pid } = yield* startStage(executable);
+  const { ended, pid } = yield* startStage(program);
+  const lost = Effect.andThen(ended, StageEnded.make({}));
 
-    yield* Effect.raceFirst(ended, followOn(board, pid));
-    yield* Effect.logWarning('stage_ended');
+  const started: StartedStage = {
+    connection: yield* Effect.raceFirst(lost, dialStage(pid, start)),
+    lost,
+    pid,
+  };
 
-    return StageRun.cases.Lost.make({});
+  return started;
+}, traced('stage.start'));
+
+/**
+ * Runs the Stage until it is lost, and gives what became of it once its process has ended. Its trace is that of its
+ * start alone: the rest lasts for hours.
+ */
+export const runStage = Effect.fnUntraced(
+  function* (board: StageBoard, program: StageProgram) {
+    const started = yield* startConnected(program);
+
+    return yield* Effect.raceFirst(started.lost, followOn(board, started));
   },
   Effect.catchTags({
+    StageEnded: () => {
+      return Effect.logWarning('stage_ended').pipe(Effect.as(StageRun.cases.Lost.make({})));
+    },
     StagePortTaken: () => {
       return Effect.succeed(StageRun.cases.PortTaken.make({}));
     },

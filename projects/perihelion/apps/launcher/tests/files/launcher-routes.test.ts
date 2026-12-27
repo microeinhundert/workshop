@@ -1,18 +1,21 @@
 import { assert, describe, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Effect, Ref } from 'effect';
+import { Effect, Layer, Ref, String } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import * as answerFlashWarning from '#src/app/http/answer-flash-warning.ts';
 import * as changes from '#src/app/http/changes.ts';
+import * as chooseReports from '#src/app/http/choose-reports.ts';
 import * as retryInstall from '#src/app/http/retry-install.ts';
 import * as setTransport from '#src/app/http/set-transport.ts';
 import * as startStage from '#src/app/http/start-stage.ts';
 import * as stopStage from '#src/app/http/stop-stage.ts';
+import * as takePageFault from '#src/app/http/take-page-fault.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { type CommandForm, commandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
+import { recordedReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { recordedStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 
@@ -22,6 +25,8 @@ import { buildOf } from '#tests/helpers/server-build.ts';
 const BUILD = buildOf({
   changes,
   'install/retry': retryInstall,
+  'reports/choice': chooseReports,
+  'reports/page-fault': takePageFault,
   'show/flash-warning': answerFlashWarning,
   'show/transport': setTransport,
   'stage/start': startStage,
@@ -74,12 +79,14 @@ const answered = Effect.fnUntraced(function* (request: Request) {
 const sent = Effect.fnUntraced(function* (request: Request, receiver: Receiver) {
   const calls = yield* Ref.make<readonly string[]>([]);
 
-  const stageLayer = recordedStageLayer({
+  const recorded = {
     ...receiver,
     calls,
-  });
+  };
 
-  const { status, text } = yield* answered(request).pipe(provideBuilt(stageLayer));
+  const servicesLayer = Layer.merge(recordedStageLayer(recorded), recordedReportsLayer(recorded));
+
+  const { status, text } = yield* answered(request).pipe(provideBuilt(servicesLayer));
   const told = yield* Ref.get(calls);
 
   return {
@@ -111,7 +118,7 @@ describe('the routes of the page', () => {
       form: commandForm('retry'),
     },
     {
-      call: 'start /stage/Perihelion',
+      call: 'start /stage/Perihelion 1.4.0',
       form: commandForm('start'),
     },
     {
@@ -154,6 +161,86 @@ describe('the routes of the page', () => {
       assert.strictEqual(status, 200);
       assert.include(text, 'StageCommandRefused');
       assert.notInclude(text, 'a wire broke');
+    });
+  });
+
+  it.effect.each([
+    {
+      areSent: 'true',
+    },
+    {
+      areSent: 'false',
+    },
+  ])('keep the choice whether reports are sent, "$areSent"', ({ areSent }) => {
+    return Effect.gen(function* () {
+      const { status, told } = yield* sentForm(
+        {
+          fields: {
+            areSent,
+          },
+          path: '/reports/choice',
+        },
+        {
+          install: CHECKING,
+        },
+      );
+
+      assert.strictEqual(status, 200);
+      assert.deepStrictEqual(told, [`reports sent: ${areSent}`]);
+    });
+  });
+
+  it.effect('answer a choice that could not be kept as data, without its cause', () => {
+    return Effect.gen(function* () {
+      const { text } = yield* sentForm(
+        {
+          fields: {
+            areSent: 'true',
+          },
+          path: '/reports/choice',
+        },
+        {
+          install: CHECKING,
+          isRefusing: true,
+        },
+      );
+
+      assert.include(text, 'ChoiceNotKept');
+      assert.notInclude(text, 'a disk is full');
+    });
+  });
+
+  it.effect.each([
+    {
+      name: 'takes',
+      stack: 'at glow (launcher://app/assets/page.js:3:14)',
+      status: 200,
+      told: ['page fault: TypeError: no such lamp'],
+    },
+    {
+      name: 'refuses the endless stack of',
+      stack: String.repeat('at glow\n', 10_000),
+      status: 400,
+      told: [],
+    },
+  ])('$name an error of the page', ({ stack, status, told }) => {
+    return Effect.gen(function* () {
+      const answer = yield* sentForm(
+        {
+          fields: {
+            message: 'no such lamp',
+            name: 'TypeError',
+            stack,
+          },
+          path: '/reports/page-fault',
+        },
+        {
+          install: CHECKING,
+        },
+      );
+
+      assert.strictEqual(answer.status, status);
+      assert.deepStrictEqual(answer.told, told);
     });
   });
 

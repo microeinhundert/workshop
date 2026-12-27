@@ -63,6 +63,13 @@ export const FlashWarningForm = Schema.Struct({
 type FlashWarningFields = (typeof FlashWarningForm)['Encoded'];
 
 /**
+ * What the page sends to choose whether reports are sent.
+ */
+export const ReportsForm = Schema.Struct({
+  areSent: FormBoolean,
+});
+
+/**
  * A form the page sends: the path of its route and its fields.
  */
 export interface CommandForm {
@@ -138,6 +145,7 @@ export const commandForm = (command: ScreenCommand): CommandForm => {
  */
 export const refusalText = (failure: (typeof CommandFailure)['Encoded']): string => {
   return Match.valueTags(failure, {
+    ChoiceNotKept: Function.constant('Your choice could not be saved. Try once more, or look whether this computer has room left.'),
     StageCommandRefused: Function.constant('The Stage did not take that. Try again, or close the Stage and start it once more.'),
     StageNotInstalled: Function.constant('The Stage is no longer on this computer. Close the Launcher and open it again to download it.'),
   });

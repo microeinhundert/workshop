@@ -1,18 +1,27 @@
 import { NodeHttpClient } from '@effect/platform-node';
-import { Layer, type Option } from 'effect';
+import { Effect, Function, Layer, type Option, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
+import { HttpClient } from 'effect/http';
 import { Socket } from 'effect/socket';
 
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
 import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
+import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
+import { Reports } from '#src/features/reports/model/reports.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
+
+/**
+ * The network, as an installation uses it. A request makes no span and carries no trace: the address of a download may
+ * hold a token, and whoever serves it is told nothing of the Launcher.
+ */
+const downloadClientLayer = Layer.effect(HttpClient.HttpClient, Effect.map(HttpClient.HttpClient, HttpClient.transformResponse(Effect.provideService(HttpClient.TracerDisabledWhen, Function.constTrue)))).pipe(Layer.provide(NodeHttpClient.layerUndici));
 
 /**
  * What an installation needs beside the Launcher's folder and its source: the network, the room of the disk, and
  * signatures.
  */
-const INSTALL_PLATFORM = Layer.mergeAll(NodeHttpClient.layerUndici, FreeSpace.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)));
+const INSTALL_PLATFORM = Layer.mergeAll(downloadClientLayer, FreeSpace.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)));
 
 /**
  * The control of the Stage over the WebSocket of Electron's own Node.
@@ -24,7 +33,10 @@ const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.laye
  * it installs.
  */
 export const launcherServices = (source: Option.Option<StageSource>) => {
+  // The Stage may only report where the person has agreed, which the reports know.
+  const stageEnvironmentLayer = Layer.effect(StageEnvironment, Effect.map(Reports, Struct.get('stageVariables')));
+
   const stageInstallLayer = stageInstallLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, Layer.succeed(LauncherStageSource, source)]));
 
-  return Layer.merge(stageInstallLayer, stageControlLayer);
+  return Layer.merge(stageInstallLayer, Layer.provide(stageControlLayer, stageEnvironmentLayer));
 };

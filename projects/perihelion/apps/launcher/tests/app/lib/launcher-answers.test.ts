@@ -7,6 +7,7 @@ import { Etag, HttpPlatform } from 'effect/http';
 import { loader } from '#src/app/http/changes.ts';
 import { launcherAnswers } from '#src/app/lib/launcher-answers.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
+import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 
@@ -77,7 +78,7 @@ const answered = Effect.fnUntraced(
     };
   },
   Effect.scoped,
-  provideBuilt(stillStageLayer(InstallState.cases.Unpacking.make({}))),
+  provideBuilt(Layer.merge(stillStageLayer(InstallState.cases.Unpacking.make({})), stillReportsLayer)),
 );
 
 layer(FILES_LAYER)('launcherAnswers', (it) => {

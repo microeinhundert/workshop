@@ -12,6 +12,7 @@ import { pickNewest, type StageNeeds } from '#src/features/install/model/pick-re
 import { type InstalledStage, StageInstall } from '#src/features/install/model/stage-install.ts';
 import type { StageRelease } from '#src/features/install/model/stage-release.ts';
 import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
+import { traced } from '#src/shared/lib/launcher-trace.ts';
 
 /**
  * How many steps a whole download is reported in at most, beside its beginning: enough for a bar that moves smoothly,
@@ -90,7 +91,7 @@ const chooseRelease = Effect.fnUntraced(function* (source: StageSource) {
 /**
  * Gets the newest Stage that fits this Launcher from its source.
  */
-const fetchStage = Effect.fn('fetchStage')(function* (announce: Announce) {
+const fetchStage = Effect.fnUntraced(function* (announce: Announce) {
   const launcherStageSource = yield* LauncherStageSource;
 
   const source = yield* Effect.fromOption(launcherStageSource, () => {
@@ -105,7 +106,7 @@ const fetchStage = Effect.fn('fetchStage')(function* (announce: Announce) {
   yield* verifyArchive(release);
 
   return yield* installArchive(release);
-});
+}, traced('stage.install'));
 
 /**
  * The Stage that is installed, and otherwise one fetched from the source, of which nothing is needed where there is
