@@ -1,7 +1,7 @@
+import { SourceFault } from '@microeinhundert/updates';
 import { Function, Match, Schema } from 'effect';
 
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
 
 /**
  * Why an installation failed, in the few words a log may hold: the Launcher's own where it found the fault, and

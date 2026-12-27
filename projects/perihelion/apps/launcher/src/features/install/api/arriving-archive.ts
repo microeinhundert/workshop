@@ -1,13 +1,12 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
+import { SourceFault, type Version } from '@microeinhundert/updates';
+import { fileSha256 } from '@microeinhundert/updates/installing';
 import { ByteSize, Effect, FileSystem, Function, Option, Path, Ref, Stream } from 'effect';
 
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
 import { libraryFolders, orUnusable } from '#src/features/install/api/library-folders.ts';
 import type { ArchiveRest } from '#src/features/install/api/listed-versions.ts';
 import { ArchiveDamaged, LibraryUnusable, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import type { Version } from '#src/features/install/model/version.ts';
-import { fileSha256 } from '#src/shared/api/file-digest.ts';
 
 /**
  * Hears how many bytes of an archive have arrived so far.

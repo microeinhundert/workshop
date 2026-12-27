@@ -1,6 +1,6 @@
+import { VersionSource } from '@microeinhundert/updates';
 import { Effect, MutableRef, Schema } from 'effect';
 
-import { VersionSource } from '#src/features/install/model/version-source.ts';
 import { freshLauncher, offer } from '#tests/helpers/install-runs.ts';
 import { buildLauncher, openedLauncher } from '#tests/helpers/opened-launcher.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';

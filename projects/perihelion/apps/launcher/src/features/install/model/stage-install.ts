@@ -1,7 +1,7 @@
+import type { VersionNumber } from '@microeinhundert/updates';
 import { Context, type Effect, type Option, type Stream } from 'effect';
 
 import type { InstallState } from '#src/features/install/model/install-state.ts';
-import type { VersionNumber } from '#src/features/install/model/version.ts';
 
 /**
  * A Version on this machine.

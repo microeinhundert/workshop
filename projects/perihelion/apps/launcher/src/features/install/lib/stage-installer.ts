@@ -1,4 +1,5 @@
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
+import type { Version, VersionSource } from '@microeinhundert/updates';
 import { Cause, Effect, Layer, MutableRef, Option, Queue, Ref, Schema, SubscriptionRef, Tuple } from 'effect';
 
 import { type OnArrived, prepareArchive, receiveArchive, verifyArchive } from '#src/features/install/api/arriving-archive.ts';
@@ -8,10 +9,9 @@ import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { failureReason } from '#src/features/install/model/failure-reason.ts';
 import { InstallFailure, LibraryUnusable, SourceUnknown, VersionMissing } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
+import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { pickNewest, type VersionNeeds } from '#src/features/install/model/pick-version.ts';
 import { type InstalledVersion, StageInstall } from '#src/features/install/model/stage-install.ts';
-import { LauncherStageSource, type VersionSource } from '#src/features/install/model/version-source.ts';
-import type { Version } from '#src/features/install/model/version.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
 import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 

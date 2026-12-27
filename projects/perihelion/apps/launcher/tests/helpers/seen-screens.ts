@@ -1,8 +1,8 @@
+import { VersionNumber } from '@microeinhundert/updates';
 import { Array, Struct } from 'effect';
 
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { VersionNumber } from '#src/features/install/model/version.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherScreen, StageScreen } from '#src/pages/launcher-page/screen-parts.ts';

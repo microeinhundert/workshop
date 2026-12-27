@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { VersionListUntrusted } from '@microeinhundert/updates';
 import { Array, Number, pipe, String, Struct } from 'effect';
 
-import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing } from '#src/features/install/model/install-failures.ts';
+import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionMissing } from '#src/features/install/model/install-failures.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { commandsOf, screenOfFailure, screenOfRun, screenOfRunning, wordsOf } from '#tests/helpers/seen-screens.ts';

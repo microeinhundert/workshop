@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
+import { Platform } from '@microeinhundert/updates';
+import { createSigningKey } from '@microeinhundert/updates/testing';
 import { ByteSize, Duration, Effect, FileSystem, MutableRef, Option, Path, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { createSigningKey } from '#src/features/install/lib/version-signing.ts';
 import { DiskFull } from '#src/features/install/model/install-failures.ts';
-import { Platform } from '#src/features/install/model/version.ts';
 import { describedIn, failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, kindsOf, listOtherwise, offer, opened, openedToEnd, retriedAfter, statesToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 

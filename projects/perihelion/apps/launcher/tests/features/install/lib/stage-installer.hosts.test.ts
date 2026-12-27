@@ -3,9 +3,8 @@ import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, FileSystem, MutableRef, Option, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { signVersion } from '#src/features/install/lib/version-signing.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, opened, retriedAfter, statesToEnd } from '#tests/helpers/install-runs.ts';
+import { failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, opened, retriedAfter, signStageVersion, statesToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { type ArchiveManner, FIRST_PART, stageServer } from '#tests/helpers/stage-server.ts';
 
@@ -35,9 +34,9 @@ const publishedApart = Effect.gen(function* () {
   const archive = yield* fileSystem.readFile(stage.file);
   const address = yield* Effect.fromResult(Url.fromString(`http://localhost:${host.address.port}${PUBLISHED_PATH}`));
 
-  const list = yield* signVersion(launcher.keyFile, {
-    ...stage,
+  const list = yield* signStageVersion(launcher.keyFile, stage, {
     address: Option.some(address),
+    file: stage.file,
   });
 
   /**

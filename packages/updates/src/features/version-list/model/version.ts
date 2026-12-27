@@ -3,7 +3,12 @@ import { Result, Schema, SemVer } from 'effect';
 /**
  * A path inside a folder: names joined by `/`, none of which leaves the folder.
  */
-const InnerPath = Schema.String.check(Schema.isPattern(/^(?!\.{1,2}(?:\/|$))[^/\\]+(?:\/(?!\.{1,2}(?:\/|$))[^/\\]+)*$/u)).pipe(Schema.brand('InnerPath'));
+export const InnerPath = Schema.String.check(Schema.isPattern(/^(?!\.{1,2}(?:\/|$))[^/\\]+(?:\/(?!\.{1,2}(?:\/|$))[^/\\]+)*$/u)).pipe(Schema.brand('InnerPath'));
+
+/**
+ * A path inside a folder.
+ */
+export type InnerPath = typeof InnerPath.Type;
 
 /**
  * The number that names a Version, by the rules of Semantic Versioning, which name a folder safely too.
@@ -35,21 +40,14 @@ export const Platform = Schema.String.pipe(Schema.brand('Platform'));
 export type Platform = typeof Platform.Type;
 
 /**
- * One Version that can be downloaded, as the Version list names it.
+ * One Version that can be downloaded, with what the Version list says of it whatever the product is. A product adds
+ * fields of its own with `Version.mapFields(Struct.assign({ … }))`.
  */
 export const Version = Schema.Struct({
-  /**
-   * The version of the Remote Control API the Stage speaks.
-   */
-  apiVersion: Schema.Int,
   /**
    * The address of the archive: a full one, or one from the address of the list.
    */
   archive: Schema.NonEmptyString,
-  /**
-   * The program inside the unpacked archive that starts the Stage.
-   */
-  executable: InnerPath,
   platform: Platform,
   /**
    * The SHA-256 of the archive, in hexadecimal digits.
@@ -70,21 +68,3 @@ export const Version = Schema.Struct({
  * One Version that can be downloaded.
  */
 export type Version = typeof Version.Type;
-
-/**
- * The Version list, as the text a signature covers.
- */
-export const VersionList = Schema.fromJsonString(
-  Schema.Struct({
-    versions: Schema.Array(Version),
-  }),
-);
-
-/**
- * The file at the address of the list: the list as text, and the Ed25519 signature of exactly that text. The text is
- * carried whole, so no two programs can write the same list in two ways and disagree about its signature.
- */
-export const SignedVersionList = Schema.Struct({
-  list: Schema.String,
-  signature: Schema.Uint8ArrayFromBase64,
-});

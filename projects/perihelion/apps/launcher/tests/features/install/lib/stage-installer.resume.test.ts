@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { inRealTime } from '@microeinhundert/test-kit';
+import { fileSha256 } from '@microeinhundert/updates/installing';
 import { Array, Effect, FileSystem, MutableRef, Option, Path, Stream } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import type { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { fileSha256 } from '#src/shared/api/file-digest.ts';
 import { failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, kindsOf, offer, opened, receivedOf, retriedAfter, statesToEnd, tamper, type TestLauncher } from '#tests/helpers/install-runs.ts';
 import { type PackagedStage, packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { type ArchiveManner, FIRST_PART } from '#tests/helpers/stage-server.ts';

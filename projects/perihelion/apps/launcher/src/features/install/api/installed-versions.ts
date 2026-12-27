@@ -1,15 +1,15 @@
 import { absentWhenMissing, absentWhenUnreadable } from '@microeinhundert/effect-kit';
+import { SourceFault, type Version } from '@microeinhundert/updates';
+import { holdsFile, unpackArchive } from '@microeinhundert/updates/installing';
 import { Array, Effect, FileSystem, Option, Path, Schema } from 'effect';
 
-import { holdsFile, unpackArchive } from '#src/features/install/api/archive-unpacking.ts';
 import { archiveFile, discardArchive } from '#src/features/install/api/arriving-archive.ts';
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
 import { libraryFolders, orUnusable } from '#src/features/install/api/library-folders.ts';
 import { ArchiveDamaged, DiskFull, LibraryUnusable } from '#src/features/install/model/install-failures.ts';
 import { pickNewest, type VersionNeeds } from '#src/features/install/model/pick-version.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
 import type { InstalledVersion } from '#src/features/install/model/stage-install.ts';
-import { Version } from '#src/features/install/model/version.ts';
+import { StageVersion } from '#src/features/install/model/stage-version.ts';
 
 /**
  * The file in the folder of an installed Stage that says which Version it is. It is written once the Stage is whole.
@@ -25,7 +25,7 @@ const CONTENT_FOLDER = 'content';
 /**
  * The record of an installed Stage.
  */
-const VersionRecord = Schema.fromJsonString(Version);
+const VersionRecord = Schema.fromJsonString(StageVersion);
 
 /**
  * Reads the record of an installed Stage, none where it is of another shape, as one a later Launcher wrote may be.
@@ -126,7 +126,7 @@ const ranOutOfSpace = Effect.fnUntraced(function* ({ unpackedSize }: Version) {
 /**
  * Unpacks a Version's archive into an empty folder, and checks that the program that starts the Stage is there.
  */
-const unpackContent = Effect.fnUntraced(function* (version: Version, folder: string) {
+const unpackContent = Effect.fnUntraced(function* (version: StageVersion, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const file = yield* archiveFile(version);
 
@@ -148,7 +148,7 @@ const unpackContent = Effect.fnUntraced(function* (version: Version, folder: str
 /**
  * Writes into a folder which Version it holds.
  */
-const writeRecord = Effect.fnUntraced(function* (version: Version, folder: string) {
+const writeRecord = Effect.fnUntraced(function* (version: StageVersion, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -165,7 +165,7 @@ const writeRecord = Effect.fnUntraced(function* (version: Version, folder: strin
  * Makes the folder of an installed Stage in the unpacking folder: what the archive holds, then the record that says
  * that it is whole.
  */
-const unpackVersion = Effect.fnUntraced(function* (version: Version) {
+const unpackVersion = Effect.fnUntraced(function* (version: StageVersion) {
   const path = yield* Path.Path;
   const { unpacking } = yield* libraryFolders;
 
@@ -180,6 +180,9 @@ const unpackVersion = Effect.fnUntraced(function* (version: Version) {
       },
       UnpackingRanOutOfSpace: () => {
         return ranOutOfSpace(version);
+      },
+      UnpackingRefused: (cause) => {
+        return discardArchive(version, cause);
       },
       UnpackingUnfinished: (cause) => {
         return Effect.fail(
@@ -197,7 +200,7 @@ const unpackVersion = Effect.fnUntraced(function* (version: Version) {
  * Installs a Version from its archive, once {@link makeWay} has made way for it. The Stage takes its place among the
  * installed ones in one step at the end, so an interruption never leaves a part of one there.
  */
-export const installArchive = Effect.fn('installArchive')(function* (version: Version) {
+export const installArchive = Effect.fn('installArchive')(function* (version: StageVersion) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { unpacking, versions } = yield* libraryFolders;

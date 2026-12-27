@@ -1,4 +1,4 @@
-import { Platform } from '#src/features/install/model/version.ts';
+import { Platform } from '@microeinhundert/updates';
 
 /**
  * The kind of machine this program runs on, as the Version list names it.

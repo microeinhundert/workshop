@@ -1,4 +1,5 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
+import type { VersionSource } from '@microeinhundert/updates';
 import { type Config, Effect, Layer, type Option, Path, Runtime, type Scope } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
@@ -10,7 +11,6 @@ import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
-import type { VersionSource } from '#src/features/install/model/version-source.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';

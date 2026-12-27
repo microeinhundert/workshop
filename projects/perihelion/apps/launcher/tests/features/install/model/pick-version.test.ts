@@ -1,9 +1,10 @@
 import { describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
+import { Platform, VersionNumber } from '@microeinhundert/updates';
 import { Array } from 'effect';
 
 import { pickNewest } from '#src/features/install/model/pick-version.ts';
-import { Platform, Version, VersionNumber } from '#src/features/install/model/version.ts';
+import { StageVersion } from '#src/features/install/model/stage-version.ts';
 import { A_VERSION } from '#tests/helpers/scripted-source.ts';
 
 /**
@@ -18,7 +19,7 @@ const NEEDS = {
  * A Version of this number that fits.
  */
 const versionOf = (version: string) => {
-  return Version.make({
+  return StageVersion.make({
     ...A_VERSION,
     version: VersionNumber.make(version),
   });
@@ -46,11 +47,11 @@ describe('pickNewest', () => {
     const fitting = versionOf('1.0.0');
 
     const others = [
-      Version.make({
+      StageVersion.make({
         ...versionOf('2.0.0'),
         platform: Platform.make('win32-x64'),
       }),
-      Version.make({
+      StageVersion.make({
         ...versionOf('3.0.0'),
         apiVersion: 2,
       }),

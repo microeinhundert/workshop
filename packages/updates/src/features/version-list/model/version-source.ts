@@ -1,4 +1,4 @@
-import { Array, Context, Function, Match, Option, Result, Schema, String } from 'effect';
+import { Array, Function, Match, Option, Result, Schema, String } from 'effect';
 import { NetAddress } from 'effect/net';
 
 /**
@@ -14,7 +14,7 @@ const isLoopback = ({ hostname }: URL) => {
 };
 
 /**
- * Whether the Launcher asks an address for anything: over HTTPS, or over HTTP on this machine alone.
+ * Whether an address may be asked for anything: over HTTPS, or over HTTP on this machine alone.
  */
 const isSafeAddress = (address: URL) => {
   return Match.value(address.protocol).pipe(
@@ -64,7 +64,7 @@ const pointsHome = ({ hostname }: URL) => {
 };
 
 /**
- * Whether a source whose list is at an address may lead the Launcher on to another one: to a safe one, and from
+ * Whether a source whose list is at an address may lead whoever asks it on to another one: to a safe one, and from
  * another machine to none that points at a program on this one.
  */
 export const mayLeadTo = (list: URL, address: URL) => {
@@ -76,7 +76,7 @@ export const mayLeadTo = (list: URL, address: URL) => {
 };
 
 /**
- * An address a person names for the Launcher to download from.
+ * An address a person names to download from.
  */
 export const SourceAddress = Schema.URLFromString.check(
   Schema.makeFilter((address) => {
@@ -97,10 +97,3 @@ export const VersionSource = Schema.Struct({
  * Where Versions are downloaded from.
  */
 export type VersionSource = typeof VersionSource.Type;
-
-/**
- * The source this build of the Launcher downloads the Stage from, none where it was built without one.
- */
-export const LauncherStageSource = Context.Reference<Option.Option<VersionSource>>('@microeinhundert/perihelion-launcher/features/install/model/version-source/LauncherStageSource', {
-  defaultValue: Option.none,
-});

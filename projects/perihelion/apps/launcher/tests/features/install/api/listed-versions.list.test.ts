@@ -1,13 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { SourceFault, VersionListUntrusted } from '@microeinhundert/updates';
 import { Array, ByteSize, Duration, Effect, Fiber, Layer, Queue, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 import { Url } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
 import { listVersions } from '#src/features/install/api/listed-versions.ts';
-import { VersionListUntrusted } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
 import { A_SOURCE, askedOf, LIST_ADDRESS } from '#tests/helpers/scripted-source.ts';
 
 /**

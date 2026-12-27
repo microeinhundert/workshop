@@ -1,11 +1,12 @@
 import { NodeHttpClient } from '@effect/platform-node';
+import type { VersionSource } from '@microeinhundert/updates';
 import { Effect, Function, Layer, type Option, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
 import { Socket } from 'effect/socket';
 
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
-import { LauncherStageSource, type VersionSource } from '#src/features/install/model/version-source.ts';
+import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';

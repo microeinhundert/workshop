@@ -1,6 +1,7 @@
+import type { Platform } from '@microeinhundert/updates';
 import { Array, Option, Order, Result, SemVer } from 'effect';
 
-import type { Platform, Version } from '#src/features/install/model/version.ts';
+import type { StageVersion } from '#src/features/install/model/stage-version.ts';
 
 /**
  * What the Launcher needs of a Version: the machine it runs on, and the version of the Remote Control API the Launcher
@@ -16,7 +17,7 @@ export interface VersionNeeds {
  */
 interface RankedVersion {
   readonly rank: SemVer.SemVer;
-  readonly version: Version;
+  readonly version: StageVersion;
 }
 
 /**
@@ -29,7 +30,7 @@ const byRank = Order.mapInput(SemVer.Order, ({ rank }: RankedVersion) => {
 /**
  * The newest Version the Launcher can drive on this machine, none where none of them fits.
  */
-export const pickNewest = (versions: readonly Version[], { apiVersion, platform }: VersionNeeds): Option.Option<Version> => {
+export const pickNewest = (versions: readonly StageVersion[], { apiVersion, platform }: VersionNeeds): Option.Option<StageVersion> => {
   const ranked = Array.filterMap(versions, (version): Result.Result<RankedVersion, unknown> => {
     if (version.apiVersion !== apiVersion || version.platform !== platform) {
       return Result.failVoid;

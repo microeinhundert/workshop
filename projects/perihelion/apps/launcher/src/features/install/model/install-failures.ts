@@ -1,4 +1,5 @@
 import { ServerOnlyCause } from '@microeinhundert/effect-kit';
+import { VersionListUntrusted } from '@microeinhundert/updates';
 import { Schema } from 'effect';
 
 /**
@@ -20,18 +21,6 @@ export class SourceUnreachable extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('SourceUnreachable', {
-  cause: ServerOnlyCause,
-}) {}
-
-/**
- * The Version list is not signed with the key this Launcher trusts, or is no list.
- */
-export class VersionListUntrusted extends Schema.TaggedError<
-  VersionListUntrusted,
-  {
-    readonly brand: unique symbol;
-  }
->()('VersionListUntrusted', {
   cause: ServerOnlyCause,
 }) {}
 

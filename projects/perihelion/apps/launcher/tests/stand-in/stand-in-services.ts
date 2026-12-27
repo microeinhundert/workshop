@@ -1,8 +1,8 @@
+import { VersionNumber } from '@microeinhundert/updates';
 import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { VersionNumber } from '#src/features/install/model/version.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';

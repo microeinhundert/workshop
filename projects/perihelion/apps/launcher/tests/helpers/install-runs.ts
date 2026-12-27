@@ -1,15 +1,16 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { firstOf, temporaryDirectory } from '@microeinhundert/test-kit';
+import { listVerifier, VersionSource } from '@microeinhundert/updates';
+import { createSigningKey, listSigner, signedAsIs } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, Layer, MutableRef, Option, Path, Record, Result, Schema, Stream, String } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
-import { createSigningKey, signVersion } from '#src/features/install/lib/version-signing.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
+import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { LauncherStageSource, VersionSource } from '#src/features/install/model/version-source.ts';
-import { SignedVersionList, type Version, VersionList } from '#src/features/install/model/version.ts';
+import { STAGE, type StageVersion } from '#src/features/install/model/stage-version.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import type { PackagedStage } from '#tests/helpers/packaged-stage.ts';
@@ -31,29 +32,14 @@ export const INSTALL_PLATFORM = Layer.mergeAll(NodeServices.layer, NodeHttpClien
 const decodeSource = Schema.decodeEffect(VersionSource);
 
 /**
- * Reads the file at the address of the list.
+ * Reads a signed list of the Stage's Versions.
  */
-const decodeSigned = Schema.decodeEffect(Schema.fromJsonString(SignedVersionList));
+const verifyList = listVerifier(STAGE);
 
 /**
- * Reads the list it holds.
+ * Signs a list that names one packaged Stage, as `sign-stage-version` does.
  */
-const decodeList = Schema.decodeEffect(VersionList);
-
-/**
- * Writes the file at the address of the list.
- */
-const encodeSigned = Schema.encodeEffect(Schema.fromJsonString(SignedVersionList));
-
-/**
- * Writes the list it holds.
- */
-const encodeList = Schema.encodeEffect(VersionList);
-
-/**
- * Reads the bytes of a private key from its text.
- */
-const decodeKey = Schema.decodeEffect(Schema.Uint8ArrayFromBase64);
+export const signStageVersion = listSigner(STAGE);
 
 /**
  * A Launcher of a test: its folder, the source it downloads from and the room its disk has.
@@ -74,9 +60,9 @@ export const offer = Effect.fnUntraced(function* ({ keyFile, server }: TestLaunc
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const list = yield* signVersion(otherKey ?? keyFile, {
-    ...stage,
+  const list = yield* signStageVersion(otherKey ?? keyFile, stage, {
     address: Option.none(),
+    file: stage.file,
   });
 
   const archive = yield* fileSystem.readFile(stage.file);
@@ -90,10 +76,10 @@ export const offer = Effect.fnUntraced(function* ({ keyFile, server }: TestLaunc
 /**
  * What the list on the launcher's server says of its one Version.
  */
-export const describedIn = Effect.fnUntraced(function* ({ server }: TestLauncher) {
+export const describedIn = Effect.fnUntraced(function* ({ server, source }: TestLauncher) {
   const file = yield* Effect.fromOption(Record.get(MutableRef.get(server.files), '/list.json'));
-  const { list } = yield* decodeSigned(new TextDecoder().decode(file));
-  const { versions } = yield* decodeList(list);
+  const trusted = yield* Effect.fromOption(MutableRef.get(source));
+  const versions = yield* verifyList(new TextDecoder().decode(file), trusted);
 
   return yield* firstOf(versions);
 });
@@ -102,29 +88,15 @@ export const describedIn = Effect.fnUntraced(function* ({ server }: TestLauncher
  * Signs the list on the launcher's server again after a change to its one Version, as a source would that lists what
  * `sign-stage-version` refuses.
  */
-export const listOtherwise = Effect.fnUntraced(function* (launcher: TestLauncher, change: Partial<Version>) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const signature = yield* Signature.Signature;
+export const listOtherwise = Effect.fnUntraced(function* (launcher: TestLauncher, change: Partial<StageVersion>) {
   const version = yield* describedIn(launcher);
-  const keyText = yield* fileSystem.readFileString(launcher.keyFile);
-  const keyBytes = yield* decodeKey(String.trim(keyText));
-  const key = yield* Signature.privateKey(Signature.ed25519, keyBytes);
 
-  const list = yield* encodeList({
-    versions: [
-      {
-        ...version,
-        ...change,
-      },
-    ],
-  });
-
-  const signed = yield* signature.sign(key, new TextEncoder().encode(list));
-
-  const text = yield* encodeSigned({
-    list,
-    signature: signed,
-  });
+  const text = yield* signedAsIs(STAGE, launcher.keyFile, [
+    {
+      ...version,
+      ...change,
+    },
+  ]);
 
   MutableRef.update(launcher.server.files, Record.set('/list.json', new TextEncoder().encode(text)));
 });

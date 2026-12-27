@@ -1,7 +1,7 @@
+import { VersionNumber } from '@microeinhundert/updates';
 import { Schema } from 'effect';
 
 import { InstallFailure } from '#src/features/install/model/install-failures.ts';
-import { VersionNumber } from '#src/features/install/model/version.ts';
 
 /**
  * How far the Stage is from being on this machine.

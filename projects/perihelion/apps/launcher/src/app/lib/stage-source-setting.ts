@@ -1,7 +1,7 @@
+import { VersionSource } from '@microeinhundert/updates';
 import { Array, Config, Effect, Option, Schema, String, Struct } from 'effect';
 
 import { type BuiltVariables, settingOfLauncher } from '#src/app/lib/built-setting.ts';
-import { VersionSource } from '#src/features/install/model/version-source.ts';
 
 /**
  * How many bytes an Ed25519 public key has.

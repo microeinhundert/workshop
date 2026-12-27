@@ -9,7 +9,7 @@ const PIECE_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 
 /**
  * The SHA-256 of a file in hexadecimal digits, read piece by piece: Effect's own `Digest` takes the bytes of its input
- * all at once, and an archive of the Stage is larger than memory should hold.
+ * all at once, and the archive of a Version may be larger than memory should hold.
  */
 export const fileSha256 = Effect.fn('fileSha256')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;

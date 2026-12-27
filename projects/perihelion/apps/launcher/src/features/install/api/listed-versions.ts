@@ -1,12 +1,9 @@
-import { ByteSize, Duration, Effect, Option, Schema, Stream, String } from 'effect';
-import { Signature } from 'effect/crypto';
+import { listVerifier, mayLeadTo, SourceFault, type Version, VersionListUntrusted, type VersionSource } from '@microeinhundert/updates';
+import { ByteSize, Duration, Effect, Option, Stream, String } from 'effect';
 import { Headers, HttpClient, type HttpClientError, type HttpClientRequest, type HttpClientResponse, Url } from 'effect/http';
 
-import { SourceUnreachable, VersionListUntrusted } from '#src/features/install/model/install-failures.ts';
-import { listBytes } from '#src/features/install/model/list-text.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import { mayLeadTo, type VersionSource } from '#src/features/install/model/version-source.ts';
-import { SignedVersionList, type Version, VersionList } from '#src/features/install/model/version.ts';
+import { SourceUnreachable } from '#src/features/install/model/install-failures.ts';
+import { STAGE } from '#src/features/install/model/stage-version.ts';
 
 /**
  * How long the source may take to answer, or to send the next piece of an archive, before it counts as gone.
@@ -30,14 +27,9 @@ const MOST_LIST_BYTES = ByteSize.mebibytes(4);
 const PARTIAL_CONTENT = 206;
 
 /**
- * Reads the file at the address of the list.
+ * Reads the Stage's Version list, once its signature holds.
  */
-const decodeSigned = Schema.decodeEffect(Schema.fromJsonString(SignedVersionList));
-
-/**
- * Reads the list a signature covers.
- */
-const decodeList = Schema.decodeEffect(VersionList);
+const verifyList = listVerifier(STAGE);
 
 /**
  * Turns what went wrong between here and the source into the failure the Launcher shows.
@@ -57,15 +49,6 @@ const faulty = (message: string) => {
       message,
     }),
   );
-};
-
-/**
- * Turns what is wrong with a list into the failure the Launcher shows.
- */
-const untrusted = (cause: unknown) => {
-  return VersionListUntrusted.make({
-    cause,
-  });
 };
 
 /**
@@ -156,48 +139,33 @@ const bytesOf = ({ stream }: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * The file at the address of the list. An answer that goes on past any list's size is no list.
+ * The text of the file at the address of the list. An answer that goes on past any list's size is no list.
  */
-const signedList = Effect.fnUntraced(function* (list: URL) {
+const listText = Effect.fnUntraced(function* (list: URL) {
   const response = yield* answerAt(list, list, Headers.empty);
 
-  const text = yield* bytesOf(response).pipe(
+  return yield* bytesOf(response).pipe(
     Stream.limitBytes<SourceUnreachable | VersionListUntrusted, never>(MOST_LIST_BYTES, () => {
       return Stream.fail(
-        untrusted(
-          SourceFault.make({
+        VersionListUntrusted.make({
+          cause: SourceFault.make({
             message: `The list is larger than ${ByteSize.format(MOST_LIST_BYTES)}.`,
           }),
-        ),
+        }),
       );
     }),
     Stream.decodeText(),
     Stream.mkString,
   );
-
-  return yield* Effect.mapError(decodeSigned(text), untrusted);
 });
 
 /**
  * The Versions a source lists, once the signature of the list holds: until then nothing of the list is read.
  */
-export const listVersions = Effect.fn('listVersions')(function* ({ list, publicKey }: VersionSource) {
-  const signature = yield* Signature.Signature;
-  const signed = yield* signedList(list);
-  const key = yield* Effect.mapError(Signature.publicKey(Signature.ed25519, publicKey), untrusted);
-  const isSigned = yield* Effect.mapError(signature.verify(key, signed.signature, listBytes(signed.list)), untrusted);
+export const listVersions = Effect.fn('listVersions')(function* (source: VersionSource) {
+  const text = yield* listText(source.list);
 
-  if (!isSigned) {
-    return yield* untrusted(
-      SourceFault.make({
-        message: 'The signature is of another key or of another list.',
-      }),
-    );
-  }
-
-  const { versions } = yield* Effect.mapError(decodeList(signed.list), untrusted);
-
-  return versions;
+  return yield* verifyList(text, source);
 });
 
 /**

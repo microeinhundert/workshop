@@ -1,8 +1,8 @@
+import { InnerPath, Platform, VersionNumber, VersionSource } from '@microeinhundert/updates';
 import { Array, Effect, Function, MutableRef, Option, Record, Schema, String } from 'effect';
 import { Headers, HttpClient, HttpClientResponse } from 'effect/http';
 
-import { VersionSource } from '#src/features/install/model/version-source.ts';
-import { Version } from '#src/features/install/model/version.ts';
+import { StageVersion } from '#src/features/install/model/stage-version.ts';
 
 /**
  * The address of the list of a source no network is asked for.
@@ -17,15 +17,15 @@ export const ARCHIVE_ADDRESS = 'https://stage.invalid/stage.tar.gz';
 /**
  * A Version whose archive nobody checks.
  */
-export const A_VERSION = Version.make({
+export const A_VERSION = StageVersion.make({
   apiVersion: 1,
   archive: 'stage.tar.gz',
-  executable: Version.fields.executable.make('Stage.app/Contents/MacOS/Stage'),
-  platform: Version.fields.platform.make('darwin-arm64'),
+  executable: InnerPath.make('Stage.app/Contents/MacOS/Stage'),
+  platform: Platform.make('darwin-arm64'),
   sha256: String.repeat('0', 64),
   size: 10,
   unpackedSize: 20,
-  version: Version.fields.version.make('1.0.0'),
+  version: VersionNumber.make('1.0.0'),
 });
 
 /**

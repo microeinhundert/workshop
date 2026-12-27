@@ -1,8 +1,8 @@
+import { SourceFault } from '@microeinhundert/updates';
 import { Effect, Option, Stream } from 'effect';
 
 import { archiveFrom } from '#src/features/install/api/listed-versions.ts';
 import { SourceUnreachable } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
 import { A_SOURCE, A_VERSION, ARCHIVE_ADDRESS } from '#tests/helpers/scripted-source.ts';
 
 /**

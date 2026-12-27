@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { VersionNumber } from '@microeinhundert/updates';
 import { Effect, Layer, Ref, String } from 'effect';
 import { UrlParams } from 'effect/http';
 
@@ -12,7 +13,6 @@ import * as startStage from '#src/app/http/start-stage.ts';
 import * as stopStage from '#src/app/http/stop-stage.ts';
 import * as takePageFault from '#src/app/http/take-page-fault.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { VersionNumber } from '#src/features/install/model/version.ts';
 import { type CommandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 import { formOf } from '#tests/helpers/asked-by.ts';

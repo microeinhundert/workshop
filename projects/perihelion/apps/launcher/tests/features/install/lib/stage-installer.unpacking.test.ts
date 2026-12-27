@@ -2,13 +2,12 @@ import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { exitedWith, hangingSpawner, inRealTime, overridingFileSystem, standInSpawner, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { InnerPath, SourceFault } from '@microeinhundert/updates';
 import { Array, Duration, Effect, FileSystem, Function, MutableRef, Option, Path, PlatformError, Schedule, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { DiskFull, LibraryUnusable } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/install/model/source-failures.ts';
-import { Version } from '#src/features/install/model/version.ts';
 import { describedIn, failureOf, failureTag, freshLauncher, INSTALL_PLATFORM, kindsOf, listOtherwise, offer, opened, openedToEnd, statesToEnd, tamper } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
@@ -168,7 +167,7 @@ layer(INSTALL_PLATFORM, {
       const launcher = yield* offeredLauncher;
 
       yield* listOtherwise(launcher, {
-        executable: Version.fields.executable.make('Stage.app/Contents/MacOS/Other'),
+        executable: InnerPath.make('Stage.app/Contents/MacOS/Other'),
       });
       const states = yield* opened(launcher, statesToEnd);
       const archives = yield* namesIn(launcher.folder, 'archives');
