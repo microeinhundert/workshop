@@ -3,7 +3,7 @@ import { Array, Effect, Option } from 'effect';
 
 import { checkManifest, type PluginManifest } from '#src/features/chatgpt/model/plugin-manifest.ts';
 import type { ManifestCheck } from '#src/features/plugin/model/platform.ts';
-import { expectManifest, expectSnapshot } from '#tests/helpers/interface-check.ts';
+import { expectManifest, expectSnapshot } from '#tests/helpers/chatgpt-interface.ts';
 import { MCP_PLUGIN_FILES, PLUGIN_FILES } from '#tests/helpers/plugin-fixture.ts';
 import { mcpPluginSnapshot, pluginSnapshot, snapshotOf, withoutFile } from '#tests/helpers/plugin-snapshot.ts';
 

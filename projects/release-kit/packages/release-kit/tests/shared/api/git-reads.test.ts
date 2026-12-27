@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Option } from 'effect';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Effect, Option, String } from 'effect';
 
 import { Git } from '#src/shared/api/git.ts';
 import { committedRepository } from '#tests/helpers/changesets-repository.ts';
@@ -103,6 +103,76 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual([found, none], [Option.some('widgets@1.0.0'), Option.none()]);
       assert.strictEqual(failure._tag, 'GitCommandFailed');
+    });
+  });
+
+  it.effect('leaves out of the unchanged files those a person told git not to look at, which it never says changed', () => {
+    return Effect.gen(function* () {
+      const live = yield* Git.make;
+
+      const root = yield* committedRepository({
+        'assumed.txt': 'committed\n',
+        'kept.txt': 'committed\n',
+        'skipped.txt': 'committed\n',
+      });
+
+      yield* git(root, ['update-index', '--assume-unchanged', 'assumed.txt']);
+      yield* git(root, ['update-index', '--skip-worktree', 'skipped.txt']);
+
+      const unchanged = yield* live.unchangedFiles(root);
+
+      assert.deepStrictEqual(unchanged, ['kept.txt']);
+    });
+  });
+
+  it.effect.each<{
+    readonly changed: readonly string[];
+    readonly files: FileTree;
+    readonly title: string;
+    readonly unchanged: readonly string[];
+  }>([
+    {
+      changed: [],
+      files: {},
+      title: 'with those of a clean submodule',
+      unchanged: ['.gitmodules', 'CHANGELOG.md', 'vendor/lib/LICENSE'],
+    },
+    {
+      changed: ['vendor/lib'],
+      files: {
+        'vendor/lib/lib.o': 'built\n',
+      },
+      title: 'with those of a submodule a build wrote a new file into',
+      unchanged: ['.gitmodules', 'CHANGELOG.md', 'vendor/lib/LICENSE'],
+    },
+    {
+      changed: ['vendor/lib'],
+      files: {
+        'vendor/lib/LICENSE': 'changed\n',
+      },
+      title: 'without those of a changed submodule, though its settings hide the change',
+      unchanged: ['.gitmodules', 'CHANGELOG.md'],
+    },
+  ])('lists the unchanged files $title', ({ changed, files, unchanged }) => {
+    return Effect.gen(function* () {
+      const live = yield* Git.make;
+      const root = yield* changelogRepository();
+
+      const library = yield* committedRepository({
+        LICENSE: 'committed\n',
+      });
+
+      yield* git(root, ['-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', library, 'vendor/lib']);
+      yield* git(root, ['config', '--file', '.gitmodules', 'submodule.vendor/lib.ignore', 'dirty']);
+      yield* git(root, ['add', '--all']);
+      yield* git(root, ['commit', '--quiet', '--message', 'Add the library']);
+      yield* writeFiles(root, files);
+
+      const found = yield* live.unchangedFiles(root);
+      const tree = yield* live.workingTree(root);
+
+      assert.deepStrictEqual(Array.sort(found, String.Order), unchanged);
+      assert.deepStrictEqual(tree.changed, changed);
     });
   });
 });

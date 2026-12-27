@@ -1,4 +1,5 @@
-import { areaOf, argumentsOr, countBy, git, gitStatus, lines, print } from './git-lib.mjs';
+import { areaOf, git, gitStatus } from './git-lib.mjs';
+import { argumentsOr, countBy, lines, print } from './script-lib.mjs';
 
 /**
  * How alike, in percent, a rename's two files must be before the survey trusts git's pairing.

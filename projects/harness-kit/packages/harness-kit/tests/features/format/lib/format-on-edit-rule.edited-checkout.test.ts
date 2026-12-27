@@ -3,10 +3,10 @@ import { git } from '@microeinhundert/git/testing';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
-import { worktreeOf } from '#tests/helpers/edits-project.ts';
 import { editedIn, formatConfig, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { worktreeOf } from '#tests/helpers/shell-edits-project.ts';
 
 /**
  * Two formatters for every `.ts` file, each of a project that holds its configuration file.

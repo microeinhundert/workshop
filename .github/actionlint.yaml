@@ -6,3 +6,6 @@ paths:
       # out its own repository at its own commit) is newer than actionlint 1.7.12's context types. Drop this once the
       # pinned actionlint knows it.
       - 'property "workflow_(ref|sha|repository|file_path)" is not defined in object type'
+      # `queue` of a `concurrency` group (`max`: every job waits its turn, where GitHub otherwise cancels all but the last
+      # one waiting) is newer than actionlint 1.7.12's syntax. Drop this once the pinned actionlint knows it.
+      - 'unexpected key "queue" for "concurrency" section'

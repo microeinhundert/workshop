@@ -45,6 +45,23 @@ export class RepositoryUnnamed extends Schema.TaggedError<
 }
 
 /**
+ * A `files` target names a script to build a release file with that the workspace's manifest does not have.
+ */
+export class BuildScriptMissing extends Schema.TaggedError<
+  BuildScriptMissing,
+  {
+    readonly brand: unique symbol;
+  }
+>()('BuildScriptMissing', WORKSPACE_FAILURE_FIELDS) {
+  /**
+   * What the command line prints for this failure: what is wrong, then its `Fix:` line.
+   */
+  override get [CliError.userMessage]() {
+    return withFixLine(this);
+  }
+}
+
+/**
  * An npm target's manifest names another repository than the one release-kit releases from.
  */
 export class RepositoryMismatch extends Schema.TaggedError<

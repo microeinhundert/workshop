@@ -1,8 +1,8 @@
 import { Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { localConstExpression } from '../../shared/lib/const-initializers.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
-import { localConstExpression } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The fewest operands of a boolean expression that must be named.

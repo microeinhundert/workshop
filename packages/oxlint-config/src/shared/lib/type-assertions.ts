@@ -1,6 +1,6 @@
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from './identifier-named.ts';
+import { isIdentifierNamed } from './identifier-name.ts';
 
 /**
  * TypeScript type assertion in either the `value as Type` or the `<Type>value` syntax.

@@ -1,10 +1,10 @@
 import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isTextUnchecked } from '../../shared/lib/checked-text.ts';
+import { isTextUnchecked } from '../../shared/lib/effect/checked-text.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

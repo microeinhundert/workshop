@@ -1,9 +1,9 @@
 import { Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
+import { swallowedFileSystemCall } from '../../shared/lib/effect/swallowed-file-system-calls.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
-import { swallowedFileSystemCall } from '../../shared/lib/swallowed-file-system-calls.ts';
 
 /**
  * Bans swallowing the `PlatformError` of a `FileSystem` call whole, where usually only a missing file was meant.

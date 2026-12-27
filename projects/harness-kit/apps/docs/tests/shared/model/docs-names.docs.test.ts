@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitReference } from '#src/shared/lib/harness-kit-sources.ts';
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
 import { docsPages } from '#tests/helpers/docs-files.ts';
 

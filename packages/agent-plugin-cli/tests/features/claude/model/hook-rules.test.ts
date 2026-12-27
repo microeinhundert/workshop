@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { expectEqual } from '#tests/helpers/claude-check.ts';
-import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/hook-rules.ts';
+import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/claude-hooks.ts';
 
 describe('Hook rules', () => {
   it.effect('reads nothing of a plugin without hooks', () => {

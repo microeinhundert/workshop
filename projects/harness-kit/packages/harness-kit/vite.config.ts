@@ -130,6 +130,26 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
+  {
+    // The kit answers the hooks of Claude Code and of no other agent (ADR 0008).
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['anthropic'],
+        },
+      ],
+    },
+  },
+  {
+    // Each lists what the kit offers, one vendor beside the next, or tells the reader which there are to choose from:
+    // the adapters, the presets of permissions and the package managers with their lockfiles.
+    files: ['src/features/config/model/config-adapters.ts', 'src/features/package-manager/model/package-manager.ts', 'src/features/permissions/model/permission-presets.ts', 'src/features/tracker/lib/tracker-source.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
 ];
 
 /**

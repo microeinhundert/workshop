@@ -9,6 +9,7 @@ import { groupOf, type JobOutcomes, jobsBefore, jobsOfWorkflow, type RunSoFar, s
  */
 const NOTHING_RELEASED = {
   deploy: '[{"lane":"prod","target":"@acme/widgets"}]',
+  files: '[]',
   pages: '[{"lane":"prod","target":"@acme/site"}]',
   publish: '[]',
   releases: 'false',
@@ -19,6 +20,7 @@ const NOTHING_RELEASED = {
  */
 const RELEASE_SKIPPED: JobOutcomes = {
   build: 'skipped',
+  files: 'skipped',
   plan: 'success',
   publish: 'skipped',
   release: 'skipped',
@@ -84,6 +86,80 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
     });
   });
 
+  it.effect('starts every job a run with only files needs, and neither the publish nor the Pages job', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const run: RunSoFar = {
+        outcomes: {
+          build: 'success',
+          files: 'skipped',
+          plan: 'success',
+          publish: 'skipped',
+          release: 'success',
+          verify: 'success',
+        },
+        outputs: {
+          ...NOTHING_RELEASED,
+          pages: '[]',
+          releases: 'true',
+        },
+      };
+
+      const starts = yield* Effect.all(
+        {
+          build: startedBy(jobs, 'build', run),
+          deploy: startedBy(jobs, 'deploy', run),
+          files: startedBy(jobs, 'files', run),
+          pages: startedBy(jobs, 'pages', run),
+          publish: startedBy(jobs, 'publish', run),
+          release: startedBy(jobs, 'release', run),
+          verify: startedBy(jobs, 'verify', run),
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(starts, {
+        build: true,
+        deploy: true,
+        files: false,
+        pages: false,
+        publish: false,
+        release: true,
+        verify: true,
+      });
+    });
+  });
+
+  it.effect('releases and publishes no files behind a failed build job', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const run: RunSoFar = {
+        outcomes: {
+          build: 'failure',
+          files: 'skipped',
+          plan: 'success',
+          publish: 'skipped',
+          release: 'skipped',
+          verify: 'success',
+        },
+        outputs: {
+          ...NOTHING_RELEASED,
+          pages: '[]',
+          releases: 'true',
+        },
+      };
+
+      const release = yield* startedBy(jobs, 'release', run);
+      const deploy = yield* startedBy(jobs, 'deploy', run);
+
+      assert.deepStrictEqual([release, deploy], [false, false]);
+    });
+  });
+
   it.effect('skips the release, deploy and Pages jobs behind a failed publish job', () => {
     return Effect.gen(function* () {
       const jobs = yield* shippedJobs();
@@ -97,6 +173,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const release = yield* startedBy(jobs, 'release', {
         outcomes: {
           build: 'success',
+          files: 'skipped',
           plan: 'success',
           publish: 'failure',
           verify: 'success',
@@ -107,6 +184,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const behindRelease: RunSoFar = {
         outcomes: {
           build: 'success',
+          files: 'skipped',
           plan: 'success',
           publish: 'failure',
           release: 'skipped',
@@ -157,8 +235,20 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const releaseGroup = yield* groupOf(build, values);
       const none = yield* groupOf(verify, values);
 
-      assert.deepStrictEqual(legGroup, Option.some('release-kit-acme/widgets-release.config.ts-@acme/widgets-prod'));
-      assert.deepStrictEqual(releaseGroup, Option.some('release-kit-acme/widgets-release.config.ts-release'));
+      assert.deepStrictEqual(
+        legGroup,
+        Option.some({
+          name: 'release-kit-acme/widgets-release.config.ts-@acme/widgets-prod',
+          queue: 'max',
+        }),
+      );
+      assert.deepStrictEqual(
+        releaseGroup,
+        Option.some({
+          name: 'release-kit-acme/widgets-release.config.ts-release',
+          queue: 'max',
+        }),
+      );
       assert.deepStrictEqual(none, Option.none());
     });
   });

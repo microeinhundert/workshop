@@ -2,10 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, pipe, Record, String, Tuple } from 'effect';
 
-import { A_CHANGED, editsProject, type Files, firstSentence } from '#tests/helpers/edits-project.ts';
 import { bashAfter, bashBefore, formatOutcome, type FormatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { A_CHANGED, editsProject, type Files, firstSentence } from '#tests/helpers/shell-edits-project.ts';
 
 /**
  * What a test reads where the Policy gave no note.

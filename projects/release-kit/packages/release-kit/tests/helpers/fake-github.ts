@@ -1,40 +1,15 @@
-import { Array, Option, Record, Result, Struct } from 'effect';
+import { Array, Effect, Function, Option, Record, Result, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import { AssetAlreadyExists, GitHubNotAsExpected, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
-import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
-import { fakeApproval } from '#tests/helpers/fake-approval.ts';
+import type { AssetUpload, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, TagRef } from '#src/shared/model/github-records.ts';
+import { fakeDeployments } from '#tests/helpers/fake-deployments.ts';
+import { fakeReleases } from '#tests/helpers/fake-releases.ts';
 import { fakeSettings } from '#tests/helpers/fake-settings.ts';
 import { fakePagesGitHub } from '#tests/helpers/fake-site.ts';
+import { fakeWorkflows } from '#tests/helpers/fake-workflows.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
-
-/**
- * Creates a GitHub Release in the world, a second draft on a tag included, as GitHub does.
- */
-const createRelease = (draft: ReleaseDraft) => {
-  return (state: World) => {
-    const numbered = nextId(state);
-
-    const release: GitHubRelease = {
-      assets: [],
-      body: draft.body,
-      draft: draft.draft,
-      id: numbered.answer,
-      name: draft.name,
-      prerelease: draft.prerelease,
-      tag: draft.tag,
-    };
-
-    const written: Written<GitHubRelease> = {
-      answer: release,
-      state: Struct.assign(numbered.state, {
-        releases: Array.append(numbered.state.releases, release),
-      }),
-    };
-
-    return Result.succeed(written);
-  };
-};
+import { uploadedAsset } from '#tests/helpers/release-assets.ts';
 
 /**
  * Creates a tag in the world, refusing one that is there.
@@ -57,18 +32,6 @@ const createTag = (tag: TagRef) => {
       ),
     );
   };
-};
-
-/**
- * A release with an asset attached.
- */
-const withAsset = (release: GitHubRelease, name: string) => {
-  return Struct.assign(release, {
-    assets: Array.append(release.assets, {
-      digest: Option.none(),
-      name,
-    }),
-  });
 };
 
 /**
@@ -99,23 +62,45 @@ const uploadAsset = (id: number, upload: AssetUpload) => {
       );
     }
 
+    const asset = uploadedAsset(state.releases, id, upload.name);
+
     const written: Written<ReleaseAsset> = {
-      answer: {
-        digest: Option.none(),
-        name: upload.name,
-      },
+      answer: asset,
       state: Struct.assign(state, {
         releases: Array.map(state.releases, (candidate) => {
           if (candidate.id !== id) {
             return candidate;
           }
 
-          return withAsset(candidate, upload.name);
+          return Struct.assign(candidate, {
+            assets: Array.append(candidate.assets, asset),
+          });
         }),
       }),
     };
 
     return Result.succeed(written);
+  };
+};
+
+/**
+ * Deletes an asset of the world's releases by its id; one that is gone leaves them as they are.
+ */
+const deleteAsset = (id: number) => {
+  return (state: World) => {
+    return Result.succeed(
+      leaves(
+        Struct.assign(state, {
+          releases: Array.map(state.releases, (release) => {
+            return Struct.assign(release, {
+              assets: Array.filter(release.assets, (asset) => {
+                return asset.id !== id;
+              }),
+            });
+          }),
+        }),
+      ),
+    );
   };
 };
 
@@ -129,17 +114,6 @@ const tagNamed = (name: string) => {
         commit,
         name,
       };
-    });
-  };
-};
-
-/**
- * The world's GitHub Releases on a tag.
- */
-const releasesOn = (tag: string) => {
-  return (state: World) => {
-    return Array.filter(state.releases, (release) => {
-      return release.tag === tag;
     });
   };
 };
@@ -263,31 +237,44 @@ const fakePullRequests = (world: FakeWorld): Pick<GitHubPort, 'closePullRequest'
 };
 
 /**
+ * GitHub's release assets over the world, an upload reported as one piece once it is made.
+ */
+const fakeAssets = (world: FakeWorld): Pick<GitHubPort, 'deleteAsset' | 'uploadAsset'> => {
+  return {
+    deleteAsset: (asset) => {
+      return writeWorld(world, deleteAsset(asset));
+    },
+    uploadAsset: (id, upload, onProgress = Function.constant(Effect.void)) => {
+      return Effect.tap(writeWorld(world, uploadAsset(id, upload)), ({ size }) => {
+        return onProgress({
+          sent: size,
+          size,
+        });
+      });
+    },
+  };
+};
+
+/**
  * GitHub over the world: pull requests, tags, Releases (a second draft on a tag is accepted, as GitHub does),
  * Deployments (newest first, with `auto_inactive`), workflow runs, manual runs and the Pages configuration.
  */
 export const fakeGitHub = (world: FakeWorld): GitHubPort => {
   return {
-    ...fakeApproval(world),
+    ...fakeAssets(world),
+    ...fakeDeployments(world),
     ...fakePullRequests(world),
+    ...fakeReleases(world),
     ...fakeSettings(world),
     ...fakePagesGitHub(world),
-    createRelease: (draft) => {
-      return writeWorld(world, createRelease(draft));
-    },
+    ...fakeWorkflows(world),
     createTag: (tag) => {
       return writeWorld(world, createTag(tag));
     },
     defaultBranch: readWorld(world, Struct.get('defaultBranch')),
-    releases: (tag) => {
-      return readWorld(world, releasesOn(tag));
-    },
     repository: readWorld(world, Struct.get('repository')),
     tag: (name) => {
       return readWorld(world, tagNamed(name));
-    },
-    uploadAsset: (id, upload) => {
-      return writeWorld(world, uploadAsset(id, upload));
     },
   };
 };

@@ -1,8 +1,7 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { identifierName } from '../../shared/lib/effect-source-scope.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { identifierName, isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 

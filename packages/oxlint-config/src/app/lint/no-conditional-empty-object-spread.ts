@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 

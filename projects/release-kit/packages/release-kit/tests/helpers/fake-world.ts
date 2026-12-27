@@ -1,9 +1,10 @@
-import { Deferred, Effect, Fiber, Function, Option, Record, Ref, Result, Semaphore, Struct, Tuple } from 'effect';
+import { DateTime, Deferred, Effect, Fiber, Function, Option, pipe, Ref, Result, Struct, Tuple } from 'effect';
 
 import type { ChangesetsPreState, PendingChangeset } from '#src/shared/model/changeset.ts';
 import type { Deployment, GitHubRelease, PullRequest, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 import type { Environment, PagesSource, Visibility } from '#src/shared/model/github-settings.ts';
 import type { StageId } from '#src/shared/model/npm-records.ts';
+import { type ConcurrencyGroups, noGroups } from '#tests/helpers/concurrency-groups.ts';
 import type { RunnerReport } from '#tests/helpers/recorded-runner.ts';
 
 /**
@@ -160,6 +161,14 @@ export interface World {
    */
   readonly runs: { readonly [Run in string]: string };
   /**
+   * What each script of a manifest writes when it runs: each file's text by its path in the workspace.
+   */
+  readonly scriptOutputs: { readonly [Script in string]: { readonly [Path in string]: string } };
+  /**
+   * The scripts of manifests run to build release files, each as `<workspace folder>: <script>`, in order.
+   */
+  readonly scriptRuns: readonly string[];
+  /**
    * The repository's settings; a Deployment to an environment it lacks creates the environment, accepting any ref.
    */
   readonly settings: WorldSettings;
@@ -173,6 +182,13 @@ export interface World {
    * to the repository's root. A commit without an entry holds no file.
    */
   readonly trees: { readonly [Commit in string]: { readonly [Path in string]: string } };
+  /**
+   * The checkout as a person's machine has it: when its commit was committed, and the files that differ from it.
+   */
+  readonly workingTree: {
+    readonly changed: readonly string[];
+    readonly committedAt: DateTime.Utc;
+  };
   /**
    * The checkout's workspaces by package name, which the fake Changesets versions.
    */
@@ -191,7 +207,7 @@ export interface FakeWorld {
   /**
    * The concurrency groups jobs ran in so far, by name, each letting one job in at a time ({@link inGroup}).
    */
-  readonly groups: Ref.Ref<{ readonly [Name in string]: Semaphore.Semaphore }>;
+  readonly groups: ConcurrencyGroups;
   readonly state: Ref.Ref<World>;
 }
 
@@ -199,6 +215,12 @@ export interface FakeWorld {
  * The commit a world's checkout is on unless a case names another.
  */
 export const RELEASED_COMMIT = 'c0ffee0000000000000000000000000000000001';
+
+/**
+ * When a world's commit was committed unless a case says otherwise: before any test runs, so that a file a case writes
+ * is newer.
+ */
+export const COMMITTED_AT = pipe(DateTime.make('2026-12-01T09:00:00Z'), Option.getOrThrow);
 
 /**
  * A world on {@link RELEASED_COMMIT} with `main` as the default branch and nothing in it.
@@ -232,6 +254,12 @@ const EMPTY_WORLD: World = {
   reports: {},
   repository: 'acme/widgets',
   runs: {},
+  scriptOutputs: {
+    compile: {
+      'dist/widgets/widgets': 'compiled',
+    },
+  },
+  scriptRuns: [],
   settings: {
     environments: [],
     immutableReleases: false,
@@ -243,6 +271,10 @@ const EMPTY_WORLD: World = {
   siteBuilds: [],
   tags: {},
   trees: {},
+  workingTree: {
+    changed: [],
+    committedAt: COMMITTED_AT,
+  },
   workspaces: {},
 };
 
@@ -251,7 +283,7 @@ const EMPTY_WORLD: World = {
  */
 export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) => World = Function.identity) {
   const state = yield* Ref.make(seed(EMPTY_WORLD));
-  const groups = yield* Ref.make<{ readonly [Name in string]: Semaphore.Semaphore }>({});
+  const groups = yield* noGroups;
   const signal = yield* Deferred.make<void>();
   const cut = yield* Ref.make(signal);
 
@@ -265,24 +297,6 @@ export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) 
 });
 
 /**
- * Runs a job inside one of the world's concurrency groups, by name: one job of a group at a time, as GitHub Actions
- * runs the jobs sharing a `concurrency.group`. A group is made the first time a job names it.
- */
-export const inGroup = (world: FakeWorld, name: string) => {
-  return Effect.fnUntraced(function* <Value, Failure, Requirements>(job: Effect.Effect<Value, Failure, Requirements>) {
-    const fresh = yield* Semaphore.make(1);
-
-    const group = yield* Ref.modify(world.groups, (groups) => {
-      const made = Option.getOrElse(Record.get(groups, name), Function.constant(fresh));
-
-      return Tuple.make(made, Record.set(groups, name, made));
-    });
-
-    return yield* group.withPermits(1)(job);
-  });
-};
-
-/**
  * A new world holding what another holds now, with a state of its own from here on: a case that runs a stage again
  * and again from one prepared world forks it instead of preparing it each time.
  */
@@ -291,34 +305,6 @@ export const forkWorld = Effect.fnUntraced(function* (world: FakeWorld) {
 
   return yield* makeWorld(Function.constant(state));
 });
-
-/**
- * The durable facts of a world, what a run leaves for the next: the pending changesets, the workspaces' versions, the
- * branches pushed, the open and closed pull requests, tags, Releases (and which is the latest), Deployments, manual
- * runs started, the registry's versions and dist-tags (by status, dist-tag and commit, not by the integrity a rebuild
- * changes or the stage id), the site GitHub Pages serves, and the repository's settings. Counters, cut-offs, runs and
- * runner reports are not facts.
- */
-export const worldFacts = (world: World) => {
-  return {
-    branches: world.branches,
-    changesets: world.changesets,
-    closedPullRequests: world.closedPullRequests,
-    deployments: world.deployments,
-    dispatches: world.dispatches,
-    distTags: world.distTags,
-    latest: world.latest,
-    pages: world.pages,
-    pullRequests: world.pullRequests,
-    registry: Record.map(world.registry, (versions) => {
-      return Record.map(versions, Struct.pick(['distTag', 'gitHead', 'status']));
-    }),
-    releases: world.releases,
-    settings: world.settings,
-    tags: world.tags,
-    workspaces: world.workspaces,
-  };
-};
 
 /**
  * Reads the world, first letting other runs' fibers go, so that concurrent runs interleave at every platform call.

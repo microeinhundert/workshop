@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isPipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { listContainsNode } from '../../shared/lib/node-types.ts';
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 

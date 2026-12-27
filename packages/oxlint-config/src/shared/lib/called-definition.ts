@@ -1,7 +1,7 @@
 import { Array, Option, pipe } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { stableConstInitializer } from './local-definitions.ts';
+import { stableConstInitializer } from './const-initializers.ts';
 import { memberName } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
 import { propertyValue } from './property-value.ts';

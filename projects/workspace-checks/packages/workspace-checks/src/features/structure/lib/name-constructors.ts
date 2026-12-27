@@ -3,7 +3,8 @@ import { Effect } from 'effect';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { mentionViolations } from '#src/features/structure/lib/project-mentions.ts';
-import { repositoryNameViolations, retiredNameViolations } from '#src/features/structure/lib/retired-names.ts';
+import { repositoryNameViolations } from '#src/features/structure/lib/repository-name.ts';
+import { retiredNameViolations } from '#src/features/structure/lib/retired-names.ts';
 import { configReference } from '#src/features/structure/model/config-reference.ts';
 
 /**

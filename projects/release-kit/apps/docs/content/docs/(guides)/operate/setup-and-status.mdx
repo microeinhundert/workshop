@@ -21,7 +21,8 @@ It is safe to repeat: a second run changes nothing. Run it after every change to
 - turns on immutable releases;
 - deletes each lane-instance environment (`<name>/pr-<number>`) that has no active Deployment. This is the one thing `setup` removes;
 - names each secret the Project needs that the repository lacks, such as `NPM_TOKEN`. With trusted publishing and no token, the note about `NPM_TOKEN` stays: publishing works without it, but the release job reads the versions npm holds staged only with a token, and without one a version's tag marks it as handled;
-- for a Pages target, names the step that turns GitHub Pages on with GitHub Actions as its source, where it is off or builds from a branch.
+- for a Pages target, names the step that turns GitHub Pages on with GitHub Actions as its source, where it is off or builds from a branch;
+- for a `files` target, names the files every release waits for a person to build, with the command that attaches them.
 
 What `setup` never changes:
 
@@ -48,12 +49,24 @@ npx release-kit workflow
 npx release-kit status --config release.config.ts
 ```
 
-For each lane of each target it lists:
+For each lane of each npm target it lists:
 
 - the **intended release**, the version of the lane's newest successful deployment;
 - the **current release**, where the dist-tag points;
-- the versions awaiting approval;
-- how the lane is approved: not at all, by npm's two-factor approval, by a manual run's sign-off, or by the environment's required reviewers.
+- the versions awaiting approval.
+
+For each [`files` target](/docs/targets/files) it lists the version released in each lane, then every version that is begun and not finished: the files its draft still lacks, who builds each one, and the command that attaches a person's files.
+
+```text
+### Files of `@acme/widgets-app`
+
+- `prod`: released 1.3.0
+- 1.4.0 is not released: its draft GitHub Release lacks `widgets-app-1.4.0-macos-arm64.tar.gz` (from a person). In a checkout of @acme/widgets-app@1.4.0, attach with `npx release-kit attach @acme/widgets-app@1.4.0 --config release.config.ts`, or give the version up with a manual run of the release workflow whose `reject` input is `@acme/widgets-app@1.4.0`.
+```
+
+GitHub shows drafts only to a token that may push to the repository. With a read-only one, `status` says that the version is tagged but no GitHub Release of it is seen.
+
+For each lane of every target it says how the lane is approved: not at all, by npm's two-factor approval, by a manual run's sign-off, or by the environment's required reviewers.
 
 It also lists each setting that differs from what `setup` makes, and, for a Pages target, a repository without GitHub Pages or with a branch as its source.
 

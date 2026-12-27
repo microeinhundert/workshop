@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect-fn-body.ts';
+import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect/effect-fn-body.ts';
 
 /**
  * Expression types that create a function value directly.

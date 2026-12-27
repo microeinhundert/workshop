@@ -1,7 +1,7 @@
 import { Function, Match, Option, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import type { FunctionLike } from './local-definitions.ts';
+import { type FunctionLike, isNodeOfType } from './node-types.ts';
 
 /**
  * Name reported for a function that has no name of its own and is not bound to one.
@@ -49,6 +49,23 @@ export const functionName = (sourceCode: SourceCode, owner: FunctionLike): strin
       },
     ),
     Match.orElse(Function.constant(ANONYMOUS_FUNCTION)),
+  );
+};
+
+/**
+ * The identifier a function is bound to: its own name for a declaration, the name of the `const` it initialises.
+ */
+export const boundIdentifier = (fn: ESTree.Node): Option.Option<ESTree.BindingIdentifier> => {
+  const { parent } = fn;
+
+  if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
+    return Option.some(parent.id);
+  }
+
+  return Option.liftPredicate(fn, isNodeOfType('FunctionDeclaration')).pipe(
+    Option.flatMapNullishOr(({ id }) => {
+      return id;
+    }),
   );
 };
 

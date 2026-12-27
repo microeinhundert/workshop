@@ -1,10 +1,10 @@
 import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isCatchHandler } from '../../shared/lib/catch-handlers.ts';
+import { isCatchHandler } from '../../shared/lib/effect/catch-handlers.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 

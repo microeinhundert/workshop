@@ -26,7 +26,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The function Playwright runs inside the page is sent there as its source text, without imports or the module's
     // scope: it uses the page's own document, arrays and promises.
-    files: ['src/features/checks/api/specs/in-page.ts'],
+    files: ['src/features/page-checks/api/specs/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
       'house/no-dom-outside-primitives': 'off',
@@ -62,6 +62,32 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
           allow: ['node:http'],
         },
       ],
+    },
+  },
+  {
+    // The package runs Playwright and nothing else.
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['playwright'],
+        },
+      ],
+    },
+  },
+  {
+    // The command line chooses the default model, as it composes the planner that asks it.
+    files: ['src/app/cli/planning-flags.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
+    },
+  },
+  {
+    // Written for Claude and for GitHub without saying so in their names; they wait for their renames (#3021).
+    files: ['src/features/plan/model/case-selection.ts', 'src/features/pull-request/api/pull-request-checkout.ts', 'src/features/pull-request/api/pull-request-comments.ts', 'src/features/pull-request/api/pull-requests.ts'],
+    rules: {
+      'house/vendor-module-name': 'off',
     },
   },
 ];

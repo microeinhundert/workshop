@@ -10,7 +10,7 @@ import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
 import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
-import { ALLOWING, judging, reading, refusal, refusals, REFUSING } from '#tests/helpers/line-readings.ts';
+import { ALLOWING, judging, reading, refusal, refusals, REFUSING } from '#tests/helpers/main-checkout-line-readings.ts';
 
 /**
  * The reading of a line whose parse, or that of a script it runs, stopped for the given kind of reason: what the line

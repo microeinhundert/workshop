@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { areaOf, argumentsOr, enterRoot, git, lines, print, workspacesAt } from './git-lib.mjs';
+import { areaOf, enterRoot, git, workspacesAt } from './git-lib.mjs';
+import { argumentsOr, lines, print } from './script-lib.mjs';
 
 /**
  * A code file's path.

@@ -1,7 +1,6 @@
 #include "/Engine/Public/Platform.ush"
 
 #include "/Project/Perihelion/StageDrawingLayer.ush"
-#include "/Project/Perihelion/StageLayer.ush"
 #include "/Project/Perihelion/StageScreenLayer.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 
@@ -37,26 +36,7 @@ RWTexture2D<float4> Stack;
 Texture2D<float4> Beneath;
 
 /**
- * The stack at a texel of the atlas and its point of the picture, with that layer in it where the SVG lets it show.
- */
-float3 StackAt(int2 Texel, FStagePicturePoint Point, float Phase)
-{
-	return StageDrawingMasked(Beneath[Texel].rgb, Stack[Texel].rgb, Point, Layers[0], Phase);
-}
-#endif
-
-#if !SCREEN_MASK
-/**
- * The stack at a texel of the atlas and its point of the picture, with the SVG over it.
- */
-float3 StackAt(int2 Texel, FStagePicturePoint Point, float Phase)
-{
-	return StageDrawingBlended(Stack[Texel].rgb, Point, Layers[0], Phase);
-}
-#endif
-
-/**
- * Draws a tile of a face.
+ * Leaves the layer drawn last in a tile of a face where the SVG lets it show.
  */
 [numthreads(SCREEN_TILE, SCREEN_TILE, 1)]
 void Draw(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
@@ -72,5 +52,56 @@ void Draw(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
 
 	const float2 Within = float2(2.0 * (Texel.x + 0.5) / Map.TexelsAcross - 1.0, 1.0 - 2.0 * (Texel.y + 0.5) / Map.TexelsDown);
 	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
-	Stack[Written] = float4(StackAt(Written, StageFacePoint(Map, Within), Map.Phase), 1.0);
+	Stack[Written] = float4(StageDrawingMasked(Beneath[Written].rgb, Stack[Written].rgb, StageFacePoint(Map, Within), Layers[0], Map.Phase), 1.0);
 }
+#endif
+
+#if !SCREEN_MASK
+/**
+ * What the drawing gives each texel of the tile before the layer's effects change its colours, where it is posterised.
+ */
+groupshared FStageDrawingLight Untinted[SCREEN_TILE * SCREEN_TILE];
+
+/**
+ * Draws a tile of a face.
+ */
+[numthreads(SCREEN_TILE, SCREEN_TILE, 1)]
+void Draw(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
+{
+	const uint2 Tile = Tiles[Group.x];
+	const FStageFaceMap Map = Faces[Tile.x];
+	const int2 Texel = int2(Tile.y & 0xffff, Tile.y >> 16) - SCREEN_GUTTER + int2(Thread.xy);
+	const bool bIsOnFace = Texel.x < Map.TexelsAcross + SCREEN_GUTTER && Texel.y < Map.TexelsDown + SCREEN_GUTTER;
+	const FStageScreenLayer Drawn = Layers[0];
+	const bool bIsPosterised = StageIsPosterised(Drawn);
+
+	// One past the face is worked out only where those on it need to know how the light changes toward it.
+	if (!bIsOnFace && !bIsPosterised)
+	{
+		return;
+	}
+
+	const float2 Within = float2(2.0 * (Texel.x + 0.5) / Map.TexelsAcross - 1.0, 1.0 - 2.0 * (Texel.y + 0.5) / Map.TexelsDown);
+	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
+	FStageDrawingLights Lights;
+	Lights.Here = StageDrawingUntinted(StageFacePoint(Map, Within), Drawn, StageLayerAsks(Drawn), Map.Phase);
+	Lights.Across = Lights.Here;
+	Lights.Up = Lights.Here;
+
+	// The whole tile comes here or none of it, since every texel of it draws the same layer.
+	if (bIsPosterised)
+	{
+		Untinted[SCREEN_TILE * Thread.y + Thread.x] = Lights.Here;
+		GroupMemoryBarrierWithGroupSync();
+		Lights.Across = Untinted[SCREEN_TILE * Thread.y + StageBesideInTile(Thread.x, SCREEN_TILE)];
+		Lights.Up = Untinted[SCREEN_TILE * StageBesideInTile(Thread.y, SCREEN_TILE) + Thread.x];
+	}
+
+	if (!bIsOnFace)
+	{
+		return;
+	}
+
+	Stack[Written] = float4(StageDrawingOnto(Stack[Written].rgb, StageDrawingLayerTinted(Lights, Drawn), Drawn), 1.0);
+}
+#endif

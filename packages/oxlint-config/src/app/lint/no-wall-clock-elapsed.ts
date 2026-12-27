@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { isFunctionLike, stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { parentOfType } from '../../shared/lib/node-types.ts';
+import { isFunctionLike, parentOfType } from '../../shared/lib/node-types.ts';
 import { propertyValue } from '../../shared/lib/property-value.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';

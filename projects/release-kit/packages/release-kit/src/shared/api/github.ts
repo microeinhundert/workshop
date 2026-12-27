@@ -2,12 +2,28 @@ import { Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
 import { gitHubConnection } from '#src/shared/api/github-connection.ts';
 import { gitHubIdentity } from '#src/shared/api/github-identity.ts';
 import { gitHubOverRest } from '#src/shared/api/github-live.ts';
-import { setVariable } from '#src/shared/api/set-variable.ts';
+import { UploadClient } from '#src/shared/api/github-upload-client.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
-import type { AssetUpload, Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, ReleasePublication, TagRef, WorkflowDispatch } from '#src/shared/model/github-records.ts';
+import type {
+  AssetUpload,
+  Deployment,
+  DeploymentRequest,
+  DeploymentStatus,
+  GitHubRelease,
+  PullRequest,
+  PullRequestDraft,
+  PullRequestText,
+  ReleaseAsset,
+  ReleaseDraft,
+  ReleasePublication,
+  TagRef,
+  UploadProgress,
+  WorkflowDispatch,
+} from '#src/shared/model/github-records.ts';
 import type { Environment, EnvironmentProtection, PagesSource, RefPolicy, Reviewer, StoredRefPolicy, Visibility } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -50,6 +66,10 @@ export interface GitHubPort {
    * The repository's default branch, the one whose pushes release.
    */
   readonly defaultBranch: Effect.Effect<string, GitHubRequestFailed>;
+  /**
+   * Deletes a release's asset by its id (`DELETE /releases/assets/{id}`); one already gone counts as deleted.
+   */
+  readonly deleteAsset: (asset: number) => Effect.Effect<void, GitHubRequestFailed>;
   /**
    * Deletes an environment with its Deployments (`DELETE /environments/{name}`); an admin's token only.
    */
@@ -142,9 +162,11 @@ export interface GitHubPort {
    */
   readonly updatePullRequest: (number: number, text: PullRequestText) => Effect.Effect<PullRequest, GitHubRequestFailed>;
   /**
-   * Uploads a file to a release; fails `AssetAlreadyExists` where the release has an asset of that name.
+   * Uploads a file of any size to a release, once, and checks that GitHub recorded what was sent, deleting the asset
+   * and failing where it did not; fails `AssetAlreadyExists` where the release has an asset of that name, whole or
+   * not. `onProgress` is told of the bytes sent so far after each piece of the file, which the next piece waits for.
    */
-  readonly uploadAsset: (release: number, upload: AssetUpload) => Effect.Effect<ReleaseAsset, AssetAlreadyExists | GitHubRequestFailed>;
+  readonly uploadAsset: (release: number, upload: AssetUpload, onProgress?: (progress: UploadProgress) => Effect.Effect<void>) => Effect.Effect<ReleaseAsset, AssetAlreadyExists | GitHubRequestFailed>;
   /**
    * The person the token belongs to (`GET /user`), as a reviewer.
    */
@@ -163,15 +185,17 @@ export interface GitHubPort {
  */
 const make = Effect.gen(function* () {
   const httpClient = yield* HttpClient.HttpClient;
+  const uploadClient = yield* UploadClient;
   const fileSystem = yield* FileSystem.FileSystem;
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const apiUrl = yield* setVariable('GITHUB_API_URL');
+  const apiUrl = yield* optionalVariable('GITHUB_API_URL');
   const identity = yield* gitHubIdentity(childProcessSpawner);
 
   const connection = gitHubConnection({
     ...identity,
     apiUrl: Option.getOrElse(apiUrl, Function.constant('https://api.github.com')),
     httpClient,
+    uploadClient,
   });
 
   return gitHubOverRest(connection, fileSystem);
@@ -179,14 +203,14 @@ const make = Effect.gen(function* () {
 
 /**
  * GitHub, as the repository's tags, Releases and Deployments. `GitHub.layerNoDeps` is its REST API with the workflow
- * token (`src/shared/api/github-live.ts`), over the HTTP client, file system and process spawner it is given; tests run
- * against its fake over the in-memory world (`tests/helpers/fake-github.ts`), and the contract suite runs both.
+ * token (`src/shared/api/github-live.ts`), over the HTTP clients, file system and process spawner it is given; tests
+ * run against its fake over the in-memory world (`tests/helpers/fake-github.ts`), and the contract suite runs both.
  */
 export class GitHub extends Context.Service<GitHub, GitHubPort>()('@microeinhundert/release-kit/shared/api/github', {
   make,
 }) {
   /**
-   * GitHub's REST API, over the HTTP client, file system and process spawner the layer is given; the spawner runs `gh`
+   * GitHub's REST API, over the HTTP clients, file system and process spawner the layer is given; the spawner runs `gh`
    * and `git` on a maintainer's machine.
    */
   static readonly layerNoDeps = Layer.effect(this, this.make);

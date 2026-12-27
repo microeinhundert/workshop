@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Result, String } from 'effect';
+import { Array, Function, Iterable, Option, pipe, Result, String } from 'effect';
 
 import { cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 
@@ -43,21 +43,38 @@ export const groupsOf = (text: string, pattern: RegExp): readonly Dictionary<str
 };
 
 /**
- * The text between the bracket at `open` and the one that closes it, none where it is not closed.
+ * A bracket of a text by its place, with the depth of brackets after it.
+ */
+interface Bracket {
+  readonly depth: number;
+  readonly index: number | undefined;
+}
+
+/**
+ * The text between the bracket at `open` and the one that closes it, none where it is not closed. The brackets are read
+ * one by one up to the closing one, since a file holds thousands after it.
  */
 export const bracketedAt = (text: string, open: number) => {
-  const brackets = pipe(text, String.slice(open), String.matchAll(/[()[\]{}]/gu), Array.fromIterable);
-
-  const depths = Array.scan(brackets, 0, (depth, [bracket]) => {
-    return depthAfter(depth, bracket);
-  });
+  const before: Bracket = {
+    depth: 0,
+    index: undefined,
+  };
 
   return pipe(
-    Array.zip(brackets, Array.drop(depths, 1)),
-    Array.findFirst(([, depth]) => {
+    text,
+    String.slice(open),
+    String.matchAll(/[()[\]{}]/gu),
+    Iterable.scan(before, ({ depth }, { 0: bracket, index }): Bracket => {
+      return {
+        depth: depthAfter(depth, bracket),
+        index,
+      };
+    }),
+    Iterable.drop(1),
+    Iterable.findFirst(({ depth }) => {
       return depth === 0;
     }),
-    Option.flatMap(([{ index }]) => {
+    Option.flatMap(({ index }) => {
       return Option.fromUndefinedOr(index);
     }),
     Option.map((close) => {

@@ -5,6 +5,7 @@ import { Array, Effect, Path, type Schema } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces.ts';
+import { FILES_CONFIG } from '#tests/helpers/observed-files.ts';
 import { decodedConfig, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
 /**
@@ -67,6 +68,38 @@ layer(NodeServices.layer)('Target workspaces', (it) => {
       assert.strictEqual(failure._tag, 'WorkspaceNotFound');
       assert.include(failure.message, '@acme/missing');
       assert.include(failure.message, '@acme/widgets');
+    });
+  });
+
+  it.effect.each([
+    {
+      manifest: {},
+      title: 'without scripts',
+    },
+    {
+      manifest: {
+        scripts: {
+          build: 'tsc',
+        },
+      },
+      title: 'without that script',
+    },
+  ])('refuses a release file built with a script the manifest does not have, in a manifest $title', ({ manifest }) => {
+    return Effect.gen(function* () {
+      const files: FileTree = {
+        ...monorepo('https://github.com/acme/widgets'),
+        'packages/widgets/package.json': {
+          name: '@acme/widgets',
+          version: '1.2.0',
+          ...manifest,
+        },
+      };
+
+      const failure = yield* Effect.flip(resolveIn(files, FILES_CONFIG));
+
+      assert.strictEqual(failure._tag, 'BuildScriptMissing');
+      assert.strictEqual(failure.message, 'The files target @acme/widgets builds release files with `npm run compile`, which its manifest does not have.');
+      assert.strictEqual(failure.fix, 'Add the script to `scripts` in packages/widgets/package.json, or correct `buildScript` in the configuration.');
     });
   });
 

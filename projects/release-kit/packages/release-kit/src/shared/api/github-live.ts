@@ -1,14 +1,16 @@
 import type { FileSystem } from 'effect';
 
-import { createDeployment, deleteRelease, deploymentStatusWriterOf, dispatchWorkflow, publishRelease, runWorkflow } from '#src/shared/api/github-approval.ts';
+import { deleteAsset, downloadAsset, uploadAsset } from '#src/shared/api/github-assets.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
+import { createDeployment, deploymentsOf, deploymentStatusWriterOf } from '#src/shared/api/github-deployments.ts';
 import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, refPoliciesOf, removeRefPolicy } from '#src/shared/api/github-environments.ts';
-import { downloadAsset, pagesSourceOf, pagesUrlOf } from '#src/shared/api/github-pages.ts';
+import { pagesSourceOf, pagesUrlOf } from '#src/shared/api/github-pages.ts';
 import { closePullRequest, createPullRequest, openPullRequests, updatePullRequest } from '#src/shared/api/github-pulls.ts';
-import { defaultBranch, deploymentsOf, releasesOn, tagNamed } from '#src/shared/api/github-reads.ts';
+import { createRelease, deleteRelease, publishRelease, releasesOn } from '#src/shared/api/github-releases.ts';
 import { repositorySlugOf } from '#src/shared/api/github-rest.ts';
-import { enableImmutableReleases, immutableReleasesOf, secretNamesOf, viewerOf, visibilityOf } from '#src/shared/api/github-settings.ts';
-import { createRelease, createTag, uploadAsset } from '#src/shared/api/github-writes.ts';
+import { defaultBranch, enableImmutableReleases, immutableReleasesOf, secretNamesOf, viewerOf, visibilityOf } from '#src/shared/api/github-settings.ts';
+import { createTag, tagNamed } from '#src/shared/api/github-tags.ts';
+import { dispatchWorkflow, runWorkflow } from '#src/shared/api/github-workflows.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
 
 /**
@@ -46,6 +48,7 @@ export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSys
     createRelease: createRelease(connection),
     createTag: createTag(connection),
     defaultBranch: defaultBranch(connection),
+    deleteAsset: deleteAsset(connection),
     deleteRelease: deleteRelease(connection),
     deployments: deploymentsOf(connection),
     dispatchWorkflow: dispatchWorkflow(connection),

@@ -1,7 +1,7 @@
-import { Array, Effect, FileSystem, Option } from 'effect';
-import { Digest } from 'effect/crypto';
+import { Array, Effect, Option } from 'effect';
 
 import { SiteAssetAltered } from '#src/features/steps/model/step-failures.ts';
+import { fileDigest } from '#src/shared/api/content-digest.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { GitHubRelease } from '#src/shared/model/github-records.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
@@ -9,21 +9,14 @@ import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 /**
  * The content digest of a downloaded file, as `sha256:<hex>`.
  */
-const downloadedDigest = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const digest = yield* Digest.Digest;
-
-  const bytes = yield* Effect.mapError(fileSystem.readFile(file), (error) => {
+const downloadedDigest = (file: string) => {
+  return Effect.mapError(fileDigest(file), (error) => {
     return SiteCommandFailed.make({
       fix: 'Check that the runner can read there, then rerun the job.',
       message: `The downloaded site build ${file} could not be read: ${error.message}.`,
     });
   });
-
-  const hex = yield* digest.digestHex(Digest.sha256, bytes);
-
-  return `sha256:${hex}`;
-});
+};
 
 /**
  * Downloads a release's site build of a name into a file and checks its bytes against the digest GitHub recorded at

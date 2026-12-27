@@ -33,7 +33,7 @@ const COVERAGE_RUN_EXEMPTIONS: Exemptions[number] = {
  * cannot be imported by it.
  */
 const GRACE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/**', 'src/shared/lib/package-lint.ts', 'tests/**'],
+  files: ['scripts/**', 'src/features/lint-runs/lib/package-lint.ts', 'tests/**'],
   rules: {
     'house/require-process-grace-constant': 'off',
   },
@@ -55,7 +55,7 @@ const MESSAGE_ID_EXEMPTIONS: Exemptions[number] = {
  * wire.
  */
 const FAILURE_CAUSE_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/lint-run-failures.ts', 'src/shared/lib/package-resolution-failures.ts'],
+  files: ['src/features/helper-tables/lib/package-resolution-failures.ts', 'src/features/lint-runs/lib/lint-run-failures.ts'],
   rules: {
     'house/no-encoded-failure-cause': 'off',
   },
@@ -67,7 +67,7 @@ const FAILURE_CAUSE_EXEMPTIONS: Exemptions[number] = {
  * the plugins (`guarded-rule.ts`) or is what a lint run failed with (`lint-run-failures.ts`), never such a value.
  */
 const THROWN_ERROR_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/guarded-rule.ts', 'src/shared/lib/lint-run-failures.ts'],
+  files: ['src/features/lint-runs/lib/lint-run-failures.ts', 'src/shared/lib/guarded-rule.ts'],
   rules: {
     'house/no-predicate-is-error': 'off',
   },
@@ -81,7 +81,7 @@ const THROWN_ERROR_EXEMPTIONS: Exemptions[number] = {
  * and joins with the platform's separators, which the paths Oxlint hands the rule use; Effect's static `Path.layer` is
  * POSIX-only, and providing `NodePath.layer` for each pure path call would wrap plain string work in an Effect run.
  * `house/command-in-issuer-file` reads the component module beside a commands module the same way, and
- * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/misfiled-tests.ts`) by
+ * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/mirrored-tests.ts`) by
  * listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies` does not
  * count as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the Effect
  * members the module names. The tests build their fixture paths the same way.
@@ -93,7 +93,7 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
     'src/app/lint/no-re-export.ts',
     'src/app/lint/package-layout.ts',
     'src/shared/lib/local-module.ts',
-    'src/shared/lib/misfiled-tests.ts',
+    'src/shared/lib/mirrored-tests.ts',
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
     'src/shared/lib/rule-tester.ts',
@@ -102,7 +102,7 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
     'tests/app/lint/no-re-export.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
     'tests/app/lint/package-layout.test.ts',
-    'tests/shared/lib/misfiled-tests.test.ts',
+    'tests/shared/lib/mirrored-tests.test.ts',
   ],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
@@ -121,7 +121,7 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
  * outcomes do.
  */
 const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/problem-count.ts', 'src/shared/lib/unresolved-names.ts'],
+  files: ['src/features/lint-runs/lib/problem-count.ts', 'src/features/lint-runs/lib/unresolved-names.ts'],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [
@@ -138,7 +138,7 @@ const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
  * import `effect` and its subpaths as namespaces, since a named import cannot be looked up by a name read at run time.
  */
 const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/case-imports.ts', 'src/shared/lib/effect-member-names.ts'],
+  files: ['src/shared/lib/effect/case-imports.ts', 'src/shared/lib/effect/effect-member-names.ts'],
   rules: {
     'import/namespace': 'off',
     'import/no-namespace': 'off',
@@ -150,7 +150,7 @@ const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
  * compares Effect's exports with the globals, look names up in the global object, so they take that object whole.
  */
 const GLOBAL_NAMES_EXEMPTION: Exemptions[number] = {
-  files: ['src/shared/lib/case-imports.ts', 'tests/shared/model/effect-constructors.test.ts'],
+  files: ['src/shared/lib/effect/case-imports.ts', 'tests/shared/model/effect-constructors.test.ts'],
   rules: {
     'house/no-global-this': 'off',
   },
@@ -187,8 +187,8 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
     'src/app/lint/prefer-nullish-predicate.ts',
     'src/app/lint/prefer-number-step.ts',
     'src/app/lint/no-array-filter-map.ts',
-    'src/shared/lib/effect-signatures.ts',
-    'tests/shared/lib/effect-signatures.test.ts',
+    'src/features/helper-tables/lib/effect-signatures.ts',
+    'tests/features/helper-tables/lib/effect-signatures.test.ts',
   ],
   rules: {
     'house/no-known-value-widening': 'off',
@@ -201,11 +201,11 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
  * commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through) each need the exit
  * code and both outputs of an Oxlint run (the script to print each run's standard error under its package), so they
  * spawn the process themselves and read both outputs to their end at once, as `runProcess` would. The `house-lint` bin
- * (`src/shared/lib/package-lint.ts`) needs the exit code with the report it relays, so it spawns Oxlint the same way
- * and reads its standard output to the end, its standard error passed through.
+ * (`src/features/lint-runs/lib/package-lint.ts`) needs the exit code with the report it relays, so it spawns Oxlint the
+ * same way and reads its standard output to the end, its standard error passed through.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/lint-run.ts', 'src/shared/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
+  files: ['scripts/lint-run.ts', 'src/features/lint-runs/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
     'house/no-raw-child-process-spawn': 'off',
   },
@@ -256,10 +256,23 @@ const RULE_TEST_EXEMPTIONS: Exemptions[number] = {
   },
 };
 
+/**
+ * What names vendors here is about code, and is no vendor's code: a rule and its messages name the tool whose misuse
+ * the rule reports (Playwright, GitHub's `gh`), `vendors.ts` is the list `house/vendor-module-name` reads, and
+ * `effect-packages.ts` lists Effect's own packages, one of which is named for Anthropic.
+ */
+const VENDOR_NAME_EXEMPTIONS: Exemptions[number] = {
+  files: ['src/app/lint/**', 'src/shared/lib/effect/effect-packages.ts', 'src/shared/model/vendors.ts'],
+  rules: {
+    'house/vendor-module-name': 'off',
+  },
+};
+
 export default defineConfig(
   packageConfig({
     exemptions: [
       TOOLING_EXEMPTIONS,
+      VENDOR_NAME_EXEMPTIONS,
       COVERAGE_RUN_EXEMPTIONS,
       GRACE_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
@@ -278,7 +291,7 @@ export default defineConfig(
       RULE_TEST_EXEMPTIONS,
     ],
     // Generated by `npm run generate:effect-helpers`: a table of names, not code to read.
-    ignorePatterns: ['src/shared/lib/effect-helper-names.ts'],
+    ignorePatterns: ['src/shared/lib/effect/effect-helper-names.ts'],
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them
     // explicitly.
     test: {

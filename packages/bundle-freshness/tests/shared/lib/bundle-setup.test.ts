@@ -3,8 +3,8 @@ import { printedBy, temporaryDirectory, writeFiles } from '@microeinhundert/test
 import { ConfigProvider, Effect, FileSystem, Layer, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
 import { bundleProblemText, ensureBundle, type SetupBuild } from '#src/shared/lib/bundle-setup.ts';
-import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { ENSURE_BUILT_SERVICES, STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 
 /**

@@ -1,7 +1,8 @@
 import { CONTENT_FOLDER, contentPages, type WrittenPage } from '@microeinhundert/docs/testing';
 import { Array, Effect, FileSystem, Function, Path, pipe, Predicate, String } from 'effect';
 
-import { GENERATED_FOLDERS, harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+import { GENERATED_FOLDERS } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 
 /**
  * The folder of the Guides tab, below this package: every hand-written page, which the quoted page paths of the

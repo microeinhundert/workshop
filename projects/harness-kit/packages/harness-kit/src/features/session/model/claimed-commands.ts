@@ -1,6 +1,7 @@
 import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe } from 'effect';
 
+import { GH_PULL_REQUEST_CLI } from '#src/features/github/model/gh-pull-request.ts';
 import { gitCommands } from '#src/shared/model/git-commands.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
 
@@ -18,11 +19,11 @@ export interface ClaimingCommands {
  */
 const runsPullRequestCommand = (words: readonly string[], commands: ClaimingCommands) => {
   const isForgeCli = Option.exists(Array.head(words), (program) => {
-    return programName(program) === 'gh';
+    return programName(program) === GH_PULL_REQUEST_CLI.program;
   });
 
   const claims = Option.exists(Array.get(words, 2), (subcommand) => {
-    return Array.contains(commands.pullRequest, subcommand) && Option.contains(Array.get(words, 1), 'pr');
+    return Array.contains(commands.pullRequest, subcommand) && Option.contains(Array.get(words, 1), GH_PULL_REQUEST_CLI.group);
   });
 
   return isForgeCli && claims;

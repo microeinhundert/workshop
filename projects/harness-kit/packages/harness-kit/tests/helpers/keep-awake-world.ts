@@ -7,7 +7,8 @@ import { type Decision, DecisionSchema } from '#src/features/hook/model/decision
 import { type Policy, PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
 import { keepAwakePolicy } from '#src/features/power/lib/keep-awake.ts';
-import { decodeKeepAwakeRecord, type KeepAwakeOptions, type KeepAwakeRecord } from '#src/features/power/model/keep-awake.ts';
+import type { KeepAwakeOptions } from '#src/features/power/model/keep-awake-options.ts';
+import { decodeKeepAwakeRecord, type KeepAwakeRecord } from '#src/features/power/model/keep-awake.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { runningCommands, standInProcesses } from '#tests/helpers/keep-awake-processes.ts';
 

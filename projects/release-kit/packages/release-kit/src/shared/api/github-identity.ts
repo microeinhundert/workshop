@@ -2,15 +2,11 @@ import { ghRun, originUrl, parseRepositorySlug, repositorySlugText } from '@micr
 import { Duration, Effect, Option, pipe, Redacted, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import type { Spawner } from '#src/shared/api/bounded-command.ts';
 import { currentRepository } from '#src/shared/api/current-repository.ts';
-import type { RunPlace } from '#src/shared/api/github-connection.ts';
-import { setVariable } from '#src/shared/api/set-variable.ts';
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
+import { setRunPlace } from '#src/shared/api/run-place.ts';
 import { RepositoryUnknown } from '#src/shared/model/repository-failures.ts';
-
-/**
- * The process spawner the lookups run on.
- */
-type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 
 /**
  * How long a lookup on a maintainer's machine (`gh auth token`, `git remote get-url origin`) may take: both answer at
@@ -113,14 +109,13 @@ export const repositoryOn = (spawner: Spawner, inJob: boolean) => {
  * needed, so that reading it cannot fail the layer.
  */
 export const gitHubIdentity = Effect.fnUntraced(function* (spawner: Spawner) {
-  const actions = yield* setVariable('GITHUB_ACTIONS');
-  const givenToken = yield* setVariable('GITHUB_TOKEN');
-  const inJob = Option.contains(actions, 'true');
+  const place = yield* setRunPlace;
+  const givenToken = yield* optionalVariable('GITHUB_TOKEN');
+  const inJob = place === 'job';
   const workflowToken = Option.map(givenToken, Redacted.make);
   const token = inJob || Option.isSome(workflowToken) ? Effect.succeed(workflowToken) : ghToken(spawner);
   const cachedToken = yield* Effect.cached(token);
   const repository = yield* Effect.cached(repositoryOn(spawner, inJob));
-  const place: RunPlace = inJob ? 'job' : 'machine';
 
   return {
     place,

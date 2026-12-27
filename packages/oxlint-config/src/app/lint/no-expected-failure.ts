@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { isVitestIt } from '../../shared/lib/vitest-testers.ts';
+import { isVitestIt } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The packages that export the testers.

@@ -1,8 +1,8 @@
 import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapTypeParentheses } from './parentheses.ts';
 import { TRANSPARENT_WRAPPERS } from './type-alias-resolution.ts';
+import { unwrapTypeParentheses } from './type-parentheses.ts';
 
 /**
  * How a broad type erases evidence: as a top type (`unknown`, `any`), as `object`, or as an open record of top values.

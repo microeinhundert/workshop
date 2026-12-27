@@ -26,7 +26,7 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
+    "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect/effect-helper-names.ts",
     "lint": "house-lint",
     "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",

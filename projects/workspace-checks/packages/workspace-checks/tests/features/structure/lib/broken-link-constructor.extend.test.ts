@@ -3,8 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { ConfigLoosened } from '@microeinhundert/kit-foundation';
 import { Effect } from 'effect';
 
-import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { runConfig } from '#src/features/testing/lib/test-runs.ts';
 import { builtInRun, foundSubjects } from '#tests/helpers/built-in-runs.ts';
 
 /**

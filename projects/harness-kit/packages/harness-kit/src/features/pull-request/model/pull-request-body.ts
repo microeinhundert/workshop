@@ -1,40 +1,10 @@
-import { Array, Function, Number, Option, pipe, RegExp, String } from 'effect';
+import { Array, Function, Option, pipe, RegExp, String } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
+import { bodyDownload, bodyUpload } from '#src/features/github/model/gh-pull-request.ts';
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, wrapped } from '#src/shared/model/regexp-text.ts';
-
-/**
- * The first `/pull/<number>` of a tool's answer: the pull request a create or an edit printed.
- */
-const PULL_NUMBER = /\/pull\/(?<number>[1-9][0-9]*)/u;
-
-/**
- * The `/<owner>/<name>/pull/<number>` of a tool's answer: the repository the pull request a create or an edit printed
- * lives in, which `--repo` may have named.
- */
-const PULL_REPOSITORY = /[a-z][a-z\d+.-]*:\/\/[^/\s]+\/(?<repository>[^/\s]+\/[^/\s]+)\/pull\/[1-9][0-9]*/u;
-
-/**
- * The pull request number a tool's answer names, if any.
- */
-export const answeredNumber = (answer: string): Option.Option<number> => {
-  return pipe(PULL_NUMBER.exec(answer)?.groups?.number, Option.fromNullishOr, Option.flatMap(Number.parse));
-};
-
-/**
- * The repository (`owner/name`) of the pull request a tool's answer names, if its URL gives it.
- */
-export const answeredRepository = (answer: string): Option.Option<string> => {
-  return pipe(
-    answer,
-    String.match(PULL_REPOSITORY),
-    Option.flatMapNullishOr((match) => {
-      return match.groups?.repository;
-    }),
-  );
-};
 
 /**
  * The first line of a body that is not blank, with carriage returns removed; none for an empty body.
@@ -104,7 +74,7 @@ export const bodyRefusal = (pullRequest: PullRequest, firstLine: string, capabil
   const file = `pr-${pullRequest.number}-body.md`;
 
   return {
-    fix: `gh pr view ${pullRequest.number} --json body -q .body > ${file}, put ${expectedLink(pullRequest, capabilities)} alone on its first line, then gh pr edit ${pullRequest.number} --body-file ${file}`,
+    fix: `${bodyDownload(pullRequest.number, file)}, put ${expectedLink(pullRequest, capabilities)} alone on its first line, then ${bodyUpload(pullRequest.number, file)}`,
     reason: `The body of pull request #${pullRequest.number} must open with a line that matches the configured first line (${firstLine}, {issue_url} standing for an issue's URL).`,
   };
 };

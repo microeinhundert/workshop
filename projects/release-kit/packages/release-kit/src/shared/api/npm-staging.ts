@@ -1,18 +1,10 @@
 import { Array, Effect, Option, pipe, Record, Schema, String } from 'effect';
 
-import { CREDENTIALS_FIX, failedRun, type NpmRun, retryingNpm, runCommand, type Spawner, succeeded } from '#src/shared/api/npm-cli.ts';
-import { packumentOf, type RegistryConnection } from '#src/shared/api/npm-registry.ts';
-import { NpmCommandFailed, type NpmUnavailable, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
+import { CREDENTIALS_FIX, failedRun, type NpmRun, succeeded } from '#src/shared/api/npm-cli.ts';
+import { npmAttempt, type NpmContext, refusedCredentials, unreadableOutput } from '#src/shared/api/npm-context.ts';
+import { packumentOf } from '#src/shared/api/npm-registry.ts';
+import { type NpmCommandFailed, type NpmUnavailable, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type RegistryVersion, type StagedPublish, type StageId, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
-
-/**
- * What the npm operations past packing need: the spawner, the registry, and the npm floor's check, run once.
- */
-export interface NpmContext {
-  readonly floor: Effect.Effect<void, NpmCommandFailed>;
-  readonly registry: RegistryConnection;
-  readonly spawner: Spawner;
-}
 
 /**
  * What `npm stage list --json` prints: each staged version with its stage id.
@@ -39,46 +31,6 @@ export const decodeStageList = Schema.decodeEffect(StageListSchema);
  * Reads a staged version's record.
  */
 const decodeStageView = Schema.decodeEffect(StageViewSchema);
-
-/**
- * The npm codes of a command refused for its credentials.
- */
-const CREDENTIAL_CODES = ['E401', 'E403', 'ENEEDAUTH'];
-
-/**
- * Whether npm refused a command for its credentials.
- */
-const refusedCredentials = (run: NpmRun) => {
-  return Option.exists(run.code, (code) => {
-    return Array.contains(CREDENTIAL_CODES, code);
-  });
-};
-
-/**
- * Runs an npm command once the floor holds, retrying a registry that cannot answer now; answers how it ended.
- */
-const npm = (context: NpmContext, args: readonly string[], cwd: Option.Option<string>) => {
-  return Effect.andThen(context.floor, runCommand(context.spawner, Array.prepend(args, 'npm'), cwd));
-};
-
-/**
- * Runs an npm command and decides on how it ended, retrying the whole while the registry cannot answer now.
- */
-export const npmAttempt = <Value, Failure>(context: NpmContext, args: readonly string[], decide: (run: NpmRun) => Effect.Effect<Value, Failure | NpmUnavailable>) => {
-  return retryingNpm(Effect.flatMap(npm(context, args, Option.none()), decide));
-};
-
-/**
- * The failure of something release-kit could not read in npm's output.
- */
-export const unreadableOutput = (doing: string) => {
-  return (error: { readonly message: string }) => {
-    return NpmCommandFailed.make({
-      fix: 'Rerun the job; should npm keep printing so, report it to release-kit with this message.',
-      message: `npm's output could not be read, ${doing}: ${error.message}`,
-    });
-  };
-};
 
 /**
  * The `shasum` of a staged version's tarball, from its stage record.
@@ -245,38 +197,6 @@ export const publishDryRun = (context: NpmContext) => {
       }
 
       return Effect.void;
-    });
-  });
-};
-
-/**
- * The fix of a dist-tag move npm refused for its credentials: the trusted publisher's "Allow npm dist-tag" setting.
- */
-export const DIST_TAG_FIX =
-  "Turn on \"Allow npm dist-tag\" for this workflow's trusted publisher on npmjs.com (the package's Settings, Trusted publishing), and grant the job `id-token: write`; release-kit moves lanes with npm 11.21 or later, whose `npm dist-tag` signs in with the job's OIDC token.";
-
-/**
- * Points a dist-tag at a version (`npm dist-tag add <name>@<version> <tag>`). A refusal of the credentials (401, 403)
- * is actionable, naming the trusted publisher's "Allow npm dist-tag" setting, and never retried.
- */
-export const addDistTag = (context: NpmContext) => {
-  return Effect.fn('Npm.addDistTag')(function* (name: string, version: string, distTag: string) {
-    const doing = `moving the dist-tag ${distTag} of ${name} to ${version}`;
-    yield* npmAttempt(context, ['dist-tag', 'add', `${name}@${version}`, distTag], (run) => {
-      if (succeeded(run)) {
-        return Effect.void;
-      }
-
-      if (refusedCredentials(run)) {
-        return Effect.fail(
-          NpmCommandFailed.make({
-            fix: DIST_TAG_FIX,
-            message: `npm refused ${doing}: ${String.trim(run.stderr)}`,
-          }),
-        );
-      }
-
-      return Effect.fail(failedRun(doing, run, 'Correct what npm names above, then rerun the job.'));
     });
   });
 };

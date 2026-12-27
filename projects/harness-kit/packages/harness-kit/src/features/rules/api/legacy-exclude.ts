@@ -1,6 +1,5 @@
-import { writeFileAtomic } from '@microeinhundert/effect-kit';
+import { causeProblem, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { gitRead } from '@microeinhundert/git';
-import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
 
 import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';

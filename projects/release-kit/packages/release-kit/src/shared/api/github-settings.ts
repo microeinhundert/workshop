@@ -1,9 +1,10 @@
 import { Array, Effect, Function, pipe, Schema, String, Struct } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
+import { decodeRepository } from '#src/shared/api/github-bodies.ts';
+import { listing, readCall, sendRead, sendWrite } from '#src/shared/api/github-calls.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
-import { listing, readCall } from '#src/shared/api/github-reads.ts';
-import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
+import { exchange, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
 import { type Reviewer, VisibilitySchema } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -63,33 +64,14 @@ const decodeUser = HttpClientResponse.schemaBodyJson(
 );
 
 /**
- * Sends a write and reads nothing of its success.
+ * The repository's default branch.
  */
-export const sendWrite = (connection: GitHubConnection, call: GitHubCall) => {
-  return exchange(connection, call, onSuccess(call, Function.constant(Effect.void)));
-};
+export const defaultBranch = Effect.fnUntraced(function* (connection: GitHubConnection) {
+  const repository = yield* repositoryUrl(connection);
+  const body = yield* sendRead(connection, readCall(repository, "reading the repository's default branch", 'contents: read'), decodeRepository);
 
-/**
- * Reads one answer with a decoder, a refusal failing with its fix.
- */
-const sendRead = <Value>(
-  connection: GitHubConnection,
-  call: GitHubCall,
-  decode: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<
-    Value,
-    {
-      readonly message: string;
-    }
-  >,
-) => {
-  return exchange(
-    connection,
-    call,
-    onSuccess(call, (response) => {
-      return Effect.mapError(decode(response), unreadable(call.doing));
-    }),
-  );
-};
+  return body.default_branch;
+});
 
 /**
  * Whether the repository's releases are immutable: GitHub answers 404 where they are not.

@@ -5,7 +5,7 @@ import { git } from '@microeinhundert/git/testing';
 import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+import { harnessKitDist } from '#src/shared/lib/harness-kit-sources.ts';
 import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 import { CASE_TIMEOUT } from '#tests/helpers/repository-messages.ts';
 

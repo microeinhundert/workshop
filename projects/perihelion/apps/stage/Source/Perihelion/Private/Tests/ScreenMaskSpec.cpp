@@ -219,6 +219,44 @@ void FScreenMaskSpec::Define()
 		}
 	});
 
+	It(TEXT("cuts a posterised layer after its steps, whose edges a mask's edge leaves where they are"), [this]() {
+		constexpr int32 Count = 8;
+		FScreenLayer White = LayerOf(WholeFace);
+		White.Blend = EScreenBlend::Normal;
+		// Turned, so its edges cut texels.
+		FScreenLayer Turned = LayerOf(Mark);
+		Turned.Rotation = 20.0;
+		const TArray<FLinearColor> Cover = PictureOf({Masked(White, Turned)});
+		const FScreenLayer Beneath = Drawn(EScreenGenerator::Plasma);
+		const TArray<FLinearColor> Below = PictureOf({Beneath});
+		FScreenLayer Paint = LayerOf(TEXT("<linearGradient id=\"g\" x2=\"1\" y2=\".4\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" x=\"-8\" y=\"-8\" width=\"80\" height=\"80\"/>"));
+		FScreenLayer Ramp = ScreenDefaults::LayerOf(EScreenGenerator::Gradient);
+		Ramp.Palette = {FLinearColor::Black, FLinearColor::White};
+		Ramp.Rotation = 25.0;
+
+		for (FScreenLayer Layer : {Paint, Ramp})
+		{
+			const FString What = Layer.Drawing ? TEXT("A drawing") : TEXT("A generator");
+			Layer.Blend = EScreenBlend::Normal;
+			Layer.Effects = {{.Kind = EScreenEffect::Posterise, .Wet = 1.0, .Count = Count}};
+			const TArray<FLinearColor> Whole = PictureOf({Beneath, Layer});
+			const TArray<FLinearColor> Picture = PictureOf({Beneath, Masked(Layer, Turned)});
+			TArray<FLinearColor> Expected;
+			int32 OnBothEdges = 0;
+
+			for (int32 Texel = 0; Texel < Picture.Num(); ++Texel)
+			{
+				const float Shown = Cover[Texel].G;
+				const float Steps = Count * Whole[Texel].G;
+				Expected.Add(Whole[Texel] * Shown + Below[Texel] * (1.0f - Shown));
+				OnBothEdges += Shown > 0.05f && Shown < 0.95f && !FMath::IsNearlyEqual(Steps, FMath::RoundToFloat(Steps), 0.05f) ? 1 : 0;
+			}
+
+			TestTrue(What + TEXT(" has an edge of a step on an edge of the mask"), OnBothEdges > 0);
+			TestEqual(What + TEXT(": texels that are not the steps' where the mask shows them, and what lies beneath for the rest"), DifferingIn(Picture, Expected, &IsAny, 1e-4f), 0);
+		}
+	});
+
 	It(TEXT("masks by how much the drawing covers, whatever its colours"), [this]() {
 		const FScreenLayer Layer = Drawn(EScreenGenerator::Plasma);
 		const TArray<FLinearColor> Black = PictureOf({Masked(Layer, LayerOf(FString::Printf(TEXT("<g fill=\"#000\">%s</g>"), LeftHalf)))});

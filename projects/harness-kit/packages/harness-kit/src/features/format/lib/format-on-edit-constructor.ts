@@ -3,7 +3,7 @@
 import { Array } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { FORMAT_TIMEOUT, FormatOnEditOptionsSchema, formatTimeout } from '#src/features/format/model/formatter.ts';
+import { FORMAT_TIMEOUT, FormatOnEditOptionsSchema, formatTimeout } from '#src/features/format/model/format-on-edit-options.ts';
 import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, HashSet, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { CONFIGURED_DUALS, DUAL_THRESHOLDS } from '../../shared/lib/effect-helpers.ts';
+import { CONFIGURED_DUALS, DUAL_THRESHOLDS } from '../../shared/lib/effect/effect-helpers.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

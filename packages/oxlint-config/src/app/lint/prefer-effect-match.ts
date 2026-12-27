@@ -1,9 +1,10 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { isBooleanMatch } from '../../shared/lib/boolean-matches.ts';
+import { isBooleanMatch } from '../../shared/lib/effect/boolean-matches.ts';
+import { EQUALITY_OPERATORS } from '../../shared/lib/equality-comparisons.ts';
+import { isStringLiteral } from '../../shared/lib/node-types.ts';
 import { packageReferences, type References } from '../../shared/lib/references.ts';
-import { EQUALITY_OPERATORS, isStringLiteral } from '../../shared/lib/tagged-values.ts';
 
 /**
  * Whether a node is a template literal without substitutions.

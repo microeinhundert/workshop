@@ -2,11 +2,11 @@ import { Array, Console, Effect, Option, Record } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
 import housePlugin from '../src/app/plugin.ts';
-import { lintRunMessage, readHits } from '../src/shared/lib/lint-report.ts';
-import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
-import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
-import { roughElapsed } from '../src/shared/lib/rough-elapsed.ts';
-import { RuleNotNamed } from './lint-request-failures.ts';
+import { lintRunMessage, readHits } from '../src/features/lint-runs/lib/lint-report.ts';
+import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/features/lint-runs/lib/lint-rule-request.ts';
+import { LintRunFailed } from '../src/features/lint-runs/lib/lint-run-failures.ts';
+import { roughElapsed } from '../src/features/lint-runs/lib/rough-elapsed.ts';
+import { RuleNotNamed } from './lint-rule-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
 /**

@@ -1,7 +1,7 @@
 import { Context, Layer } from 'effect';
 
-import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
-import type { Classification } from '#src/shared/lib/effect-signatures.ts';
+import { installedHelpers } from '#src/features/helper-tables/lib/effect-installed-helpers.ts';
+import type { Classification } from '#src/features/helper-tables/lib/effect-signatures.ts';
 
 /**
  * The classification of every helper, by `Module.helper`.

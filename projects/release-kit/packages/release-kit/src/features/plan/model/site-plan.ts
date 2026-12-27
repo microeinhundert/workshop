@@ -1,4 +1,4 @@
-import { Array, Function, Option, Order, Predicate, Record, Result, Schema } from 'effect';
+import { Array, Function, Option, Order, Record, Result, Schema } from 'effect';
 
 import { LaneNameSchema, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
@@ -6,12 +6,13 @@ import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedSiteDeploy } from '#src/features/plan/model/deploy-request.ts';
 import { finishedIn, intendedVersion, type LaneOfTarget, rejectedIn } from '#src/features/plan/model/lane-history.ts';
-import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
+import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import { pagesTargetOf, releasesVersions, siteReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
-import { heldNotice } from '#src/features/plan/model/version-decision.ts';
+import { pagesTargetOf, prereleaseLaneNotice, releasesVersions, versionReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
+import type { SiteDeploy } from '#src/features/plan/model/site-deploy.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
+import { carriesAsset } from '#src/shared/model/github-records.ts';
 
 /**
  * The release of a Pages target's manifest version a run makes: its site built from the run's commit, tagged, and
@@ -51,24 +52,18 @@ export const NO_SITES: SitePlan = {
 };
 
 /**
- * Whether a published GitHub Release on a site's tag carries its site build, so that the release is finished.
+ * Whether a published GitHub Release on a site's tag carries its site build whole, so that the release is finished.
  */
 const releaseFinished = (site: ObservedSite) => {
   const asset = siteAssetName(site.workspace, site.version);
 
   return Array.some(site.releases, (release) => {
-    if (release.draft) {
-      return false;
-    }
-
-    return Array.some(release.assets, (candidate) => {
-      return candidate.name === asset;
-    });
+    return !release.draft && carriesAsset(release, asset);
   });
 };
 
 /**
- * The lane a site's version is released into: the one lane that may receive it first ({@link siteReleaseLanes}); a
+ * The lane a site's version is released into: the one lane that may receive it first ({@link versionReleaseLanes}); a
  * notice where it is ambiguous, nothing where there is none.
  */
 const requireSiteLane = (config: ReleaseConfig, site: ObservedSite): Result.Result<string, readonly string[]> => {
@@ -78,9 +73,9 @@ const requireSiteLane = (config: ReleaseConfig, site: ObservedSite): Result.Resu
     return Result.fail([]);
   }
 
-  return Array.match(siteReleaseLanes(config, target.value, site.version), {
+  return Array.match(versionReleaseLanes(config, target.value, site.version), {
     onEmpty: () => {
-      return Result.fail(Option.isSome(preTagOf(site.version)) ? [`${site.workspace} ${site.version} is a prerelease, but the target carries no \`release\` lane named after its pre tag, so it is not released.`] : []);
+      return Result.fail(Option.isSome(preTagOf(site.version)) ? [prereleaseLaneNotice(`${site.workspace} ${site.version}`)] : []);
     },
     onNonEmpty: ([only, ...others]) => {
       if (Array.isReadonlyArrayEmpty(others)) {
@@ -226,10 +221,12 @@ const planReleasedSite = (config: ReleaseConfig, state: ObservedState) => {
       };
     }
 
-    if (Predicate.isNotUndefined(config.prerelease) && Option.isNone(preTagOf(site.version))) {
+    const held = trainNotice(config, site);
+
+    if (Option.isSome(held)) {
       return {
         ...NO_SITES,
-        notices: [`${site.workspace} ${site.version} is a stable version, but ${config.name} is in its \`${config.prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`],
+        notices: [held.value],
       };
     }
 

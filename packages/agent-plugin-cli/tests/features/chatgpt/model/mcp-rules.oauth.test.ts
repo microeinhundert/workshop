@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { checkServer, ENDPOINTS, withAuth } from '#tests/helpers/chatgpt-mcp.ts';
 import { messagesOf } from '#tests/helpers/check-snapshot.ts';
-import { checkServer, ENDPOINTS, withAuth } from '#tests/helpers/mcp-check.ts';
 
 describe('checkMcpServers OAuth', () => {
   it.effect('requires OAuth endpoints and a client', () => {

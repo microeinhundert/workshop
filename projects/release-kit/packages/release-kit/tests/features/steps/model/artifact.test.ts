@@ -34,7 +34,7 @@ const siteBuiltFrom = (commit: string): BuiltArtifact => {
 interface RefusedRow {
   readonly artifacts: readonly BuiltArtifact[];
   readonly fix: string;
-  readonly kind: BuiltArtifact['kind'];
+  readonly kind: Exclude<BuiltArtifact['kind'], 'files'>;
   readonly message: string;
   readonly tag: 'ArtifactMismatch' | 'ArtifactMissing';
   readonly title: string;

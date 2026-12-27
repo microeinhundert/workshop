@@ -1,9 +1,9 @@
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
-import { unloadableBy } from '#src/features/config/model/config-file.ts';
+import { unloadableBy } from '#src/features/config/model/config-refusals.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
-import { causeProblem } from '#src/shared/model/cause-problem.ts';
 
 /**
  * How long loading a configuration may take, its modules and the configurations it extends included.

@@ -1,10 +1,10 @@
 import { Option, pipe, Result, type Schema } from 'effect';
 
+import { type AssetPathRule, requireAssetPath } from '#src/features/chatgpt/model/asset-path.ts';
+import { requireImage } from '#src/features/chatgpt/model/image-rules.ts';
 import { entryAt, type FileEntry, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { requireImage } from '#src/shared/model/image-dimensions.ts';
-import type { ImageInfo } from '#src/shared/model/image-sides.ts';
-import { type AssetPathRule, requireAssetPath } from '#src/shared/model/package-path.ts';
+import type { ImageInfo } from '#src/shared/model/image-info.ts';
 
 /**
  * Requires the entry a declared path names to be a regular file of the package.

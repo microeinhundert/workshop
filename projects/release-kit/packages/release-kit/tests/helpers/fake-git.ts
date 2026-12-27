@@ -1,4 +1,4 @@
-import { Array, Effect, Equal, Function, Option, Order, pipe, Predicate, Record, Result, String, Struct, Tuple } from 'effect';
+import { Array, Effect, Equal, flow, Function, Option, Order, pipe, Predicate, Record, Result, String, Struct, Tuple } from 'effect';
 
 import type { GitPort } from '#src/shared/api/git.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
@@ -271,6 +271,22 @@ const nearestTag = (pattern: string) => {
 };
 
 /**
+ * The world's checkout as it stands.
+ */
+const checkoutOf = ({ commit, workingTree }: World) => {
+  return Struct.assign(workingTree, {
+    commit,
+  });
+};
+
+/**
+ * The files of the checked-out commit that nothing changed since.
+ */
+const unchangedFiles = (state: World) => {
+  return Array.difference(Record.keys(treeOf(state, state.commit)), state.workingTree.changed);
+};
+
+/**
  * Nothing in the world's checkout folder, or where the world names none; the failure git gives outside a checkout in
  * any other folder.
  */
@@ -302,6 +318,15 @@ const readHistoryIn = <Value>(world: FakeWorld, root: string, read: (state: Worl
 };
 
 /**
+ * A read of the world's checkout as it stands, by the checkout's root.
+ */
+const checkoutRead = <Value>(world: FakeWorld, read: (state: World) => Value) => {
+  return (root: string) => {
+    return readHistoryIn(world, root, flow(read, Result.succeed));
+  };
+};
+
+/**
  * git over the world: the checkout is on the world's commit, in the world's checkout folder where it names one, its
  * history the world's (each commit with its files in the world's trees), and a pushed branch holds the checkout as it
  * was pushed.
@@ -330,5 +355,7 @@ export const fakeGit = (world: FakeWorld): GitPort => {
     tagsSince: (pattern, since) => {
       return Effect.flatMap(readWorld(world, tagsSince(pattern, since)), Effect.fromResult);
     },
+    unchangedFiles: checkoutRead(world, unchangedFiles),
+    workingTree: checkoutRead(world, checkoutOf),
   };
 };

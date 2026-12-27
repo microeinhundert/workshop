@@ -7,9 +7,10 @@ import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { pointedDistTag } from '#tests/helpers/fake-npm.ts';
-import { type FakeWorld, type RegistryEntry, type World, worldFacts } from '#tests/helpers/fake-world.ts';
+import type { FakeWorld, RegistryEntry, World } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
 import { workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
+import { worldFacts } from '#tests/helpers/world-facts.ts';
 import { inWorld, type PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
@@ -106,6 +107,16 @@ export const REJECTED_DEPLOYMENT: Deployment = {
 export const PUSH_TO_MAIN = ReleaseEventSchema.cases.push.make({
   branch: 'main',
 });
+
+/**
+ * The run a push to `main` starts for the given configuration file, as a job of it starts from.
+ */
+export const pushRun = (configFlag: string) => {
+  return {
+    configFlag,
+    event: PUSH_TO_MAIN,
+  };
+};
 
 /**
  * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given version, naming

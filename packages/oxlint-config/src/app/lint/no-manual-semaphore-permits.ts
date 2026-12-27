@@ -1,7 +1,8 @@
 import { Array, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
+import { isSemaphoreConstruction } from '../../shared/lib/effect/semaphore-constructions.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
@@ -24,11 +25,6 @@ const MANUAL_PERMIT_METHODS = ['release', 'take', 'takeIfAvailable'];
 const RELEASE_ALL_PROPERTY = 'releaseAll';
 
 /**
- * The `Semaphore` constructors, whose result a binding holds as a semaphore.
- */
-const SEMAPHORE_CONSTRUCTORS = ['Semaphore.make', 'Semaphore.makeUnsafe'];
-
-/**
  * The expression a constant's initializer builds its value with: the argument of `yield* …`, the initializer otherwise.
  */
 const builtValue = (initializer: ESTree.Expression): ESTree.Node => {
@@ -47,13 +43,6 @@ const builtValue = (initializer: ESTree.Expression): ESTree.Node => {
       return value;
     }),
   );
-};
-
-/**
- * Whether an expression constructs a semaphore, `Semaphore.makeUnsafe(1)` or `Semaphore.make(1)`.
- */
-export const isSemaphoreConstruction = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isReferenceTo(references, node.callee, SEMAPHORE_CONSTRUCTORS);
 };
 
 /**

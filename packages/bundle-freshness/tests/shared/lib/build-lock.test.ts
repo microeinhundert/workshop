@@ -2,8 +2,9 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, Predicate, Ref, String, Tuple } from 'effect';
 
-import { HeldLockCheck, HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid, readOwner } from '#src/shared/lib/build-lock-owner.ts';
+import { HeldLockCheck, HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, readOwner } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#src/shared/lib/build-lock.ts';
+import { ownPid } from '#src/shared/lib/process-liveness.ts';
 import { buildLockServices, countingSwap, deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { ensureStaged } from '#tests/helpers/staged-package.ts';
 

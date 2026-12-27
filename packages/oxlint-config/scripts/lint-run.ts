@@ -1,10 +1,10 @@
 import { Array, Console, Duration, Effect, FileSystem, Option, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { lintRunMessage, type ReportedPackage } from '../src/shared/lib/lint-report.ts';
-import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
-import { workspaceFolderList, workspaceName } from '../src/shared/lib/workspace-folders.ts';
-import { workspaceRoot } from '../src/shared/lib/workspace-root.ts';
+import { lintRunMessage, type ReportedPackage } from '../src/features/lint-runs/lib/lint-report.ts';
+import { LintRunFailed } from '../src/features/lint-runs/lib/lint-run-failures.ts';
+import { workspaceFolderList, workspaceName } from '../src/features/lint-runs/lib/workspace-folders.ts';
+import { workspaceRoot } from '../src/features/lint-runs/lib/workspace-root.ts';
 
 /**
  * How long a lint run gets to stop when its script is interrupted before it is killed.

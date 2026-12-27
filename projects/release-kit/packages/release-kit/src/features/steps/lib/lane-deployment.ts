@@ -1,19 +1,23 @@
-import { Array, Effect, Option, Struct } from 'effect';
+import { Array, Effect, Option, Predicate } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { advances, deploymentOf, laneEnvironment, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
+import { advances, deploymentOf, isFilesDeployment, laneEnvironment, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
-import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
+import type { Deployment, DeploymentStatus, RecordedFile } from '#src/shared/model/github-records.ts';
 
 /**
  * What a lane's Deployment is made of: the lane, the target (its workspace's package name) and version deployed, and
  * the release's tag, the ref it deploys.
  */
 interface Deployed {
+  /**
+   * The version's release files, given for a `files` target alone, whose Deployment records them: they tell it from the
+   * npm or Pages target of its workspace.
+   */
+  readonly files?: readonly RecordedFile[];
   readonly lane: string;
   readonly tag: string;
   readonly version: string;
@@ -31,11 +35,15 @@ export const historyOf = (config: ReleaseConfig, deployed: Deployed): LaneOfTarg
 };
 
 /**
- * The Deployments of a deployed version's lane, newest first.
+ * The Deployments of a deployed version's lane, newest first: those of `files` targets for a version of one, and those
+ * of npm and Pages targets for any other, since a `files` target may share its workspace with one of them.
  */
-export const laneDeployments = Effect.fn('laneDeployments')((config: ReleaseConfig, deployed: Deployed) => {
-  return GitHub.use((gitHub) => {
-    return gitHub.deployments(laneEnvironment(config.name, deployed.lane));
+export const laneDeployments = Effect.fn('laneDeployments')(function* (config: ReleaseConfig, deployed: Deployed) {
+  const gitHub = yield* GitHub;
+  const deployments = yield* gitHub.deployments(laneEnvironment(config.name, deployed.lane));
+
+  return Array.filter(deployments, (deployment) => {
+    return isFilesDeployment(deployment) === Predicate.isNotUndefined(deployed.files);
   });
 });
 
@@ -49,8 +57,22 @@ export const laneDeployment = Effect.fn('laneDeployment')(function* (config: Rel
 });
 
 /**
+ * What the payload of a `files` target's Deployment has beside every Deployment's; nothing for another target.
+ */
+const filesPayload = ({ files }: Deployed): Pick<Deployment['payload'], 'files' | 'kind'> => {
+  if (Predicate.isUndefined(files)) {
+    return {};
+  }
+
+  return {
+    files,
+    kind: 'files',
+  };
+};
+
+/**
  * Creates a Deployment of a version in its lane on its tag, with no status yet, its payload naming the target, the
- * version, this run and the platform handle the deployment deploys.
+ * version, this run and the platform handle the deployment deploys, and for a `files` target its kind and files.
  */
 const createDeployment = Effect.fn('createDeployment')(function* (config: ReleaseConfig, deployed: Deployed, handle: string) {
   const gitHub = yield* GitHub;
@@ -59,6 +81,7 @@ const createDeployment = Effect.fn('createDeployment')(function* (config: Releas
   return yield* gitHub.createDeployment({
     environment: laneEnvironment(config.name, deployed.lane),
     payload: {
+      ...filesPayload(deployed),
       handle,
       run,
       target: deployed.workspace,
@@ -162,34 +185,12 @@ export const markRejected = Effect.fn('markRejected')(function* (deployment: Dep
 });
 
 /**
- * The draft GitHub Releases on a tag.
+ * Closes a Deployment whose version is rejected on another one: the marker on one that takes it ({@link markRejected}),
+ * then on one still open, which carries it already under a status a job wrote over it ({@link advance}). Probe: the
+ * Deployment as it was read, so nothing is written on a closed one.
  */
-export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
-  const gitHub = yield* GitHub;
-  const found = yield* gitHub.releases(tag);
+export const closeRejected = Effect.fn('closeRejected')(function* (deployment: Deployment) {
+  const marked = yield* markRejected(deployment);
 
-  return Array.filter(found, Struct.get('draft'));
-});
-
-/**
- * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it. Probe: the drafts on
- * the tag, so a second run publishes nothing.
- */
-export const publishDrafts = Effect.fn('publishDrafts')(function* (release: Pick<LaneRelease, 'prerelease' | 'tag'>, makeLatest: boolean) {
-  const gitHub = yield* GitHub;
-  const drafts = yield* draftsOn(release.tag);
-
-  yield* Effect.forEach(
-    drafts,
-    (draft) => {
-      return gitHub.publishRelease(draft.id, {
-        makeLatest,
-        prerelease: release.prerelease,
-      });
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
+  yield* advance(marked, 'failure', REJECTION_MARKER);
 });

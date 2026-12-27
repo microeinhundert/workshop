@@ -4,7 +4,7 @@ import { Effect, Ref, Struct } from 'effect';
 
 import { publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { worldNpm } from '#tests/helpers/fake-npm.ts';
 import { makeWorld, type RegistryEntry, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
@@ -31,7 +31,7 @@ const RELEASE: PlannedRelease = {
 /**
  * The artifact the build stage made for {@link RELEASE}.
  */
-const ARTIFACT: Artifact = {
+const ARTIFACT: NpmArtifact = {
   commit: RELEASED_COMMIT,
   kind: 'npm',
   tarball: {

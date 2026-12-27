@@ -3,19 +3,18 @@ import { Array, Effect, Option, Path, pipe, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm } from '#src/features/kinds/lib/npm-kind.ts';
-import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { otherConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { followers } from '#src/features/plan/model/follow-on.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
-import { awaitApproval, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
-import { supersede } from '#src/features/steps/lib/lane-step.ts';
-import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
+import { awaitApproval, finishApproval } from '#src/features/steps/lib/npm-approval-step.ts';
+import { supersede } from '#src/features/steps/lib/npm-lane-step.ts';
+import { sweepRejected } from '#src/features/steps/lib/npm-rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import type { FollowerToCome } from '#src/features/steps/model/run-summary.ts';
-import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -63,18 +62,6 @@ export const buildRelease = Effect.fn('buildRelease')(function* (root: string, t
 });
 
 /**
- * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
- * before this run got here) is finished.
- */
-export const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: RegisteredOutcome) => {
-  if (publish !== 'published') {
-    return awaitApproval(config, release);
-  }
-
-  return finishApproval(config, release);
-};
-
-/**
  * The Project a job releases: its configuration and the file it was loaded from, the repository root and workspaces,
  * and each target with its workspace.
  */
@@ -89,9 +76,9 @@ export interface ReleasedProject {
 /**
  * The `Tag` and `GitHubRelease` steps of a release, its body the version's changelog entry.
  */
-export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
+export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: NpmArtifact) {
   const folder = yield* releaseFolder(root, targets, release);
-  const body = yield* changelogEntry(folder, release.version);
+  const body = yield* releaseBody(folder, release.version);
 
   const path = yield* Path.Path;
 
@@ -162,7 +149,7 @@ export const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConf
  * The stable releases among those a job found published on npm, which other Projects' targets may follow: each version
  * once, whichever lanes it reached.
  */
-export const publishedReleases = (published: readonly LaneRelease[]): readonly LaneRelease[] => {
+const publishedReleases = (published: readonly LaneRelease[]): readonly LaneRelease[] => {
   return pipe(
     published,
     Array.filter((release) => {
@@ -180,7 +167,7 @@ export const publishedReleases = (published: readonly LaneRelease[]): readonly L
  * valid Project) is named in a notice and left out rather than failing a release. Listing the configuration files can
  * still fail the run (`WorkspaceNotFound`, a workspace folder that cannot be read), before any write.
  */
-export const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
+const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: ReleasedProject) {
   const runner = yield* Runner;
   const { broken, loaded } = yield* otherConfigs(project.root, project.workspaces, project.file);
 
@@ -201,7 +188,7 @@ export const siblingConfigs = Effect.fn('siblingConfigs')(function* (project: Re
 /**
  * The targets of the repository's other Projects that follow the releases the run published.
  */
-export const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
+const followersToCome = (others: readonly ReleaseConfig[], published: readonly LaneRelease[]) => {
   return Array.flatMap(published, (release) => {
     return Array.map(followers(others, release.workspace), (follower): FollowerToCome => {
       return {
@@ -211,3 +198,19 @@ export const followersToCome = (others: readonly ReleaseConfig[], published: rea
     });
   });
 };
+
+/**
+ * The targets of the repository's other Projects that follow the releases a job found published; the other Projects
+ * are loaded only where a stable one is among them.
+ */
+export const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, found: readonly LaneRelease[]) {
+  const published = publishedReleases(found);
+
+  if (Array.isReadonlyArrayEmpty(published)) {
+    return [];
+  }
+
+  const siblings = yield* siblingConfigs(project);
+
+  return followersToCome(siblings, published);
+});

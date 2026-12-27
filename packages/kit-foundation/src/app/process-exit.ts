@@ -1,6 +1,6 @@
 import type { Runtime } from 'effect';
 
-import { endingProcess, type ExitProcess } from '#src/app/ending-process.ts';
+import { endingProcess, type ExitProcess } from '#src/app/flushed-exit.ts';
 
 /**
  * Ends the process with the given code once standard output and standard error have flushed, so a kit's answer (a

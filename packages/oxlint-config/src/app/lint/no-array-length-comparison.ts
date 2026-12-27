@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/effect/known-array.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';

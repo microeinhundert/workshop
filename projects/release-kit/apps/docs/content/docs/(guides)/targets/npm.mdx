@@ -9,7 +9,7 @@ An npm target publishes one workspace as an npm package. Each version is built o
 
 - The workspace's manifest names your repository in `repository.url`. npm's trusted publishing and provenance compare it with the repository that publishes, and release-kit refuses a target whose manifest names none or another.
 - The release workflow can publish: a trusted publisher on npmjs.com naming your release workflow's file, or an npm token in a repository secret. See [Your first release](/docs/getting-started/first-release).
-- `npm pack` in the workspace makes the finished package: the build job packs the workspace and builds nothing. Build it in the workspace's `prepack` script, or give the reusable workflow's `setup` input a build command (`setup: npx turbo run build --filter=@acme/widgets`), which runs after `npm ci` in every job (the `build-setup` input runs a command in the build job alone).
+- `npm pack` in the workspace makes the finished package: the build job packs the workspace and builds nothing. Build it in the workspace's `prepack` script, or give the reusable workflow's `setup` input a build command (`setup: npx turbo run build --filter=@acme/widgets`), which runs after `npm ci` in every job (the `build-setup` input runs a command only in the jobs that build).
 
 </Callout>
 
@@ -38,6 +38,8 @@ The [configuration reference](/docs/reference/configuration) lists every key.
 4. After a maintainer approves the staged version (`release-kit approve`), the next run publishes the GitHub Release and marks the lane's Deployment successful.
 
 A dry run (the manual run's `dry-run` input) plans, verifies, builds and rehearses the publish with `npm publish --dry-run`, and writes nothing.
+
+To attach more files to that GitHub Release, such as a schema or a program, add a [`files` target](/docs/targets/files#beside-an-npm-package) of the same workspace. The release is then published once npm has the version and every file is attached.
 
 ## Move a lane
 

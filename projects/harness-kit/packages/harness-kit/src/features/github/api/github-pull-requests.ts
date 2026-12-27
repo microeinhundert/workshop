@@ -1,8 +1,9 @@
-import { Array, type Duration, Effect, Function, Match, Option, Predicate, Schema, Stream, String, Tuple } from 'effect';
+import { Array, Effect, Function, Match, Option, Predicate, Schema, Stream, String, Tuple } from 'effect';
 
 import type { PR_GET_OPERATION, PR_LIST_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import type { ForgeComment } from '#src/features/forge/model/forge-records.ts';
-import { ghApi, ghReader, type GitHubConnection, repositoryFields } from '#src/features/github/api/gh-run.ts';
+import { ghApi, ghReader, repositoryFields } from '#src/features/github/api/gh-run.ts';
+import type { GitHubConnection } from '#src/features/github/model/github-config.ts';
 import {
   finishOf,
   type GqlComment,
@@ -20,16 +21,6 @@ import {
 } from '#src/features/github/model/github-graphql.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 import { ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
-
-/**
- * Where a GitHub forge works, with the marker of the comment that says a pull request is finished, if one is used.
- */
-export interface GitHubForgeConfig {
-  readonly finishMarker: Option.Option<string>;
-  readonly host: Option.Option<string>;
-  readonly repository: Option.Option<string>;
-  readonly timeout: Duration.Duration;
-}
 
 /**
  * A GitHub forge's connection once its repository is resolved for a call, with its finish marker.

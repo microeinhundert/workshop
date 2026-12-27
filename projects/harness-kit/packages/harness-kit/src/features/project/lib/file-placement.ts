@@ -1,8 +1,6 @@
-import { Array, Effect, Filter, Function, Option, pipe, Predicate } from 'effect';
+import { Array, Effect, Function, Option } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { paragraphs } from '#src/features/hook/model/verdict.ts';
 import type { ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';
 import type { PolicyScope } from '#src/features/project/model/stacks.ts';
 import { callWrites, type ToolUse, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
@@ -66,31 +64,3 @@ export const scopeRootsFor = Effect.fnUntraced(function* (resolver: ProjectResol
 
   return Array.dedupe(Array.getSomes(roots));
 });
-
-/**
- * One Decision of a Policy that ran in several folders for one call, weighed as `mergeDecisions` weighs those of
- * several Policies: its first deny, else its first question or block-stop reason, else its contexts joined as
- * paragraphs, else an allow (also where it ran nowhere).
- */
-export const combinedDecision = (decisions: readonly Decision[]): Decision => {
-  const contexts = Array.map(Array.filterMap(decisions, Filter.tagged('Context')), (context) => {
-    return context.text;
-  });
-
-  return pipe(
-    Array.head(Array.filterMap(decisions, Filter.tagged('Deny'))),
-    Option.orElse(() => {
-      return Array.findFirst(decisions, Predicate.not(Predicate.or(Predicate.isTagged('Allow'), Predicate.isTagged('Context'))));
-    }),
-    Option.orElse(() => {
-      return Option.map(paragraphs(contexts), (text) => {
-        return DecisionSchema.cases.Context.make({
-          text,
-        });
-      });
-    }),
-    Option.getOrElse(() => {
-      return DecisionSchema.cases.Allow.make({});
-    }),
-  );
-};

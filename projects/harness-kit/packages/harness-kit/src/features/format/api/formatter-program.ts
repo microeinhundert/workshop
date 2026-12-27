@@ -1,38 +1,11 @@
-import { absentWhenUnreadable, PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { Array, type Duration, Effect, Function, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
+import { executableOnPath, firstExecutable } from '#src/shared/api/program-lookup.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
-
-/**
- * The execute bits of a file's mode, for its owner, its group and everyone else.
- */
-const EXECUTE_BITS = 0o111;
-
-/**
- * Whether a path names a regular file someone may execute; a path that is missing, cannot be read or loops names none
- * (`absentWhenUnreadable`), and any other failure is a defect.
- */
-const isExecutableFile = (file: string) => {
-  return FileSystem.FileSystem.use((fileSystem) => {
-    return absentWhenUnreadable(fileSystem.stat(file));
-  }).pipe(
-    Effect.map((info) => {
-      return Option.exists(info, (found) => {
-        return found.type === 'File' && (found.mode & EXECUTE_BITS) !== 0;
-      });
-    }),
-  );
-};
-
-/**
- * The folders of the hook's `PATH`, in their order; none when it is not set.
- */
-const pathFolders = Effect.map(sessionVariable('PATH'), (variable) => {
-  return pipe(variable, Option.map(String.split(':')), Option.getOrElse(Array.empty<string>), Array.filter(String.isNonEmpty));
-});
 
 /**
  * Where a formatter's program is: a path (`node_modules/.bin/prettier`) relative to the folder the Policy works in,
@@ -42,7 +15,12 @@ const pathFolders = Effect.map(sessionVariable('PATH'), (variable) => {
  */
 export const findProgram = Effect.fn('findProgram')(function* (root: string, program: string, manager: Option.Option<ProjectPackageManager>) {
   const path = yield* Path.Path;
-  const folders = yield* pathFolders;
+
+  if (!isProgramPath(program)) {
+    const pathValue = yield* sessionVariable('PATH');
+
+    return yield* executableOnPath(program, pathValue);
+  }
 
   const relative = Option.match(manager, {
     onNone: () => {
@@ -53,15 +31,11 @@ export const findProgram = Effect.fn('findProgram')(function* (root: string, pro
     },
   });
 
-  const candidates: readonly string[] = isProgramPath(program)
-    ? Array.map(relative, (file) => {
-        return path.resolve(root, file);
-      })
-    : Array.map(folders, (folder) => {
-        return path.join(folder, program);
-      });
-
-  return yield* Effect.findFirst(candidates, isExecutableFile);
+  return yield* firstExecutable(
+    Array.map(relative, (file) => {
+      return path.resolve(root, file);
+    }),
+  );
 });
 
 /**

@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ByteSize, Effect, String } from 'effect';
+import { Array, ByteSize, Effect, String, Struct } from 'effect';
 
 import { submissionDiagnostics } from '#src/features/claude/model/submission-rules.ts';
 import { briefOf, CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
+import { ICON, README, submit } from '#tests/helpers/claude-submission.ts';
 import { pngBytes, svgBytes } from '#tests/helpers/image-bytes.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 import { jpegBytes } from '#tests/helpers/raster-bytes.ts';
-import { ICON, README, submit } from '#tests/helpers/submission-rules.ts';
 
 /**
  * The bytes of a PNG header padded to the given size.
@@ -17,6 +17,26 @@ const paddedPng = (size: number) => {
 
   return bytes;
 };
+
+/**
+ * What the submission rules say to a plugin whose icon is a square PNG of the given side.
+ */
+const iconMessages = Effect.fnUntraced(function* (side: number) {
+  const snapshot = yield* snapshotOf({
+    [ICON]: pngBytes(side, side),
+    LICENSE: 'MIT',
+    'README.md': README,
+  });
+
+  return Array.map(
+    submissionDiagnostics({
+      json: {},
+      remote: false,
+      snapshot,
+    }),
+    Struct.get('message'),
+  );
+});
 
 describe('Submission rules (icon)', () => {
   describe('the icon', () => {
@@ -175,14 +195,24 @@ describe('Submission rules (icon)', () => {
           submit({
             [ICON]: pngBytes(40, 40),
           }),
-          [`warning icon_raster_image_dimensions_too_small ${ICON}`],
+          [`warning icon_size_out_of_range ${ICON}`],
         );
         yield* expectEqual(
           submit({
             [ICON]: pngBytes(5000, 5000),
           }),
-          [`warning icon_raster_image_dimensions_too_large ${ICON}`],
+          [`warning icon_size_out_of_range ${ICON}`],
         );
+      });
+    });
+
+    it.effect("names the directory's own limits to an icon of any wrong size", () => {
+      return Effect.gen(function* () {
+        const tiny = yield* iconMessages(40);
+        const huge = yield* iconMessages(5000);
+
+        assert.deepStrictEqual(tiny, ["the icon's sides must be 512 to 2048 pixels, not 40"]);
+        assert.deepStrictEqual(huge, ["the icon's sides must be 512 to 2048 pixels, not 5000"]);
       });
     });
 

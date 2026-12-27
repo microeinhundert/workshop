@@ -4,6 +4,7 @@ import { Effect, pipe, Schema, String } from 'effect';
 
 import { branchListOf, BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
 import { RemoteNameSchema } from '#src/features/git/model/remote-name.ts';
+import { DEFAULT_CREATE_HINT } from '#src/features/github/model/gh-pull-request.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
@@ -26,11 +27,6 @@ interface SharedOptions {
    */
   readonly remote: string;
 }
-
-/**
- * The command that opens a pull request when the options give no `createHint`.
- */
-export const DEFAULT_CREATE_HINT = 'gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>';
 
 /**
  * The PR-exists section: `integrationBranches`, globs of integration branches a work branch may be cut from and target

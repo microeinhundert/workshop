@@ -1,11 +1,11 @@
 import { Array, Function, Option, pipe, Predicate, type Schema } from 'effect';
 
-import { arrayOf, entriesOf, objectOf, stringOf, typeName } from '#src/features/claude/model/claude-json.ts';
 import { type ConfigSource, configSources } from '#src/features/claude/model/config-sources.ts';
 import { HANDLER_FIELDS, HookEventSchema } from '#src/features/claude/model/hook-vocabulary.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, isFailure, warning } from '#src/shared/model/diagnostic.ts';
 import { valueAs } from '#src/shared/model/json-shape.ts';
+import { arrayOf, entriesOf, objectOf, stringOf, typeName } from '#src/shared/model/json-value.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**
