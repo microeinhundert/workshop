@@ -67,6 +67,14 @@ layer(NodeServices.layer)('Build scripts over npm', (it) => {
       title: 'what the script printed where it fails',
     },
     {
+      answer: {
+        ...failing('(node:7) a deprecation warning\n'),
+        stdout: 'src/widgets.ts(1,1): error TS2322\n',
+      },
+      message: '`npm run --silent -- compile` exited with 1: src/widgets.ts(1,1): error TS2322\n(node:7) a deprecation warning',
+      title: 'both of what the script printed, since a compiler prints its errors to standard output',
+    },
+    {
       answer: signalled('SIGKILL'),
       message: '`npm run --silent -- compile` was stopped by SIGKILL before it finished.',
       title: 'the signal where one ended the script',

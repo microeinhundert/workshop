@@ -2,7 +2,7 @@ import { Array, Option } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import type { ObservedFile, ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
-import type { FilePublication, FileRelease } from '#src/features/plan/model/file-plan.ts';
+import type { FilePublication, FileRelease } from '#src/features/plan/model/file-work.ts';
 import type { Deployment, DeploymentStatus, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { attachedAsset } from '#tests/helpers/release-assets.ts';

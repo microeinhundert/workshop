@@ -1,14 +1,15 @@
 import { Array, Context, Duration, Effect, Layer, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { exitedWords, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
+import { exitedOutputs, runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { BuildScriptFailed } from '#src/shared/model/build-script-failures.ts';
 
 /**
- * How long a script may take before it is stopped: a native build takes minutes.
+ * How long a script may take before it is stopped: a native build takes minutes, and the build job is cancelled without
+ * a word after 20 (`workflow/release-kit.yml`), so that a hanging script still ends with its fix.
  */
-const SCRIPT_TIMEOUT = Duration.minutes(30);
+const SCRIPT_TIMEOUT = Duration.minutes(15);
 
 /**
  * How release-kit runs the scripts of a workspace's manifest that build its release files.
@@ -60,7 +61,7 @@ const runScript = (spawner: Spawner) => {
     if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
       return yield* BuildScriptFailed.make({
         fix: `Run \`npm run ${script}\` in ${folder} and correct what it reports, then rerun the job.`,
-        message: exitedWords(line, run),
+        message: exitedOutputs(line, run),
       });
     }
   });

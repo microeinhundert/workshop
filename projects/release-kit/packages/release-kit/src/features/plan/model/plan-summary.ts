@@ -1,6 +1,6 @@
 import { Array, Function, Option } from 'effect';
 
-import type { FilePublication, FileRelease } from '#src/features/plan/model/file-plan.ts';
+import type { FilePublication, FileRelease } from '#src/features/plan/model/file-work.ts';
 import type { LaneDeploy, SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';

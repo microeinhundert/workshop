@@ -3,7 +3,7 @@ import { Array, Effect, Option } from 'effect';
 
 import type { ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
-import { NO_FILES } from '#src/features/plan/model/file-plan.ts';
+import { NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import type { DeploymentStatus } from '#src/shared/model/github-records.ts';
 import { type FilesRow, noted, plannedFiles } from '#tests/helpers/file-plan-rows.ts';
@@ -33,6 +33,11 @@ const deployed = (version: ObservedFilesVersion, ...statuses: readonly Deploymen
     [deployment],
   );
 };
+
+/**
+ * What the plan says of 1.3.0 with two GitHub Releases on its tag.
+ */
+const SECOND_RELEASE = "@acme/widgets 1.3.0 has 2 GitHub Releases on widgets@1.3.0, so it is not published: delete the extra ones, keeping the one that is this release's.";
 
 describe('File plan', () => {
   it.effect.each<FilesRow>([
@@ -67,6 +72,56 @@ describe('File plan', () => {
         fileReleases: [FILE_RELEASE],
       },
       title: 'releases a version again that a cut-off run only tagged',
+    },
+    {
+      files: observedFiles({
+        ...draftedFiles('1.3.0'),
+        releases: [],
+        tag: {
+          commit: Option.some('c0ffee0000000000000000000000000000000002'),
+          name: 'widgets@1.3.0',
+        },
+      }),
+      plan: noted('@acme/widgets 1.3.0 still lacks schema.json, widgets-1.3.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.3.0, whose commit its files are built from.'),
+      title: 'never builds the files of a version tagged on another commit',
+    },
+    {
+      files: observedFiles({
+        ...COMPLETE,
+        tag: {
+          commit: Option.none(),
+          name: 'widgets@1.3.0',
+        },
+      }),
+      plan: noted('@acme/widgets 1.3.0 was begun but has no tag widgets@1.3.0, so it is not published: put the tag on the commit its files are built from.'),
+      title: 'neither publishes nor tags a draft with files whose tag is gone, since their commit is unknown',
+    },
+    {
+      files: observedFiles({
+        ...draftedFiles('1.3.0', 'schema.json'),
+        tag: {
+          commit: Option.none(),
+          name: 'widgets@1.3.0',
+        },
+      }),
+      plan: noted('@acme/widgets 1.3.0 was begun but has no tag widgets@1.3.0, so it is not published: put the tag on the commit its files are built from.'),
+      title: 'never adds this commit’s files to those of a draft whose tag is gone',
+    },
+    {
+      files: observedFiles({
+        ...COMPLETE,
+        releases: Array.appendAll(COMPLETE.releases, COMPLETE.releases),
+      }),
+      plan: noted(SECOND_RELEASE),
+      title: 'never publishes a version with a second draft on its tag, saying so',
+    },
+    {
+      files: deployed({
+        ...COMPLETE,
+        releases: Array.appendAll(publishedFiles('1.3.0', 'schema.json').releases, COMPLETE.releases),
+      }),
+      plan: noted(SECOND_RELEASE),
+      title: 'takes no file of a second draft for one of the published release',
     },
     {
       files: observedFiles(COMPLETE),
@@ -149,25 +204,13 @@ describe('File plan', () => {
     });
   });
 
-  it.effect.each<Pick<FilesRow, 'files' | 'title'>>([
-    {
-      files: observedFiles({
-        ...draftedFiles('1.3.0'),
-        files: [],
-      }),
-      title: 'of which no file is known, which would open the gate on nothing',
-    },
-    {
-      files: observedFiles({
-        ...COMPLETE,
-        releases: Array.appendAll(COMPLETE.releases, COMPLETE.releases),
-      }),
-      title: 'with a second draft on its tag',
-    },
-  ])('never publishes a version $title', ({ files }) => {
+  it.effect('never publishes a version of which no file is known, which would open the gate on nothing', () => {
     return Effect.gen(function* () {
       const plan = yield* plannedFiles({
-        files,
+        files: observedFiles({
+          ...draftedFiles('1.3.0'),
+          files: [],
+        }),
       });
 
       assert.deepStrictEqual(plan.filePublications, []);

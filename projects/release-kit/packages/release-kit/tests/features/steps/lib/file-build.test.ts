@@ -3,7 +3,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, Record, Ref, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import type { FileRelease } from '#src/features/plan/model/file-plan.ts';
+import type { FileRelease } from '#src/features/plan/model/file-work.ts';
 import { buildFiles } from '#src/features/steps/lib/file-build.ts';
 import { targetWorkspaces } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';

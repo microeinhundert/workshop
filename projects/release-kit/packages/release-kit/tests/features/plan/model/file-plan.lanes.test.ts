@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { NO_FILES } from '#src/features/plan/model/file-plan.ts';
+import { NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { type FilesRow, noted, plannedFiles } from '#tests/helpers/file-plan-rows.ts';
 import { FILE_RELEASE, FILES_CONFIG, observedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
 

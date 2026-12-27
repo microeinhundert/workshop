@@ -5,7 +5,8 @@ import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/
 import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedDeploy } from '#src/features/plan/model/deploy-request.ts';
-import { FilePublicationSchema, FileReleaseSchema, NO_FILES, planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
+import { planFiles, withFiles } from '#src/features/plan/model/file-plan.ts';
+import { FilePublicationSchema, FileReleaseSchema, NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { laneDrift } from '#src/features/plan/model/lane-drift.ts';
 import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';

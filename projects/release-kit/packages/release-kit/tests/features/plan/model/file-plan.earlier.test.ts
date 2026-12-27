@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option } from 'effect';
 
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
-import { NO_FILES } from '#src/features/plan/model/file-plan.ts';
+import { NO_FILES } from '#src/features/plan/model/file-work.ts';
 import { type FilesRow, plannedFiles } from '#tests/helpers/file-plan-rows.ts';
 import { draftedFiles, FILE_RELEASE, FILES_PUBLISHED, filesDeployment, observedFiles, publicationOf, publishedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
 
@@ -70,9 +70,24 @@ describe('File plan: earlier versions', () => {
       plan: {
         ...NO_FILES,
         fileReleases: [FILE_RELEASE],
-        notices: ['@acme/widgets 1.2.0 still lacks widgets-1.2.0.tar.gz on its draft GitHub Release: rerun the run that released it, whose commit its files are built from.'],
+        notices: ['@acme/widgets 1.2.0 still lacks widgets-1.2.0.tar.gz on its GitHub Release: rerun the run that tagged widgets@1.2.0, whose commit its files are built from.'],
       },
       title: 'never builds an earlier version’s files from a later commit, saying what it lacks',
+    },
+    {
+      files: observedFiles(unreleasedFiles('1.3.0'), [EARLIER_DEPLOYMENT], {
+        ...COMPLETE,
+        tag: {
+          commit: Option.none(),
+          name: 'widgets@1.2.0',
+        },
+      }),
+      plan: {
+        ...NO_FILES,
+        fileReleases: [FILE_RELEASE],
+        notices: ['@acme/widgets 1.2.0 was begun but has no tag widgets@1.2.0, so it is not published: put the tag on the commit its files are built from.'],
+      },
+      title: 'publishes no earlier version whose tag is gone, saying so',
     },
     {
       files: observedFiles(unreleasedFiles('1.3.0'), [EARLIER_DEPLOYMENT], {

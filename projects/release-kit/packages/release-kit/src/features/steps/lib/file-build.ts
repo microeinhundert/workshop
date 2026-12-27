@@ -5,7 +5,7 @@ import type { FilesTarget } from '#src/features/config/model/release-config.ts';
 import { type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
 import { readyReleaseFile } from '#src/features/kinds/lib/release-file.ts';
 import { ReleaseFileRefused } from '#src/features/kinds/model/release-file-failures.ts';
-import type { FileRelease } from '#src/features/plan/model/file-plan.ts';
+import type { FileRelease } from '#src/features/plan/model/file-work.ts';
 import { writeArtifact } from '#src/features/steps/api/artifact-files.ts';
 import type { ReleasedProject } from '#src/features/steps/lib/release-stages.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
