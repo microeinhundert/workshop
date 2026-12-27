@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["app"],
+  "tasks": {
+    "build": {
+      "description": "Builds the page and the main program of the Launcher into dist/, with the address of the signed list of versions and the public key that has to have signed it, where both are set.",
+      "env": ["PERIHELION_STAGE_KEY", "PERIHELION_STAGE_RELEASES"]
+    }
+  }
+}
