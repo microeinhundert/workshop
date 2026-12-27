@@ -3,14 +3,14 @@ import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, 
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
-import { runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
+import { isRunFailure, runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { type FlashAnswer, StageControl, type StageProgram, type Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
-import { reportCrash } from '#src/shared/lib/report-crash.ts';
+import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 
 /**
  * Reads a moment as one the transport takes, which refuses a number that is none.
@@ -90,6 +90,11 @@ const lastRunOf = <Failure>(exit: Exit.Exit<StageRun, Failure>) => {
     },
   });
 };
+
+/**
+ * Reports a crash of a run, but for the failure it may have come after.
+ */
+const reportCrash = crashReporterFor(isRunFailure);
 
 /**
  * Runs the Stage and tells what became of it, once its process has ended. Nobody waits for a run, so a failure of it is

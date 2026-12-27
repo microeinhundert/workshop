@@ -1,5 +1,5 @@
-import { StageEndpoint, type StageRemote } from '@microeinhundert/perihelion-remote-control';
-import { Duration, Effect, Function, Option, Ref, Schedule, Stream, SubscriptionRef } from 'effect';
+import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable, StageEndpoint, type StageRemote } from '@microeinhundert/perihelion-remote-control';
+import { Cause, Duration, Effect, Function, Option, pipe, Predicate, Ref, Schedule, Schema, Stream, SubscriptionRef } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { dialStage, isUnanswered, type StageConnection } from '#src/features/playback/api/stage-connection.ts';
@@ -112,6 +112,11 @@ const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
 
   return started;
 }, traced('stage.start'));
+
+/**
+ * Whether something is a failure a run of the Stage may end with.
+ */
+export const isRunFailure = pipe(Schema.is(Schema.Union([RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable])), Predicate.or(Predicate.isTagged('PlatformError')), Predicate.or(Cause.isTimeoutError));
 
 /**
  * Runs the Stage until it is lost, and gives what became of it once its process has ended. Its trace is that of its

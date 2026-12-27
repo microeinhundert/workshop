@@ -1,19 +1,19 @@
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Effect, Layer, MutableRef, Option, Queue, Ref, SubscriptionRef, Tuple } from 'effect';
+import { Cause, Effect, Layer, MutableRef, Option, Queue, Ref, Schema, SubscriptionRef, Tuple } from 'effect';
 
 import { type OnArrived, prepareArchive, receiveArchive, verifyArchive } from '#src/features/install/api/arriving-archive.ts';
 import { clearDownloads, findInstalled, installArchive, makeWay } from '#src/features/install/api/installed-stages.ts';
 import { archiveFrom, listReleases } from '#src/features/install/api/stage-releases.ts';
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { failureReason } from '#src/features/install/model/failure-reason.ts';
-import { type InstallFailure, LibraryUnusable, ReleaseMissing, SourceUnknown } from '#src/features/install/model/install-failures.ts';
+import { InstallFailure, LibraryUnusable, ReleaseMissing, SourceUnknown } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { pickNewest, type StageNeeds } from '#src/features/install/model/pick-release.ts';
 import { type InstalledStage, StageInstall } from '#src/features/install/model/stage-install.ts';
 import type { StageRelease } from '#src/features/install/model/stage-release.ts';
 import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
-import { reportCrash } from '#src/shared/lib/report-crash.ts';
+import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 
 /**
  * How many steps a whole download is reported in at most, beside its beginning: enough for a bar that moves smoothly,
@@ -128,6 +128,11 @@ const obtainStage = Effect.fn('obtainStage')(function* (announce: Announce) {
 
   return fetched;
 });
+
+/**
+ * Reports a crash of an attempt, but for the failure it may have come after.
+ */
+const reportCrash = crashReporterFor(Schema.is(InstallFailure));
 
 /**
  * Shows a crash as a library that cannot be used, so that whoever waits for the Stage is not left waiting for an

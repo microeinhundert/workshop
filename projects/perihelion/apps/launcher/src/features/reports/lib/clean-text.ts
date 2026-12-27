@@ -15,9 +15,9 @@ const ADDRESS = /([a-z][\d+.a-z-]*:\/\/)(?:[^\s"'/<>@]*@)?([^\s"'#<>?]*)(?:[#?][
 
 /**
  * What ends an escape and may be a letter or a digit, though what comes after it begins anew: a line break in JSON
- * (`\n`, `\u2028`), a colour for a terminal (`[31m`) or a character an address encodes (`%0A`).
+ * (`\n`, `\u2028`), a colour for a terminal (`ESC[31m`, also written out) or a character an address encodes (`%0A`).
  */
-const ESCAPE_END = String.String.raw`(?<=\\[bfnrt]|\\u[\da-f]{4}|\[[\d;]*m|%[\da-f]{2})`;
+const ESCAPE_END = String.String.raw`(?<=\\[bfnrt]|\\u[\da-f]{4}|\\x[\da-f]{2}|(?:\x1b|\\u001b|\\x1b)\[[\d:;<=>?]*[ -\/]*[@-~]|%(?:25)*[\da-f]{2})`;
 
 /**
  * The address of a machine in four numbers, but for those of every machine for itself.

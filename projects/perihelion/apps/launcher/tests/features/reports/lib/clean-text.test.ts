@@ -56,6 +56,18 @@ describe('textCleaner', () => {
     },
     { expected: '\u001B[31m[user]', text: '\u001B[31mzoë kay' },
     { expected: '\u001B[1;31m[address]', text: '\u001B[1;31m10.0.0.7' },
+    { expected: '\u001B[K[user]', text: '\u001B[Kzoë kay' },
+    { expected: '\u001B[2K[address]', text: '\u001B[2K192.168.1.5' },
+    { expected: '\u001B[4:3m[user]', text: '\u001B[4:3mzoë kay' },
+    {
+      expected: String.String.raw`\u001b[31m[user]`,
+      text: String.String.raw`\u001b[31mzoë kay`,
+    },
+    {
+      expected: String.String.raw`\x0A[user]`,
+      text: String.String.raw`\x0Azoë kay`,
+    },
+    { expected: 'to%250A[machine]', text: 'to%250AZoes-Studio' },
     { expected: 'to%0A[address]', text: 'to%0A10.0.0.7' },
     { expected: 'peer:[address]', text: 'peer:fe80::1c2:3' },
   ])('finds what stands behind the letter of an escape in "$text"', ({ expected, text }) => {
