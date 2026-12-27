@@ -90,27 +90,34 @@ const movedBy = async (keys: string, onHold: (moment: number) => void) => {
   return mocked(onHold).mock.calls[0]?.[0];
 };
 
-Middle.test('is moved by the arrow keys, and to its ends by Home and End', async ({ args, step }) => {
-  await step('Tab goes to it', async () => {
-    await pressKeys('{Tab}');
-  });
+// A page can only say that a key was pressed, which moves no slider.
+Middle.test(
+  'is moved by the arrow keys, and to its ends by Home and End',
+  {
+    tags: ['!dev'],
+  },
+  async ({ args, step }) => {
+    await step('Tab goes to it', async () => {
+      await pressKeys('{Tab}');
+    });
 
-  await step('the right arrow moves it on', async () => {
-    await expect(await movedBy('{ArrowRight}', args.onHold)).toBeCloseTo(32.9);
-  });
+    await step('the right arrow moves it on', async () => {
+      await expect(await movedBy('{ArrowRight}', args.onHold)).toBeCloseTo(32.9);
+    });
 
-  await step('the left arrow moves it back', async () => {
-    await expect(await movedBy('{ArrowLeft}', args.onHold)).toBeCloseTo(31.1);
-  });
+    await step('the left arrow moves it back', async () => {
+      await expect(await movedBy('{ArrowLeft}', args.onHold)).toBeCloseTo(31.1);
+    });
 
-  await step('Home moves it to the beginning', async () => {
-    await expect(await movedBy('{Home}', args.onHold)).toBe(0);
-  });
+    await step('Home moves it to the beginning', async () => {
+      await expect(await movedBy('{Home}', args.onHold)).toBe(0);
+    });
 
-  await step('End moves it to the end', async () => {
-    await expect(await movedBy('{End}', args.onHold)).toBe(90);
-  });
-});
+    await step('End moves it to the end', async () => {
+      await expect(await movedBy('{End}', args.onHold)).toBe(90);
+    });
+  },
+);
 
 Middle.test('tells of each moment on the way', async ({ args, canvas }) => {
   await fireEvent.change(canvas.getByRole('slider'), {
@@ -122,9 +129,16 @@ Middle.test('tells of each moment on the way', async ({ args, canvas }) => {
   await expect(args.onRelease).not.toHaveBeenCalled();
 });
 
-Middle.test('keeps its line in the reader’s own palette', FORCED_COLORS, async ({ canvas }) => {
-  await expect(getComputedStyle(canvas.getByRole('slider')).forcedColorAdjust).toBe('none');
-});
+Middle.test(
+  'keeps its line in the reader’s own palette',
+  {
+    ...FORCED_COLORS,
+    tags: ['!dev'],
+  },
+  async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole('slider')).forcedColorAdjust).toBe('none');
+  },
+);
 
 /**
  * At the first moment.

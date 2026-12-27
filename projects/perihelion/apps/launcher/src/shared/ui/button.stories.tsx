@@ -66,9 +66,16 @@ Main.test('is reached and pressed with the keyboard, and shows where it is', asy
   });
 });
 
-Main.test('has a frame in the reader’s own palette', FORCED_COLORS, async ({ canvas }) => {
-  await expect(getComputedStyle(canvas.getByRole('button')).borderBlockStartStyle).toBe('solid');
-});
+Main.test(
+  'has a frame in the reader’s own palette',
+  {
+    ...FORCED_COLORS,
+    tags: ['!dev'],
+  },
+  async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole('button')).borderBlockStartStyle).toBe('solid');
+  },
+);
 
 /**
  * All of them from the loudest to the quietest: the slab of a poster, the main step of a page, one beside it, and a way

@@ -114,7 +114,7 @@ export const Figure = meta.story({
 });
 ```
 
-To press a key in a `.test()`, call `pressKeys('{ArrowRight}')` of `@microeinhundert/storybook/keys`. The `userEvent` of a story only tells the page of a key: a slider does not move by it, and a link is not followed.
+To press a key in a `.test()`, call `pressKeys('{ArrowRight}')` of `@microeinhundert/storybook/keys`. The `userEvent` of a story only tells the page of a key: a slider does not move by it, and a link is not followed. A test that hangs on that, or on forced colours, fails in a reader's browser, so tag it `tags: ['!dev']`: it is tested and not listed. Storybook reads the tag from the text, so it is written at the test and not shared.
 
 The rules of axe that run are those of WCAG 2.0 to 2.2 A and AA, its best practices, and seven it leaves out by itself: the size of a target, a label that is part of the name, the orientation of the screen, the role of what takes the focus, a paragraph that looks like a heading, and the caption and headers of a table. Left out are:
 
