@@ -50,7 +50,7 @@ namespace Perihelion
 				if (!Light && !bIsOvertaken)
 				{
 					const double Seconds = ShowSteps::Wrapped(ShowSteps::MomentOf(First + 1 + Place + Offset));
-					Light = PictureAt(Programmer.StateAt(Seconds, Rate).Clock.Beat);
+					Light = PictureAt(Programmer.StateAt({.Seconds = Seconds}, Rate).Clock.Beat);
 				}
 			}, EParallelForFlags::BackgroundPriority);
 		}

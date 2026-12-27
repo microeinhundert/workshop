@@ -7,6 +7,7 @@
 #include "LaserBeams.h"
 #include "Score.h"
 #include "Screens/ScreenPanels.h"
+#include "Screens/WallNames.h"
 #include "ShowFrame.h"
 #include "Stage/ScreenLimits.h"
 #include "Svg/SvgLimits.h"
@@ -506,6 +507,8 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Effects.FlameLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
 				Ranged(TEXT("SetShow.Command.Effects.ConfettiPieces"), 0.0, MostConfetti),
+
+				FreeText(TEXT("StartShow.Command.Artist"), WallNames::Longest),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),

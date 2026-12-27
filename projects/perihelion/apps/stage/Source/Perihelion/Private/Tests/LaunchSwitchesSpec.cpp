@@ -37,6 +37,25 @@ void FLaunchSwitchesSpec::Define()
 		TestFalse(TEXT("Paused"), Switches.bIsPaused);
 	});
 
+	It(TEXT("reads the moment of the opening and whose name it shows, commas and spaces in it included"), [this]() {
+		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("Perihelion.uproject -game -PerihelionOpening=0 -PerihelionArtist=\"Crosby, Stills & Nash (Live)\" -PerihelionPaused"));
+
+		TestEqual(TEXT("Opening"), Switches.OpeningSeconds.Get(-1.0), 0.0);
+		TestEqual(TEXT("Artist"), Switches.Artist, FString(TEXT("Crosby, Stills & Nash (Live)")));
+		TestFalse(TEXT("Seconds"), Switches.Seconds.IsSet());
+		TestTrue(TEXT("Paused"), Switches.bIsPaused);
+
+		const FLaunchSwitches Generic = FLaunchSwitches::Parse(TEXT("-PerihelionOpening=18.5"));
+		TestEqual(TEXT("Opening of no artist"), Generic.OpeningSeconds.Get(-1.0), 18.5);
+		TestTrue(TEXT("No artist"), Generic.Artist.IsEmpty());
+
+		for (const TCHAR* const Unreadable : {TEXT("-PerihelionOpening=soon"), TEXT("-PerihelionOpening=-3")})
+		{
+			TestFalse(FString::Printf(TEXT("Opening of %s"), Unreadable), FLaunchSwitches::Parse(Unreadable).OpeningSeconds.IsSet());
+			TestEqual(FString::Printf(TEXT("Unreadable of %s"), Unreadable), FLaunchSwitches::Parse(Unreadable).Unreadable, TArray<FString>{Unreadable});
+		}
+	});
+
 	It(TEXT("reads softened flashes and the control the flash warning opens on"), [this]() {
 		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("-PerihelionSoftFlashes -PerihelionWarning=choice"));
 

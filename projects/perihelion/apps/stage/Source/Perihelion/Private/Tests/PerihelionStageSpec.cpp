@@ -230,6 +230,7 @@ static TOptional<FString> ApiFingerprintError()
 		{7, 0x4740C6DBu},
 		{8, 0x2BC77E64u},
 		{9, 0xF17FDC80u},
+		{10, 0x287D2057u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);
@@ -250,7 +251,7 @@ void FPerihelionStageSpec::Define()
 	Describe(TEXT("Remote Control surface"), [this]() {
 		It(TEXT("takes each command as a public, Blueprint-callable function of one struct named Command, answering nothing but whether the flicker limit holds back what may flash"), [this]() {
 			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets"), TEXT("RemoveColorPresets"),
-					 TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("RemoveScreenPresets"), TEXT("SetScreenDrawings"), TEXT("RemoveScreenDrawings"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct")})
+					 TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("RemoveScreenPresets"), TEXT("SetScreenDrawings"), TEXT("RemoveScreenDrawings"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct"), TEXT("StartShow"), TEXT("SkipOpening")})
 			{
 				const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
 

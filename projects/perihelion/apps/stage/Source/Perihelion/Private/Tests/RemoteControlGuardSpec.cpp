@@ -16,6 +16,7 @@
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionFlashForecast.h"
 #include "PerihelionStage.h"
+#include "Screens/WallNames.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/Desk.h"
@@ -576,6 +577,25 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"WallLevel\": {\"WallLevel\": 1.2}}}}"), TEXT("Command.Screens.WallLevel is 1.2"));
 			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Rate\": -1}}"), TEXT("Command.Rate is -1"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}}"), TEXT("Command.Palette.Primary.R is 2"));
+		});
+
+		It(TEXT("start the show with any artist's name of a length the wall takes, and refuse one that is empty or longer"), [this]() {
+			/**
+			 * A start of the show with an artist.
+			 */
+			const auto By = [](const FString& Artist) {
+				return FString::Printf(TEXT("{\"Command\": {\"Artist\": {\"Artist\": \"%s\"}}}"), *Artist);
+			};
+
+			TestTaken(TEXT("StartShow"), TEXT("{\"Command\": {}}"));
+			TestTaken(TEXT("StartShow"), TEXT("{\"Command\": {\"bHasOpening\": false, \"Artist\": {}}}"));
+			TestTaken(TEXT("StartShow"), By(TEXT("初音ミク & Björk, \u0641\u064a\u0631\u0648\u0632")));
+			TestTaken(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest, TEXT('a'))));
+			TestTaken(TEXT("SkipOpening"), TEXT("{\"Command\": {}}"));
+			TestRefusedField(TEXT("StartShow"), By(FString()), TEXT("Command.Artist"));
+			TestRefusedField(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest + 1, TEXT('a'))), TEXT("Command.Artist"));
+			TestRefused(TEXT("StartShow"), TEXT("{\"Command\": {\"Artist\": \"Ada\"}}"), TEXT("Command.Artist is optional"));
+			TestRefused(TEXT("StartShow"), TEXT("{\"Command\": {\"Seconds\": 4}}"), TEXT("Command.Seconds is no field of PerihelionShowStart"));
 		});
 
 		It(TEXT("write a large number out, so one just past its bound does not read as the bound"), [this]() {

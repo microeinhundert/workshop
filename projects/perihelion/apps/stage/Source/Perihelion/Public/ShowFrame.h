@@ -15,6 +15,8 @@
  */
 namespace Perihelion
 {
+	struct FSvgDrawing;
+
 	/**
 	 * The fixture groups (`EFixtureGroup`).
 	 */
@@ -451,6 +453,18 @@ namespace Perihelion
 		FLinearColor Secondary = FLinearColor::Black;
 
 		/**
+		 * The beat of the opening the pictures stand at, counted on through the first beats of the show it led into for
+		 * as long as it rings on; none in a show that did not come out of it.
+		 */
+		TOptional<double> OpeningBeat;
+
+		/**
+		 * The name the opening puts on the LED wall, a drawing whose letters are its elements by their number; null
+		 * where it has none.
+		 */
+		TSharedPtr<const FSvgDrawing> OpeningName;
+
+		/**
 		 * Whether the screens stand the same.
 		 */
 		bool operator==(const FScreenState& Other) const = default;
@@ -805,6 +819,14 @@ namespace Perihelion
 		 * programmer holds, as the effects are, so that a held beat never leaves a flash burning.
 		 */
 		double RoofBeat = 0.0;
+
+		/**
+		 * How long ago the opening before the show began, seconds, while it plays and for as long as what it struck
+		 * rings on in the show's first beats (`Opening.h`); none in a show that did not come out of it. While it plays,
+		 * the show's clock reads the last seconds of the score's loop, so what moves on its own (the mist, the crane,
+		 * the crowd) moves on into the show's first beat without a jump.
+		 */
+		TOptional<double> OpeningSeconds;
 	};
 
 	/**
@@ -1377,6 +1399,12 @@ namespace Perihelion
 		 * drop).
 		 */
 		double Energy = 0.0;
+
+		/**
+		 * Whether the opening plays or led into the show a moment ago: the audience stood and filmed through its beats,
+		 * which are the last of the score's loop on the show's clock.
+		 */
+		bool bIsFromOpening = false;
 	};
 
 	/**

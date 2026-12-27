@@ -1,0 +1,8 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "StartShow",
+  "parameters": {
+    "Command": { "Artist": { "Artist": "Nova Kestrel" }, "bHasOpening": true }
+  },
+  "generateTransaction": false
+}

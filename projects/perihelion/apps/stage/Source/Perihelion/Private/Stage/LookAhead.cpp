@@ -20,7 +20,7 @@ namespace Perihelion
 			RunOn = [this, bDoHeadsRun, First, Last = First + FRoomLights::StepsAhead(Rate), &bIsOvertaken](const double Ahead, FShowFrame& Frame) {
 				if (bDoHeadsRun)
 				{
-					Programmer.RunLight(Under, Programmer.StateAt(ShowSteps::Wrapped(Seconds + Ahead), Rate).Clock.Beat, Frame);
+					Programmer.RunLight(Under, Programmer.StateAt({.Seconds = ShowSteps::Wrapped(Seconds + Ahead)}, Rate).Clock.Beat, Frame);
 				}
 
 				if (Pictures)

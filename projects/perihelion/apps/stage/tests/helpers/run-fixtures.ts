@@ -56,6 +56,7 @@ export const FRONT: CaptureRequest = {
   frames: 30,
   isPlaying: false,
   name: 'front',
+  opening: Option.none(),
   perfSeconds: Option.none(),
   resolution: QHD,
   seconds: Option.none(),

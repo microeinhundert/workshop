@@ -39,7 +39,9 @@ export type StageFunction =
   | 'SetStrobes'
   | 'SetTransport'
   | 'SetTrusses'
-  | 'SetView';
+  | 'SetView'
+  | 'SkipOpening'
+  | 'StartShow';
 
 /**
  * The properties of the stage actor Remote Control reads, by their C++ names: the stage's state, which its guard lets

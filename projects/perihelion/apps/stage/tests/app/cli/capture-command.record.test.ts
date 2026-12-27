@@ -46,6 +46,25 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('names the second of the Opening and whose name it shows in place of a second of the Show', () => {
+    return Effect.gen(function* () {
+      const named = yield* takenWith(['--opening', '20', '--artist', 'Björk Guðmundsdóttir']);
+      const played = yield* takenWith(['--opening', '0', '--playing', '--sequence', '60']);
+
+      assert.deepStrictEqual(named, {
+        artist: 'Björk Guðmundsdóttir',
+        opening: 20,
+        playing: false,
+        view: 'floor',
+      });
+      assert.deepStrictEqual(played, {
+        opening: 0,
+        playing: true,
+        view: 'floor',
+      });
+    });
+  });
+
   it.effect('says that the Show played on from the second asked, and names that one though a run starts earlier for a sequence', () => {
     return Effect.gen(function* () {
       const frame = yield* takenWith(['--time', '40', '--playing']);

@@ -25,6 +25,7 @@
 #include "LightReach.h"
 #include "Screens/ScreenCanvas.h"
 #include "Screens/ScreenPictures.h"
+#include "Screens/WallNames.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/DrawingMessage.h"
@@ -179,6 +180,11 @@ void APerihelionStage::BeginPlay()
 	Transport.bIsPlaying = !Switches.bIsPaused;
 	Desk->SetTransport(Transport);
 
+	if (Switches.OpeningSeconds)
+	{
+		StartOpening(*Switches.OpeningSeconds, Switches.Artist);
+	}
+
 	// The command line's hold is a capture's: the moment frozen, every device with it, however long the engine takes to load and compile before the frame is written.
 	if (Switches.bIsPaused)
 	{
@@ -328,6 +334,28 @@ void APerihelionStage::ReportMaterialFallbacks()
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
 {
 	Desk->SetTransport(Command);
+}
+
+void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
+{
+	if (Command.bHasOpening)
+	{
+		StartOpening(0.0, Command.Artist.Get(FString()));
+	}
+	else
+	{
+		Desk->StartShow({});
+	}
+}
+
+void APerihelionStage::StartOpening(const double From, const FStringView Artist)
+{
+	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), WallNames::DrawingOf(Artist));
+}
+
+void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
+{
+	Desk->SkipOpening();
 }
 
 void APerihelionStage::Release(const FPerihelionRelease& Command)
@@ -544,7 +572,7 @@ void APerihelionStage::ShowFrame()
 	const TStaticArray<FTrussState, FlownBattenCount> FlownShown = Frame.Flown;
 	Frame = Desk->Frame();
 	// By the transport, not the show's clock, which a console may program to another moment.
-	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->Seconds());
+	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->AmbientSeconds());
 	FrameRevision = Revision;
 
 	if (UMaterialParameterCollectionInstance* const Written = GetWorld()->GetParameterCollectionInstance(Collection))
@@ -594,7 +622,7 @@ void APerihelionStage::PlaceCamera()
 	}
 
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->AmbientSeconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
 	const FCameraExposure Exposure = ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]);
 	CameraLens::Expose(*Camera->GetCineCameraComponent(), Exposure);

@@ -4,6 +4,7 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { removeScreenDrawingsOn, removeScreenPresetsOn, setScreenDrawingsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
 import { functionSpan, OPERATION_SPAN } from '#src/shared/api/sentry-operations.ts';
+import { skipOpening, startShowOn } from '#src/shared/api/show-start-commands.ts';
 import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { withOutcome } from '#src/shared/api/stage-spans.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
@@ -223,9 +224,10 @@ const readPropertyOn = (stageConnection: StageConnection) => {
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
  * Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release, the colour and
- * screen presets, the drawings for the panels, the jump to the next Act, what its viewer chose about the flashes, its
- * state read back whole or by property, its API's version and messages, and the routes Remote Control serves. Every
- * operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
+ * screen presets, the drawings for the panels, the start of the Show with its Opening and the skip of it, the jump to
+ * the next Act, what its viewer chose about the flashes, its state read back whole or by property, its API's version
+ * and messages, and the routes Remote Control serves. Every operation but the last two goes to a stage of the client's
+ * own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
@@ -253,6 +255,8 @@ const make = Effect.gen(function* () {
     setTransport: setTransportOn(stageConnection),
     setTrusses: setTrussesOn(stageConnection),
     setView: setViewOn(stageConnection),
+    skipOpening: skipOpening(stageConnection),
+    startShow: startShowOn(stageConnection),
     state: state(stageConnection),
   };
 });

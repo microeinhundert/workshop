@@ -1,4 +1,6 @@
-export { STAGE_FUNCTIONS, type StageFunctionReference } from '#src/shared/api/stage-functions.ts';
+export type { StageFunctionReference } from '#src/shared/api/stage-function-reference.ts';
+
+export { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
 
 export { WirePushExtent, WireStatePush } from '#src/shared/api/state-push.ts';
 

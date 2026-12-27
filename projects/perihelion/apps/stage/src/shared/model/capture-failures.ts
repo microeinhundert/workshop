@@ -42,6 +42,26 @@ export class CameraUnplaced extends Schema.TaggedError<
 }
 
 /**
+ * A run asks for a moment of the Opening in a way it cannot give: beside a second of the Show, or by the artist's name
+ * alone.
+ */
+export class OpeningUnplaced extends Schema.TaggedError<
+  OpeningUnplaced,
+  {
+    readonly brand: unique symbol;
+  }
+>()('OpeningUnplaced', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flag to leave out or to add.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A capture asks for a sequence of frames in a way it cannot give: with frame times measured beside it, with the flash
  * warning over it, or by its frame rate alone.
  */

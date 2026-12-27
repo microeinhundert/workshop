@@ -24,6 +24,14 @@ const TRANSPORT_GUIDE: Guide = {
 };
 
 /**
+ * The guide that starts the Show with its Opening and skips it.
+ */
+const OPENING_GUIDE: Guide = {
+  page: 'lights/opening',
+  says: 'Open the Show with an artist’s name',
+};
+
+/**
  * The guide that stores and removes the colour presets.
  */
 const PRESETS_GUIDE: Guide = {
@@ -101,6 +109,8 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     says: 'Fly the trusses',
   },
   SetView: TRANSPORT_GUIDE,
+  SkipOpening: OPENING_GUIDE,
+  StartShow: OPENING_GUIDE,
 });
 
 /**
@@ -163,11 +173,11 @@ const WHOLE: LeftOut = {
 const PLAIN_ECHO = 'It answers 200 with the `Command` it read, every field in it: one you left out shows the value the Stage took for it.';
 
 /**
- * What becomes of the fields a command leaves out, by those of its fields that repeat their names: where one of them
- * has a value of its own to fall back on, the command is whole.
+ * What becomes of the fields a command leaves out, by its own fields and those in them that repeat their names: where
+ * one of them has a value of its own to fall back on, the command is whole.
  */
-const leftOutOf = (repeated: readonly StageField[]) => {
-  const isWhole = Array.some(repeated, ({ fallback }) => {
+const leftOutOf = (fields: readonly StageField[], repeated: readonly StageField[]) => {
+  const isWhole = Array.some(Array.appendAll(fields, repeated), ({ fallback }) => {
     return Option.isSome(fallback);
   });
 
@@ -195,7 +205,7 @@ const commandBlocks = (fields: readonly StageField[], isAnswerAlone: boolean) =>
   const channels = channelBlocks(fields, true);
 
   const repeated = repeatedFields(fields);
-  const leftOut = leftOutOf(repeated);
+  const leftOut = leftOutOf(fields, repeated);
 
   const note = Option.map(Array.head(repeated), ({ wireName }) => {
     return repeatedNote(wireName, leftOut.becomes, Array.isReadonlyArrayNonEmpty(channels));

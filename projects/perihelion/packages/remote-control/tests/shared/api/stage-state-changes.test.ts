@@ -97,6 +97,8 @@ layer(NodeServices.layer, {
         lasersSource: 'playback',
         mostFlashesASecond: 3,
         mostFlashesInFiveSeconds: 5,
+        openingSecondsLeft: 0,
+        phase: 'show',
         pitch: 0,
         pixelLinesSource: 'playback',
         rate: 1,

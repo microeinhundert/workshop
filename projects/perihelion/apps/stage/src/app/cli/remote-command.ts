@@ -11,6 +11,7 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { screenDrawingCommands } from '#src/app/cli/screen-drawing-commands.ts';
 import { screenPresetCommands } from '#src/app/cli/screen-preset-commands.ts';
 import { screensCommand } from '#src/app/cli/screens-command.ts';
+import { showStartCommands } from '#src/app/cli/show-start-commands.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 
@@ -67,7 +68,7 @@ const getStateCommand = Command.make(
   getState,
 ).pipe(
   Command.withDescription(
-    'Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
+    'Print the stage’s state as JSON: whether the Opening or the Show plays and how long the Opening still does, the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets, the drawings and what the LED panels show, and how it has the flashes',
   ),
 );
 
@@ -234,6 +235,7 @@ export const remoteCommand = Command.make('remote').pipe(
     setViewCommand,
     setTransportCommand,
     nextActCommand,
+    ...showStartCommands,
     ...programmerCommands,
     screensCommand,
     ...colourPresetCommands,

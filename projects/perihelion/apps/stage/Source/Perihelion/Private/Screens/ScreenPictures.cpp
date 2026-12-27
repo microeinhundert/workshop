@@ -3,8 +3,10 @@
 #include "Backdrop.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "Score/Opening.h"
 #include "ScreenAtlas.h"
 #include "ScreenContent.h"
+#include "Screens/OpeningPictures.h"
 #include "Screens/ScreenMoment.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenUses.h"
@@ -151,6 +153,21 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
+		 * Some layers at a beat.
+		 */
+		TArray<FScreenLayerDrawing> StackOf(const TConstArrayView<FScreenLayer> Layers, const double Beat)
+		{
+			TArray<FScreenLayerDrawing> Stack;
+
+			for (const FScreenLayer& Layer : Layers)
+			{
+				Stack.Add(ScreenMoment::LayerAt(Layer, Beat));
+			}
+
+			return Stack;
+		}
+
+		/**
 		 * The window a face held by a carrier is onto the canvas, which hangs upright about the LED wall's middle. A
 		 * back face shows the same window the right way round for whoever looks at it from the stage.
 		 */
@@ -258,7 +275,17 @@ namespace Perihelion::ScreenPictures
 
 	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock)
 	{
+		if (Screens.OpeningBeat && *Screens.OpeningBeat < Opening::Beats)
+		{
+			return {{.Layers = StackOf(OpeningPictures::LayersAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat)}};
+		}
+
 		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
+
+		if (Screens.OpeningBeat)
+		{
+			Pictures[0].Layers.Append(StackOf(OpeningPictures::RingAt(Screens, *Screens.OpeningBeat), *Screens.OpeningBeat));
+		}
 
 		if (Screens.ActCross > 0.0)
 		{

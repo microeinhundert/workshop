@@ -20,6 +20,8 @@
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
+#include "PerihelionShowStart.h"
+#include "PerihelionSkipOpening.h"
 #include "PerihelionStageState.h"
 #include "PerihelionStrobes.h"
 #include "PerihelionTransport.h"
@@ -50,13 +52,18 @@ namespace Perihelion
 }
 
 /**
- * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in over Remote Control (ADR 0037). The commands change the desk and nothing
- * else; once a tick the desk advances, and where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter collection, the rails and flown
- * battens move, and every part shows the frame. The stage's cine camera stands at the View. Its root stands at the stage plan's origin, so each part places its pieces through
- * `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a capture shows the same moment
- * every time, with the tick still running: `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
+ * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in
+ * over Remote Control (ADR 0037). The commands change the desk and nothing else; once a tick the desk advances, and
+ * where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter
+ * collection, the rails and flown battens move, and every part shows the frame. The stage's cine camera stands at the
+ * View. Its root stands at the stage plan's origin, so each part places its pieces through `Perihelion::StageSpace`
+ * alone. The command line's `-PerihelionTime=<seconds>` or `-PerihelionOpening=<seconds>`, `-PerihelionView=<view>` and
+ * `-PerihelionPaused` fix the first frame, so a capture shows the same moment every time, with the tick still running:
+ * `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote
+ * Control lets them run on.
  *
- * Remote Control calls its functions on `ObjectPath()` with `PUT /remote/object/call`, each command as the parameter `Command`; `docs/remote-control.md` is the reference.
+ * Remote Control calls its functions with `PUT /remote/object/call`, each command as the parameter `Command`;
+ * `projects/perihelion/docs/remote-control.md` is the reference.
  */
 UCLASS()
 class PERIHELION_API APerihelionStage : public AActor
@@ -68,7 +75,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 9;
+	static constexpr int32 ApiVersion = 10;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -125,6 +132,18 @@ public:
 	/** Moves the transport to a moment and sets whether and how fast it plays. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTransport(const FPerihelionTransport& Command);
+
+	/**
+	 * Starts the show from its beginning, with the opening before it or without.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void StartShow(const FPerihelionShowStart& Command);
+
+	/**
+	 * Ends the opening that plays, so the show's first beat comes within a second.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void SkipOpening(const FPerihelionSkipOpening& Command);
 
 	/** Clears what the programmer holds on channels, so playback takes them over again. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
@@ -238,6 +257,12 @@ protected:
 	void EndPlay(EEndPlayReason::Type Reason) override;
 
 private:
+	/**
+	 * Starts the show from a moment of its opening, seconds from the opening's start, with an artist's name on the
+	 * wall, or the stage's own where that is empty.
+	 */
+	void StartOpening(double From, FStringView Artist);
+
 	/**
 	 * Takes up whether the viewer kept softened flashes, and has the show wait for the flash warning in a run that
 	 * gives it.

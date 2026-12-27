@@ -29,9 +29,12 @@
 #include "Stage/PicturesAhead.h"
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
+#include "Stage/ShowMoment.h"
 
 namespace Perihelion
 {
+	struct FSvgDrawing;
+
 	/**
 	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the programmer the Director's
 	 * values go into, and the View. Everything it shows follows from the commands and the time advanced alone, never
@@ -57,6 +60,19 @@ namespace Perihelion
 		 * Moves the transport to a moment and sets whether and how fast it plays.
 		 */
 		void SetTransport(const FPerihelionTransport& Command);
+
+		/**
+		 * Plays the show from a moment on, at the rate the transport has: from its first beat, or from a moment of the
+		 * opening before it, which shows a name on the LED wall where it is given one. It is the only way into the
+		 * opening. Until the viewer has been warned of the flashes, it stands there.
+		 */
+		void StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name = nullptr);
+
+		/**
+		 * Ends an opening that plays: at the breath before the show's first beat, which then comes within a second, or
+		 * at that beat itself where the opening stands.
+		 */
+		void SkipOpening();
 
 		/**
 		 * Clears what the programmer holds on channels, so playback takes them over again.
@@ -197,9 +213,15 @@ namespace Perihelion
 		uint64 Revision() const;
 
 		/**
-		 * The transport's moment, seconds, from 0 up to the score's 90.
+		 * The transport's moment, seconds, from 0 up to the score's 90; 0 while the opening plays.
 		 */
 		double Seconds() const;
+
+		/**
+		 * The moment, seconds, that what moves through a show without a cue goes by, such as the crane's camera: the
+		 * transport's, and while the opening plays the score's last seconds, so that it moves on into the first beat.
+		 */
+		double AmbientSeconds() const;
 
 		/**
 		 * The View, with the watcher's turn, tilt and zoom.
@@ -268,27 +290,44 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's
-		 * fields over it.
+		 * The moment the desk is at.
 		 */
-		FShowState ShowStateAt(double Seconds) const;
+		FShowMoment Now() const;
 
 		/**
-		 * The show's beat at the transport's moment.
+		 * Jumps to a moment, which plays on or stands as the transport does.
+		 */
+		void JumpTo(const FShowMoment& Moment);
+
+		/**
+		 * Moves on by a span of the world's time, seconds: the opening by as much, and the show by as much times its
+		 * rate, over the hand-over from one to the other too. Gives how far that was on the mechanics' clock.
+		 */
+		double MoveOn(double World);
+
+		/**
+		 * The show state the stage plays at a moment: the opening's with the name it shows, or the score's, its tempo
+		 * times the rate, with the programmer's fields over it.
+		 */
+		FShowState ShowStateAt(const FShowMoment& Moment) const;
+
+		/**
+		 * The show's beat at the transport's moment: its first while the opening plays, so that what is programmed then
+		 * starts with the show.
 		 */
 		double BeatNow() const;
 
 		/**
-		 * The show's moment at the start of the mechanics' current step, seconds, where a step takes its targets: the
-		 * show's own step nearest it while the show moves, and the transport's moment otherwise.
+		 * The moment at the start of the mechanics' current step, where a step takes its targets: the show's own step
+		 * nearest it while the show moves, and the moment the desk is at otherwise.
 		 */
-		double StepSeconds() const;
+		FShowMoment StepMoment() const;
 
 		/**
-		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment of the show
-		 * and of the devices' clock, seconds: what playback and the programmer ask of them.
+		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment and at one of
+		 * the devices' clock, seconds: what playback and the programmer ask of them.
 		 */
-		void TargetAt(double Seconds, double DeviceSeconds);
+		void TargetAt(const FShowMoment& Moment, double DeviceSeconds);
 
 		/**
 		 * Takes the same from a frame of what playback and the programmer ask.
@@ -296,17 +335,17 @@ namespace Perihelion
 		void Target(FShowFrame&& Frame);
 
 		/**
-		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
-		 * It writes nothing but `Picture`, the light of the screens the caller keeps, so several threads may ask for
+		 * What playback and the programmer ask of the stage at a moment and at one of the devices' clock, seconds. It
+		 * writes nothing but `Picture`, the light of the screens the caller keeps, so several threads may ask for
 		 * frames at once, each with its own.
 		 */
-		FShowFrame AskedAt(double Seconds, double DeviceSeconds, FMeasuredPicture& Picture) const;
+		FShowFrame AskedAt(const FShowMoment& Moment, double DeviceSeconds, FMeasuredPicture& Picture) const;
 
 		/**
 		 * The same with the heads and the screens as playback has them, and without the screens' light
 		 * (`FProgrammer::FrameUnderHeads`).
 		 */
-		FShowFrame UnderHeadsAt(double Seconds, double DeviceSeconds) const;
+		FShowFrame UnderHeadsAt(const FShowMoment& Moment, double DeviceSeconds) const;
 
 		/**
 		 * Has the room's lights play the step that ends on a moment of the devices' clock, seconds, as the last targets
@@ -332,7 +371,13 @@ namespace Perihelion
 		bool ShouldSoften() const;
 
 		/**
-		 * Whether the show's moment moves with the mechanics' time: playing at a rate above 0.
+		 * How many seconds the desk's moment moves in one of the world's: the show's rate, 1 while the opening plays,
+		 * whatever that rate is, and 0 where the transport holds.
+		 */
+		double Pace() const;
+
+		/**
+		 * Whether that moment moves with the mechanics' time.
 		 */
 		bool IsShowMoving() const;
 
@@ -359,11 +404,11 @@ namespace Perihelion
 
 		/**
 		 * A device's firings as playing up to the transport's moment has them, rebuilt from its latest shot back to the
-		 * show's start and written on the devices' clock, which reads `Now`: the shot before one is the device's shot
+		 * show's start and written on the devices' clock, which reads `Clock`: the shot before one is the device's shot
 		 * just before it started. `Shot` is the device's place in `EffectDevices::ShotsOf`'s order, and `DevicesAt` the
 		 * devices as the show has them at a moment.
 		 */
-		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, double Now, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
+		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, double Clock, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
 
 		/**
 		 * Has the desk remember the confetti cannons as the show's moment has them.
@@ -380,6 +425,16 @@ namespace Perihelion
 		 * The transport.
 		 */
 		FPerihelionTransport Transport;
+
+		/**
+		 * How long ago the opening began, seconds (`FShowMoment::OpeningSeconds`).
+		 */
+		TOptional<double> OpeningSeconds;
+
+		/**
+		 * The name the last opening shows on the LED wall; null where it was given none.
+		 */
+		TSharedPtr<const FSvgDrawing> OpeningName;
 
 		/**
 		 * Where the heads really are.
@@ -475,7 +530,8 @@ namespace Perihelion
 		FEffectDevicesState MomentDevices;
 
 		/**
-		 * The moment those devices were taken at, seconds; none before the first command or jump.
+		 * The moment those devices were taken at (`FShowMoment::Position`), seconds; none before the first command or
+		 * jump.
 		 */
 		TOptional<double> TakenSeconds;
 

@@ -1,7 +1,7 @@
 import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 
-import { type FrameSequence, playedInFrom, sequenceSwitches } from '#src/shared/model/capture-sequence.ts';
+import { type FrameSequence, openedInFrom, playedInFrom, sequenceSwitches } from '#src/shared/model/capture-sequence.ts';
 import type { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 import { planPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -53,39 +53,68 @@ const secondOf = ({ seconds }: CaptureRequest) => {
 };
 
 /**
- * Where and when a capture is taken, as its record says it: what the frame is taken through ({@link takenThrough}), the
- * second of the Show it is taken from ({@link secondOf}), and whether the Show plays on from there, so that the frame
- * shows a later moment, or is held.
+ * When a capture is taken, each value as the flag of its name takes it: the second of the Opening and whose name it
+ * shows, where one is given, or else the second of the Show ({@link secondOf}); and whether the Show plays on from
+ * there, so that the frame shows a later moment, or is held.
  */
-export const takenAt = (request: CaptureRequest) => {
+const takenWhen = (request: CaptureRequest) => {
+  if (Option.isNone(request.opening)) {
+    return {
+      playing: request.isPlaying || Option.isNone(request.seconds),
+      seconds: secondOf(request),
+    };
+  }
+
+  const { artist, seconds } = request.opening.value;
+
+  const named = Option.match(artist, {
+    onNone: Function.constant({}),
+    onSome: (name) => {
+      return {
+        artist: name,
+      };
+    },
+  });
+
   return {
-    ...takenThrough(request),
-    playing: request.isPlaying || Option.isNone(request.seconds),
-    seconds: secondOf(request),
+    ...named,
+    opening: seconds,
+    playing: request.isPlaying,
   };
 };
 
 /**
- * The moment of the Score a capture's run starts at: the moment asked, none where none is, but for a sequence that
- * plays on, which starts earlier, so that its first frame shows the second it is taken from ({@link secondOf}).
+ * Where and when a capture is taken, as its record says it: what the frame is taken through ({@link takenThrough}), and
+ * the moment it is taken from ({@link takenWhen}).
  */
-const startOf = (request: CaptureRequest) => {
-  const { frames, isPlaying, seconds, sequence } = request;
-
-  if (!isPlaying || Option.isNone(sequence)) {
-    return seconds;
-  }
-
-  return Option.some(playedInFrom(secondOf(request), frames, sequence.value));
+export const takenAt = (request: CaptureRequest) => {
+  return Struct.assign(takenThrough(request), takenWhen(request));
 };
 
 /**
- * Where a capture's run places the stage: as asked, from the moment its run starts at ({@link startOf}).
+ * Where a capture's run places the stage: as asked, but for a sequence that plays on, whose run starts earlier than the
+ * moment it is taken from, so that its first frame shows it.
  */
 export const capturePlacement = (request: CaptureRequest): StagePlacement => {
+  const { frames, isPlaying, opening, sequence } = request;
+
+  if (!isPlaying || Option.isNone(sequence)) {
+    return request;
+  }
+
+  if (Option.isNone(opening)) {
+    return {
+      ...request,
+      seconds: Option.some(playedInFrom(secondOf(request), frames, sequence.value)),
+    };
+  }
+
   return {
     ...request,
-    seconds: startOf(request),
+    opening: Option.some({
+      ...opening.value,
+      seconds: openedInFrom(opening.value.seconds, frames, sequence.value),
+    }),
   };
 };
 

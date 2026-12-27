@@ -1,0 +1,406 @@
+#include "Misc/AutomationTest.h"
+
+#include "RigLights.h"
+#include "Score/Opening.h"
+#include "Stage/Desk.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * The opening at the desk: how a show starts with it, what ends it, what never plays it, and that every way to one of
+ * its moments shows the same. What it looks like is `OpeningSpec`'s.
+ */
+BEGIN_DEFINE_SPEC(FDeskOpeningSpec, "Perihelion.DeskOpening", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * A millisecond: how close a moment must be.
+ */
+static constexpr double Millisecond = 0.001;
+
+/**
+ * The frames these specs play the desk in, seconds: a 60p picture's.
+ */
+static constexpr double FrameSeconds = 1.0 / 60.0;
+
+/**
+ * Plays a desk on by some seconds, frame by frame.
+ */
+static void Play(Perihelion::FDesk& Desk, const double Seconds)
+{
+	const int32 Frames = FMath::FloorToInt32(Seconds / FrameSeconds);
+
+	for (int32 Frame = 0; Frame < Frames; ++Frame)
+	{
+		Desk.Advance(FrameSeconds);
+	}
+
+	Desk.Advance(Seconds - Frames * FrameSeconds);
+}
+
+/**
+ * Has a desk hold or play on from where it stands, as a client that knows its state does.
+ */
+static void SetPlaying(Perihelion::FDesk& Desk, const bool bIsPlaying)
+{
+	const FPerihelionStageState State = Desk.State();
+	Desk.SetTransport({.Seconds = State.Seconds, .bIsPlaying = bIsPlaying, .Rate = State.Rate});
+}
+
+/**
+ * Whether the viewer has been warned of the flashes.
+ */
+static FPerihelionFlashes Warned(const bool bIsWarningGiven)
+{
+	FPerihelionFlashes Flashes;
+	Flashes.bIsWarningGiven = bIsWarningGiven;
+
+	return Flashes;
+}
+
+/**
+ * Checks that a desk plays the opening with so many seconds left, the show standing at its start.
+ */
+void TestOpening(const TCHAR* What, const Perihelion::FDesk& Desk, double SecondsLeft);
+
+/**
+ * Checks that a desk plays the show at a moment, seconds.
+ */
+void TestShow(const TCHAR* What, const Perihelion::FDesk& Desk, double Seconds);
+
+/**
+ * The cases of what the opening does with the rest of the desk: the programmer and the limit on flicker.
+ */
+void DefineAtTheDesk();
+END_DEFINE_SPEC(FDeskOpeningSpec)
+
+void FDeskOpeningSpec::TestOpening(const TCHAR* const What, const Perihelion::FDesk& Desk, const double SecondsLeft)
+{
+	const FPerihelionStageState State = Desk.State();
+	TestTrue(FString::Printf(TEXT("%s: the opening plays"), What), State.Phase == EPerihelionPhase::Opening);
+	TestEqual(FString::Printf(TEXT("%s: seconds left"), What), State.OpeningSecondsLeft, SecondsLeft, Millisecond);
+	TestEqual(FString::Printf(TEXT("%s: the show's moment"), What), State.Seconds, 0.0);
+	TestEqual(FString::Printf(TEXT("%s: the show's beat"), What), State.Beat, 0.0);
+	TestEqual(FString::Printf(TEXT("%s: the show's act"), What), State.Act, 0);
+}
+
+void FDeskOpeningSpec::TestShow(const TCHAR* const What, const Perihelion::FDesk& Desk, const double Seconds)
+{
+	const FPerihelionStageState State = Desk.State();
+	TestTrue(FString::Printf(TEXT("%s: the show plays"), What), State.Phase == EPerihelionPhase::Show);
+	TestEqual(FString::Printf(TEXT("%s: seconds left"), What), State.OpeningSecondsLeft, 0.0);
+	TestEqual(FString::Printf(TEXT("%s: the show's moment"), What), State.Seconds, Seconds, Millisecond);
+}
+
+void FDeskOpeningSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("a show started from its beginning"), [this]() {
+		It(TEXT("plays the opening's 26.25 s first, and then the show from its first beat"), [this]() {
+			FDesk Desk;
+			TestShow(TEXT("A desk nothing was asked of"), Desk, 2.8);
+
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			TestOpening(TEXT("Started"), Desk, 26.25);
+			TestTrue(TEXT("It runs"), Desk.State().bIsPlaying);
+
+			Play(Desk, 20.0);
+			TestOpening(TEXT("After 20 s"), Desk, 6.25);
+
+			Play(Desk, 6.75);
+			TestShow(TEXT("After 26.75 s"), Desk, 0.5);
+			TestEqual(TEXT("On the show's first beat"), Desk.State().Beat, 0.5 * Score::Tempo / 60.0, Millisecond);
+		});
+
+		It(TEXT("plays the opening in real time whatever the show's rate, which holds from the show's first beat on"), [this]() {
+			for (const double Rate : {0.5, 2.0, 0.0})
+			{
+				FDesk Desk;
+				Desk.SetTransport({.Seconds = 40.0, .Rate = Rate});
+				Desk.StartShow({.OpeningSeconds = 0.0});
+				Play(Desk, 10.0);
+				TestOpening(*FString::Printf(TEXT("At a rate of %.1f"), Rate), Desk, 16.25);
+				TestEqual(TEXT("At its own tempo"), Desk.State().Tempo, Score::Tempo);
+
+				Play(Desk, 16.0);
+				// One long frame over the hand-over: a quarter of a second of the opening, and as much of the show.
+				Desk.Advance(0.5);
+				TestShow(*FString::Printf(TEXT("After it at a rate of %.1f"), Rate), Desk, 0.25 * Rate);
+				TestEqual(TEXT("At the show's tempo"), Desk.State().Tempo, Score::Tempo * Rate);
+			}
+		});
+
+		It(TEXT("plays the show at once where it is asked for none, playing or held before"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport({.Seconds = 40.0, .bIsPlaying = false});
+			Desk.StartShow({});
+			TestShow(TEXT("Started"), Desk, 0.0);
+			Play(Desk, 1.0);
+			TestShow(TEXT("After a second"), Desk, 1.0);
+		});
+
+		It(TEXT("starts the opening over where it is started again"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			Play(Desk, 12.0);
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			TestOpening(TEXT("Again"), Desk, 26.25);
+		});
+
+		It(TEXT("waits at the opening's start until the viewer has been warned of the flashes"), [this]() {
+			FDesk Desk;
+			Desk.SetFlashes(Warned(false));
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			Play(Desk, 2.0);
+			TestOpening(TEXT("Not yet warned"), Desk, 26.25);
+			TestFalse(TEXT("It stands"), Desk.State().bIsPlaying);
+
+			Desk.SetFlashes(Warned(true));
+			Play(Desk, 2.0);
+			TestOpening(TEXT("Warned"), Desk, 24.25);
+
+			Desk.SetFlashes(Warned(false));
+			Play(Desk, 2.0);
+			TestOpening(TEXT("Warned again on the way"), Desk, 24.25);
+		});
+	});
+
+	Describe(TEXT("transport"), [this]() {
+		It(TEXT("holds the opening where it is and plays it on from there"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			Play(Desk, 10.0);
+			SetPlaying(Desk, false);
+			Play(Desk, 3.0);
+			TestOpening(TEXT("Held"), Desk, 16.25);
+
+			SetPlaying(Desk, true);
+			Play(Desk, 1.0);
+			TestOpening(TEXT("Played on"), Desk, 15.25);
+		});
+
+		It(TEXT("leaves the opening for good with a jump to a moment of the show or to the next act"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			Play(Desk, 10.0);
+			Desk.SetTransport({.Seconds = 30.0});
+			TestShow(TEXT("Jumped"), Desk, 30.0);
+
+			Desk.StartShow({.OpeningSeconds = 0.0});
+			Play(Desk, 10.0);
+			Desk.NextAct();
+			TestShow(TEXT("The next act out of the opening is the first"), Desk, 1.25);
+			Play(Desk, 1.0);
+			TestShow(TEXT("Played on"), Desk, 2.25);
+		});
+
+		It(TEXT("plays no opening by a jump to the show's start, a hold, a resume or the loop starting over"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport({.Seconds = 0.0});
+			TestShow(TEXT("Jumped to the start"), Desk, 0.0);
+			SetPlaying(Desk, false);
+			SetPlaying(Desk, true);
+			TestShow(TEXT("Held and resumed there"), Desk, 0.0);
+
+			Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds - 0.5});
+			Play(Desk, 1.0);
+			SetPlaying(Desk, false);
+			SetPlaying(Desk, true);
+			TestShow(TEXT("Held and resumed after it"), Desk, 0.5);
+
+			Desk.SetTransport({.Seconds = 89.5});
+			Play(Desk, 1.0);
+			TestShow(TEXT("Started over"), Desk, 0.5);
+		});
+	});
+
+	Describe(TEXT("skip"), [this]() {
+		It(TEXT("ends the opening within a second, on the show's first beat"), [this]() {
+			for (const double Played : {0.0, 9.0, 25.0})
+			{
+				FDesk Desk;
+				Desk.StartShow({.OpeningSeconds = 0.0});
+				Play(Desk, Played);
+				Desk.SkipOpening();
+				const double Left = Desk.State().OpeningSecondsLeft;
+				TestTrue(FString::Printf(TEXT("%.2f s left"), Left), Left > 0.0 && Left < 1.0);
+
+				Play(Desk, Left + 0.25);
+				TestShow(*FString::Printf(TEXT("Skipped after %.0f s"), Played), Desk, 0.25);
+			}
+		});
+
+		It(TEXT("puts nothing off that is nearer than that, and does nothing in the show"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 26.0});
+			Desk.SkipOpening();
+			TestOpening(TEXT("Nearly over"), Desk, 0.25);
+
+			Desk.SetTransport({.Seconds = 30.0, .bIsPlaying = false});
+			const uint64 Revision = Desk.Revision();
+			Desk.SkipOpening();
+			TestShow(TEXT("In the show"), Desk, 30.0);
+			TestEqual(TEXT("Nothing changed"), Desk.Revision(), Revision);
+		});
+
+		It(TEXT("has an opening that stands give way to the show's first beat, standing, which a warned viewer then sees play"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 10.0});
+			SetPlaying(Desk, false);
+			Desk.SkipOpening();
+			Play(Desk, 2.0);
+			TestShow(TEXT("Held"), Desk, 0.0);
+
+			FDesk Warning;
+			Warning.SetFlashes(Warned(false));
+			Warning.StartShow({.OpeningSeconds = 0.0});
+			Warning.SkipOpening();
+			Play(Warning, 2.0);
+			TestShow(TEXT("Not yet warned"), Warning, 0.0);
+			Warning.SetFlashes(Warned(true));
+			Play(Warning, 2.0);
+			TestShow(TEXT("Warned"), Warning, 2.0);
+		});
+	});
+
+	It(TEXT("shows a moment the same played to and jumped to, in the opening and in the beats it rings on"), [this]() {
+		FDesk Played;
+		Played.StartShow({.OpeningSeconds = 0.0});
+		double At = 0.0;
+
+		for (const double Moment : {4.0, 10.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
+		{
+			Play(Played, Moment - At);
+			At = Moment;
+			FDesk Jumped;
+			Jumped.StartShow({.OpeningSeconds = Moment});
+			const FShowFrame One = Played.Frame();
+			const FShowFrame Other = Jumped.Frame();
+			double Turned = 0.0;
+			double Lit = 0.0;
+			double Hung = 0.0;
+
+			for (int32 Id = 0; Id < FixtureCount; ++Id)
+			{
+				Turned = FMath::Max3(Turned, FMath::Abs(One.Fixtures[Id].Pan - Other.Fixtures[Id].Pan), FMath::Abs(One.Fixtures[Id].Tilt - Other.Fixtures[Id].Tilt));
+				Lit = FMath::Max(Lit, FMath::Abs(RigLights::Output(One.Fixtures[Id]) - RigLights::Output(Other.Fixtures[Id])));
+			}
+
+			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
+			{
+				Hung = FMath::Max(Hung, FMath::Abs(One.Flown[Batten].Height - Other.Flown[Batten].Height));
+			}
+
+			TestTrue(FString::Printf(TEXT("%.1f s: heads turned %.4f degrees apart"), Moment, Turned), Turned < 0.05);
+			TestTrue(FString::Printf(TEXT("%.1f s: heads lit %.5f apart"), Moment, Lit), Lit < 0.001);
+			TestTrue(FString::Printf(TEXT("%.1f s: battens %.4f m apart"), Moment, Hung), Hung < 0.01);
+			TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), One.Picture.Mean().Equals(Other.Picture.Mean(), 1e-4f));
+			TestEqual(FString::Printf(TEXT("%.1f s: the same strobes"), Moment), One.Strobes[24].Flashed * One.Strobes[24].Intensity, Other.Strobes[24].Flashed * Other.Strobes[24].Intensity, 1e-3);
+			TestEqual(FString::Printf(TEXT("%.1f s: the same lines"), Moment), One.PixelTubes[40].Level, Other.PixelTubes[40].Level, 1e-4);
+		}
+	});
+
+	DefineAtTheDesk();
+}
+
+void FDeskOpeningSpec::DefineAtTheDesk()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("programmer"), [this]() {
+		It(TEXT("lies over the show from its first beat on and never over the opening"), [this]() {
+			FPerihelionFixture Head;
+			Head.Id = 7;
+			Head.Parameters.Dimmer = FPerihelionNumbers::Hard(0.8);
+			FPerihelionShowParameters Show;
+			Show.Palette.Primary = FPerihelionColor::Hard(FLinearColor::Red);
+			Show.Clock.Act = 4;
+			FPerihelionTruss Rail;
+			Rail.Index = 3;
+			Rail.Parameters.Height = 17.0;
+			FPerihelionTrusses Trusses;
+			Trusses.Rails = {Rail};
+
+			FDesk Desk;
+			Desk.SetFixtures({{Head}});
+			Desk.SetTrusses(Trusses);
+			Desk.SetShow(Show);
+			FDesk Untouched;
+
+			for (FDesk* const Each : {&Desk, &Untouched})
+			{
+				Each->StartShow({.OpeningSeconds = 14.0});
+				Play(*Each, 2.0);
+			}
+
+			const FShowFrame Held = Desk.Targets();
+			const FShowFrame Bare = Untouched.Targets();
+			TestEqual(TEXT("The head in the opening"), Held.Fixtures[7].Dimmer, Bare.Fixtures[7].Dimmer);
+			TestTrue(TEXT("The palette in the opening"), Held.Show.Palette.Primary == Bare.Show.Palette.Primary);
+			TestEqual(TEXT("The act in the opening"), Held.Show.Clock.Act, 0);
+			TestEqual(TEXT("The rail in the opening"), Held.Rails[3].Height, Bare.Rails[3].Height);
+			TestTrue(TEXT("It is held all the same"), Desk.State().FixturesSource == EPerihelionControlSource::Programmer);
+
+			Play(Desk, 10.25 + 0.1);
+			const FShowFrame First = Desk.Targets();
+			TestEqual(TEXT("The head in the show"), First.Fixtures[7].Dimmer, 0.8, Millisecond);
+			TestTrue(TEXT("The palette in the show"), First.Show.Palette.Primary.Equals(FLinearColor::Red));
+			TestEqual(TEXT("The act in the show"), First.Show.Clock.Act, 4);
+			TestEqual(TEXT("The rail in the show"), First.Rails[3].Height, 17.0, Millisecond);
+		});
+	});
+
+	Describe(TEXT("limit on flicker"), [this]() {
+		It(TEXT("leaves out nothing of the opening and of the hit it ends on, softened or not, however it is reached"), [this]() {
+			for (const bool bIsSoftened : {false, true})
+			{
+				FDesk Desk;
+				FPerihelionFlashes Flashes;
+				Flashes.bAreSoftened = bIsSoftened;
+				Desk.SetFlashes(Flashes);
+				Desk.StartShow({.OpeningSeconds = 0.0});
+				bool bAreScreensHeldBack = false;
+
+				for (int32 Frame = 0; Frame < 29 * 60; ++Frame)
+				{
+					Desk.Advance(FrameSeconds);
+					bAreScreensHeldBack |= Desk.State().bAreScreensHeldBack;
+				}
+
+				TestEqual(FString::Printf(TEXT("Flashes left out, softened %d"), bIsSoftened), Desk.State().FlashesHeldBack, 0);
+				TestFalse(FString::Printf(TEXT("Pictures held, softened %d"), bIsSoftened), bAreScreensHeldBack);
+			}
+
+			FDesk Skipped;
+			Skipped.StartShow({.OpeningSeconds = 0.0});
+			Play(Skipped, 14.0);
+			Skipped.SkipOpening();
+			Play(Skipped, 3.0);
+			TestEqual(TEXT("Flashes left out, skipped"), Skipped.State().FlashesHeldBack, 0);
+		});
+
+		It(TEXT("lets the hit strike the hall once, and softened swell where it would flash"), [this]() {
+			for (const bool bIsSoftened : {false, true})
+			{
+				FDesk Desk;
+				FPerihelionFlashes Flashes;
+				Flashes.bAreSoftened = bIsSoftened;
+				Desk.SetFlashes(Flashes);
+				Desk.StartShow({.OpeningSeconds = 26.0});
+				double Brightest = 0.0;
+
+				for (int32 Frame = 0; Frame < 90; ++Frame)
+				{
+					Desk.Advance(FrameSeconds);
+					const FStrobeState Strobe = Desk.Frame().Strobes[24];
+					Brightest = FMath::Max(Brightest, Strobe.Intensity * Strobe.Flashed);
+				}
+
+				TestTrue(FString::Printf(TEXT("%.3f of full, softened %d"), Brightest, bIsSoftened), bIsSoftened ? Brightest > 0.0 && Brightest < 0.2 : Brightest > 0.5);
+			}
+		});
+	});
+}
+
+#endif

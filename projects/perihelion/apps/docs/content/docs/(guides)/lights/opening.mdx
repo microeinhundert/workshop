@@ -1,0 +1,82 @@
+---
+title: Open the Show with an artist's name
+description: Start the Show from its beginning with the Opening before it, and skip it when you want to.
+---
+
+The **Opening** is what the Stage plays before the Show's first beat: 26 seconds that build out of the dark to the artist's name on the LED wall, and one hit. That hit is the first beat of the Show.
+
+## Start the Show with a name
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/start-show.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="open-the-show.ts"'>../../../../examples/client/open-the-show.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- start-show --artist "Nova Kestrel"
+```
+
+</Tab>
+</Tabs>
+
+The wall shows the name as you write it, in capitals only where you type them. A long name goes over several lines. Leave `Artist` out and the wall shows the Stage's own name, PERIHELION.
+
+<Callout title="A letter the Stage cannot set" type="warn">
+  The Stage has letters for Latin, Cyrillic, Greek, Arabic, Thai, Chinese, Japanese and Korean names. It leaves any other out, such as an emoji or a Hebrew letter, and its log says which. Where none is left, the wall shows PERIHELION.
+</Callout>
+
+## Start without it
+
+Set `bHasOpening` to `false`, and the Show starts on its first beat:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- start-show --no-opening
+```
+
+Only `StartShow` plays the Opening. A jump with `SetTransport`, a pause and the Show starting over by itself never do.
+
+## Skip it
+
+`SkipOpening` ends the Opening that plays. The Show's first beat comes within a second:
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/skip-opening.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- skip-opening
+```
+
+</Tab>
+</Tabs>
+
+While the Show plays, it does nothing.
+
+## Know how long is left
+
+[The state](/docs/remote-control/state) says `Opening` as its `Phase` while the Opening plays, and `OpeningSecondsLeft` counts down to the Show's first beat. `Seconds` stays at 0 until then. Start your music when the Show does.
+
+The Opening always runs in real time. The `Rate` you set holds from the Show's first beat on.
+
+## What you programmed
+
+What the Programmer holds waits while the Opening plays, and holds again from the Show's first beat. You need not release anything.
+
+The Opening asks for no flash that [the limit on flicker](/docs/lights/flicker-limit) would leave out. With [softened flashes](/docs/lights/flash-warning) its hit swells instead of striking.
+
+## Related
+
+- [StartShow](/docs/reference/start-show) and [SkipOpening](/docs/reference/skip-opening) in the API reference
+- [Move the Show and choose a View](/docs/lights/transport-and-views)

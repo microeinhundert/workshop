@@ -66,7 +66,7 @@ namespace Perihelion::PerformerMotion
 		const int32 Act = Beat / Score::BeatsPerAct;
 		const double ActBeat = ShowBeat - Act * Score::BeatsPerAct;
 		const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
-		const double Energy = Desk.bIsEnergyHeld ? Desk.Energy : CrowdMotion::MusicEnergy(Beat);
+		const double Energy = CrowdMotion::EnergyAt(Beat, Desk);
 		const bool bIsCheer = Act != 1 && ActBeat >= CheerStart && ActBeat < CheerEnd && Energy >= CheerEnergy;
 
 		FDecision Decision;

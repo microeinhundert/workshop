@@ -66,7 +66,9 @@ describe('functionPage', () => {
       const transport = yield* pageOf('SetTransport');
       const trusses = yield* pageOf('SetTrusses');
       const screens = yield* pageOf('SetScreens');
+      const start = yield* pageOf('StartShow');
 
+      assert.include(start, 'A field you leave out takes the value its row gives.');
       assert.notInclude(transport, 'shows as `{}`');
       assert.include(trusses, 'A field you leave out keeps the value it has.');
       assert.include(trusses, 'one you left out shows as `{}`, or as `[]`');

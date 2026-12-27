@@ -2,6 +2,7 @@ import { Array, Function, Option, Result } from 'effect';
 
 import { CameraUnplaced } from '#src/shared/model/capture-failures.ts';
 import { type ConsoleSetting, settingSwitch } from '#src/shared/model/console-setting.ts';
+import { type OpeningPlacement, openingSwitches } from '#src/shared/model/opening-placement.ts';
 import { type PlanPoint, planPointText } from '#src/shared/model/plan-point.ts';
 
 /**
@@ -57,14 +58,15 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
 /**
  * Where a run of the game holds the stage: the place it is watched from (the View of the stage's camera,
  * `PerihelionCamera`, by its `EPerihelionView` name, `Floor` where none is given, or a camera placed by hand, which the
- * frame is taken through whatever the View), the moment of the Score it starts at, held there unless it plays on,
- * whether it softens the flashes, and the console variables it sets for its run alone (the screen percentage it renders
- * at among them).
+ * frame is taken through whatever the View), the moment of the Score or of the Opening it starts at, held there unless
+ * it plays on, whether it softens the flashes, and the console variables it sets for its run alone (the screen
+ * percentage it renders at among them).
  */
 export interface StagePlacement {
   readonly areFlashesSoftened: boolean;
   readonly camera: Option.Option<CameraPlacement>;
   readonly isPlaying: boolean;
+  readonly opening: Option.Option<OpeningPlacement>;
   readonly seconds: Option.Option<number>;
   readonly settings: readonly ConsoleSetting[];
   readonly viewName: Option.Option<string>;
@@ -80,28 +82,34 @@ const cameraSwitches = ({ focalLength, position, target }: CameraPlacement): rea
 
 /**
  * The switches that place the stage for a run: its View, its moment and, for a moment that does not play on, the pause
- * that holds it there (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), its flashes softened
- * (`-PerihelionSoftFlashes`), the console variables it sets in the order given, and the camera placed by hand.
+ * that holds it there (`-PerihelionView=`, `-PerihelionTime=` or the Opening's {@link openingSwitches},
+ * `-PerihelionPaused`), its flashes softened (`-PerihelionSoftFlashes`), the console variables it sets in the order
+ * given, and the camera placed by hand.
  */
-export const placementSwitches = ({ areFlashesSoftened, camera, isPlaying, seconds, settings, viewName }: StagePlacement): readonly string[] => {
-  const held = Option.filter(seconds, Function.constant(!isPlaying));
+export const placementSwitches = ({ areFlashesSoftened, camera, isPlaying, opening, seconds, settings, viewName }: StagePlacement): readonly string[] => {
+  const moment = Option.match(opening, {
+    onNone: () => {
+      return Option.toArray(
+        Option.map(seconds, (second) => {
+          return `-PerihelionTime=${second}`;
+        }),
+      );
+    },
+    onSome: openingSwitches,
+  });
+
+  const held = isPlaying || Array.isReadonlyArrayEmpty(moment) ? [] : ['-PerihelionPaused'];
 
   const placed = Option.match(camera, {
     onNone: Function.constant<readonly string[]>([]),
     onSome: cameraSwitches,
   });
 
-  const stage = Array.getSomes([
-    Option.map(viewName, (name) => {
-      return `-PerihelionView=${name}`;
-    }),
-    Option.map(seconds, (moment) => {
-      return `-PerihelionTime=${moment}`;
-    }),
-    Option.as(held, '-PerihelionPaused'),
-  ]);
+  const watched = Option.map(viewName, (name) => {
+    return `-PerihelionView=${name}`;
+  });
 
   const softened = areFlashesSoftened ? ['-PerihelionSoftFlashes'] : [];
 
-  return Array.flatten([stage, softened, Array.map(settings, settingSwitch), placed]);
+  return Array.flatten([Option.toArray(watched), moment, held, softened, Array.map(settings, settingSwitch), placed]);
 };

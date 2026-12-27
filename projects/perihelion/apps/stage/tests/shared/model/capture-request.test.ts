@@ -30,6 +30,7 @@ const SEQUENCE: CaptureRequest = {
   frames: 30,
   isPlaying: false,
   name: 'floor',
+  opening: Option.none(),
   perfSeconds: Option.none(),
   resolution: {
     height: 1080,
@@ -44,6 +45,23 @@ const SEQUENCE: CaptureRequest = {
   view: 'floor',
   viewName: Option.none(),
   warning: Option.none(),
+};
+
+/**
+ * Where the run of a playing sequence starts that is asked for from a second of the Opening on.
+ */
+const openedAt = (seconds: number) => {
+  const { opening } = capturePlacement({
+    ...SEQUENCE,
+    isPlaying: true,
+    opening: Option.some({
+      artist: Option.some('Björk'),
+      seconds,
+    }),
+    seconds: Option.none(),
+  });
+
+  return opening;
 };
 
 describe('Capture request', () => {
@@ -97,6 +115,17 @@ describe('Capture request', () => {
     });
 
     assertSome(seconds, 1.633333);
+  });
+
+  it('capturePlacement starts a playing sequence of the Opening as long before its moment as the image settles, and with the Opening where nothing comes before it', () => {
+    assertSome(openedAt(12), {
+      artist: Option.some('Björk'),
+      seconds: 10.833333,
+    });
+    assertSome(openedAt(0.5), {
+      artist: Option.some('Björk'),
+      seconds: 0,
+    });
   });
 
   it('requireSequence refuses frame times beside a sequence, and a frame rate without one', () => {

@@ -142,6 +142,10 @@ _Avoid_: Auto exposure, exposure compensation, adaptation (for a camera's)
 One performance of a **Score** on the **Stage**, from its first beat to its last.
 _Avoid_: Run, session
 
+**Opening**:
+What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds that build out of the dark to the artist's name on the LED wall, and one hit, which is that beat. It has a clock of its own and belongs to no **Act**, a jump or a pause never brings it on, and the **Director** may leave it out or skip it.
+_Avoid_: Intro (a **Track**'s own first section), countdown, trailer
+
 **Score**:
 The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM; a **Track**'s is written over its **Grid**, by a model, by hand or by both.
 _Avoid_: Timeline, sequence, show file

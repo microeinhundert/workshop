@@ -15,6 +15,11 @@ public class Perihelion : ModuleRules
 		// The layout the shaders and the C++ share (`LightReachLayout.ush`).
 		PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "..", "Shaders"));
 
+		// Set the name on the LED wall (`LetterOutlines.cpp`): the one its letters, the other their outlines, which the
+		// engine's build of HarfBuzz leaves out.
+		AddEngineThirdPartyPrivateStaticDependencies(Target, "HarfBuzz");
+		AddEngineThirdPartyPrivateStaticDependencies(Target, "FreeType2");
+
 		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout by itself, so the module is
 		// built without it too, and then reports nothing.
 		string SentryPlugin = Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin");

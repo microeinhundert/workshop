@@ -24,6 +24,7 @@
 #include "Stage/MeasuredPicture.h"
 #include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenPresets.h"
+#include "Stage/ShowMoment.h"
 
 namespace Perihelion
 {
@@ -152,9 +153,10 @@ namespace Perihelion
 		bool Holds(EPerihelionChannel Channel) const;
 
 		/**
-		 * Playback's show state at a moment, seconds, its tempo times a rate, with the held fields over it.
+		 * Playback's show state at a moment, its tempo times a rate, with the held fields over it. The opening has the
+		 * score's own tempo at every rate, and nothing held lies over it: what is held waits for the show's first beat.
 		 */
-		FShowState StateAt(double Seconds, double Rate) const;
+		FShowState StateAt(const FShowMoment& Moment, double Rate) const;
 
 		/**
 		 * The rig's frame for a show state that `StateAt` gave, with the held trusses and lasers over playback's and

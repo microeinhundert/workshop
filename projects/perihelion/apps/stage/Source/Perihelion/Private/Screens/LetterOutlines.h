@@ -1,0 +1,108 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UObject/StrongObjectPtr.h"
+
+#include "Svg/SvgPicture.h"
+
+class UFontFace;
+
+namespace Perihelion
+{
+	/**
+	 * A letter as a typeface draws it in its place on a line: one that others join to it, or that carries marks, comes
+	 * as one.
+	 */
+	struct FLetterOutline
+	{
+		/**
+		 * Where in the text its first character stands.
+		 */
+		int32 Index = 0;
+
+		/**
+		 * Its paths, the line's start at 0 and the line's foot at height 0, in ems.
+		 */
+		TArray<FSvgContour> Contours;
+	};
+
+	/**
+	 * A stretch of text of one script, one direction and one typeface.
+	 */
+	struct FLetterRun
+	{
+		/**
+		 * Where in the text it begins.
+		 */
+		int32 Index = 0;
+
+		/**
+		 * How many characters it has.
+		 */
+		int32 Length = 0;
+
+		/**
+		 * Whether it is read from right to left.
+		 */
+		bool bIsRightToLeft = false;
+	};
+
+	/**
+	 * A typeface's letters as outlines: set by HarfBuzz, joined, marked and spaced as their script has it, and drawn by
+	 * FreeType.
+	 */
+	class FLetterOutlines
+	{
+	public:
+		/**
+		 * The letters of a typeface the Generator brought in (`Typefaces.h`), by its asset's name; none, with an error
+		 * in the log, where the asset is not there.
+		 */
+		explicit FLetterOutlines(const TCHAR* Name);
+
+		/**
+		 * One reader for each typeface: what it holds is freed once.
+		 */
+		FLetterOutlines(const FLetterOutlines&) = delete;
+
+		/**
+		 * Not assigned, for the same reason.
+		 */
+		FLetterOutlines& operator=(const FLetterOutlines&) = delete;
+
+		/**
+		 * Frees the typeface.
+		 */
+		~FLetterOutlines();
+
+		/**
+		 * Whether the typeface has every character of a letter, of which those that show nothing need none.
+		 */
+		bool Has(FStringView Letter) const;
+
+		/**
+		 * Adds the outlines of a run of a text behind a place on the line, ems, and gives the place the next run stands
+		 * at.
+		 */
+		double Append(TArray<FLetterOutline>& Letters, FStringView Text, const FLetterRun& Run, double Place) const;
+
+		/**
+		 * A number for the script of a letter, the same for two letters of one script; 0 for one that goes with any, as
+		 * a digit or a point does.
+		 */
+		static uint32 ScriptOf(FStringView Letter);
+
+	private:
+		struct FFont;
+
+		/**
+		 * The asset, whose bytes the handles read.
+		 */
+		TStrongObjectPtr<UFontFace> Face;
+
+		/**
+		 * The handles, null where the asset is not there.
+		 */
+		TUniquePtr<FFont> Font;
+	};
+}

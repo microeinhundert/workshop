@@ -2,6 +2,7 @@
 
 #include "EffectDevices.h"
 #include "Score/Envelope.h"
+#include "Score/Opening.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
@@ -267,6 +268,11 @@ namespace Perihelion::Score
 
 	FShowFrame RigFrom(const FShowState& State)
 	{
+		if (Opening::IsPlaying(State))
+		{
+			return Opening::RigFrom(State);
+		}
+
 		const double Beat = State.Clock.Beat;
 		FShowFrame Frame;
 		Frame.Show = State;

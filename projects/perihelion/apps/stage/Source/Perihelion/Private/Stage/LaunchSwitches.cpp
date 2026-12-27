@@ -12,6 +12,16 @@ namespace Perihelion
 		constexpr const TCHAR* TimeSwitch = TEXT("PerihelionTime=");
 
 		/**
+		 * The switch that starts the show in its opening.
+		 */
+		constexpr const TCHAR* OpeningSwitch = TEXT("PerihelionOpening=");
+
+		/**
+		 * The switch that gives the opening its artist.
+		 */
+		constexpr const TCHAR* ArtistSwitch = TEXT("PerihelionArtist=");
+
+		/**
 		 * The switch that fixes the view.
 		 */
 		constexpr const TCHAR* ViewSwitch = TEXT("PerihelionView=");
@@ -62,6 +72,21 @@ namespace Perihelion
 				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), TimeSwitch, *Time));
 			}
 		}
+
+		if (FString Opening; FParse::Value(CommandLine, OpeningSwitch, Opening))
+		{
+			if (const double Moment = FCString::Atod(*Opening); Opening.IsNumeric() && FMath::IsFinite(Moment) && Moment >= 0.0)
+			{
+				Switches.OpeningSeconds = Moment;
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), OpeningSwitch, *Opening));
+			}
+		}
+
+		// A name may hold a comma, which ends a value unless it is told not to.
+		FParse::Value(CommandLine, ArtistSwitch, Switches.Artist, false);
 
 		if (FParse::Value(CommandLine, ViewSwitch, View))
 		{

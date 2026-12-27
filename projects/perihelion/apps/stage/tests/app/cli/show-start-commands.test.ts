@@ -1,0 +1,68 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
+import { Effect, pipe, String } from 'effect';
+import { CliError } from 'effect/cli';
+
+import { againstStage } from '#tests/helpers/remote-stage.ts';
+
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Show start commands', (it) => {
+  it.effect('start-show starts the Show with its Opening and the artist’s name as it is written', () => {
+    return Effect.gen(function* () {
+      const { bodies, printed } = yield* againstStage(['start-show', '--artist', 'Björk & 坂本龍一'], 200, {});
+      const expected = yield* readJson('{"Command": {"bHasOpening": true, "Artist": {"Artist": "Björk & 坂本龍一"}}}');
+
+      assert.deepStrictEqual(bodies, [stageCallOf('StartShow', expected)]);
+      assert.deepStrictEqual(printed, ['started the Show with its Opening for Björk & 坂本龍一']);
+    });
+  });
+
+  it.effect('start-show starts with the Opening where no flag is given, and on the first beat with --no-opening', () => {
+    return Effect.gen(function* () {
+      const opened = yield* againstStage(['start-show'], 200, {});
+      const straight = yield* againstStage(['start-show', '--no-opening'], 200, {});
+      const withOpening = yield* readJson('{"Command": {"bHasOpening": true}}');
+      const without = yield* readJson('{"Command": {"bHasOpening": false}}');
+
+      assert.deepStrictEqual(opened.bodies, [stageCallOf('StartShow', withOpening)]);
+      assert.deepStrictEqual(straight.bodies, [stageCallOf('StartShow', without)]);
+      assert.deepStrictEqual(straight.printed, ['started the Show with its Opening', 'started the Show on its first beat']);
+    });
+  });
+
+  it.effect('start-show refuses a name longer than the wall holds, before it asks the stage anything', () => {
+    return Effect.gen(function* () {
+      const { bodies, result } = yield* againstStage(['start-show', '--artist', pipe('x', String.repeat(121))], 200, {});
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.instanceOf(failure, CliError.ShowHelp);
+      assert.deepStrictEqual(bodies, []);
+    });
+  });
+
+  it.effect('start-show takes a name that starts with a minus joined with =, and refuses it after a space, where the parser reads flags', () => {
+    return Effect.gen(function* () {
+      const joined = yield* againstStage(['start-show', '--artist=-M-'], 200, {});
+      const spaced = yield* againstStage(['start-show', '--artist', '-M-'], 200, {});
+      const failure = yield* Effect.flip(Effect.fromResult(spaced.result));
+      const expected = yield* readJson('{"Command": {"bHasOpening": true, "Artist": {"Artist": "-M-"}}}');
+
+      assert.deepStrictEqual(joined.bodies, [stageCallOf('StartShow', expected)]);
+      assert.instanceOf(failure, CliError.ShowHelp);
+      assert.deepStrictEqual(spaced.bodies, []);
+    });
+  });
+
+  it.effect('skip-opening ends the Opening with a command that carries nothing', () => {
+    return Effect.gen(function* () {
+      const { bodies, printed } = yield* againstStage(['skip-opening'], 200, {});
+      const expected = yield* readJson('{"Command": {}}');
+
+      assert.deepStrictEqual(bodies, [stageCallOf('SkipOpening', expected)]);
+      assert.deepStrictEqual(printed, ['skipped the Opening']);
+    });
+  });
+});

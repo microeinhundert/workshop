@@ -40,7 +40,7 @@ void FPicturesAheadSpec::Define()
 
 	It(TEXT("draws anew what an overtaken look left undrawn"), [this]() {
 		const FProgrammer Programmer = Holding();
-		const FShowState State = Programmer.StateAt(ShowSteps::MomentOf(First), 1.0);
+		const FShowState State = Programmer.StateAt({.Seconds = ShowSteps::MomentOf(First)}, 1.0);
 		FPicturesAhead Pictures(Programmer, State, First, 1.0);
 		constexpr int32 Last = First + 20;
 
@@ -52,7 +52,7 @@ void FPicturesAheadSpec::Define()
 		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
 			const TOptional<FPanelsLight> Light = Pictures.At(Step, Last, false);
-			Alike += Light && *Light == PictureAt(Programmer.StateAt(ShowSteps::MomentOf(Step), 1.0).Clock.Beat) ? 1 : 0;
+			Alike += Light && *Light == PictureAt(Programmer.StateAt({.Seconds = ShowSteps::MomentOf(Step)}, 1.0).Clock.Beat) ? 1 : 0;
 		}
 
 		TestEqual(TEXT("Steps the next look has right"), Alike, Last - First);
@@ -60,7 +60,7 @@ void FPicturesAheadSpec::Define()
 
 	It(TEXT("serves a look from its own step on, as far as one look reaches"), [this]() {
 		const FProgrammer Programmer = Holding();
-		const FPicturesAhead Pictures(Programmer, Programmer.StateAt(ShowSteps::MomentOf(First), 1.0), First, 1.0);
+		const FPicturesAhead Pictures(Programmer, Programmer.StateAt({.Seconds = ShowSteps::MomentOf(First)}, 1.0), First, 1.0);
 		const int32 Reach = FRoomLights::StepsAhead(1.0);
 
 		TestFalse(TEXT("The step before"), Pictures.Serves(First - 1));

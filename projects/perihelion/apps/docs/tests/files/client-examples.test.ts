@@ -20,6 +20,7 @@ import { hangAnAurora } from '#examples/client/hang-an-aurora.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { layAGradient } from '#examples/client/lay-a-gradient.ts';
 import { lightThePool } from '#examples/client/light-the-pool.ts';
+import { openTheShow } from '#examples/client/open-the-show.ts';
 import { openTwoWings } from '#examples/client/open-two-wings.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
@@ -252,6 +253,10 @@ const TABS = [
   {
     example: Effect.asVoid(lightThePool),
     file: 'visuals/light-the-pool.json',
+  },
+  {
+    example: openTheShow,
+    file: 'requests/start-show.json',
   },
   {
     example: softenTheFlashes,

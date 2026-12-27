@@ -104,6 +104,12 @@ namespace Perihelion::Score
 		};
 
 		/**
+		 * The hit a show that comes out of the opening begins with: the whole field on its first beat, with a tail that
+		 * dies away in the fireballs' light.
+		 */
+		constexpr FFieldCue OpeningHit = {.TailSeconds = 0.3};
+
+		/**
 		 * The share of its full light the bar of an outer column is trimmed to: those strobes hang close over the upper
 		 * tiers, which they would light six times as bright as the floor.
 		 */
@@ -141,7 +147,8 @@ namespace Perihelion::Score
 	FStrobeState StrobeAt(const FShowState& State, const int32 Strobe)
 	{
 		FStrobeState Look;
-		const FFieldCue* const Cue = CueOn(State.RoofBeat);
+		const bool bIsOpeningHit = State.OpeningSeconds && State.RoofBeat < EndOf(OpeningHit);
+		const FFieldCue* const Cue = bIsOpeningHit ? &OpeningHit : CueOn(State.RoofBeat);
 
 		if (!Cue)
 		{
