@@ -1,4 +1,6 @@
-import { ByteSize, Schema } from 'effect';
+import { Array, ByteSize, Function, Schema, Struct } from 'effect';
+
+import type { StageLight } from '#src/shared/ui/stage-name.tsx';
 
 /**
  * What a button of a screen does: begins the installation again, starts the Stage, closes it, or answers the warning
@@ -19,9 +21,9 @@ export interface ScreenAction {
 }
 
 /**
- * The line above a screen's words: nothing, work of unknown length, a download, or the Show's 90 seconds.
+ * What goes on while a screen is shown: nothing, work of unknown length, a download, or the Show's 90 seconds.
  */
-export const ScreenLine = Schema.TaggedUnion({
+export const ScreenProgress = Schema.TaggedUnion({
   Download: {
     amount: Schema.String,
     /**
@@ -39,9 +41,9 @@ export const ScreenLine = Schema.TaggedUnion({
 });
 
 /**
- * The line above a screen's words.
+ * What goes on while a screen is shown.
  */
-export type ScreenLine = typeof ScreenLine.Type;
+export type ScreenProgress = typeof ScreenProgress.Type;
 
 /**
  * One screen of the Launcher: what is going on, what that means for the person, and what they can do next.
@@ -52,22 +54,40 @@ export interface LauncherScreen {
    * The name of the screen, which stays the same while only its numbers change.
    */
   readonly key: string;
-  readonly line: ScreenLine;
-  /**
-   * How much of the picture of the Stage is lit, from 0, dark, to 1, its whole width.
-   */
-  readonly lit: number;
+  readonly light: StageLight;
+  readonly progress: ScreenProgress;
   readonly text: string;
-  readonly title: string;
+  /**
+   * The title in its two lines. Every title has two, so all of them are set in one size.
+   */
+  readonly title: readonly [string, string];
 }
 
 /**
- * What a screen is unless it says otherwise: dark, without a line and without a button.
+ * What a screen is unless it says otherwise: the light is out, nothing goes on and there is nothing to press.
  */
-export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'line' | 'lit'> = {
+export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'progress'> = {
   actions: [],
-  line: ScreenLine.cases.None.make({}),
-  lit: 0,
+  light: 'out',
+  progress: ScreenProgress.cases.None.make({}),
+};
+
+/**
+ * How much of the name the Stage shines through, from 0 to 1, its whole width: as much as has arrived of a download,
+ * and otherwise all of it.
+ */
+export const litPart = ScreenProgress.match({
+  Download: Struct.get('part'),
+  None: Function.constant(1),
+  Show: Function.constant(1),
+  Work: Function.constant(1),
+});
+
+/**
+ * The title of a screen as one sentence.
+ */
+export const titleOf = ({ title }: Pick<LauncherScreen, 'title'>): string => {
+  return Array.join(title, ' ');
 };
 
 /**

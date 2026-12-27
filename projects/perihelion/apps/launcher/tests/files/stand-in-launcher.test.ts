@@ -7,8 +7,8 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { foldersInElectron, reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
-import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf } from '#tests/helpers/opened-launcher.ts';
+import { foldersInElectron, knobFromLight, outOfWindow, reachInPage, seekInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
+import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
@@ -25,6 +25,11 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
  * The moment the playing Show is moved to, in seconds.
  */
 const SOUGHT = 60;
+
+/**
+ * How high the strip with the window's own buttons is, in pixels.
+ */
+const WINDOW_BUTTONS = 48;
 
 /**
  * Writes the state the stand-in is held in.
@@ -66,20 +71,26 @@ layer(NodeServices.layer, {
     'downloads the Stage, starts it, warns, plays and seeks its Show, and quits',
     () => {
       return Effect.gen(function* () {
-        yield* buildLauncher(STAND_IN);
-
+        const build = yield* buildLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const finishFile = `${folder}/finish`;
 
-        const { application, page } = yield* openedLauncher(STAND_IN, {
+        const { application, page } = yield* openedLauncher(build, {
           STAND_IN_FINISH_FILE: finishFile,
           STAND_IN_FOLDER: folder,
         });
 
         yield* screenShown(page, 'Downloading the Stage');
+
+        const topOfDownload = yield* titleTop(page);
+
         yield* fileSystem.writeFileString(finishFile, '');
         yield* screenShown(page, 'The Stage is ready');
+
+        const topOfReady = yield* titleTop(page);
+
+        assert.strictEqual(topOfReady, topOfDownload, 'the title moved from one screen to the next');
 
         const reach = yield* Effect.promise(() => {
           return page.evaluate(reachInPage);
@@ -103,6 +114,13 @@ layer(NodeServices.layer, {
 
         yield* pressed(page, 'Pause');
         yield* screenShown(page, 'The Show is paused');
+
+        const apart = yield* Effect.promise(() => {
+          return timelineOf(page).evaluate(knobFromLight);
+        });
+
+        assert.isAtMost(apart, 0.5, 'the knob left the edge of the light');
+
         yield* soughtToEnd(page);
 
         const exitCode = yield* quit(application);
@@ -114,31 +132,38 @@ layer(NodeServices.layer, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
-    'keeps the warning in sight where the Stage refuses its answer',
+    'keeps the warning in sight in the smallest window where the Stage refuses its answer',
     () => {
       return Effect.gen(function* () {
-        yield* buildLauncher(STAND_IN);
-
+        const build = yield* buildLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const state = yield* encodeSnapshot(WARNING);
 
-        const { page } = yield* openedLauncher(STAND_IN, {
+        const { application, page } = yield* openedLauncher(build, {
           STAND_IN_FOLDER: folder,
           STAND_IN_STATE: state,
         });
 
+        yield* Effect.promise(() => {
+          return application.evaluate(shrinkInElectron);
+        });
         yield* pressed(page, 'Play with softened flashes');
 
         yield* Effect.promise(() => {
-          return page.getByText('The Stage did not take that.').waitFor();
+          return page.getByText('That didn’t work.').waitFor();
         });
 
         const isWarned = yield* Effect.promise(() => {
           return page.getByText('photosensitive epilepsy').isVisible();
         });
 
+        const outside = yield* Effect.promise(() => {
+          return page.evaluate(outOfWindow, WINDOW_BUTTONS);
+        });
+
         assert.isTrue(isWarned);
+        assert.deepStrictEqual(outside, []);
       });
     },
     RUN_TIMEOUT,
@@ -148,11 +173,10 @@ layer(NodeServices.layer, {
     'keeps its files in a temporary folder where none is named, and removes it as it closes',
     () => {
       return Effect.gen(function* () {
-        yield* buildLauncher(STAND_IN);
-
+        const build = yield* buildLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const { application, page } = yield* openedLauncher(STAND_IN, {});
+        const { application, page } = yield* openedLauncher(build, {});
 
         yield* screenShown(page, 'The Stage is ready');
 

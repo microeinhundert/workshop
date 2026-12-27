@@ -26,8 +26,8 @@ const diskFullScreen = (missing: number): LauncherScreen => {
     ...DARK_SCREEN,
     actions: retryWith('Try again'),
     key: 'disk-full',
-    text: `The Stage needs ${amount} more on this disk. Free that much space, then try again.`,
-    title: 'There is not enough space',
+    text: `The Stage needs ${amount} more on this disk. Free up that much, then try again.`,
+    title: ['There isn’t', 'enough space'],
   };
 };
 
@@ -41,8 +41,8 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
       ...DARK_SCREEN,
       actions: retryWith('Download again'),
       key: 'archive-damaged',
-      text: 'What arrived is not the Stage as it was sent, so none of it is used. Downloading it again usually helps.',
-      title: 'The download arrived damaged',
+      text: 'What arrived isn’t the Stage as it was sent, so none of it was used. Downloading it again usually helps.',
+      title: ['The download', 'was damaged'],
     };
   },
   DiskFull: ({ missing }) => {
@@ -53,8 +53,8 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
       ...DARK_SCREEN,
       actions: retryWith('Try again'),
       key: 'library-unusable',
-      text: 'The Launcher keeps the Stage in a folder of its own, and could not read or write there. Restart the computer, then try again.',
-      title: 'The Launcher cannot use its folder',
+      text: 'The Launcher keeps the Stage in its own folder, but couldn’t read or write there. Restart the computer, then try again.',
+      title: ['The Launcher can’t', 'use its folder'],
     };
   },
   ReleaseMissing: () => {
@@ -63,7 +63,7 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
       actions: retryWith('Look again'),
       key: 'release-missing',
       text: 'No download fits both this kind of computer and this version of the Launcher. Get the newest Launcher, or look again another day.',
-      title: 'There is no Stage for this computer yet',
+      title: ['No Stage for', 'this computer yet'],
     };
   },
   ReleasesUntrusted: () => {
@@ -71,8 +71,8 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
       ...DARK_SCREEN,
       actions: retryWith('Try again'),
       key: 'releases-untrusted',
-      text: 'The list of downloads does not carry the signature this Launcher trusts, so nothing was downloaded. Try again on another network.',
-      title: 'The download cannot be trusted',
+      text: 'The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded. Try again on another network.',
+      title: ['The download', 'can’t be trusted'],
     };
   },
   SourceUnknown: () => {
@@ -80,7 +80,7 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
       ...DARK_SCREEN,
       key: 'source-unknown',
       text: 'It was built without the address the Stage is downloaded from. Ask whoever gave it to you for one that has it.',
-      title: 'This Launcher has no download source',
+      title: ['This Launcher has', 'no download source'],
     };
   },
   SourceUnreachable: () => {
@@ -88,8 +88,8 @@ export const failureScreen = Match.typeTags<InstallFailure, LauncherScreen>()({
       ...DARK_SCREEN,
       actions: retryWith('Try again'),
       key: 'source-unreachable',
-      text: 'The Launcher could not reach the download. Check the internet connection, then try again. What has arrived so far is kept.',
-      title: 'The download stopped',
+      text: 'The Launcher couldn’t reach the download. Check your internet connection, then try again. What has arrived so far is kept.',
+      title: ['The download', 'stopped'],
     };
   },
 });

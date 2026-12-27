@@ -146,7 +146,7 @@ export const commandForm = (command: ScreenCommand): CommandForm => {
 export const refusalText = (failure: (typeof CommandFailure)['Encoded']): string => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant('Your choice could not be saved. Try once more, or look whether this computer has room left.'),
-    StageCommandRefused: Function.constant('The Stage did not take that. Try again, or close the Stage and start it once more.'),
+    StageCommandRefused: Function.constant('That didn’t work. Try again, or close the Stage and start it again.'),
     StageNotInstalled: Function.constant('The Stage is no longer on this computer. Close the Launcher and open it again to download it.'),
   });
 };

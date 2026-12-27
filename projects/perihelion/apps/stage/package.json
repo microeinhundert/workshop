@@ -34,6 +34,7 @@
     "unreal:lint": "node src/app/cli.ts lint",
     "unreal:mcp": "node src/app/cli.ts mcp",
     "unreal:remote": "node src/app/cli.ts remote",
+    "unreal:sentry": "node src/app/cli.ts sentry",
     "unreal:test": "node src/app/cli.ts test"
   },
   "dependencies": {

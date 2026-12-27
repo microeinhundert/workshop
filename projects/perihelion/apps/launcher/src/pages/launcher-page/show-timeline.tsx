@@ -12,16 +12,19 @@ interface ShowTimelineProps {
 }
 
 /**
- * The 90 seconds of the Show as a line, whose knob moves the Show to where it is let go.
+ * The 90 seconds of the Show, which are the name itself: its light reaches as far as the Show has come, and what is
+ * still to come waits in the shade. The edge of the light is the slider's knob, so the light is what a hand moves.
  */
 export const ShowTimeline = ({ onHold, onRelease, seconds }: ShowTimelineProps): ReactElement => {
+  const part = seconds / SHOW_SECONDS;
+
   return (
-    <>
+    <div className="timeline">
+      <div className="timeline-shade" data-part={part} />
       <input
         aria-label="Moment of the Show"
         aria-valuetext={`${showTime(seconds)} of ${showTime(SHOW_SECONDS)}`}
-        className="timeline"
-        data-part={seconds / SHOW_SECONDS}
+        data-part={part}
         max={SHOW_SECONDS}
         min={0}
         onBlur={onRelease}
@@ -34,10 +37,6 @@ export const ShowTimeline = ({ onHold, onRelease, seconds }: ShowTimelineProps):
         type="range"
         value={seconds}
       />
-      <p aria-hidden="true" className="line-words">
-        <span>{showTime(seconds)}</span>
-        <span>{showTime(SHOW_SECONDS)}</span>
-      </p>
-    </>
+    </div>
   );
 };

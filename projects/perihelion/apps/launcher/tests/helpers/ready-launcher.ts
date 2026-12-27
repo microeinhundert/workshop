@@ -20,9 +20,8 @@ const encodeSource = Schema.encodeEffect(StageSource);
  * A Launcher nobody has opened, built from the folder, whose source offers a stand-in for the Stage: its folder and
  * its server, the stand-in, and what opens it, with further variables of its environment.
  */
-export const readyToOpen = Effect.fnUntraced(function* (build: string) {
-  yield* buildLauncher(build);
-
+export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
+  const build = yield* buildLauncher(folder);
   const launcher = yield* freshLauncher;
   const { endpoint, pid, reportVariables, script } = yield* standInScript();
 
