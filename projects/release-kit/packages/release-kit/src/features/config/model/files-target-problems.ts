@@ -1,5 +1,6 @@
-import { Array, Function, Match, Option, Result } from 'effect';
+import { Array, Function, Match, Option, pipe, Result } from 'effect';
 
+import { runnerOf, windowsLabel } from '#src/features/config/model/file-runner.ts';
 import type { FilesTarget, ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import { tarballName } from '#src/shared/model/npm-records.ts';
@@ -114,6 +115,24 @@ const personBesideSiteProblems = ({ index, target }: PlacedFiles, targets: reado
 };
 
 /**
+ * The problems of the files built on a Windows runner, on which release-kit does not run (`SUPPORTED_ENVIRONMENT`), so
+ * the job could not even install it. A runner whose labels do not say its system is refused by the job itself.
+ */
+const windowsRunnerProblems = ({ index, target }: PlacedFiles): readonly string[] => {
+  return Array.getSomes(
+    Array.map(target.files, (file, place) => {
+      return pipe(
+        runnerOf(file),
+        Option.flatMap(windowsLabel),
+        Option.map((label) => {
+          return `\`targets[${index}].files[${place}].builder.runsOn\` names the Windows runner \`${label}\`, and release-kit runs on macOS and Linux only: build the file for Windows on one of those`;
+        }),
+      );
+    }),
+  );
+};
+
+/**
  * The configuration's `files` targets, each with its place in `targets`.
  */
 export const placedFiles = (config: ReleaseConfig): readonly PlacedFiles[] => {
@@ -130,11 +149,11 @@ export const placedFiles = (config: ReleaseConfig): readonly PlacedFiles[] => {
 };
 
 /**
- * The problems of the files of the `files` targets, target by target: a name two assets of a release would share, and a
- * file a person builds beside a site.
+ * The problems of the files of the `files` targets, target by target: a name two assets of a release would share, a
+ * file a person builds beside a site, and one built on a Windows runner.
  */
 export const releaseFileProblems = (config: ReleaseConfig): readonly string[] => {
   return Array.flatMap(placedFiles(config), (placed) => {
-    return [...repeatedNameProblems(placed), ...takenNameProblems(placed, config.targets), ...personBesideSiteProblems(placed, config.targets)];
+    return [...repeatedNameProblems(placed), ...takenNameProblems(placed, config.targets), ...personBesideSiteProblems(placed, config.targets), ...windowsRunnerProblems(placed)];
   });
 };

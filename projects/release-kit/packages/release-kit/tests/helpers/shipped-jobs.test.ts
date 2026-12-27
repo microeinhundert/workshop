@@ -9,6 +9,7 @@ import { groupOf, type JobOutcomes, jobsBefore, jobsOfWorkflow, type RunSoFar, s
  */
 const NOTHING_RELEASED = {
   deploy: '[{"lane":"prod","target":"@acme/widgets"}]',
+  files: '[]',
   pages: '[{"lane":"prod","target":"@acme/site"}]',
   publish: '[]',
   releases: 'false',
@@ -19,6 +20,7 @@ const NOTHING_RELEASED = {
  */
 const RELEASE_SKIPPED: JobOutcomes = {
   build: 'skipped',
+  files: 'skipped',
   plan: 'success',
   publish: 'skipped',
   release: 'skipped',
@@ -91,6 +93,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const run: RunSoFar = {
         outcomes: {
           build: 'success',
+          files: 'skipped',
           plan: 'success',
           publish: 'skipped',
           release: 'success',
@@ -107,6 +110,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
         {
           build: startedBy(jobs, 'build', run),
           deploy: startedBy(jobs, 'deploy', run),
+          files: startedBy(jobs, 'files', run),
           pages: startedBy(jobs, 'pages', run),
           publish: startedBy(jobs, 'publish', run),
           release: startedBy(jobs, 'release', run),
@@ -120,6 +124,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       assert.deepStrictEqual(starts, {
         build: true,
         deploy: true,
+        files: false,
         pages: false,
         publish: false,
         release: true,
@@ -135,6 +140,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const run: RunSoFar = {
         outcomes: {
           build: 'failure',
+          files: 'skipped',
           plan: 'success',
           publish: 'skipped',
           release: 'skipped',
@@ -167,6 +173,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const release = yield* startedBy(jobs, 'release', {
         outcomes: {
           build: 'success',
+          files: 'skipped',
           plan: 'success',
           publish: 'failure',
           verify: 'success',
@@ -177,6 +184,7 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       const behindRelease: RunSoFar = {
         outcomes: {
           build: 'success',
+          files: 'skipped',
           plan: 'success',
           publish: 'failure',
           release: 'skipped',

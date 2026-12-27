@@ -39,7 +39,7 @@ describe('Files this version cannot release', () => {
       title: 'refuses a file a person builds',
     },
     {
-      problems: ['`targets[0].files[0].builder` names a runner of its own (`runsOn`), which this version of release-kit checks but cannot build on yet: leave `builder` out, so that the workflow’s build job builds the file'],
+      problems: [],
       targets: [
         {
           files: [
@@ -56,7 +56,7 @@ describe('Files this version cannot release', () => {
           workspace: '@acme/widgets',
         },
       ],
-      title: 'refuses a file built on a runner of its own',
+      title: 'takes a file built on a runner of its own',
     },
     {
       problems: ['`targets[1]` adds files to the release `targets[0]` makes of the same workspace, which this version of release-kit checks but cannot do yet: ship the files from a workspace of their own'],

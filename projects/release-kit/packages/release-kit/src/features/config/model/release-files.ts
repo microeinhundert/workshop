@@ -165,7 +165,7 @@ const RunsOnSchema = Schema.Union([
     }),
   ),
 ]).annotate({
-  description: "The label of the runner the file is built on, or a list of labels it must all have, as a workflow job's `runs-on` names it.",
+  description: "The label of the macOS or Linux runner the file is built on, or a list of labels it must all have, as a workflow job's `runs-on` names it.",
   examples: ['macos-26'],
 });
 
