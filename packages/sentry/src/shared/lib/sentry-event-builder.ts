@@ -4,7 +4,7 @@ import { nonEmptyField, optionalField } from '#src/shared/lib/optional-field.ts'
 import type { SentryBreadcrumb, SentryEvent, SentryLevel } from '#src/shared/lib/sentry-event.ts';
 import type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
 import type { SentryScope } from '#src/shared/lib/sentry-scope.ts';
-import type { SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
+import { eventSdkOf, type SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
 import { traceContextOf } from '#src/shared/lib/sentry-trace-context.ts';
 
 /**
@@ -78,7 +78,7 @@ export const buildEvent = (draft: SentryEventDraft, base: SentryEventBase, surro
     eventId: base.eventId,
     level: Option.getOrElse(scope.level, Function.constant(draft.level)),
     platform: 'javascript',
-    sdk: base.sdk,
+    sdk: eventSdkOf(base.sdk),
     timestamp: base.timestamp,
   };
 };

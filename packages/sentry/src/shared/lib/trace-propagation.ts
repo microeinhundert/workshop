@@ -2,7 +2,8 @@ import { Array, Context, Effect, type Fiber, Function, Option, pipe, Predicate, 
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { baggageOf, dynamicSamplingContextOfBaggage } from '#src/shared/lib/dynamic-sampling-context.ts';
-import { SentryClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
+import { spanOf } from '#src/shared/lib/sentry-client-state.ts';
+import { currentClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import { IncomingSampled, IncomingSamplingContext } from '#src/shared/lib/sentry-span.ts';
 import { BAGGAGE_HEADER, parseSentryTrace, SENTRY_TRACE_HEADER, sentryTraceOf } from '#src/shared/lib/sentry-trace-header.ts';
 
@@ -53,7 +54,7 @@ export const continueTrace = (headers: Headers.Headers) => {
  * The headers that carry a fiber's span's trace to the next service: `none` outside any span.
  */
 const traceHeadersOf = (client: SentryClientPort, fiber: Fiber.Fiber<unknown, unknown>) => {
-  return Option.map(Context.getOption(fiber.context, Tracer.ParentSpan), (span): SentryTraceHeaders => {
+  return Option.map(spanOf(fiber), (span): SentryTraceHeaders => {
     return {
       baggage: Option.liftPredicate(baggageOf(client.samplingContextOf(span)), String.isNonEmpty),
       sentryTrace: sentryTraceOf(span),
@@ -64,7 +65,7 @@ const traceHeadersOf = (client: SentryClientPort, fiber: Fiber.Fiber<unknown, un
 /**
  * The headers that carry the current span's trace to the next service: `none` without a client or outside any span.
  */
-export const traceHeaders: Effect.Effect<Option.Option<SentryTraceHeaders>> = Effect.flatMap(Effect.serviceOption(SentryClient), (client) => {
+export const traceHeaders: Effect.Effect<Option.Option<SentryTraceHeaders>> = Effect.flatMap(currentClient, (client) => {
   return Effect.withFiber((fiber) => {
     return Effect.succeed(
       Option.flatMap(client, (sentry) => {
@@ -103,7 +104,7 @@ export const isPropagationTarget = (url: string, targets: Option.Option<readonly
  * The request with the current trace's headers added, when its URL is a propagation target.
  */
 const withTraceHeaders = (request: HttpClientRequest.HttpClientRequest) => {
-  return Effect.flatMap(Effect.serviceOption(SentryClient), (client) => {
+  return Effect.flatMap(currentClient, (client) => {
     if (Option.isNone(client) || !isPropagationTarget(request.url, client.value.options.tracePropagationTargets)) {
       return Effect.succeed(request);
     }

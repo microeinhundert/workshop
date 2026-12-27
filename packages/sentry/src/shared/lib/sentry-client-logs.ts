@@ -114,16 +114,10 @@ export const clientAttributesOf = (options: ResolvedSentryOptions) => {
 };
 
 /**
- * Sends the logs collected so far, on the client's interval and when its scope closes.
+ * Sends the logs collected so far on the client's interval, until its scope closes.
  */
 export const flushLogsPeriodically = (state: ClientState) => {
-  const flushNow = Effect.sync(() => {
+  return Effect.sync(() => {
     flushLogs(state);
-  });
-
-  return Effect.gen(function* () {
-    yield* flushNow.pipe(Function.constant, Effect.addFinalizer);
-
-    yield* flushNow.pipe(Effect.repeat(Schedule.spaced(LOG_FLUSH_INTERVAL)), Effect.withTracerEnabled(false), Effect.forkScoped);
-  });
+  }).pipe(Effect.repeat(Schedule.spaced(LOG_FLUSH_INTERVAL)), Effect.withTracerEnabled(false), Effect.forkScoped);
 };

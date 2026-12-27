@@ -1,4 +1,4 @@
-import { type Clock, Context, DateTime, Duration, type Fiber, type MutableRef, pipe, Predicate, type Random, Record, References, Tracer } from 'effect';
+import { type Clock, Context, DateTime, Duration, type Fiber, type MutableRef, Option, pipe, Predicate, type Random, Record, References, Tracer } from 'effect';
 
 import type { SentryBreadcrumbBuffer } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import type { SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
@@ -66,10 +66,26 @@ export const newEventId = (state: ClientState) => {
 };
 
 /**
- * The span a fiber runs in, if any.
+ * The nearest span that is one of a trace: a program that turned its tracer off gives work spans without ids, which
+ * stand for the span around them.
+ */
+const tracedSpan = (span: Tracer.AnySpan): Option.Option<Tracer.AnySpan> => {
+  if (!Context.get(span.annotations, Tracer.DisablePropagation)) {
+    return Option.some(span);
+  }
+
+  if (!Predicate.isTagged(span, 'Span')) {
+    return Option.none();
+  }
+
+  return Option.flatMap(span.parent, tracedSpan);
+};
+
+/**
+ * The span of a trace a fiber runs in, if any.
  */
 export const spanOf = (fiber: AnyFiber) => {
-  return Context.getOption(fiber.context, Tracer.ParentSpan);
+  return Option.flatMap(Context.getOption(fiber.context, Tracer.ParentSpan), tracedSpan);
 };
 
 /**

@@ -4,6 +4,8 @@ export { addBreadcrumb, captureCause, captureEvent, captureException, captureMes
 
 export { SentryClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 
+export { parseSentryDsn } from '#src/shared/lib/sentry-dsn.ts';
+
 export type { SentryBreadcrumb, SentryEvent, SentryException, SentryLevel, SentryMechanism, SentryStackFrame, SentryUser } from '#src/shared/lib/sentry-event.ts';
 
 export { InvalidSentryDsn } from '#src/shared/lib/sentry-failures.ts';
@@ -17,6 +19,8 @@ export type { SentryLog, SentryLogLevel } from '#src/shared/lib/sentry-log.ts';
 export type { SentryEventHint, SentryOptions, SentrySamplingContext } from '#src/shared/lib/sentry-options.ts';
 
 export { withContext, withExtra, withFingerprint, withLevel, withTags, withUser } from '#src/shared/lib/sentry-scope.ts';
+
+export { layerSwitch, SentrySwitch } from '#src/shared/lib/sentry-switch.ts';
 
 export { SENTRY_OP_ATTRIBUTE } from '#src/shared/lib/sentry-trace-context.ts';
 

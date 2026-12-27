@@ -1,6 +1,7 @@
 import { Cause, Effect, type Scope, type Stream } from 'effect';
-import { createContext, createRequestHandler, type RouterContext, RouterContextProvider, type ServerBuild } from 'react-router';
+import { createContext, createRequestHandler, isRouteErrorResponse, type RouterContext, RouterContextProvider, type ServerBuild } from 'react-router';
 
+import { reportCrash } from '#src/shared/lib/report-crash.ts';
 import { openRouteHost, type RouteHost, runRoute } from '#src/shared/lib/route-run.ts';
 import { streamedAnswer } from '#src/shared/lib/route-stream.ts';
 import type { RouteArgs } from '#src/shared/model/route-args.ts';
@@ -62,12 +63,46 @@ const middlewareOf = <Services>(hostContext: HostContext<Services>) => {
 };
 
 /**
+ * What React Router tells of an error it caught.
+ */
+type CaughtError = Parameters<NonNullable<ServerBuild['entry']['module']['handleError']>>;
+
+/**
+ * A server build whose errors that React Router caught by itself are reported, such as the crash of a component as its
+ * page is rendered. An answer with an error status is none: whatever a handler ended with is reported where it ran.
+ */
+const withReportedErrors = <Services>(build: ServerBuild, host: RouteHost<Services>): ServerBuild => {
+  /**
+   * Reports an error no handler of the package ended with. One of a request whose visitor has left, or of a program
+   * that ends, says only that its handler was interrupted.
+   */
+  const handleError = (...[error, { request }]: CaughtError) => {
+    if (isRouteErrorResponse(error) || request.signal.aborted || host.closing.aborted) {
+      return;
+    }
+
+    void host.run(reportCrash(Cause.die(error)));
+  };
+
+  return {
+    ...build,
+    entry: {
+      ...build.entry,
+      module: {
+        handleError,
+        ...build.entry.module,
+      },
+    },
+  };
+};
+
+/**
  * Makes what answers requests with the routes of a server build.
  */
 const requestHandlerOf = <Services>(hostContext: HostContext<Services>) => {
   return Effect.fnUntraced(function* (build: ServerBuild) {
     const host = yield* openRouteHost<Services>();
-    const answer = createRequestHandler(build);
+    const answer = createRequestHandler(withReportedErrors(build, host));
 
     return (request: Request): Promise<Response> => {
       const context = new RouterContextProvider();

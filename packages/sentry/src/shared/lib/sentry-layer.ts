@@ -1,33 +1,9 @@
-import { Config, Effect, Layer, Option, Tracer } from 'effect';
+import { Config, Effect, Layer, Option } from 'effect';
 
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import { layerClient, SentryClient } from '#src/shared/lib/sentry-client.ts';
-import { layerErrorReporter } from '#src/shared/lib/sentry-error-reporter.ts';
-import { layerLogger } from '#src/shared/lib/sentry-logger.ts';
+import { layerClient } from '#src/shared/lib/sentry-client.ts';
+import { layerInstrumentation } from '#src/shared/lib/sentry-instrumentation.ts';
 import type { SentryOptions } from '#src/shared/lib/sentry-options.ts';
-import { makeSentryTracer } from '#src/shared/lib/sentry-tracer.ts';
-
-/**
- * The client's tracer, logger and error reporter: spans become transactions, logs breadcrumbs and Sentry logs, and
- * the errors Effect reports error events.
- */
-const layerInstrumentation = SentryClient.pipe(
-  Effect.map((client) => {
-    return Layer.mergeAll(
-      Layer.succeed(
-        Tracer.Tracer,
-        makeSentryTracer({
-          onTransactionEnd: client.sendTransaction,
-          random: client.random,
-          tracesSampler: client.options.tracesSampler,
-        }),
-      ),
-      layerLogger,
-      layerErrorReporter,
-    );
-  }),
-  Layer.unwrap,
-);
 
 /**
  * Sends the program's errors, spans and logs to Sentry: provides the client the capture API reads, and installs its

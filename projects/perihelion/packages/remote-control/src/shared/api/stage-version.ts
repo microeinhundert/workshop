@@ -1,6 +1,7 @@
 import { Effect, Schema, SynchronizedRef } from 'effect';
 
 import { accepted, readAnswer, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { functionSpan, withOutcome } from '#src/shared/api/stage-spans.ts';
 import { StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteControlPort } from '#src/shared/model/remote-control.ts';
 import { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
@@ -22,7 +23,7 @@ const decodeVersion = Schema.decodeUnknownEffect(
  * client's. No other version is taken, a higher one neither: the version is one number, raised with every change a
  * client would see, so none says that it only adds to the client's.
  */
-const checkOwnVersion = Effect.fn('StageRemote.checkOwnVersion')(function* (remoteControl: RemoteControlPort) {
+const checkOwnVersion = Effect.fn('StageRemote.checkOwnVersion', functionSpan('GetApi'))(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, 'GetApi', stageCall('GetApi', {}));
   const answer = yield* readAnswer('GetApi', decodeVersion, body);
   const stageVersion = answer.ReturnValue.Version;
@@ -34,7 +35,7 @@ const checkOwnVersion = Effect.fn('StageRemote.checkOwnVersion')(function* (remo
       stageVersion,
     });
   }
-});
+}, withOutcome);
 
 /**
  * The check of the stage's version for a connection ({@link checkOwnVersion}), which asks once: the first run asks,
