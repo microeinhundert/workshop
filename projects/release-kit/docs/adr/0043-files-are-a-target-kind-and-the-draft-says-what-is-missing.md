@@ -1,6 +1,6 @@
 # Files are a target kind, and the draft release says which of them are missing
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-27
 - Issue: #3008
 
