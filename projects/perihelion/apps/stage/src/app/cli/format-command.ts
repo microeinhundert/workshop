@@ -1,27 +1,29 @@
 import { Effect } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Argument, Command, Flag } from 'effect/cli';
 
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
 
 /**
- * The flags of `format`.
+ * What `format` is given.
  */
-interface FormatFlags {
+interface FormatInput {
+  readonly names: readonly string[];
   readonly shouldOnlyCheck: boolean;
 }
 
 /**
- * Lays out the project's C++, HLSL and C#, or only checks that they are laid out.
+ * Lays out the C++, HLSL and C# of the files named, or of the project's whole source, or only checks that it is laid
+ * out.
  */
-const format = Effect.fn('format')(function* ({ shouldOnlyCheck }: FormatFlags) {
-  const stageProject = yield* StageProject;
+const format = Effect.fn('format')(function* ({ names, shouldOnlyCheck }: FormatInput) {
+  const { root } = yield* StageProject;
 
   if (shouldOnlyCheck) {
-    return yield* checkSources(stageProject.root);
+    return yield* checkSources(root, names);
   }
 
-  yield* writeSources(stageProject.root);
+  yield* writeSources(root, names);
 });
 
 /**
@@ -31,6 +33,10 @@ const format = Effect.fn('format')(function* ({ shouldOnlyCheck }: FormatFlags) 
 export const formatCommand = Command.make(
   'format',
   {
+    names: Argument.String('file').pipe(
+      Argument.withDescription("A file or folder to lay out, from the stage's folder or the repository's, and no other; one that is not there or no source of Source/ or Shaders/ is passed over. Without one, both folders are laid out"),
+      Argument.variadic(),
+    ),
     shouldOnlyCheck: Flag.Boolean('check').pipe(Flag.withDefault(false), Flag.withDescription('Change nothing: fail where clang-format would change a file')),
   },
   format,
