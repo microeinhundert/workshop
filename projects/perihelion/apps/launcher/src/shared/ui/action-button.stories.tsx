@@ -11,7 +11,8 @@ const START = {
 };
 
 /**
- * The main step of a screen, unless a story says otherwise.
+ * The main step of a screen, in the place a screen gives it, whose size it takes its own from. A story says where it is
+ * another one.
  */
 const meta = preview.meta({
   args: {
@@ -21,6 +22,22 @@ const meta = preview.meta({
     onPress: fn<() => void>(),
   },
   component: ActionButton,
+  decorators: [
+    (Story) => {
+      return (
+        <main>
+          <div className="panel">
+            <div className="panel-controls">
+              <Story />
+            </div>
+          </div>
+        </main>
+      );
+    },
+  ],
+  parameters: {
+    layout: 'fullscreen',
+  },
 });
 
 /**
