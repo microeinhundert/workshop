@@ -140,6 +140,22 @@ layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
     });
   });
 
+  it.effect('a file whose name starts with `@` or a dash reaches the formatter by its absolute path, so it is read as no response file and no option', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject();
+
+      yield* writeFiles(project.root, {
+        '--fix.ts': '',
+        '@types.ts': '',
+      });
+
+      yield* formatOutcome(project, editedIn(project.root, '--fix.ts'));
+      const outcome = yield* formatOutcome(project, editedIn(project.root, '@types.ts'));
+
+      assert.deepStrictEqual(outcome.calls, [`tidy in ${project.root}: ${project.root}/--fix.ts`, `tidy in ${project.root}: ${project.root}/@types.ts`]);
+    });
+  });
+
   it.effect('a formatter that fails is ignored: the call is allowed and nothing is written', () => {
     return Effect.gen(function* () {
       const project = yield* tidyProject();

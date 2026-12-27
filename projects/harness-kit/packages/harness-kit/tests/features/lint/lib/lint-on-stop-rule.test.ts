@@ -113,6 +113,36 @@ layer(SESSION_STATE_LAYER)('lint-on-stop', (it) => {
   );
 
   it.effect(
+    'a changed file whose path starts with `@` or a dash is passed behind `./`, so it is read as no response file and no option',
+    () => {
+      return Effect.gen(function* () {
+        const project = yield* lintProject(
+          lintConfig({
+            linters: [
+              {
+                glob: '**/*.ts',
+                run: ['first', '{files}'],
+              },
+            ],
+          }),
+        );
+
+        yield* writeFiles(project.root, {
+          '--fix.ts': '',
+          '@types.ts': '',
+          '@types/app.ts': '',
+          'src/@types.ts': '',
+        });
+
+        const outcome = yield* lintStop(project);
+
+        assert.deepStrictEqual(outcome.calls, [`first in ${project.root}: [./--fix.ts] [./@types.ts] [./@types/app.ts] [src/@types.ts]`]);
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
     'a command without {files} runs once when a file it takes changed, a deleted one too, with the diff base in any argument',
     () => {
       return Effect.gen(function* () {
