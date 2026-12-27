@@ -235,14 +235,14 @@ export const Longest = meta.story({
     details: ['Version 10.21.30 is waiting for room on this disk.', 'Free 110.8 GB more, and it arrives by itself.'],
     label: 'New Stage needs',
     phase: 'waiting',
-    value: '110.8 GB',
+    value: '110.8 GB more',
   },
 });
 
 Longest.test('keeps its details inside the smallest window', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
   await userEvent.hover(
     canvas.getByRole('button', {
-      name: 'New Stage needs 110.8 GB',
+      name: 'New Stage needs 110.8 GB more',
     }),
   );
 

@@ -67,13 +67,16 @@ const installedAs = Effect.fnUntraced(function* <Listed extends Version>({ execu
 });
 
 /**
- * The names of the folders of the installed Versions, none where nothing was ever installed.
+ * The numbers of the installed Versions, whether they fit and are whole or not, none where nothing was ever installed.
+ * What stands beside them under another name is no Version, whatever it holds: a copy of one that a person made would
+ * be taken for the Version itself, whose folder may be gone.
  */
-const versionFolders = Effect.gen(function* () {
+export const installedNumbers = Effect.fn('installedNumbers')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const { versions } = yield* libraryFolders;
+  const names = yield* fileSystem.readDirectory(versions).pipe(absentWhenMissing, Effect.map(Option.getOrElse(Array.empty<string>)));
 
-  return yield* fileSystem.readDirectory(versions).pipe(absentWhenMissing, Effect.map(Option.getOrElse(Array.empty<string>)));
+  return Array.filter(names, isVersionNumber);
 });
 
 /**
@@ -82,12 +85,12 @@ const versionFolders = Effect.gen(function* () {
 export const findInstalled = Effect.fn('findInstalled')(function* <Listed extends Version>(stored: StoredProduct<Listed>, isFitting: Predicate.Predicate<Listed>) {
   const path = yield* Path.Path;
   const { versions } = yield* libraryFolders;
-  const folders = yield* versionFolders;
+  const numbers = yield* installedNumbers();
 
   const whole = yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return versionIn(stored, path.join(versions, folder));
+    numbers,
+    (number) => {
+      return versionIn(stored, path.join(versions, number));
     },
     {
       concurrency: 1,
@@ -106,15 +109,6 @@ export const findInstalled = Effect.fn('findInstalled')(function* <Listed extend
     },
   );
 }, orUnusable);
-
-/**
- * The numbers of the installed Versions, whether they fit and are whole or not.
- */
-export const installedNumbers = Effect.fn('installedNumbers')(function* () {
-  const folders = yield* versionFolders;
-
-  return Array.filter(folders, isVersionNumber);
-});
 
 /**
  * Removes what stands where a Version is unpacked and installed: what an interrupted attempt left, and a copy of that

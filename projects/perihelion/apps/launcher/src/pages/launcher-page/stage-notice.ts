@@ -144,7 +144,7 @@ const waitingNotice = ({ missing, version }: (typeof UpdateState.cases.WaitingFo
     value: {
       kind: 'word',
       light: 'none',
-      text: amount,
+      text: `${amount} more`,
     },
   };
 };

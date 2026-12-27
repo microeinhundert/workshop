@@ -135,7 +135,7 @@ NewerStageWaiting.test('fits the largest window', LARGEST_WINDOW, fits);
 NewerStageWaiting.test('says what helps to whoever asks', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
   await userEvent.hover(
     canvas.getByRole('button', {
-      name: 'New Stage needs 110.8 GB',
+      name: 'New Stage needs 110.8 GB more',
     }),
   );
 

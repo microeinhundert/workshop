@@ -157,6 +157,26 @@ describe(
         });
       });
 
+      it.effect('is that it began, and no more, where the Launcher quits meanwhile', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn({
+            habit: 'silent',
+          });
+
+          // The scope is that of the control, which ends the Stage as it closes.
+          const { heard } = yield* tried(stage).pipe(
+            Effect.tap(() => {
+              return stage.pid;
+            }),
+            Effect.scoped,
+          );
+
+          const words = yield* heard;
+
+          assert.deepStrictEqual(words, ['begun']);
+        });
+      });
+
       it.effect('is that it began, and no more, where it does not get ready in time', () => {
         return Effect.gen(function* () {
           const stage = yield* standIn({

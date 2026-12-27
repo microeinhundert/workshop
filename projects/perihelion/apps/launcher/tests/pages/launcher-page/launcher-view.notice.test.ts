@@ -156,7 +156,7 @@ describe('the notice of the installed Stage', () => {
         value: {
           kind: 'word',
           light: 'none',
-          text: '1.3 GB',
+          text: '1.3 GB more',
         },
       },
       update: UpdateState.cases.WaitingForRoom.make({

@@ -1,9 +1,9 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Effect, FileSystem } from 'effect';
+import { Array, Effect, FileSystem } from 'effect';
 
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
-import { opened } from '#tests/helpers/install-runs.ts';
+import { opened, unplug } from '#tests/helpers/install-runs.ts';
 import { statesToEnd } from '#tests/helpers/install-states.ts';
 import { updatesToReady } from '#tests/helpers/update-states.ts';
 import { pathIn, untilOnlyLeft, viewersOf, watchedFileSystem } from '#tests/helpers/viewer-folders.ts';
@@ -137,6 +137,39 @@ layer(INSTALL_PLATFORM, {
           yield* untilOnlyLeft(app, [NEWER, '1.2.0', 'notes']);
         }),
       );
+    });
+  });
+
+  it.effect('neither starts nor removes what stands beside them under another name, a whole Version either', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { app } = yield* readyToUpdate;
+      const newer = yield* pathIn(app, 'versions', NEWER);
+      const copy = yield* pathIn(app, 'versions', `${NEWER} copy`);
+      const settings = yield* pathIn(app, 'versions', '.DS_Store');
+
+      // Nothing puts the newer one back in its place.
+      yield* unplug(app);
+      yield* fileSystem.rename(newer, copy);
+      yield* fileSystem.writeFileString(settings, 'of the Finder');
+      const { looksOf, watching } = yield* watchedFileSystem(app);
+
+      const { looks, started } = yield* opened(
+        app,
+        Effect.fnUntraced(function* (install) {
+          yield* statesToEnd(install);
+          const once = yield* startViewer(install);
+          const twice = yield* startViewer(install);
+
+          return {
+            looks: yield* looksOf(3),
+            started: [once, twice],
+          };
+        }),
+      ).pipe(Effect.provideService(FileSystem.FileSystem, watching));
+
+      deepStrictEqual(started, [['1.0.0'], ['1.0.0']]);
+      deepStrictEqual(looks, Array.replicate(['.DS_Store', '1.0.0', `${NEWER} copy`], 3));
     });
   });
 

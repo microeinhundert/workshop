@@ -90,7 +90,7 @@ An installed Stage is ready without the network. The Launcher then asks for the 
 
 **Where the disk has too little room, the update waits.** It looks again every 10 seconds and goes on by itself. Nothing is deleted for it.
 
-A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. The notice never asks for anything.
+A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB more" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. The notice never asks for anything.
 
 A build without the address of a Version list ([Settings](#settings)) never asks the network for a Stage, and its notice says that it does not update the installed one.
 
