@@ -25,12 +25,11 @@ interface DocsContributionOptions {
 const LAYOUT_EXEMPTIONS: Exemptions = [
   {
     // The guides embed the files of `examples/` as their code examples, which the type check covers and the suites may
-    // run: each is a configuration as a reader writes one, with its default export, beside the files it names, so they
-    // keep the folders the guides show rather than the package's layout.
+    // run: each is a configuration as a reader writes one, beside the files it names, so they keep the folders the
+    // guides show rather than the package's layout.
     files: ['examples/**'],
     rules: {
       'house/package-layout': 'off',
-      'import/no-default-export': 'off',
     },
   },
   {
@@ -47,13 +46,6 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
     files: ['src/app/contribution.ts'],
     rules: {
       'import/no-default-export': 'off',
-    },
-  },
-  {
-    // React Router calls the prerender list of its configuration outside any application runtime.
-    files: ['react-router.config.ts'],
-    rules: {
-      'house/no-detached-effect-run': 'off',
     },
   },
 ];

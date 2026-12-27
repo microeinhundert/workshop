@@ -7,7 +7,7 @@ import { TestConsole } from 'effect/testing';
 
 import { planCommand } from '#src/app/cli/plan-command.ts';
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
-import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
 import { claudeAnswering, documentationPullRequest, pullRequestsOf } from '#tests/helpers/pull-request-stubs.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 

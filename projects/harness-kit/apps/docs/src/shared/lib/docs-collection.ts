@@ -9,7 +9,7 @@ import { GLOSSARY_TERMS, remarkGlossaryLinks } from '#src/shared/model/glossary-
  * when it is first rendered. The shell's options highlight code, turn `npm` blocks into tabs and keep each page's
  * processed Markdown; each page also links the first use of each glossary term to its entry on the Glossary page. A
  * plugin here changes the syntax tree in place: one that copies a node garbles the processed Markdown
- * (projects/harness-kit/apps/docs/AGENTS.md#where-the-content-goes).
+ * (projects/harness-kit/apps/docs/docs/agents/writing-pages.md#where-the-content-goes).
  */
 export const docs = defineDocs({
   dir: 'content/docs',

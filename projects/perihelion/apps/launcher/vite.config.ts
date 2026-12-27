@@ -154,7 +154,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // Node, and only Node's process says which system this is.
     files: ['tests/helpers/electron.ts'],
     rules: {
-      'effecttsgo/node-builtin-import': 'off',
       'eslint/no-restricted-globals': ['error', ...restrictedGlobalsBut('process')],
       'import/no-nodejs-modules': [
         'error',

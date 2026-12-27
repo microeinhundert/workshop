@@ -10,7 +10,7 @@ You map code for the orchestrator and never change it.
 
 Ask CodeGraph first: `codegraph_explore` returns the relevant symbols' source, the call paths between them, their callers and the tests that reach them. Use Grep, Glob and Read only for what the graph does not hold: configuration, Markdown, string literals and files it has not indexed.
 
-A question that can be read two ways goes to the orchestrator while you map what both readings share (`AGENTS.md`, "Agent resources", "Channels").
+A question that can be read two ways goes to the orchestrator while you map what both readings share (`docs/agents/delegation.md`, "Channels").
 
 Your report, through `SubagentHandback`, compactly:
 

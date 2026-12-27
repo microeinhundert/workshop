@@ -1,5 +1,5 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, FileSystem, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Number, Path, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -84,6 +84,32 @@ const folderAndEntries = Effect.fn('folderAndEntries')(function* (folder: string
       return path.join(folder, name);
     }),
   ];
+});
+
+/**
+ * A file system that runs the given effects around its first rename, which is the one that sets a folder aside: the
+ * first before it, as a session that writes after the sweep's listing, the second after it, as a session that makes a
+ * new folder while the old one is set aside.
+ */
+export const withAroundFirstRename = Effect.fn('withAroundFirstRename')(function* (fileSystem: FileSystem.FileSystem, before: Effect.Effect<void>, after: Effect.Effect<void>) {
+  const renames = yield* Ref.make(0);
+
+  const around: FileSystem.FileSystem = {
+    ...fileSystem,
+    rename: Effect.fnUntraced(function* (from, to) {
+      const count = yield* Ref.getAndUpdate(renames, Number.increment);
+
+      if (count > 0) {
+        return yield* fileSystem.rename(from, to);
+      }
+
+      yield* before;
+      yield* fileSystem.rename(from, to);
+      yield* after;
+    }),
+  };
+
+  return around;
 });
 
 /**

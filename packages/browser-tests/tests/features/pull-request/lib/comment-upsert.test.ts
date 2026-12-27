@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Array, Effect, Layer, Ref } from 'effect';
 
-import { PullRequestComments, upsertComment } from '#src/features/pull-request/api/pull-request-comments.ts';
+import { PullRequestComments } from '#src/features/pull-request/api/github-pull-request-comments.ts';
+import { upsertComment } from '#src/features/pull-request/lib/comment-upsert.ts';
 
 /**
  * The marker the comment under test is found by.
@@ -88,7 +89,7 @@ const bodies = Effect.gen(function* () {
   });
 });
 
-describe('Pull request comments', () => {
+describe('Comment upsert', () => {
   it.effect('adds the comment when the pull request has none with the marker', () => {
     return Effect.gen(function* () {
       yield* upsertComment(1, MARKER, `${MARKER}\nfirst run`);

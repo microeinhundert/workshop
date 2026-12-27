@@ -11,8 +11,6 @@ export default defineConfig(
         rules: {
           'eslint/no-restricted-imports': 'off',
           'house/no-detached-effect-run': 'off',
-          'house/no-effect-promise': 'off',
-          'house/no-encoded-failure-cause': 'off',
         },
       },
     ],

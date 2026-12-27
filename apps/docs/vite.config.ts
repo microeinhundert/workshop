@@ -34,7 +34,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'src/app/vite/docs-site-plugin.ts',
       'src/app/vite/source-record-plugin.ts',
       'src/app/vite/generated-pages-setup.ts',
-      'src/app/generated-pages-main.ts',
       'src/pages/**/*-page.tsx',
       'src/app/http/llms-full.ts',
       'src/app/http/page-markdown.ts',
@@ -52,7 +51,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     rules: {
       'eslint/max-lines-per-function': 'off',
       'eslint/max-nested-callbacks': ['error', 5],
-      'eslint/max-statements': 'off',
     },
   },
   {

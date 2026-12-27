@@ -39,7 +39,7 @@ describe('the Vite configuration of a docs contribution', () => {
       }),
     );
 
-    assert.includeMembers(files, ['examples/**', 'src/app/contribution.ts', 'react-router.config.ts', 'src/shared/model/glossary-links.ts']);
+    assert.includeMembers(files, ['examples/**', 'src/app/contribution.ts', 'src/shared/model/glossary-links.ts']);
     assert.deepStrictEqual(Array.last(files), Option.some('src/shared/model/glossary-links.ts'));
   });
 

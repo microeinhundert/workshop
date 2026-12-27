@@ -20,14 +20,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The failure is returned to the code that ran the process in the same program; it crosses no wire, so it keeps the
-    // platform's error as its cause.
-    files: ['src/shared/lib/process-failures.ts'],
-    rules: {
-      'house/no-encoded-failure-cause': 'off',
-    },
-  },
-  {
     // The two functions the other packages ask in place of the test: each guards it, and what it reads of the error.
     files: ['src/shared/lib/thrown-error.ts', 'src/shared/lib/thrown-text.ts'],
     rules: {
