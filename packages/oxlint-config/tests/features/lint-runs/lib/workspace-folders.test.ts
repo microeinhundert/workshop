@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { workspaceFolderList, workspaceGlobs, workspaceName } from '#src/shared/lib/workspace-folders.ts';
+import { workspaceFolderList, workspaceGlobs, workspaceName } from '#src/features/lint-runs/lib/workspace-folders.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 layer(NodeServices.layer)('workspace folders', (it) => {

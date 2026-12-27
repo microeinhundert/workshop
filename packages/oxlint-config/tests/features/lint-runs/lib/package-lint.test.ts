@@ -3,9 +3,9 @@ import { Array, Effect, Function, Match, Option, pipe, Predicate, Record, Result
 import type { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
-import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable } from '#src/shared/lib/package-lint.ts';
-import { unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
+import type { LintRunFailed } from '#src/features/lint-runs/lib/lint-run-failures.ts';
+import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable } from '#src/features/lint-runs/lib/package-lint.ts';
+import { unresolvedNamesNotice } from '#src/features/lint-runs/lib/unresolved-names.ts';
 import { CLEAN_REPORT, commandLine, lintEndingWith, lintPrinting } from '#tests/helpers/package-lint-runs.ts';
 
 /**

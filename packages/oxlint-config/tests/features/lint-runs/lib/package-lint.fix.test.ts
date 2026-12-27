@@ -3,8 +3,8 @@ import { Array, Effect, Inspectable, Option, pipe, Ref, Result, Runtime, Stdio }
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import type { Diagnostic } from '#src/shared/lib/lint-diagnostic.ts';
-import { lintFailed, runPackageLint } from '#src/shared/lib/package-lint.ts';
+import type { Diagnostic } from '#src/features/lint-runs/lib/lint-diagnostic.ts';
+import { lintFailed, runPackageLint } from '#src/features/lint-runs/lib/package-lint.ts';
 import { capturingStdio, spawnerFailingAfter } from '#tests/helpers/lint-spawner.ts';
 import { CLEAN_REPORT, commandLine, lintEndingWith, lintPrinting } from '#tests/helpers/package-lint-runs.ts';
 

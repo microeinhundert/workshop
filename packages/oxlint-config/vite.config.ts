@@ -33,7 +33,7 @@ const COVERAGE_RUN_EXEMPTIONS: Exemptions[number] = {
  * cannot be imported by it.
  */
 const GRACE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/**', 'src/shared/lib/package-lint.ts', 'tests/**'],
+  files: ['scripts/**', 'src/features/lint-runs/lib/package-lint.ts', 'tests/**'],
   rules: {
     'house/require-process-grace-constant': 'off',
   },
@@ -55,7 +55,7 @@ const MESSAGE_ID_EXEMPTIONS: Exemptions[number] = {
  * wire.
  */
 const FAILURE_CAUSE_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/features/helper-tables/lib/package-resolution-failures.ts', 'src/shared/lib/lint-run-failures.ts'],
+  files: ['src/features/helper-tables/lib/package-resolution-failures.ts', 'src/features/lint-runs/lib/lint-run-failures.ts'],
   rules: {
     'house/no-encoded-failure-cause': 'off',
   },
@@ -67,7 +67,7 @@ const FAILURE_CAUSE_EXEMPTIONS: Exemptions[number] = {
  * the plugins (`guarded-rule.ts`) or is what a lint run failed with (`lint-run-failures.ts`), never such a value.
  */
 const THROWN_ERROR_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/guarded-rule.ts', 'src/shared/lib/lint-run-failures.ts'],
+  files: ['src/features/lint-runs/lib/lint-run-failures.ts', 'src/shared/lib/guarded-rule.ts'],
   rules: {
     'house/no-predicate-is-error': 'off',
   },
@@ -121,7 +121,7 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
  * outcomes do.
  */
 const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/problem-count.ts', 'src/shared/lib/unresolved-names.ts'],
+  files: ['src/features/lint-runs/lib/problem-count.ts', 'src/features/lint-runs/lib/unresolved-names.ts'],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [
@@ -201,11 +201,11 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
  * commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through) each need the exit
  * code and both outputs of an Oxlint run (the script to print each run's standard error under its package), so they
  * spawn the process themselves and read both outputs to their end at once, as `runProcess` would. The `house-lint` bin
- * (`src/shared/lib/package-lint.ts`) needs the exit code with the report it relays, so it spawns Oxlint the same way
- * and reads its standard output to the end, its standard error passed through.
+ * (`src/features/lint-runs/lib/package-lint.ts`) needs the exit code with the report it relays, so it spawns Oxlint the
+ * same way and reads its standard output to the end, its standard error passed through.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/lint-run.ts', 'src/shared/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
+  files: ['scripts/lint-run.ts', 'src/features/lint-runs/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
     'house/no-raw-child-process-spawn': 'off',
   },

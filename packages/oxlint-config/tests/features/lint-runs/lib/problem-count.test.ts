@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { problemCount } from '#src/shared/lib/problem-count.ts';
+import { problemCount } from '#src/features/lint-runs/lib/problem-count.ts';
 import { unindented } from '#src/shared/lib/unindented.ts';
 
 /**

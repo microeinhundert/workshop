@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Path } from 'effect';
 
-import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
+import { workspaceRoot } from '#src/features/lint-runs/lib/workspace-root.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 layer(NodeServices.layer)('workspaceRoot', (it) => {

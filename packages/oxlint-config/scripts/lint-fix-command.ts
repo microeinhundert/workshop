@@ -1,10 +1,10 @@
 import { Array, Console, Effect, Function, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
-import { fixesUnsettled, type FixState, settledPasses } from '../src/shared/lib/fix-passes.ts';
-import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
-import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
-import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
+import { fixesUnsettled, type FixState, settledPasses } from '../src/features/lint-runs/lib/fix-passes.ts';
+import { unknownPackages } from '../src/features/lint-runs/lib/lint-fix-request.ts';
+import { lintRunMessage } from '../src/features/lint-runs/lib/lint-report.ts';
+import { refuseUnparsable } from '../src/features/lint-runs/lib/package-lint.ts';
 import { PackageNotNamed, ProblemsLeft } from './lint-fix-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 

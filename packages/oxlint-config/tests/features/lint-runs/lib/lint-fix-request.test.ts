@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { unknownPackages } from '#src/shared/lib/lint-fix-request.ts';
+import { unknownPackages } from '#src/features/lint-runs/lib/lint-fix-request.ts';
 
 /**
  * The names of the linted packages a request is read against.

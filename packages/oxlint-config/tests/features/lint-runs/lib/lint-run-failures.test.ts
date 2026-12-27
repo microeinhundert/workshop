@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CliError } from 'effect/cli';
 
-import { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
+import { LintRunFailed } from '#src/features/lint-runs/lib/lint-run-failures.ts';
 
 describe('LintRunFailed', () => {
   it('gives the command line its message to print as the error', () => {

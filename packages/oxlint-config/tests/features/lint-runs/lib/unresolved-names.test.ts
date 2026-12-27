@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
+import { unresolvedNames, unresolvedNamesNotice } from '#src/features/lint-runs/lib/unresolved-names.ts';
 import { unindented } from '#src/shared/lib/unindented.ts';
-import { unresolvedNames, unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
 
 /**
  * A report in Oxlint's compact format, the one it prints when it detects a coding agent: one line per diagnostic.

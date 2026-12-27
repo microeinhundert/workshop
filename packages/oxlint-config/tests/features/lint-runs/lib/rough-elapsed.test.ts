@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Duration } from 'effect';
 
-import { roughElapsed } from '#src/shared/lib/rough-elapsed.ts';
+import { roughElapsed } from '#src/features/lint-runs/lib/rough-elapsed.ts';
 
 describe('Rough elapsed time', () => {
   it('rounds the time a package took to a tenth of a second', () => {

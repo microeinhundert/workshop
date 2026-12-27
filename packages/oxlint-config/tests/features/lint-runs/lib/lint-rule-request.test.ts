@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, String } from 'effect';
 
-import { diagnosticCode, enabledCodes, lintRuleRequest, unknownCodes } from '#src/shared/lib/lint-rule-request.ts';
+import { diagnosticCode, enabledCodes, lintRuleRequest, unknownCodes } from '#src/features/lint-runs/lib/lint-rule-request.ts';
 
 /**
  * The directory names of the linted packages a request is read against.
