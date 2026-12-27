@@ -42,6 +42,8 @@ It also fails, naming each problem, on what release-kit refuses or cannot place:
 - a workspace that belongs to two Projects, or two Projects with the same name;
 - a changeset whose dependent bump crosses into another Project.
 
+Where a [`files` target](/docs/targets/files) has files a person builds, a passing check names them with the command that attaches them, so nobody is surprised by a release that waits.
+
 ## The notice on a release run
 
 A release run also checks the changes on the default branch, so that a direct push that ships nothing is noticed. For each target whose feeding workspaces changed since its last release tag (the newest one reachable that its tag template matches) with no pending changeset covering it, the run writes a notice, never a failure. An empty changeset covers it as above, and so does a change in the feeding workspaces of a target it follows that was tagged since, since the follow-on release covers it.

@@ -115,7 +115,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
  */
 export const MORE_LINKS: readonly DocsLink[] = [
   {
-    description: 'Publish npm packages and deploy a GitHub Pages site.',
+    description: 'Publish npm packages, deploy a GitHub Pages site and attach files to a release.',
     title: 'Targets',
     to: `${DOCS_ROUTE}/targets/npm`,
   },
