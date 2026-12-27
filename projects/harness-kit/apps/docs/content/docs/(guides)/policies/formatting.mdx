@@ -12,7 +12,8 @@ Get every file the agent edits formatted by your project's formatter, so diffs s
 ## Format edited files
 
 <Callout type="warn" title="Vite+ projects">
-  A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
+  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`. To make it format as `vp fmt` does, export that block from a file `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a formatter
+  that runs `vp fmt`, as the example does.
 </Callout>
 
 Name the formatters your project uses. The first one that takes the edited file runs:
@@ -114,16 +115,18 @@ What it still gets wrong:
 
 `formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file, or one of them where it names several.
 
-| Preset         | Runs                                                                | Takes                                                      |
-| -------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                                 |
-| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is             |
-| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file; reads only `.oxfmtrc.json` or `.oxfmtrc.jsonc` |
-| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                       |
-| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                      |
-| `gofmt`        | `gofmt -w`                                                          | Go files                                                   |
-| `ruff`         | `ruff format`                                                       | Python files                                               |
-| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is     |
+| Preset         | Runs                                                                | Takes                                                  |
+| -------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                             |
+| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is         |
+| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file                                             |
+| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                   |
+| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                  |
+| `gofmt`        | `gofmt -w`                                                          | Go files                                               |
+| `ruff`         | `ruff format`                                                       | Python files                                           |
+| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
+
+`oxfmt` reads `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`, and formats with its defaults where your project has none of them.
 
 No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
 
