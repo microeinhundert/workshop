@@ -21,34 +21,129 @@ npm run unreal:game       # play the stage in a window
 
 ## Reference
 
-Every command is a script of the workspace; `npm run <script> -- --help` lists its flags.
+Every command is a script of the workspace; `npm run <script> -- --help` lists its flags. Each script in the table links to its entry below it.
 
-| Script             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unreal:build`     | Builds the editor target `PerihelionEditor` for the Mac.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `unreal:generate`  | Runs the Generator headless: it writes every asset under `Content/`, which git ignores, and fails where the engine's result file reports an error. `npm run unreal:generate -- --only Materials,StageMap` runs only the steps named and the steps they need, each one that `-- --list` prints from the C++ (any other fails before the engine starts); `--twice` runs them a second time and fails, naming each file, where the second run saves a file otherwise than the first or does not save it (the first run's `Content/` is kept in `Saved/Generator/FirstRun`), and where the first run saves nothing, counting only the files each run lists as saved (`Saved/Generated.txt`); where both saved the same, it ends with how many files they are.                                                                                                                                                                                                                                                  |
-| `unreal:test`      | Runs the Automation tests below `Perihelion` headless, without rendering, and fails naming each test that did not pass, or where none ran; where the engine crashes, it names the test that ran, the assertion or the fatal error and the run's log. Where the engine crashes only as it exits, after the tests have written their report, the report is still the verdict, and a line on standard error says so and names the run's result file. `npm run unreal:test -- --filter Perihelion.PlanModel` runs only the tests whose full names start with the prefix, with the same verdict.                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `unreal:editor`    | Opens the project in the editor, with the Unreal MCP server on port 8111.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `unreal:mcp`       | Waits for the editor's MCP server, lists its toolsets and, with `--call <tool> --arguments <json object>`, calls one and prints its answer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `unreal:game`      | Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control. The show waits behind the flash warning until someone answers it in the window or over Remote Control; `--warned` starts it without.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `unreal:capture`   | Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`, or with `--sequence <frames>` that many frames in a row to `<name>.frames/`; where it watches from, how long it settles and when it fails: below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `unreal:remote`    | Drives and reads the running game over Remote Control, in a lighting desk's words: below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `compare:images`   | Prints how two images of one size differ, as JSON: the mean difference of every channel in 255ths and the share of pixels over `--threshold` (8 by default), for the whole image and each region of a `--grid` (3 by default), with nothing installed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `compare:reaches`  | Holds the show at 30 moments in the built game, sets where the graphics card ends each of the lights' rays beside where the stage's own triangles do, prints what each moment's rays did as JSON, and fails where a light runs through something or ends in the air: run it after a change to a light, to what stands on the stage or to the ray-traced scene (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `compare:sequence` | Prints how the frames of a folder change from each to the next, as JSON in 255ths: the mean and the largest difference of every channel, as `compare:images` gives it for a pair, with the frame the largest leads to, and the brightness (its mean, lowest, highest and largest step), for the whole frame and each region of a `--grid` (3 by default).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `compare:shafts`   | Prints, as JSON, how bright a head's beam through its images is in the haze against the same beam open, and fails where it goes dark along the beam: run it after a change to the beams, their images or how the rig builds them (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `film`             | Writes the frames of a capture's `--sequence` as a film the Mac, a browser and GitHub play (`npm run film -- Saved/Agent/<name>.frames`, into `Saved/Agent/<name>.mp4`): below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `unreal:bench`     | Compares what variants of the stage's settings cost, in one run of the game that alternates them (`npm run unreal:bench -- --time 40 --variant base --variant Perihelion.Crowd.Show=0`), and prints as JSON, for each, the median frame time, GPU total and time of every GPU pass, with what its rounds' medians lie between.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `profile:gpu`      | Prints what the frames of a CSV profile took (`npm run profile:gpu -- "Saved/Profiling/CSV/<profile>.csv"`, written by a run of the game with `-csvGpuStats`), as JSON in milliseconds: the median frame time, GPU total and time of every GPU pass, the costliest first, for each variant of a run that alternated its settings, or for the whole profile. It fails where fewer than `--frames` frames hold the passes, and where the run ended before the engine closed the profile.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `shaders`          | Holds the HLSL of `Shaders/` and of the C++ that builds the materials to the [conventions](../../CONVENTIONS.md#hlsl): how a file opens, names, constants, parameters, numbers, casts, braces and the like. It prints each problem as `file:line rule: what is wrong and what to write` and fails on any. It reads the text alone, of the files `comments` reads, and compiles nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `fmt:source`       | Lays out the shaders of `Shaders/` and the C++ and C# below `Source/`, with the HLSL in it that says it is some (`R"hlsl(…)hlsl"`), with the pinned clang-format. It fails with `SourceTokensChanged`, naming the place, and writes nothing where that would change more than the white space of any HLSL, with `SourcePlaceholderHeld` where that HLSL is to be printed (it holds a `%d`), which clang-format takes apart, and with `SourceUndecodable` where a file it would change is not UTF-8. `-- <files or folders>`, named as for `comments`, lays out those alone and passes over a name of no source; `-- --check <files>` checks them. By itself it reads what `comments` reads, and like it and `shaders` fails where `Source/` or `Shaders/` is not there. `fmt:source:check` only checks the layout, then runs `shaders`, `comments` on `Shaders/`, whose problems fail it, and `comments` on the whole source, which counts them. `fmt` and `fmt:check` run them after the TypeScript.      |
-| `comments`         | Holds the comments of the C++, C# and HLSL of `Source/` and `Shaders/` to the [conventions](../../CONVENTIONS.md#comments), printing each problem as `file:line rule: what is wrong and what to write` and failing on any: `npm run -s comments -- --since <base>` on the lines changed since a commit, committed or not, and `npm run -s comments -- <files or folders>`, named from this folder or from the repository's root, on whole files. `--fix` first writes doc comments as blocks and wraps wide lines, with `--since` only in comments that lie wholly on changed lines, and never in C#, whose comments are written by hand; `(--fix)` marks what it would settle. `--since` fails on a changed file whose name git quotes, and passes over one that only lost lines. Given neither, it reads the whole source and only counts what is wrong, by rule. It leaves out what git ignores (so it needs a checkout) and what the reflection tool writes; a link that git does not ignore fails it. |
-| `unreal:sentry`    | Downloads Sentry's plugin for Unreal (353 MB, of which 9 MB are kept) from its release on GitHub, holds it to the size and the hash pinned in `src/features/plugin/model/sentry-plugin.ts`, applies `tooling/sentry/sentry-unreal.patch` and puts it into `Plugins/Sentry`, which git ignores. It fetches nothing where that plugin is there already, and leaves the earlier one where it fails. Run `unreal:build` after it, and one of it at a time in a checkout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `unreal:lint`      | Checks the C++ with clang-tidy in the checks of [`.clang-tidy`](.clang-tidy), prints each finding as `file:line:column check message`, then each unit it did not finish or fix, and fails on any. `--fix` applies the fixes that only rewrite in place; run `fmt:source` after it. `--since <commit>` checks only what has changed since a commit, and `--if-built` and `--at-most <units>` fit it to a stop, where a check runs unasked: below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Script                                 | What it does                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| [`unreal:build`](#unrealbuild)         | Builds the editor target for the Mac.                                   |
+| [`unreal:generate`](#unrealgenerate)   | Runs the Generator headless, which writes every asset under `Content/`. |
+| [`unreal:test`](#unrealtest)           | Runs the Automation tests below `Perihelion` headless.                  |
+| [`unreal:editor`](#unrealeditor)       | Opens the project in the editor, with the Unreal MCP server.            |
+| [`unreal:mcp`](#unrealmcp)             | Lists the toolsets of the editor's MCP server and calls its tools.      |
+| [`unreal:game`](#unrealgame)           | Plays the stage in a window, with Remote Control.                       |
+| [`unreal:capture`](#unrealcapture)     | Captures a settled frame, its frame times or a sequence of frames.      |
+| [`unreal:remote`](#unrealremote)       | Drives and reads the running game over Remote Control.                  |
+| [`compare:images`](#compareimages)     | Prints how two images of one size differ.                               |
+| [`compare:reaches`](#comparereaches)   | Fails where a light runs through something or ends in the air.          |
+| [`compare:sequence`](#comparesequence) | Prints how the frames of a folder change from each to the next.         |
+| [`compare:shafts`](#compareshafts)     | Fails where a head's beam through its images goes dark in the haze.     |
+| [`film`](#film)                        | Writes the frames of a capture's `--sequence` as a film.                |
+| [`unreal:bench`](#unrealbench)         | Compares what variants of the stage's settings cost.                    |
+| [`profile:gpu`](#profilegpu)           | Prints what the frames of a CSV profile took.                           |
+| [`shaders`](#shaders)                  | Holds the HLSL to the conventions.                                      |
+| [`fmt:source`](#fmtsource)             | Lays out the shaders, the C++ and the C# with clang-format.             |
+| [`comments`](#comments)                | Holds the comments of the C++, C# and HLSL to the conventions.          |
+| [`unreal:sentry`](#unrealsentry)       | Puts Sentry's plugin for Unreal into `Plugins/Sentry`.                  |
+| [`unreal:lint`](#unreallint)           | Checks the C++ with clang-tidy.                                         |
 
 Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, `unreal:generate`, `unreal:test`, `unreal:capture` and `unreal:bench` give up after an hour, or after ten minutes without progress, and `unreal:lint` gives the build tool half an hour to write the compile database and clang-tidy ten minutes per translation unit. `unreal:lint` takes no turn on the engine line (below): it starts no `UnrealEditor`, and the build tool waits for any other with `-WaitMutex`. It leaves the build's own files as they were, so an `unreal:build` after it compiles only what has changed.
 
 Every `unreal:*` command and `compare:reaches` ends with how long it ran, on standard error and in one form: `unreal:lint ran for 11m 3s.` The time holds the wait on the engine line, which the command tells apart above it.
+
+### `unreal:build`
+
+Builds the editor target `PerihelionEditor` for the Mac.
+
+### `unreal:generate`
+
+Runs the Generator headless: it writes every asset under `Content/`, which git ignores, and fails where the engine's result file reports an error.
+
+- `npm run unreal:generate -- --only Materials,StageMap` runs only the steps named and the steps they need, each one that `-- --list` prints from the C++ (any other fails before the engine starts).
+- `--twice` runs them a second time and fails, naming each file, where the second run saves a file otherwise than the first or does not save it (the first run's `Content/` is kept in `Saved/Generator/FirstRun`), and where the first run saves nothing, counting only the files each run lists as saved (`Saved/Generated.txt`); where both saved the same, it ends with how many files they are.
+
+### `unreal:test`
+
+Runs the Automation tests below `Perihelion` headless, without rendering, and fails naming each test that did not pass, or where none ran; where the engine crashes, it names the test that ran, the assertion or the fatal error and the run's log. Where the engine crashes only as it exits, after the tests have written their report, the report is still the verdict, and a line on standard error says so and names the run's result file.
+
+`npm run unreal:test -- --filter Perihelion.PlanModel` runs only the tests whose full names start with the prefix, with the same verdict.
+
+### `unreal:editor`
+
+Opens the project in the editor, with the Unreal MCP server on port 8111.
+
+### `unreal:mcp`
+
+Waits for the editor's MCP server, lists its toolsets and, with `--call <tool> --arguments <json object>`, calls one and prints its answer.
+
+### `unreal:game`
+
+Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control. The show waits behind the flash warning until someone answers it in the window or over Remote Control; `--warned` starts it without.
+
+### `unreal:capture`
+
+Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`, or with `--sequence <frames>` that many frames in a row to `<name>.frames/`; where it watches from, how long it settles and when it fails: [below](#taking-a-capture).
+
+### `unreal:remote`
+
+Drives and reads the running game over Remote Control, in a lighting desk's words: [below](#driving-the-stage).
+
+### `compare:images`
+
+Prints how two images of one size differ, as JSON: the mean difference of every channel in 255ths and the share of pixels over `--threshold` (8 by default), for the whole image and each region of a `--grid` (3 by default), with nothing installed.
+
+### `compare:reaches`
+
+Holds the show at 30 moments in the built game, sets where the graphics card ends each of the lights' rays beside where the stage's own triangles do, prints what each moment's rays did as JSON, and fails where a light runs through something or ends in the air: run it after a change to a light, to what stands on the stage or to the ray-traced scene ([below](#the-lights-ends)).
+
+### `compare:sequence`
+
+Prints how the frames of a folder change from each to the next, as JSON in 255ths: the mean and the largest difference of every channel, as `compare:images` gives it for a pair, with the frame the largest leads to, and the brightness (its mean, lowest, highest and largest step), for the whole frame and each region of a `--grid` (3 by default).
+
+### `compare:shafts`
+
+Prints, as JSON, how bright a head's beam through its images is in the haze against the same beam open, and fails where it goes dark along the beam: run it after a change to the beams, their images or how the rig builds them ([below](#the-beams-shafts)).
+
+### `film`
+
+Writes the frames of a capture's `--sequence` as a film the Mac, a browser and GitHub play (`npm run film -- Saved/Agent/<name>.frames`, into `Saved/Agent/<name>.mp4`): [below](#taking-a-capture).
+
+### `unreal:bench`
+
+Compares what variants of the stage's settings cost, in one run of the game that alternates them (`npm run unreal:bench -- --time 40 --variant base --variant Perihelion.Crowd.Show=0`), and prints as JSON, for each, the median frame time, GPU total and time of every GPU pass, with what its rounds' medians lie between.
+
+### `profile:gpu`
+
+Prints what the frames of a CSV profile took (`npm run profile:gpu -- "Saved/Profiling/CSV/<profile>.csv"`, written by a run of the game with `-csvGpuStats`), as JSON in milliseconds: the median frame time, GPU total and time of every GPU pass, the costliest first, for each variant of a run that alternated its settings, or for the whole profile. It fails where fewer than `--frames` frames hold the passes, and where the run ended before the engine closed the profile.
+
+### `shaders`
+
+Holds the HLSL of `Shaders/` and of the C++ that builds the materials to the [conventions](../../CONVENTIONS.md#hlsl): how a file opens, names, constants, parameters, numbers, casts, braces and the like. It prints each problem as `file:line rule: what is wrong and what to write` and fails on any. It reads the text alone, of the files `comments` reads, and compiles nothing.
+
+### `fmt:source`
+
+Lays out the shaders of `Shaders/` and the C++ and C# below `Source/`, with the HLSL in it that says it is some (`R"hlsl(…)hlsl"`), with the pinned clang-format.
+
+- It fails with `SourceTokensChanged`, naming the place, and writes nothing where that would change more than the white space of any HLSL, with `SourcePlaceholderHeld` where that HLSL is to be printed (it holds a `%d`), which clang-format takes apart, and with `SourceUndecodable` where a file it would change is not UTF-8.
+- `-- <files or folders>`, named as for `comments`, lays out those alone and passes over a name of no source; `-- --check <files>` checks them.
+- By itself it reads what `comments` reads, and like it and `shaders` fails where `Source/` or `Shaders/` is not there.
+- `fmt:source:check` only checks the layout, then runs `shaders`, `comments` on `Shaders/`, whose problems fail it, and `comments` on the whole source, which counts them. `fmt` and `fmt:check` run them after the TypeScript.
+
+### `comments`
+
+Holds the comments of the C++, C# and HLSL of `Source/` and `Shaders/` to the [conventions](../../CONVENTIONS.md#comments), printing each problem as `file:line rule: what is wrong and what to write` and failing on any: `npm run -s comments -- --since <base>` on the lines changed since a commit, committed or not, and `npm run -s comments -- <files or folders>`, named from this folder or from the repository's root, on whole files.
+
+- `--fix` first writes doc comments as blocks and wraps wide lines, with `--since` only in comments that lie wholly on changed lines, and never in C#, whose comments are written by hand; `(--fix)` marks what it would settle.
+- `--since` fails on a changed file whose name git quotes, and passes over one that only lost lines.
+- Given neither, it reads the whole source and only counts what is wrong, by rule.
+- It leaves out what git ignores (so it needs a checkout) and what the reflection tool writes; a link that git does not ignore fails it.
+
+### `unreal:sentry`
+
+Downloads Sentry's plugin for Unreal (353 MB, of which 9 MB are kept) from its release on GitHub, holds it to the size and the hash pinned in `src/features/plugin/model/sentry-plugin.ts`, applies `tooling/sentry/sentry-unreal.patch` and puts it into `Plugins/Sentry`, which git ignores. It fetches nothing where that plugin is there already, and leaves the earlier one where it fails. Run `unreal:build` after it, and one of it at a time in a checkout.
+
+### `unreal:lint`
+
+Checks the C++ with clang-tidy in the checks of [`.clang-tidy`](.clang-tidy), prints each finding as `file:line:column check message`, then each unit it did not finish or fix, and fails on any. `--fix` applies the fixes that only rewrite in place; run `fmt:source` after it. `--since <commit>` checks only what has changed since a commit, and `--if-built` and `--at-most <units>` fit it to a stop, where a check runs unasked: below.
 
 `npm run unreal:lint -- --since <commit>` checks the translation units that changed since the commit, or since the one its branch shares with `HEAD`: committed, not committed and unknown to git, and the units that include a file that did. It says first how many of how many it checks and why, then reports and fails as the whole lint does, and passes where there is nothing to check.
 
@@ -61,6 +156,8 @@ Two more flags are for a lint that runs unasked and has little time, as at the e
 - **`--if-built`** passes with one line where the checkout holds no built stage, as in the cloud, in CI and in a fresh worktree, without looking for the engine, Xcode or LLVM. A stage counts as built once a build has compiled one source: `Intermediate/Build` then holds the source's dependency file, which no lint writes.
 - **`--at-most <units>`** checks nothing where there are more translation units to check than that, and fails, saying how many of how many there are and why, with the command that checks them all. The build tool has written its compile database by then, without which the units cannot be counted.
 
+### The engine line
+
 An engine run (`unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor`) takes many gigabytes, and the host has no memory to spare for a second one, so each takes its turn on the host's engine line, one run at a time across every checkout of the host, in the order they asked:
 
 - **Waiting.** A run that has to wait says so on standard error, naming the runs ahead of it and their checkouts, and how long it waited once its turn comes; it waits three hours at most, then fails with `EngineLineBusy`, naming them again.
@@ -71,6 +168,8 @@ An engine run (`unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench
   - Where the process list (`ps`) does not answer, a run counts as running, and the runs behind it say why (`could not be looked for: …`).
 - **A run that hangs.** An unattended run that hangs is stopped after 65 minutes (`EngineRunTimedOut`).
 - **What it does not cover.** `unreal:mcp` takes no turn, since it talks to the editor that holds one. The build (`unreal:build`, `npm ci`), a workspace's tests and an engine program started by hand take none either: run them with no engine run beside them. A run the system ended for want of memory fails with `EngineRunSignalled`, naming `SIGKILL` and that cause; run it again alone.
+
+### Taking a capture
 
 `unreal:capture` takes the frame as its flags say, and judges the run as `unreal:generate` does:
 
@@ -93,6 +192,8 @@ An engine run (`unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench
   - `--megabits` sets how many million bits a second of it takes on average, 12 by default: ten seconds then take about 15 MB. GitHub takes a film of up to 10 MB in a comment, 100 MB on a paid plan, so give a longer one fewer, or fewer frames.
   - It fails with `SequenceTooShort` where the folder holds fewer than two frames, and with `FilmUnwritten`, naming the reason and leaving an earlier film as it was, where a frame is no image or of another size.
 
+### The beams' shafts
+
 `compare:shafts` holds what no Automation test can, since those render nothing: that a gobo, a prism or a split colour wheel leaves a head's shaft in the haze, from the lens on (#2464, #2530). It takes two captures from one place, of the apron's middle head alone, its beam rising through the middle of the picture from just above the lens, once with its gate open and once through a gobo and a prism, and compares them in nine places from the top of the picture to its foot. Both are taken in air eight times as thick as the show's, where the shaft outshines the balconies' strips and the lasers behind it:
 
 ```sh
@@ -108,11 +209,15 @@ It takes any captures of one place, the open one first, then as many through oth
 - with `ShaftBrighterThanOpen` where a shaft is more than a twentieth brighter than the open one, as two pictures given the wrong way round show it;
 - with `ImagesUnlike` where the pictures are not of one size, with `ShaftPictureTooSmall` where they have fewer than nine pixels a side, and with `ImageUnreadable` where a file is no image.
 
+### The crowd's portrait
+
 What the crowd's people look like is judged in a portrait: `Perihelion.Crowd.Lineup` stands twelve of them up in two rows far behind the hall, where no light of the show reaches, under one light (1 white, 2 blue, 3 red, 4 amber, 5 magenta), and `Perihelion.Crowd.LineupTurn` turns them, 0 to the camera, 90 to their left side and 180 to their backs. `Perihelion.Crowd.LineupMotion` lays the arms of a motion over them, by its number in `EPerihelionCrowdMotion` (3 is both hands up), which shows what a sleeve and a shoulder do on a raised arm. All are read as the game starts. The camera stands 6 m before them, so a change to a head is set beside the head before it at one distance and in one light:
 
 ```sh
 npm run unreal:capture -- --camera=0,1.86,206.2 --target=0,1.86,199.7 --focal-length 58 --time 42 --frames 240 --set Perihelion.Crowd.Lineup=1 --set Perihelion.Crowd.LineupTurn=45 --name crowd_portrait
 ```
+
+### The lights' ends
 
 `compare:reaches` holds the other thing no Automation test can: that light ends at the first solid thing in its way, and passes where there is a gap. A pass on the graphics card traces every light's rays through the renderer's ray-traced scene in each frame (`UPerihelionLightReach`), and the command asks the same rays of the triangles of the stage's collision (`FLightStops`) as the stage stands in that very frame. It holds the show at 30 moments, 1.5 s apart from its 4th to its 48th second, from the Floor, the Crane and the Hall in turn, frozen as a capture freezes it, and goes on to the next once the last is compared, by the frames it draws and not by the clock: every run compares the same rays, and nothing moves between the two looks at them.
 
@@ -121,6 +226,8 @@ npm run unreal:capture -- --camera=0,1.86,206.2 --target=0,1.86,199.7 --focal-le
 - **Apart:** nothing explains it. The stage logs an error with the ray, both ends and the piece, and the command fails with `EngineRunUnclean`: a piece is missing from the ray-traced scene (`bVisibleInRayTracing`, `r.RayTracing.Culling`), or the rays start or stand elsewhere than the stage does.
 
 It fails with `ReachesIncomplete` where the run's log does not hold one line for each of those moments, and with `ReachesUncompared` where no ray was compared. Where the renderer builds no ray-traced scene, every light runs to the hall's own surfaces, and the stage says so in one error, on which a capture fails.
+
+### Light, air and exposure
 
 A head's image is drawn into the rig's atlas only when it changes, so on a held moment once, and the engine draws a texture that is still compiling as black. The rig therefore waits for the images' material and the textures it reads before its first draw (`CanvasMips::MakeReady`), and logs an error naming a texture that still compiles after the wait, on which a capture fails. It waits once per run: the game starts to compile the textures as it loads them, they never stream, and nothing changes an asset while the game runs. A texture changed by hand in the editor while the stage plays there is not covered.
 
@@ -165,6 +272,8 @@ A sign shows the escape sign E002 of ISO 7010 with the arrow for the movement of
 
 A head's housing is lit by the hall and the other heads only: its own shaft is drawn, not a light, so it lights nothing beside it. A real head at full gets a little from its shaft, about 6 of 255 on the arm of its yoke in a capture from 2 m, and at a tenth nothing a viewer could see.
 
+### Comparing settings' costs
+
 `unreal:bench` places the stage by the same flags and judges the run the same way, but writes no picture. The GPU's times drift by up to two times between runs minutes apart, so it compares within one run:
 
 - **Variants.** `--variant`, two or more: `base` for the stage as the run began, or console variables set to numbers, joined by commas (`r.MegaLights=0,Perihelion.Air.Haze=0`), each of a name `--set` takes. Every variant starts from the values the run began with, so none carries into the next. A variable the engine did not set, as it knows none of the name, fails with `BenchSettingUnset`, since the times would compare the stage with itself.
@@ -173,6 +282,8 @@ A head's housing is lit by the hall and the other heads only: its own shaft is d
 - **When either fails.** A capture and a bench fail with `EngineRunUnclean` where the result file it gave its run reports a reason other than ok or a logged error (the stage logs one for a material that did not compile) or records a fallback to the engine's grey default material, and where the log it gave its run warns of one, in place of a material that did not compile or that misses a usage flag, naming each one (with its usages); with `RunFilesUnwritable` where the folder for those files, `Saved/Logs/Runs/`, cannot be made; with `EngineResultUnreadable` where the run left either file unreadable or not at all.
   - A bench also fails with `BenchSettingUnset` and `BenchIncomplete` (above), and with `ProfileUnreadable` where the run left no profile, one the engine did not close, or one with a time that is no number (`nan`), as `profile:gpu` does.
   - A capture also fails with `CaptureIncomplete`, naming each file the engine did not write, or `CaptureRecordUnreadable` where the record it wrote is no JSON object or the run's log names no size the view rendered at.
+
+### Driving the stage
 
 `unreal:remote` drives the stage as a lighting desk does: playback plays the built-in Score, and what the programmer sets holds on its channel (show, fixtures, trusses, lasers, strobes, pixel lines, screens) until it is released. Each subcommand takes `--websocket` to go over port 30020 instead of 30010, and `-- <subcommand> --help` lists its flags with their units and ranges:
 
@@ -203,6 +314,8 @@ A head's housing is lit by the hall and the other heads only: its own shaft is d
 | `info`                   | Lists the routes Remote Control serves.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 A laser shows what a real projector would, whatever `set-lasers` asks for: light that would cross the audience under 3 m is blanked, and so is light into the camera of any View. A camera's zone is counted in cells of the projector's attenuation map, 64 by 64 over its scan field, the grain a real one has. That half a cell each way and 10 cm round the lens lie dark is this stage's own choice (decision 14 of the [design sheet](../../docs/design-sheet.md)), and takes 0.46 % of the show's laser light. So a sheet that sweeps across a View's lens dims over its last metre there, where the light of an unguarded one would flood the picture and be gone: it shows a projector that keeps out of the camera, not what a camera would record of one that does not.
+
+### Ports
 
 What the stage serves, on this machine only:
 
