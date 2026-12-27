@@ -3,7 +3,8 @@ import { Effect } from 'effect';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { worktreeFirstCallRule } from '#src/features/session/lib/worktree-first-call.ts';
-import { uncheckedWorktreeContext, type WorktreeHealthOptions, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
+import { type WorktreeHealthOptions, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health-options.ts';
+import { uncheckedWorktreeContext } from '#src/features/worktree/model/worktree-health.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**

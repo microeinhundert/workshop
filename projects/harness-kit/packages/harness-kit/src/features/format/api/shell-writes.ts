@@ -6,7 +6,7 @@ import { type Checkout, counterpartIn } from '#src/features/session/api/git-chec
 import { MAX_ENTRY_SIZE, SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { operationInProgress } from '#src/features/work-saved/api/branch-status.ts';
-import { skipMarkers } from '#src/features/work-saved/model/work-saved.ts';
+import { skipMarkers } from '#src/features/work-saved/model/work-saved-options.ts';
 
 /**
  * What a `Bash` call found: the root of the checkout it works in, which the survey after the call reads again wherever

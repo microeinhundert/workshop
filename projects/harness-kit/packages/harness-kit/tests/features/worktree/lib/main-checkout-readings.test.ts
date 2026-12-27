@@ -4,7 +4,7 @@ import { makeMeter, spend } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Exit, Function, Layer, MutableRef, Option, pipe, Result, Schema, String, Struct } from 'effect';
 
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
-import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
 import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { type LineReading, type ScreenedLine, screenedReadings } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';

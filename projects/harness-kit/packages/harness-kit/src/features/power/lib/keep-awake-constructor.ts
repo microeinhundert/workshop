@@ -3,7 +3,7 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { KEEP_AWAKE_EVENTS, KEEP_AWAKE_TIMEOUT, KeepAwakeOptionsSchema } from '#src/features/power/model/keep-awake.ts';
+import { KEEP_AWAKE_EVENTS, KEEP_AWAKE_TIMEOUT, KeepAwakeOptionsSchema } from '#src/features/power/model/keep-awake-options.ts';
 
 /**
  * The constructor `keep-awake` (P20): `{ "use": "keep-awake", "id": "keep-awake", "options": { "command":

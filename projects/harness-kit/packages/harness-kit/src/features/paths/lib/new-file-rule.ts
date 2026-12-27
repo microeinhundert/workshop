@@ -3,9 +3,9 @@ import { Array, DateTime, Duration, Effect, FileSystem, Option, Path, pipe, Pred
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { knownToGit } from '#src/features/paths/api/git-known-name.ts';
-import type { NewFileOptions } from '#src/features/paths/lib/new-file-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { formatTimestamp, parseTimestamp, timestampText, withinWindow } from '#src/features/paths/model/file-timestamp.ts';
+import type { NewFileOptions } from '#src/features/paths/model/new-file-options.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/file-write.ts';

@@ -3,7 +3,8 @@ import { Effect } from 'effect';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { worktreeFirstCallRule } from '#src/features/session/lib/worktree-first-call.ts';
-import { uncheckedContext, type WorkspaceLinksOptions, workspaceLinksSettings } from '#src/features/workspace/model/workspace-links.ts';
+import { type WorkspaceLinksOptions, workspaceLinksSettings } from '#src/features/workspace/model/workspace-links-options.ts';
+import { uncheckedContext } from '#src/features/workspace/model/workspace-links.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**

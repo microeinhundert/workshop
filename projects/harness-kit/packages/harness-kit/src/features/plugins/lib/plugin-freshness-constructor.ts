@@ -3,7 +3,7 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PluginFreshnessOptionsSchema, pluginFreshnessSettings } from '#src/features/plugins/model/plugin-freshness.ts';
+import { PluginFreshnessOptionsSchema, pluginFreshnessSettings } from '#src/features/plugins/model/plugin-freshness-options.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 
 /**

@@ -2,9 +2,9 @@ import { Array, Duration, Effect, Predicate } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { ConfigAdapters, type ExternalAdapter } from '#src/features/config/model/config-adapters.ts';
-import { decideTimeout, type ExternalPolicyOptions } from '#src/features/hook/lib/external-policy-constructor.ts';
 import { externalDecision } from '#src/features/hook/lib/external-policy.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
+import { decideTimeout, type ExternalPolicyOptions } from '#src/features/hook/model/external-policy-options.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 

@@ -70,7 +70,7 @@ export {
 
 export { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 
-export { EXTERNAL_POLICY_CONSTRUCTOR, type ExternalPolicyOptions, ExternalPolicyOptionsSchema } from '#src/features/hook/lib/external-policy-constructor.ts';
+export { EXTERNAL_POLICY_CONSTRUCTOR } from '#src/features/hook/lib/external-policy-constructor.ts';
 
 export { externalDecision, externalPolicy, type ExternalPolicyDefinition, externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts';
 
@@ -83,6 +83,8 @@ export { AgentIdSchema, type HookEvent, HookEventSchema, type HookInput, HookInp
 export { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
 
 export { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+
+export { type ExternalPolicyOptions, ExternalPolicyOptionsSchema } from '#src/features/hook/model/external-policy-options.ts';
 
 export { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 

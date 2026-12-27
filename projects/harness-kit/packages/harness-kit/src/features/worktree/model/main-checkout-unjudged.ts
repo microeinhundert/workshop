@@ -1,9 +1,8 @@
-// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
-
 import { Data, Function, Match } from 'effect';
 
 import type { Decision } from '#src/features/hook/model/decision.ts';
-import { answered, type MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
+import { answered } from '#src/features/worktree/model/main-checkout-commands.ts';
 
 /**
  * What a line reached before its reading or its judgement was done: the time both may take, the work both may cost, or

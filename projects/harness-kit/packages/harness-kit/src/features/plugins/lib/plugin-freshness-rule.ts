@@ -5,7 +5,8 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import { marketplaceVersion } from '#src/features/plugins/api/marketplace-version.ts';
 import { cachedVersions } from '#src/features/plugins/api/plugin-cache.ts';
 import { claudeConfigFolder, type InstalledPlugin, installedPlugins } from '#src/features/plugins/api/plugin-installs.ts';
-import { isChecked, type PluginFreshnessOptions, type PluginFreshnessSettings, pluginFreshnessSettings, staleNote, type StalePlugin } from '#src/features/plugins/model/plugin-freshness.ts';
+import { type PluginFreshnessOptions, type PluginFreshnessSettings, pluginFreshnessSettings } from '#src/features/plugins/model/plugin-freshness-options.ts';
+import { isChecked, staleNote, type StalePlugin } from '#src/features/plugins/model/plugin-freshness.ts';
 import { newestVersion, olderThan } from '#src/features/plugins/model/plugin-version.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
