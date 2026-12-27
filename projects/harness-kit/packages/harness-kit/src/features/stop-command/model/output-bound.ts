@@ -1,35 +1,15 @@
 import { Array, Function, Match, Option, pipe, Record, String } from 'effect';
 
+import { type FoldLines, type LimitedOutput, limitOutput, type OutputLimits, showAll } from '#src/features/scoped-check/model/output-limit.ts';
+
 /**
- * How a check's output is shortened for the agent.
+ * How a stop command's output is shortened for the agent.
  */
-export interface OutputBounds {
+export interface OutputBounds extends OutputLimits {
   /**
    * With `'tsc'`, a TypeScript diagnostic (`file(line,col): message`) is listed once per message.
    */
   readonly dedupe: 'none' | 'tsc';
-  /**
-   * The most characters of each line.
-   */
-  readonly maxLineChars: number;
-  /**
-   * The most lines.
-   */
-  readonly maxLines: number;
-}
-
-/**
- * A check's output as the agent reads it.
- */
-interface BoundedOutput {
-  /**
-   * The kept lines.
-   */
-  readonly lines: readonly string[];
-  /**
-   * Whether anything was dropped or cut.
-   */
-  readonly shortened: boolean;
 }
 
 /**
@@ -136,17 +116,9 @@ const dedupeLine = (state: Deduplication, line: string): readonly [Deduplication
 };
 
 /**
- * A line to show, with how many more locations of its diagnostic it stands for.
- */
-interface ShownLine {
-  readonly line: string;
-  readonly repeats: Option.Option<number>;
-}
-
-/**
  * The lines with each TypeScript diagnostic listed once per message, the first with how many more locations share it.
  */
-const dedupeTsc = (lines: readonly string[]): readonly ShownLine[] => {
+const dedupeTsc: FoldLines = (lines) => {
   const start: Deduplication = {
     dropping: false,
     first: {},
@@ -159,80 +131,20 @@ const dedupeTsc = (lines: readonly string[]): readonly ShownLine[] => {
   return Array.map(Array.flatten(kept), (line, index) => {
     return {
       line,
-      repeats: Record.get(state.repeats, `${index}`),
+      mark: Option.map(Record.get(state.repeats, `${index}`), (count) => {
+        return `[+${count} more locations, same message]`;
+      }),
     };
   });
 };
 
 /**
- * Every line as it is, standing for itself only.
+ * A stop command's output shortened for the agent (`limitOutput`): TypeScript diagnostics listed once per message when
+ * the bounds ask for it (the first marked `[+N more locations, same message]`, the repeats dropped with their indented
+ * continuation lines, also behind a task prefix such as turbo's). Other lines, such as ESLint's, are kept as they are.
  */
-const keepAll = (lines: readonly string[]): readonly ShownLine[] => {
-  return Array.map(lines, (line) => {
-    return {
-      line,
-      repeats: Option.none(),
-    };
-  });
-};
+export const boundOutput = (text: string, bounds: OutputBounds): LimitedOutput => {
+  const fold = Match.value(bounds.dedupe).pipe(Match.when('tsc', Function.constant(dedupeTsc)), Match.when('none', Function.constant(showAll)), Match.exhaustive);
 
-/**
- * A line cut at the given length, saying how much was cut, then marked with the further locations it stands for.
- */
-const shownText = (maxLineChars: number) => {
-  return (shown: ShownLine) => {
-    const cut = shown.line.length <= maxLineChars ? shown.line : `${pipe(shown.line, String.slice(0, maxLineChars))}... [${shown.line.length - maxLineChars} more characters cut]`;
-
-    return Option.match(shown.repeats, {
-      onNone: Function.constant(cut),
-      onSome: (count) => {
-        return `${cut} [+${count} more locations, same message]`;
-      },
-    });
-  };
-};
-
-/**
- * Whether two lists of lines are the same.
- */
-const sameLines = Array.makeEquivalence(String.Equivalence);
-
-/**
- * At most the given number of lines, the last saying how many further lines are hidden.
- */
-const capLines = (lines: readonly string[], maxLines: number) => {
-  if (lines.length <= maxLines) {
-    return lines;
-  }
-
-  const kept = Array.take(lines, maxLines - 1);
-
-  return Array.append(kept, `(${lines.length - kept.length} further lines hidden)`);
-};
-
-/**
- * A check's output shortened for the agent: TypeScript diagnostics listed once per message when the bounds ask for it
- * (the first marked `[+N more locations, same message]`, the repeats dropped with their indented continuation lines,
- * also behind a task prefix such as turbo's), every line cut at `maxLineChars` (`... [N more characters cut]`), and at
- * most `maxLines` lines, the last `(N further lines hidden)`. Other lines, such as ESLint's, are kept as they are.
- */
-export const boundOutput = (text: string, bounds: OutputBounds): BoundedOutput => {
-  const lines = pipe(text, String.trimEnd, String.split('\n'));
-
-  const shown = Match.value(bounds.dedupe).pipe(
-    Match.when('tsc', () => {
-      return dedupeTsc(lines);
-    }),
-    Match.when('none', () => {
-      return keepAll(lines);
-    }),
-    Match.exhaustive,
-  );
-
-  const bounded = capLines(Array.map(shown, shownText(bounds.maxLineChars)), bounds.maxLines);
-
-  return {
-    lines: bounded,
-    shortened: !sameLines(bounded, lines),
-  };
+  return limitOutput(text, fold, bounds);
 };

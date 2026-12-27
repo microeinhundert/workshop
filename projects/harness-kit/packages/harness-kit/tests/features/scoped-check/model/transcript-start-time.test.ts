@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Function, Option } from 'effect';
 
-import { sessionStartTime } from '#src/features/stop-command/model/transcript-start-time.ts';
+import { sessionStartTime } from '#src/features/scoped-check/model/transcript-start-time.ts';
 
 describe('sessionStartTime', () => {
   it('is the first timestamp of the transcript', () => {

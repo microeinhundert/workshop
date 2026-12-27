@@ -3,9 +3,9 @@
 import { Array, Duration, Function, Option, Schema, String } from 'effect';
 
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
-import { CommandPrefixSchema, FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
+import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
+import { commandPrefixSchema, ToolGlobsSchema } from '#src/features/project-tool/model/project-tool.ts';
 import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts';
-import { GlobSchema } from '#src/shared/model/glob-match.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
 /**
@@ -28,20 +28,6 @@ const FormatterCommandSchema = Schema.NonEmptyArray(
 );
 
 /**
- * The files a formatter takes: one glob or several, relative to the folder the Policy works in.
- */
-const FormatterGlobsSchema = Schema.Union([
-  GlobSchema.annotate({
-    examples: ['src/**/*.ts'],
-  }),
-  Schema.NonEmptyArray(
-    GlobSchema.annotate({
-      examples: ['src/**/*.ts'],
-    }),
-  ),
-]);
-
-/**
  * A formatter a configuration writes out:
  *
  * - `glob`: the edited files it takes, one glob or several, relative to the folder the Policy works in.
@@ -54,7 +40,7 @@ const FormatterGlobsSchema = Schema.Union([
  *   install command.
  */
 const CustomFormatterSchema = Schema.Struct({
-  glob: FormatterGlobsSchema.annotate({
+  glob: ToolGlobsSchema.annotate({
     description: 'The edited files the formatter takes, one glob or several, relative to the folder the Policy works in.',
   }),
   missingHint: Schema.optionalKey(
@@ -74,7 +60,7 @@ const CustomFormatterSchema = Schema.Struct({
     }),
   ),
   wrapIf: Schema.optionalKey(
-    CommandPrefixSchema.annotate({
+    commandPrefixSchema('formatter').annotate({
       description: 'A prefix put before the command where a file is in the folder, such as `bundle exec` with a `Gemfile.lock`.',
     }),
   ),
@@ -85,7 +71,7 @@ const CustomFormatterSchema = Schema.Struct({
  */
 const PresetFormatterSchema = Schema.Struct({
   glob: Schema.optionalKey(
-    FormatterGlobsSchema.annotate({
+    ToolGlobsSchema.annotate({
       description: "The edited files the formatter takes, replacing the preset's own; one glob or several, relative to the folder the Policy works in.",
     }),
   ),

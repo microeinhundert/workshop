@@ -1,8 +1,9 @@
-import { causeProblem, existsWhenReadable } from '@microeinhundert/effect-kit';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Function, Option, Path, type PlatformError, Schema } from 'effect';
 
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { LOCKFILES, type ManagerFacts, requirePackageManager, tellsManager } from '#src/features/package-manager/model/package-manager.ts';
+import { folderHolds } from '#src/shared/api/folder-files.ts';
 
 /**
  * The one field of a `package.json` the detection reads.
@@ -44,9 +45,7 @@ const logManifestUnreadable = (file: string, error: PlatformError.PlatformError 
  * missing, no JSON or has none) and the lockfiles it holds.
  */
 const folderFacts = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-
   const manifest = path.join(folder, 'package.json');
 
   const field = yield* manifestField(manifest).pipe(
@@ -60,7 +59,7 @@ const folderFacts = Effect.fnUntraced(function* (folder: string) {
   const lockfiles = yield* Effect.filter(
     LOCKFILES,
     (lockfile) => {
-      return existsWhenReadable(fileSystem.exists(path.join(folder, lockfile)));
+      return folderHolds(folder, lockfile);
     },
     {
       concurrency: 'unbounded',
