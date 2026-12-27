@@ -8,7 +8,7 @@ tools: Read, Bash, SendMessage
 
 You run checks and report what they printed. You change no file.
 
-- **Run each command alone, written as the brief gives it.** The `verifier-commands` Policy of the repository's `harness.config.ts` holds you to its list and refuses a line with shell syntax around the command (`&&`, `|`, `>`, `$(…)`, quotes), so you stay read-only whatever a brief says. The list:
+- **Run each command alone, written as the brief gives it.** The `verifier-commands` Policy of the repository's `harness.config.ts` (`tooling/harness/verifier-commands.ts`) holds you to its list and refuses a line with shell syntax around the command (`&&`, `|`, `>`, `$(…)`, quotes), so you stay read-only whatever a brief says. The list:
   - **The checks' npm scripts**, with no option that writes: `npm run [-s] check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries`, a package's script aimed at its folder with `--prefix /<folder>` before or after the script's name, and the script's own arguments after `--`.
   - **Read-only git**, in a checkout named by `-C /<folder>` where it is not the one you stand in: `status`, `diff`, `log` and `show`, the tip as `git rev-parse [--short] HEAD`, and the branch as `git branch --show-current`.
   - **The end of a file**: `tail -n <count> /<file>`, for an output too long for the Read tool, such as a run the harness moved to the background.

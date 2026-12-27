@@ -225,6 +225,11 @@ export default defineConfig({
         reason: "The root's scripts run the harness kit: prepare builds it on every install, so its hooks run, and stop-check hands it a Stop payload, run from source, so CI runs the configuration's stop checks on a pull request.",
       },
       {
+        file: 'tooling/harness/',
+        projects: ['harness-kit'],
+        reason: "The modules of the root's harness configuration, which hold the answers of its own Policies, import the harness kit.",
+      },
+      {
         file: 'turbo.json',
         projects: ['workspace-checks'],
         reason: "The root's workspace:check task runs the workspace-checks bin from source over the repository.",
@@ -266,10 +271,6 @@ export default defineConfig({
           reason: "The issue tracker's commands name the repository their REST paths and searches address.",
         },
         {
-          file: 'harness.config.ts',
-          reason: 'The `merge-target` Policy names the repository whose pull requests it asks GitHub about, and accepts a `gh api` merge of no other.',
-        },
-        {
           file: 'package-lock.json',
           reason: 'The lockfile names the root package.',
         },
@@ -300,6 +301,10 @@ export default defineConfig({
         {
           file: 'README.md',
           reason: 'The root README is titled after the repository it describes.',
+        },
+        {
+          file: 'tooling/harness/merge-target.ts',
+          reason: 'The `merge-target` Policy names the repository whose pull requests it asks GitHub about, and accepts a `gh api` merge of no other.',
         },
       ],
     },

@@ -1,8 +1,8 @@
 import { workspaceRoot } from '@microeinhundert/workspaces';
-import { Effect, FileSystem, Path } from 'effect';
+import { Config, Effect, Option, Path } from 'effect';
 
 import { configProject } from '#tests/helpers/config-files.ts';
-import { linkConfigImports } from '#tooling/test/config-imports.ts';
+import { copyRepositoryConfig } from '#tooling/test/repository-config.ts';
 
 /**
  * The absolute path of a file or folder of the repository the kit is developed in, from the repository root's path
@@ -16,29 +16,30 @@ export const repositoryPath = Effect.fnUntraced(function* (relative: string) {
 });
 
 /**
- * The text of a file of the repository the kit is developed in, from the repository root's path.
+ * The folder the repository's configuration is copied from: the one `HARNESS_KIT_TEST_CONFIG` names, by its absolute
+ * path, which holds a proposed `harness.config.ts` with its modules at their paths from the repository root, else the
+ * repository itself. An agent that may not write the configuration proves the text it proposes this way.
  */
-export const repositoryText = Effect.fnUntraced(function* (relative: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const file = yield* repositoryPath(relative);
+const configFolder = Effect.gen(function* () {
+  const proposed = yield* Config.String('HARNESS_KIT_TEST_CONFIG').pipe(Config.option);
 
-  return yield* fileSystem.readFileString(file);
+  if (Option.isSome(proposed)) {
+    return proposed.value;
+  }
+
+  return yield* workspaceRoot(import.meta.dirname);
 });
 
 /**
- * A temporary project holding a copy of the repository's own `harness.config.ts`, in which the configuration's imports
- * resolve as they do in the repository: the kit to this package's build, and the packages it reads markers with to the
- * repository's. The project holds none of the kit's source, so the configuration finds no marked file there.
+ * A temporary project holding a copy of the repository's own `harness.config.ts` and the modules it imports, or of the
+ * proposed ones ({@link configFolder}), in which the kit they import is this package's build.
  */
 export const repositoryConfigProject = Effect.fnUntraced(function* () {
-  const config = yield* repositoryText('harness.config.ts');
   const repository = yield* workspaceRoot(import.meta.dirname);
+  const folder = yield* configFolder;
+  const project = yield* configProject({});
 
-  const root = yield* configProject({
-    'harness.config.ts': config,
-  });
+  yield* copyRepositoryConfig(repository, folder, project);
 
-  yield* linkConfigImports(repository, root);
-
-  return root;
+  return project;
 });

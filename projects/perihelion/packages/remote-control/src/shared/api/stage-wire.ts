@@ -65,6 +65,9 @@ export const WireColourPresets = ColourPresetsCommand.mapFields(
   Struct.evolve({
     presets: Function.constant(Schema.Array(WireColourPreset)),
   }),
+  {
+    unsafePreserveChecks: true,
+  },
 ).pipe(
   Schema.encodeKeys({
     presets: 'Presets',

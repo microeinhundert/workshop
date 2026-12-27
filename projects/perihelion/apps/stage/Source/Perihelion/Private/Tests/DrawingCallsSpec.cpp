@@ -80,7 +80,7 @@ static bool SendHttp(const FString& Body, TArray<FGiven>& Answers, const bool bI
 		Request.Body.Append(reinterpret_cast<const uint8*>(Text.Get()), Text.Length());
 	}
 
-	return Perihelion::RemoteControlGuard::Receive(Request, [&Answers](TUniquePtr<FHttpServerResponse>&& Response) {
+	return Perihelion::RemoteControlGuard::Preprocess(Request, [&Answers](TUniquePtr<FHttpServerResponse>&& Response) {
 		const FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(Response->Body.GetData()), Response->Body.Num());
 		Answers.Emplace(static_cast<int32>(Response->Code), FString::ConstructFromPtrSize(Text.Get(), Text.Length()));
 	});

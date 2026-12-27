@@ -228,8 +228,8 @@ static TOptional<FString> ApiFingerprintError()
 		{5, 0x6FBEE563u},
 		{6, 0xBAA8B703u},
 		{7, 0x4740C6DBu},
-		{8, 0x15329127u},
-		{9, 0xD927FD40u},
+		{8, 0x2BC77E64u},
+		{9, 0xF17FDC80u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

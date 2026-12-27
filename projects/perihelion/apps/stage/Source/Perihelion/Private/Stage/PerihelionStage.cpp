@@ -21,6 +21,7 @@
 #include "Hall/WorkingLightPart.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
+#include "Light/RigLightsPart.h"
 #include "LightReach.h"
 #include "Screens/ScreenCanvas.h"
 #include "Screens/ScreenPictures.h"
@@ -269,7 +270,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	if (Subscriptions && Subscriptions->HasSubscribers())
 	{
 		Subscriptions->Publish([this]() {
-			return Desk->StateOf(Frame);
+			return Reported(Desk->StateOf(Frame));
 		}, FApp::GetDeltaTime());
 	}
 }
@@ -492,7 +493,15 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 
 FPerihelionStageState APerihelionStage::GetState() const
 {
-	return Desk->State();
+	return Reported(Desk->State());
+}
+
+FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) const
+{
+	const UPerihelionRigLightsPart* const Rig = FindComponentByClass<UPerihelionRigLightsPart>();
+	State.HeadsWithoutImage = Rig ? Rig->HeadsWithoutImage() : 0;
+
+	return State;
 }
 
 // NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the others; a static function is the class's, not the actor's.

@@ -27,40 +27,55 @@ struct FStageCrossing
 };
 
 /**
+ * How much of a picture shows that comes in from the left, behind an edge a fifth of the frame's height wide, which
+ * starts and ends outside the frame.
+ */
+float StageWiped(float Crossed, float2 Place, float Aspect)
+{
+	const float Edge = lerp(-Aspect - 0.2, Aspect + 0.2, Crossed);
+	return 1.0 - smoothstep(Edge - 0.2, Edge + 0.2, clamp(Place.x, -Aspect, Aspect));
+}
+
+/**
+ * How much of a picture shows that comes in through a circle, which opens from the centre and has such an edge.
+ */
+float StageIrisOpened(float Crossed, float2 Place, float Aspect)
+{
+	const float Corner = sqrt(Aspect * Aspect + 1.0);
+	const float Edge = lerp(-0.2, Corner + 0.2, Crossed);
+	return 1.0 - smoothstep(Edge - 0.2, Edge + 0.2, min(length(Place), Corner));
+}
+
+/**
+ * How much of the picture that comes shows at a point.
+ */
+float StageCrossedIn(int Crossing, float Crossed, float2 Place, float Aspect)
+{
+	switch (Crossing)
+	{
+		case StageCrossingCut:
+			return Crossed < 0.5 ? 0.0 : 1.0;
+		case StageCrossingDip:
+			return saturate(2.0 * Crossed - 1.0);
+		case StageCrossingWipe:
+			return StageWiped(Crossed, Place, Aspect);
+		case StageCrossingIris:
+			return StageIrisOpened(Crossed, Place, Aspect);
+		default:
+			return Crossed;
+	}
+}
+
+/**
  * How much of each picture shows at a point of picture space, in a frame so many times as wide as high, once a share
  * of the crossing has gone. What lies past the frame crosses with its edge, so all of it has crossed at the end.
  */
 FStageCrossing StageCrossingAt(int Crossing, float Crossed, float2 Place, float Aspect)
 {
-	float To = Crossed;
-
-	if (Crossing == StageCrossingCut)
-	{
-		To = Crossed < 0.5 ? 0.0 : 1.0;
-	}
-	else if (Crossing == StageCrossingWipe)
-	{
-		// The edge is a fifth of the frame's height wide, and starts and ends outside the frame.
-		const float Edge = lerp(-Aspect - 0.2, Aspect + 0.2, Crossed);
-		To = 1.0 - smoothstep(Edge - 0.2, Edge + 0.2, clamp(Place.x, -Aspect, Aspect));
-	}
-	else if (Crossing == StageCrossingIris)
-	{
-		const float Corner = sqrt(Aspect * Aspect + 1.0);
-		const float Edge = lerp(-0.2, Corner + 0.2, Crossed);
-		To = 1.0 - smoothstep(Edge - 0.2, Edge + 0.2, min(length(Place), Corner));
-	}
-
 	FStageCrossing Shares;
-	Shares.From = 1.0 - To;
-	Shares.To = To;
-
-	if (Crossing == StageCrossingDip)
-	{
-		Shares.From = saturate(1.0 - 2.0 * Crossed);
-		Shares.To = saturate(2.0 * Crossed - 1.0);
-	}
-
+	Shares.To = StageCrossedIn(Crossing, Crossed, Place, Aspect);
+	// A dip has the one gone before the other comes.
+	Shares.From = Crossing == StageCrossingDip ? saturate(1.0 - 2.0 * Crossed) : 1.0 - Shares.To;
 	return Shares;
 }
 

@@ -31,6 +31,7 @@ const STATE_NAMES = {
   fixturesSource: 'FixturesSource',
   flashesHeldBack: 'FlashesHeldBack',
   flashForecast: 'FlashForecast',
+  headsWithoutImage: 'HeadsWithoutImage',
   isFlashWarningGiven: 'bIsFlashWarningGiven',
   isPlaying: 'bIsPlaying',
   lasersSource: 'LasersSource',

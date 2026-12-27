@@ -107,7 +107,7 @@ namespace Perihelion::Score
 		return RigLights::DimmerFor(Level * Brightness);
 	}
 
-	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier)
+	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier, const TOptional<int32> WaitingGobo)
 	{
 		checkf(Fixture.Carrier == ECarrier::Fixed || Carrier != nullptr, TEXT("A head on a rail or flown batten needs its carrier's state."));
 
@@ -206,7 +206,7 @@ namespace Perihelion::Score
 
 		const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Look.Color, Personalities::Profile);
 
-		const FWheels Wheels = WheelsAt(State.Clock.Beat, Fixture);
+		const FWheels Wheels = WheelsAt(State.Clock.Beat, Fixture, WaitingGobo);
 
 		FFixtureState Channels;
 		Channels.Pan = Aim.Pan;

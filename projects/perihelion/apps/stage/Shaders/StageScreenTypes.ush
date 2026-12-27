@@ -349,7 +349,7 @@ struct FStageScreenLayer
 	float Level;
 
 	/**
-	 * The power its light is raised to: above 1 only its brightest stays.
+	 * The power its light is raised to, up to full: above 1 only its brightest stays.
 	 */
 	float Contrast;
 

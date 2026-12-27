@@ -238,13 +238,13 @@ namespace
 	}
 
 	/**
-	 * A drawing full of lines, as close to one another as it is still taken with. None where the first is refused.
+	 * The dearest drawing full of lines that is still taken. None where the first is refused.
 	 */
 	Perihelion::FScreenDrawings::FShared DearestLogo()
 	{
 		Perihelion::FScreenDrawings::FShared Dearest;
 
-		for (int32 Count = 20; Count <= Perihelion::SvgLimits::Shapes; Count += 2)
+		for (int32 Count = 20; Count <= Perihelion::SvgLimits::Shapes; ++Count)
 		{
 			FString Lines;
 
@@ -261,7 +261,13 @@ namespace
 				break;
 			}
 
-			Dearest = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
+			auto Taken = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
+
+			// The one with the most lines need not be the dearest: its grid may be another.
+			if (!Dearest.IsValid() || Perihelion::SvgCost::PicturesAt(*Taken, {}) >= Perihelion::SvgCost::PicturesAt(*Dearest, {}))
+			{
+				Dearest = Taken;
+			}
 		}
 
 		return Dearest;

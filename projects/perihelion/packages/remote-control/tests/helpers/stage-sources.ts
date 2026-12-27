@@ -131,11 +131,25 @@ const enumHeaders = Effect.forEach(
 );
 
 /**
+ * The headers of how much the Desk holds and the lists of a command take.
+ */
+const LIMIT_HEADERS = {
+  colourPresets: readModule('Private', 'Stage', 'ColorPresets.h'),
+  names: readModule('Private', 'Stage', 'Names.h'),
+  screenDrawings: readModule('Private', 'Stage', 'ScreenDrawings.h'),
+  screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
+  screenPresets: readModule('Private', 'Stage', 'ScreenPresets.h'),
+  spreadLimits: readModule('Private', 'Stage', 'SpreadLimits.h'),
+  svgLimits: readModule('Private', 'Svg', 'SvgLimits.h'),
+};
+
+/**
  * The guard's ranges with the headers whose constants they name, the headers of the commands' structs, and the tables
  * of the screens' generators and effects.
  */
 const sourceTexts = Effect.all(
   {
+    ...LIMIT_HEADERS,
     backdrop: readModule('Public', 'Backdrop.h'),
     commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
     commandStructs,
@@ -147,13 +161,10 @@ const sourceTexts = Effect.all(
     screenContent: readModule('Public', 'ScreenContent.h'),
     screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
     screenDrawingLook: readModule('Public', 'ScreenDrawingLook.h'),
-    screenDrawings: readModule('Private', 'Stage', 'ScreenDrawings.h'),
     screenEffectFields: readModule('Private', 'Stage', 'ScreenEffectFields.cpp'),
-    screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
     screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
     showFrame: readModule('Public', 'ShowFrame.h'),
     stageActor: readModule('Public', 'PerihelionStage.h'),
-    svgLimits: readModule('Private', 'Svg', 'SvgLimits.h'),
   },
   {
     concurrency: 1,

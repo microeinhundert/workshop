@@ -8,7 +8,11 @@ Each slice of the kit is documented in its own file under `docs/`, so changes to
 
 ## The configuration the kit is built under
 
-While the kit lives in this repository (ADR 0009), the repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file (`tsconfig.json`, with the file among the task's inputs in `turbo.json`, as for the tests). The kit is a peer dependency of the root `package.json`, as every workspace whose bin the root runs is ([Tooling](../../../../docs/conventions.md#tooling) says why). The configuration has no unit tests of its own ([Tests](../../../../docs/conventions.md#tests)): the kit's built-in Policies are tested over fixture configurations, the startup test times a hook under it, and the suites `tests/app/cli.repository-config*.test.ts` run the bundled hook under a copy of it (`tests/helpers/repository-policies.ts`) for what its own Policies decide. They are the net of every edit to its patterns: a command one of them reads wrongly becomes a case there, and an edit that changes an answer on purpose changes the case in the same pull request.
+While the kit lives in this repository (ADR 0009), the repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file with the modules of `tooling/harness/` it imports (`tsconfig.json`, with both among the task's inputs in `turbo.json`, as for the tests). The kit is a peer dependency of the root `package.json`, as every workspace whose bin the root runs is ([Tooling](../../../../docs/conventions.md#tooling) says why).
+
+The configuration has no unit tests of its own ([Tests](../../../../docs/conventions.md#tests)): the kit's built-in Policies are tested over fixture configurations, the startup test times a hook under it, and the suites `tests/app/cli.repository-config*.test.ts` run the bundled hook under a copy of it and its modules (`tests/helpers/repository-policies.ts`) for what its own Policies decide. They are the net of every edit to its patterns: a command one of them reads wrongly becomes a case there, and an edit that changes an answer on purpose changes the case in the same pull request.
+
+An agent, to which the configuration and its modules are denied, writes a proposed text into a folder outside the checkout and proves it there with `HARNESS_KIT_TEST_CONFIG` ([A configuration of several modules](docs/configuration.md#a-configuration-of-several-modules)).
 
 ## Testing
 

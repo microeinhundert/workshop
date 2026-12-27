@@ -46,9 +46,10 @@ namespace Perihelion::Score
 	double DimmerFor(double Level, const FLinearColor& Color);
 
 	/**
-	 * A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head).
+	 * A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head), with the slot its
+	 * gobo wheel waits at in place of the score's, if any (`WheelsAt`).
 	 */
-	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier);
+	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier, TOptional<int32> WaitingGobo = {});
 
 	/**
 	 * A laser projector's look for a show state: the act's, or the answer cue's once the cue has taken over, each faded

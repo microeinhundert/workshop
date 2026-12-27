@@ -108,12 +108,6 @@ namespace Perihelion::RemoteControlGuard
 	TOptional<FRefusal> Take(FStoring&& Storing, FDrawingQueue::FAnswer Answer);
 
 	/**
-	 * Takes a request of Remote Control's router: answers one that is refused and, once they are built, one that stores
-	 * drawings, and says of every other that it is not handled, so the engine goes on with it.
-	 */
-	bool Receive(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete);
-
-	/**
 	 * Why a request to a route of Remote Control may not go on, none where it may; the body is the request's JSON text,
 	 * decoded as the engine decodes it.
 	 */
@@ -151,6 +145,13 @@ namespace Perihelion::RemoteControlGuard
 	 * page of the allowed origin reads why it was refused and a page of another origin reads nothing.
 	 */
 	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request);
+
+	/**
+	 * Answers a request the guard refuses and, once they are built, one that stores drawings, and lets every other one
+	 * go on to the engine: whether it answers. Remote Control asks it before it reads a request, so nothing of a refused
+	 * command reaches the stage.
+	 */
+	bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete);
 
 	/**
 	 * Starts guarding Remote Control, where its web module serves.

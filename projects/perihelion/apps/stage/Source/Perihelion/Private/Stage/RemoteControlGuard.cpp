@@ -2034,7 +2034,7 @@ namespace Perihelion::RemoteControlGuard
 		}
 	}
 
-	bool Receive(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
+	bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
 	{
 		FJudgement Judgement = JudgementOfRequest(Request);
 		TOptional<FRefusal> Refusal;
@@ -2278,7 +2278,7 @@ namespace Perihelion::RemoteControlGuard
 			return;
 		}
 
-		PreprocessorHandle = Module->RegisterRequestPreprocessor(FHttpRequestHandler::CreateStatic(&Receive));
+		PreprocessorHandle = Module->RegisterRequestPreprocessor(FHttpRequestHandler::CreateStatic(&Preprocess));
 
 		for (const TCHAR* const Message : UnroutedMessages)
 		{

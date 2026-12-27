@@ -96,7 +96,7 @@ void FMeasuredPictureSpec::Define()
 			FPerihelionFixture Head;
 			Head.Id = 1;
 			Head.Parameters.Dimmer = FPerihelionNumbers::Hard(0.5);
-			Programmer.Program(FPerihelionFixtures{{Head}});
+			Programmer.Program(FPerihelionFixtures{{Head}}, 0.0);
 
 			/**
 			 * The frame of a step, its light kept in a memory.

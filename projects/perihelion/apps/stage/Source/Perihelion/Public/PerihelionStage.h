@@ -243,6 +243,11 @@ private:
 	 */
 	void LetDrawingsLand();
 
+	/**
+	 * The desk's state with what only the parts know of the frame they last showed.
+	 */
+	FPerihelionStageState Reported(FPerihelionStageState State) const;
+
 	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */
 	void ShowFrame();
 

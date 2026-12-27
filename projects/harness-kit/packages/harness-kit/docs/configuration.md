@@ -25,6 +25,16 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 The bin turns on Node's compile cache (`enableCompileCache` of `@microeinhundert/kit-foundation/compile-cache`) before it loads its program, so a warm hook reuses the compiled bundle and the type-stripped `harness.config.ts` instead of compiling them on every call. It keeps the cache in `node_modules/.cache/harness-kit/compile-cache/` of the package that holds the bundle (the kit's own `node_modules`, writable in a checkout and, for a user who owns the install, in an installed copy), one folder per installed kit, never in `dist/` (whose files a build writes, turbo caches and the freshness check lists) nor in the temporary folder every Node on the machine shares (`/tmp/node-compile-cache` by default, where every bundle copy and test project added entries without limit); a `NODE_COMPILE_CACHE` the process starts with wins, as the kit's tests point it at a folder of their run, and an install it cannot write runs without the cache.
 
+## A configuration of several modules
+
+A `harness.config.ts` may import TypeScript modules that lie beside it, so a Policy written in code gets a file of its own. The hook loads them as it loads the file, under the same 5 seconds:
+
+- **Import by the relative path, with the `.ts` ending** (`./tooling/harness/merge-target.ts`): Node strips the types but adds no ending to a path. A subpath import (`#tooling/…`) resolves through the `imports` of the project's `package.json`, which the sync does not protect, so a session that may edit that file could point the configuration at other modules.
+- **Deny the modules' folder yourself.** `settings sync` protects the configuration file and its `extend` chain, not what the file imports, and a session that may edit a module can loosen the Policy in it. Write the rule into the configuration's `permissions.deny`: `Edit(/tooling/harness/**)`, whose leading slash is the project's root.
+- **Each module costs every hook call** its load: the repository's own configuration in seven files instead of one took about 2 ms more CPU time per call.
+
+The tests of the kit copy the repository's configuration with the modules of `tooling/harness/`. With `HARNESS_KIT_TEST_CONFIG=<folder>`, an absolute path, they take both from that folder instead, so a proposed configuration runs through the `cli.repository-config` suites and the startup test before it is in place. Run them from the package (`npm test`, `npx vp test run <file>`): Turborepo hands its tasks no variable they do not declare, so a run from the repository root would test the configuration in place instead.
+
 ## Tools for whoever writes a configuration
 
 - **`harness-kit settings sync`** writes the hook entries, the permission rules and the sandbox ([The sync owns the deny and ask lists](permissions.md#the-sync-owns-the-deny-and-ask-lists)) into the `.claude/settings.json` of the repository root, the same root config discovery reads (`repositoryRoot`: the git toplevel of `CLAUDE_PROJECT_DIR`, else of the working directory), so a run from a subfolder writes the toplevel's file and a run inside a linked or nested worktree that worktree's own.
@@ -104,3 +114,5 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`. What configu
 | its tests                                                                                | `tests/app/cli/config-command.proposed.test.ts`   |
 | `defineConfig`                                                                           | `src/features/config/model/define-config.ts`      |
 | `ExplainedPolicies`                                                                      | `src/features/hook/lib/hook-explain.ts`           |
+| `HARNESS_KIT_TEST_CONFIG`                                                                | `tests/helpers/repository-files.ts`               |
+| —                                                                                        | `tooling/test/repository-config.ts`               |
