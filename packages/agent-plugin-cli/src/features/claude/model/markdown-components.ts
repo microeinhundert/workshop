@@ -1,11 +1,12 @@
 import { Array, Function, Option, pipe, Predicate, Result, type Schema, String } from 'effect';
 
-import { isStringOrStrings, stringOf } from '#src/features/claude/model/claude-json.ts';
 import { MANIFEST_FILE } from '#src/features/claude/model/claude-manifest.ts';
 import { type DeclaredPath, declaredPaths } from '#src/features/claude/model/component-paths.ts';
+import { isStringOrStrings } from '#src/features/claude/model/string-or-strings.ts';
 import { entriesBelow, entryAt, type PluginSnapshot, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, isFailure, warning } from '#src/shared/model/diagnostic.ts';
 import { type FrontMatter, requireOptionalFrontMatter } from '#src/shared/model/front-matter.ts';
+import { stringOf } from '#src/shared/model/json-value.ts';
 import { folderOf } from '#src/shared/model/package-path.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 

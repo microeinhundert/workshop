@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, Schema } from 'effect';
+import { Array, Function, Match, Predicate, Record, Schema } from 'effect';
 
 import { valueAs } from '#src/shared/model/json-shape.ts';
 
@@ -16,22 +16,6 @@ export const objectOf = valueAs(Schema.JsonObject);
  * The value of a JSON array, else none.
  */
 export const arrayOf = valueAs(Schema.Array(Schema.Json));
-
-/**
- * Whether a JSON value is a string or an array of strings, the form Claude Code takes a list of names or paths in.
- */
-export const isStringOrStrings = (value: Schema.Json) => {
-  if (Predicate.isString(value)) {
-    return true;
-  }
-
-  return pipe(
-    arrayOf(value),
-    Option.exists((items) => {
-      return Array.every(items, Predicate.isString);
-    }),
-  );
-};
 
 /**
  * The name JSON gives a value's type, for messages such as "got number".

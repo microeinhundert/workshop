@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { arrayOf, entriesOf, isStringOrStrings, objectOf, stringOf, typeName } from '#src/features/claude/model/claude-json.ts';
+import { arrayOf, entriesOf, objectOf, stringOf, typeName } from '#src/shared/model/json-value.ts';
 
-describe('Claude JSON helpers', () => {
+describe('JSON values', () => {
   it('reads a value only as its own JSON type', () => {
     assert.deepStrictEqual(stringOf('a'), Option.some('a'));
     assert.isTrue(Option.isNone(stringOf(1)));
@@ -19,15 +19,6 @@ describe('Claude JSON helpers', () => {
     assert.isTrue(Option.isNone(objectOf(null)));
     assert.deepStrictEqual(arrayOf([1]), Option.some([1]));
     assert.isTrue(Option.isNone(arrayOf({})));
-  });
-
-  it('takes a string or an array of strings as a list of names', () => {
-    assert.isTrue(isStringOrStrings('./a'));
-    assert.isTrue(isStringOrStrings(['./a', './b']));
-    assert.isTrue(isStringOrStrings([]));
-    assert.isFalse(isStringOrStrings(['./a', 1]));
-    assert.isFalse(isStringOrStrings({}));
-    assert.isFalse(isStringOrStrings(1));
   });
 
   it('names the type of a JSON value', () => {

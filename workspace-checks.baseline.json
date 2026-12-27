@@ -22,7 +22,6 @@
     "apps/docs/src/shared/model/site-links.ts: test-only export BuiltPage",
     "apps/docs/src/shared/model/site-links.ts: test-only export brokenLinks",
     "apps/docs/src/shared/ui/layout-options.ts: test-only export NAV_TITLE",
-    "packages/agent-plugin-cli/src/features/chatgpt/model/brand-colors.ts: test-only export contrastRatio",
     "packages/agent-plugin-cli/src/features/chatgpt/model/chatgpt-platform.ts: test-only export CHATGPT_SKILLS",
     "packages/agent-plugin-cli/src/features/claude/model/claude-manifest.ts: test-only export COMPONENT_FIELDS",
     "packages/agent-plugin-cli/src/features/claude/model/manifest-fields.ts: test-only export KEBAB_CASE",

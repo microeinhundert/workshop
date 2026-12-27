@@ -1,9 +1,9 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Result, Schema, String } from 'effect';
 
-import { stringOf, typeName } from '#src/features/claude/model/claude-json.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import { requireFields } from '#src/shared/model/json-shape.ts';
+import { stringOf, typeName } from '#src/shared/model/json-value.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**

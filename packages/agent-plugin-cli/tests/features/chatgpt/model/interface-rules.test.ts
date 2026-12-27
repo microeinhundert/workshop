@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { expectInterface, expectManifest, expectSnapshot, repeated } from '#tests/helpers/chatgpt-interface.ts';
 import { pngBytes, svgBytes } from '#tests/helpers/image-bytes.ts';
-import { expectInterface, expectManifest, expectSnapshot, repeated } from '#tests/helpers/interface-check.ts';
 import { PLUGIN_FILES } from '#tests/helpers/plugin-fixture.ts';
 import { pluginSnapshot, withoutFile } from '#tests/helpers/plugin-snapshot.ts';
 
