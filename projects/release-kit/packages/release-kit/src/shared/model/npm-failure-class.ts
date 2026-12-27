@@ -1,27 +1,6 @@
 import { Array, Option, pipe, String } from 'effect';
 
-/**
- * How a failure of a platform is met: `transient` is retried inside the step on a bounded schedule, `actionable`
- * fails the job with an annotation naming the fix, `final` stops for good (a rejection, a version on a registry from
- * another commit).
- */
-export type FailureClass = 'actionable' | 'final' | 'transient';
-
-/**
- * The class of a GitHub answer that is not a success: a server error, 429 or a 403 of a spent rate limit
- * (`x-ratelimit-remaining: 0`) is transient; any other refusal (401, 403, 404, 422) needs a person.
- */
-export const gitHubStatusClass = (status: number, rateLimitRemaining: Option.Option<string>): FailureClass => {
-  if (status >= 500 || status === 429) {
-    return 'transient';
-  }
-
-  if (status === 403 && Option.contains(rateLimitRemaining, '0')) {
-    return 'transient';
-  }
-
-  return 'actionable';
-};
+import type { FailureClass } from '#src/shared/model/failure-class.ts';
 
 /**
  * The error code npm printed, from its `npm error code E…` line or the `"code"` of the JSON it prints under `--json`.

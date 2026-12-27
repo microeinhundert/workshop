@@ -1,8 +1,8 @@
-import { Array, Effect, Option, Record, Result, Struct } from 'effect';
+import { Array, Option, Result, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import { GitHubNotAsExpected, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
-import type { Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, ReleasePublication, WorkflowDispatch } from '#src/shared/model/github-records.ts';
+import type { Deployment, DeploymentRequest, DeploymentStatus } from '#src/shared/model/github-records.ts';
 import { withEnvironment } from '#tests/helpers/fake-settings.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
 
@@ -133,111 +133,9 @@ const deploymentsOf = (environment: string) => {
 };
 
 /**
- * Records a manual run started in the world.
+ * GitHub's Deployments over the world, newest first with `auto_inactive`.
  */
-const dispatchWorkflow = (dispatch: WorkflowDispatch) => {
-  return (state: World) => {
-    return Result.succeed(
-      leaves(
-        Struct.assign(state, {
-          dispatches: Array.append(state.dispatches, dispatch),
-        }),
-      ),
-    );
-  };
-};
-
-/**
- * The workflow file a world's run ran; a run the world lacks fails as GitHub does.
- */
-const runWorkflow = (world: FakeWorld, run: string) => {
-  return Effect.flatMap(readWorld(world, Struct.get('runs')), (runs) => {
-    return Effect.fromOption(Record.get(runs, run), () => {
-      return GitHubRequestFailed.make({
-        fix: 'Name a run of the repository.',
-        message: `The repository has no workflow run ${run}.`,
-        reason: GitHubNotAsExpected.make({}),
-      });
-    });
-  });
-};
-
-/**
- * Deletes a world's release; its tag stays.
- */
-const deleteRelease = (id: number) => {
-  return (state: World) => {
-    return Result.succeed(
-      leaves(
-        Struct.assign(state, {
-          releases: Array.filter(state.releases, (release) => {
-            return release.id !== id;
-          }),
-        }),
-      ),
-    );
-  };
-};
-
-/**
- * The releases with the one of the same id replaced.
- */
-const replaced = (releases: readonly GitHubRelease[], replacement: GitHubRelease) => {
-  return Array.map(releases, (release) => {
-    if (release.id !== replacement.id) {
-      return release;
-    }
-
-    return replacement;
-  });
-};
-
-/**
- * Publishes a world's draft release with its prerelease flag, making it the latest where asked.
- */
-const publishRelease = (id: number, publication: ReleasePublication) => {
-  return (state: World) => {
-    const found = Array.findFirst(state.releases, (release) => {
-      return release.id === id;
-    });
-
-    if (Option.isNone(found)) {
-      return Result.fail(
-        GitHubRequestFailed.make({
-          fix: 'Publish a release that exists.',
-          message: `The world has no release ${id}.`,
-          reason: GitHubNotAsExpected.make({}),
-        }),
-      );
-    }
-
-    const published = Struct.assign(found.value, {
-      draft: false,
-      prerelease: publication.prerelease,
-    });
-
-    const written: Written<GitHubRelease> = {
-      answer: published,
-      state: Struct.assign(state, {
-        latest: publication.makeLatest ? Option.some(id) : state.latest,
-        releases: replaced(state.releases, published),
-      }),
-    };
-
-    return Result.succeed(written);
-  };
-};
-
-/**
- * The operations of GitHub's side of approval.
- */
-type ApprovalPort = Pick<GitHubPort, 'createDeployment' | 'createDeploymentStatus' | 'deleteRelease' | 'deployments' | 'dispatchWorkflow' | 'publishRelease' | 'runWorkflow'>;
-
-/**
- * GitHub's side of approval over the world: Deployments newest first with `auto_inactive`, publishing and deleting
- * releases (a published one claiming the latest where asked), the workflow each run ran, and the manual runs started.
- */
-export const fakeApproval = (world: FakeWorld): ApprovalPort => {
+export const fakeDeployments = (world: FakeWorld): Pick<GitHubPort, 'createDeployment' | 'createDeploymentStatus' | 'deployments'> => {
   return {
     createDeployment: (request) => {
       return writeWorld(world, createDeployment(request));
@@ -245,20 +143,8 @@ export const fakeApproval = (world: FakeWorld): ApprovalPort => {
     createDeploymentStatus: (id, status) => {
       return writeWorld(world, createDeploymentStatus(id, status));
     },
-    deleteRelease: (id) => {
-      return writeWorld(world, deleteRelease(id));
-    },
     deployments: (environment) => {
       return readWorld(world, deploymentsOf(environment));
-    },
-    dispatchWorkflow: (dispatch) => {
-      return writeWorld(world, dispatchWorkflow(dispatch));
-    },
-    publishRelease: (id, publication) => {
-      return writeWorld(world, publishRelease(id, publication));
-    },
-    runWorkflow: (run) => {
-      return runWorkflow(world, run);
     },
   };
 };

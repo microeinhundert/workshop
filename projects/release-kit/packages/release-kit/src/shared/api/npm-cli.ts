@@ -4,9 +4,9 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
+import { npmCodeClass, npmErrorCode } from '#src/shared/model/npm-failure-class.ts';
 import { NpmCommandFailed, NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 import { requireNpmFloor } from '#src/shared/model/npm-floor.ts';
-import { npmCodeClass, npmErrorCode } from '#src/shared/model/platform-failure-class.ts';
 
 /**
  * How long an npm command may take before it is stopped: packing or staging a package takes seconds.

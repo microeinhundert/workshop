@@ -1,16 +1,11 @@
-import { Array, Context, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
 import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import type { RunPlace } from '#src/shared/api/run-place.ts';
 import { answerOfStatusFailure, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
+import { gitHubStatusClass } from '#src/shared/model/github-failure-class.ts';
 import { GitHubAnswerBroken, GitHubBrokenOff, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubRequestFailed, GitHubUnanswered, GitHubUnavailable, GitHubUnreadable } from '#src/shared/model/github-failures.ts';
-import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
-
-/**
- * The most items a page of a GitHub listing holds.
- */
-export const PER_PAGE = 100;
 
 /**
  * One request to GitHub: what release-kit was doing (for a failure's message) and the token permission it needs (for
@@ -371,19 +366,4 @@ export const repositoryUrl = (connection: GitHubConnection) => {
  */
 export const pathOf = (name: string) => {
   return pipe(name, String.split('/'), Array.map(encodeURIComponent), Array.join('/'));
-};
-
-/**
- * Every item of a listing, page by page until a page holds fewer than {@link PER_PAGE} items.
- */
-export const allPages = <Item, Failure>(page: (number: number) => Effect.Effect<readonly Item[], Failure>) => {
-  const pages = Stream.paginate(1, (number: number) => {
-    return Effect.map(page(number), (items) => {
-      const next = items.length < PER_PAGE ? Option.none<number>() : Option.some(number + 1);
-
-      return Tuple.make(items, next);
-    });
-  });
-
-  return Stream.runCollect(pages);
 };

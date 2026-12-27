@@ -58,7 +58,7 @@ const downloadedSite = Effect.fnUntraced(function* () {
   return yield* fileSystem.readFileString(file);
 });
 
-layer(NodeServices.layer)('GitHub over REST: Pages', (it) => {
+layer(NodeServices.layer)('GitHub over REST: asset downloads', (it) => {
   it.effect("follows the asset's redirect to another host without sending the token there", () => {
     return Effect.gen(function* () {
       const fetch = answeringAsset((url) => {

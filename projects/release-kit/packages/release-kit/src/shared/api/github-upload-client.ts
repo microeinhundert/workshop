@@ -6,4 +6,4 @@ import type { HttpClient } from 'effect/http';
  * sends every stream chunked, without its length. It follows no redirect, so that the token it
  * sends reaches no other host. The command line gives it Node's own HTTP client.
  */
-export class UploadClient extends Context.Service<UploadClient, HttpClient.HttpClient>()('@microeinhundert/release-kit/shared/api/upload-client/UploadClient') {}
+export class UploadClient extends Context.Service<UploadClient, HttpClient.HttpClient>()('@microeinhundert/release-kit/shared/api/github-upload-client/UploadClient') {}

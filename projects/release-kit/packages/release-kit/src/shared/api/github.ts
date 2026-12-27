@@ -5,8 +5,8 @@ import { ChildProcessSpawner } from 'effect/process';
 import { gitHubConnection } from '#src/shared/api/github-connection.ts';
 import { gitHubIdentity } from '#src/shared/api/github-identity.ts';
 import { gitHubOverRest } from '#src/shared/api/github-live.ts';
+import { UploadClient } from '#src/shared/api/github-upload-client.ts';
 import { setVariable } from '#src/shared/api/set-variable.ts';
-import { UploadClient } from '#src/shared/api/upload-client.ts';
 import type { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type {
   AssetUpload,
