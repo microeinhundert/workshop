@@ -19,4 +19,14 @@ describe('limitOutput', () => {
     assert.deepStrictEqual(Array.get(limited.lines, 119), Option.some('(81 further lines hidden)'));
     assert.isTrue(limited.shortened);
   });
+
+  it('blank lines around the output are left out and do not count as shortened, while the first line keeps its indentation', () => {
+    const limited = limitOutput('\n  \r\n\n  src/a.ts\n\n  1:7  error\n\n', showAll, {
+      maxLineChars: 300,
+      maxLines: 120,
+    });
+
+    assert.deepStrictEqual(limited.lines, ['  src/a.ts', '', '  1:7  error']);
+    assert.isFalse(limited.shortened);
+  });
 });

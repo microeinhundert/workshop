@@ -59,10 +59,9 @@ const RECIPES: readonly RepositoryMessage[] = [
     pages: ['recipes/lint-before-stop.mdx'],
     project: RECIPE_PROJECT,
     steps: [edited('src/cart.ts'), STOP],
-    // ESLint starts its report with an empty line.
+    // ESLint starts its report with an empty line, which the agent is not shown.
     text: unindent`
       \`node_modules/.bin/eslint --no-warn-ignored src/cart.ts\` failed (exit 1). Fix these issues:
-
 
       /work/repository/src/cart.ts
         1:7  error  'total' is assigned a value but never used  no-unused-vars

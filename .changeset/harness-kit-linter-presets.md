@@ -9,3 +9,5 @@ The presets `rubocop`, `ruff` and `standardrb` of `format-on-edit` leave a file 
 The `biome` preset runs with a `biome.jsonc`, `.biome.json` or `.biome.jsonc` too, and the `rubocop` preset with a `.config/.rubocop.yml` or `.config/rubocop/config.yml`. If you replaced `whenFile` for one of these names, you can remove it.
 
 A changed file whose path starts with `@` reaches a linter as that file, never as a list of more arguments.
+
+The output of a failed linter or stop command reaches the agent without the blank lines it starts with, as ESLint's does.
