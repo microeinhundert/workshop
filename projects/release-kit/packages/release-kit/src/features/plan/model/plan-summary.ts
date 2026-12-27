@@ -1,5 +1,6 @@
 import { Array, Function, Option } from 'effect';
 
+import type { FilePublication, FileRelease } from '#src/features/plan/model/file-plan.ts';
 import type { LaneDeploy, SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
@@ -38,6 +39,20 @@ const siteReleaseItem = (release: SiteRelease) => {
 };
 
 /**
+ * A release of a `files` target as the summary lists it, with the files its GitHub Release still lacks.
+ */
+const fileReleaseItem = (release: FileRelease) => {
+  return item(`${release.workspace} ${release.version} (files) into ${release.lane}, tagged ${release.tag}, attaching ${Array.join(release.files, ', ')}`);
+};
+
+/**
+ * The publication of a complete draft as the summary lists it.
+ */
+const filePublicationItem = (publication: FilePublication) => {
+  return item(`${publication.workspace} ${publication.version} into ${publication.lane}, the draft GitHub Release on ${publication.tag}`);
+};
+
+/**
  * A site deployment the run makes now as the summary lists it, with the lane's intended release it replaces.
  */
 const siteDeployItem = (deploy: SiteDeploy) => {
@@ -69,12 +84,12 @@ export const awaitingLine = (configFile: string, waiting: LaneRelease) => {
 };
 
 /**
- * A release plan as the job summary shows it, in Markdown: its npm and Pages releases, the site deployments it makes,
- * then what awaits approval (the commands of each version naming the Project's configuration file, and the manual run
- * each site deployment awaiting a sign-off needs) and the notices.
+ * A release plan as the job summary shows it, in Markdown: its releases of every kind of target, the complete drafts it
+ * publishes and the site deployments it makes, then what awaits approval (the commands of each version naming the
+ * Project's configuration file, and the manual run each site deployment awaiting a sign-off needs) and the notices.
  */
 export const planSummary = (configFile: string, plan: ReleasePlan) => {
-  const releases = Array.appendAll(Array.map(plan.releases, releaseItem), Array.map(plan.siteReleases, siteReleaseItem));
+  const releases = Array.flatten([Array.map(plan.releases, releaseItem), Array.map(plan.siteReleases, siteReleaseItem), Array.map(plan.fileReleases, fileReleaseItem)]);
 
   const body = Array.match(releases, {
     onEmpty: Function.constant('Nothing to release.'),
@@ -95,5 +110,12 @@ export const planSummary = (configFile: string, plan: ReleasePlan) => {
     return awaitingLine(configFile, waiting);
   });
 
-  return `## Release plan of ${plan.project}\n\n${body}\n${section('Site deployments', Array.map(deploys, siteDeployItem))}${section('Awaiting approval', Array.appendAll(awaiting, Array.map(signOffs, signOffLine)))}${section('Notices', Array.map(plan.notices, item))}`;
+  const sections = [
+    section('Complete drafts to publish', Array.map(plan.filePublications, filePublicationItem)),
+    section('Site deployments', Array.map(deploys, siteDeployItem)),
+    section('Awaiting approval', Array.appendAll(awaiting, Array.map(signOffs, signOffLine))),
+    section('Notices', Array.map(plan.notices, item)),
+  ];
+
+  return `## Release plan of ${plan.project}\n\n${body}\n${Array.join(sections, '')}`;
 };

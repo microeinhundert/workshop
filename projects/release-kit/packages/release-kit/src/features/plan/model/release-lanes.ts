@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import { carries, type Lane, laneDistTag, type LaneSource, type LaneSourceKind, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { carries, type FilesTarget, type Lane, laneDistTag, type LaneSource, type LaneSourceKind, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
@@ -227,10 +227,20 @@ export const pagesTargetOf = (config: ReleaseConfig, workspace: string) => {
 };
 
 /**
- * The lanes that may receive a Pages target's versions first: for a prerelease, the `release` lane named after its pre
- * tag; for a stable version, its `release` lanes that start a chain; each one the target carries, by name.
+ * The configuration's `files` target of a workspace, none where it has none.
  */
-export const siteReleaseLanes = (config: ReleaseConfig, target: PagesTarget, version: string) => {
+export const filesTargetOf = (config: ReleaseConfig, workspace: string) => {
+  return Array.findFirst(config.targets, (candidate): candidate is FilesTarget => {
+    return candidate.kind === 'files' && candidate.workspace === workspace;
+  });
+};
+
+/**
+ * The lanes that may receive a version of a target without dist-tags first: for a prerelease, the `release` lane named
+ * after its pre tag; for a stable version, its `release` lanes that start a chain; each one the target carries, by
+ * name.
+ */
+export const versionReleaseLanes = (config: ReleaseConfig, target: FilesTarget | PagesTarget, version: string) => {
   return Option.match(preTagOf(version), {
     onNone: () => {
       return firstReleaseLanes(config, target);
@@ -245,6 +255,45 @@ export const siteReleaseLanes = (config: ReleaseConfig, target: PagesTarget, ver
           onSome: Function.constant([tag]),
         }),
       );
+    },
+  });
+};
+
+/**
+ * The notice of a prerelease no lane of its target takes.
+ */
+export const prereleaseLaneNotice = (label: string) => {
+  return `${label} is a prerelease, but the target carries no \`release\` lane named after its pre tag, so it is not released.`;
+};
+
+/**
+ * The lane a stable version of files goes to by default.
+ */
+const STABLE_LANE = 'prod';
+
+/**
+ * The lane a `files` target's version is released into ({@link versionReleaseLanes}): a stable version's is `prod`
+ * where the target carries it, else its only one. The notice that says why where there is none or no telling which.
+ */
+export const requireFilesLane = (config: ReleaseConfig, target: FilesTarget, version: string): Result.Result<string, readonly string[]> => {
+  const lanes = versionReleaseLanes(config, target, version);
+
+  return Array.match(lanes, {
+    onEmpty: () => {
+      return Result.fail(Option.isSome(preTagOf(version)) ? [prereleaseLaneNotice(`${target.workspace} ${version}`)] : []);
+    },
+    onNonEmpty: ([only, ...others]) => {
+      if (Array.contains(lanes, STABLE_LANE)) {
+        return Result.succeed(STABLE_LANE);
+      }
+
+      if (Array.isReadonlyArrayEmpty(others)) {
+        return Result.succeed(only);
+      }
+
+      return Result.fail([
+        `${target.workspace} ${version} is a stable version, but the target carries several \`release\` lanes that start a chain (${Array.join(lanes, ', ')}) and none is \`${STABLE_LANE}\`, so release-kit cannot tell which one it goes to: call one \`${STABLE_LANE}\`, or name one in the target’s \`lanes\`.`,
+      ]);
     },
   });
 };

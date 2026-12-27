@@ -42,7 +42,7 @@ const repeatedNameProblems = ({ index, target }: PlacedFiles): readonly string[]
  * What a target attaches to its GitHub Release by itself: the name, as a template of the version, and what it is. None
  * for a `files` target, whose files are named in the configuration.
  */
-const ownAsset = (target: Target) => {
+export const ownAsset = (target: Target) => {
   return Match.value(target).pipe(
     Match.discriminatorsExhaustive('kind')({
       files: () => {

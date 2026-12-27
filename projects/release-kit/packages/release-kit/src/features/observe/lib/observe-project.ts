@@ -1,7 +1,8 @@
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Record, Tuple } from 'effect';
+import { Array, Effect, Predicate, Record, Tuple } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
+import { isFilesDeployment, observeFiles } from '#src/features/observe/lib/observe-files.ts';
 import { observeSites } from '#src/features/observe/lib/observe-site.ts';
 import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
 import { deployedEnvironments, deploymentOf, isOpen } from '#src/features/observe/model/deployments.ts';
@@ -252,17 +253,11 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
 });
 
 /**
- * One Project's durable state, read in one snapshot through the platform services: the commit checked out, the
- * repository's default branch and each npm and Pages target's release facts, read with bounded concurrency, with the
- * workspaces the caller read its pending changesets to bump. Where `read` is `optional`, a refused read of the
- * Deployments leaves them out and says so in `deploymentsUnread`.
+ * The release facts of the Project's targets, kind by kind, read with bounded concurrency. The Deployments of a `files`
+ * target are its own, and never counted as those of an npm or Pages target of the same workspace.
  */
-export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[], { bumped, read }: ObserveOptions) {
-  const git = yield* Git;
-  const gitHub = yield* GitHub;
-  const commit = yield* git.head;
-  const defaultBranch = yield* gitHub.defaultBranch;
-  const { deployments, ...unread } = yield* readableDeployments(config, read);
+const observeTargets = Effect.fn('observeTargets')(function* (targets: readonly TargetWorkspace[], deployments: readonly Deployment[]) {
+  const others = Array.filter(deployments, Predicate.not(isFilesDeployment));
 
   const npmTargets = Array.filter(targets, ({ target }) => {
     return target.kind === 'npm';
@@ -271,22 +266,40 @@ export const observeProject = Effect.fn('observeProject')(function* (config: Rel
   const observed = yield* Effect.forEach(
     npmTargets,
     ({ target, workspace }) => {
-      return observeNpmTarget(target, workspace, deployments);
+      return observeNpmTarget(target, workspace, others);
     },
     {
       concurrency: READ_CONCURRENCY,
     },
   );
 
-  const sites = yield* observeSites(targets, deployments);
+  return {
+    files: yield* observeFiles(targets, deployments),
+    sites: yield* observeSites(targets, others),
+    targets: observed,
+  };
+});
+
+/**
+ * One Project's durable state, read in one snapshot through the platform services: the commit checked out, the
+ * repository's default branch and each target's release facts ({@link observeTargets}), with the workspaces the caller
+ * read its pending changesets to bump. Where `read` is `optional`, a refused read of the Deployments leaves them out
+ * and says so in `deploymentsUnread`.
+ */
+export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[], { bumped, read }: ObserveOptions) {
+  const git = yield* Git;
+  const gitHub = yield* GitHub;
+  const commit = yield* git.head;
+  const defaultBranch = yield* gitHub.defaultBranch;
+  const { deployments, ...unread } = yield* readableDeployments(config, read);
+  const observed = yield* observeTargets(targets, deployments);
 
   const state: ObservedState = {
     bumped,
     commit,
     defaultBranch,
     ...unread,
-    sites,
-    targets: observed,
+    ...observed,
   };
 
   return state;

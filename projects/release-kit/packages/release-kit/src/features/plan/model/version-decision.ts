@@ -70,6 +70,18 @@ export const heldNotice = (label: string, workspace: string) => {
 };
 
 /**
+ * The notice of a stable version held back while its Project is in a prerelease train, which makes no stable release
+ * until it ends; none for a prerelease or outside a train.
+ */
+export const trainNotice = ({ name, prerelease }: ReleaseConfig, { version, workspace }: { readonly version: string; readonly workspace: string }) => {
+  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version))) {
+    return Option.none<string>();
+  }
+
+  return Option.some(`${workspace} ${version} is a stable version, but ${name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`);
+};
+
+/**
  * How the summary names a version.
  */
 const labelOf = ({ observed, workspace }: DecidedVersion) => {
@@ -189,20 +201,26 @@ const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => 
  * train, which makes no stable release until the train ends.
  */
 const decideNew = (version: DecidedVersion) => {
-  const { name, prerelease } = version.config;
-
   if (version.bumped) {
     return VersionDecision.Notice({
       notice: heldNotice(labelOf(version), version.workspace),
     });
   }
 
-  if (Predicate.isUndefined(prerelease) || Option.isSome(preTagOf(version.observed.version))) {
-    return VersionDecision.Release();
-  }
+  const held = trainNotice(version.config, {
+    version: version.observed.version,
+    workspace: version.workspace,
+  });
 
-  return VersionDecision.Notice({
-    notice: `${labelOf(version)} is a stable version, but ${name} is in its \`${prerelease}\` prerelease train, which makes no stable release: it is released once the train ends.`,
+  return Option.match(held, {
+    onNone: () => {
+      return VersionDecision.Release();
+    },
+    onSome: (notice) => {
+      return VersionDecision.Notice({
+        notice,
+      });
+    },
   });
 };
 

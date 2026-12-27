@@ -1,0 +1,96 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, Option } from 'effect';
+
+import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
+import { NO_FILES } from '#src/features/plan/model/file-plan.ts';
+import { type FilesRow, plannedFiles } from '#tests/helpers/file-plan-rows.ts';
+import { draftedFiles, FILE_RELEASE, FILES_PUBLISHED, filesDeployment, observedFiles, publicationOf, publishedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
+
+/**
+ * The open Deployment of 1.2.0 into `prod`.
+ */
+const EARLIER_DEPLOYMENT = filesDeployment('1.2.0', []);
+
+/**
+ * 1.2.0 as a run left it before its publication ended: its Deployment open, its draft carrying the given files.
+ */
+const earlierWith = (...attached: readonly string[]): ObservedFilesVersion => {
+  return {
+    ...draftedFiles('1.2.0', ...attached),
+    deployment: Option.some(EARLIER_DEPLOYMENT),
+  };
+};
+
+/**
+ * 1.2.0 with every file on its draft.
+ */
+const COMPLETE = earlierWith('schema.json', 'widgets-1.2.0.tar.gz');
+
+describe('File plan: earlier versions', () => {
+  it.effect.each<FilesRow>([
+    {
+      files: observedFiles(unreleasedFiles('1.3.0'), [EARLIER_DEPLOYMENT], COMPLETE),
+      plan: {
+        ...NO_FILES,
+        filePublications: [publicationOf('1.2.0')],
+        fileReleases: [FILE_RELEASE],
+      },
+      title: 'finishes an earlier version beside the release of a newer one, neither waiting for the other',
+    },
+    {
+      files: observedFiles(draftedFiles('1.3.0', 'schema.json', 'widgets-1.3.0.tar.gz'), [EARLIER_DEPLOYMENT], COMPLETE),
+      plan: {
+        ...NO_FILES,
+        filePublications: [publicationOf('1.2.0'), publicationOf('1.3.0')],
+      },
+      title: 'publishes the older of two complete versions first, so that the newer one ends as the intended release',
+    },
+    {
+      files: observedFiles(
+        {
+          ...publishedFiles('1.3.0', 'schema.json', 'widgets-1.3.0.tar.gz'),
+          deployment: Option.some(filesDeployment('1.3.0', [FILES_PUBLISHED])),
+        },
+        [filesDeployment('1.3.0', [FILES_PUBLISHED]), EARLIER_DEPLOYMENT],
+        COMPLETE,
+      ),
+      plan: {
+        ...NO_FILES,
+        filePublications: [
+          {
+            ...publicationOf('1.2.0'),
+            newer: '1.3.0',
+          },
+        ],
+      },
+      title: 'publishes an earlier version late, naming the newer one its lane intends since',
+    },
+    {
+      files: observedFiles(unreleasedFiles('1.3.0'), [EARLIER_DEPLOYMENT], earlierWith('schema.json')),
+      plan: {
+        ...NO_FILES,
+        fileReleases: [FILE_RELEASE],
+        notices: ['@acme/widgets 1.2.0 still lacks widgets-1.2.0.tar.gz on its draft GitHub Release: rerun the run that released it, whose commit its files are built from.'],
+      },
+      title: 'never builds an earlier version’s files from a later commit, saying what it lacks',
+    },
+    {
+      files: observedFiles(unreleasedFiles('1.3.0'), [EARLIER_DEPLOYMENT], {
+        ...COMPLETE,
+        releases: Array.appendAll(COMPLETE.releases, COMPLETE.releases),
+      }),
+      plan: {
+        ...NO_FILES,
+        fileReleases: [FILE_RELEASE],
+        notices: ["@acme/widgets 1.2.0 has 2 GitHub Releases on widgets@1.2.0, so it is not published: delete the extra ones, keeping the one that is this release's."],
+      },
+      title: 'publishes neither of two drafts on an earlier version’s tag, saying so',
+    },
+  ])('$title', (row) => {
+    return Effect.gen(function* () {
+      const plan = yield* plannedFiles(row);
+
+      assert.deepStrictEqual(plan, row.plan);
+    });
+  });
+});

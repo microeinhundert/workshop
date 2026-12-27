@@ -69,6 +69,7 @@ export const stateWith = (...targets: readonly ObservedNpmTarget[]): ObservedSta
     bumped: [],
     commit: RELEASED_COMMIT,
     defaultBranch: 'main',
+    files: [],
     sites: [],
     targets,
   };
@@ -194,6 +195,8 @@ export const planOf = (...releases: readonly PlannedRelease[]): ReleasePlan => {
     awaitingApproval: [],
     deploys: [],
     drift: [],
+    filePublications: [],
+    fileReleases: [],
     notices: [],
     project: 'widgets',
     rejected: [],
