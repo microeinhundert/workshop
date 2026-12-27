@@ -69,6 +69,17 @@ const guardPage = (page: WebContents) => {
 };
 
 /**
+ * Waits until the person closes the window.
+ */
+const closed = (window: BrowserWindow) => {
+  return Effect.callback<void>((resume) => {
+    window.once('close', () => {
+      resume(Effect.void);
+    });
+  });
+};
+
+/**
  * Opens the Launcher's window with its page for the scope, and shows it once the page has something to show. A page
  * that does not load is a defect of the build.
  */
@@ -83,9 +94,13 @@ export const launcherWindow = Effect.fn('launcherWindow')(function* (openWindow:
   window.once('ready-to-show', () => {
     window.show();
   });
-  yield* crashOnRejection(() => {
+
+  const loaded = crashOnRejection(() => {
     return window.loadURL(LAUNCHER_PAGE);
   });
+
+  // Electron rejects the load of a window that the person closes meanwhile, which is no defect.
+  yield* Effect.raceFirst(closed(window), loaded);
 
   return window;
 });

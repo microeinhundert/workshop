@@ -104,6 +104,31 @@ describe('the setting of where the Stage is downloaded from', () => {
     });
   });
 
+  it.effect('is never made of the environment and of the build together', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(stageSourceOfLauncher(VARIABLES, false));
+
+      assert.strictEqual(failure._tag, 'ConfigError');
+    }).pipe(
+      inEnvironment({
+        PERIHELION_STAGE_RELEASES: 'https://other.test/releases.json',
+      }),
+    );
+  });
+
+  it.effect('comes from the build in one that is not packaged where the environment has none', () => {
+    return Effect.gen(function* () {
+      const source = yield* stageSourceOfLauncher(VARIABLES, false);
+
+      assert.deepStrictEqual(
+        Option.map(source, ({ list }) => {
+          return list.href;
+        }),
+        Option.some('https://stage.test/releases.json'),
+      );
+    }).pipe(inEnvironment({}));
+  });
+
   it.effect('comes from the build alone in a packaged one', () => {
     return Effect.gen(function* () {
       const source = yield* sourceOf(VARIABLES, true);

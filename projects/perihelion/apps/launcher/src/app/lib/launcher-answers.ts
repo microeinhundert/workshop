@@ -1,5 +1,5 @@
 import { Effect, String } from 'effect';
-import { HttpEffect, HttpServerRespondable, HttpStaticServer } from 'effect/http';
+import { HttpEffect, type HttpServerRequest, HttpStaticServer } from 'effect/http';
 import type { ServerBuild } from 'react-router';
 
 import { isLauncherAddress, LAUNCHER_PAGE } from '#src/app/lib/launcher-address.ts';
@@ -34,7 +34,9 @@ export const launcherAnswers = Effect.fn('launcherAnswers')(function* ({ build, 
     root: clientFolder,
   });
 
-  const answerFile = HttpEffect.toWebHandler(Effect.catch(files, HttpServerRespondable.toResponse));
+  // With the Launcher's own services, so a file that cannot be read is reported as the crash of a route is.
+  const services = yield* Effect.context();
+  const answerFile = HttpEffect.toWebHandlerWith<never, HttpServerRequest.HttpServerRequest>(services)(files);
   const answerRoute = yield* routes.requestHandler(build);
 
   return (request: Request): Promise<Response> => {

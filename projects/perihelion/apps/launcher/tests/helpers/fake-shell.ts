@@ -34,6 +34,10 @@ interface Listening {
  */
 export interface FakeShell {
   /**
+   * Closes the window, the only one there is.
+   */
+  readonly closeWindow: () => void;
+  /**
    * What the Launcher and the test did, in order.
    */
   readonly deeds: () => readonly string[];
@@ -152,11 +156,14 @@ export const fakePage = (record: RecordDeed) => {
 };
 
 /**
- * A window that writes down what is done to it, around the page.
+ * A window that writes down what is done to it, around the page. The person may close it while its page loads, which
+ * Electron answers by rejecting the load.
  */
-export const fakeWindow = (record: RecordDeed, page: WebContents): BrowserWindow => {
+export const fakeWindow = (record: RecordDeed, page: WebContents, isClosedAsItLoads = false): BrowserWindow => {
+  const { emit, events } = fakeEvents();
+
   const window = {
-    ...fakeEvents().events,
+    ...events,
     destroy: () => {
       record('window closed');
     },
@@ -166,6 +173,12 @@ export const fakeWindow = (record: RecordDeed, page: WebContents): BrowserWindow
     isMinimized: Function.constTrue,
     loadURL: (address: string) => {
       record(`loaded ${address}`);
+
+      if (isClosedAsItLoads) {
+        emit('close', preventable().event);
+
+        return Promise.reject(new Error('ERR_FAILED (-2)'));
+      }
 
       return Promise.resolve();
     },
@@ -204,7 +217,9 @@ const fakeApp = (isFirst: boolean) => {
 
   const app = {
     ...events,
-    quit: Function.constVoid,
+    quit: () => {
+      emit('before-quit', preventable().event);
+    },
     requestSingleInstanceLock: Function.constant(isFirst),
     whenReady: () => {
       return Promise.resolve();
@@ -219,23 +234,33 @@ const fakeApp = (isFirst: boolean) => {
 };
 
 /**
- * An Electron whose app is the first of its kind, or the second.
+ * A list of deeds, and what writes one down.
  */
-export const fakeShell = (isFirst: boolean): FakeShell => {
+const recordOfDeeds = (): Pick<FakeShell, 'deeds' | 'record'> => {
   const done = MutableRef.make<readonly string[]>([]);
-  const { app, emit } = fakeApp(isFirst);
-
-  /**
-   * Writes a deed down.
-   */
-  const record: RecordDeed = (deed) => {
-    MutableRef.update(done, Array.append(deed));
-  };
 
   return {
     deeds: () => {
       return MutableRef.get(done);
     },
+    record: (deed) => {
+      MutableRef.update(done, Array.append(deed));
+    },
+  };
+};
+
+/**
+ * An Electron whose app is the first of its kind, or the second.
+ */
+export const fakeShell = (isFirst: boolean): FakeShell => {
+  const { deeds, record } = recordOfDeeds();
+  const { app, emit } = fakeApp(isFirst);
+
+  return {
+    closeWindow: () => {
+      emit('window-all-closed', preventable().event);
+    },
+    deeds,
     quit: () => {
       const { event, isPrevented } = preventable();
 

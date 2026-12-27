@@ -1,6 +1,6 @@
 import type { NodeServices } from '@effect/platform-node';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Deferred, Effect, Fiber, Layer } from 'effect';
+import { Cause, Deferred, Effect, Exit, Fiber, Layer } from 'effect';
 import { Etag, HttpPlatform } from 'effect/http';
 import type { App, BrowserWindow, Event, Protocol } from 'electron';
 
@@ -82,6 +82,13 @@ const windowShown = Effect.fn('windowShown')(function* ({ app, openWindow }: Lau
 });
 
 /**
+ * Logs what brought the Launcher down.
+ */
+const logCrash = (cause: Cause.Cause<unknown>) => {
+  return Effect.logError('launcher_crashed').pipe(Effect.annotateLogs('cause', Cause.pretty(cause)));
+};
+
+/**
  * The Launcher from its page to its services, which runs until it is interrupted. What was opened last closes first:
  * the window, then the routes, then the services.
  */
@@ -99,9 +106,10 @@ const launcher = (shell: LauncherShell, { services, ...sources }: LauncherParts)
     return yield* Effect.never;
   });
 
-  const partsLayer = Layer.merge(services, FILES_LAYER).pipe(Layer.provideMerge(launcherLogLayer));
+  const running = opened.pipe(Effect.scoped, provideBuilt(Layer.merge(services, FILES_LAYER)));
 
-  return opened.pipe(Effect.scoped, provideBuilt(partsLayer));
+  // The log is outermost, so it also has what goes wrong as the services open and close.
+  return Effect.onErrorIf(running, Cause.hasDies, logCrash).pipe(provideBuilt(launcherLogLayer));
 };
 
 /**
@@ -158,4 +166,11 @@ export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherSh
   yield* Effect.raceFirst(Fiber.join(running), Deferred.await(quitAsked));
   // A race goes on before its loser has closed, and the app has to be held back until then.
   yield* Fiber.interrupt(running);
+
+  const ended = yield* Fiber.await(running);
+
+  // An interruption is how a quit ends it; a crash on the way out is one of the Launcher's.
+  if (Exit.isFailure(ended) && Cause.hasDies(ended.cause)) {
+    return yield* Effect.failCause(ended.cause);
+  }
 }, Effect.scoped);

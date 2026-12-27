@@ -21,16 +21,17 @@ const fileLogger = Effect.gen(function* () {
 });
 
 /**
- * Logs the crash of a route, of which the page is told no more than that there was one.
+ * Logs the crash of an answer, a route's or a file's, of which the page is told no more than that there was one. It is
+ * called for each thing that went wrong in a crash.
  */
-const CRASH_REPORTER = ErrorReporter.make(({ cause, fiber }) => {
-  const logged = Effect.logError('launcher_route_crashed').pipe(Effect.annotateLogs('cause', Cause.pretty(cause)));
+const CRASH_REPORTER = ErrorReporter.make(({ error, fiber }) => {
+  const logged = Effect.logError('launcher_answer_crashed').pipe(Effect.annotateLogs('cause', Cause.pretty(Cause.fail(error))));
 
   Effect.runForkWith(fiber.context)(logged);
 });
 
 /**
- * Where the Launcher leaves a trace of what went wrong: its log, and in it every crash of a route. A folder that
+ * Where the Launcher leaves a trace of what went wrong: its log, and in it every crash of an answer. A folder that
  * cannot be written to is no reason not to open: the Launcher then says so on its page, and logs to the terminal alone.
  */
 export const launcherLogLayer = Logger.layer([fileLogger], {

@@ -75,6 +75,20 @@ describe('the window of the Launcher', () => {
     });
   });
 
+  it.effect('takes no harm from the person closing it while its page loads', () => {
+    return Effect.gen(function* () {
+      const { page } = fakePage(Function.constVoid);
+
+      const opening = launcherWindow(() => {
+        return fakeWindow(Function.constVoid, page, true);
+      });
+
+      const exit = yield* Effect.exit(opening);
+
+      assert.strictEqual(exit._tag, 'Success');
+    });
+  });
+
   it('keeps its page away from Node and from Electron', () => {
     assert.nestedPropertyVal(WINDOW_OPTIONS, 'webPreferences.contextIsolation', true);
     assert.nestedPropertyVal(WINDOW_OPTIONS, 'webPreferences.nodeIntegration', false);

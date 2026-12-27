@@ -16,7 +16,7 @@ const crashedIn = (folder: string) => {
 };
 
 layer(NodeServices.layer)('launcherLogLayer', (it) => {
-  it.effect('writes the crash of a route to the log in the folder', () => {
+  it.effect('writes the crash of an answer to the log in the folder', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const parent = yield* fileSystem.makeTempDirectoryScoped();
@@ -26,7 +26,7 @@ layer(NodeServices.layer)('launcherLogLayer', (it) => {
 
       const log = yield* fileSystem.readFileString(`${folder}/launcher.log`);
 
-      assert.include(log, 'launcher_route_crashed');
+      assert.include(log, 'launcher_answer_crashed');
       assert.include(log, 'a lamp burst');
     });
   });

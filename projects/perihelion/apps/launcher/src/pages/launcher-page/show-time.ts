@@ -32,12 +32,13 @@ export const showSeconds = ({ isPlaying, seconds }: Transport): Stream.Stream<nu
     return Stream.succeed(seconds);
   }
 
-  return Clock.currentTimeMillis.pipe(
+  // The monotonic clock, which no correction of the computer's time moves.
+  return Clock.monotonicTimeNanos.pipe(
     Effect.map((began) => {
       return Stream.tick(TICK).pipe(
-        Stream.mapEffect(Function.constant(Clock.currentTimeMillis)),
+        Stream.mapEffect(Function.constant(Clock.monotonicTimeNanos)),
         Stream.map((now) => {
-          return (seconds + (now - began) / 1000) % SHOW_SECONDS;
+          return (seconds + Duration.toSeconds(Duration.nanos(now - began))) % SHOW_SECONDS;
         }),
       );
     }),

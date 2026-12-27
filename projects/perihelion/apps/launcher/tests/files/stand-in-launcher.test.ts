@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Option, String } from 'effect';
+import { Duration, Effect, FileSystem, Function, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 
@@ -34,28 +34,36 @@ const buildStandIn = Effect.gen(function* () {
 });
 
 /**
- * Opens the Launcher in a folder of its own, and closes it with the scope where the test has not.
+ * Opens the Launcher in a folder of its own, and closes it with the scope where the test has not: gives the Launcher,
+ * and what lets its download end.
  */
 const openedLauncher = Effect.fnUntraced(function* (executablePath: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* fileSystem.makeTempDirectoryScoped();
+  const finishFile = `${folder}/finish`;
 
-  return yield* Effect.acquireRelease(
+  const application = yield* Effect.acquireRelease(
     Effect.promise(() => {
       return _electron.launch({
         args: [`${LAUNCHER_FOLDER}/tests/stand-in/dist/server/index.js`],
         env: {
+          STAND_IN_FINISH_FILE: finishFile,
           STAND_IN_FOLDER: folder,
         },
         executablePath,
       });
     }),
-    (application) => {
+    (opened) => {
       return Effect.promise(() => {
-        return application.close();
+        return opened.close();
       });
     },
   );
+
+  return {
+    application,
+    finishDownload: fileSystem.writeFileString(finishFile, ''),
+  };
 });
 
 /**
@@ -110,16 +118,34 @@ const soughtToEnd = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * Quits the Launcher as its menu does, and waits until its process has ended: gives its exit code.
+ * Waits until the Launcher's process has ended: gives its exit code.
  */
-const quit = (application: ElectronApplication) => {
+const processEnded = (application: ElectronApplication) => {
   return Effect.callback<null | number>((resume) => {
     application.process().once('exit', (code) => {
       resume(Effect.succeed(code));
     });
-    void application.evaluate(quitInElectron);
   });
 };
+
+/**
+ * Quits the Launcher as its menu does, and waits until its process has ended: gives its exit code.
+ */
+const quit = Effect.fnUntraced(function* (application: ElectronApplication) {
+  // The Launcher may be gone before it answers the call, which then fails: its exit code says how it went.
+  const asked = Effect.tryPromise({
+    catch: Function.constVoid,
+    try: () => {
+      return application.evaluate(quitInElectron);
+    },
+  }).pipe(Effect.ignore);
+
+  const [exitCode] = yield* Effect.all([processEnded(application), asked], {
+    concurrency: 'unbounded',
+  });
+
+  return exitCode;
+});
 
 // The live clock, so that a build or a program that hangs is ended.
 layer(NodeServices.layer, {
@@ -132,13 +158,14 @@ layer(NodeServices.layer, {
         yield* buildStandIn;
 
         const executablePath = yield* Effect.fromOption(electronPath());
-        const application = yield* openedLauncher(executablePath);
+        const { application, finishDownload } = yield* openedLauncher(executablePath);
 
         const page = yield* Effect.promise(() => {
           return application.firstWindow();
         });
 
         yield* screenShown(page, 'Downloading the Stage');
+        yield* finishDownload;
         yield* screenShown(page, 'The Stage is ready');
 
         const reach = yield* Effect.promise(() => {

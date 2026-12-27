@@ -1,4 +1,4 @@
-import { Array, ByteSize, Config, Duration, Effect, Function, Layer, Option, Schema, Struct, SubscriptionRef } from 'effect';
+import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
@@ -51,14 +51,35 @@ const INSTALLATION: readonly InstallState[] = [
 ];
 
 /**
- * Passes through the states of an installation.
+ * Waits until the file a test names is there, so the download is still running when the test looks, however slow the
+ * machine is. Without a name it waits for nothing.
+ */
+const downloadMayGoOn = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const file = yield* Config.option(Config.String('STAND_IN_FINISH_FILE'));
+
+  if (Option.isSome(file)) {
+    yield* Effect.repeat(fileSystem.exists(file.value), {
+      schedule: Schedule.spaced(Duration.millis(50)),
+      until: Boolean,
+    });
+  }
+}).pipe(Effect.orDie);
+
+/**
+ * Passes through the states of an installation, whose download goes on once it may.
  */
 const installIn = (state: SubscriptionRef.SubscriptionRef<InstallState>) => {
   return Effect.forEach(
     INSTALLATION,
-    (next) => {
-      return SubscriptionRef.set(state, next).pipe(Effect.andThen(Effect.sleep(STEP)));
-    },
+    Effect.fnUntraced(function* (next) {
+      yield* SubscriptionRef.set(state, next);
+      yield* Effect.sleep(STEP);
+
+      if (InstallState.guards.Downloading(next)) {
+        yield* downloadMayGoOn;
+      }
+    }),
     {
       concurrency: 1,
       discard: true,
@@ -81,7 +102,8 @@ const standInInstall = Effect.gen(function* () {
     }),
   );
 
-  const installation = installIn(state);
+  const fileSystem = yield* FileSystem.FileSystem;
+  const installation = installIn(state).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem));
 
   if (Option.isNone(held)) {
     yield* Effect.forkScoped(installation);

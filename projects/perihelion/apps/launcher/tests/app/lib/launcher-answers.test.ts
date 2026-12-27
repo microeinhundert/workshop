@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Layer } from 'effect';
+import { Array, Effect, ErrorReporter, FileSystem, Layer, Ref } from 'effect';
 import { Etag, HttpPlatform } from 'effect/http';
 
 import { loader } from '#src/app/http/changes.ts';
@@ -16,7 +16,8 @@ import { buildOf } from '#tests/helpers/server-build.ts';
 const FILES_LAYER = Layer.provideMerge(HttpPlatform.layer, Layer.merge(Etag.layer, NodeServices.layer));
 
 /**
- * A folder whose `client/` holds one script of the page, beside a file that is none of the page's.
+ * A folder whose `client/` holds a script of the page and a folder nobody may look into, beside a file that is none of
+ * the page's.
  */
 const builtFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -26,6 +27,10 @@ const builtFolder = Effect.gen(function* () {
     recursive: true,
   });
   yield* fileSystem.writeFileString(`${folder}/client/assets/page.js`, 'a script');
+  // Empty, so it can be deleted with the rest: to look into it fails, whatever it holds.
+  yield* fileSystem.makeDirectory(`${folder}/client/assets/locked`, {
+    mode: 0o000,
+  });
   yield* fileSystem.writeFileString(`${folder}/secret.js`, 'a secret');
 
   return folder;
@@ -97,6 +102,25 @@ layer(FILES_LAYER)('launcherAnswers', (it) => {
         status: 404,
         text: '',
       });
+    });
+  });
+
+  it.effect('reports a file of the page that cannot be read', () => {
+    return Effect.gen(function* () {
+      const reported = yield* Ref.make<readonly string[]>([]);
+
+      const reporter = ErrorReporter.make(({ error, fiber }) => {
+        Effect.runSyncWith(fiber.context)(Ref.update(reported, Array.append(error.message)));
+      });
+
+      const answer = yield* answered('launcher://app/assets/locked/page.js').pipe(provideBuilt(ErrorReporter.layer([reporter])));
+      const errors = yield* Ref.get(reported);
+
+      assert.deepStrictEqual(answer, {
+        status: 500,
+        text: '',
+      });
+      assert.lengthOf(errors, 1);
     });
   });
 

@@ -50,12 +50,21 @@ export const stageSourceOfBuild = Effect.gen(function* () {
 
 /**
  * Reads the setting as the Launcher starts: what its build carries, which the environment may replace only in a
- * Launcher that is not packaged, so nobody points an installed one at another source.
+ * Launcher that is not packaged, so nobody points an installed one at another source. It replaces the setting as a
+ * whole: an address with another source's key would only fail later, as a signature that is wrong.
  */
 export const stageSourceOfLauncher = Effect.fn('stageSourceOfLauncher')(function* (built: BuiltStageSource, isPackaged: boolean) {
-  const carried = ConfigProvider.fromEnvRecord(built);
-  const configProvider = yield* ConfigProvider.ConfigProvider;
-  const provider = isPackaged ? carried : ConfigProvider.orElse(configProvider, carried);
+  const carried = stageSourceSetting.parse(ConfigProvider.fromEnvRecord(built));
 
-  return yield* stageSourceSetting.parse(provider);
+  if (isPackaged) {
+    return yield* carried;
+  }
+
+  const given = yield* stageSourceSetting;
+
+  if (Option.isSome(given)) {
+    return given;
+  }
+
+  return yield* carried;
 });
