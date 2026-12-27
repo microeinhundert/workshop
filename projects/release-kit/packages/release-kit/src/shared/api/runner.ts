@@ -1,6 +1,6 @@
 import { Console, Context, Effect, FileSystem, Function, Layer, Option } from 'effect';
 
-import { setVariable } from '#src/shared/api/set-variable.ts';
+import { optionalVariable } from '#src/shared/api/environment-variable.ts';
 import { type Annotation, workflowCommand } from '#src/shared/model/annotation.ts';
 import { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';
 
@@ -58,9 +58,9 @@ const commandOf = (level: Exclude<Annotation['level'], 'error'>) => {
  */
 const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const outputFile = yield* setVariable('GITHUB_OUTPUT');
-  const summaryFile = yield* setVariable('GITHUB_STEP_SUMMARY');
-  const inJob = yield* setVariable('GITHUB_ACTIONS');
+  const outputFile = yield* optionalVariable('GITHUB_OUTPUT');
+  const summaryFile = yield* optionalVariable('GITHUB_STEP_SUMMARY');
+  const inJob = yield* optionalVariable('GITHUB_ACTIONS');
   const appendOutput = appendTo(fileSystem, outputFile);
 
   return {

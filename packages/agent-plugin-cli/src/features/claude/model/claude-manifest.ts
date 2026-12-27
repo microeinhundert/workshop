@@ -1,13 +1,14 @@
 import { Array, Function, Match, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
-import { entriesOf, isStringOrStrings, objectOf, stringOf, typeName } from '#src/features/claude/model/claude-json.ts';
 import { ABSOLUTE_URL, EXPERIMENTAL_FIELDS, fieldFailure, LISTING_URL_FIELDS, MARKETPLACE_FIELDS, METADATA_FIELDS, readName, SEMVER, typeDiagnostics } from '#src/features/claude/model/manifest-fields.ts';
+import { isStringOrStrings } from '#src/features/claude/model/string-or-strings.ts';
 import type { Target } from '#src/features/plugin/model/check-options.ts';
-import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
 import type { ManifestCheck } from '#src/features/plugin/model/platform.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import { requireFields } from '#src/shared/model/json-shape.ts';
+import { entriesOf, objectOf, stringOf, typeName } from '#src/shared/model/json-value.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**

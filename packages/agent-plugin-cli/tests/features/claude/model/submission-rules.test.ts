@@ -4,9 +4,9 @@ import { Array, Effect, Function } from 'effect';
 import { submissionDiagnostics } from '#src/features/claude/model/submission-rules.ts';
 import { messagesOf } from '#tests/helpers/check-snapshot.ts';
 import { briefOf, CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
+import { ICON, README, submit } from '#tests/helpers/claude-submission.ts';
 import { pngBytes } from '#tests/helpers/image-bytes.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
-import { ICON, README, submit } from '#tests/helpers/submission-rules.ts';
 
 describe('Submission rules', () => {
   it.effect('accepts a plugin with a README, a license, an icon and no remote server', () => {

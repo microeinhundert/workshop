@@ -3,7 +3,7 @@ import { Effect } from 'effect';
 
 import { AGENTS, OUTPUT_STYLES } from '#src/features/claude/model/markdown-components.ts';
 import { CLAUDE_MANIFEST } from '#tests/helpers/claude-check.ts';
-import { check, DESCRIBED } from '#tests/helpers/markdown-components.ts';
+import { check, DESCRIBED } from '#tests/helpers/claude-markdown.ts';
 
 describe('Markdown components (agents and output styles)', () => {
   describe('agents', () => {

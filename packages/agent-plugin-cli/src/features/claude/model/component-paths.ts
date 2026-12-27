@@ -1,9 +1,9 @@
 import { Array, Function, Option, pipe, Result, type Schema, String, Tuple } from 'effect';
 
-import { arrayOf, stringOf } from '#src/features/claude/model/claude-json.ts';
 import { MANIFEST_FILE } from '#src/features/claude/model/claude-manifest.ts';
 import { entryAt, type PackageEntry, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
+import { arrayOf, stringOf } from '#src/shared/model/json-value.ts';
 import { resolvePath } from '#src/shared/model/package-path.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 

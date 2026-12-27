@@ -2,7 +2,7 @@ import { Array, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
-import type { FilePublication, WaitingFiles } from '#src/features/plan/model/file-work.ts';
+import type { FilePublication, WaitingFiles } from '#src/features/plan/model/files-plan.ts';
 import type { Deployment, RecordedFile } from '#src/shared/model/github-records.ts';
 import { FILES_CONFIG, filesDeployment, publicationOf } from '#tests/helpers/observed-files.ts';
 

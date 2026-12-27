@@ -1,15 +1,15 @@
 import { Effect, Function, Option, Predicate } from 'effect';
 
 import { laneReleaseOf } from '#src/features/approval/lib/approval-release.ts';
-import { filesVersionOf } from '#src/features/approval/lib/files-version.ts';
+import { filesVersionOf } from '#src/features/approval/lib/files-rejection-input.ts';
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
-import { type FilesVersion, recordFilesRejection } from '#src/features/steps/lib/file-rejection.ts';
+import { type FilesVersion, recordFilesRejection } from '#src/features/steps/lib/files-rejection.ts';
+import { recordRejection } from '#src/features/steps/lib/npm-approval-step.ts';
 import { inScope, type JobScope, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import type { RejectionReport } from '#src/features/steps/model/run-summary.ts';
 import { Npm } from '#src/shared/api/npm.ts';

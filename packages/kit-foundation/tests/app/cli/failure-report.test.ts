@@ -82,6 +82,16 @@ describe('Failure report', () => {
     });
   });
 
+  it.effect('writes nothing for a layer whose build is interrupted', () => {
+    return Effect.gen(function* () {
+      const exit = yield* Layer.effectDiscard(Effect.interrupt).pipe(withLayerFailureReport, Layer.build, Effect.scoped, Effect.exit);
+      const errors = yield* TestConsole.errorLines;
+
+      assert.isTrue(Exit.hasInterrupts(exit));
+      assert.deepStrictEqual(errors, []);
+    });
+  });
+
   it('tells an unreported failure or defect from a printed failure and an interruption', () => {
     assert.deepStrictEqual(Array.map([Cause.fail('broke'), Cause.die('broke'), Cause.fail(PRINTED), Cause.interrupt()], isUnreportedFailure), [true, true, false, false]);
   });

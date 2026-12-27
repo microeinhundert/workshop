@@ -3,8 +3,9 @@ import { temporaryDirectory, withEnvironment, withRunawayWall } from '@microeinh
 import { Duration, Effect, Fiber, FileSystem, Option, Path, PlatformError, type Scope } from 'effect';
 
 import { guarded } from '#src/shared/lib/build-lock-guard.ts';
-import { GUARD_FOLDER, hostId, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
+import { GUARD_FOLDER, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#src/shared/lib/build-lock.ts';
+import { hostId, ownPid } from '#src/shared/lib/process-liveness.ts';
 import { buildLockServices, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
 
 /**

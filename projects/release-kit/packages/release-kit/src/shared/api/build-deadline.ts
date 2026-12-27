@@ -1,6 +1,6 @@
 import { Clock, Duration, Effect, Function, Number, Option } from 'effect';
 
-import { readSetVariable } from '#src/shared/api/set-variable.ts';
+import { readOptionalVariable } from '#src/shared/api/environment-variable.ts';
 
 /**
  * The variable the first steps of each job that builds write: when GitHub cancels the job (the `build-timeout` input),
@@ -29,7 +29,7 @@ export const BUILD_TIMED_OUT_FIX = 'Where the build needs longer, give the relea
  * outside the workflow, where no job ends.
  */
 export const buildTimeLeft = Effect.fn('buildTimeLeft')(function* (usual: Duration.Duration) {
-  const ends = yield* readSetVariable(BUILD_ENDS_VARIABLE);
+  const ends = yield* readOptionalVariable(BUILD_ENDS_VARIABLE);
   const now = yield* Clock.currentTimeMillis;
 
   return Option.match(Option.flatMap(ends, Number.parse), {

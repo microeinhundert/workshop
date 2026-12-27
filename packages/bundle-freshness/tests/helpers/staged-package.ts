@@ -3,9 +3,9 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Duration, Effect, FileSystem, Layer, Number, Option, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
 import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
-import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**

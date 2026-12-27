@@ -1,7 +1,9 @@
+import { randomToken } from '@microeinhundert/effect-kit';
 import { Config, Duration, Effect, FileSystem, Option, Path, type PlatformError, Schedule, String } from 'effect';
 
 import { ageOf, createOwned, dropFolder, guarded, guardedAwait, guardedPolling, type Holder, isOwnerGone, logNotRemoved } from '#src/shared/lib/build-lock-guard.ts';
-import { GUARD_FOLDER, HeldLockCheck, HeldLockToken, hostId, isTaken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, newToken, type Owner, ownPid, readOwner, rewriteOwner } from '#src/shared/lib/build-lock-owner.ts';
+import { GUARD_FOLDER, HeldLockCheck, HeldLockToken, isTaken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, type Owner, readOwner, rewriteOwner } from '#src/shared/lib/build-lock-owner.ts';
+import { hostId, ownPid } from '#src/shared/lib/process-liveness.ts';
 import { PackFailed } from '#src/shared/model/pack-failures.ts';
 
 /**
@@ -71,7 +73,7 @@ const isHeldBy = Effect.fn('isHeldBy')(function* (lock: string, token: string) {
 const removeLock = Effect.fn('removeLock')(function* (root: string, lock: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const suffix = yield* newToken();
+  const suffix = yield* randomToken;
   const taken = path.join(root, String.concat(TAKEN_PREFIX, suffix));
 
   const moved = yield* fileSystem.rename(lock, taken).pipe(
@@ -208,7 +210,7 @@ export const buildLock = Effect.fn('buildLock')(function* (root: string) {
   const lock = path.join(root, LOCK_FOLDER);
   const pid = yield* ownPid();
   const host = yield* hostId();
-  const token = yield* newToken();
+  const token = yield* randomToken;
 
   yield* waitFor(
     lock,

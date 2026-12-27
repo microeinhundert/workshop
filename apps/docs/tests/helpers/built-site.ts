@@ -1,6 +1,6 @@
 import { Array, Config, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
+import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PageFilterMatchesNothing, SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';

@@ -3,19 +3,18 @@ import { Array, Effect, Option, Path, pipe, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { buildNpm } from '#src/features/kinds/lib/npm-kind.ts';
-import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { otherConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { followers } from '#src/features/plan/model/follow-on.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
-import { awaitApproval, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
-import { supersede } from '#src/features/steps/lib/lane-step.ts';
-import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
+import { awaitApproval, finishApproval } from '#src/features/steps/lib/npm-approval-step.ts';
+import { supersede } from '#src/features/steps/lib/npm-lane-step.ts';
+import { sweepRejected } from '#src/features/steps/lib/npm-rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
-import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { NpmArtifact } from '#src/features/steps/model/artifact.ts';
 import type { FollowerToCome } from '#src/features/steps/model/run-summary.ts';
-import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -63,18 +62,6 @@ export const buildRelease = Effect.fn('buildRelease')(function* (root: string, t
 });
 
 /**
- * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
- * before this run got here) is finished.
- */
-export const deployStep = (config: ReleaseConfig, release: PlannedRelease, publish: RegisteredOutcome) => {
-  if (publish !== 'published') {
-    return awaitApproval(config, release);
-  }
-
-  return finishApproval(config, release);
-};
-
-/**
  * The Project a job releases: its configuration and the file it was loaded from, the repository root and workspaces,
  * and each target with its workspace.
  */
@@ -89,9 +76,9 @@ export interface ReleasedProject {
 /**
  * The `Tag` and `GitHubRelease` steps of a release, its body the version's changelog entry.
  */
-export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
+export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: NpmArtifact) {
   const folder = yield* releaseFolder(root, targets, release);
-  const body = yield* changelogEntry(folder, release.version);
+  const body = yield* releaseBody(folder, release.version);
 
   const path = yield* Path.Path;
 

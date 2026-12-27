@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe, Record, Result, Schema } from 'effect';
 
 import { emptyObject } from '#src/features/chatgpt/model/manifest-identity.ts';
 import type { Target } from '#src/features/plugin/model/check-options.ts';
-import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import { requireFields, requireObject } from '#src/shared/model/json-shape.ts';

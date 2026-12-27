@@ -7,8 +7,8 @@ import { Array, Effect, Path, Result, Schema, String } from 'effect';
 
 import { MCP_PARITY_CONSTRUCTOR } from '#src/features/agents/lib/mcp-parity.ts';
 import { CheckIdSchema } from '#src/features/check/model/check.ts';
-import { runCheck, runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
+import { runCheck, runConfig } from '#src/features/testing/lib/test-runs.ts';
 
 /**
  * The root manifest of a repository without workspaces.

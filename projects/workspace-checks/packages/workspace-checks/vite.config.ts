@@ -30,13 +30,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'house/vendor-module-name': 'off',
     },
   },
-  {
-    // Holds the reader of Claude Code's file and the one of Codex's in one module; it waits for its split (#3021).
-    files: ['src/features/agents/lib/mcp-servers.ts'],
-    rules: {
-      'house/vendor-module-name': 'off',
-    },
-  },
 ];
 
 /**

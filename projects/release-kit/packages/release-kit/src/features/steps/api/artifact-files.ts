@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Match, Order, Path, Schema, String } from 'effect';
 
-import { artifactFileOf, artifactOf, describedFile } from '#src/features/steps/model/artifact-json.ts';
-import { ArtifactFileSchema, type BuiltArtifact, type FileArtifact } from '#src/features/steps/model/artifact.ts';
+import { artifactFileOf, ArtifactFileSchema, artifactOf, describedFile } from '#src/features/steps/model/artifact-json.ts';
+import type { BuiltArtifact, FileArtifact } from '#src/features/steps/model/artifact.ts';
 import { ArtifactMismatch } from '#src/features/steps/model/step-failures.ts';
 import { fileDigest } from '#src/shared/api/content-digest.ts';
 

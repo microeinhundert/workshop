@@ -1,4 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, Function, Match, Option, Ref } from 'effect';
 
 import { settingsSyncPolicies } from '#src/features/config/lib/policy-source.ts';

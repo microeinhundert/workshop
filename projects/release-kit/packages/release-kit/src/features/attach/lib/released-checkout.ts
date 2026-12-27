@@ -2,7 +2,7 @@ import { Array, Effect, Function, Option, Path, Predicate } from 'effect';
 
 import { type CheckedOutVersion, checkOutFix, workspaceFolder } from '#src/features/attach/lib/checked-out-version.ts';
 import { AttachRefused } from '#src/features/attach/model/attach-failures.ts';
-import { shortCommit } from '#src/features/attach/model/attach-words.ts';
+import { shortCommit } from '#src/features/attach/model/attach-report.ts';
 import { strayChanges } from '#src/features/attach/model/stray-changes.ts';
 import { withVersion } from '#src/features/config/model/release-files.ts';
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';

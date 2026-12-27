@@ -1,8 +1,9 @@
 import { assert, layer } from '@effect/vitest';
 import { Clock, Duration, Effect, Fiber, FileSystem, Option, Path, Ref } from 'effect';
 
-import { HeldLockCheck, LOCK_FOLDER, OWNER_FILE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
+import { HeldLockCheck, LOCK_FOLDER, OWNER_FILE } from '#src/shared/lib/build-lock-owner.ts';
 import { STALE_LOCK_AGE } from '#src/shared/lib/build-lock.ts';
+import { ownPid } from '#src/shared/lib/process-liveness.ts';
 import { deadPid, heldLock } from '#tests/helpers/build-lock-files.ts';
 import { ENSURE_BUILT_SERVICES, ensureStaged, stagedPackage } from '#tests/helpers/staged-package.ts';
 

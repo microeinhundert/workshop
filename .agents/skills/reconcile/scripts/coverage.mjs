@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
-import { argumentsOr, exitWith, git, lines, OUTPUT_LIMIT, print, root, workspacesInTree } from './git-lib.mjs';
+import { git, root, workspacesInTree } from './git-lib.mjs';
+import { argumentsOr, exitWith, lines, OUTPUT_LIMIT, print } from './script-lib.mjs';
 
 /**
  * The line of totals of a coverage table.

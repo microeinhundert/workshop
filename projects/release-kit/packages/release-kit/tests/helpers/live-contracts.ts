@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { Config, Duration, Effect, Function, Layer, Option } from 'effect';
 import { FetchHttpClient, HttpClient, type HttpClientRequest } from 'effect/http';
 
-import { UPLOAD_CLIENT } from '#src/app/upload-client-layer.ts';
+import { UPLOAD_CLIENT } from '#src/app/github-upload-client-layer.ts';
 
 /**
  * The variable that opts a run into the contracts against the live services: their reads only, never a write.

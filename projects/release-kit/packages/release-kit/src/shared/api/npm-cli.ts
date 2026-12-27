@@ -1,22 +1,18 @@
-import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { runBoundedCommand, type Spawner } from '#src/shared/api/bounded-command.ts';
 import { retryTransient, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
+import { npmCodeClass, npmErrorCode } from '#src/shared/model/npm-failure-class.ts';
 import { NpmCommandFailed, NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 import { requireNpmFloor } from '#src/shared/model/npm-floor.ts';
-import { npmCodeClass, npmErrorCode } from '#src/shared/model/platform-failure-class.ts';
 
 /**
  * How long an npm command may take before it is stopped: packing or staging a package takes seconds.
  */
 const NPM_TIMEOUT = Duration.minutes(5);
-
-/**
- * The process spawner the npm command line runs on.
- */
-export type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 
 /**
  * How an npm command ended: its exit code, what it printed, and the error code npm named, if any.
@@ -71,33 +67,26 @@ const endedRun = (run: EndedProcess): NpmRun => {
 };
 
 /**
- * Runs a command line (`npm …`, or `git …` where packing reads the commit) in a folder to its end; a command that does
- * not run to its end fails as `unfinishedWords` says.
+ * Runs an npm command line in a folder to its end; one that does not run to its end fails as `unfinishedWords` says.
  */
-export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]], cwd: Option.Option<string>) => {
-  const command = Array.headNonEmpty(line);
+export const runNpmCommand = (spawner: Spawner, line: readonly [string, ...string[]], cwd: Option.Option<string>) => {
+  const ran = runBoundedCommand(spawner, {
+    line,
+    options: inFolder(cwd),
+    timeout: NPM_TIMEOUT,
+  });
 
-  return runBoundedProcess(
-    ChildProcess.make(command, Array.tailNonEmpty(line), {
-      ...inFolder(cwd),
-      forceKillAfter: WRITE_GRACE,
-      stdin: 'ignore',
-    }),
-    NPM_TIMEOUT,
-  ).pipe(
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-    Effect.mapBoth({
-      onFailure: (error) => {
-        return NpmCommandFailed.make(
-          unfinishedWords({
-            line: Array.join(line, ' '),
-            tool: command,
-          })(error),
-        );
-      },
-      onSuccess: endedRun,
-    }),
-  );
+  return Effect.mapBoth(ran, {
+    onFailure: (error) => {
+      return NpmCommandFailed.make(
+        unfinishedWords({
+          line: Array.join(line, ' '),
+          tool: Array.headNonEmpty(line),
+        })(error),
+      );
+    },
+    onSuccess: endedRun,
+  });
 };
 
 /**
@@ -171,7 +160,7 @@ export const runInTerminal = (spawner: Spawner, line: readonly [string, ...strin
  * Checks once that the installed npm is the floor's or later (`npm --version`).
  */
 export const checkNpmFloor = Effect.fnUntraced(function* (spawner: Spawner) {
-  const run = yield* runCommand(spawner, ['npm', '--version'], Option.none());
+  const run = yield* runNpmCommand(spawner, ['npm', '--version'], Option.none());
 
   return yield* Effect.fromResult(requireNpmFloor(run.stdout));
 });

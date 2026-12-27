@@ -1,7 +1,7 @@
 import { changedSource } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Function, Option, Path } from 'effect';
 
-import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**

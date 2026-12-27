@@ -1,7 +1,7 @@
 import { builtPageMarkdownSuite } from '#tests/suites/built-page-markdown-suite.ts';
 import { builtSiteSuite } from '#tests/suites/built-site-suite.ts';
+import { discoverySuite } from '#tests/suites/discovery-suite.ts';
 import { docsSourceSuite } from '#tests/suites/docs-source-suite.ts';
-import { findableSuite } from '#tests/suites/findable-suite.ts';
 import { linksSuite } from '#tests/suites/links-suite.ts';
 
 /**
@@ -27,6 +27,6 @@ export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSu
   docsSourceSuite(expectedUrls);
   builtPageMarkdownSuite(minimumPages);
   builtSiteSuite();
-  findableSuite();
+  discoverySuite();
   linksSuite();
 };

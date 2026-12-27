@@ -7,7 +7,7 @@ import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { type LaneRelease, planReleases, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
-import { deployed, REJECTING } from '#tests/helpers/file-plan-rows.ts';
+import { deployed, REJECTING } from '#tests/helpers/files-plan-rows.ts';
 import { FILES_TARGET, NPM_TARGET } from '#tests/helpers/files-targets.ts';
 import { draftedFiles, FILES_CONFIG, observedFiles, unreleasedFiles } from '#tests/helpers/observed-files.ts';
 import { DRAFT, PENDING_DEPLOYMENT, planOf, PUBLISHED, releasedNewer, STAGED, stateWith, TAGGED, UNRELEASED, WAITING } from '#tests/helpers/observed-widgets.ts';

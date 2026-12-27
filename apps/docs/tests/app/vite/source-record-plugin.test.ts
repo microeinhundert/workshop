@@ -4,7 +4,7 @@ import { overridingFileSystem } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Layer, Option, Path, PlatformError } from 'effect';
 
 import { recordSourcesAtStart, sourceRecordPlugin, takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
-import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
+import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
