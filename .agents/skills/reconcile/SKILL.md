@@ -21,7 +21,7 @@ Scripts live in `.agents/skills/reconcile/scripts/`. Run each with plain `node .
 | `mentions.mjs`       | The lines that name a removed workspace or project and that the target does not hold.                                                                               |
 | `orphans.mjs`        | The **orphans**: exports the source added whose consumers the merge removed.                                                                                        |
 | `relapses.mjs`       | The **relapses**: helpers the source replaced with a shared import, or moved into a shared package, that the target's new code defines again.                       |
-| `check-failures.mjs` | A root check's log, read as failed tasks per workspace folder plus the files to format.                                                                             |
+| `check-failures.mjs` | The log of a `turbo run`, read as failed tasks per workspace folder plus the files to format.                                                                       |
 | `coverage.mjs`       | `test:coverage` in every workspace whose source or tests differ from the target, one at a time.                                                                     |
 
 ## 1. Survey
@@ -40,8 +40,7 @@ File one issue for the reconciliation as `docs/agents/issue-tracker.md` describe
 - No file of a removed area comes back, and nothing outside a project's folder names a removed project.
 - Source work on code that still exists is kept, at the code's new path where the target moved it.
 - The target's new code follows the source's conventions.
-- `npm run check` passes at the repository root.
-- `test:coverage` passes in every changed package.
+- CI passes on the pull request, the root check and the coverage of every changed package included.
 
 Bring the session branch to the target's tip first (`git merge --ff-only <target>`, when the branch holds nothing of its own).
 
@@ -79,11 +78,11 @@ Commit the merge with a message that states the decision for each class: what st
    - Run that package's tests.
    - Dismiss a hit that only shares a name; name in the pull request any copy that stays on purpose.
 
-The root check in step 5 enforces the conventions that lint rules carry. Done when every relapse is moved or named.
+The lint of step 5 enforces the conventions that lint rules carry. Done when every relapse is moved or named.
 
-## 5. Root check rounds
+## 5. Check rounds
 
-Each round, run the check in the background with `npm run check > <scratchpad>/check-<n>.log 2>&1`, then wait on it as the root `AGENTS.md` describes. Then run `check-failures.mjs <scratchpad>/check-<n>.log`. Fix in this order:
+Each round, run the checks of the workspaces that differ from the target in the background, `VITEST_MAX_WORKERS=4 npx turbo run fmt:check lint typecheck test --filter='[<target>]' --concurrency=34% --continue=dependencies-successful --output-logs=errors-only > <scratchpad>/check-<n>.log 2>&1`, a saturating step on the owner's Mac (`docs/agents/owners-mac.md`). Then run `check-failures.mjs <scratchpad>/check-<n>.log`. Fix in this order:
 
 1. **Lint.** Run `npm run -s lint --prefix <root>/<folder> -- --fix` for each failing package, then fix what remains by hand. The source's checkpoint commits often never ran lint.
 2. **Format.** Run `npx vp fmt <files>` once from the repository root. Pass the `--fmt-list` output together with every file you edited, and always after `lint --fix`.
@@ -91,12 +90,11 @@ Each round, run the check in the background with `npm run check > <scratchpad>/c
 4. **Load-only failures.** When a test fails only under the check's load, run its file alone with `npx vp test run <file>` from its package. If it passes there, search the issues for it and comment on the match, or file a papercut.
 5. **Mode-only changes.** Before each commit, read `git diff --summary`. A test run can flip a file's mode; put it back with `chmod`.
 
-Done when the log ends with `Tasks: <n> successful, <n> total` and the boundaries line reads `no issues found`.
+Done when the log ends with `Tasks: <n> successful, <n> total`. What depends on a changed workspace, and the package boundaries, are CI's to check.
 
-## 6. Coverage and review
+## 6. Review
 
-1. Run `coverage.mjs <target> <scratchpad>/coverage` in the background. It takes minutes. It spans every workspace the branch changed, not only those you edited: a source's unfinished checkpoints can land code below the thresholds that the merge alone carries in. Code a test reaches only through a spawned process (`NODE_V8_COVERAGE` unset) counts as uncovered, so cover it with in-process tests. Done when it reports 0 failed, and only then tick a coverage box.
-2. Run `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold. File its papercuts as sub-issues of the step 2 issue and fix them on the branch.
+Run `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold.
 
 ## 7. Ship
 
@@ -105,6 +103,7 @@ Done when the log ends with `Tasks: <n> successful, <n> total` and the boundarie
    - Carry the source's Merge Danger over into the body.
 2. Tick the issue's boxes, and comment on the issue with what was built, the checks and the link.
 3. Comment on the source's pull request: the reconciled branch is a place another session can continue from.
-4. List the source's issues that the target's removals made obsolete. They belong to another pass, so ask the user before closing any of them.
+4. Let CI wake you, as `docs/agents/work-tracking.md` says. Where `Coverage` fails, run `coverage.mjs <target> <scratchpad>/coverage` in the background, which spans every workspace the branch changed, not only those you edited: a source's unfinished checkpoints can land code below the thresholds that the merge alone carries in. Code a test reaches only through a spawned process (`NODE_V8_COVERAGE` unset) counts as uncovered, so cover it with in-process tests.
+5. List the source's issues that the target's removals made obsolete. They belong to another pass, so ask the user before closing any of them.
 
 Done when the pull request is open and links every issue it closes, and every box it proves is ticked.

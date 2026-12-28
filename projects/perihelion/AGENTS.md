@@ -25,7 +25,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 - **A wedged GPU.** The sign: `ioreg -r -d 1 -c IOAccelerator` reports Device, Renderer and Tiler utilisation at 100 % with `recoveryCount` 0 while nothing draws, and an engine program that was ended stays in `ps` in state `E` and takes no signal. On this sign end every engine program at once, whether it draws or not, start none, and tell the owner immediately, who alone restarts the Mac: the window server can stop answering and take the Mac down with it (on 24 December within 28 minutes, while runs that drew nothing went on). One wedge cleared by itself (on 25 December after about 20 minutes with nothing running), so read the sign again before a restart, and draw nothing until all three read 0 %.
 - **A run that draws starts only on the owner's word for that sitting, until #2831 is closed.** A run that draws can hang in its first frames and wedge the GPU, and the window server has then failed within 50 s, before anyone could read the sign. It happened four times: three in runs held after the confetti's shot with the confetti on (45.02 s, 52.5 s, 61 s), and once at 16.25 s with the confetti off, after 23 clean captures of the same sitting, so no moment and no setting is known to be safe.
-  - **The runs that draw:** `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`. Ask the orchestrator, who asks the owner, and say how many runs the work needs; the owner saves his work first.
+  - **The runs that draw:** `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`. A ticket that needs one is blocked until the owner gives his word ([When to ask](../../docs/agents/work-tracking.md#when-to-ask)): do everything else first, and say how many runs the work needs; the owner saves his work first.
   - **The runs that draw nothing:** `unreal:build`, `unreal:lint`, `unreal:global-shaders`, `unreal:generate` and `unreal:test`, the last three on the engine's null driver.
   - Read the sign before and after every run that draws, and keep to `--set Perihelion.Confetti.Show=0` at 45 s or later.
 
@@ -35,6 +35,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 - **A zero exit is not success.** Read the run's result file, and generate until it ends clean before you test.
 - **Nothing goes to the internet**, and what listens stays on the loopback address. No proof of a report runs against sentry.io.
 - **The docs follow the stage** in the same change: its API, its behaviour and its look.
+- **What needs the owner's Mac.** A ticket that changes `<Stage>/Source/`, `Shaders/` or `Config/`, or that runs the engine, runs there; one for the Launcher, the command line or the docs alone needs no engine and runs in the cloud. A worktree with a built stage costs 11 GiB and a full build, so a spec's tickets that build the stage block each other in a row, and each removes its worktree at its end.
 - **One saturating step at a time**: `unreal:build` and `unreal:lint` each take every core of the Mac.
 - **The harness lays out the C++, C# and shaders you write**, and at a session's stop checks what changed in them; a subagent runs those checks itself ([Gates](docs/agents/gates.md)).
 - **A failing `git` or other `/usr/bin` tool** can mean that Xcode's license is not accepted: report it and stop ([Gates](docs/agents/gates.md)).
@@ -50,4 +51,4 @@ Each topic has one file, which holds its rules in full. Read it before the first
 - **Driving a running stage, or a change to its commands or the guard**: [Remote Control](docs/agents/remote-control.md).
 - **Looking into the open editor**: [The editor and its MCP server](docs/agents/editor-and-mcp.md).
 - **The Launcher's parts, their look or their stories, and any change to the Launcher outside its tests**: [The Launcher's design system](docs/agents/launcher-design-system.md).
-- **Before a commit, a push or a report on a change to the stage**: [Gates](docs/agents/gates.md), a ticket's checks, the batch gate, the comments, the HLSL and the C++ lint.
+- **Before a commit, a push or a report on a change to the stage**: [Gates](docs/agents/gates.md), a ticket's checks, the whole stage's, the comments, the HLSL and the C++ lint.
