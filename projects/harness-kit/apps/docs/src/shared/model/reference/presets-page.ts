@@ -1,55 +1,103 @@
-import { codeBlock, frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/generators';
-import { Array, Effect, Predicate } from 'effect';
+import { codeBlock, frontMatter, type GeneratedPage, inlineCode, mdxText, pageText } from '@microeinhundert/docs/generators';
+import { Array, Effect, Option, pipe } from 'effect';
 
 import type { HarnessKitReference, ReferenceFindingReader, ReferenceFormatterPreset, ReferenceLinterPreset, ReferencePermissionPreset } from '#src/shared/model/harness-kit-reference.ts';
 
 /**
- * A value a preset may lack, as a table cell.
+ * A fact about a preset, as a line of its section.
  */
-const optionalCell = (value: null | string) => {
-  if (Predicate.isNull(value)) {
-    return '—';
-  }
+interface PresetFact {
+  readonly label: string;
+  /**
+   * What the line says as Markdown, none where it does not apply to the preset, which then has no such line.
+   */
+  readonly value: Option.Option<string>;
+}
 
-  return inlineCode(value);
+/**
+ * A list of names, the given word between them; none for an empty list.
+ */
+const namesText = (names: readonly string[], between: string) => {
+  return pipe(names, Option.liftPredicate(Array.isReadonlyArrayNonEmpty), Option.map(Array.map(inlineCode)), Option.map(Array.join(between)));
 };
 
 /**
- * A list of names as a table cell, the given word between them.
+ * A sentence of the kit's code; none for one a preset lacks.
  */
-const namesCell = (names: readonly string[], between: string) => {
-  return tableCell(Array.join(Array.map(names, inlineCode), between));
+const sentenceText = (sentence: null | string) => {
+  return Option.map(Option.fromNullOr(sentence), mdxText);
 };
 
 /**
- * What a preset's command runs behind and the file that puts it there, as a table cell.
+ * What a preset's command runs behind and the file that puts it there.
  */
-const prefixCell = (wrapIf: ReferenceFormatterPreset['wrapIf']) => {
-  if (Predicate.isNull(wrapIf)) {
-    return '—';
-  }
-
-  return `${inlineCode(Array.join(wrapIf.prefix, ' '))} with a ${inlineCode(wrapIf.file)}`;
+const prefixText = (wrapIf: ReferenceFormatterPreset['wrapIf']) => {
+  return Option.map(Option.fromNullOr(wrapIf), ({ file, prefix }) => {
+    return `${inlineCode(Array.join(prefix, ' '))} with a ${inlineCode(file)}`;
+  });
 };
 
 /**
- * The heads of the columns {@link toolCells} fills after the preset's name.
+ * The section of a formatter or linter preset: its name as a heading, its command on a line of its own, which a table
+ * has no room for, and the facts that apply to it. The command holds placeholders and no shell syntax, so it is plain
+ * text, as a command's usage is.
  */
-const TOOL_HEADS = ['Files', 'Command', 'Runs behind', 'Only with'];
+const toolSection = ({ name, run }: ReferenceFormatterPreset, facts: readonly PresetFact[]) => {
+  const lines = Array.map(facts, ({ label, value }) => {
+    return Option.map(value, (text) => {
+      return `- **${label}**: ${text}`;
+    });
+  });
 
-/**
- * The cells the table of the formatters and the table of the linters begin with.
- */
-const toolCells = (tool: ReferenceFormatterPreset) => {
-  return [inlineCode(tool.name), namesCell(tool.globs, ', '), inlineCode(Array.join(tool.run, ' ')), prefixCell(tool.wrapIf), namesCell(tool.whenFiles, ' or ')];
+  return Array.join([`### ${inlineCode(name)}`, codeBlock('text', Array.join(run, ' ')), Array.join(Array.getSomes(lines), '\n')], '\n\n');
 };
 
 /**
- * A formatter preset as a row of the formatter table.
+ * What the files a preset takes, its prefix and its hint are called, on a formatter and a linter alike.
  */
-const formatterRow = (formatter: ReferenceFormatterPreset) => {
-  return [...toolCells(formatter), tableCell(formatter.missingHint ?? '')];
+const toolFacts = (tool: ReferenceFormatterPreset) => {
+  const files: PresetFact = {
+    label: 'Files',
+    value: namesText(tool.globs, ', '),
+  };
+
+  const prefix: PresetFact = {
+    label: 'Runs behind',
+    value: prefixText(tool.wrapIf),
+  };
+
+  const markers: PresetFact = {
+    label: 'Only with',
+    value: namesText(tool.whenFiles, ' or '),
+  };
+
+  const hint: PresetFact = {
+    label: 'When missing',
+    value: sentenceText(tool.missingHint),
+  };
+
+  return {
+    files,
+    hint,
+    markers,
+    prefix,
+  };
 };
+
+/**
+ * A formatter preset's section.
+ */
+const formatterSection = (formatter: ReferenceFormatterPreset) => {
+  const { files, hint, markers, prefix } = toolFacts(formatter);
+
+  return toolSection(formatter, [files, prefix, markers, hint]);
+};
+
+/**
+ * What "Only with" and "When missing" say of a preset, which the section of the formatters and that of the linters
+ * explain before the first one.
+ */
+const TOOL_FACTS_TEXT = `A preset does not run where the folder holds none of the files under "Only with". The agent reads "When missing" when the program is not installed, ${inlineCode('{install}')} as your package manager's install command.`;
 
 /**
  * The formatter presets' section: what `format-on-edit` runs for each.
@@ -57,50 +105,45 @@ const formatterRow = (formatter: ReferenceFormatterPreset) => {
 const formattersSection = (reference: HarnessKitReference) => {
   const intro = `${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.`;
 
-  return Array.join(['## Formatter presets', intro, table(['Formatter', ...TOOL_HEADS, 'When missing'], Array.map(reference.presets.formatter, formatterRow))], '\n\n');
+  return Array.join(['## Formatter presets', intro, TOOL_FACTS_TEXT, ...Array.map(reference.presets.formatter, formatterSection)], '\n\n');
 };
 
 /**
- * A linter preset as a row of the linter table.
+ * A linter preset's section: what a formatter's says, what runs it again after it passed, what it needs of the project
+ * and the shape its findings have.
  */
-const linterRow = (linter: ReferenceLinterPreset) => {
-  return [...toolCells(linter), optionalCell(linter.findings), tableCell(linter.missingHint ?? '')];
+const linterSection = (linter: ReferenceLinterPreset) => {
+  const { files, hint, markers, prefix } = toolFacts(linter);
+
+  return toolSection(linter, [
+    files,
+    {
+      label: 'Runs again on',
+      value: namesText(linter.rerunOn, ', '),
+    },
+    prefix,
+    markers,
+    {
+      label: 'Needs',
+      value: sentenceText(linter.needs),
+    },
+    {
+      label: 'Finding shape',
+      value: Option.map(Option.fromNullOr(linter.findings), inlineCode),
+    },
+    hint,
+  ]);
 };
 
 /**
- * What runs a linter preset again after it passed, as a row of a table of its own: one more column of globs makes the
- * linter table wider than its page.
- */
-const rerunRow = (linter: ReferenceLinterPreset) => {
-  return [inlineCode(linter.name), namesCell(linter.rerunOn, ', ')];
-};
-
-/**
- * What a linter preset needs of the project, as the rows of a table of its own: none for one that needs nothing more
- * than the linter table says.
- */
-const needRows = ({ name, needs }: ReferenceLinterPreset) => {
-  if (Predicate.isNull(needs)) {
-    return [];
-  }
-
-  return [[inlineCode(name), tableCell(needs)]];
-};
-
-/**
- * The linter presets' section: what `lint-on-stop` runs for each, what some need of the project, and what runs each
- * again.
+ * The linter presets' section: what `lint-on-stop` runs for each.
  */
 const lintersSection = (reference: HarnessKitReference) => {
   const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them.`;
+  const rerunText = 'A linter that passed runs again in the same session once a file it takes changed, or one under "Runs again on", which it reads without being given it.';
+  const needsText = 'The kit does not look for what a linter "Needs", and runs it where that is missing too.';
 
-  const linters = table(['Linter', ...TOOL_HEADS, 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow));
-  const needsIntro = 'Some linters need more than the files under "Only with". The kit does not look for it, and runs the linter where it is missing too:';
-  const needs = table(['Linter', 'What the project needs'], Array.flatMap(reference.presets.linter, needRows));
-  const rerunIntro = 'A linter that passed runs again in the same session once a file it takes changed, or a file it reads without being given it:';
-  const reruns = table(['Linter', 'Also runs again on'], Array.map(reference.presets.linter, rerunRow));
-
-  return Array.join(['## Linter presets', intro, linters, needsIntro, needs, rerunIntro, reruns], '\n\n');
+  return Array.join(['## Linter presets', intro, TOOL_FACTS_TEXT, `${rerunText} ${needsText}`, ...Array.map(reference.presets.linter, linterSection)], '\n\n');
 };
 
 /**
@@ -128,10 +171,10 @@ const permissionsSection = (reference: HarnessKitReference) => {
 };
 
 /**
- * What reads a finding shape, as a row of the finding shapes' table.
+ * What reads a finding shape, as a sentence of the finding shapes' list.
  */
-const findingReaderRow = ({ name, shows }: ReferenceFindingReader) => {
-  return [inlineCode(name), tableCell(shows)];
+const findingReaderLine = ({ name, shows }: ReferenceFindingReader) => {
+  return `- ${inlineCode(name)} ${mdxText(shows)}`;
 };
 
 /**
@@ -140,7 +183,7 @@ const findingReaderRow = ({ name, shows }: ReferenceFindingReader) => {
 const findingsSection = (reference: HarnessKitReference) => {
   const intro = `A linter of ${inlineCode('lint-on-stop')} names one of these in ${inlineCode('findings')} to say how it prints what it finds. Without it the agent reads every line.`;
 
-  return Array.join(['## Finding shapes', intro, table(['Finding shape', 'What it does'], Array.map(reference.findingReaders, findingReaderRow))], '\n\n');
+  return Array.join(['## Finding shapes', intro, Array.join(Array.map(reference.findingReaders, findingReaderLine), '\n')], '\n\n');
 };
 
 /**
