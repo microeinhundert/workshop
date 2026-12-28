@@ -79,6 +79,14 @@ ruleTester.run('house/no-stale-file-system-stand-in', noStaleFileSystemStandIn, 
       name: 'a make over another object, which is no file system yet',
     },
     {
+      code: "import { FileSystem } from 'effect'; const scripted = FileSystem.make({ ...fileSystem, ...overrides, remove: removed });",
+      name: 'a make over a second spread, which may hold a method a derived one reads',
+    },
+    {
+      code: "import { FileSystem } from 'effect'; const scripted = FileSystem.make({ ...fileSystem, [method]: scripted, remove: removed });",
+      name: 'a make over a computed key, which may be a method a derived one reads',
+    },
+    {
       code: "import { overridingFileSystem } from '@microeinhundert/test-kit'; const failing = overridingFileSystem(fileSystem, { readFile: () => Effect.fail(refused) });",
       name: 'the kit’s helper',
     },

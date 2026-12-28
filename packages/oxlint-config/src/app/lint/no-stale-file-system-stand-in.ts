@@ -93,7 +93,11 @@ const reportMade = (context: Context, overrides: readonly Override[], literal: E
     }
   });
 
-  if (Array.isReadonlyArrayNonEmpty(overrides) && Array.every(overrides, isReadByNone)) {
+  // Every property but the one spread has to be a method the rule can name: a second spread or a computed key may
+  // hold a core method, whose derived ones `FileSystem.make` then has to build.
+  const isWhollyKnown = literal.properties.length === overrides.length + 1;
+
+  if (isWhollyKnown && Array.isReadonlyArrayNonEmpty(overrides) && Array.every(overrides, isReadByNone)) {
     context.report({
       data: {
         methods: Array.join(
