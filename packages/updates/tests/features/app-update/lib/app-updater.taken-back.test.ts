@@ -1,6 +1,7 @@
-import { layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
-import { Duration, Effect, MutableRef } from 'effect';
+import { printedBy, structuredLogs } from '@microeinhundert/test-kit';
+import { Duration, Effect, Layer, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { AppUpdateState } from '#src/features/app-update/model/app-update-state.ts';
@@ -19,21 +20,26 @@ const INTERVAL = Duration.hours(4);
  */
 const PAUSE = Duration.minutes(15);
 
-layer(INSTALL_PLATFORM)('An app whose ready newer Version is taken back from the list', (it) => {
-  it.effect('lets it go at the look that finds so, while it is open', () => {
+// A test console per case, so each reads only what its own app logged.
+layer(Layer.merge(INSTALL_PLATFORM, structuredLogs), {
+  buildPerTest: true,
+})('An app whose ready newer Version is taken back from the list', (it) => {
+  it.effect('lets it go at the look that finds so, while it is open, and says so in the log', () => {
     return Effect.gen(function* () {
       const editor = yield* readyEditor;
 
-      const states = yield* whileRunning(
-        editor,
-        Effect.fnUntraced(function* (update) {
-          yield* statesTo('Ready')(update);
-          yield* untilNextLook(INTERVAL);
-          yield* takeEditorsBack(editor);
-          yield* TestClock.adjust(INTERVAL);
+      const { logLines, value: states } = yield* printedBy(
+        whileRunning(
+          editor,
+          Effect.fnUntraced(function* (update) {
+            yield* statesTo('Ready')(update);
+            yield* untilNextLook(INTERVAL);
+            yield* takeEditorsBack(editor);
+            yield* TestClock.adjust(INTERVAL);
 
-          return yield* statesTo('Idle')(update);
-        }),
+            return yield* statesTo('Idle')(update);
+          }),
+        ),
       );
 
       const kept = yield* keptEditors(editor);
@@ -41,6 +47,43 @@ layer(INSTALL_PLATFORM)('An app whose ready newer Version is taken back from the
       deepStrictEqual(stateKindsOf(states).slice(-1), ['Idle']);
       deepStrictEqual(kept, []);
       deepStrictEqual(failuresOf(editor), []);
+      deepStrictEqual(logLines, [
+        {
+          annotations: {
+            version: NEWER_EDITOR,
+          },
+          message: 'kept_version_taken_back',
+        },
+      ]);
+    });
+  });
+
+  it.effect('keeps it where it is about to take the place of the app, and says nothing of it in the log', () => {
+    return Effect.gen(function* () {
+      const editor = yield* readyEditor;
+
+      const { logLines, value: leaves } = yield* printedBy(
+        whileRunning(
+          editor,
+          Effect.fnUntraced(function* (update) {
+            yield* statesTo('Ready')(update);
+            yield* untilNextLook(INTERVAL);
+            const isLeaving = yield* update.handOver;
+
+            yield* takeEditorsBack(editor);
+            yield* TestClock.adjust(INTERVAL);
+            yield* untilNextLook(INTERVAL);
+
+            return isLeaving;
+          }),
+        ),
+      );
+
+      const kept = yield* keptEditors(editor);
+
+      assert.isTrue(leaves);
+      deepStrictEqual(kept, [NEWER_EDITOR]);
+      deepStrictEqual(logLines, []);
     });
   });
 

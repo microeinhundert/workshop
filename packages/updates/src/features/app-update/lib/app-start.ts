@@ -1,4 +1,4 @@
-import { Effect, Function, Match, Option, Ref, Struct } from 'effect';
+import { Effect, Function, Match, Option, Ref } from 'effect';
 
 import { clearCopy } from '#src/features/app-update/api/app-copy.ts';
 import { findPlaceFault } from '#src/features/app-update/api/app-place.ts';
@@ -9,7 +9,7 @@ import { awaitMoved, type PassingRepair, repairFor, takeStep } from '#src/featur
 import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
 import { keepOnly, recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
-import { listedNow, unlessTakenBack } from '#src/features/app-update/lib/taken-back.ts';
+import { isStillListed, listedNow, logTakenBack } from '#src/features/app-update/lib/taken-back.ts';
 import { type AppOpening, AppStart } from '#src/features/app-update/model/app-start.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
 import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
@@ -76,15 +76,14 @@ const giveWay = (place: string) => {
  * last holds where the source gives none to trust, so no network ever keeps an app from opening or from changing over.
  */
 const stillOffered = Effect.fnUntraced(function* (stored: StoredProduct<MacAppVersion>, kept: MacAppVersion, listed: Option.Option<readonly MacAppVersion[]>) {
-  if (Option.isNone(listed)) {
+  if (Option.isNone(listed) || isStillListed(kept, listed.value)) {
     return Option.some(kept);
   }
 
-  const named = yield* unlessTakenBack(Option.some(kept), listed.value);
+  yield* logTakenBack(kept);
+  yield* keepOnly(stored, Option.none());
 
-  yield* keepOnly(stored, Option.map(named, Struct.get('version')));
-
-  return named;
+  return Option.none<MacAppVersion>();
 });
 
 /**
