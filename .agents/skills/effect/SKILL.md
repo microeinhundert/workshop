@@ -254,7 +254,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
       - it also reports `Match.value` of a boolean that ends in `Match.orElse`: a boolean has two cases, which an `if` with an early return says)
   - Not: non-exhaustive `if` chains, literal ternaries
 - **Time**
-  - Use: `DateTime.now`, `Clock`, `Duration` constructors (`Duration.seconds(2)`; a span constant holds a `Duration`, converted with `Duration.toSeconds`/`toMillis` only at the wire), `Effect.sleep`; `Effect.timed` or `Clock.monotonicTimeNanos` for elapsed time (`house/no-wall-clock-elapsed`)
+  - Use: `DateTime.now`, `Clock`, `Duration` constructors (`Duration.seconds(2)`; a span constant holds a `Duration`, converted with `Duration.toSeconds`/`toMillis` only at the wire), `Effect.sleep`, and `Effect.delay(effect, duration)` for an effect after a pause (`house/prefer-effect-delay`); `Effect.timed` or `Clock.monotonicTimeNanos` for elapsed time (`house/no-wall-clock-elapsed`)
   - Not: `Date.now()`, `setTimeout`, duration strings (`house/no-duration-string`), numbers named for a unit
 - **Sizes in bytes**
   - Use: `ByteSize` constructors (`ByteSize.mebibytes(9)`, `ByteSize.kibibytes(64)`), compared with `ByteSize.isLessThanOrEqualTo`, `ByteSize.min` and the other orderings, and printed with `ByteSize.format` (`system: 'binary'` labels a power of 1024 `KiB`, `MiB`, `GiB`).

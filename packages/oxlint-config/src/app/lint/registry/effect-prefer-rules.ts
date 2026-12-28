@@ -5,6 +5,7 @@ import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferConstructorCallback } from '../prefer-constructor-callback.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
+import { preferEffectDelay } from '../prefer-effect-delay.ts';
 import { preferEffectFindFirstFilter } from '../prefer-effect-find-first-filter.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
@@ -55,6 +56,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-contains-with': {
     level: 'error',
     rule: preferContainsWith,
+  },
+  'prefer-effect-delay': {
+    level: 'error',
+    rule: preferEffectDelay,
   },
   'prefer-effect-find-first-filter': {
     level: 'error',
