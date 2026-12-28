@@ -38,6 +38,20 @@ export const DiffBasesSchema = DiffBaseSchema.pipe(Schema.Array)
   .pipe(Schema.withDecodingDefaultKey(Effect.succeed<readonly DiffBase[]>(['session-start'])));
 
 /**
+ * The option that names the agent types a stop check also holds at their end, beside the main agent: none unless set.
+ * Each is a whole name, never empty, since Claude Code's own helper agents may end with an empty type.
+ */
+export const SubagentTypesSchema = Schema.NonEmptyString.annotate({
+  examples: ['builder'],
+})
+  .pipe(Schema.Array)
+  .annotate({
+    description:
+      "The agent types, each by its whole name, whose subagents the check also holds at their end (`SubagentStop`) for what they changed, beside the main agent at its stops. A held subagent takes its parent's time: whoever waits for it waits for the check and the fix too.",
+  })
+  .pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
+
+/**
  * The text standing for the diff base commit in a command.
  */
 export const DIFF_BASE_PLACEHOLDER = '{diff_base}';

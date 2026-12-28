@@ -3,6 +3,7 @@ import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/
 import { Array, Effect, Function, Option, Path, pipe, type Schema } from 'effect';
 
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
+import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
 import { projectPolicies, type SessionVariables } from '#tests/helpers/protected-project.ts';
@@ -160,19 +161,18 @@ export interface LintOutcome {
 }
 
 /**
- * Loads the project's Policies as a hook in it does and answers a stop of the session with them, a session started in
- * the given folder of the repository.
+ * Loads the project's Policies as a hook in it does and answers the given stop with them, a stop in a session started
+ * in the given folder of the repository.
  */
-export const lintStop = Effect.fnUntraced(function* (project: LintProject, folder: string = '.') {
+export const lintAnswerTo = Effect.fnUntraced(function* (project: LintProject, stop: StopInput, folder: string = '.') {
   const path = yield* Path.Path;
-  const started = path.join(project.root, folder);
 
   const list = yield* projectPolicies(project, {
     ...project.variables,
-    CLAUDE_PROJECT_DIR: started,
+    CLAUDE_PROJECT_DIR: path.join(project.root, folder),
   });
 
-  const verdict = yield* dispatchHook(list.policies, stopIn(started, project.bin));
+  const verdict = yield* dispatchHook(list.policies, stop);
 
   const outcome: LintOutcome = {
     blocked: pipe(Option.firstSomeOf([verdict.denial, verdict.stopBlock]), Option.getOrElse(Function.constant(''))),
@@ -181,4 +181,14 @@ export const lintStop = Effect.fnUntraced(function* (project: LintProject, folde
   };
 
   return outcome;
+});
+
+/**
+ * Answers a stop of the session's main agent, a session started in the given folder of the repository
+ * ({@link lintAnswerTo}).
+ */
+export const lintStop = Effect.fnUntraced(function* (project: LintProject, folder: string = '.') {
+  const path = yield* Path.Path;
+
+  return yield* lintAnswerTo(project, stopIn(path.join(project.root, folder), project.bin), folder);
 });
