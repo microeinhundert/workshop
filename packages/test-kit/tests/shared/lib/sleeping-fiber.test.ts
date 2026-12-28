@@ -169,7 +169,7 @@ it.effect('counts a timer the effect opened while the clock was still moving on'
 
 it.effect('counts a new timer though the clock went on to wake another fiber of the effect after it was opened', () => {
   return Effect.gen(function* () {
-    const twice = Effect.sleep(Duration.seconds(1)).pipe(Effect.andThen(Effect.sleep(Duration.seconds(5))));
+    const twice = Effect.sleep(Duration.seconds(5)).pipe(Effect.delay(Duration.seconds(1)));
 
     const fiber = yield* Effect.all([twice, Effect.sleep(Duration.seconds(2))], {
       concurrency: 2,
