@@ -60,7 +60,7 @@ describe('the time of the Show', () => {
     assert.strictEqual(openingPart(left), part);
   });
 
-  it.effect('counts from the Opening into the Show without a jump', () => {
+  it.effect('counts the Opening to its end, and waits there until the Stage says that the Show plays', () => {
     return Effect.gen(function* () {
       const playing = yield* showSeconds({
         isPlaying: true,
@@ -71,7 +71,7 @@ describe('the time of the Show', () => {
 
       const seconds = yield* Fiber.join(playing);
 
-      assert.deepStrictEqual(Array.map(seconds, Number.round(2)), [-0.25, -0.15, -0.05, 0.05, 0.15, 0.25]);
+      assert.deepStrictEqual(Array.map(seconds, Number.round(3)), [-0.25, -0.15, -0.05, -0.001, -0.001, -0.001]);
     });
   });
 
