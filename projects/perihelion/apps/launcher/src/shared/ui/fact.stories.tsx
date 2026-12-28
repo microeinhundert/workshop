@@ -8,6 +8,8 @@ import { Fact } from '#src/shared/ui/fact.tsx';
  *
  * - It says one thing, in no more than three lines.
  * - Break it where a sentence or a thought ends. A line without room for it breaks once more by itself, evenly.
+ *
+ * @summary One thing to know or to do, as an item of a fact list; for the sentence that matters most, take the lead.
  */
 const meta = preview.meta({
   args: {

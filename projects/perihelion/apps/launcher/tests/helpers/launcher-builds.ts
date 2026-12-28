@@ -8,7 +8,7 @@ import { BUILD_FOLDER } from '#tests/helpers/test-build.ts';
 /**
  * The folders of the Launchers the tests open, each with a main module of its own.
  */
-export const LauncherSource = Schema.Literals(['tests/reported', 'tests/stand-in', 'tests/whole']);
+export const LauncherSource = Schema.Literals(['tests/reported', 'tests/served', 'tests/stand-in', 'tests/whole']);
 
 /**
  * The folder of a Launcher the tests open.
@@ -82,6 +82,9 @@ const buildLauncher = Effect.fnUntraced(function* (source: LauncherSource, build
     cwd: LAUNCHER_FOLDER,
     env: {
       [BUILD_FOLDER]: build,
+      // As the Launcher people download is built. The test's own runner says `test` here, and a library then leaves out
+      // what a page may not do.
+      NODE_ENV: 'production',
     },
     extendEnv: true,
     forceKillAfter: WRITE_GRACE,
