@@ -675,7 +675,7 @@ Records live in D1 through `effect/sql`; the Worker opens a `D1Client` per reque
 - **`Runtime<R>`, `Runtime.runPromise(runtime)`**
   - v4.2.1: `ManagedRuntime.make(layer)`; `Runtime<R>` removed
 - **`Schedule.intersect` / `union` / `andThen`**
-  - v4.2.1: `Schedule.min([…])` / `Schedule.max([…])` / `Schedule.concat`
+  - v4.2.1: `Schedule.max([…])` / `Schedule.min([…])` / `Schedule.concat`
 - **`@effect/platform` `HttpClient`, `@effect/rpc`**
   - v4.2.1: `effect/http`, `effect/rpc` (beta-era `effect/unstable/*` paths are gone)
 - **`@effect/experimental/Reactivity`**
