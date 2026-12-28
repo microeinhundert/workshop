@@ -9,14 +9,13 @@ Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the 
 The design sheet says what the stage is, and the engine's own system for each job builds it (ADR 0038):
 
 - **Read the sheet for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/design-sheet.md`](docs/design-sheet.md), in the stage plan's frame; a number missing there is decided and added there first.
-- **Build it the engine's way**: Geometry Script for meshes, material graphs for surfaces, spot lights in volumetric fog for beams, Niagara for haze, dust, jets and pyro, cine cameras and the post-process volume for the image, `FRandomStream` for variety ([Building with the engine](docs/conventions/building.md)).
-- **The test**: writing a computation that one of the engine's systems makes already is the moment to stop and decide how that system produces the result instead.
-- **Prove it by design facts and by eye**: Specs assert the design sheet's numbers with tolerances a viewer could see, and captures show each View at the moments the change touches.
+- **Build it the engine's way**, with the system the engine has for each job ([Building with the engine](docs/conventions/building.md#the-engines-system-for-each-job)). Writing a computation that one of them makes already is the moment to stop and decide how that system produces the result instead.
+- **Prove it by design facts and by eye**: [Specs](docs/conventions/tests.md) assert the design sheet's numbers, and captures show each View at the moments the change touches.
 
 ## Where things are
 
 - `<Stage>/Source/`: the runtime module `Perihelion` and the editor module `PerihelionEditor` with the Generator; `Shaders/` the HLSL; `Config/Default*.ini` the settings, decided in the ADRs (`docs/adr/`, from 0033).
-- `<Stage>/Content/` is a build product of `npm run unreal:generate` and is git-ignored (ADR 0034): a change to an asset is a change to the Generator's C++. Never save an asset from the editor, and never edit one as text.
+- `<Stage>/Content/` is a build product of `npm run unreal:generate` and is git-ignored: a change to an asset is a change to the Generator's C++, never an asset saved from the editor or edited as text ([Assets](docs/conventions/building.md#assets)).
 - `<Stage>/src/`: the workspace's Effect command line, which every `unreal:*` script runs. A new kind of engine run is a builder in `src/shared/model/engine-runs.ts`, a command in `src/app/cli/` and an `unreal:<name>` script.
 - [`apps/docs/`](apps/docs/AGENTS.md): the docs of programming the stage, a docs contribution whose reference comes from the client's schemas and the stage's `tooling/reference/print-reference.ts`.
 - [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal 5.9 on this Mac, with its sources, and the open questions only a running editor answers. Read it before changing the renderer settings, Remote Control or a command line.

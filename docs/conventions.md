@@ -22,7 +22,7 @@ Each topic has one reference in [`conventions/`](conventions/), which holds its 
 - **A new, moved, split or renamed module, a class or a Vite plugin, or the question which folder a function belongs in**: [Modules](conventions/modules.md), which also names what a review looks for in a module that mixes generic code with one vendor's.
 - **A schema, a type-level test, input from outside the code, or state that changes over time**: [Types and data](conventions/types-and-data.md).
 - **A predicate or a boolean value, a field of a stored or sent shape, a type parameter, or a name that clashes with another**: [Naming](conventions/naming.md).
-- **A comment that silences a tool, the JSDoc of a type's members, or a citation of a document's section**: [Comments and citations](conventions/comments.md).
+- **A comment that names history or an issue or silences a tool, the JSDoc of a type's members, or a citation of a document's section**: [Comments and citations](conventions/comments.md).
 - **Code that runs effects, raises a failure or builds a codec**: [Effect](conventions/effect.md), with the `effect` skill.
 - **A dependency, a `package.json`, an export or a package's build**: [Packages](conventions/packages.md).
 - **A lint fix, a rename across the workspace, or an object whose key order matters**: [Lint fixes and key order](conventions/lint-fixes.md).
