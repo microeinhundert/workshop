@@ -41,6 +41,17 @@ declare module 'virtual:docs-site' {
   export const SITE_URL: string;
 
   /**
+   * The path of the repository's Storybook on the site the sub-site is served by, where a page loads a story from. A
+   * preview of the sub-site alone has nothing there.
+   */
+  export const STORYBOOK_BASE: string;
+
+  /**
+   * The absolute URL of the Storybook that is online, which a page links.
+   */
+  export const STORYBOOK_URL: string;
+
+  /**
    * The web page of the repository the root manifest names in its `repository` field, which every page links;
    * `undefined` where it names none.
    */
