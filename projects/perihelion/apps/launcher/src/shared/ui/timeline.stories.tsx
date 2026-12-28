@@ -11,7 +11,7 @@ import { Timeline } from '#src/shared/ui/timeline.tsx';
  *
  * - It is there only while there is a Show to move, and always lies over the name with the same part.
  * - It tells of every moment on the way, and once when the hand lets go: only then is the Stage asked.
- * - The arrow keys move it as well as a pointer does.
+ * - The arrow keys move it as well as a pointer does. A key that is held down is let go of once, as it comes up.
  */
 const meta = preview.meta({
   args: {
@@ -19,7 +19,7 @@ const meta = preview.meta({
     label: 'Moment of the Show',
     now: 32,
     onHold: fn<(moment: number) => void>(),
-    onRelease: fn<() => void>(),
+    onRelease: fn<(moment: number) => void>(),
     text: '0:32 of 1:30',
   },
   component: Timeline,
@@ -119,14 +119,30 @@ Middle.test(
   },
 );
 
-Middle.test('tells of each moment on the way', async ({ args, canvas }) => {
+Middle.test('tells once of a key that is held down, when it comes up', async ({ args, step }) => {
+  await step('the key repeats, and every repeat moves the timeline', async () => {
+    await pressKeys('{Tab}');
+    mocked(args.onHold).mockClear();
+    mocked(args.onRelease).mockClear();
+    await pressKeys('{ArrowRight>3}');
+    await expect(args.onHold).toHaveBeenCalledTimes(3);
+    await expect(args.onRelease).not.toHaveBeenCalled();
+  });
+
+  await step('it comes up', async () => {
+    await pressKeys('{/ArrowRight}');
+    await expect(args.onRelease).toHaveBeenCalledOnce();
+  });
+});
+
+Middle.test('takes a step of a screen reader, which presses no key, as moved and let go of', async ({ args, canvas }) => {
   await fireEvent.change(canvas.getByRole('slider'), {
     target: {
       value: '45',
     },
   });
   await expect(args.onHold).toHaveBeenCalledWith(45);
-  await expect(args.onRelease).not.toHaveBeenCalled();
+  await expect(args.onRelease).toHaveBeenCalledExactlyOnceWith(45);
 });
 
 Middle.test(

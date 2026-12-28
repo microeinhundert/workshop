@@ -124,7 +124,7 @@ layer(NodeServices.layer, {
         yield* screenShown(page, 'The Show is paused');
 
         const apart = yield* Effect.promise(() => {
-          return timelineOf(page).evaluate(knobFromLight);
+          return page.evaluate(knobFromLight);
         });
 
         assert.isAtMost(apart, 0.5, 'the knob left the edge of the light');

@@ -13,9 +13,9 @@ export interface ShowPosition {
    */
   readonly hold: (seconds: number) => void;
   /**
-   * Lets go of the timeline: asks the Stage to go where it was moved, where it was.
+   * Lets go of the timeline: asks the Stage to go where it was moved.
    */
-  readonly release: () => void;
+  readonly release: (seconds: number) => void;
   readonly seconds: number;
   /**
    * Plays the paused Show, or pauses the playing one, at the moment the timeline shows.
@@ -38,13 +38,11 @@ export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPos
 
   return {
     hold,
-    release: () => {
-      if (Option.isSome(held) && !held.value.isReleased) {
-        send({
-          isPlaying,
-          seconds,
-        });
-      }
+    release: (moment) => {
+      send({
+        isPlaying,
+        seconds: moment,
+      });
     },
     seconds,
     turn: () => {

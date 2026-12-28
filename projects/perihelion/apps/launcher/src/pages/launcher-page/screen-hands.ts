@@ -16,9 +16,9 @@ export interface ScreenHands {
    */
   readonly onHold: (seconds: number) => void;
   /**
-   * The hand has let go of the timeline.
+   * The hand has let go of the timeline, at this second of the Show.
    */
-  readonly onRelease: () => void;
+  readonly onRelease: (seconds: number) => void;
   /**
    * What to say of the last command, a sentence each, where it was refused.
    */
