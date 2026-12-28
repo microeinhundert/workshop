@@ -1,10 +1,11 @@
+import { promises } from 'node:original-fs';
+
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
 import { VersionNumber, type VersionSource } from '@microeinhundert/updates';
 import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { type Config, Effect, Layer, Option, Path, Runtime, type Scope, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
-import { promises } from 'original-fs';
 import * as build from 'virtual:react-router/server-build';
 
 import manifest from '#package.json' with { type: 'json' };

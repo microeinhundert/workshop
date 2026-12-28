@@ -56,6 +56,18 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Electron takes each `app.asar` for a folder in Node's own files, and holds those without that change beside them.
+    files: ['src/app/lib/open-launcher.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:original-fs'],
+        },
+      ],
+    },
+  },
+  {
     // The package names its layer `layer`, as the test's own runner does.
     files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts', 'tests/helpers/recorded-sentry.ts'],
     rules: {
