@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
-import { forkUntilSleeping } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING_MODULE, moduleStarted } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber, Option, Path, Predicate } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -10,7 +10,7 @@ import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 import { NoOptionsSchema } from '#src/features/config/model/no-options.ts';
 import { type FileTree, temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
-import { loadedIn, ROOT_MANIFEST } from '#tests/helpers/loaded-config.ts';
+import { loadedAt, loadedIn, ROOT_MANIFEST } from '#tests/helpers/loaded-config.ts';
 
 /**
  * A constructor whose `make` throws, as a broken custom constructor does while the configuration loads.
@@ -154,13 +154,14 @@ layer(NodeServices.layer)('Config loading', (it) => {
 
   it.effect('fails as ConfigUnloadable, with a fix, when the configuration does not finish loading within the deadline', () => {
     return Effect.gen(function* () {
-      const fiber = yield* forkUntilSleeping(
-        loadedIn({
-          'workspace-checks.config.ts': 'await new Promise(() => {});\nexport default { checks: [] };\n',
-        }),
-        CONFIG_LOAD_DEADLINE,
-      );
+      const root = yield* temporaryRepository({
+        'package.json': ROOT_MANIFEST,
+        'workspace-checks.config.ts': HANGING_MODULE,
+      });
 
+      const fiber = yield* forkUntilSleeping(loadedAt(root), CONFIG_LOAD_DEADLINE);
+
+      yield* moduleStarted(root);
       yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
       const failure = yield* fiber.pipe(Fiber.join, Effect.flip);
 

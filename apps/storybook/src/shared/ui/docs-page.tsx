@@ -1,5 +1,19 @@
-import { ArgTypes, Description, Primary, Stories, Subtitle, Title } from '@storybook/addon-docs/blocks';
+import { ArgTypes, Markdown, Primary, Stories, Subtitle, Title, useOf } from '@storybook/addon-docs/blocks';
+import { Option } from 'effect';
 import type { ReactElement } from 'react';
+
+import { partDescription } from '#src/shared/model/part-description.ts';
+
+/**
+ * What a part is, in the words of the comment over its `meta`. Storybook's own block would show the comment's tags,
+ * too.
+ */
+const DocsPageDescription = () => {
+  const { preparedMeta } = useOf('meta', ['meta']);
+  const description = partDescription(preparedMeta.parameters);
+
+  return Option.isSome(description) && <Markdown>{description.value}</Markdown>;
+};
 
 /**
  * The docs page of a part: what it is, its main story, its props and its other stories. The props are a table and no
@@ -11,7 +25,7 @@ export const DocsPage = (): ReactElement => {
     <>
       <Title />
       <Subtitle />
-      <Description />
+      <DocsPageDescription />
       <Primary />
       <ArgTypes />
       <Stories includePrimary={false} />

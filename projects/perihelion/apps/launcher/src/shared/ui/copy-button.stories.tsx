@@ -26,6 +26,8 @@ const saying = (canvas: CopyCanvas, name: string) => {
  *
  * - Its own word says what became of a press, for two seconds: nothing else moves, and no message comes up elsewhere.
  * - It is as wide as its longest word from the start.
+ *
+ * @summary Copies the short text beside it, and says so in its own word; for any other command, take the button.
  */
 const meta = preview.meta({
   args: {

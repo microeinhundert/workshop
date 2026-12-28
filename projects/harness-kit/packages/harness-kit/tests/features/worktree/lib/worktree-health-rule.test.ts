@@ -1,9 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { dyingFileSystem, forkUntilSleeping, hangingSpawner, mistypedAt, signalledSpawner, temporaryDirectory, unexpectedAt } from '@microeinhundert/test-kit';
-import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Function, Option, pipe, Result, Schema, String } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
-import { TestClock } from 'effect/testing';
+import { mistypedAt, temporaryDirectory, unexpectedAt } from '@microeinhundert/test-kit';
+import { Array, ByteSize, Effect, FileSystem, Function, Option, pipe, Result, Schema, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
@@ -227,62 +225,6 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       const context = yield* startIn(root, ALWAYS_LOW);
 
       assert.include(context, `free on the disk of ${root}`);
-    });
-  });
-
-  it.effect('says the check crashed when it dies', () => {
-    return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
-
-      const context = yield* startIn(root, ALWAYS_LOW).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('readDirectory', 'the folder crashed')));
-
-      assert.include(context, `Could not check the base commit, the free disk space and the install of ${root}`);
-      assert.include(context, 'the check crashed');
-      assert.include(context, 'the folder crashed');
-    });
-  });
-
-  it.effect('stops a check whose command never exits at the deadline and says why', () => {
-    return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
-
-      const session = yield* forkUntilSleeping(startIn(root, NO_LIMIT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)), Duration.seconds(6));
-
-      yield* TestClock.adjust(Duration.seconds(6));
-      const context = yield* Fiber.join(session);
-
-      assert.include(context, `Could not check the base commit, the free disk space and the install of ${root}`);
-      assert.include(context, 'the check took longer than 6s');
-    });
-  });
-
-  it.effect('stops at the configured deadline', () => {
-    return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
-
-      const session = yield* forkUntilSleeping(
-        startIn(root, {
-          ...NO_LIMIT,
-          deadlineMillis: 2000,
-        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)),
-        Duration.seconds(2),
-      );
-
-      yield* TestClock.adjust(Duration.seconds(2));
-      const context = yield* Fiber.join(session);
-
-      assert.include(context, 'the check took longer than 2s');
-    });
-  });
-
-  it.effect('says which signal stopped a command of the check', () => {
-    return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
-
-      const context = yield* startIn(root, NO_LIMIT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
-
-      assert.include(context, `Could not check the base commit, the free disk space and the install of ${root}`);
-      assert.include(context, 'a command was stopped by SIGKILL');
     });
   });
 

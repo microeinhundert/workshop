@@ -109,7 +109,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // React Router's server build is a module, which its request handler takes whole.
-    files: ['src/app/lib/open-launcher.ts'],
+    files: ['src/app/lib/open-launcher.ts', 'tests/served/main.ts'],
     rules: {
       'import/no-namespace': 'off',
     },
@@ -117,9 +117,21 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
     // handlers, each outside any runtime.
-    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/ui/use-copy.ts'],
+    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/lib/use-pause.ts', 'src/shared/ui/use-copy.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // React makes what a component keeps as it renders, before any runtime.
+    files: ['src/pages/launcher-page/use-move-queue.ts'],
+    rules: {
+      'house/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Semaphore.makeUnsafe'],
+        },
+      ],
     },
   },
   {
@@ -146,8 +158,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // What a token is worth, and how large something is and where, only the page itself can say.
-    files: ['.storybook/place-of-words.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
+    // What a token is worth, and how large something is, where and what lies there, only the page itself can say.
+    files: ['.storybook/place-of-words.ts', '.storybook/timeline-hand.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -166,11 +178,17 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vitest runs a global setup where `import.meta.resolve` is not supported, so Electron's package is found through
-    // Node, and only Node's process says which system this is.
+    // Only Node's process says which system this is.
     files: ['tests/helpers/electron.ts'],
     rules: {
       'eslint/no-restricted-globals': ['error', ...restrictedGlobalsBut('process')],
+    },
+  },
+  {
+    // Only `createRequire` finds a package in a global setup, where Vitest does not support `import.meta.resolve`, and
+    // from where another package asks for it.
+    files: ['tests/files/one-library.test.ts', 'tests/helpers/electron.ts'],
+    rules: {
       'import/no-nodejs-modules': [
         'error',
         {
@@ -195,8 +213,28 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // Playwright sends these functions into the page and into Electron as their text, where no import exists.
-    files: ['tests/helpers/in-electron.ts'],
+    files: ['tests/helpers/in-electron.ts', 'tests/helpers/in-served-page.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
+  },
+  {
+    // The console of the page is what the test beside it reads.
+    files: ['tests/helpers/in-served-page.ts'],
+    rules: {
+      'eslint/no-console': 'off',
+    },
+  },
+  {
+    // `NodeHttpServer` serves on the Node server it is handed, which only `node:http` makes.
+    files: ['tests/served/main.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:http'],
+        },
+      ],
+    },
   },
 ];
 

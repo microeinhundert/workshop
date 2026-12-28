@@ -3,7 +3,7 @@ import { expect } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, SMALLEST_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
 import { Note } from '#src/shared/ui/note.tsx';
@@ -17,10 +17,12 @@ import { Title } from '#src/shared/ui/title.tsx';
  * - What can be done stands beside the title: one slab, or a quiet way out, or both. There are never two slabs.
  * - What became of a refused press takes the place of the sentences, so that nothing else moves.
  * - The name over it carries the state. The story leaves its room empty.
+ *
+ * @summary A screen to watch while something goes on; where there is something to know first, take the page.
  */
 const meta = preview.meta({
   args: {
-    actions: <Button buttonRef={null} isBusy={false} label="Start" look="slab" onPress={Function.constVoid} size="normal" />,
+    actions: <ButtonCommand buttonRef={null} isBusy={false} label="Start" look="slab" onPress={Function.constVoid} size="normal" />,
     alert: null,
     figure: null,
     timeline: null,
@@ -86,8 +88,8 @@ export const WithWayOut = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Close the Stage" look="quiet" onPress={Function.constVoid} size="normal" />
-        <Button buttonRef={null} isBusy={false} label="Pause" look="slab" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Close the Stage" look="quiet" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Pause" look="slab" onPress={Function.constVoid} size="normal" />
       </>
     ),
     words: (

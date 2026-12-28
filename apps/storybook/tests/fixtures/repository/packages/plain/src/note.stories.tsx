@@ -3,6 +3,8 @@ import { Note } from '#src/note.tsx';
 
 /**
  * A note of this contributor, from `note.tsx`.
+ *
+ * @summary Says one thing in plain words.
  */
 const meta = preview.meta({
   args: {

@@ -60,6 +60,11 @@ A story stands beside its part, in `<part>.stories.tsx`. A page that belongs to 
 import preview from '#.storybook/preview.ts';
 import { ActionButton } from '#src/shared/ui/action-button.tsx';
 
+/**
+ * What a person presses.
+ *
+ * @summary Starts a command; to open another page, take the link.
+ */
 const meta = preview.meta({ args: { label: 'Start' }, component: ActionButton, title: 'Parts/Action button' });
 
 export const Main = meta.story({ tags: ['picture'] });
@@ -70,6 +75,8 @@ Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
 });
 ```
 
+The line after `@summary` is what an agent chooses the part by: what it is for, when to take it and, where two are close, when to take the other. It is one line, and says nothing of the look. Everything above it is shown on the part's docs page.
+
 One test file registers the checks of the workspace's design system:
 
 ```ts
@@ -78,7 +85,7 @@ import { designSystemSuite } from '@microeinhundert/storybook/testing';
 designSystemSuite({ directory: `${import.meta.dirname}/../..`, parts: 'src/shared/ui', tokens: 'src/shared/ui/tokens.css' });
 ```
 
-It fails on a part without stories, and on a colour, a size or a duration that a stylesheet in `parts` writes out where a token belongs. Only the stylesheet that defines the `tokens` may.
+It fails on a part without stories, on one whose stories have no `@summary` over `meta`, and on a colour, a size or a duration that a stylesheet in `parts` writes out where a token belongs. Only the stylesheet that defines the `tokens` may.
 
 The Storybook is online as a part of the documentation's site, at `/storybook/`, and is released with it. The workspace is listed under `bundles` in the site's release configuration (`apps/docs/release.config.ts`), and a change to it adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. The repository's release check refuses a pull request without it.
 
