@@ -1,32 +1,8 @@
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect } from 'effect';
 
+import { cppSourcesIn } from '#src/shared/api/cpp-sources.ts';
 import { GeneratorSourceUnreadable } from '#src/shared/model/content-failures.ts';
 import { registeredSteps } from '#src/shared/model/generator-steps.ts';
-
-/**
- * The text of every C++ source below a folder, in the order of their paths: a step registers itself in its source, so
- * the headers are not read.
- */
-const cppSourcesIn = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const entries = yield* fileSystem.readDirectory(folder, {
-    recursive: true,
-  });
-
-  const files = pipe(entries, Array.filter(String.endsWith('.cpp')), Array.sort(String.Order));
-
-  return yield* Effect.forEach(
-    files,
-    (file) => {
-      return fileSystem.readFileString(path.join(folder, file));
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
 
 /**
  * The steps the Generator registers, by name in the order of their names, read from the C++ sources below the folder

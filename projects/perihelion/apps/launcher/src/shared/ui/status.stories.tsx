@@ -11,6 +11,8 @@ import { Status } from '#src/shared/ui/status.tsx';
  *
  * - It never breaks and never asks for anything: the step on from there stands beside it.
  * - The figure is outside of what a screen reader is told, or it would read out every percent.
+ *
+ * @summary Says what goes on behind a page about something else; what became of a press goes into a note.
  */
 const meta = preview.meta({
   args: {

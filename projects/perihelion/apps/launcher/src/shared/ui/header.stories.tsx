@@ -4,7 +4,7 @@ import { expect, type screen, userEvent } from 'storybook/test';
 import { CrossingHeader } from '#.storybook/crossing-header.tsx';
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, REDUCED_MOTION, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 import { Notice } from '#src/shared/ui/notice.tsx';
@@ -13,7 +13,7 @@ import { Status } from '#src/shared/ui/status.tsx';
 /**
  * The line that opens the page about reports.
  */
-const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
+const LINK = <ButtonCommand buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
 
 /**
  * What holds on every screen, in its longest words.
@@ -43,7 +43,7 @@ const NOTICE = (
 /**
  * The step on from what goes on.
  */
-const STEP = <Button buttonRef={null} isBusy={false} label="Start it again" look="other" onPress={Function.constVoid} size="small" />;
+const STEP = <ButtonCommand buttonRef={null} isBusy={false} label="Start it again" look="other" onPress={Function.constVoid} size="small" />;
 
 /**
  * The strip at the upper edge of the window, beside the window's own buttons. It has no line below it: the space to
@@ -53,6 +53,8 @@ const STEP = <Button buttonRef={null} isBusy={false} label="Start it again" look
  * - At its right stands what holds on every screen, and beside it the way to a page of its own: only while no such page
  *   is shown. Where that way is not there, what holds on every screen stands at the edge, and it glides there and back.
  * - It does not grow with the window, as little as the window's own buttons do.
+ *
+ * @summary Keeps what goes on elsewhere, or the way to a page of its own, within reach over every screen.
  */
 const meta = preview.meta({
   args: {

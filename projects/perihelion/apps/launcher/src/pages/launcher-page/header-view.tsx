@@ -6,7 +6,7 @@ import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts
 import type { LauncherHeader } from '#src/pages/launcher-page/launcher-view.ts';
 import { ScreenButtons } from '#src/pages/launcher-page/screen-buttons.tsx';
 import type { ButtonHands, ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 import { Notice } from '#src/shared/ui/notice.tsx';
@@ -83,7 +83,7 @@ const LauncherNoticeView = ({ hands, notice: { label, news, parts, phase, value,
 export const HeaderView = ({ hands, header: { link, notice, start, status }, linkRef, onReports }: HeaderViewProps): ReactElement => {
   return (
     <Header
-      link={Option.isSome(link) && <Button buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
+      link={Option.isSome(link) && <ButtonCommand buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
       notice={<LauncherNoticeView hands={hands.notice} notice={notice} />}
       status={Option.match(status, {
         onNone: Function.constNull,

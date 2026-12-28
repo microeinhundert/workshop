@@ -22,6 +22,23 @@ const decodeIndex = Schema.decodeEffect(
 );
 
 /**
+ * The part of the list of parts for agents the cases read.
+ */
+const decodeManifest = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      components: Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          description: Schema.optionalKey(Schema.String),
+          summary: Schema.optionalKey(Schema.String),
+        }),
+      ),
+    }),
+  ),
+);
+
+/**
  * What a build says it was built from.
  */
 const decodeRecord = Schema.decodeEffect(
@@ -196,6 +213,43 @@ layer(fixtureStorybookLayer, {
       assert.notInclude(files, 'manifests/components.html');
     });
   });
+
+  it.effect('tells an agent what a part is for, in the one line its stories say so', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { pages } = yield* FixtureStorybook;
+      const text = yield* fileSystem.readFileString(path.join(pages, 'manifests', 'components.json'));
+      const { components } = yield* decodeManifest(text);
+
+      assert.deepStrictEqual(components['plain-note'], {
+        description: 'A note of this contributor, from `note.tsx`.',
+        summary: 'Says one thing in plain words.',
+      });
+    });
+  });
+
+  it.effect(
+    'shows a reader of a docs page the comment of the part without its tags',
+    () => {
+      return Effect.gen(function* () {
+        const { page } = yield* opened('?path=/docs/plain-note--docs');
+        const preview = yield* previewOf(page);
+
+        const text = yield* Effect.promise(() => {
+          return preview.getByText('A note of this contributor').textContent();
+        });
+
+        const shown = yield* Effect.promise(() => {
+          return preview.locator('body').textContent();
+        });
+
+        assert.strictEqual(text, 'A note of this contributor, from note.tsx.');
+        assert.notInclude(shown, '@summary');
+      });
+    },
+    BROWSER_CASE_TIMEOUT,
+  );
 
   it.effect('records what it was built from beside its pages', () => {
     return Effect.gen(function* () {

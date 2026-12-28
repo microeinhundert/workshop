@@ -32,6 +32,8 @@ const painted = async () => {
  *   new is there. At rest it is as quiet as the line beside it.
  * - It grows away from what stands beside it, so that nothing moves as its words change.
  * - A screen reader is told what is new, once, and never a percent.
+ *
+ * @summary Says on every screen what is installed and what is newer; what goes on behind a page goes into the status.
  */
 const meta = preview.meta({
   args: {

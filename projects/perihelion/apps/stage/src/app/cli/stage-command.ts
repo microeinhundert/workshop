@@ -11,6 +11,7 @@ import { filmCommand } from '#src/app/cli/film-command.ts';
 import { formatCommand } from '#src/app/cli/format-command.ts';
 import { gameCommand } from '#src/app/cli/game-command.ts';
 import { generateCommand } from '#src/app/cli/generate-command.ts';
+import { globalShadersCommand } from '#src/app/cli/global-shaders-command.ts';
 import { lintCommand } from '#src/app/cli/lint-command.ts';
 import { mcpCommand } from '#src/app/cli/mcp-command.ts';
 import { profileCommand } from '#src/app/cli/profile-command.ts';
@@ -32,6 +33,7 @@ const root = Command.make('stage').pipe(Command.withDescription('Build, generate
 const LOCAL_COMMANDS = Tuple.make(
   sentryPluginCommand,
   buildCommand,
+  globalShadersCommand,
   generateCommand,
   testCommand,
   editorCommand,

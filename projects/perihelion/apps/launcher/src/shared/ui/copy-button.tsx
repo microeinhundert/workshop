@@ -1,7 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import type { ReactElement } from 'react';
 
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { type CopyOutcome, type CopyText, useCopy } from '#src/shared/ui/use-copy.ts';
 
 import '#src/shared/ui/copy-button.css';
@@ -32,7 +32,7 @@ export const CopyButton = ({ copy, text }: CopyButtonProps): ReactElement => {
 
   return (
     <span className="copy-button">
-      <Button buttonRef={null} isBusy={false} label={news || 'Copy'} look="other" onPress={press} size="small" />
+      <ButtonCommand buttonRef={null} isBusy={false} label={news || 'Copy'} look="other" onPress={press} size="small" />
       <span className="copy-button-news" role="status">
         {news}
       </span>

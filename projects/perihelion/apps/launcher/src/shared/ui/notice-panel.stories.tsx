@@ -7,7 +7,7 @@ import { hidden, newsIn, NoticeInWindow, partOf, shown } from '#.storybook/notic
 import { placeOf } from '#.storybook/place-of-words.ts';
 import preview from '#.storybook/preview.ts';
 import { SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Notice } from '#src/shared/ui/notice.tsx';
 
 /**
@@ -19,7 +19,7 @@ const onRestart = fn<() => void>();
  * A newer Launcher that is ready, with the button that restarts for it.
  */
 const RESTART = {
-  action: <Button buttonRef={null} isBusy={false} label="Restart to update" look="main" onPress={onRestart} size="small" />,
+  action: <ButtonCommand buttonRef={null} isBusy={false} label="Restart to update" look="main" onPress={onRestart} size="small" />,
   details: ['Launcher 0.2.0 is ready.', 'Restarting closes the Stage.'],
   key: 'restart',
   refusal: [],
@@ -47,6 +47,8 @@ const REFUSED = {
  *   says what the step costs.
  * - Where a press on the button is refused, that is said over it in place of those lines, behind the bar of a note.
  * - One button of a panel at most has the main look.
+ *
+ * @summary Says beside the notice what follows from it and offers the next step; at a glance, the notice says enough.
  */
 const meta = preview.meta({
   args: {
@@ -135,7 +137,7 @@ const RefusingNotice = (props: ComponentProps<typeof Notice>): ReactElement => {
   const restart = {
     ...RESTART,
     action: (
-      <Button
+      <ButtonCommand
         buttonRef={null}
         isBusy={false}
         label="Restart to update"

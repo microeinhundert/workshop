@@ -12,6 +12,8 @@ import { Name } from '#src/shared/ui/name.tsx';
  * - Its light shows only what is so. It is no loader and no decoration: what nobody knows stays unlit.
  * - The title says the same in words, since not everybody sees the light.
  * - Nothing is ever laid over its letters but the timeline.
+ *
+ * @summary Tells on every screen what the Stage does and how much of it there is; the title says it in words.
  */
 const meta = preview.meta({
   args: {
