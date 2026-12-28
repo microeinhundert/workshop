@@ -12,8 +12,8 @@ Get every file the agent edits formatted by your project's formatter, so diffs s
 ## Format edited files
 
 <Callout type="warn" title="Vite+ projects">
-  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`. To make it format as `vp fmt` does, export that block from a file `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a formatter
-  that runs `vp fmt`, as the example does.
+  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`, so it leaves a project with only that alone. Export the block from an `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a
+  formatter that runs `vp fmt`, as the example does.
 </Callout>
 
 Name the formatters your project uses. The first one that takes the edited file runs:
@@ -119,14 +119,14 @@ What it still gets wrong:
 | -------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
 | `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                             |
 | `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is         |
-| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file                                             |
+| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file, where an oxfmt configuration file is       |
 | `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                   |
 | `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                  |
 | `gofmt`        | `gofmt -w`                                                          | Go files                                               |
 | `ruff`         | `ruff format`                                                       | Python files                                           |
 | `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
 
-`oxfmt` reads `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`, and formats with its defaults where your project has none of them.
+An oxfmt configuration file is a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Where your project has none of them, the preset leaves every file as it is, and nothing tells you or the agent. `npx oxfmt --init` writes one with oxfmt's defaults.
 
 No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
 
