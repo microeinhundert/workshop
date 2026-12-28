@@ -171,6 +171,28 @@ layer(NodeServices.layer, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
+    'says so where the Stage took the start and tells of no Show, and starts it once more on Enter',
+    () => {
+      return Effect.gen(function* () {
+        const { begin, page } = yield* askedLauncher;
+        const commands = yield* commandsSent(page);
+
+        yield* artistFocused(page);
+        yield* entered(page);
+        yield* Effect.promise(() => {
+          return page.getByRole('status').getByText('The Stage hasn’t started the Show.').waitFor();
+        });
+        yield* entered(page);
+        yield* begin;
+        yield* screenShown(page, 'Opening playing');
+
+        assert.deepStrictEqual(MutableRef.get(commands), ['/show/start', '/show/start']);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
     'takes an Enter that is held down for one press, in a field and on a button',
     () => {
       return Effect.gen(function* () {

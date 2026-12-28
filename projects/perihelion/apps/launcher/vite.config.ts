@@ -144,7 +144,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
     // handlers, each outside any runtime.
-    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts'],
+    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/pages/launcher-page/use-start.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },

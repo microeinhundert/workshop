@@ -21,7 +21,8 @@ export interface CommandSender {
    */
   readonly refusal: Option.Option<readonly string[]>;
   /**
-   * Sends a command, and settles once it was answered or the next one took its place.
+   * Sends a command, which is under way from the page's next render on, so that no word of the last one stands beside
+   * it. Settles once it was answered or the next one took its place.
    */
   readonly send: (form: CommandForm) => Promise<void>;
 }
