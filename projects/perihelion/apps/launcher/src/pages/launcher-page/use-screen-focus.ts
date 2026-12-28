@@ -1,8 +1,9 @@
 import { MutableRef, Predicate } from 'effect';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 
 import type { LauncherView } from '#src/pages/launcher-page/launcher-view.ts';
 import type { ScreenKey } from '#src/pages/launcher-page/screen-parts.ts';
+import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
  * The parts of the window that take the focus: the line that opens the page about reports, and the title.
@@ -39,11 +40,9 @@ export const useScreenFocus = ({ screen, stageKey }: LauncherView): FocusParts =
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { key } = screen;
 
-  const [before] = useState(() => {
-    return MutableRef.make({
-      key,
-      stageKey,
-    });
+  const before = useMutableRef({
+    key,
+    stageKey,
   });
 
   useEffect(() => {

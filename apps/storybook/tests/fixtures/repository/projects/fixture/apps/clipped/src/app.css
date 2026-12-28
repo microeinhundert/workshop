@@ -1,0 +1,20 @@
+/**
+ * What an app that owns its window writes: it clips the page, and styles elements by their name alone.
+ */
+@font-face {
+  font-family: 'Fixture Face';
+  src: local('Courier New');
+}
+
+:root {
+  --ink: rgb(200, 0, 0);
+}
+
+body {
+  overflow: clip;
+}
+
+p {
+  color: var(--ink);
+  font-family: 'Fixture Face', monospace;
+}

@@ -1,0 +1,3 @@
+- main:
+  - list:
+    - listitem: Close the other Stage, then start this one.

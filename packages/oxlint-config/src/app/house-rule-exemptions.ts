@@ -64,4 +64,11 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/single-top-level-suite': 'error',
     },
   },
+  {
+    // Stories, wherever a package keeps them.
+    files: ['**/*.stories.tsx'],
+    rules: {
+      'house/named-story-steps': 'error',
+    },
+  },
 ];

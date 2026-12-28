@@ -20,6 +20,8 @@
     "apps/docs/src/shared/model/site-links.ts: test-only export BuiltPage",
     "apps/docs/src/shared/model/site-links.ts: test-only export brokenLinks",
     "apps/docs/src/shared/ui/layout-options.ts: test-only export NAV_TITLE",
+    "apps/storybook/src/shared/model/parts-without-stories.ts: test-only export partsWithoutStories",
+    "apps/storybook/src/shared/model/raw-style-values.ts: test-only export rawStyleValues",
     "packages/agent-plugin-cli/src/features/chatgpt/model/chatgpt-platform.ts: test-only export CHATGPT_SKILLS",
     "packages/agent-plugin-cli/src/features/claude/model/claude-manifest.ts: test-only export COMPONENT_FIELDS",
     "packages/agent-plugin-cli/src/features/claude/model/manifest-fields.ts: test-only export KEBAB_CASE",

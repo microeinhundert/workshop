@@ -117,7 +117,7 @@ Prints what the frames of a CSV profile took (`npm run profile:gpu -- "Saved/Pro
 
 ### `shaders`
 
-Holds the HLSL of `Shaders/` and of the C++ that builds the materials to the [conventions](../../CONVENTIONS.md#hlsl): how a file opens, names, constants, parameters, numbers, casts, braces and the like. It prints each problem as `file:line rule: what is wrong and what to write` and fails on any. It reads the text alone, of the files `comments` reads, and compiles nothing.
+Holds the HLSL of `Shaders/` and of the C++ that builds the materials to the [conventions](../../docs/conventions/hlsl.md): how a file opens, names, constants, parameters, numbers, casts, braces and the like. It prints each problem as `file:line rule: what is wrong and what to write` and fails on any. It reads the text alone, of the files `comments` reads, and compiles nothing.
 
 ### `fmt:source`
 
@@ -130,7 +130,7 @@ Lays out the shaders of `Shaders/` and the C++ and C# below `Source/`, with the 
 
 ### `comments`
 
-Holds the comments of the C++, C# and HLSL of `Source/` and `Shaders/` to the [conventions](../../CONVENTIONS.md#comments), printing each problem as `file:line rule: what is wrong and what to write` and failing on any: `npm run -s comments -- --since <base>` on the lines changed since a commit, committed or not, and `npm run -s comments -- <files or folders>`, named from this folder or from the repository's root, on whole files.
+Holds the comments of the C++, C# and HLSL of `Source/` and `Shaders/` to the [conventions](../../docs/conventions/comments.md), printing each problem as `file:line rule: what is wrong and what to write` and failing on any: `npm run -s comments -- --since <base>` on the lines changed since a commit, committed or not, and `npm run -s comments -- <files or folders>`, named from this folder or from the repository's root, on whole files.
 
 - `--fix` first writes doc comments as blocks and wraps wide lines, with `--since` only in comments that lie wholly on changed lines, and never in C#, whose comments are written by hand; `(--fix)` marks what it would settle.
 - `--since` fails on a changed file whose name git quotes, and passes over one that only lost lines.

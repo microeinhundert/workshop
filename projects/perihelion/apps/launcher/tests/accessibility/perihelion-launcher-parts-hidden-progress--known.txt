@@ -1,0 +1,3 @@
+- main:
+  - paragraph: Only a screen reader finds the progress on this page.
+  - progressbar "Downloading the Stage"

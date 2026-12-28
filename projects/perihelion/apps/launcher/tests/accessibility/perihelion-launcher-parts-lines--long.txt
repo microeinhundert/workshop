@@ -1,0 +1,2 @@
+- main:
+  - paragraph: The Launcher keeps the Stage in its own folder, but couldn’t read or write there.

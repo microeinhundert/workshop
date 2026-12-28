@@ -1,0 +1,8 @@
+{
+  "name": "fixture-repository",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "projects/*/apps/*"
+  ]
+}

@@ -1,0 +1,8 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - progressbar "Unpacking the Stage"
+  - paragraph: Everything has arrived.
+  - paragraph: This can take a few minutes.
+  - status
+  - heading "Unpacking the Stage" [level=1]

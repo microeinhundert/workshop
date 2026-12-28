@@ -173,6 +173,19 @@ layer(NodeServices.layer)('the unused-exports Check', (it) => {
     });
   });
 
+  it.effect('takes the stories and the configuration Storybook loads as roots', () => {
+    return Effect.gen(function* () {
+      const subjects = yield* found({
+        'packages/a/.storybook/preview.ts': 'export const preview = 1;\n',
+        'packages/a/src/button.stories.tsx': "import { label } from './label.ts';\n\nexport const Main = label;\n",
+        'packages/a/src/label.ts': 'export const label = 1;\n',
+        'packages/a/src/stories.ts': 'export const stray = 1;\n',
+      });
+
+      assert.deepStrictEqual(subjects, ['exports: packages/a/src/stories.ts: unused export stray']);
+    });
+  });
+
   it.effect('reads the folders of the options as the tests', () => {
     return Effect.gen(function* () {
       const subjects = yield* found(

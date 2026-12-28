@@ -1,5 +1,6 @@
 /**
- * A button is as large as it looks, and takes a press on the whole height a finger needs, which lies over it unseen.
+ * A button is as large as it looks, and takes a press on the whole height a finger needs, which lies over it unseen. It
+ * is never narrower than its words with the room beside them, also where it shares a row.
  */
 .button {
   -webkit-app-region: no-drag;
@@ -14,7 +15,7 @@
   font-stretch: var(--control-width);
   justify-content: center;
   letter-spacing: var(--control-spacing);
-  min-inline-size: var(--button-width);
+  min-inline-size: calc-size(max-content, max(size, var(--button-width)));
   padding-inline: var(--button-padding);
   position: relative;
   text-decoration: none;

@@ -2,15 +2,15 @@
 
 The Launcher is the desktop app people play Perihelion with. It downloads the Stage when it is first opened, starts and stops it, warns of its flashing lights, and plays, pauses and seeks its Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). It is private.
 
-![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](docs/pictures/ready.webp)
+![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](tests/pictures/perihelion-launcher-screens-stage-ready.png)
 
-| Downloading the Stage                                                                                        | Playing the Show                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![The name fills with light from the left as the download goes on, at 34 %.](docs/pictures/downloading.webp) | ![The Show is playing at 0:33. The light in the name reaches as far as the line of the timeline, beside a button to pause.](docs/pictures/playing.webp) |
+| Downloading the Stage                                                                                                                          | Playing the Show                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The name fills with light from the left as the download goes on, at 34 %.](tests/pictures/perihelion-launcher-screens-stage-downloading.png) | ![The Show is playing at 1:20. The light in the name reaches as far as the line of the timeline, beside a button to pause.](tests/pictures/perihelion-launcher-screens-stage-playing.png) |
 
-| Before a Show with flashing lights                                                                                                    | Asking about reports                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![A page warns of flashing lights and offers softened flashes, full flashes and closing the Stage.](docs/pictures/flash-warning.webp) | ![A page asks whether to report what goes wrong, lists what a report holds, and offers a yes and a no of equal rank.](docs/pictures/reports-question.webp) |
+| Before a Show with flashing lights                                                                                                                                      | Asking about reports                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A page warns of flashing lights and offers softened flashes, full flashes and closing the Stage.](tests/pictures/perihelion-launcher-screens-stage-flash-warning.png) | ![A page asks whether to report what goes wrong, lists what a report holds, and offers a yes and a no of equal rank.](tests/pictures/perihelion-launcher-screens-reports-asked-beside-a-ready-stage.png) |
 
 ## Usage
 
@@ -134,6 +134,26 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 
 The Launcher closes the Stage as it quits and waits for that, 18 seconds at most, and then up to two more for its last reports. Where something hangs longer, it quits all the same and its log says `launcher_quit_unfinished`.
 
+### The design system
+
+The Launcher's interface stands in the repository's [Storybook](../../../../apps/storybook/README.md), under Perihelion and Launcher. `npm run storybook` in this folder opens it alone, where the stories can also be run as tests.
+
+- **Foundations** shows the tokens: colour with its contrast, type, spacing, sizes, strokes and movement, and how the screens follow the gestalt principles. The pages read `src/shared/ui/tokens.css` itself, the names and the comments in it too.
+- **Parts** shows every part of `src/shared/ui/` in each of its states, with its shortest and longest text, and says when to use it.
+- **Screens** shows every screen, made of the app's own views. "All screens" has them side by side.
+
+Higher contrast and reduced motion can be switched on in the toolbar. Forced colours, which no page can switch on, are shown in the tests alone.
+
+#### Add a part
+
+Add one where the same thing is needed on a second screen, or where a thing has states of its own. Don't add one for a look that a part has already, for a single place on a single screen, or for a space: that is a token.
+
+1. Write the part and its stylesheet in `src/shared/ui/`. Every colour, size, stroke and duration is a token. One that is missing is added to `tokens.css`, under a comment that names it and, after a colon, says what it is for.
+2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
+3. Give the tag `picture` to the one story that says most about it, run the stories, and look at the picture before you commit it.
+
+A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts` or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.
+
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
@@ -149,3 +169,5 @@ The Launcher closes the Stage as it quits and waits for that, 18 seconds at most
 ## Development
 
 `npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
+
+`npm test` also runs every story in headless Chromium (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures and the texts they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).

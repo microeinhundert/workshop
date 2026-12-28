@@ -30,7 +30,10 @@ interface WindowFrameProps {
    */
   readonly leaving: ReactNode;
   readonly name: ReactNode;
-  readonly onEscape: () => void;
+  /**
+   * What the escape key does, left out where nothing is open to close.
+   */
+  readonly onEscape?: () => void;
   /**
    * What the screen is called, so that one that takes the place of another comes anew.
    */
@@ -47,7 +50,7 @@ export const WindowFrame = ({ children, currency, entrance, header, leaving, nam
       className="window"
       onKeyDown={({ key }) => {
         if (key === 'Escape') {
-          onEscape();
+          onEscape?.();
         }
       }}
     >

@@ -16,7 +16,7 @@ export const RigPicture = (): ReactElement => {
         {Array.map(RIG_PLACES, ({ across, down }, index) => {
           return (
             <span
-              className="absolute flex size-4.5 -translate-1/2 items-center justify-center rounded-full bg-white text-[0.6875rem] leading-none font-semibold text-black tabular-nums shadow-[0_0_0_3px_rgb(0_0_0/0.55)] sm:size-6 sm:text-xs"
+              className="absolute flex size-4.5 -translate-1/2 items-center justify-center rounded-full bg-white text-[0.6875rem] leading-none font-semibold text-black tabular-nums ring-3 ring-black/55 sm:size-6 sm:text-xs"
               key={index}
               style={{
                 left: `${across}%`,

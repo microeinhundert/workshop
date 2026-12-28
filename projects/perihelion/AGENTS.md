@@ -9,7 +9,7 @@ Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the 
 The design sheet says what the stage is, and the engine's own system for each job builds it (ADR 0038):
 
 - **Read the sheet for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/design-sheet.md`](docs/design-sheet.md), in the stage plan's frame; a number missing there is decided and added there first.
-- **Build it the engine's way**: Geometry Script for meshes, material graphs for surfaces, spot lights in volumetric fog for beams, Niagara for haze, dust, jets and pyro, cine cameras and the post-process volume for the image, `FRandomStream` for variety ([`CONVENTIONS.md`](CONVENTIONS.md#building-with-the-engine)).
+- **Build it the engine's way**: Geometry Script for meshes, material graphs for surfaces, spot lights in volumetric fog for beams, Niagara for haze, dust, jets and pyro, cine cameras and the post-process volume for the image, `FRandomStream` for variety ([Building with the engine](docs/conventions/building.md)).
 - **The test**: writing a computation that one of the engine's systems makes already is the moment to stop and decide how that system produces the result instead.
 - **Prove it by design facts and by eye**: Specs assert the design sheet's numbers with tolerances a viewer could see, and captures show each View at the moments the change touches.
 
@@ -43,9 +43,11 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 Each topic has one file, which holds its rules in full. Read it before the first step it covers, a subagent included.
 
+- **Any C++, C# or HLSL**: [Conventions](CONVENTIONS.md), a short core that holds for every change and an index that says when the reference of each topic is due.
 - **The first engine run or build, a failed one, or its log**: [Engine runs](docs/agents/engine-runs.md), what each command needs and leaves, what a change has to build and generate, and the engine's own skills.
 - **A picture, a film or a comparison of two, or any claim about how the stage looks**: [Captures](docs/agents/captures.md).
 - **What a setting costs, or any claim about how fast the stage runs**: [GPU times](docs/agents/gpu-times.md).
 - **Driving a running stage, or a change to its commands or the guard**: [Remote Control](docs/agents/remote-control.md).
 - **Looking into the open editor**: [The editor and its MCP server](docs/agents/editor-and-mcp.md).
+- **The Launcher's parts, their look or their stories, and any change to the Launcher outside its tests**: [The Launcher's design system](docs/agents/launcher-design-system.md).
 - **Before a commit, a push or a report on a change to the stage**: [Gates](docs/agents/gates.md), a ticket's checks, the batch gate, the comments, the HLSL and the C++ lint.

@@ -1,0 +1,32 @@
+/**
+ * What surrounds a part in its stories, with the Launcher's own spaces.
+ */
+.surroundings-ground {
+  padding: var(--margin);
+}
+
+.surroundings-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-columns);
+}
+
+/**
+ * As wide as a column of a page, for text that breaks where one ends.
+ */
+.surroundings-column {
+  inline-size: calc(100% - var(--at-e));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/**
+ * The type of a title, for a part that takes the type of what it stands in.
+ */
+.surroundings-display {
+  font: var(--display-font);
+  font-stretch: var(--display-width);
+  letter-spacing: var(--display-spacing);
+}

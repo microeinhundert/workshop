@@ -124,7 +124,8 @@ export default defineConfig(
         exclude: ['src/app/build-if-stale.ts', 'src/app/cli.ts'],
       },
       // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
-      // the list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).
+      // the list of its content's files: an edited page would stay stale in a cached list
+      // (docs/conventions/test-runs.md#the-module-cache).
       fsModuleCache: false,
     },
   }),
