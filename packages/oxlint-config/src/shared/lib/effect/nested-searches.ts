@@ -3,7 +3,7 @@ import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { localConstExpression } from '../const-initializers.ts';
 import { enclosingBoundary } from '../function-boundary.ts';
-import { listContainsNode } from '../node-types.ts';
+import { listsNode } from '../node-types.ts';
 import { isReferenceTo, type References } from '../references.ts';
 import { unwrapParentheses } from '../typed-wrappers.ts';
 
@@ -87,7 +87,7 @@ const isSearch = (sourceCode: SourceCode, references: References, lambda: ESTree
 const isPredicateCallback = (references: References, lambda: ESTree.ArrowFunctionExpression): boolean => {
   return Match.value(lambda.parent).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return isReferenceTo(references, call.callee, PREDICATE_TAKERS) && listContainsNode(call.arguments, lambda);
+      return isReferenceTo(references, call.callee, PREDICATE_TAKERS) && listsNode(call.arguments, lambda);
     }),
     Match.orElse(Function.constFalse),
   );

@@ -94,7 +94,7 @@ export const decidesEveryUnit = (file: string) => {
  * Whether the build's note of the includes of a unit's source still holds: it names the source, which a note cut short
  * may not, and every file it names is there, as old as the note or older. A file written since may include others now.
  */
-const stillHolds = (source: string, { files, writtenAt }: IncludesNote, project: ProjectFiles) => {
+const isCurrentNote = (source: string, { files, writtenAt }: IncludesNote, project: ProjectFiles) => {
   return (
     Array.contains(files, source) &&
     Array.every(files, (file) => {
@@ -125,7 +125,7 @@ const reasonFor = ({ file, note }: NotedUnit, project: ProjectFiles): Option.Opt
     return Option.some('including');
   }
 
-  if (!stillHolds(file, note.value, project)) {
+  if (!isCurrentNote(file, note.value, project)) {
     return Option.some('untold');
   }
 

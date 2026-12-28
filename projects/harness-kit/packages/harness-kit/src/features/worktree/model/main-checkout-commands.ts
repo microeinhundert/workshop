@@ -20,7 +20,7 @@ export interface Checkouts {
  * calling worktree, even where git's list misses it, nor any other linked worktree (which usually live below the main
  * checkout, under `.claude/worktrees/`).
  */
-export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktree, worktrees }: Checkouts) => {
+export const isInMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktree, worktrees }: Checkouts) => {
   return (
     liesWithin(path, folder, mainRoot) &&
     !Array.some([worktree, ...worktrees], (linked) => {

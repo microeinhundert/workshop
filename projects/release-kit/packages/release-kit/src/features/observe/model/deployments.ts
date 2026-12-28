@@ -162,7 +162,7 @@ export const isFilesDeployment: Predicate.Predicate<Deployment> = ({ payload }) 
  * Whether one of the given Deployments is npm's of a workspace's version, as its handle says ({@link npmHandle}): a
  * Pages one has another, and one of files is told apart by {@link isFilesDeployment}.
  */
-export const heldByNpm = (deployments: readonly Deployment[], workspace: string) => {
+export const isHeldByNpm = (deployments: readonly Deployment[], workspace: string) => {
   return (version: string) => {
     return Array.some(deployments, (deployment) => {
       return !isFilesDeployment(deployment) && deployment.payload.handle === npmHandle(workspace, version);
@@ -174,7 +174,7 @@ export const heldByNpm = (deployments: readonly Deployment[], workspace: string)
  * Whether a Deployment ever succeeded: a `success` anywhere in its statuses, which GitHub's `auto_inactive` later
  * covers with `inactive` once a newer one succeeds.
  */
-export const succeededOnce = (deployment: Deployment) => {
+export const hasSucceeded = (deployment: Deployment) => {
   return Array.some(deployment.statuses, (status) => {
     return status.state === 'success';
   });
@@ -184,13 +184,13 @@ export const succeededOnce = (deployment: Deployment) => {
  * Whether one of a `files` target's Deployments says a version is released: it succeeded, or it ended `inactive`, as
  * release-kit closes the Deployment of a version it published after a newer one.
  */
-export const releasedOnce = (deployments: readonly Deployment[], version: string) => {
+export const haveReleased = (deployments: readonly Deployment[], version: string) => {
   return Array.some(deployments, (deployment) => {
     if (deployment.payload.version !== version) {
       return false;
     }
 
-    return succeededOnce(deployment) || Option.contains(newestState(deployment), 'inactive');
+    return hasSucceeded(deployment) || Option.contains(newestState(deployment), 'inactive');
   });
 };
 

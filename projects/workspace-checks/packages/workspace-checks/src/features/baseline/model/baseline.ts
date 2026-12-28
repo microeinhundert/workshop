@@ -54,7 +54,7 @@ const baselineEntries = (baseline: Baseline): readonly BaselineEntry[] => {
 /**
  * Whether the baseline entry records the given entry's subject.
  */
-const sameEntry = (left: BaselineEntry, right: BaselineEntry) => {
+const isSameEntry = (left: BaselineEntry, right: BaselineEntry) => {
   return left.entry === right.entry && left.subject === right.subject;
 };
 
@@ -62,7 +62,7 @@ const sameEntry = (left: BaselineEntry, right: BaselineEntry) => {
  * Whether one of the baseline's entries records the Violation.
  */
 const isRecorded = (entries: readonly BaselineEntry[], violation: Violation) => {
-  return Array.containsWith(sameEntry)(entries, violation);
+  return Array.containsWith(isSameEntry)(entries, violation);
 };
 
 /**
@@ -148,7 +148,7 @@ export const compareWithBaseline = (violations: readonly Violation[], baseline: 
     newViolations: Array.filter(violations, (violation) => {
       return !isRecorded(recorded, violation);
     }),
-    staleEntries: Array.differenceWith<BaselineEntry>(sameEntry)(recorded, violations),
+    staleEntries: Array.differenceWith<BaselineEntry>(isSameEntry)(recorded, violations),
   };
 };
 
@@ -170,7 +170,7 @@ interface BaselineChange {
  * The entries of the first list the second lacks.
  */
 const missingFrom = (entries: readonly BaselineEntry[], other: readonly BaselineEntry[]) => {
-  return Array.differenceWith(sameEntry)(entries, other);
+  return Array.differenceWith(isSameEntry)(entries, other);
 };
 
 /**

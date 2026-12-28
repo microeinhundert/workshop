@@ -8,7 +8,7 @@ import { FITTED_HEIGHT } from '#src/shared/lib/fitted-stories.ts';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
 import { namedStep } from '#src/shared/lib/named-step.ts';
-import { emulateInBrowser, inTestBrowser } from '#src/shared/lib/test-browser.ts';
+import { emulateInBrowser, isInTestBrowser } from '#src/shared/lib/test-browser.ts';
 import { AXE_OPTIONS } from '#src/shared/model/accessibility-rules.ts';
 import type { LookedInto } from '#src/shared/model/axe-findings.ts';
 import { decodeFeatures, featuresOf, SYSTEM_FEATURES } from '#src/shared/model/media-features.ts';
@@ -130,7 +130,7 @@ const withMediaFeatures: Decorator = (story, { globals }) => {
     return SYSTEM_FEATURES;
   });
 
-  if (!inTestBrowser()) {
+  if (!isInTestBrowser()) {
     emulateInStylesheets(document, features);
   }
 
@@ -168,7 +168,7 @@ export const definePreview = (contributor: ContributorPreview) => {
     addons: [addonA11y(), addonDocs()],
     beforeEach: ({ globals }) => {
       return Effect.gen(function* () {
-        if (inTestBrowser()) {
+        if (isInTestBrowser()) {
           // A global misspelt in a story fails its test; one in a reader's address counts for nothing.
           const features = yield* decodeFeatures(globals);
 

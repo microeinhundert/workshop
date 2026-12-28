@@ -2,7 +2,7 @@ import { Array, Effect, Option, Path } from 'effect';
 
 import type { RuleAfterVerdict, RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
-import { type ShellWritten, writtenSince, wroteAny } from '#src/features/format/api/shell-mark-store.ts';
+import { hasWrittenFiles, type ShellWritten, writtenSince } from '#src/features/format/api/shell-mark-store.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
@@ -18,7 +18,7 @@ import { screenedLine } from '#src/shared/model/screened-commands.ts';
 /**
  * Whether a call is a `Bash` call before it runs.
  */
-const bashBefore = (input: HookInput) => {
+const isBashBeforeRun = (input: HookInput) => {
   return HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash';
 };
 
@@ -58,7 +58,7 @@ const changedTracked = Effect.fnUntraced(function* (input: HookInput, entry: Con
       files: Array.intersection(files, tracked),
       folder,
     },
-    wroteAny,
+    hasWrittenFiles,
   );
 });
 
@@ -141,7 +141,7 @@ export const shellEditsMark = (entry: ConstructedEntry): RuleAfterVerdict => {
   const mark = markWorkingCopy(entry);
 
   return (input, verdict) => {
-    if (!bashBefore(input)) {
+    if (!isBashBeforeRun(input)) {
       return Effect.void;
     }
 

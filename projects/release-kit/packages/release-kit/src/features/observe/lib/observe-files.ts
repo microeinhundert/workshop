@@ -5,7 +5,7 @@ import type { NamedVersion } from '#src/features/config/model/named-version.ts';
 import type { FilesTarget, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { type ReleaseFile, withVersion } from '#src/features/config/model/release-files.ts';
 import { manifestVersion, READ_CONCURRENCY, tagFact, wellFormedVersion } from '#src/features/observe/lib/observed-facts.ts';
-import { deploymentOf, isFilesDeployment, releasedOnce } from '#src/features/observe/model/deployments.ts';
+import { deploymentOf, haveReleased, isFilesDeployment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedFile, ObservedFiles, ObservedFilesVersion, ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
@@ -241,7 +241,7 @@ export const unreleasedDeployments = (deployments: readonly Deployment[]) => {
   return pipe(
     deployments,
     Array.filter(({ payload }) => {
-      return !releasedOnce(deployments, payload.version);
+      return !haveReleased(deployments, payload.version);
     }),
     Array.dedupeWith((first, second) => {
       return first.payload.version === second.payload.version;

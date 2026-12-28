@@ -1,6 +1,6 @@
 import { Array, Option, pipe } from 'effect';
 
-import { ofWorkspace, ownAsset, placedFiles, type PlacedFiles } from '#src/features/config/model/files-target-problems.ts';
+import { isOfWorkspace, ownAsset, placedFiles, type PlacedFiles } from '#src/features/config/model/files-target-problems.ts';
 import { nameClash } from '#src/features/config/model/name-clash.ts';
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { isKeptName, type ReleaseFile, sharedEntryName, withVersion } from '#src/features/config/model/release-files.ts';
@@ -119,7 +119,7 @@ export const filledNameProblems = (config: ReleaseConfig, { version, workspace }
     }
 
     const files = filledFiles(placed, version);
-    const siblings = Array.filter(config.targets, ofWorkspace(placed.target));
+    const siblings = Array.filter(config.targets, isOfWorkspace(placed.target));
 
     return [
       ...Array.flatMap(files, changedNameProblems),

@@ -2,7 +2,7 @@ import { Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isPipeCall } from '../../shared/lib/effect/pipe-calls.ts';
-import { isNodeOfType, isRuntimeFunction, listContainsNode } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, isRuntimeFunction, listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -22,21 +22,21 @@ const HTTP_CODEC_CONSTRUCTOR =
 /**
  * Whether a node sits inside a function, where the codec it builds is rebuilt on every call.
  */
-const insideFunction = (node: ESTree.Node): boolean => {
+const isInsideFunction = (node: ESTree.Node): boolean => {
   const { parent } = node;
 
   if (Predicate.isNull(parent)) {
     return false;
   }
 
-  return isRuntimeFunction(parent) || insideFunction(parent);
+  return isRuntimeFunction(parent) || isInsideFunction(parent);
 };
 
 /**
  * Whether a name is an HTTP codec constructor used inside a function.
  */
-const httpCodecInsideFunction = (name: string, node: ESTree.Node): boolean => {
-  return HTTP_CODEC_CONSTRUCTOR.test(name) && insideFunction(node);
+const isHttpCodecInsideFunction = (name: string, node: ESTree.Node): boolean => {
+  return HTTP_CODEC_CONSTRUCTOR.test(name) && isInsideFunction(node);
 };
 
 /**
@@ -44,7 +44,7 @@ const httpCodecInsideFunction = (name: string, node: ESTree.Node): boolean => {
  */
 const httpCodecConstructor = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
   return Option.filter(referencePath(references, call.callee), (name) => {
-    return httpCodecInsideFunction(name, call);
+    return isHttpCodecInsideFunction(name, call);
   });
 };
 
@@ -60,7 +60,7 @@ const httpCodecArgument = (references: References, member: ESTree.MemberExpressi
   }
 
   return Option.filter(referencePath(references, member), (name) => {
-    return httpCodecInsideFunction(name, member);
+    return isHttpCodecInsideFunction(name, member);
   });
 };
 
@@ -92,7 +92,7 @@ const isStepArgument = (references: References, call: ESTree.CallExpression): bo
   return pipe(
     Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
     Option.exists((runner) => {
-      return listContainsNode(runner.arguments, call) && isStepRunner(references, runner);
+      return listsNode(runner.arguments, call) && isStepRunner(references, runner);
     }),
   );
 };
@@ -102,7 +102,7 @@ const isStepArgument = (references: References, call: ESTree.CallExpression): bo
  * `json.pipe(Schema.decodeEffect(schema))`, which rebuilds the codec on every call of the function.
  */
 const codecStep = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
-  if (!isStepArgument(references, call) || !insideFunction(call)) {
+  if (!isStepArgument(references, call) || !isInsideFunction(call)) {
     return Option.none();
   }
 

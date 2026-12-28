@@ -213,7 +213,7 @@ const uploadAnswer = (call: GitHubCall, upload: AssetUpload) => {
  * Whether GitHub recorded what was sent: the asset whole, of the size sent, and of the digest sent where GitHub gave
  * one. A GitHub that records no digests (an older GitHub Enterprise Server) is held to the state and the size alone.
  */
-const recordedAsSent = (recorded: ReleaseAsset, sent: SentContent) => {
+const isRecordedAsSent = (recorded: ReleaseAsset, sent: SentContent) => {
   const digestDiffers = Option.exists(recorded.digest, (digest) => {
     return digest !== sent.digest;
   });
@@ -295,7 +295,7 @@ export const uploadAsset = (connection: GitHubConnection, fileSystem: FileSystem
     const recorded = yield* exchange(uploading, call, uploadAnswer(call, upload));
     const sent = yield* body.sent;
 
-    if (!recordedAsSent(recorded, sent)) {
+    if (!isRecordedAsSent(recorded, sent)) {
       return yield* discardAltered(connection, recorded, sent);
     }
 

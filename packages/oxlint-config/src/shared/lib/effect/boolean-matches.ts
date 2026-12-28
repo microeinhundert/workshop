@@ -60,7 +60,7 @@ const NON_GUARD_FUNCTIONS = [
 /**
  * Whether a callee is an `is…` function of `effect` that returns no boolean.
  */
-const isNonGuard = (references: References, callee: ESTree.Node): boolean => {
+export const isNonGuard = (references: References, callee: ESTree.Node): boolean => {
   return (
     isReferenceTo(references, callee, NON_GUARD_FUNCTIONS) ||
     Array.some(NON_GUARD_MODULES, (prefix) => {

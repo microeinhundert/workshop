@@ -78,7 +78,7 @@ const asciiAt = (bytes: Uint8Array, offset: number, length: number) => {
 /**
  * Whether the bytes at an offset are the given bytes.
  */
-const bytesAre = (bytes: Uint8Array, offset: number, expected: readonly number[]) => {
+const hasBytesAt = (bytes: Uint8Array, offset: number, expected: readonly number[]) => {
   return Array.every(expected, (byte, index) => {
     return byteAt(bytes, offset + index) === byte;
   });
@@ -88,11 +88,11 @@ const bytesAre = (bytes: Uint8Array, offset: number, expected: readonly number[]
  * The raster format bytes hold, read from their signature.
  */
 const rasterFormatOf = (bytes: Uint8Array): Option.Option<RasterFormat> => {
-  if (bytesAre(bytes, 0, PNG_SIGNATURE)) {
+  if (hasBytesAt(bytes, 0, PNG_SIGNATURE)) {
     return Option.some('png');
   }
 
-  if (bytesAre(bytes, 0, JPEG_SIGNATURE)) {
+  if (hasBytesAt(bytes, 0, JPEG_SIGNATURE)) {
     return Option.some('jpeg');
   }
 
@@ -182,7 +182,7 @@ const jpegSides = (bytes: Uint8Array, start: number): Option.Option<Sides> => {
  * The size of a lossy WebP image.
  */
 const vp8Sides = (bytes: Uint8Array) => {
-  if (bytes.length < 30 || !bytesAre(bytes, 23, VP8_START_CODE)) {
+  if (bytes.length < 30 || !hasBytesAt(bytes, 23, VP8_START_CODE)) {
     return Option.none<Sides>();
   }
 

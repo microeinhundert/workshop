@@ -200,7 +200,7 @@ const sameOptions = Schema.toEquivalence(Schema.Json);
 /**
  * Whether an adapter runs the given executable with the same timeout.
  */
-const sameExecutable = (central: ExternalAdapter, local: ConfiguredAdapter) => {
+const isSameExecutable = (central: ExternalAdapter, local: ConfiguredAdapter) => {
   if (!Predicate.isTagged(local, 'External')) {
     return false;
   }
@@ -211,7 +211,7 @@ const sameExecutable = (central: ExternalAdapter, local: ConfiguredAdapter) => {
 /**
  * Whether an adapter is the given one of the kit's own with the same options.
  */
-const sameBuiltIn = (central: BuiltInAdapter, local: ConfiguredAdapter) => {
+const isSameBuiltIn = (central: BuiltInAdapter, local: ConfiguredAdapter) => {
   if (!Predicate.isTagged(local, 'BuiltIn')) {
     return false;
   }
@@ -223,13 +223,13 @@ const sameBuiltIn = (central: BuiltInAdapter, local: ConfiguredAdapter) => {
  * Whether two adapters are the same: the same executable with the same timeout, or the same of the kit's own with the
  * same options.
  */
-const sameAdapter = (central: ConfiguredAdapter, local: ConfiguredAdapter) => {
+const isSameAdapter = (central: ConfiguredAdapter, local: ConfiguredAdapter) => {
   return Match.value(central).pipe(
     Match.tag('External', (external) => {
-      return sameExecutable(external, local);
+      return isSameExecutable(external, local);
     }),
     Match.tag('BuiltIn', (builtIn) => {
-      return sameBuiltIn(builtIn, local);
+      return isSameBuiltIn(builtIn, local);
     }),
     Match.exhaustive,
   );
@@ -248,7 +248,7 @@ export const extendAdapters = (file: ConfigFile, adapters: { readonly central: r
 
     if (
       Option.exists(central, (adapter) => {
-        return !sameAdapter(adapter, local);
+        return !isSameAdapter(adapter, local);
       })
     ) {
       return Result.succeed(local.name);

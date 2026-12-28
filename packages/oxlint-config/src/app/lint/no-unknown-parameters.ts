@@ -6,7 +6,7 @@ import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
 import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
-import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedType, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Whether a signature's return type is a type predicate about the named parameter.
@@ -35,7 +35,7 @@ export const noUnknownParameters = defineRule({
     const checkParameter = (signature: FunctionSignature, parameter: ESTree.ParamPattern) => {
       const annotation = parameterTypeAnnotation(parameter);
 
-      if (Option.isNone(annotation) || !resolvedTypeMatches(annotation.value.typeAnnotation, environment, UNKNOWN_TYPE)) {
+      if (Option.isNone(annotation) || !matchesResolvedType(annotation.value.typeAnnotation, environment, UNKNOWN_TYPE)) {
         return;
       }
 

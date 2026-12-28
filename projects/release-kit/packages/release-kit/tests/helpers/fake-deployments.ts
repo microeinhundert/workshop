@@ -35,7 +35,7 @@ const createDeployment = (request: DeploymentRequest) => {
 /**
  * Whether a Deployment's newest status is `success`.
  */
-const succeeded = (deployment: Deployment) => {
+const hasSucceeded = (deployment: Deployment) => {
   return Option.exists(Array.head(deployment.statuses), (status) => {
     return status.state === 'success';
   });
@@ -64,7 +64,7 @@ const INACTIVE: DeploymentStatus = {
  */
 const superseded = (environment: string) => {
   return (deployment: Deployment) => {
-    if (deployment.environment !== environment || !succeeded(deployment)) {
+    if (deployment.environment !== environment || !hasSucceeded(deployment)) {
       return deployment;
     }
 

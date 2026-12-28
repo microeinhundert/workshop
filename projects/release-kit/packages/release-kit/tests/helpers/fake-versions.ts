@@ -39,7 +39,7 @@ export const larger = (first: Bump, second: Bump) => {
  * Whether a prerelease's stable part, read through `part`, already is what the bump makes: `x.0.0` for `major`,
  * `x.y.0` for `minor`, any for `patch`.
  */
-const reachedBy = (bump: Bump, part: (index: number) => number) => {
+const isReachedBy = (bump: Bump, part: (index: number) => number) => {
   return Match.value(bump).pipe(
     Match.when('major', () => {
       return part(1) === 0 && part(2) === 0;
@@ -67,7 +67,7 @@ const bumpedStable = (version: string, bump: Bump) => {
     return Option.getOrElse(Array.get(parts, index), Function.constant(0));
   };
 
-  if (Array.isReadonlyArrayNonEmpty(prerelease) && reachedBy(bump, part)) {
+  if (Array.isReadonlyArrayNonEmpty(prerelease) && isReachedBy(bump, part)) {
     return stable;
   }
 

@@ -69,7 +69,7 @@ export type BuiltArtifact = FileArtifact | NpmArtifact | SiteArtifact;
 /**
  * Whether an artifact was built of a workspace's version.
  */
-const builtOf = (artifact: BuiltArtifact, version: { readonly version: string; readonly workspace: string }) => {
+const isBuiltOf = (artifact: BuiltArtifact, version: { readonly version: string; readonly workspace: string }) => {
   return artifact.workspace === version.workspace && artifact.version === version.version;
 };
 
@@ -144,7 +144,7 @@ const artifactMismatch = (found: OnlyArtifact, release: ReleasedBuild) => {
  */
 export const requireBuiltArtifact = <Kind extends OnlyArtifact['kind']>(artifacts: readonly BuiltArtifact[], kind: Kind, release: ReleasedBuild): Result.Result<BuiltOfKind<Kind>, ArtifactMismatch | ArtifactMissing> => {
   const found = Array.findFirst(artifacts, (artifact): artifact is BuiltOfKind<Kind> => {
-    return artifact.kind === kind && builtOf(artifact, release);
+    return artifact.kind === kind && isBuiltOf(artifact, release);
   });
 
   if (Option.isNone(found)) {

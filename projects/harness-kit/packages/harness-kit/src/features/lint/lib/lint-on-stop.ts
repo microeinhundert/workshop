@@ -7,7 +7,7 @@ import { type LinterOwner, readLinterRecord, writeLinterRecord } from '#src/feat
 import type { LintStop, PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
 import { lintAnswer, loggedOutput } from '#src/features/lint/model/lint-answer.ts';
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
-import { ranOutOfTime } from '#src/features/lint/model/linter-record.ts';
+import { hasRunOutOfTime } from '#src/features/lint/model/linter-record.ts';
 import { type Linter, namesFiles } from '#src/features/lint/model/linter.ts';
 import { namedFiles } from '#src/features/lint/model/named-files.ts';
 import { runsIn } from '#src/features/project-tool/lib/tool-command.ts';
@@ -104,7 +104,7 @@ const slowestLast = Effect.fnUntraced(function* (owner: LinterOwner, planned: re
   const slow = yield* Effect.filter(
     planned,
     ({ linter }) => {
-      return Effect.map(readLinterRecord(owner, linter), ranOutOfTime);
+      return Effect.map(readLinterRecord(owner, linter), hasRunOutOfTime);
     },
     {
       concurrency: 1,

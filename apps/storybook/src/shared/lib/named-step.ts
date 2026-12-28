@@ -1,6 +1,6 @@
 import { Cause, Effect, pipe, Predicate, String } from 'effect';
 
-import { inTestBrowser } from '#src/shared/lib/test-browser.ts';
+import { isInTestBrowser } from '#src/shared/lib/test-browser.ts';
 
 /**
  * Writes the name of a stage into what it failed with, in the message and in the stack, which some reports print alone.
@@ -27,7 +27,7 @@ const failedIn = (label: string, failure: Error): Error => {
  * panel.
  */
 export const namedStep = <Context>(label: string, play: (context: Context) => Promise<void> | void, context: Context): Promise<void> => {
-  if (!inTestBrowser()) {
+  if (!isInTestBrowser()) {
     return Promise.resolve(play(context));
   }
 

@@ -13,7 +13,7 @@ const SKIPPED_FOLDER = 'node_modules';
 /**
  * Whether a marker search descends into a folder of the given name.
  */
-const searched = (name: string) => {
+const isSearched = (name: string) => {
   return name !== SKIPPED_FOLDER && !pipe(name, String.startsWith('.'));
 };
 
@@ -54,7 +54,7 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
   );
 
   const candidates = Array.filterMap(names, (name) => {
-    return Result.map(Result.liftPredicate(name, searched, Function.constVoid), (kept) => {
+    return Result.map(Result.liftPredicate(name, isSearched, Function.constVoid), (kept) => {
       return path.join(folder, kept);
     });
   });

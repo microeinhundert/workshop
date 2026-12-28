@@ -246,8 +246,7 @@ layer(NodeServices.layer, {
         find: Effect.succeed({
           run: () => {
             return Ref.update(starts, Number.increment).pipe(
-              Effect.andThen(Effect.sleep(UNENDING_RUN)),
-              Effect.andThen(Effect.never),
+              Effect.andThen(Effect.delay(Effect.never, UNENDING_RUN)),
               Effect.onInterrupt(() => {
                 return Ref.update(stopped, Number.increment);
               }),

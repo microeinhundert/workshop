@@ -15,6 +15,7 @@ import { noReturnTernary } from '../no-return-ternary.ts';
 import { noThinWrapper } from '../no-thin-wrapper.ts';
 import { noThrow } from '../no-throw.ts';
 import { noVariadicCallback } from '../no-variadic-callback.ts';
+import { predicateName } from '../predicate-name.ts';
 import { preferFunctionConstant } from '../prefer-function-constant.ts';
 import { preferNonEmptyElement } from '../prefer-non-empty-element.ts';
 import { preferNullishPredicate } from '../prefer-nullish-predicate.ts';
@@ -100,6 +101,10 @@ export const styleRules: RuleTable = {
   'no-variadic-callback': {
     level: 'error',
     rule: noVariadicCallback,
+  },
+  'predicate-name': {
+    level: 'error',
+    rule: predicateName,
   },
   'prefer-function-constant': {
     level: 'error',

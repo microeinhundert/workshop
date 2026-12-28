@@ -2,7 +2,7 @@ import { Array, Function, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
-import { listContainsNode } from '../../shared/lib/node-types.ts';
+import { listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
@@ -102,7 +102,7 @@ const mapsEffect = (references: References, search: ESTree.CallExpression): bool
     return false;
   }
 
-  return listContainsNode(parent.arguments, search);
+  return listsNode(parent.arguments, search);
 };
 
 /**

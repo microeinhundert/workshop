@@ -4,7 +4,7 @@ import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-p
 import { isStableConst } from '../../shared/lib/const-initializers.ts';
 import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { isPipeFunction, isPipeMethod } from '../../shared/lib/effect/pipe-calls.ts';
-import { containsNode, listContainsNode } from '../../shared/lib/node-types.ts';
+import { containsNode, listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
 
@@ -24,7 +24,7 @@ const BESIDE: readonly string[] = ['Layer.merge', 'Layer.mergeAll', 'Layer.provi
 const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return listContainsNode(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
+      return listsNode(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -34,7 +34,7 @@ const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.
  * Whether a host layer is piped through the app's layers, which then sit above it: `TestHost.layer().pipe(…)` or
  * `pipe(TestHost.layer(), …)`.
  */
-const pipedThrough = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
+const isPipedThrough = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
       return member.object === host && isPipeMethod(member);
@@ -108,7 +108,7 @@ const hostUses = (sourceCode: SourceCode, host: ESTree.Node): readonly ESTree.No
  */
 const isUsedBeside = (references: References, use: ESTree.Node): boolean => {
   return Option.exists(Option.fromNullishOr(use.parent), (parent) => {
-    return combinesBeside(references, parent, use) || pipedThrough(references, parent, use);
+    return combinesBeside(references, parent, use) || isPipedThrough(references, parent, use);
   });
 };
 

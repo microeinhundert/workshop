@@ -22,7 +22,7 @@ const GUARD_NAME = /^(?:has|is)[A-Z]/u;
 /**
  * The name a callee ends with: `isFoo` of `isFoo` and of `Predicate.isFoo`.
  */
-const calleeName = (callee: ESTree.Expression | ESTree.Super): Option.Option<string> => {
+const calleeName = (callee: ESTree.Node): Option.Option<string> => {
   return Match.value(callee).pipe(
     Match.discriminator('type')('Identifier', ({ name }) => {
       return Option.some(name);
@@ -70,7 +70,7 @@ const isMemberOfParameter = (callee: ESTree.Expression | ESTree.Super, parameter
 /**
  * Whether a callee ends with a name that reads as a guard.
  */
-const isGuardName = (callee: ESTree.Expression | ESTree.Super): boolean => {
+export const isGuardName = (callee: ESTree.Node): boolean => {
   return Option.exists(calleeName(callee), (name) => {
     return GUARD_NAME.test(name);
   });

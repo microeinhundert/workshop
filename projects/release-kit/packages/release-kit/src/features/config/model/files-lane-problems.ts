@@ -1,6 +1,6 @@
 import { Array, Function, Predicate, Record, Result } from 'effect';
 
-import { ofWorkspace, placedFiles, type PlacedFiles } from '#src/features/config/model/files-target-problems.ts';
+import { isOfWorkspace, placedFiles, type PlacedFiles } from '#src/features/config/model/files-target-problems.ts';
 import { carries, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import { firstReleaseLanes, STABLE_LANE } from '#src/features/plan/model/release-lanes.ts';
 
@@ -26,7 +26,7 @@ const releaseLaneProblems = ({ index, target }: PlacedFiles, lanes: ReleaseConfi
  */
 const approvalProblems = ({ index, target }: PlacedFiles, config: ReleaseConfig): readonly string[] => {
   const approvedOnNpm = Array.some(config.targets, (other) => {
-    return other.kind === 'npm' && ofWorkspace(target)(other);
+    return other.kind === 'npm' && isOfWorkspace(target)(other);
   });
 
   if (approvedOnNpm) {
@@ -53,7 +53,7 @@ const stableLaneProblems = ({ index, target }: PlacedFiles, config: ReleaseConfi
   const lanes = firstReleaseLanes(config, target);
 
   const isShared = Array.some(config.targets, (other) => {
-    return other.kind !== 'files' && ofWorkspace(target)(other);
+    return other.kind !== 'files' && isOfWorkspace(target)(other);
   });
 
   if (isShared || lanes.length < 2 || Array.contains(lanes, STABLE_LANE)) {
@@ -81,7 +81,7 @@ const sharedLanesProblems = ({ index, target }: PlacedFiles, config: ReleaseConf
   const lanes = firstLanesText(config, target);
 
   return Array.flatMap(config.targets, (other, otherIndex) => {
-    if (!ofWorkspace(target)(other) || other.kind === 'files') {
+    if (!isOfWorkspace(target)(other) || other.kind === 'files') {
       return [];
     }
 
