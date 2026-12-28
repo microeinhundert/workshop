@@ -1,0 +1,26 @@
+- main:
+  - heading "All screens" [level=1]
+  - paragraph: The Launcher at a glance. What follows a press is in the other stories.
+  - separator
+  - figure "A Stage that is looked for"
+  - figure "A download"
+  - figure "A download that is nearly there"
+  - figure "A Stage that is unpacked"
+  - figure "A ready Stage"
+  - figure "A Stage that starts"
+  - figure "The warning of flashing light"
+  - figure "A playing Show"
+  - figure "A paused Show"
+  - figure "A Stage that has closed"
+  - figure "Another Stage in its place"
+  - figure "A Stage of another version"
+  - figure "A damaged download"
+  - figure "A full disk"
+  - figure "A folder that cannot be used"
+  - figure "No Stage for this computer"
+  - figure "A list of downloads that is not trusted"
+  - figure "A build without a source"
+  - figure "A source out of reach"
+  - figure "The question during a download"
+  - figure "The question beside a ready Stage"
+  - figure "The question once the Stage has closed"

@@ -4,7 +4,7 @@
 #include "Stage/ScreenDrawings.h"
 
 /**
- * What to do about a stack of the screens that draws too much and shows a drawing.
+ * What to do about a stack of the screens that draws too much and shows a drawing or masks a layer with one.
  */
 namespace Perihelion::ScreenStackAdvice
 {

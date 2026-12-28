@@ -21,6 +21,16 @@ private:
 FString Folder;
 
 /**
+ * The id of a yes.
+ */
+const FString First = TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab");
+
+/**
+ * The id of a later one.
+ */
+const FString Second = TEXT("0a1b2c3d-4e5f-4a6b-9c8d-ba9876543210");
+
+/**
  * The names of the files in a folder within it.
  */
 TArray<FString> FilesIn(const TCHAR* Name) const;
@@ -85,6 +95,45 @@ void FSentryLeftReportsSpec::Define()
 		TestEqual(TEXT("Crashes"), SentryLeftReports::Queue(Folder, Cleaner()), 1);
 		TestEqual(TEXT("Waiting"), FilesIn(TEXT("cache")).Num(), 1);
 		TestFalse(TEXT("All are gone"), IFileManager::Get().DirectoryExists(*(Folder / TEXT("external"))));
+	});
+
+	It(TEXT("keeps the reports of the yes a run reports under, in that one's own folder"), [this]() {
+		const FString Own = SentryLeftReports::Claim(Folder, First);
+		FFileHelper::SaveStringToFile(TEXT("{}"), *(Own / TEXT("external/1.envelope")));
+		TestEqual(TEXT("The same folder again"), SentryLeftReports::Claim(Folder, First), Own);
+		TestTrue(TEXT("The report is there"), IFileManager::Get().FileExists(*(Own / TEXT("external/1.envelope"))));
+		TestTrue(TEXT("The folder lies among all reports"), Own.StartsWith(Folder / TEXT("")));
+	});
+
+	It(TEXT("throws away the reports of every other yes, and those that lie under none"), [this]() {
+		const FString Own = SentryLeftReports::Claim(Folder, First);
+		FFileHelper::SaveStringToFile(TEXT("{}"), *(Own / TEXT("external/1.envelope")));
+		FFileHelper::SaveStringToFile(TEXT("{}"), *(Folder / TEXT("external/2.envelope")));
+		FFileHelper::SaveStringToFile(TEXT("{}"), *(Folder / TEXT("last_crash")));
+		const FString Later = SentryLeftReports::Claim(Folder, Second);
+		TestNotEqual(TEXT("Another folder"), Later, Own);
+		TArray<FString> Left;
+		IFileManager::Get().FindFilesRecursive(Left, *Folder, TEXT("*"), true, false);
+		TestEqual(TEXT("Files"), Left.Num(), 0);
+	});
+
+	It(TEXT("leaves out of a later yes what a run of an earlier one reports after it"), [this, Cleaner]() {
+		const FString Earlier = SentryLeftReports::Claim(Folder, First);
+		const FString Later = SentryLeftReports::Claim(Folder, Second);
+		FFileHelper::SaveStringToFile(TEXT("{}\n{\"type\":\"event\"}\n{}\n"), *(Earlier / TEXT("external/1.envelope")));
+		TestEqual(TEXT("Crashes"), SentryLeftReports::Queue(Later, Cleaner()), 0);
+		TestEqual(TEXT("Crashes of a later start"), SentryLeftReports::Queue(SentryLeftReports::Claim(Folder, Second), Cleaner()), 0);
+		TestFalse(TEXT("They are gone"), IFileManager::Get().DirectoryExists(*Earlier));
+	});
+
+	It(TEXT("holds the reports of runs started by hand in one folder, apart from those of a yes"), [this]() {
+		const FString ByHand = SentryLeftReports::Claim(Folder, TEXT(""));
+		FFileHelper::SaveStringToFile(TEXT("{}"), *(ByHand / TEXT("external/1.envelope")));
+		TestEqual(TEXT("The same folder again"), SentryLeftReports::Claim(Folder, TEXT("")), ByHand);
+		TestTrue(TEXT("The report is there"), IFileManager::Get().FileExists(*(ByHand / TEXT("external/1.envelope"))));
+		TestTrue(TEXT("Not the folder of all reports"), ByHand.StartsWith(Folder / TEXT("")));
+		SentryLeftReports::Claim(Folder, First);
+		TestFalse(TEXT("A yes throws it away"), IFileManager::Get().DirectoryExists(*ByHand));
 	});
 
 	It(TEXT("throws away everything where a run may report nothing"), [this]() {

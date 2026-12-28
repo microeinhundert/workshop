@@ -2,6 +2,7 @@
 
 #include "Internationalization/Regex.h"
 #include "Misc/CString.h"
+#include "Misc/Guid.h"
 #include "Templates/Function.h"
 
 namespace Perihelion
@@ -29,6 +30,17 @@ namespace Perihelion
 		}
 
 		/**
+		 * The identifier a text holds, in small letters; empty where it holds none, so that no other text ever names a
+		 * folder.
+		 */
+		FString ConsentOf(const FString& Text)
+		{
+			FGuid Identifier;
+
+			return FGuid::ParseExact(Text, EGuidFormats::DigitsWithHyphens, Identifier) ? Identifier.ToString(EGuidFormats::DigitsWithHyphensLower) : FString();
+		}
+
+		/**
 		 * Whether a text names a trace and a span of it, neither all zeros, as the header `sentry-trace` does.
 		 */
 		bool IsTrace(const FString& Text)
@@ -53,6 +65,7 @@ namespace Perihelion
 		const FString Release = Variable(TEXT("SENTRY_RELEASE")).TrimStartAndEnd();
 		const FString Trace = Variable(TEXT("SENTRY_TRACE")).TrimStartAndEnd();
 
+		Settings.Consent = ConsentOf(Variable(TEXT("SENTRY_CONSENT")).TrimStartAndEnd());
 		Settings.Environment = Environment.IsEmpty() ? DefaultEnvironment : Environment;
 		Settings.Release = Release.IsEmpty() ? DefaultRelease : Release;
 		Settings.TracesSampleRate = SampleRateOf(Variable(TEXT("SENTRY_TRACES_SAMPLE_RATE")).TrimStartAndEnd());

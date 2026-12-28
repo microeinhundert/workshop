@@ -6,15 +6,6 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // The package's entry names each constructor and the Checks the root configuration places once, so that the
-    // configuration imports them from `@microeinhundert/repository-checks` instead of from deep paths, so it is a
-    // barrel by design.
-    files: ['src/app/repository-checks.ts'],
-    rules: {
-      'oxc/no-barrel-file': 'off',
-    },
-  },
-  {
     // The Checks hold this one repository to its conventions, and it lives on GitHub: its workflows, its actions and
     // the anchors of its documents are GitHub's.
     files: ['src/**'],

@@ -57,7 +57,7 @@ export const PosteriseEffect = Schema.Struct({
   count: pictureCountsOf(LightSteps)
     .annotate({
       default: LightSteps.make(4),
-      description: 'Into how many steps the light is cut.',
+      description: 'Into how many steps the light is cut. However many, the layer counts for three times its pictures.',
     })
     .pipe(Schema.optionalKey),
   kind: Schema.Literal('posterise').annotate({

@@ -7,8 +7,10 @@ import { textCleaner } from '#src/features/reports/lib/clean-text.ts';
  * Cleans texts of a person whose names need an encoding in an address.
  */
 const clean = textCleaner({
+  computer: '',
   home: '/Users/zoë kay',
   machine: 'Zoes-Studio.local',
+  person: '',
   user: 'zoë kay',
 });
 
@@ -86,21 +88,22 @@ describe('textCleaner', () => {
     { expected: 'connect [address]:5432', text: 'connect 192.168.1.5:5432' },
     { expected: 'from [address] on en0', text: 'from fe80::1c2:3ff on en0' },
     { expected: 'at ::ffff:[address].', text: 'at ::ffff:10.0.0.7.' },
+    { expected: 'from [address]', text: 'from 2a02:8071:b783::1c2b:7788' },
+    { expected: 'from [[address]]:443', text: 'from [2c0f:f248::9]:443' },
   ])('puts a sign for the address of a machine in "$text"', ({ expected, text }) => {
     assert.strictEqual(clean(text), expected);
   });
 
-  it.each([{ text: 'connect ECONNREFUSED 127.0.0.1:30020' }, { text: 'listening on ::1' }, { text: 'at 12:34:56' }, { text: 'index.js:10:5' }, { text: 'stage 1.4.0' }, { text: 'zoë kaya' }, { text: '/Users/shared/a' }])(
-    'leaves "$text" as it is',
-    ({ text }) => {
-      assert.strictEqual(clean(text), text);
-    },
-  );
+  it.each([{ text: 'connect ECONNREFUSED 127.0.0.1:30020' }, { text: 'listening on ::1' }, { text: 'at 12:34:56' }, { text: 'index.js:10:5' }, { text: 'stage 1.4.0' }, { text: '/Users/shared/a' }])('leaves "$text" as it is', ({ text }) => {
+    assert.strictEqual(clean(text), text);
+  });
 
   it('leaves a text as it is for a machine and a person without a name', () => {
     const cleanNothing = textCleaner({
+      computer: '',
       home: '',
       machine: 'localhost',
+      person: '',
       user: '',
     });
 

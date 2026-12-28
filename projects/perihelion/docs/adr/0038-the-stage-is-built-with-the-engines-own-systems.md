@@ -38,5 +38,5 @@ The stage is described once, as a design, and each part of it is built by the en
 
 - Tests assert design facts and behaviour with tolerances a viewer could see (millimetres, tenths of a degree, 1/255 of a colour), never vertex counts or index order: the LED wall is 26 by 17 m, centred 10 m up and 16.9 m upstage; there are 384 fixtures; at 16.5 s the show is at beat 35.2 of act 1, in the phrase whose cue will aim the fixtures in a halo under the gel 69ffdf. The looks are judged View by View on captures.
 - The first foundation's hand-written geometry and its Specs are removed. `GeneratorStep`, `GeneratorContext`, `MeshAssetWriter`, `MaterialAssetWriter`, `StageSpace`, `StagePart`, `StageAssets`, `ShowParameters` and `Finish` stay.
-- Everything in the code is named after what it is in the design, and a comment says what a thing is ([`CONVENTIONS.md`](../../CONVENTIONS.md)).
+- Everything in the code is named after what it is in the design, and a comment says what a thing is ([`CONVENTIONS.md`](../../CONVENTIONS.md) and [Comments](../conventions/comments.md)).
 - ADR 0035 (the space) and ADR 0036 (the rendering) are amended by this one.

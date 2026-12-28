@@ -107,8 +107,8 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
         Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
           return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
         }),
-        Array.map(LAYER_PLACES, (place) => {
-          return `${place}.Effects[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
+        Array.cartesianWith(LAYER_PLACES, ['Effects', 'Mask.Effects'], (place, effects) => {
+          return `${place}.${effects}[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
         }),
         ['SetScreenDrawings.Command.Drawings[].Svg: the stage takes a text of 1 to 131072 characters, the client a text of 1 to 262144 characters'],
       ]);

@@ -11,7 +11,7 @@ export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
 /**
  * A press on the way to a screen: the words of the button, and those that show once it was answered.
  */
-interface PressedButton {
+export interface PressedButton {
   readonly button: string;
   readonly shown: string;
 }
@@ -135,9 +135,27 @@ const REPORTS_SCREENS: readonly MeasuredScreen[] = [
   },
   {
     answer: 'blocked',
-    name: 'an answer that could not be kept',
+    name: 'a yes that could not be kept',
     presses: [unkept('Yes, send reports')],
     state: READY,
+  },
+  {
+    answer: 'blocked',
+    name: 'a no that could not be kept',
+    presses: [unkept('No, send nothing')],
+    state: READY,
+  },
+  {
+    answer: 'blocked',
+    name: 'a no over a playing Show that could not be kept',
+    presses: [
+      {
+        button: 'Reports are off',
+        shown: 'Nothing is sent before a yes.',
+      },
+      unkept('No, send nothing'),
+    ],
+    state: PLAYING,
   },
   {
     answer: 'none',
@@ -152,7 +170,7 @@ const REPORTS_SCREENS: readonly MeasuredScreen[] = [
   },
   {
     answer: 'blocked',
-    name: 'an answer over a warning that could not be kept',
+    name: 'a no over a warning that could not be kept',
     presses: [
       {
         button: 'Reports are off',

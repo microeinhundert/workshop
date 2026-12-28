@@ -1,5 +1,6 @@
 #include "Stage/ScreenStackCost.h"
 
+#include "Algo/AnyOf.h"
 #include "Algo/Count.h"
 #include "Algo/Transform.h"
 
@@ -8,6 +9,7 @@
 #include "Stage/RigOrder.h"
 #include "Stage/ScreenDefaults.h"
 #include "Stage/ScreenEffectFields.h"
+#include "Stage/ScreenMasks.h"
 #include "Stage/Selections.h"
 #include "Svg/SvgCost.h"
 
@@ -21,6 +23,12 @@ namespace Perihelion::ScreenStackCost
 		 * The parts a layer is drawn in where its colours are apart, one for each of a screen's colours.
 		 */
 		constexpr int32 ColorParts = 3;
+
+		/**
+		 * The places the desk asks for the colour of a posterised layer at: its own and two beside it, by which it
+		 * knows how wide the edge between two steps is (`StageLayerColour`).
+		 */
+		constexpr int32 StepPlaces = 3;
 
 		/**
 		 * The highest number an effect counts to.
@@ -43,26 +51,39 @@ namespace Perihelion::ScreenStackCost
 		}
 
 		/**
-		 * How often a layer with some effects is drawn. Of two echoes the later is drawn.
+		 * How many echoes some effects draw at most. Of two the later is drawn.
 		 */
-		int32 TimesWith(const TConstArrayView<FPerihelionScreenEffect> Effects)
+		int32 EchoesOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
 		{
-			int32 Echoes = 1;
-			int32 Parts = 1;
+			const int32 Echo = Effects.FindLastByPredicate([](const FPerihelionScreenEffect& Effect) {
+				return Effect.Kind == EPerihelionScreenEffectKind::Echo;
+			});
 
-			for (const FPerihelionScreenEffect& Effect : Effects)
-			{
-				if (Effect.Kind == EPerihelionScreenEffectKind::Echo)
-				{
-					Echoes = HighestCountOf(Effect);
-				}
-				else if (Effect.Kind == EPerihelionScreenEffectKind::Split || Effect.Kind == EPerihelionScreenEffectKind::Glitch)
-				{
-					Parts = ColorParts;
-				}
-			}
+			return Echo == INDEX_NONE ? 1 : HighestCountOf(Effects[Echo]);
+		}
 
-			return Echoes * Parts;
+		/**
+		 * The parts some effects draw a layer in.
+		 */
+		int32 PartsOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
+		{
+			const bool bIsParted = Algo::AnyOf(Effects, [](const FPerihelionScreenEffect& Effect) {
+				return Effect.Kind == EPerihelionScreenEffectKind::Split || Effect.Kind == EPerihelionScreenEffectKind::Glitch;
+			});
+
+			return bIsParted ? ColorParts : 1;
+		}
+
+		/**
+		 * The places some effects have a layer's colour asked for at, however many of them posterise it.
+		 */
+		int32 PlacesOf(const TConstArrayView<FPerihelionScreenEffect> Effects)
+		{
+			const bool bIsPosterised = Algo::AnyOf(Effects, [](const FPerihelionScreenEffect& Effect) {
+				return Effect.Kind == EPerihelionScreenEffectKind::Posterise;
+			});
+
+			return bIsPosterised ? StepPlaces : 1;
 		}
 
 		/**
@@ -133,19 +154,19 @@ namespace Perihelion::ScreenStackCost
 		}
 
 		/**
-		 * A layer of a drawing and the override laid over it.
+		 * A layer or a mask and the override laid over it.
 		 */
 		struct FLaid
 		{
 			/**
-			 * The layer.
+			 * What the layer sets, or its mask as the layer it is held as.
 			 */
-			const FPerihelionScreenLayer& Layer;
+			const FPerihelionScreenLayerParameters& Layer;
 
 			/**
-			 * The override; none where the use has none for it.
+			 * What the override sets; none where the use has none for it.
 			 */
-			const FPerihelionScreenOverride* Override = nullptr;
+			const FPerihelionScreenLayerParameters* Override = nullptr;
 
 			/**
 			 * What one of their channels reaches, by its field and that field's name.
@@ -340,19 +361,32 @@ namespace Perihelion::ScreenStackCost
 		TArray<int32> Pictures;
 		TArray<ScreenUses::FGrain> Grains;
 
-		for (const FPerihelionScreenLayer& Layer : Stack)
-		{
-			const FLaid Laid{.Layer = Layer, .Override = Use.Overrides.FindByPredicate([&Layer](const FPerihelionScreenOverride& Other) {
-				return Other.Name.Equals(Layer.Name, ESearchCase::IgnoreCase);
-			})};
-			const FScreenDrawings::FShared Drawing = Layer.Generator == EPerihelionScreenGenerator::Drawing ? Drawings.Find(Laid.Drawing()) : FScreenDrawings::FShared();
+		/**
+		 * How many pictures a texel of the drawing costs that a layer or a mask names.
+		 */
+		const auto CostOfDrawing = [&Use, &Drawings, &Grains](const FLaid& Laid) {
+			const FScreenDrawings::FShared Drawing = Drawings.Find(Laid.Drawing());
 
 			if (Drawing && Grains.IsEmpty())
 			{
 				Grains = GrainsOf(Use);
 			}
 
-			Pictures.Add(TimesWith(Laid.Effects()) * (Drawing ? CostOf(*Drawing, Laid, Grains) : 1));
+			return Drawing ? CostOf(*Drawing, Laid, Grains) : 1;
+		};
+
+		for (const FPerihelionScreenLayer& Layer : Stack)
+		{
+			const FPerihelionScreenOverride* const Override = Use.Overrides.FindByPredicate([&Layer](const FPerihelionScreenOverride& Other) {
+				return Other.Name.Equals(Layer.Name, ESearchCase::IgnoreCase);
+			});
+			const FLaid Laid{.Layer = Layer, .Override = Override};
+			const int32 Drawn = EchoesOf(Laid.Effects()) * PartsOf(Laid.Effects()) * PlacesOf(Laid.Effects()) * (Layer.Generator == EPerihelionScreenGenerator::Drawing ? CostOfDrawing(Laid) : 1);
+
+			const FPerihelionScreenLayerParameters Mask = ScreenMasks::AsLayer(Layer.Mask);
+			const FPerihelionScreenLayerParameters MaskOverride = ScreenMasks::AsLayer(Override ? Override->Mask : FPerihelionScreenMask());
+			const FLaid Masking{.Layer = Mask, .Override = &MaskOverride};
+			Pictures.Add(Drawn + (Masking.Drawing().IsEmpty() ? 0 : EchoesOf(Masking.Effects()) * CostOfDrawing(Masking)));
 		}
 
 		return Pictures;

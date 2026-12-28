@@ -1,0 +1,7 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - progressbar "Looking for the Stage"
+  - paragraph: If it isn’t on this computer yet, the download starts by itself.
+  - status
+  - heading "Looking for the Stage" [level=1]

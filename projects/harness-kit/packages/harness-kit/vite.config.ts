@@ -78,7 +78,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // promise it awaits.
     files: ['tests/helpers/git-config-isolation.ts'],
     rules: {
-      'effecttsgo/process-env': 'off',
       'eslint/no-restricted-properties': 'off',
       'house/no-mutation': 'off',
     },
@@ -101,7 +100,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // A script a test spawns as a process of its own (`tests/fixtures/spawned/`, in
-    // projects/harness-kit/packages/harness-kit/AGENTS.md#testing) is plain Node, not module code of the kit: it
+    // projects/harness-kit/packages/harness-kit/docs/agents/testing.md) is plain Node, not module code of the kit: it
     // imports nothing of the kit or of Effect, so that what it runs, and what a test measures it by, is only the
     // language and Node, and it is held to the same rules as the bin's own check.
     files: ['tests/fixtures/spawned/*.mjs'],

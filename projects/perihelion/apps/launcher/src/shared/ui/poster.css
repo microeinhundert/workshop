@@ -62,6 +62,5 @@
   align-items: center;
   block-size: var(--display-cap);
   display: flex;
-  flex-direction: row-reverse;
   gap: var(--space-columns);
 }

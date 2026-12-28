@@ -63,8 +63,8 @@ namespace Perihelion
  * `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote
  * Control lets them run on.
  *
- * Remote Control calls its functions with `PUT /remote/object/call`, each command as the parameter `Command`;
- * `projects/perihelion/docs/remote-control.md` is the reference.
+ * Remote Control calls its functions on the actor's object path with `PUT /remote/object/call`, each command as the
+ * parameter `Command`; `projects/perihelion/docs/remote-control.md` is the reference.
  */
 UCLASS()
 class PERIHELION_API APerihelionStage : public AActor
@@ -76,7 +76,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 10;
+	static constexpr int32 ApiVersion = 12;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();

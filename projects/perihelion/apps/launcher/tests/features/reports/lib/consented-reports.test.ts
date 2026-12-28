@@ -1,55 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Cause, Effect, ErrorReporter, FileSystem, Layer, Option, type Redacted, Stream, String } from 'effect';
+import { Array, Cause, Effect, ErrorReporter, FileSystem, Option, String } from 'effect';
 
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
-import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
-import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { MOST_PAGE_FAULTS } from '#src/features/reports/model/page-fault.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
-import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
-import { countIn, recordedSentry, SENTRY_ADDRESS } from '#tests/helpers/recorded-sentry.ts';
-
-/**
- * Lets a Launcher do something that reports in the folder, and closes it: gives what it did, and what was sent.
- */
-const reportedIn = Effect.fnUntraced(function* <Value, Failure>(folder: string, effect: Effect.Effect<Value, Failure, Reports>, address: Option.Option<Redacted.Redacted> = SENTRY_ADDRESS) {
-  const { clientLayer, sent } = yield* recordedSentry;
-
-  const reportsLayer = consentedReportsLayer(
-    sentryReportServiceLayer({
-      address,
-      environment: 'production',
-      names: thisMachine,
-      version: '0.1.0',
-    }),
-  );
-
-  const value = yield* effect.pipe(provideBuilt(Layer.provide(reportsLayer, [clientLayer, Layer.succeed(LauncherFolder, folder)])));
-
-  return {
-    sent: yield* sent,
-    value,
-  };
-});
-
-/**
- * What the Launcher knows of the person's choice.
- */
-const chosen = Reports.use(({ changes }) => {
-  return Effect.flatMap(Stream.runHead(changes), Effect.fromOption);
-});
-
-/**
- * Chooses whether reports are sent.
- */
-const choose = (areSent: boolean) => {
-  return Reports.use((reports) => {
-    return reports.choose(areSent);
-  });
-};
+import { countIn } from '#tests/helpers/recorded-sentry.ts';
+import { choose, chosen, reportedIn } from '#tests/helpers/reporting-reports.ts';
 
 /**
  * Goes wrong in every way a Launcher does: a crash, a log and a trace, each with the word.
@@ -59,6 +17,16 @@ const goneWrong = Effect.fnUntraced(function* (word: string) {
   yield* Effect.logWarning('lamp_burst').pipe(Effect.annotateLogs('word', `log ${word}`));
   yield* Effect.void.pipe(Effect.withSpan(`trace ${word}`));
 });
+
+/**
+ * Expects nothing of what went wrong with the word among what was sent. The word alone would also be found in the path
+ * of a checkout, which every stack names.
+ */
+const expectUnsent = (sent: string, word: string) => {
+  Array.forEach(['crash', 'log', 'trace'], (way) => {
+    assert.notInclude(sent, `${way} ${word}`);
+  });
+};
 
 layer(NodeServices.layer)('sentryReportsLayer', (it) => {
   it.effect('sends nothing, and asks, until the person has chosen', () => {
@@ -87,7 +55,7 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
       );
 
       assert.strictEqual(value, 'agreed');
-      assert.notInclude(sent, 'before');
+      expectUnsent(sent, 'before');
       Array.forEach(['crash after', 'log after', 'trace after', '"environment":"production"', '"release":"perihelion-launcher@0.1.0"'], (text) => {
         assert.include(sent, text);
       });
@@ -123,7 +91,7 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
 
       assert.strictEqual(value, 'declined');
       assert.notInclude(sent, 'log between');
-      assert.notInclude(sent, 'after');
+      expectUnsent(sent, 'after');
     });
   });
 
@@ -193,12 +161,12 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
     });
   });
 
-  it.effect('holds a no that cannot be kept, and forgets the yes before it', () => {
+  it.effect('holds a no that can neither be kept nor the yes before it forgotten, and says so until it is kept', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const folder = yield* temporaryDirectory();
 
-      const { sent } = yield* reportedIn(
+      const { sent, value } = yield* reportedIn(
         folder,
         Effect.gen(function* () {
           yield* choose(true);
@@ -207,12 +175,25 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
           yield* fileSystem.makeDirectory(`${folder}/reports.json/kept`, {
             recursive: true,
           });
-          yield* Effect.flip(choose(false));
+
+          const failure = yield* Effect.flip(choose(false));
+          const unkept = yield* chosen;
+
           yield* goneWrong('after');
+          yield* fileSystem.remove(`${folder}/reports.json`, {
+            recursive: true,
+          });
+          yield* choose(false);
+
+          return [failure._tag, unkept, yield* chosen];
         }),
       );
 
-      assert.notInclude(sent, 'after');
+      const next = yield* reportedIn(folder, chosen);
+
+      assert.deepStrictEqual(value, ['ChoiceNotKept', 'declinedUnkept', 'declined']);
+      assert.strictEqual(next.value, 'declined');
+      expectUnsent(sent, 'after');
     });
   });
 

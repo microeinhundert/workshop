@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - progressbar "Starting the Stage"
+  - paragraph: It opens in its own window.
+  - paragraph: The first start takes longer, up to three minutes.
+  - status
+  - heading "Starting the Stage" [level=1]
+  - button "Cancel"

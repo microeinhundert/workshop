@@ -6,7 +6,7 @@ import { Array, Duration, Effect, FileSystem, Function, Layer, Match, Option, Pa
 
 import { runCommand } from '#src/app/cli/run-command.ts';
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
-import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
+import { PullRequests } from '#src/features/pull-request/api/github-pull-requests.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
 import { CaseSpecs } from '#src/features/run/api/spec-run.ts';
 import { fixtureSite } from '#tests/fixtures/fixture-site.ts';
@@ -231,7 +231,7 @@ layer(Layer.merge(AnswerRecord.layer, CaseSpecs.layerNoDeps).pipe(Layer.provideM
         ),
       );
 
-      assert.include(message, "not at pull request #7's head 0000000");
+      assert.include(message, "not at pull request #7's head 0000000; check it out first (gh pr checkout 7).");
     });
   });
 

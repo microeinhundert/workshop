@@ -21,7 +21,7 @@ const TAPS: readonly Tap[] = [
     tapped: Effect.fnUntraced(function* (run, release) {
       const ran = yield* Effect.exit(run);
 
-      // oxlint-disable-next-line house/prefer-tap-cause -- the reported form itself, set beside its rewrites
+      // oxlint-disable-next-line house/prefer-tap-cause -- the reported form itself, set beside its rewrites.
       if (Exit.isFailure(ran)) {
         yield* release;
       }

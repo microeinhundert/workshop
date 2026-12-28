@@ -1,17 +1,17 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
-import { RemoteControl, type RemoteRequest, StageRemote } from '@microeinhundert/perihelion-remote-control';
-import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
-import { Array, Effect, FileSystem, Layer, Option, Ref, Schema } from 'effect';
+import { StageRemote } from '@microeinhundert/perihelion-remote-control';
+import { Effect, FileSystem, Schema } from 'effect';
 
 import { aimAHead } from '#examples/client/aim-a-head.ts';
 import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
 import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
 import { breatheAStar } from '#examples/client/breathe-a-star.ts';
 import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
+import { cutOutTheLamp } from '#examples/client/cut-out-the-lamp.ts';
 import { drawTheLines } from '#examples/client/draw-the-lines.ts';
 import { fadeToSmoke } from '#examples/client/fade-to-smoke.ts';
+import { fillTheLamp } from '#examples/client/fill-the-lamp.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
 import { followAPreset } from '#examples/client/follow-a-preset.ts';
@@ -37,92 +37,7 @@ import { storeAPicture } from '#examples/client/store-a-picture.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
 import { tearTheRings } from '#examples/client/tear-the-rings.ts';
 import { twistTheStars } from '#examples/client/twist-the-stars.ts';
-
-/**
- * Whether a request's body calls the function named.
- */
-const callsFunction = (functionName: string) => {
-  const isCall = Schema.is(
-    Schema.Struct({
-      functionName: Schema.Literal(functionName),
-    }),
-  );
-
-  return ({ body }: RemoteRequest) => {
-    return Option.exists(body, isCall);
-  };
-};
-
-/**
- * Whether a request asks for the version of the stage's API, which the client does before its first command.
- */
-const asksVersion = callsFunction('GetApi');
-
-/**
- * Whether a request asks for the stage's state.
- */
-const asksState = callsFunction('GetState');
-
-/**
- * What a stage answered to a request: its version, its state, the moment, or, to a command, that it plays it as asked,
- * which the client reads of the commands that program lights.
- */
-const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSeconds }) => {
-  return (request: RemoteRequest) => {
-    if (asksVersion(request)) {
-      return api;
-    }
-
-    if (asksState(request)) {
-      return firstState;
-    }
-
-    if (request.route !== '/remote/object/property') {
-      return {
-        ReturnValue: {
-          FlashForecast: 'NoneHeldBack',
-        },
-      };
-    }
-
-    return readSeconds;
-  };
-});
-
-/**
- * The bodies an example of the client sends to a stage that answers as the recorded one did, the question for the
- * version left out.
- */
-const bodiesSentBy = Effect.fnUntraced(function* <Value, Failure>(example: Effect.Effect<Value, Failure, StageRemote>) {
-  const requests = yield* Ref.make<readonly RemoteRequest[]>([]);
-  const answerTo = yield* recordedAnswerTo;
-
-  const remoteControl = Layer.succeed(
-    RemoteControl,
-    RemoteControl.of({
-      send: (request) => {
-        return Ref.update(requests, Array.append(request)).pipe(
-          Effect.as({
-            body: Option.some(answerTo(request)),
-            status: 200,
-          }),
-        );
-      },
-    }),
-  );
-
-  yield* example.pipe(provideBuilt(StageRemote.layerNoDeps.pipe(Layer.provide(remoteControl))));
-
-  const sent = yield* Ref.get(requests);
-
-  return Array.flatMap(sent, (request) => {
-    if (asksVersion(request)) {
-      return [];
-    }
-
-    return Option.toArray(request.body);
-  });
-});
+import { bodiesSentBy } from '#tests/helpers/sent-bodies.ts';
 
 /**
  * The request a JSON example holds.
@@ -253,6 +168,14 @@ const TABS = [
   {
     example: Effect.asVoid(lightThePool),
     file: 'visuals/light-the-pool.json',
+  },
+  {
+    example: Effect.asVoid(fillTheLamp),
+    file: 'visuals/fill-the-lamp.json',
+  },
+  {
+    example: Effect.asVoid(cutOutTheLamp),
+    file: 'visuals/cut-out-the-lamp.json',
   },
   {
     example: openTheShow,

@@ -25,12 +25,11 @@ interface DocsContributionOptions {
 const LAYOUT_EXEMPTIONS: Exemptions = [
   {
     // The guides embed the files of `examples/` as their code examples, which the type check covers and the suites may
-    // run: each is a configuration as a reader writes one, with its default export, beside the files it names, so they
-    // keep the folders the guides show rather than the package's layout.
+    // run: each is a configuration as a reader writes one, beside the files it names, so they keep the folders the
+    // guides show rather than the package's layout.
     files: ['examples/**'],
     rules: {
       'house/package-layout': 'off',
-      'import/no-default-export': 'off',
     },
   },
   {
@@ -47,13 +46,6 @@ const LAYOUT_EXEMPTIONS: Exemptions = [
     files: ['src/app/contribution.ts'],
     rules: {
       'import/no-default-export': 'off',
-    },
-  },
-  {
-    // React Router calls the prerender list of its configuration outside any application runtime.
-    files: ['react-router.config.ts'],
-    rules: {
-      'house/no-detached-effect-run': 'off',
     },
   },
 ];
@@ -73,7 +65,7 @@ const CONTRIBUTION_TEST = houseTest({
   // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's collection into
   // the list of the content's files, and a page's MDX with the `examples/` files its `<include>` embeds: a page the
   // build generated since would stay missing from a cached list, and an edited example from a cached page
-  // (docs/conventions.md#tests).
+  // (docs/conventions/test-runs.md#the-module-cache).
   fsModuleCache: false,
   // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
   globalSetup: [`${import.meta.dirname}/generated-pages-setup.ts`],

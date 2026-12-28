@@ -89,6 +89,39 @@ void FSentryReportCleanerSpec::Define()
 		TestEqual(TEXT("A line without"), Cleaner().CleanLogLine(TEXT(R"({"body":""})")).Get(TEXT("")), TEXT(R"({"body":"","attributes":{"app":{"type":"string","value":"stage"}}})"));
 	});
 
+	It(TEXT("keeps the version and the environment a report is filed under, whatever the person is called"), [this]() {
+		const Perihelion::FSentryReportCleaner Namesake(Perihelion::FTextCleaner({}, {TEXT("stage"), TEXT("production")}));
+		const FString Event = Namesake.CleanEvent(TEXT(R"({"release":"perihelion-stage@1.0.0","environment":"production","extra":{"release":"of stage"}})")).Get(TEXT(""));
+		const FString Line = Namesake.CleanLogLine(TEXT(R"({"attributes":{"sentry.release":{"value":"perihelion-stage@1.0.0"},"sentry.environment":{"value":"production"},"owner":{"value":"stage"}}})")).Get(TEXT(""));
+
+		// Every field, in whatever order: JSON knows none.
+		for (const TCHAR* const Part : {TEXT(R"("release":"perihelion-stage@1.0.0")"), TEXT(R"("environment":"production")"), TEXT(R"("extra":{"release":"of <name>"})")})
+		{
+			TestTrue(FString::Printf(TEXT("An error has %s"), Part), Event.Contains(Part));
+		}
+
+		for (const TCHAR* const Part : {TEXT(R"("sentry.release":{"value":"perihelion-stage@1.0.0"})"), TEXT(R"("sentry.environment":{"value":"production"})"), TEXT(R"("owner":{"value":"<name>"})")})
+		{
+			TestTrue(FString::Printf(TEXT("A line of the log has %s"), Part), Line.Contains(Part));
+		}
+	});
+
+	It(TEXT("keeps in a crash the address it goes to and the version it is filed under, without which Sentry refuses it"), [this]() {
+		const Perihelion::FSentryReportCleaner Namesake(Perihelion::FTextCleaner({}, {TEXT("stage"), TEXT("production")}));
+		const TOptional<TArray<uint8>> Cleaned =
+			Namesake.CleanEnvelope(Bytes(TEXT("{\"dsn\":\"http://public@127.0.0.1:9000/1\",\"trace\":{\"public_key\":\"public\",\"release\":\"perihelion-stage@1.0.0\",\"environment\":\"production\",\"user\":\"7\"}}\n{\"type\":\"event\"}\n{}\n")));
+
+		if (TestTrue(TEXT("It is cleaned"), Cleaned.IsSet()))
+		{
+			FString Header;
+			Text(Cleaned.GetValue()).Split(TEXT("\n"), &Header, nullptr);
+			TestTrue(TEXT("The address"), Header.Contains(TEXT("\"dsn\":\"http://public@127.0.0.1:9000/1\"")));
+			TestTrue(TEXT("The version"), Header.Contains(TEXT("\"release\":\"perihelion-stage@1.0.0\"")));
+			TestTrue(TEXT("The environment"), Header.Contains(TEXT("\"environment\":\"production\"")));
+			TestFalse(TEXT("The person"), Header.Contains(TEXT("user")));
+		}
+	});
+
 	It(TEXT("refuses an error and a line it cannot read"), [this]() {
 		TestFalse(TEXT("An error"), Cleaner().CleanEvent(TEXT("ada")).IsSet());
 		TestFalse(TEXT("A line"), Cleaner().CleanLogLine(TEXT("ada")).IsSet());

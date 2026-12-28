@@ -1,5 +1,6 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
 import { type Config, Effect, Layer, type Option, Path, Runtime, type Scope } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
 import * as build from 'virtual:react-router/server-build';
 
@@ -114,7 +115,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
         names: thisMachine,
         version: manifest.version,
       }),
-    ).pipe(Layer.provide(NodeHttpClient.layerUndici)),
+    ).pipe(Layer.provide([NodeHttpClient.layerUndici, SecureRandom.layerWebCrypto])),
     services: services(source, voice),
   }).pipe(Effect.provideService(LauncherFolder, launcherFolder));
 }, Effect.scoped);

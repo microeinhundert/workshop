@@ -104,6 +104,10 @@ void FTextCleanerSpec::Define()
 		Hold(FTextCleaner({}, {TEXT("")}), {{TEXT("on Ada"), TEXT("on Ada")}});
 	});
 
+	It(TEXT("leaves a dash that stands in a name"), [this]() {
+		Hold(FTextCleaner({}, {TEXT("–"), TEXT("Büro")}), {{TEXT("lit – or not, Büro"), TEXT("lit – or not, <name>")}});
+	});
+
 	It(TEXT("leaves an identifier, whose digits may read as a name"), [this, Known]() {
 		Hold(Known(), {{TEXT("2d02e9cd-07d0-3d54-ada1-9350f8ded351"), TEXT("2d02e9cd-07d0-3d54-ada1-9350f8ded351")}});
 	});
@@ -113,14 +117,33 @@ void FTextCleanerSpec::Define()
 						  {TEXT("client 192.168.1.20:51000 left"), TEXT("client <address>:51000 left")},
 						  {TEXT("from fe80::1c2b:3a4d:5e6f:7788"), TEXT("from <address>")},
 						  {TEXT("from 2001:db8:85a3:0:0:8a2e:370:7334"), TEXT("from <address>")},
+						  {TEXT("from 2a02:8071:b783::1c2b:7788"), TEXT("from <address>")},
+						  {TEXT("from [2c0f:f248::9]:443"), TEXT("from [<address>]:443")},
 						  {TEXT("listening on 127.0.0.1:30010"), TEXT("listening on 127.0.0.1:30010")},
 						  {TEXT("Unreal 5.9.0 at 12:34:56:789"), TEXT("Unreal 5.9.0 at 12:34:56:789")},
 						  {TEXT("FDesk::Set failed"), TEXT("FDesk::Set failed")},
 					  });
 	});
 
+	It(TEXT("takes what may be secret out of the address of a page: its query, its fragment, a name and a password"), [this, Known]() {
+		Hold(Known(), {
+						  {TEXT("GET https://cdn.test/a.tar.gz?token=1&b=2 failed"), TEXT("GET https://cdn.test/a.tar.gz failed")},
+						  {TEXT("(https://cdn.test/a#part)"), TEXT("(https://cdn.test/a)")},
+						  {TEXT("https://me:secret@cdn.test/a"), TEXT("https://cdn.test/a")},
+						  {TEXT("ws://127.0.0.1:30020?key=1"), TEXT("ws://127.0.0.1:30020")},
+						  {TEXT("Is it lit? Ask me@desk"), TEXT("Is it lit? Ask me@desk")},
+					  });
+	});
+
+	It(TEXT("takes out the id of the yes it reports under, in a path and alone"), [this]() {
+		const TCHAR* const Consent = TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab");
+		const FTextCleaner Cleaner = FTextCleaner::OfThisMac(Consent);
+		TestEqual(TEXT("In a path"), Cleaner.Clean(FString::Printf(TEXT("../Saved/Sentry/%s/cache"), Consent)), TEXT("../Saved/Sentry/<consent>/cache"));
+		TestEqual(TEXT("Alone"), Cleaner.Clean(Consent), TEXT("<consent>"));
+	});
+
 	It(TEXT("knows whose Mac it runs on"), [this]() {
-		const FTextCleaner Cleaner = FTextCleaner::OfThisMac();
+		const FTextCleaner Cleaner = FTextCleaner::OfThisMac(TEXT(""));
 		const FString Home = FPlatformProcess::UserHomeDir();
 		const FString User = FPlatformProcess::UserName(false);
 

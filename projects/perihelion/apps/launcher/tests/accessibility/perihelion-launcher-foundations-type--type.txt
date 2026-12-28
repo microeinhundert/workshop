@@ -1,0 +1,120 @@
+- main:
+  - heading "Type" [level=1]
+  - paragraph: One face in five steps. A smaller step is wider and more open.
+  - separator
+  - heading "Faces" [level=2]
+  - paragraph: The Mac's own, which alone has the width and the weight of a poster. Asked for by the general name of a system's face, another system would give its wide one before its narrow one was tried.
+  - list:
+    - listitem:
+      - code: "--face-display"
+      - code: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif
+      - text: Perihelion 1:20
+    - listitem:
+      - code: "--face-text"
+      - code: BlinkMacSystemFont, -apple-system, 'Liberation Sans', Arial, system-ui, sans-serif
+      - text: Perihelion 1:20
+  - heading "Display" [level=2]
+  - paragraph: The title of every screen, and at a part of its size the poster's one button.
+  - paragraph: The five steps of type, each as a font, its width and its spacing. The smaller a step, the wider and more open it is.
+  - text: This Show has flashing lights
+  - button "Start the Stage"
+  - list:
+    - listitem:
+      - code: "--display-size"
+      - code: min(0.0955 * var(--measure), 14.4vh)
+    - listitem:
+      - code: "--display-font"
+      - code: 700 var(--display-size) / 0.86 var(--face-display)
+      - paragraph: 103.7 px on 89.2 px in this window
+    - listitem:
+      - code: "--display-width"
+      - code: 30%
+    - listitem:
+      - code: "--display-spacing"
+      - code: 0.012em
+    - listitem:
+      - code: "--display-word-spacing"
+      - code: 0.02em
+    - listitem:
+      - code: "--display-hang"
+      - code: "-0.01em"
+    - listitem:
+      - code: "--display-cap"
+      - code: calc(0.7045 * var(--display-size))
+    - listitem:
+      - code: "--display-figure-gap"
+      - code: 0.17em
+    - listitem:
+      - code: "--slab-font"
+      - code: 700 calc(0.46 * var(--display-size)) / 1 var(--face-display)
+      - paragraph: 47.7 px on 47.7 px in this window
+  - heading "Lead" [level=2]
+  - paragraph: The one sentence to read by whoever reads no other.
+  - paragraph: Flashing lights can set off seizures in people with photosensitive epilepsy.
+  - list:
+    - listitem:
+      - code: "--lead-font"
+      - code: 500 calc(30 * var(--unit)) / calc(38 * var(--unit)) var(--face-text)
+      - paragraph: 30.0 px on 38.0 px in this window
+    - listitem:
+      - code: "--lead-width"
+      - code: 56%
+    - listitem:
+      - code: "--lead-spacing"
+      - code: "0"
+    - listitem:
+      - code: "--lead-weight-amount"
+      - code: "600"
+  - heading "Voice" [level=2]
+  - paragraph: Facts, and what helps.
+  - list:
+    - listitem: What went wrong and where in the code
+    - listitem: Your Mac’s chip, memory and macOS version
+  - list:
+    - listitem:
+      - code: "--voice-font"
+      - code: 600 calc(21 * var(--unit)) / calc(27 * var(--unit)) var(--face-text)
+      - paragraph: 21.0 px on 27.0 px in this window
+    - listitem:
+      - code: "--voice-width"
+      - code: 56%
+    - listitem:
+      - code: "--voice-spacing"
+      - code: 0.004em
+  - heading "Control" [level=2]
+  - paragraph: What is pressed, and at a smaller size the header.
+  - button "Play with softened flashes"
+  - button "Start the Stage"
+  - list:
+    - listitem:
+      - code: "--control-font"
+      - code: 600 calc(19 * var(--unit)) / 1 var(--face-text)
+      - paragraph: 19.0 px on 19.0 px in this window
+    - listitem:
+      - code: "--control-width"
+      - code: 64%
+    - listitem:
+      - code: "--control-spacing"
+      - code: 0.006em
+    - listitem:
+      - code: "--control-underline-offset"
+      - code: 0.34em
+    - listitem:
+      - code: "--control-small-font"
+      - code: 500 1rem / 1 var(--face-text)
+      - paragraph: 16.0 px on 16.0 px in this window
+    - listitem:
+      - code: "--control-small-font-framed"
+      - code: 600 1rem / 1 var(--face-text)
+      - paragraph: 16.0 px on 16.0 px in this window
+    - listitem:
+      - code: "--control-small-spacing"
+      - code: 0.012em
+  - heading "Text" [level=2]
+  - paragraph: What stands behind the facts, as the label over them and the note beside the buttons.
+  - status: Nothing is sent before a yes. Change your answer at any time, at the top right.
+  - list:
+    - listitem:
+      - code: "--text-font"
+      - code: 400 calc(16 * var(--unit)) / calc(24 * var(--unit)) var(--face-text)
+      - paragraph: 16.0 px on 24.0 px in this window

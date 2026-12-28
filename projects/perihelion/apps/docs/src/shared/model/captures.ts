@@ -12,7 +12,9 @@ import HEAD_OPEN from '#src/shared/assets/captures/head-open.webp';
 import HEAD_PRISM_CIRCULAR from '#src/shared/assets/captures/head-prism-circular.webp';
 import HEAD_ROTATING_LEAVES from '#src/shared/assets/captures/head-rotating-leaves.webp';
 import HEAD_STATIC_DOTS from '#src/shared/assets/captures/head-static-dots.webp';
+import LAMP_CUT_OUT from '#src/shared/assets/captures/lamp-cut-out.webp';
 import LAMP_DRAWING from '#src/shared/assets/captures/lamp-drawing.webp';
+import LAMP_FILL from '#src/shared/assets/captures/lamp-fill.webp';
 import LAMP_GLOWING from '#src/shared/assets/captures/lamp-glowing.webp';
 import LAMP_POOL_LIT from '#src/shared/assets/captures/lamp-pool-lit.webp';
 import LASER_FAN from '#src/shared/assets/captures/laser-fan.webp';
@@ -113,9 +115,17 @@ export const CAPTURES = {
     alt: 'A grid of round dots of light on the deck.',
     source: HEAD_STATIC_DOTS,
   },
+  'lamp-cut-out': {
+    alt: 'The Stage from the floor between two green laser tunnels. Curved bands in orange and pink fill the LED wall, and the lamp is a dark gap in them, its upper half broken into slices that stand beside each other.',
+    source: LAMP_CUT_OUT,
+  },
   'lamp-drawing': {
     alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stand the lamp’s left line in violet and the upper third of its right line in icy blue. The rest of the wall is dark.',
     source: LAMP_DRAWING,
+  },
+  'lamp-fill': {
+    alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stands a large lamp in thick lines, filled with slanted bands in orange and pink. Round it the wall is dark but for dim violet curtains.',
+    source: LAMP_FILL,
   },
   'lamp-glowing': {
     alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stands a large lamp in thick lines, a violet and an icy blue one that meet at the top and an icy blue oval behind the booth, each with a soft glow in its colour.',

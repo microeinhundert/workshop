@@ -36,14 +36,14 @@ export interface ReportsPlace {
 /**
  * What the page itself knows beside the Launcher.
  */
-export interface PageState extends AskedOfStage {
+interface PageState extends AskedOfStage {
   readonly reports: ReportsPlace;
 }
 
 /**
  * What the header says of the Stage while a page about something else is shown.
  */
-export interface ScreenStatus {
+interface ScreenStatus {
   readonly figure: Option.Option<ScreenFigure>;
   readonly text: string;
 }

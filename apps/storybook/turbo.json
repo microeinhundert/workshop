@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["library"],
+  "tasks": {
+    "build": {
+      "description": "Builds the stories of every contributor as static pages in dist/pages, with dist/sources.json, what they were built from, beside them. The contributors depend on this package, so the task cannot depend on them, and a cached build would show older stories than there are: it always runs, in about two seconds.",
+      "cache": false
+    }
+  }
+}

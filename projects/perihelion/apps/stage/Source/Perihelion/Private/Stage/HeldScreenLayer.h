@@ -50,6 +50,11 @@ namespace Perihelion
 
 	private:
 		/**
+		 * A layer of a generator as it is before anything is laid over it.
+		 */
+		explicit FHeldScreenLayer(EScreenGenerator Generator);
+
+		/**
 		 * How many channels of numbers it has.
 		 */
 		static constexpr int32 NumberCount = 22;
@@ -68,6 +73,16 @@ namespace Perihelion
 		 * Lays the parameters of its drawing over what is held.
 		 */
 		void HoldDrawing(const FPerihelionScreenLayerParameters& Asked);
+
+		/**
+		 * Takes a mask where that names a drawing, and has it run in this layer's cycle.
+		 */
+		void TakeMask(FHeldScreenLayer&& Masking);
+
+		/**
+		 * Carries on, at a beat of the show, from where the effects of another are.
+		 */
+		void CarryEffectsFrom(const FHeldScreenLayer& Other, double Beat);
 
 		/**
 		 * Whether its own cycle shows: that of a drawing only runs a light along the lines.
@@ -124,6 +139,11 @@ namespace Perihelion
 		 * What it changes on single elements of that.
 		 */
 		TArray<FHeldDrawingElement> Elements;
+
+		/**
+		 * The drawing that masks it, held as a layer that shows one is, or none.
+		 */
+		TArray<FHeldScreenLayer> Mask;
 
 		/**
 		 * How far its cycle runs ahead of the show's clock, cycles, beside its phase.

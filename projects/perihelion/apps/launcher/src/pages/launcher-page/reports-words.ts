@@ -1,3 +1,5 @@
+import { Option } from 'effect';
+
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
 import type { ScreenAction, ScreenKey } from '#src/pages/launcher-page/screen-parts.ts';
 
@@ -43,23 +45,42 @@ type WordsByAnswer = { readonly [Answer in ReportsAnswer]: ReportsWords };
 export const REPORTS_LEAVE_OUT: readonly [string, string] = ['We remove your name and address.', 'Your files and screen are never sent.'];
 
 /**
+ * What the page says of an answer that could not be kept, in its two lines.
+ */
+export const CHOICE_NOT_KEPT: readonly [string, string] = ['Your choice could not be saved. Try once more,', 'or look whether this computer has room left.'];
+
+/**
+ * The answer that turns reports off.
+ */
+const TURN_OFF: ScreenAction = {
+  command: 'decline',
+  label: 'Turn them off',
+  rank: 'other',
+};
+
+/**
+ * What the page says while reports are off, whether that is kept or not.
+ */
+const OFF: Omit<ReportsWords, 'answers'> = {
+  key: 'reports',
+  line: 'Reports are off',
+  note: ['The Launcher sends nothing.', 'A Stage still open from before reports until you close it.'],
+  title: ['Reports', 'are off'],
+};
+
+/**
  * The words of each answer, the missing one included.
  */
 export const REPORTS_WORDS: WordsByAnswer = {
   agreed: {
-    answers: [
-      {
-        command: 'decline',
-        label: 'Turn them off',
-        rank: 'other',
-      },
-    ],
+    answers: [TURN_OFF],
     key: 'reports',
     line: 'Reports are on',
     note: ['Turned off, the Launcher stops at once.', 'An open Stage reports until you close it.'],
     title: ['Reports', 'are on'],
   },
   declined: {
+    ...OFF,
     answers: [
       {
         command: 'agree',
@@ -67,10 +88,10 @@ export const REPORTS_WORDS: WordsByAnswer = {
         rank: 'other',
       },
     ],
-    key: 'reports',
-    line: 'Reports are off',
-    note: ['The Launcher sends nothing.', 'A Stage still open from before reports until you close it.'],
-    title: ['Reports', 'are off'],
+  },
+  declinedUnkept: {
+    ...OFF,
+    answers: [TURN_OFF],
   },
   unasked: {
     answers: [
@@ -90,4 +111,16 @@ export const REPORTS_WORDS: WordsByAnswer = {
     note: ['Nothing is sent before a yes.', 'Change your answer at any time, at the top right.'],
     title: ['Tell us what', 'goes wrong?'],
   },
+};
+
+/**
+ * What stays to be said of how the reports stand, whenever the page about them is opened: a no that is not kept is
+ * forgotten once the Launcher quits, until it is given again.
+ */
+export const standingRefusal = (reports: ReportsState): Option.Option<readonly string[]> => {
+  if (reports !== 'declinedUnkept') {
+    return Option.none();
+  }
+
+  return Option.some(CHOICE_NOT_KEPT);
 };
