@@ -109,8 +109,8 @@ const formattersSection = (reference: HarnessKitReference) => {
 };
 
 /**
- * A linter preset's section: what a formatter's says, what runs it again after it passed, what it needs of the project
- * and the shape its findings have.
+ * A linter preset's section: what a formatter's says, what runs it again after it passed, what it needs of the project,
+ * the shape its findings have and the exit codes that say it has some.
  */
 const linterSection = (linter: ReferenceLinterPreset) => {
   const { files, hint, markers, prefix } = toolFacts(linter);
@@ -131,6 +131,15 @@ const linterSection = (linter: ReferenceLinterPreset) => {
       label: 'Finding shape',
       value: Option.map(Option.fromNullOr(linter.findings), inlineCode),
     },
+    {
+      label: 'Exits with findings',
+      value: pipe(
+        Option.fromNullOr(linter.findingsExitCodes),
+        Option.flatMap((codes) => {
+          return namesText(Array.map(codes, String), ' or ');
+        }),
+      ),
+    },
     hint,
   ]);
 };
@@ -143,7 +152,10 @@ const lintersSection = (reference: HarnessKitReference) => {
   const rerunText = 'A linter that passed runs again in the same session once a file it takes changed, or one under "Runs again on", which it reads without being given it.';
   const needsText = 'The kit does not look for what a linter "Needs", and runs it where that is missing too.';
 
-  return Array.join(['## Linter presets', intro, TOOL_FACTS_TEXT, `${rerunText} ${needsText}`, ...Array.map(reference.presets.linter, linterSection)], '\n\n');
+  const exitText =
+    'A linter fails with the exit codes under "Exits with findings" and passes with 0. Any other code says that it could not run, and the agent is told to make it run instead of fixing the files. Some tools end with the same code for a wrong configuration as for a finding; the agent then reads the tool\'s own words as findings.';
+
+  return Array.join(['## Linter presets', intro, TOOL_FACTS_TEXT, `${rerunText} ${needsText}`, exitText, ...Array.map(reference.presets.linter, linterSection)], '\n\n');
 };
 
 /**

@@ -57,6 +57,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
       );
       assert.deepInclude(reference.presets.linter, {
         findings: 'clang-tidy',
+        findingsExitCodes: [1],
         globs: ['**/*.{c,cc,cpp,cxx,c++,m,mm}'],
         missingHint: 'install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH',
         name: 'clang-tidy',
@@ -68,6 +69,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
       });
       assert.deepInclude(reference.presets.linter, {
         findings: null,
+        findingsExitCodes: [1],
         globs: ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'],
         missingHint: 'add rubocop to the Gemfile and run `bundle install`, or `gem install rubocop`',
         name: 'rubocop',
@@ -89,6 +91,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
 
       assert.deepInclude(reference.presets.linter, {
         findings: null,
+        findingsExitCodes: [1],
         globs: ['**/*'],
         missingHint: 'run {install}; a fresh worktree has no node_modules',
         name: 'eslint',
@@ -98,6 +101,28 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         whenFiles: [],
         wrapIf: null,
       });
+    });
+  });
+
+  it.effect('says of every linter preset which exit codes are findings, the one a tool uses for more than findings too', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      const codes = Array.map(reference.presets.linter, ({ findingsExitCodes, name }) => {
+        return [name, findingsExitCodes];
+      });
+
+      assert.deepStrictEqual(codes, [
+        ['biome', [1]],
+        ['clang-tidy', [1]],
+        ['eslint', [1]],
+        ['go-vet', [1, 2]],
+        ['oxlint', [1]],
+        ['rubocop', [1]],
+        ['ruff', [1]],
+        ['standardrb', [1]],
+        ['tsc', [1, 2]],
+      ]);
     });
   });
 

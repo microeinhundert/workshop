@@ -145,6 +145,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
     linter: [
       {
         findings: 'xlint',
+        findingsExitCodes: [1, 3],
         globs: ['**/*.x'],
         missingHint: 'install xlint',
         name: 'xlint',
@@ -156,6 +157,7 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
       },
       {
         findings: null,
+        findingsExitCodes: null,
         globs: ['**/*.y'],
         missingHint: null,
         name: 'ylint',

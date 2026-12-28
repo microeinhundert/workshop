@@ -63,8 +63,9 @@ Replace `eslint` with the preset of your linter, or list several. All of them ru
 ## If it does not work
 
 - **The agent is held up because `node_modules/.bin/eslint` is missing.** Run `npm ci`, or ask the agent to. The stop is held on purpose, so that a missing linter is never taken for a clean one.
-- **The agent reads that ESLint found no `eslint.config.*` file.** The linter runs in the folder that holds `harness.config.ts`. Put ESLint's configuration there. To skip ESLint where there is none, write `whenFile: 'eslint.config.js'` beside `preset`.
-- **The agent reads `Invalid option '--warn-ignored'`.** Your project configures ESLint with an `.eslintrc` file, or its ESLint is older than 8.51, and the preset works with neither. Move to an `eslint.config.js`, or [write the linter out](/docs/policies/linting#write-a-linter-out) without that option.
+- **The agent reads `could not run (exit 2)`.** ESLint stopped before it linted anything, and its own words below say why. The next two entries cover the usual reasons.
+- **ESLint found no `eslint.config.*` file.** The linter runs in the folder that holds `harness.config.ts`. Put ESLint's configuration there. To skip ESLint where there is none, write `whenFile: 'eslint.config.js'` beside `preset`.
+- **ESLint says `Invalid option '--warn-ignored'`.** Your project configures ESLint with an `.eslintrc` file, or its ESLint is older than 8.51, and the preset works with neither. Move to an `eslint.config.js`, or [write the linter out](/docs/policies/linting#write-a-linter-out) without that option.
 - **The agent is blocked again and again.** A linter holds it up once for the same files, and again once one of them changes and still fails; after 3 times in a row that linter lets it stop. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
 
 <Accordions>

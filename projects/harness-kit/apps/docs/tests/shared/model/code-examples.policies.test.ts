@@ -31,6 +31,16 @@ const FAILING_ESLINT = unindent`
 `;
 
 /**
+ * An ESLint that finds no configuration and says so in the first lines the real one prints (10.15.0), which exits with
+ * 2 then.
+ */
+const UNCONFIGURED_ESLINT = unindent`
+  #!/bin/sh
+  printf '%s\\n' '' 'Oops! Something went wrong! :(' '' 'ESLint: 10.15.0' '' "ESLint couldn't find an eslint.config.* file." >&2
+  exit 2
+`;
+
+/**
  * A type check that reports one error, as the Linting page's configuration runs it.
  */
 const FAILING_TSC = unindent`
@@ -127,6 +137,32 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
     project: POLICY_PROJECT,
     steps: [edited('src/a.ts'), STOP],
     text: 'node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.',
+  },
+  {
+    branch: 'feat/abc-1-docs',
+    config: 'policies/linting.config.ts',
+    files: {
+      'node_modules/.bin/eslint': UNCONFIGURED_ESLINT,
+      'src/a.ts': 'const a: number = "a";\n',
+    },
+    pages: ['policies/linting.mdx'],
+    project: POLICY_PROJECT,
+    steps: [edited('src/a.ts'), STOP],
+    text: unindent`
+      \`node_modules/.bin/eslint --no-warn-ignored src/a.ts\` could not run (exit 2), so the changed files it takes were not linted.
+
+      Oops! Something went wrong! :(
+
+      ESLint: 10.15.0
+
+      ESLint couldn't find an eslint.config.* file.
+
+      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+      Fix: Make every linter run in /work/repository, then end the turn again, which lints the changed files again.
+    `,
+    tracked: {
+      '.gitignore': 'node_modules/\n',
+    },
   },
   {
     branch: 'feat/abc-1-docs',

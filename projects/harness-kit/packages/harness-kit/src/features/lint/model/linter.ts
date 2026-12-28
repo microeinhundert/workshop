@@ -16,6 +16,11 @@ export interface Linter extends ProjectTool {
    */
   readonly findings: Option.Option<FindingReaderName>;
   /**
+   * The exit codes that say it found something, so that any other but 0 says it could not run; none for one of which
+   * that is not known, whose every exit code but 0 counts as findings.
+   */
+  readonly findingsExitCodes: Option.Option<readonly number[]>;
+  /**
    * The files that can change its result though it does not take them (a header, its configuration, a build), as globs
    * relative to the folder the Policy works in: once it has passed, a change to one of them runs it again. A file git
    * ignores counts where a glob names it outright (`namedFiles`).

@@ -122,6 +122,7 @@ describe('referencePages of a reference written by hand', () => {
           - **Runs again on**: \`x.json\`, \`**/*.xh\`
           - **Needs**: an \`x.json\` that names its files
           - **Finding shape**: \`xlint\`
+          - **Exits with findings**: \`1\` or \`3\`
           - **When missing**: install xlint
 
           ### \`ylint\`

@@ -55,6 +55,23 @@ A linter whose program is missing holds the turn too, so a check you rely on is 
 node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
+So does one that cannot run, such as an ESLint without a configuration. The agent is told to make it run, not to fix your files:
+
+```text title="What the agent reads"
+`node_modules/.bin/eslint --no-warn-ignored src/a.ts` could not run (exit 2), so the changed files it takes were not linted.
+
+Oops! Something went wrong! :(
+
+ESLint: 10.15.0
+
+ESLint couldn't find an eslint.config.* file.
+
+The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+Fix: Make every linter run in /work/repository, then end the turn again, which lints the changed files again.
+```
+
+The exit code tells the two apart. Biome, clang-tidy, `go vet`, Oxlint, Standard and the TypeScript compiler end with the same code for a wrong configuration as for a finding, so there the agent reads `Fix these issues` above the tool's own error.
+
 A linter holds the agent up once for the same files, and again once one of them changes and still fails.
 
 After 3 times in a row that linter no longer holds the turn, until it has passed once. The other linters still do. A note names the linter that was let through:
@@ -86,7 +103,7 @@ The [presets reference](/docs/reference/presets#linter-presets) has each command
 - **A file your project tells the tool to ignore** is left alone, though it changed.
 - **No preset corrects a file**, also where your configuration turns correcting on (`fix = true` for Ruff, `fix: true` for Standard). Keep `--autocorrect` out of a `.rubocop` file: RuboCop has no option that turns it off again.
 - **Warnings alone do not hold the turn** with `biome`, `eslint` and `oxlint`. With `clang-tidy` they do. To hold it for the others too, [write the linter out](#write-a-linter-out).
-- **`eslint` needs ESLint 8.51 or later with an `eslint.config.js`.** With an `.eslintrc` file ESLint refuses the preset's command, and the turn is held. Such a project [writes the linter out](#write-a-linter-out), with the files ESLint is to check in `glob`: `{ glob: '**/*.{js,jsx,ts,tsx}', run: ['node_modules/.bin/eslint', '{files}'] }`.
+- **`eslint` needs ESLint 8.51 or later with an `eslint.config.js`.** With an `.eslintrc` file ESLint cannot run the preset's command, and the turn is held. Such a project [writes the linter out](#write-a-linter-out), with the files ESLint is to check in `glob`: `{ glob: '**/*.{js,jsx,ts,tsx}', run: ['node_modules/.bin/eslint', '{files}'] }`.
 - **`tsc` checks nothing in a project whose `tsconfig.json` only lists `references`**, and the turn ends. Such a project needs `tsc -b`: [write the linter out](#write-a-linter-out).
 - **clang-tidy needs a compile database**, `compile_commands.json`, in the folder of the source it checks or one above. Without it your own headers are not found.
 
@@ -113,15 +130,18 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 
 `{diff_base}` in any argument is the commit the changes are counted from, for a linter that finds the changed files itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
 
-| Option        | What it does                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes             |
-| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it         |
-| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one                 |
-| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                          |
-| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command          |
-| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once                |
-| `rerunOn`     | other files whose change runs a linter again after it [passed](#a-linter-that-passed-is-not-run-again) |
+| Option             | What it does                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `glob`             | one glob or a list, relative to the Policy's folder, of the changed files the linter takes             |
+| `run`              | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it         |
+| `whenFile`         | a file the folder must hold for the linter to run, or a list of which it must hold one                 |
+| `wrapIf`           | `{ file, prefix }`: a prefix before the command where the folder holds a file                          |
+| `missingHint`      | what to do when the program is missing; `{install}` is your package manager's install command          |
+| `findings`         | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once                |
+| `findingsExitCode` | the exit code that says the linter found something, or a list; any other but 0 says it could not run   |
+| `rerunOn`          | other files whose change runs a linter again after it [passed](#a-linter-that-passed-is-not-run-again) |
+
+Look up `findingsExitCode` in your linter's documentation: most use 1 for findings and 2 for their own trouble. Without it, every code but 0 counts as findings. Leave it out for a linter that adds up its exit code from what it found, as Pylint does.
 
 The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, such as `--max-warnings=0` for ESLint, `--deny-warnings` for Oxlint and `--error-on-warnings` for Biome.
 
@@ -163,7 +183,7 @@ If it happens often, raise `timeoutMillis` and run `npx harness-kit settings syn
 
 ## Turn it off
 
-Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end though a linter ran out of time, with a note that names it; a linter that fails or is missing still holds the turn.
+Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end though a linter ran out of time, with a note that names it; a linter that fails, is missing or cannot run still holds the turn.
 
 ## Related
 
