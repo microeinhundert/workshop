@@ -126,13 +126,15 @@ A `Split` takes an `Angle` too: the direction its red, green and blue are pulled
 
 ### Stay within 24 pictures
 
-An `Echo` draws its layer as many times as its `Count`. A `Split` or a `Glitch` draws it three times, and both on one layer still three times. All the layers of a picture together may draw 24:
+An `Echo` draws its layer as many times as its `Count`. A `Split` or a `Glitch` draws it three times, and both on one layer still three times. A `Posterise` counts three times as well: to keep the edges between its steps smooth, the Stage asks for the layer's colour at three places. It multiplies with the others. All the layers of a picture together may draw 24:
 
 | Layers                                                | Pictures drawn | The Stage  |
 | ----------------------------------------------------- | -------------- | ---------- |
 | One with a `Split` and a `Glitch`, and one plain      | 3 + 1 = 4      | shows it   |
 | One with an `Echo` of 6 and a `Glitch`, and one plain | 6 × 3 + 1 = 19 | shows it   |
 | One with an `Echo` of 8 and a `Split`, and one plain  | 8 × 3 + 1 = 25 | refuses it |
+| One with an `Echo` of 8 and a `Posterise`             | 8 × 3 = 24     | shows it   |
+| One with an `Echo` of 3, a `Split` and a `Posterise`  | 3 × 3 × 3 = 27 | refuses it |
 
 A phaser on `Count` counts by its highest step. An effect counts at a `Wet` of 0 too. A layer that shows [your own drawing](/docs/visuals/drawings#bend-it-with-effects) counts for one to eight pictures before its effects, and so does a [mask](/docs/visuals/drawings#mask-a-layer-with-it), beside the layer it cuts.
 

@@ -37,6 +37,7 @@ npm run build          # build every workspace
 npm run watch          # rerun format check, lint, type check and tests for the files you change
 npm run test:coverage  # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
 npm run storybook      # open every project's interface parts in one Storybook, redrawn as you edit
+npm run storybook:review  # show the parts and screens your branch changed, on a page of this machine
 npm run fmt            # format every package and the files the root owns
 npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with shellcheck (Docker, or both on the PATH)
 ```

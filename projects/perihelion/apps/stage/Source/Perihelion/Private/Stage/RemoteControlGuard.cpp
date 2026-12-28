@@ -1608,7 +1608,8 @@ namespace Perihelion::RemoteControlGuard
 										 ScreenLimits::MostPictures, *ScreenStackAdvice::WaysToLess(Stack, Use, Drawings)));
 			}
 
-			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a Glitch."),
+			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours, and times three where a Posterise cuts its light "
+													  "into steps. Take out a layer, an Echo, a Split, a Glitch or a Posterise, or lower the Count of an Echo."),
 									 Pictures, *Where, ScreenLimits::MostPictures));
 		}
 

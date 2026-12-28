@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { BROWSER_CASE_TIMEOUT } from '@microeinhundert/test-kit/browsers';
 import { Effect, String } from 'effect';
+import type { Page } from 'playwright';
 
 import type { ColorScheme } from '#src/shared/lib/color-scheme.ts';
 import { FIXTURE_PATH, fixtureStorybookLayer } from '#tests/helpers/fixture-storybook.ts';
-import { type Drawn, entryColorsOf, focusLineOf, halvesOf, halvesOn, storyWindowOf } from '#tests/helpers/shown-frame.ts';
+import { type Drawn, entryColorsOf, focusLineOf, halvesOf, halvesOn, layoutOf, storyWindowOf, widenList } from '#tests/helpers/shown-frame.ts';
 import { clickEntry, opened, previewOf, storyFrameOf } from '#tests/helpers/shown-storybook.ts';
 
 /**
@@ -55,6 +56,28 @@ const SCHEMES: readonly {
  */
 const DOCS = '?path=/docs/plain-note--docs';
 
+/**
+ * Has the reader's system change to a scheme while a docs page is open. Gives how both halves are drawn once they
+ * follow, and only then the layout beside the story.
+ */
+const changedTo = Effect.fn('changedTo')(function* (page: Page, colorScheme: ColorScheme, ground: string) {
+  yield* clickEntry(page, 'plain-note--docs');
+  yield* Effect.promise(() => {
+    return page.emulateMedia({
+      colorScheme,
+    });
+  });
+  const halves = yield* halvesOn(page, ground);
+
+  yield* clickEntry(page, 'plain-note--main');
+  const layout = yield* layoutOf(page);
+
+  return {
+    halves,
+    layout,
+  };
+});
+
 // The live clock, so that the limits of the server and of the page waits run out.
 layer(fixtureStorybookLayer, {
   excludeTestServices: true,
@@ -83,58 +106,40 @@ layer(fixtureStorybookLayer, {
   );
 
   it.effect(
-    'follows the system in both halves while it is open, and leaves the panel as the reader has it',
+    'follows the system in both halves while it is open, and leaves the panel and the list as the reader has them',
     () => {
       return Effect.gen(function* () {
         const { page } = yield* opened('?path=/story/plain-note--main', {
           colorScheme: 'light',
         });
 
-        const preview = yield* previewOf(page);
-
-        const panel = page.getByRole('tab', {
-          name: 'Controls',
-        });
-
-        yield* Effect.promise(() => {
-          return preview.getByText('Plain').waitFor();
-        });
-
-        const atFirst = yield* Effect.promise(() => {
-          return panel.isVisible();
-        });
-
+        const atFirst = yield* layoutOf(page);
         yield* Effect.promise(() => {
           return page.keyboard.press('Alt+KeyA');
         });
+        yield* widenList(page, 60);
+        const chosen = yield* layoutOf(page);
+
+        const inDark = yield* changedTo(page, 'dark', DARK.ground);
+        const inLight = yield* changedTo(page, 'light', LIGHT.ground);
 
         yield* Effect.promise(() => {
-          return panel.waitFor();
+          return page.reload();
         });
+        const reopened = yield* layoutOf(page);
 
-        yield* Effect.promise(() => {
-          return page.emulateMedia({
-            colorScheme: 'dark',
-          });
+        assert.isFalse(atFirst.isPanelOpen);
+        assert.isTrue(chosen.isPanelOpen);
+        assert.isAbove(chosen.list, atFirst.list);
+        assert.deepStrictEqual(inDark, {
+          halves: [DARK, DARK],
+          layout: chosen,
         });
-
-        const afterwards = yield* Effect.promise(() => {
-          return panel.isVisible();
+        assert.deepStrictEqual(inLight, {
+          halves: [LIGHT, LIGHT],
+          layout: chosen,
         });
-
-        yield* clickEntry(page, 'plain-note--docs');
-        const dark = yield* halvesOn(page, DARK.ground);
-
-        yield* Effect.promise(() => {
-          return page.emulateMedia({
-            colorScheme: 'light',
-          });
-        });
-        const light = yield* halvesOn(page, LIGHT.ground);
-
-        assert.deepStrictEqual([atFirst, afterwards], [false, true]);
-        assert.deepStrictEqual(dark, [DARK, DARK]);
-        assert.deepStrictEqual(light, [LIGHT, LIGHT]);
+        assert.deepStrictEqual(reopened, chosen);
       });
     },
     BROWSER_CASE_TIMEOUT,

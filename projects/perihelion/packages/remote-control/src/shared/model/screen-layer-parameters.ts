@@ -61,7 +61,7 @@ export const ScreenLayerParameters = Schema.Struct({
   effects: effectsOf(ScreenEffect)
     .annotate({
       description:
-        'Its effects, each working on what the one before it left. Lengths are in picture units, a unit being half the frame’s height. The layers of a picture draw 24 pictures at most: one each, a drawing as many as it takes to draw, times its echoes, times three where a split or a glitch parts its colours.',
+        'Its effects, each working on what the one before it left. Lengths are in picture units, a unit being half the frame’s height. The layers of a picture draw 24 pictures at most: one each, a drawing as many as it takes to draw, times its echoes, times three where a split or a glitch parts its colours, and times three where a posterise cuts its light into steps.',
     })
     .pipe(Schema.optionalKey),
   elements: elementsOf(ScreenDrawingElement)
