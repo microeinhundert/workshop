@@ -28,9 +28,10 @@ layer(SESSION_STATE_LAYER)('the time lint-on-stop takes', (it) => {
         );
 
         // The spawner ends the process group of a program that fails, so the second one's child is in its own, as a
-        // daemon is (`set -m`).
+        // daemon is (`set -m`). It runs in bash, since the `sh` of Linux may be dash, whose `set -m` prints a warning
+        // and does nothing else without a terminal.
         yield* writeProgram(project, 'first', '#!/bin/sh\n/bin/sleep 25 &\nexit 0\n');
-        yield* writeProgram(project, 'second', "#!/bin/sh\nset -m\n/bin/sleep 25 &\necho 'a finding'\nexit 1\n");
+        yield* writeProgram(project, 'second', "#!/bin/bash\nset -m\n/bin/sleep 25 &\necho 'a finding'\nexit 1\n");
         yield* writeFiles(project.root, {
           'src/app.ts': 'fine\n',
         });

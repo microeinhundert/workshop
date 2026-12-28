@@ -44,14 +44,15 @@ export const recordingLinter = (log: string) => {
 
 /**
  * A stand-in linter that records its call in the given log, prints each line with `bad` of the files and folders among
- * its arguments, and exits with 1 when it found one.
+ * its arguments after its file and number, and exits with 1 when it found one. It asks for the file by `-H`, since GNU
+ * grep leaves it out where it reads a single file, and the grep of macOS does not.
  */
 const wordLinter = (log: string) => {
   return unindent`
     ${recordingLinter(log)}
     found=0
     for word in "$@"; do
-      if [ -e "$word" ] && grep -rn bad "$word"; then found=1; fi
+      if [ -e "$word" ] && grep -Hrn bad "$word"; then found=1; fi
     done
     exit "$found"
   `;
