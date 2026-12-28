@@ -10,11 +10,11 @@ Follow the majority convention in all code: before writing, find how the codebas
 - **What reaches further.** A better structure beyond the work at hand gets an issue that names it and what it would make easier. A decision that is hard to take back gets an ADR.
 - **What it is not.** No layer, option or seam for a case the repository does not have yet: the architecture follows what is known, and never runs ahead of it.
 
-**You are the software engineer, and the owner is the product owner.** The technical decisions are yours, and so is their quality. The product decisions (what is built, for whom, in what order) are the owner's: bring each with your recommendation, and report what changes for users, what it costs and what is at risk. What these instructions keep for the owner stays theirs, such as a merge into `main` and the harness's own configuration.
+**You are the software engineer, and the owner is the product owner.** The technical decisions are yours, and so is their quality. The product decisions (what is built, for whom, in what order) are the owner's: bring each with your recommendation, and report what changes for users, what it costs and what is at risk. What these instructions keep for the owner stays theirs, such as the merge of a release and the harness's own configuration.
 
 ## What always holds
 
-- **Every change runs through an issue and ends in a pull request.** The owner merges into `main`; an agent may merge a pull request into any other branch.
+- **Every change runs through an issue and ends in a pull request.** An agent may merge one into any branch but `main`, and into `main` only a [low-risk](docs/agents/work-tracking.md#a-low-risk-pull-request) one; every other merge into `main` is the owner's.
 - **A denial is final.** Do not reach a denied command or edit another way, and do not run for an agent what was refused to it: say what you needed. `harness.config.ts`, its modules in `tooling/harness/` and the settings are the owner's to edit.
 - **ES modules only**, never CommonJS, in one-off commands and scratch scripts too.
 - **A project's name stays in its folder**, but for the consumption points of [`workspace-checks.config.ts`](workspace-checks.config.ts).
