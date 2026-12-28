@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { printedBy } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Path, String, Struct } from 'effect';
 
 import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
 import { readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
@@ -266,6 +266,28 @@ layer(COMMAND_PLATFORM, {
 
       assert.strictEqual(message, `${other} does not exist. Name the list that is published, or begin the first one with --new-list`);
       assert.isFalse(isWritten);
+    });
+  });
+
+  it.effect('begins no list in a folder that is not there, and says so before it checks the archive', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { file: key } = yield* createdKey;
+      const { args, list } = yield* viewerArguments(key);
+      const folder = path.join(path.dirname(list), 'missing');
+
+      const elsewhere = Array.map(args, (arg) => {
+        if (arg !== list) {
+          return arg;
+        }
+
+        return path.join(folder, 'list.json');
+      });
+
+      const seal = yield* sealDuring(Effect.die('the archive was checked'));
+      const { message } = yield* Effect.flip(Effect.provideService(runSignViewer(elsewhere), AppSeal, seal));
+
+      assert.strictEqual(message, `${folder} does not exist. Make the folder first, or name a file in one that does`);
     });
   });
 

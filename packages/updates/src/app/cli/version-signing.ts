@@ -3,7 +3,7 @@ import { type Command, Flag } from 'effect/cli';
 
 import { LIST_FLAGS, placeFlags } from '#src/app/cli/list-flags.ts';
 import type { PackedArchive } from '#src/features/version-list/lib/archive-describer.ts';
-import { listEditor, type ListFiles, orRefusedList } from '#src/features/version-list/lib/list-editor.ts';
+import { checkFolder, listEditor, type ListFiles, orRefusedList } from '#src/features/version-list/lib/list-editor.ts';
 import { versionDescriber } from '#src/features/version-list/lib/version-describer.ts';
 import { requireFreePlace, type VersionPlace } from '#src/features/version-list/model/list-changes.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
@@ -81,6 +81,7 @@ export const signingWith = <Listed extends Version, Named extends VersionPlace, 
     const versions = yield* orRefusedList(files.list, requireBegun(current, files.isNewList));
 
     yield* orRefusedList(files.list, requireFreePlace(versions, named));
+    yield* checkFolder(files.list);
 
     const version = yield* describeVersion(named, {
       address: files.archiveAddress,

@@ -1,12 +1,12 @@
 import { absentWhenMissing, thrownText, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Array, Effect, Equal, FileSystem, Function, Match, Option, type Result, Schema } from 'effect';
+import { Array, Effect, Equal, FileSystem, Function, Match, Option, Path, type Result, Schema } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
 import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
 import { readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
-import { refused } from '#src/features/version-list/model/signing-failures.ts';
+import { refused, refusedFolder } from '#src/features/version-list/model/signing-failures.ts';
 import { isWordedFault, ListUnsigned } from '#src/features/version-list/model/source-failures.ts';
 import type { VersionList } from '#src/features/version-list/model/version-list.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
@@ -37,6 +37,20 @@ export const orRefusedList = <Value>(file: string, result: Result.Result<Value, 
     return refused(`${file} ${reason}`)(undefined);
   });
 };
+
+/**
+ * Fails where the folder of a list's file is not there. Ask before an archive is checked, which takes minutes.
+ */
+export const checkFolder = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.dirname(file);
+  const isThere = yield* fileSystem.exists(folder);
+
+  if (!isThere) {
+    return yield* refusedFolder(folder)(undefined);
+  }
+});
 
 /**
  * Why a list is refused, in sentences, and what to do where it only lacks a signature by a key that is known here: no

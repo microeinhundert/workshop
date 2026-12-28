@@ -35,6 +35,13 @@ export const refused = (message: string) => {
 };
 
 /**
+ * The refusal of a file to write whose folder is not there.
+ */
+export const refusedFolder = (folder: string) => {
+  return refused(`${folder} does not exist. Make the folder first, or name a file in one that does`);
+};
+
+/**
  * The refusal of an archive whose Version, as a person tells of it, is none of its product. It names what is wrong.
  */
 export const refusedVersion = (archive: string) => {

@@ -2,7 +2,7 @@ import { Effect, FileSystem, Path, Schema } from 'effect';
 import { type CryptoError, Signature } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
 
-import { refused } from '#src/features/version-list/model/signing-failures.ts';
+import { refused, refusedFolder } from '#src/features/version-list/model/signing-failures.ts';
 
 /**
  * The mode of the file that holds a private key: its owner alone reads and writes it.
@@ -38,7 +38,7 @@ export const createSigningKey = Effect.fn('createSigningKey')(function* (file: s
           return Effect.fail(refused(`${file} exists already. Name a file that does not, so that no key is lost`)(reason));
         },
         NotFound: (reason) => {
-          return Effect.fail(refused(`${path.dirname(file)} does not exist. Make the folder first, or name a file in one that does`)(reason));
+          return Effect.fail(refusedFolder(path.dirname(file))(reason));
         },
       }),
     );
