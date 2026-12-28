@@ -57,7 +57,7 @@ A proposal for the issues #2771 (the strobe field) and #2772 (the pixel lines), 
 - **The even beams**, since the lines take the odd ones, where the spine LEDs' clamps and wires hang already; a strobe over a line would throw the line's shadow on the crowd.
 - **8.5 m** is the even pitch from the stage's lip to the back rows that keeps the most room to every roof truss, carrier beam and rod (of the pitches from 7 to 10 m, half a metre apart): .79 m to the nearest carrier's flange, 1.0 m to a rod, 1.76 m to a hoist, 5.6 m to a cannon. The 8 m of the trusses would put a row on the carrier at z 61.74.
 - **12 m** is no gap: one strobe's fan is 60 m wide on the crowd, so every place is lit from several columns.
-- **56** is what such shows own: 62 over the trusses of a London arena, 64 in a mother grid with 52 more on audience trusses (`roof-strobes.md`, "How many hang over a crowd").
+- **56** is what such shows own: 62 over the trusses of a London arena, 64 in a mother grid with 52 more on audience trusses ([How many hang over a crowd](roof-strobes.md#how-many-hang-over-a-crowd)).
 - **The outer columns at ±36 are trimmed**, as a crew sets it: their bars at .3 and their plates in white beside them. They hang 3 to 11 m over the upper tiers, where a full bar would be six times as bright as on the floor, and where its narrow fan falls in stripes that the plates' wide light fills.
 
 ### What a full hit gives

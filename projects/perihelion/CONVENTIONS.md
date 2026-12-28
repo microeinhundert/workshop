@@ -14,7 +14,7 @@ The conventions of the stage's C++, C# and HLSL. They carry the repository's [co
 
 ## Read before you write
 
-Each topic has one reference in [`docs/conventions/`](docs/conventions/), which holds its rules in full; the line says when it is due. Read the reference before the first line of the change it covers.
+Each topic has one reference in [`docs/conventions/`](docs/conventions/), which holds its rules in full; the line says when it is due. Read it before the change it covers.
 
 - **A declaration or a comment in C++, C# or HLSL, so nearly every change**: [Comments](docs/conventions/comments.md).
 - **A new file or type, or the question which module or folder code belongs in**: [Where code goes](docs/conventions/where-code-goes.md).

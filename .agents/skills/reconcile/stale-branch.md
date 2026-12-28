@@ -23,15 +23,15 @@ Scripts live in `.agents/skills/reconcile/scripts/`. Run each with plain `node .
 
 ## 1. Survey
 
-1. Name the two refs. When the request names neither, the source is the head of the open pull request in question (`gh api repos/<owner>/<repo>/pulls?state=open`) and the target is its base. Fetch both by name.
+1. Name the two refs. When the request names neither, the source is the head of the open pull request in question and the target is its base. Fetch both by name.
 2. Run `survey.mjs <target> <source>`.
-3. Read the source tip's date. A tip a few hours old may still be in another session's hands, so say so to the user before you start.
+3. Read the issue of the source. Where it carries `in-progress` and its session still runs, the branch is in that session's hands: leave it, as [The loop](../../../docs/agents/loop.md#what-a-session-does-with-an-issue) says of any issue another session holds.
 
 Done when you can name the merge base, the target's commits since the fork, each area the target removed whole, each suspect pairing, and each conflict outside the removed areas.
 
 ## 2. Track it
 
-File one issue for the reconciliation as `docs/agents/issue-tracker.md` describes, labelled `ready-for-agent` and the project label, and make it a sub-issue of the source's parent issue. Its acceptance boxes:
+Where the issue you were given is not the reconciliation's own, file one ([Work tracking](../../../docs/agents/work-tracking.md#the-steps-of-a-tickets-session)) and make it a sub-issue of the source's parent issue. Its acceptance boxes:
 
 - The branch holds the target and every commit of the source, with no conflict left.
 - No file of a removed area comes back, and nothing outside a project's folder names a removed project.
@@ -47,7 +47,7 @@ Start with `git merge --no-ff --no-commit <source> > <scratchpad>/merge.log 2>&1
 
 1. **Removed areas.** For each area the survey lists as removed whole, run `git rm -r -q --cached <area>`, then `rm -rf <root>/<area>`. Remove whole folders, not just the conflicted files: what the source added there merged cleanly and is still in the tree. Done when `git ls-files <area>` prints nothing for every removed area.
 2. **Suspect pairings and rebuilt code.** git may have paired unrelated files: one package's `package.json` with another's, or a `CLAUDE.md` symlink shared by twenty packages. A conflict hunk there can come from the wrong file entirely. Handle each conflict at such a path, or in a package the target rebuilt, like this:
-   - Take the target's side: `git checkout --ours -- <path>`, then `git add <path>`.
+   - Take the target's side: `git show <target>:<path> > <path>`, then `git add <path>`. For a path the target holds as a symlink, `git show` prints where it leads: `ln -sfn <that> <path>`.
    - Read the source's real change at the old path: `git diff <base> <source> -- <old path>`.
    - Port only what still has a counterpart in the new code.
    - Delete a test the source added for an API the target replaced: `git rm -q -f <path>`.
@@ -55,7 +55,7 @@ Start with `git merge --no-ff --no-commit <source> > <scratchpad>/merge.log 2>&1
 4. **Mentions and orphans.** Run both scripts before committing.
    - `mentions.mjs <base> <target>` finds source code that still imports, configures or documents removed code. One example is a check the source added that guards a feature the target deleted.
    - `orphans.mjs <base> <source>` finds exports that lost their consumers. Drop each **orphan** together with its tests, its entry re-export, its README or doc rows and its manifest dependency. Then run the script again, since dropping one orphan can orphan the failure class or type it used. For each **review** line, read the files that still name the export: a same-named local symbol elsewhere also counts as a hit.
-5. **Lockfile, last.** Run `git checkout --ours -- package-lock.json`, then `npm install --package-lock-only --ignore-scripts`. Repeat the install after any manifest edit, now or later.
+5. **Lockfile, last**: as [the skill's step for generated files](SKILL.md#2-resolve-by-class-in-this-order) makes it anew, from the target's.
 
 Done when all of these hold:
 
@@ -91,16 +91,16 @@ Done when the log ends with `Tasks: <n> successful, <n> total`. What depends on 
 
 ## 6. Review
 
-Run `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold.
+Run the `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold.
 
 ## 7. Ship
 
 1. Push the session branch, and open the pull request following the `pr` skill. Its Summary shows the two directions as a text tree: what the target won and why, then what the source's conventions changed in the target's code.
-   - Open it as a draft when the source's pull request is a draft or unfinished, since merging it lands all of the source's work at once.
+   - Open it ready for review, since CI skips a draft. Where the source's pull request is a draft or unfinished, the body says so in its first line: merging this one lands all of the source's work at once.
    - Carry the source's Merge Danger over into the body.
 2. Tick the issue's boxes, and comment on the issue with what was built, the checks and the link.
 3. Comment on the source's pull request: the reconciled branch is a place another session can continue from.
-4. Let CI wake you, as `docs/agents/work-tracking.md` says. Where `Coverage` fails, run `coverage.mjs <target> <scratchpad>/coverage` in the background, which spans every workspace the branch changed, not only those you edited: a source's unfinished checkpoints can land code below the thresholds that the merge alone carries in. Code a test reaches only through a spawned process (`NODE_V8_COVERAGE` unset) counts as uncovered, so cover it with in-process tests.
-5. List the source's issues that the target's removals made obsolete. They belong to another pass, so ask the user before closing any of them.
+4. Watch the pull request as [Work tracking](../../../docs/agents/work-tracking.md) says. Where `Coverage` fails, its log names the workspaces below the floor: run `npm run -s test:coverage` in each, or, where they are many, `coverage.mjs <target> <scratchpad>/coverage` in the background. A source's unfinished checkpoints can land code below the floor in a workspace you never edited, since the merge alone carries it in. Code a test reaches only through a spawned process (`NODE_V8_COVERAGE` unset) counts as uncovered, so cover it with in-process tests.
+5. Find the source's issues that the target's removals made obsolete, and treat them as [superseded](../../../docs/agents/work-tracking.md#the-specs-last-ticket): each closes with a comment that names the target's commit, but for one another session holds, which gets the comment alone.
 
 Done when the pull request is open and links every issue it closes, and every box it proves is ticked.

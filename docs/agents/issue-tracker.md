@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as GitHub issues. Use `gh api` with the REST endpoints below for all operations. In a Claude Code cloud session the proxy blocks GitHub's GraphQL endpoint, so `gh issue ...`, `gh pr view` and every other `gh` subcommand that goes through GraphQL fail there with a 403, while `gh api` on a REST path works everywhere. The same operations exist as GitHub MCP tools (`issue_read`, `issue_write`, `sub_issue_write`, `add_issue_comment`), a second route where the MCP server is attached.
 
+The proxy also refuses some REST paths: `gh api R/actions/secrets`, `/environments` and `/pages` answer 403 "… is not permitted through this proxy", and the session's token may be refused the Deployments (403 "Resource not accessible by integration", `deployments=read`). No retry or other token clears either from the session.
+
 In the commands, `R` stands for `repos/microeinhundert/workshop` and `<n>` for an issue number. Issues and pull requests share one number space and the issues endpoint lists both, so filter a list with `select(.pull_request | not)`.
 
 ## Conventions
@@ -27,9 +29,7 @@ In the commands, `R` stands for `repos/microeinhundert/workshop` and `<n>` for a
   - **What it cannot see**: an issue without boxes that a pull request names in passing alone (`(#3003)`), since most such mentions finish nothing.
 - **Close**: post the explanation as a comment, then `gh api --method PATCH R/issues/<n> -f state=closed -f state_reason=completed` (`state_reason=not_planned` for `wontfix`). The close call carries no comment, so the explanation always goes in its own comment.
 
-The repository is `microeinhundert/workshop`. `gh api` also fills `{owner}` and `{repo}` in a path from the clone's git remote, but a cloud session's remote can be a proxy, so write the names out.
-
-File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, the upstream parent can look like the target, so before the first issue of a session, check the target with `gh api repos/<owner>/<repo> --jq .full_name` and confirm it with the user if it is not their repo.
+The repository is `microeinhundert/workshop`: file issues there alone, never into `mattpocock/skills`, where some of the skills come from. `gh api` also fills `{owner}` and `{repo}` in a path from the clone's git remote, but a cloud session's remote can be a proxy, so write the names out.
 
 ## A ticket's own pull request
 
@@ -41,7 +41,7 @@ These forms work in a cloud session too; `gh pr checks`, which waits for the che
 - **Run the failed jobs again**: `gh api --method POST R/actions/runs/<run id>/rerun-failed-jobs`; the check's `details_url` names the run.
 - **The files it changes**: `gh api --paginate R/pulls/<n>/files --jq '.[].filename'`. **The pull requests into `main` that are open**: `gh api --paginate 'R/pulls?state=open&base=main' --jq '.[] | {number, title, created_at}'`. **The latest run of CI on `main`**: `gh api 'R/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1' --jq '.workflow_runs[0] | {id, conclusion, head_sha, html_url}'`.
 - **Wait for its merge** on the Mac, as one command in the Bash tool's `run_in_background`, which reports when the pull request is merged or closed, or after a day: `i=0; until [ "$(gh api R/pulls/<n> --jq .state)" = closed ] || [ $i -ge 720 ]; do sleep 120; i=$((i+1)); done; gh api R/pulls/<n> --jq '{state, merged}'`. Start it again where it ran out.
-- **Merge it** into a branch other than `main`: `gh api -X PUT R/pulls/<n>/merge -f merge_method=squash`, with the path written out ([Commands and permissions](commands-and-permissions.md), "Merging").
+- **Merge it** into a branch other than `main`: `gh api -X PUT R/pulls/<n>/merge -f merge_method=squash`, with the path written out, as [Commands and permissions](commands-and-permissions.md) says of merging.
 
 ## Pull requests as a triage surface
 

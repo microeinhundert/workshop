@@ -1,7 +1,12 @@
 import type { Check, CheckConstructor } from '@microeinhundert/workspace-checks';
 import { Array, Result } from 'effect';
 
+import { AGENT_NAMES_CONSTRUCTOR } from '#src/features/agents/lib/agent-names-constructor.ts';
+import { INSTRUCTION_PATHS_CONSTRUCTOR } from '#src/features/agents/lib/instruction-paths-constructor.ts';
+import { NESTED_INSTRUCTIONS_CONSTRUCTOR } from '#src/features/agents/lib/nested-instructions-constructor.ts';
+import { OWNER_QUESTIONS_CONSTRUCTOR } from '#src/features/agents/lib/owner-questions-constructor.ts';
 import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+import { REPEATED_SENTENCES_CONSTRUCTOR } from '#src/features/agents/lib/repeated-sentences-constructor.ts';
 import { ADR_NUMBERS_CONSTRUCTOR } from '#src/features/docs/lib/adr-numbers-constructor.ts';
 import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 import { LONG_LINES_CONSTRUCTOR } from '#src/features/docs/lib/long-lines-constructor.ts';
@@ -30,6 +35,11 @@ import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/works
  */
 const CONSTRUCTORS: readonly CheckConstructor[] = [
   PRIMITIVE_MAP_CONSTRUCTOR,
+  NESTED_INSTRUCTIONS_CONSTRUCTOR,
+  REPEATED_SENTENCES_CONSTRUCTOR,
+  INSTRUCTION_PATHS_CONSTRUCTOR,
+  AGENT_NAMES_CONSTRUCTOR,
+  OWNER_QUESTIONS_CONSTRUCTOR,
   COVERAGE_SCRIPTS_CONSTRUCTOR,
   STALE_BUILDS_CONSTRUCTOR,
   CI_COVERS_CHECK_CONSTRUCTOR,

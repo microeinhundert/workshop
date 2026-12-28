@@ -1,5 +1,9 @@
 # Comments and citations
 
+## What a comment says
+
+- A comment says what the thing is now, never what it was or is yet to be, and is not labelled with an issue's number: a number stands only behind a reason that comes from it.
+
 ## Comments that silence a tool
 
 - A comment that silences a tool gives its reason, at least two words that say more than its directive and the rules it names, ended with a full stop; first fix what the tool reports. `house/require-suppression-reason` holds the TypeScript and JavaScript of the workspaces to it, and the `suppression-reasons` Check every other file. An end marker (`oxlint-enable`, `NOLINTEND`) needs none.
@@ -16,4 +20,4 @@
 
 ## Citing a section
 
-- A section is cited, in code and in documents alike, as a Markdown link with its anchor (`docs/conventions/effect.md#codecs` in a comment, from the repository root; `[Codecs](../docs/conventions/effect.md#codecs)` in a document, relative to it), never by its heading's text in quotes: the `section-citations` Check of [`@microeinhundert/repository-checks`](../../packages/repository-checks/README.md) fails on an anchor no heading of the cited document makes, so a renamed section fails at every citation that still names the old one.
+- A section is cited, in code and in documents alike, as a Markdown link with its anchor (`docs/conventions/effect.md#codecs` in a comment, from the repository root; `[Codecs](../docs/conventions/effect.md#codecs)` in a document, relative to it), never by its heading's text in quotes: the `section-citations` Check of [`@microeinhundert/repository-checks`](../../packages/repository-checks/README.md) fails on an anchor no heading of the cited document makes, so a renamed section fails at every citation that still names the old one, and on a heading's text in quotes, which no renaming would fail.

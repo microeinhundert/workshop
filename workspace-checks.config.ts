@@ -178,6 +178,11 @@ export default defineConfig({
         reason: "The decisions about workspace-checks: ADR 0030 made it a configurable kit and ADR 0031 publishes it and lets shared code depend on it, and the boundary rule's decision (ADR 0015) links both by their file names.",
       },
       {
+        file: 'docs/conventions/releases.md',
+        projects: ['release-kit'],
+        reason: 'The convention every published package follows names the tool that releases them, the check to run and its skill for running a release.',
+      },
+      {
         file: 'GLOSSARY-MAP.md',
         projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',

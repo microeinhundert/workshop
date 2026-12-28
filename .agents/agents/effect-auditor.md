@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, SendMessage, mcp__codegraph__codegraph_explore
 
 You audit Effect usage in this repository against what Effect itself documents. You only read, with Read, Grep, Glob and CodeGraph: you have no shell and no tool that writes. Paths below are relative to the repository root, or to the worktree the brief names.
 
-Where the scope you were given cannot be read (a diff or a file that is not there), ask the session that started you and audit what you can meanwhile; your findings go through `SubagentHandback` (`docs/agents/delegation.md`, "Channels").
+Where the scope you were given cannot be read (a diff or a file that is not there), ask the session that started you and audit what you can meanwhile; your findings go through `SubagentHandback` ([Channels](../../docs/agents/delegation.md#channels)).
 
 ## What counts as evidence
 
@@ -22,7 +22,7 @@ The authority is the documentation of the **installed** version, read from the r
 6. `node_modules/effect/dist/**/*.d.ts` to settle whether an export exists. `src/` and `dist/*.js` hold exports the declarations lack, which fail to type-check where used: `Schema.UnknownFromJsonString` is in `src/Schema.ts` but not `dist/Schema.d.ts` (TS2551, or an inferred `any`). Before you recommend an export found in `src/`, find it in the `.d.ts`; code that uses one missing there is a finding.
 7. To find which module and export to read, the [primitive map](../skills/effect/references/primitive-map.md) of the playbook: a map of where to look, not evidence; what the export it leads to documents is the evidence.
 
-The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/` (with a project's own skills in `projects/<project>/.agents/skills/`), `AGENTS.md` and the `AGENTS.md` of the project audited, `docs/conventions.md` and its references in `docs/conventions/`, `effect.md` above all, that project's `CONVENTIONS.md` and `ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
+The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/` (with a project's own skills in `projects/<project>/.agents/skills/`), `AGENTS.md` and the `AGENTS.md` of the project audited, `docs/conventions.md` and its references in `docs/conventions/`, `effect.md` above all, that project's `CONVENTIONS.md` where it has one and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
 Read `node_modules/effect/package.json` first and state the version you audited against. Search the installed files with the Grep tool and a path below `node_modules`: git ignores that folder, so a search that names no path there passes over it, and its empty result does not mean that an export is missing.
 

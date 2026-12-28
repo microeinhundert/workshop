@@ -22,14 +22,15 @@ Each topic has one reference in [`conventions/`](conventions/), which holds its 
 - **A new, moved, split or renamed module, a class or a Vite plugin, or the question which folder a function belongs in**: [Modules](conventions/modules.md), which also names what a review looks for in a module that mixes generic code with one vendor's.
 - **A schema, a type-level test, input from outside the code, or state that changes over time**: [Types and data](conventions/types-and-data.md).
 - **A predicate or a boolean value, a field of a stored or sent shape, a type parameter, or a name that clashes with another**: [Naming](conventions/naming.md).
-- **A comment that silences a tool, the JSDoc of a type's members, or a citation of a document's section**: [Comments and citations](conventions/comments.md).
+- **A comment that names history or an issue or silences a tool, the JSDoc of a type's members, or a citation of a document's section**: [Comments and citations](conventions/comments.md).
 - **Code that runs effects, raises a failure or builds a codec**: [Effect](conventions/effect.md), with the `effect` skill.
 - **A dependency, a `package.json`, an export or a package's build**: [Packages](conventions/packages.md).
 - **A lint fix, a rename across the workspace, or an object whose key order matters**: [Lint fixes and key order](conventions/lint-fixes.md).
 - **A commit, or a pull request's title**: [Commits](conventions/commits.md).
+- **A change to a published package or the documentation site, or a version**: [Releases](conventions/releases.md), the changeset each needs.
 - **A `README.md`, or a workspace's `AGENTS.md`**: [READMEs](conventions/readmes.md).
 - **A new or changed test**: [Tests](conventions/tests.md), and beside it:
   - **a new or split test file, a test helper, or a test of a configuration, a document or a stylesheet**: [Test files and helpers](conventions/test-files.md);
   - **a service, a test double, a browser global, or state that outlives a test**: [Services and doubles in tests](conventions/test-doubles.md);
   - **a clock, a wait, concurrency or a component's outcome**: [Time and waiting in tests](conventions/test-time.md);
-  - **a test whose output is missing or unreadable, that sees old text or times out, or a setting of the test run**: [Running tests](conventions/test-runs.md).
+  - **the first test run, one whose output is missing or unreadable, that sees old text or an old build, or that times out, or a setting of the test run**: [Running tests](conventions/test-runs.md), the coverage floor and the model checks included.

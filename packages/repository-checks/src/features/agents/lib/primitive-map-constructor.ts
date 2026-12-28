@@ -9,8 +9,8 @@ import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, type M
 const PRIMITIVE_MAP = '.agents/skills/effect/references/primitive-map.md';
 
 /**
- * A command the auditor's read-only shell runs: one `grep`, `find` or `sed -n`, with no pipe, redirect, chaining,
- * command substitution or `find` action that writes or runs something.
+ * A command that only reads: one `grep`, `find` or `sed -n`, with no pipe, redirect, chaining, command substitution or
+ * `find` action that writes or runs something.
  */
 export const READ_ONLY_COMMAND = /^(?:grep|find|sed -n) (?!.*(?:[|;&`]|\$\(|\s[<>]))(?!.*\s-(?:delete|exec|execdir|ok|okdir|fprint\w*)\b).*$/u;
 
@@ -65,7 +65,7 @@ const textFindings = (text: string): readonly Finding[] => {
     }
 
     return Result.succeed(
-      mapFinding(command, `shows the command ${command}, which is not a single read-only grep, find or sed -n.`, "Show a single `grep`, `find` or `sed -n` without a pipe, a redirect, a chain or a `find` action, as the auditor's read-only shell runs it."),
+      mapFinding(command, `shows the command ${command}, which is not a single read-only grep, find or sed -n.`, 'Show a single `grep`, `find` or `sed -n` without a pipe, a redirect, a chain or a `find` action, so that looking a module up only reads.'),
     );
   });
 

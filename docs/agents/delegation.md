@@ -13,6 +13,14 @@ One more file there, [`orchestrator`](../../.agents/agents/orchestrator.md) (a F
 
 An agent file pins its model by ID and is the only instruction that names one, since the Agent tool takes only a family's alias. A session lists a new agent file from its next turn on, and keeps the definition of an agent it already listed until it starts again.
 
+## Side by side, or one after another
+
+**Work runs side by side only where that ends sooner than one piece after another**, whoever does it: the tickets of a spec, the sessions the dispatcher starts, the agents of one session.
+
+- **The test, before you cut or start:** can each piece be finished and merged without reading the other's diff?
+- **Yes: side by side.** The work is apart: other packages, other projects, a question to research while something builds.
+- **No: a chain.** The pieces change the same files, or one builds on the other's result. Keep them in one piece where one session holds it, and otherwise start each once the one before has merged. Side by side, each would keep merging the other's work in and resolving conflicts, and the whole would end later.
+
 ## The brief and the report
 
 - **The brief points; it does not retell.** It names the ticket and the spec, the notes and maps, and what the tracker cannot hold: the checkout and its branch, the scratchpad folder, what else runs on the machine (`sh scripts/install-running.sh` lists the installs), and for a `worker` the files or symbols, which the session leaves alone meanwhile.
@@ -38,7 +46,7 @@ A commit ends with the attribution line of the session that writes it: Claude Co
 
 ## The Effect audit
 
-Every change that writes or changes Effect code, in any package and whoever wrote it, is reviewed by `effect-auditor`, scoped to that change's diff, and its findings that do not hold or hold partially are fixed in the same change. A session runs it on its own diff before it commits, and on a `worker`'s commit before it pushes, sending the findings back to that `worker`, resumed.
+Every change that writes or changes Effect code, in any package and whoever wrote it, is reviewed by the `effect-auditor`, scoped to that change's diff, and its findings that do not hold or hold partially are fixed in the same change. A session runs it on its own diff before it commits, and on a `worker`'s commit before it pushes, sending the findings back to that `worker`, resumed.
 
 The audit runs at most twice on one change, which bounds its cost and not the code's quality:
 

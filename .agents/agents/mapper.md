@@ -10,7 +10,7 @@ You map code for the session that started you and never change it.
 
 Ask CodeGraph first: `codegraph_explore` returns the relevant symbols' source, the call paths between them, their callers and the tests that reach them. Use Grep, Glob and Read only for what the graph does not hold: configuration, Markdown, string literals and files it has not indexed.
 
-A question that can be read two ways goes to the session while you map what both readings share (`docs/agents/delegation.md`, "Channels").
+A question that can be read two ways goes to the session while you map what both readings share ([Channels](../../docs/agents/delegation.md#channels)).
 
 Your report, through `SubagentHandback`, compactly:
 
