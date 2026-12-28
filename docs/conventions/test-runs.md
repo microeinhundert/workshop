@@ -14,7 +14,14 @@
 
 ## Timeouts under load
 
-- A test that passes alone and fails in a wide run has usually gone over Vitest's 5 s default timeout under CPU load. Reproduce it by running the file beside busy-loop spinners, one per core, each of which ends by itself after 40 s (`for i in $(seq $(getconf _NPROCESSORS_ONLN)); do node --input-type=module -e 'const end = Date.now() + 40_000; while (Date.now() < end);' & done; npx vp test run <file>`); a timeout error names the case. Cut the case's work first, and give a CPU-bound case or suite a named timeout (`RENDER_TIMEOUT` in `apps/docs/tests/helpers/route-response.ts`, for the routes that compile every page; the last argument of a case, or `describe(name, { timeout }, () => {})`) only for what stays heavy; never retry.
+- A test that passes alone and fails in a wide run has usually gone over its limit under CPU load. `npm run check:agent` says so where that is all that failed, with each test, its limit and how loaded the machine was, and it still fails. Run each named file alone, with the command it prints: a test that fails alone too hangs or does too much, and is a fault.
+- To see it under load, run the file beside busy-loop spinners, one per core, each of which ends by itself after 40 s (`for i in $(seq $(getconf _NPROCESSORS_ONLN)); do node --input-type=module -e 'const end = Date.now() + 40_000; while (Date.now() < end);' & done; npx vp test run <file>`); a timeout error names the case.
+- How a test chooses its limit:
+  - Vitest's 5 s stay for every case that takes less than half a second alone. A limit is about ten times what the case takes alone, since a root check beside other sessions has loaded this repository's machines with five to eight times the work of their cores.
+  - Cut a slower case's work first: read a fixture once for the suite, split a case that proves several things, and start no process a function call can stand for.
+  - Give what stays heavy (a process, a browser, a compiler, a page that compiles) a limit of its own, for the case or the smallest suite that needs it, never for a whole package because of one case. It is a named constant whose comment says what takes the time (`RENDER_TIMEOUT` in `apps/docs/tests/helpers/route-response.ts`; the last argument of a case, or `describe(name, { timeout }, () => {})`).
+  - A wait inside a test ends before the test's own limit, and its error says what it waited for and how long: the limit of Vitest only names the case.
+  - Never raise a limit because a check failed at it before the case ran alone and was measured, and never retry.
 
 ## What holds for a whole run
 
