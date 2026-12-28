@@ -1,13 +1,33 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { encodeJson, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, Struct } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBin, runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
-import { NO_PUSH_CONFIG, NO_PUSH_MODULES } from '#tests/helpers/config-modules.ts';
+import { FAILED_CALL_CONFIG, NO_PUSH_CONFIG, NO_PUSH_MODULES } from '#tests/helpers/config-modules.ts';
+
+/**
+ * What Claude Code writes to the hook of a Bash call that ran `npm test` and failed with the given error.
+ */
+const failedTestRun = (error: string) => {
+  return encodeJson({
+    cwd: '/work/repository',
+    duration_ms: 4187,
+    error,
+    hook_event_name: 'PostToolUseFailure',
+    is_interrupt: false,
+    session_id: 'session-1',
+    tool_input: {
+      command: 'npm test',
+    },
+    tool_name: 'Bash',
+    tool_use_id: 'toolu_01',
+    transcript_path: '/work/transcript.jsonl',
+  }).pipe(Effect.orDie);
+};
 
 /**
  * A `PostToolUse` call of `Edit` on the given file, from the given folder.
@@ -38,6 +58,20 @@ layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
 
       assert.deepStrictEqual([push.exitCode, status.exitCode], [2, 0]);
       assert.include(push.stderr, 'Pushing is not allowed here.\nFix: Open a pull request instead.');
+    });
+  });
+
+  it.effect('hands the agent the context a Policy gives a Bash call that failed, by the text of its error', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': FAILED_CALL_CONFIG,
+      });
+
+      const missing = yield* runBundledBinIn(root, ['hook', 'PostToolUseFailure'], failedTestRun("Exit code 1\nError: Cannot find module 'express'"));
+      const other = yield* runBundledBinIn(root, ['hook', 'PostToolUseFailure'], failedTestRun('Exit code 1\n1 test failed'));
+
+      assert.deepStrictEqual([missing.exitCode, missing.stdout], [0, '{"hookSpecificOutput":{"additionalContext":"The dependencies are not installed: run npm ci.","hookEventName":"PostToolUseFailure"}}\n']);
+      assert.deepStrictEqual([other.exitCode, other.stdout], [0, '']);
     });
   });
 

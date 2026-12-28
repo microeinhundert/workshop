@@ -189,6 +189,12 @@ describe('keep-awake', () => {
         rearm: true,
         step: 'keep',
       },
+      {
+        decisions: [],
+        event: 'PostToolUseFailure',
+        rearm: true,
+        step: 'keep',
+      },
     ])('$event with $decisions.length objections, re-arm $rearm: $step', ({ decisions, event, rearm, step }) => {
       assert.strictEqual(keepAwakeStep(event, mergeDecisions(decisions), rearm), step);
     });

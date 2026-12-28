@@ -4,7 +4,7 @@ import { Duration, Effect, Option } from 'effect';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { preToolUse, stop } from '#src/features/testing/lib/hook-payloads.ts';
+import { hookInputOf, preToolUse, stop } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * A Policy for the given matchers that allows everything.
@@ -102,6 +102,28 @@ describe('Policy', () => {
         }),
         toolCall('Bash', Option.none()),
       ),
+    );
+  });
+
+  it.each([
+    {
+      applies: true,
+      tools: ['Bash'],
+    },
+    {
+      applies: false,
+      tools: ['Edit'],
+    },
+  ])('applies to a failed call of Bash when its tools are $tools: $applies', ({ applies, tools }) => {
+    assert.strictEqual(
+      appliesTo(
+        policy({
+          events: ['PostToolUseFailure'],
+          tools,
+        }),
+        hookInputOf('PostToolUseFailure'),
+      ),
+      applies,
     );
   });
 

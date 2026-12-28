@@ -10,7 +10,7 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { trackedFiles } from '#src/features/shell-edits/api/tracked-files.ts';
-import { editedFiles } from '#src/features/shell-edits/model/edited-files.ts';
+import { type EditedFiles, editedFiles } from '#src/features/shell-edits/model/edited-files.ts';
 import { editedNote } from '#src/features/shell-edits/model/edited-note.ts';
 import type { ShellEditsOptions } from '#src/features/shell-edits/model/shell-edits-options.ts';
 import { screenedLine } from '#src/shared/model/screened-commands.ts';
@@ -72,6 +72,20 @@ interface ShellEditsEntry {
 }
 
 /**
+ * An edit as a note shows it, its files by their paths relative to the given folder.
+ */
+const shownFrom = (folder: string, path: Path.Path) => {
+  return ({ files, through }: EditedFiles): EditedFiles => {
+    return {
+      files: Array.map(files, (file) => {
+        return path.relative(folder, file);
+      }),
+      through,
+    };
+  };
+};
+
+/**
  * The note on the tracked files a `Bash` call edited through code, by their paths relative to the folder the Policy
  * works in for the call; none where it edited none.
  */
@@ -85,25 +99,21 @@ const noteOf = Effect.fnUntraced(function* (input: HookInput, line: string, { en
 
   const start = yield* commandStart(changed.value.cwd);
 
-  const found = editedFiles(screenedLine(line, start), {
+  const { guessed, told } = editedFiles(screenedLine(line, start), {
     changed: changed.value.files,
     editors: options.editors,
     path,
   });
 
-  return Option.map(found, (edited) => {
-    const files = Array.map(edited.files, (file) => {
-      return path.relative(changed.value.folder, file);
-    });
+  const shown = shownFrom(changed.value.folder, path);
 
-    return editedNote(
-      {
-        ...edited,
-        files,
-      },
-      Option.fromUndefinedOr(options.hint),
-    );
-  });
+  return editedNote(
+    {
+      guessed: Option.map(guessed, shown),
+      told: Option.map(told, shown),
+    },
+    Option.fromUndefinedOr(options.hint),
+  );
 });
 
 /**
