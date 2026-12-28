@@ -3,7 +3,7 @@ import { Effect, FileSystem, Match, Option, Path, Schema } from 'effect';
 
 import type { ConfigFile } from '#src/features/config/model/config-file.ts';
 import { invalidConfig, outdatedImportConfig, swappedBundleConfig, unloadableBy, unloadableConfig } from '#src/features/config/model/config-refusals.ts';
-import { missingExport, swappedBundle } from '#src/features/config/model/failed-import.ts';
+import { isSwappedBundle, missingExport } from '#src/features/config/model/failed-import.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
 
 /**
@@ -46,7 +46,7 @@ const jsonValue = Effect.fn('jsonValue')(function* (tool: KitTool, file: ConfigF
 const loadFailure = (tool: KitTool, file: ConfigFile, cause: unknown) => {
   return Option.match(missingExport(cause), {
     onNone: () => {
-      if (swappedBundle(cause)) {
+      if (isSwappedBundle(cause)) {
         return swappedBundleConfig(tool, file, causeProblem(cause));
       }
 

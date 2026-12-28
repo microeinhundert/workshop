@@ -1,6 +1,6 @@
 ---
 title: Migrating
-description: Replacing a project's hook scripts with permission rules and harness-kit Policies, and moving a configuration from harness-kit 1.x to 2.0.
+description: Replacing a project's hook scripts with permission rules and harness-kit Policies, and moving a configuration to harness-kit 2.0 and 3.0.
 ---
 
 **You'll:** replace the hook scripts registered in `.claude/settings.json` with one command line, permission rules and a list of Policies. Hand-written hooks each read the payload themselves and must get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through. The harness-kit hook gets them right, and a failure of the kit itself never blocks the agent.
@@ -23,7 +23,8 @@ For each hook script, write down the event and tools it is registered for, what 
 | A hook script that…                                   | becomes                                                                                                                 |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | refuses commands, or edits of files                   | a [permission rule](/docs/policies/permissions) in `permissions.deny` or `ask`, Claude Code's own                       |
-| runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed                                                                        |
+| runs linters before the agent stops                   | `lint-on-stop`, on the files that changed                                                                               |
+| runs tests before the agent stops                     | `stop-command`, scoped to the files that changed                                                                        |
 | checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
 | formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
 | anything else                                         | a [Policy in code](/docs/extend/custom-policy), or an [external Policy](/docs/extend/external-adapter) in your language |
@@ -68,6 +69,56 @@ npx harness-kit explain < payload.json
 </Steps>
 
 Then port the cases your old scripts were written for into tests of the new configuration ([Testing a configuration](/docs/operate/testing)), so the migration keeps every check it replaced.
+
+## From 2.x to 3.0
+
+3.0 removes one option: `output.dedupe` of `stop-command`. A configuration that never set it needs no change. One that still sets it does not load: `npx harness-kit config check` names the entry, and until you change it your Policies do not run.
+
+The option listed a TypeScript error once when several places had it. A linter of [`lint-on-stop`](/docs/policies/linting) does that now, with `findings: 'tsc'`:
+
+| In 2.x, on a `stop-command`                                                           | In 3.0                                                                                 |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `dedupe: 'none'`                                                                      | nothing: remove the option                                                             |
+| `dedupe: 'tsc'`, where `run` is a type check                                          | a `lint-on-stop` entry whose linter runs the same command with `findings: 'tsc'`       |
+| `dedupe: 'tsc'`, where the entry also sets `envSetup`, `fallbackRun` or `retryOnExit` | still a `stop-command`, without `dedupe`: the agent reads every line, up to `maxLines` |
+
+<Steps>
+<Step>
+
+**Turn the entry into a linter.** Set `use` to `lint-on-stop` and write the command as one linter:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/type-check.config.ts</include>
+
+- `run` becomes a list, the program and each argument. No shell reads it, so `npx tsc --noEmit` is `['node_modules/.bin/tsc', '--noEmit']`.
+- `whenChanged` becomes the linter's `glob`, and the `hint` of `require` its `missingHint`.
+- `diffBase`, `when` and the `maxLines` and `maxLineChars` of `output` stay as they are.
+
+A linter has no `envSetup`, `fallbackRun` or `retryOnExit`, so an entry that needs one of them stays a `stop-command`.
+
+</Step>
+<Step>
+
+**Check it.** Run `npx harness-kit config check`, then `npx harness-kit settings sync`, and commit the configuration with the settings.
+
+</Step>
+</Steps>
+
+### Move lint from `stop-command` to `lint-on-stop`
+
+A `stop-command` that runs your linter works in 3.0 as it did in 2.x, so this step is optional. Take it to have the agent held up only for the files it changed, and to have it read the findings of several linters at once. In 2.x:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/lint-stop-command.config.ts</include>
+
+In 3.0:
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-before-stop.config.ts</include>
+
+- The [preset](/docs/policies/linting#name-a-linter-the-kit-knows) brings the command and the hint for a missing program, so `run` and `require` go.
+- `whenChanged` goes too, or becomes a `glob` beside `preset` if you lint only some folders.
+- An argument your command passed, such as `--max-warnings=0`, needs the linter [written out](/docs/policies/linting#write-a-linter-out).
+- The linter reports only changed files. Run it on the whole project in CI.
+
+Stay with `stop-command` if a task runner such as Turborepo starts your linter.
 
 ## From 1.x to 2.0
 

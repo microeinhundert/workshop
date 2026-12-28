@@ -16,7 +16,11 @@ layer(NodeServices.layer)('The contexts of a checkout', (it) => {
         },
       });
 
-      const contexts = yield* checkedContexts(root, workspaceLinksSettings({}));
+      const settings = workspaceLinksSettings({
+        deadlineMillis: 6000,
+      });
+
+      const contexts = yield* checkedContexts(root, settings);
 
       assert.strictEqual(contexts.length, 1);
       assert.include(Array.join(contexts, ''), `Could not check that the checkout ${root} loads its own workspace packages`);

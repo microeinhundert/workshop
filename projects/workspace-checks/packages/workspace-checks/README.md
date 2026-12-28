@@ -52,7 +52,7 @@ The guide is the docs site, **[microeinhundert.com/workspace-checks](https://mic
 
 ## Development
 
-The tests import the package by its name, so build it first (`npm run build`); `turbo.json` does so before `lint`, `typecheck`, `test` and `test:coverage`. [`AGENTS.md`](AGENTS.md) holds where new code goes, how the repository consumes the package and how it is released.
+The tests import the package by its name, so `npm run lint`, `npm run typecheck`, `npm run test` and `npm run test:coverage` build it first where its `dist/` is missing or older than its sources. [`AGENTS.md`](AGENTS.md) holds where new code goes, how the repository consumes the package and how it is released.
 
 ## License
 

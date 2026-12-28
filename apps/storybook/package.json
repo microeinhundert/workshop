@@ -12,6 +12,7 @@
     "./main": "./src/app/main.ts",
     "./preset": "./src/app/preset.ts",
     "./preview": "./src/app/preview.ts",
+    "./stories": "./src/app/stories.ts",
     "./testing": "./tests/helpers/testing.ts",
     "./vite": "./src/app/vite.ts"
   },

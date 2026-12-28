@@ -57,6 +57,14 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
     shellWrites: true,
   }),
   quiet('keep-awake'),
+  quietWith('lint-on-stop', {
+    linters: [
+      {
+        glob: '**/*.ts',
+        run: ['tidy', '{files}'],
+      },
+    ],
+  }),
   quiet('main-checkout-commands'),
   quietWith('new-file', {
     glob: 'db/migrate/*.rb',

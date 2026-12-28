@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { pipedSteps } from '../../shared/lib/effect/pipe-calls.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { listContainsNode } from '../../shared/lib/node-types.ts';
+import { listsNode } from '../../shared/lib/node-types.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -38,7 +38,7 @@ const isAppliedOnTheSpot = (references: References, node: ESTree.CallExpression)
     return false;
   }
 
-  return parent.callee === node || listContainsNode(pipedSteps(references, parent), node);
+  return parent.callee === node || listsNode(pipedSteps(references, parent), node);
 };
 
 /**

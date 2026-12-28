@@ -1,25 +1,19 @@
-import { Array } from 'effect';
+import { Array, type Duration } from 'effect';
 
+import type { OutputLog } from '#src/features/scoped-check/lib/output-log.ts';
+import { unfinishedText } from '#src/features/scoped-check/model/check-timeout.ts';
+import { fullOutputText, limitOutput, type OutputLimits, showAll } from '#src/features/scoped-check/model/output-limit.ts';
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
-import { boundOutput, type OutputBounds } from '#src/features/stop-command/model/output-bound.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * What a stop command's objection is about.
+ * What a stop command's objection is about, with the log that holds its full output.
  */
-export interface CheckRun {
+export interface CheckRun extends OutputLog {
   /**
    * The command as it ran.
    */
   readonly command: string;
-  /**
-   * The path of the log file that holds its full output.
-   */
-  readonly log: string;
-  /**
-   * The name of the log file in the session state.
-   */
-  readonly logName: string;
   /**
    * The folder it ran in.
    */
@@ -70,17 +64,34 @@ export const interruptedObjection = (run: CheckRun, exitCode: number): Objection
 };
 
 /**
- * The objection to a command that failed: its output, shortened by the bounds, and where the full output is.
+ * What is said of a command that had the given time and did not end in it.
  */
-export const failedObjection = (run: CheckRun, outcome: CommandOutcome, bounds: OutputBounds): Objection => {
+export const unfinishedReason = (run: CheckRun, had: Duration.Duration) => {
+  return `The stop check \`${run.command}\` ${unfinishedText(had)}, so nothing was measured.`;
+};
+
+/**
+ * The objection to a command that did not end in the time it had.
+ */
+export const unfinishedObjection = (run: CheckRun, had: Duration.Duration): Objection => {
+  return {
+    fix: `Run \`${run.command}\` by hand in ${shownName(run.root)} and fix what it reports, then end the turn again.`,
+    reason: unfinishedReason(run, had),
+    state: Array.join(['unfinished', run.root, run.command], '\n'),
+  };
+};
+
+/**
+ * The objection to a command that failed: its output, shortened to the limits, and where the full output is.
+ */
+export const failedObjection = (run: CheckRun, outcome: CommandOutcome, limits: OutputLimits): Objection => {
   const { exitCode } = outcome;
-  const bounded = boundOutput(outcome.output, bounds);
-  const report = Array.join(bounded.lines, '\n');
-  const where = bounded.shortened ? `The output above is shortened. The full output is in ${shownName(run.log)}.` : `The full output is in ${shownName(run.log)}.`;
+  const limited = limitOutput(outcome.output, showAll, limits);
+  const report = Array.join(limited.lines, '\n');
 
   return {
     fix: `Fix these issues, then end the turn again; \`${run.command}\` in ${shownName(run.root)} checks them.`,
-    reason: `\`${run.command}\` failed (exit ${exitCode}). Fix these issues:\n\n${report}\n\n${where}`,
+    reason: `\`${run.command}\` failed (exit ${exitCode}). Fix these issues:\n\n${report}\n\n${fullOutputText(limited.shortened, run.log)}`,
     state: Array.join(['failed', run.root, run.command, `${exitCode}`, report], '\n'),
   };
 };

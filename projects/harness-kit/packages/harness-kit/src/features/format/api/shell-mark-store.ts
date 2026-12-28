@@ -94,9 +94,7 @@ const markName = Effect.fnUntraced(function* ({ folder, policy, toolUse }: MarkO
  * The git dir entries that show a merge, a rebase or a cherry-pick in progress.
  */
 const stoppingOperations = () => {
-  return skipMarkers({
-    skipStates: ['merge', 'rebase', 'cherry-pick'],
-  });
+  return skipMarkers(['merge', 'rebase', 'cherry-pick']);
 };
 
 /**
@@ -354,7 +352,7 @@ export interface ShellWritten {
 /**
  * Whether what a `Bash` call wrote names any file.
  */
-export const wroteAny = ({ files }: ShellWritten) => {
+export const hasWrittenFiles = ({ files }: ShellWritten) => {
   return Array.isReadonlyArrayNonEmpty(files);
 };
 
@@ -385,6 +383,6 @@ export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, owne
       files,
       folder: counterpart,
     },
-    wroteAny,
+    hasWrittenFiles,
   );
 });

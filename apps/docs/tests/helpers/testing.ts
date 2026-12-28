@@ -6,7 +6,7 @@ export { CONTENT_FOLDER, contentPages, guideText, pagesWithReadme, PRINT_TIMEOUT
 
 export { innerEdge, ringProblems } from '#tests/helpers/focus-ring.ts';
 
-export { measureFocus } from '#tests/helpers/in-page.ts';
+export { measureFocus } from '#tests/helpers/in-page-focus.ts';
 
 export { internalMentionsIn } from '#tests/helpers/internal-names.ts';
 
@@ -24,7 +24,7 @@ export { DESKTOP_WIDTH, measured, PHONE_WIDTH, READING_WIDTHS, scopedWidthContex
 
 export { RENDER_TIMEOUT, routeResponse } from '#tests/helpers/route-response.ts';
 
-export { builtSiteLayer, htmlText, referencedUrls, searchedUrls, servedText } from '#tests/helpers/served-site.ts';
+export { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '#tests/helpers/served-site.ts';
 
 export { accessibilitySuite } from '#tests/suites/accessibility-suite.ts';
 
@@ -35,3 +35,5 @@ export { copyMarkdownSuite } from '#tests/suites/copy-markdown-suite.ts';
 export { keyboardFocusSuite } from '#tests/suites/keyboard-focus-suite.ts';
 
 export { phoneWidthSuite } from '#tests/suites/phone-width-suite.ts';
+
+export { storySuite } from '#tests/suites/story-suite.ts';

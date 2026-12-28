@@ -1,7 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
+import { storyIds } from '@microeinhundert/storybook/stories';
 import type { Config } from '@react-router/dev/config';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
+import { checkEmbeddedStories } from '#src/app/vite/embedded-stories.ts';
 import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
@@ -71,9 +73,10 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildD
 });
 
 /**
- * The step that ends a docs app's build, which React Router runs once every page is prerendered. It first writes the
- * record of the sources beside the pages, from what the build's start read (`sourceRecordPlugin`), so a build that read
- * none fails before anything is laid out; then it lays the browser build out in `dist/pages/` as Pages serves it,
+ * The step that ends a docs app's build, which React Router runs once every page is prerendered. It first asks whether
+ * the stories the pages show exist (`checkEmbeddedStories`), then writes the record of the sources beside the pages,
+ * from what the build's start read (`sourceRecordPlugin`), so a build that shows a story there is not, or that read no
+ * sources, fails before anything is laid out; then it lays the browser build out in `dist/pages/` as Pages serves it,
  * removes the typings React Router left in the project's sources and writes the project's metadata. Nothing runs when
  * this is called, which React Router does on every load of the configuration, a dev server's included.
  */
@@ -82,7 +85,8 @@ export const docsBuildEnd = ({ basePath, directory, profile }: Required<DocsRout
   const buildDirectory = `${directory}/dist`;
 
   return () => {
-    return takeRecordedSources(directory, `${buildDirectory}/${SOURCE_HASHES_FILE}`).pipe(
+    return checkEmbeddedStories(`${buildDirectory}/client`, storyIds).pipe(
+      Effect.andThen(takeRecordedSources(directory, `${buildDirectory}/${SOURCE_HASHES_FILE}`)),
       Effect.andThen(layOutForPages(buildDirectory, location.base)),
       Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
       Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),

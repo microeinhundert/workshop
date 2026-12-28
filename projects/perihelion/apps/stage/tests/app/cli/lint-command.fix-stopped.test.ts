@@ -86,7 +86,7 @@ layer(NodeServices.layer, {
   it.effect('says that they may be stale, and which command renews them, where the lint is interrupted in a fix run', () => {
     return Effect.gen(function* () {
       const clangTidy = fixingClangTidy(() => {
-        return Effect.andThen(Effect.sleep(UNENDING_RUN), Effect.never);
+        return Effect.delay(Effect.never, UNENDING_RUN);
       });
 
       const fiber = yield* forkUntilSleeping(runLint(['--fix'], clangTidy), UNENDING_RUN);

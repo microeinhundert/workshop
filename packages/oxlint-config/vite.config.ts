@@ -73,6 +73,17 @@ const THROWN_ERROR_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot import its `isJsonObject`: what
+ * reads the `exports` of a package's manifest keeps a guard of its own.
+ */
+const JSON_GUARD_EXEMPTIONS: Exemptions[number] = {
+  files: ['src/shared/lib/package-manifest.ts'],
+  rules: {
+    'house/prefer-json-guard': 'off',
+  },
+};
+
+/**
  * `house/package-layout`, `house/declared-dependencies` and `house/no-service-constructor-imports` (which reads the
  * module an import names) find a file's package by looking for a `package.json` above it, read that manifest and check
  * the files a test or an import names, which a rule does synchronously on every linted file: Effect's `FileSystem` only
@@ -286,6 +297,7 @@ export default defineConfig(
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       THROWN_ERROR_EXEMPTIONS,
+      JSON_GUARD_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
       TERMINAL_TEXT_EXEMPTIONS,
       NAMESPACE_IMPORT_EXEMPTIONS,

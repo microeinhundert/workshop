@@ -112,7 +112,7 @@ const boundAt = ({ isTimeUp, left }: Meter): Option.Option<LimitReached['bound']
 /**
  * Looks at both bounds, and tells whether the reading may go on; once one is reached, every later step looks again.
  */
-const look = (meter: Meter, during: MeteredStage) => {
+const mayGoOn = (meter: Meter, during: MeteredStage) => {
   if (isSpent(meter)) {
     return false;
   }
@@ -145,5 +145,5 @@ export const spend = (meter: Meter, work: number, during: MeteredStage) => {
     return true;
   }
 
-  return look(meter, during);
+  return mayGoOn(meter, during);
 };

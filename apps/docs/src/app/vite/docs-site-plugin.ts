@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Effect, Option, Schema } from 'effect';
+import { Array, Effect, Option, Record, Schema } from 'effect';
 import type { Plugin } from 'vite-plus';
 
 import { repositoryLink } from '#src/app/vite/repository-link.ts';
@@ -41,6 +41,33 @@ export const resolveSiteModule = (moduleName: string) => {
 };
 
 /**
+ * The exports that say where the project's sub-site and the Storybook are served.
+ */
+const placeExports = Effect.fn('placeExports')(function* ({ base, project, storybookBase, storybookUrl, url }: SiteLocation) {
+  const values = {
+    PROJECT: project,
+    SITE_BASE: base,
+    SITE_URL: url,
+    STORYBOOK_BASE: storybookBase,
+    STORYBOOK_URL: storybookUrl,
+  };
+
+  const lines = yield* Effect.forEach(
+    Record.toEntries(values),
+    ([name, value]) => {
+      return Effect.map(literal(value), (text) => {
+        return `export const ${name} = ${text};`;
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.join(lines, '\n');
+});
+
+/**
  * The source of `virtual:docs-site`: the project's contribution, what the app reads of it by name, the place its
  * sub-site is served and the repository the pages link (`undefined` for none), which the app imports instead of
  * importing a project, so the shell's source names none. None for any other module id.
@@ -51,9 +78,7 @@ export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsS
   }
 
   const contribution = yield* literal(site.contributionModule);
-  const project = yield* literal(site.location.project);
-  const base = yield* literal(site.location.base);
-  const url = yield* literal(site.location.url);
+  const places = yield* placeExports(site.location);
   const link = yield* repositoryLink(site.repositoryRoot);
 
   const repository = yield* Option.match(link, {
@@ -69,9 +94,7 @@ export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsS
     export const DOCS_TITLE = contribution.title;
     export const SOCIAL_CARD_ALT = contribution.socialCard.alt;
     export const SOCIAL_CARD_SVG = contribution.socialCard.svg;
-    export const PROJECT = ${project};
-    export const SITE_BASE = ${base};
-    export const SITE_URL = ${url};
+    ${places}
     export const REPOSITORY_URL = ${repository};
   `);
 });

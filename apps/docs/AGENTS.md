@@ -4,7 +4,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 
 ## The shell names no project
 
-- The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution and where its sub-site is served (`PROJECT`, `SITE_BASE`, `SITE_URL`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
+- The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution and where its sub-site and the Storybook are served (`PROJECT`, `SITE_BASE`, `SITE_URL`, `STORYBOOK_BASE`, `STORYBOOK_URL`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
 - `projectOf` derives a project's name from the location of its docs app. The fixture project's folder (`tests/fixtures/projects/fixture/apps/docs/`) has that shape for this reason.
 - `DOCS_BASE_PATH` is read through `docsBasePath` of `src/app/vite/site-location.ts` alone (a `Config` the assembler yields; `environmentBasePath` runs it for a build configuration, when the factory is called and never when a module loads), and no source or test writes a repository name: the tests use the fixture base `/fixture-base/`.
 
@@ -18,6 +18,12 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 - **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
 - **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/` and `src/app/contribution.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
 
+## Stories in the pages
+
+- **The page hears that a story is drawn** from the message Storybook sends to the window round it (`storyRendered` on its channel), and shows the frame only then. So another page at that address never shows. After an update of Storybook, look at a docs page beside a built Storybook: `storySuite` stands in for its messages.
+- **`checkEmbeddedStories` reads the prerendered pages**, not the MDX, so a story in an included file or on a landing page counts too. It runs at the build's end, before anything is laid out; a dev server checks nothing.
+- **`inert` on the frame does half of it.** It keeps the reader's keys and presses out. A script inside may still take the focus, as a screen does that focuses its title, and a browser's own policy lets it for some seconds after a press on the page. So the Storybook's preview looks whether its frame is inert and then leaves the focus alone (`leaveFocusOutside` in `apps/storybook`, held by its `inert-frame.test.ts`).
+
 ## The focus ring
 
 - `src/app/app.css` defines the one focus style of every page: a ring in the project's `--color-fd-ring`, outside what it marks by `--focus-offset`. A component writes no `focus-visible:outline-*` or `ring-*` of its own.
@@ -27,7 +33,10 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 
 ## Tables
 
-A table of three columns or more stands on a phone as a record per row: `app.css` stacks the cells, and `rehypeCellLabels` gives each the head of its column as its label, except the first and a column of sentences (`SENTENCE_HEADS`: add a head whose cells read without it). `phoneWidthSuite` fails on a table that is cut at a phone's or a laptop's width, so a project's stylesheet sets a column's least width only from `40rem` up.
+- **A table goes by the width of its own box**, never of the window: beside the sidebar a tablet leaves it less than a wide phone does. `app.css` makes the box a container, so a rule for tables, a project's stylesheet included, asks `@container (width >= 40rem)`.
+- **Below `40rem`** a table of three columns or more stands as a record per row: `app.css` stacks the cells, and `rehypeCellLabels` gives each the head of its column as its label, except the first and a column of sentences (`SENTENCE_HEADS`: add a head whose cells read without it).
+- **Code breaks where a reader would break it, and so does a long name in a text**, such as the title of a page a link leads to: `rehypeTableBreaks` writes a `<wbr>` at each such place, and `app.css` hides the breaks a table has no need of (`name-break`, `number-break`, and `short-name-break` everywhere but on the narrowest phone). A value or a name that has no place to break makes its column as wide as itself, so a new kind of one gets its break there, never an `overflow-wrap`.
+- **`phoneWidthSuite` fails on a table that is cut**, or whose code breaks inside a word, at the phones', a tablet's or a laptop's width. It measures a table with its letters set a little wider, since the same font is drawn some pixels wider on Linux than on macOS: a table that only just fits fails on both.
 
 ## Tests
 

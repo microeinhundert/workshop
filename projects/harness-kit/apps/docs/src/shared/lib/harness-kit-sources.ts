@@ -3,7 +3,7 @@ import { Effect, FileSystem, Path } from 'effect';
 import { Url } from 'effect/http';
 
 import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
-import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures.ts';
+import { HarnessKitReferenceMissing, HarnessKitReferenceStale } from '#src/shared/model/reference-failures.ts';
 
 /**
  * The folder of harness-kit's bundled entries, beside which its build writes `reference.json`: the folder of the
@@ -18,8 +18,13 @@ export const harnessKitDist = Effect.gen(function* () {
 });
 
 /**
- * The reference harness-kit's build wrote into the given folder of its bundle, read and decoded; a folder without one
- * fails with what builds it.
+ * The command that builds harness-kit, run from the repository's root.
+ */
+const KIT_BUILD = 'npm run build --prefix projects/harness-kit/packages/harness-kit';
+
+/**
+ * The reference harness-kit's build wrote into the given folder of its bundle, read and decoded; a folder without one,
+ * or with one of another shape than the docs read, fails with what builds it.
  */
 export const readHarnessKitReference = Effect.fn('readHarnessKitReference')(function* (dist: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -31,13 +36,19 @@ export const readHarnessKitReference = Effect.fn('readHarnessKitReference')(func
       return Effect.fail(
         HarnessKitReferenceMissing.make({
           cause,
-          message: `${file} is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix projects/harness-kit/packages/harness-kit; the root prepare script builds it on npm ci).`,
+          message: `${file} is missing: harness-kit's build writes it, so build the kit first (${KIT_BUILD}; the root prepare script builds it on npm ci).`,
         }),
       );
     }),
   );
 
-  return yield* decodeHarnessKitReference(text);
+  return yield* decodeHarnessKitReference(text).pipe(
+    Effect.mapError((error) => {
+      return HarnessKitReferenceStale.make({
+        message: `${file} is not the reference these docs read, as when harness-kit's build is older than its sources: ${error.message}. Build the kit again (${KIT_BUILD}).`,
+      });
+    }),
+  );
 });
 
 /**

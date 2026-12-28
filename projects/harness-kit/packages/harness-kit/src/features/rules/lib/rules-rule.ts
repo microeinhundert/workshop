@@ -125,7 +125,7 @@ const sourceFiles = Effect.fnUntraced(function* (base: string, source: AppliedSo
 /**
  * Whether two rule files are written to the same place.
  */
-const sameDestination = (first: RuleFile, second: RuleFile): boolean => {
+const isSameDestination = (first: RuleFile, second: RuleFile): boolean => {
   return first.destination === second.destination;
 };
 
@@ -140,7 +140,7 @@ const lastByDestination = (found: readonly SourceFiles[]): readonly RuleFile[] =
       return files;
     }),
     Array.reverse,
-    Array.dedupeWith(sameDestination),
+    Array.dedupeWith(isSameDestination),
     Array.reverse,
   );
 };

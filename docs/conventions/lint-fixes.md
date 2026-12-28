@@ -3,7 +3,7 @@
 ## Applying fixes
 
 - Lint fixes run through the same command as lint: `npx effect-tsgo --tsrs-lint vp lint --fix <files>` in the package. A bare `npx vp lint --fix` stops with a message naming this command, because the `effecttsgo` plugin of the preset is loaded only by the `effect-tsgo` wrapper (`packages/oxlint-config/src/app/check-wrapper.ts` checks it). The fix applies every fixable rule in the files, not only the one being worked on: `perfectionist/sort-classes` reorders class members around a renamed method, so review the whole diff it leaves. To apply every fix in one run, `npm run lint:fix -- [package...]` in `packages/oxlint-config` (a package by directory name, every package without one) repeats `vp lint --fix --fix-suggestions .` until its report stops changing, which also drops the imports a fix orphans, runs `vp fmt` over the result and prints what no fix could repair; a plain `--fix` leaves orphaned imports and unformatted output, and applies nothing outside the paths it is given.
-- A comment line past the width that a rename caused is restored by `lint --fix` and then `vp fmt` (`house/max-comment-width` says so): the formatter, oxfmt, only reformats code and leaves comment text alone, so it cannot carry the rewrap and both steps are needed, in the order fix, format, fix, format (`npm run lint:fix` of a package is the one command that runs them).
+- A comment line past the width that a rename caused is restored by `lint --fix` and then `vp fmt` (`house/max-comment-width` says so): the formatter, oxfmt, only reformats code and leaves comment text alone, so it cannot carry the rewrap and both steps are needed, in the order fix, format, fix, format. `npm run lint:fix` of a package is the one command that runs them; in an agent's session the harness formats after each fix that leaves no problem ([Commands and permissions](../agents/commands-and-permissions.md)), so there the fix is run twice.
 
 ## A rename or rewrite across the workspace
 
@@ -14,10 +14,12 @@
     const isOld = node.name === 'oldName' && Option.isSome(resolveVariable(context.sourceCode, node));
 
     if (isOld) {
-      context.report({ fix: (fixer) => fixer.replaceText(node, 'newName'), messageId: 'rename', node });
+      context.report({ fix: (fixer) => fixer.replaceTextRange([node.range[0], node.range[0] + node.name.length], 'newName'), messageId: 'rename', node });
     }
   },
   ```
+
+  The fixer replaces only the name, because the range of a declaration's identifier includes its type annotation (`node.typeAnnotation`), which replacing the whole node would drop.
 
 ## The order of keys
 

@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Fix, type Fixer } from 'vite-plus/lint/plugins';
 
-import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatchesThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, keywordMatcher, matchesResolvedTypeThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Declarations of a property that can be marked optional with `?`: members of interfaces and object type literals, and
@@ -223,7 +223,7 @@ const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
     wrappers: UNDEFINED_KEEPING_WRAPPERS,
   };
 
-  if (!resolvedTypeMatchesThrough(slot.type, match, UNDEFINED_TYPE)) {
+  if (!matchesResolvedTypeThrough(slot.type, match, UNDEFINED_TYPE)) {
     return;
   }
 

@@ -27,7 +27,7 @@ const START_LINE: LineFill = {
 /**
  * Whether two names are on the same line.
  */
-const sameLine = (self: PlacedName, that: PlacedName): boolean => {
+const isSameLine = (self: PlacedName, that: PlacedName): boolean => {
   return self.index === that.index;
 };
 
@@ -84,7 +84,7 @@ export const laidOutNames = (names: readonly string[], width: number): readonly 
     Array.flatten(placed),
     Array.match({
       onEmpty: Array.empty<Array.NonEmptyArray<PlacedName>>,
-      onNonEmpty: Array.groupWith(sameLine),
+      onNonEmpty: Array.groupWith(isSameLine),
     }),
     Array.map((group) => {
       return Array.join(

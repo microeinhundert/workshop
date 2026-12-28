@@ -1,11 +1,11 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Struct } from 'effect';
+import { Duration, Struct } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { DEFAULT_ADAPTER_TIMEOUT } from '#src/features/config/model/config-adapters.ts';
 import { externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts';
-import { decideTimeout, ExternalPolicyOptionsSchema } from '#src/features/hook/model/external-policy-options.ts';
+import { ExternalPolicyOptionsSchema } from '#src/features/hook/model/external-policy-options.ts';
 
 /**
  * The constructor `external`: `{ "use": "external", "id": "secrets", "options": { "adapter": "secrets-guard", "events":
@@ -32,6 +32,6 @@ export const EXTERNAL_POLICY_CONSTRUCTOR = builtInConstructor({
   },
   timeout: externalPolicyTimeout(DEFAULT_ADAPTER_TIMEOUT),
   timeoutOf: (options) => {
-    return externalPolicyTimeout(decideTimeout(options));
+    return externalPolicyTimeout(Duration.millis(options.timeoutMillis));
   },
 });

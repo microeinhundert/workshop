@@ -4,7 +4,7 @@ import { carries, type Lane, type PagesTarget, type ReleaseConfig } from '#src/f
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { deployTargetProblem } from '#src/features/plan/model/deploy-target-problem.ts';
-import { intendedVersion, onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
+import { hasBeenCurrent, intendedVersion, isRejectedIn } from '#src/features/plan/model/lane-history.ts';
 import { isDeployedLane, laneDeploy, type LaneDeploy, npmLane, type NpmLane } from '#src/features/plan/model/npm-lane-moves.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
@@ -83,7 +83,7 @@ const chainProblems = (config: ReleaseConfig, candidate: DeployCandidate, versio
         workspace: candidate.observed.workspace,
       };
 
-      if (onceCurrent(candidate.observed.deployments, previous, version)) {
+      if (hasBeenCurrent(candidate.observed.deployments, previous, version)) {
         return [];
       }
 
@@ -99,7 +99,7 @@ const chainProblems = (config: ReleaseConfig, candidate: DeployCandidate, versio
 const deployProblems = (config: ReleaseConfig, candidate: DeployCandidate, version: string): readonly string[] => {
   const label = `${candidate.observed.workspace} ${version}`;
   const unpublished = Array.contains(candidate.observed.published, version) ? [] : [`${label} is not published on the registry, so it cannot be deployed`];
-  const rejected = rejectedIn(candidate.observed.deployments, candidate.lane.history, version) ? [`${label} was rejected for \`${candidate.lane.name}\`, so it is never deployed there`] : [];
+  const rejected = isRejectedIn(candidate.observed.deployments, candidate.lane.history, version) ? [`${label} was rejected for \`${candidate.lane.name}\`, so it is never deployed there`] : [];
 
   return [...unpublished, ...rejected, ...chainProblems(config, candidate, version)];
 };
@@ -187,7 +187,7 @@ const siteProblems = (config: ReleaseConfig, candidate: SiteCandidate, version: 
     workspace: observed.workspace,
   };
 
-  const rejected = rejectedIn(observed.deployments, history, version) ? [`${observed.workspace} ${version} was rejected for \`${candidate.name}\`, so it is never deployed there`] : [];
+  const rejected = isRejectedIn(observed.deployments, history, version) ? [`${observed.workspace} ${version} was rejected for \`${candidate.name}\`, so it is never deployed there`] : [];
 
   const chain = Option.match(Option.fromUndefinedOr(candidate.lane.after), {
     onNone: Function.constant([]),
@@ -197,7 +197,7 @@ const siteProblems = (config: ReleaseConfig, candidate: SiteCandidate, version: 
         workspace: observed.workspace,
       };
 
-      if (onceCurrent(observed.deployments, previous, version)) {
+      if (hasBeenCurrent(observed.deployments, previous, version)) {
         return [];
       }
 

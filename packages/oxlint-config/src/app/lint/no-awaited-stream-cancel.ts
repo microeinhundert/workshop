@@ -71,7 +71,7 @@ const isTryOfTryPromise = (references: References, candidate: ESTree.Node): bool
 /**
  * Whether the function a call sits in is the function of an `Effect.tryPromise` or `Effect.promise`.
  */
-const inTryPromise = (references: References, call: ESTree.CallExpression): boolean => {
+const isInTryPromise = (references: References, call: ESTree.CallExpression): boolean => {
   return pipe(
     Array.findFirst(ancestorsBelowProgram(call), isFunctionLike),
     Option.exists((enclosing) => {
@@ -91,7 +91,7 @@ export const noAwaitedStreamCancel = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!isCancelCall(node) || !isWaitedFor(node) || !inTryPromise(references, node)) {
+        if (!isCancelCall(node) || !isWaitedFor(node) || !isInTryPromise(references, node)) {
           return;
         }
 

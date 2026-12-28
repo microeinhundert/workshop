@@ -1,8 +1,8 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { type Duration, Option, Schema } from 'effect';
+import { Duration, Effect, Option, Schema } from 'effect';
 
-import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * The options of the workspace-links Policy, as a configuration writes them. Each option's meaning and default are on
@@ -10,11 +10,11 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
  * the docs site's option tables render.
  */
 export const WorkspaceLinksOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How long the check may take, in milliseconds, before it says why it could not finish (6000 when absent).',
-    }),
-  ),
+  deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'How long the check may take, in milliseconds, before it says why it could not finish.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(Duration.toMillis(SESSION_START_DEADLINE)))),
   installCommand: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The command the context tells the agent to run in the checkout; the project's package manager's when absent.",
@@ -42,8 +42,8 @@ export const WorkspaceLinksOptionsSchema = Schema.Struct({
 export type WorkspaceLinksOptions = typeof WorkspaceLinksOptionsSchema.Type;
 
 /**
- * The workspace-links options with their defaults filled in; the install command only where the options name one, since
- * the default is the project's package manager's.
+ * The workspace-links options as the Policy uses them; the install command only where the options name one, since the
+ * default is the project's package manager's.
  */
 export interface WorkspaceLinksSettings {
   readonly deadline: Duration.Duration;
@@ -53,11 +53,11 @@ export interface WorkspaceLinksSettings {
 }
 
 /**
- * The settings for the given options, defaults filled in.
+ * The settings for the given options.
  */
 export const workspaceLinksSettings = (options: WorkspaceLinksOptions): WorkspaceLinksSettings => {
   return {
-    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
+    deadline: Duration.millis(options.deadlineMillis),
     installCommand: Option.fromUndefinedOr(options.installCommand),
     manifests: Option.fromUndefinedOr(options.manifests),
     scope: Option.fromUndefinedOr(options.scope),

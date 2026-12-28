@@ -84,16 +84,46 @@ export const isPrintableName = (name: string) => {
 };
 
 /**
- * A name the kit did not write (a branch, a remote, a path) as one word of a command it prints for an agent or a person
- * to run: in single quotes for a POSIX shell where a character of it is syntax, bare otherwise. None where a character
- * of it would not arrive ({@link isPrintableName}), since the name without it, or with an escape in its place, may be
- * another branch or path: the message then says what to do without the name ({@link UNNAMABLE}).
+ * A `=` that follows another character of its word.
+ */
+const LATER_EQUALS = /(?<=.)=/gsu;
+
+/**
+ * An argument in the quotes it needs. `CommandLine.quote` quotes every word with a `=`, but behind a command's program
+ * a shell reads no assignment, so a `=` alone is no reason for quotes; only zsh takes one that starts a word for more,
+ * the path of the program named behind it.
+ */
+const quotedArgument = (word: string) => {
+  const rest = pipe(word, String.replaceAll(LATER_EQUALS, ''));
+
+  if (Option.contains(Result.getSuccess(CommandLine.quote(rest)), rest)) {
+    return Option.some(word);
+  }
+
+  return Result.getSuccess(CommandLine.quote(word));
+};
+
+/**
+ * A name the kit did not write (a branch, a remote, a path) as one argument of a command it prints for an agent or a
+ * person to run: in single quotes for a POSIX shell where a character of it is syntax, bare otherwise, as
+ * `--max-warnings=0` is. None where a character of it would not arrive ({@link isPrintableName}), since the name
+ * without it, or with an escape in its place, may be another branch or path: the message then says what to do without
+ * the name ({@link UNNAMABLE}). The first word of a command is a {@link shellProgram}.
  */
 export const shellWord = (name: string) => {
+  return pipe(Option.liftPredicate(name, isPrintableName), Option.flatMap(quotedArgument));
+};
+
+/**
+ * A program the kit did not write as the first word of a command it prints, where a shell reads more into a word than
+ * behind it ({@link shellWord}): one that assigns a variable (`MODE=strict`) or opens a construct (`time`) stands in
+ * quotes too.
+ */
+export const shellProgram = (name: string) => {
   return pipe(
     Option.liftPredicate(name, isPrintableName),
     Option.flatMap((printable) => {
-      return Result.getSuccess(CommandLine.quote(printable));
+      return Result.getSuccess(CommandLine.join([printable]));
     }),
   );
 };
@@ -136,6 +166,18 @@ export const commandSpan = (shown: string) => {
  */
 export const shownName = (name: string) => {
   return pipe(name, String.replaceAll(LOST, '\uFFFD'));
+};
+
+/**
+ * The words of a command as a message shows them, the program first: each as a shell takes it ({@link shellProgram},
+ * {@link shellWord}), one with a character that would not arrive as a sentence shows it ({@link shownName}).
+ */
+export const shownWords = (words: readonly string[]) => {
+  return Array.map(words, (word, index) => {
+    return Option.getOrElse(index === 0 ? shellProgram(word) : shellWord(word), () => {
+      return shownName(word);
+    });
+  });
 };
 
 /**

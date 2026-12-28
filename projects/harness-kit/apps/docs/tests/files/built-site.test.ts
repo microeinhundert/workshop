@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, htmlText, referencedUrls, searchedUrls, servedText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
 
@@ -16,7 +16,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const html = yield* servedText('');
 
       assert.include(html, '<title>harness-kit</title>');
-      assert.include(htmlText(html), 'carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.');
+      assert.include(visibleText(html), 'carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.');
       assert.includeMembers(
         [...referencedUrls(html)],
         Array.map(
@@ -102,7 +102,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const newFile = yield* servedText('docs/reference/policies/new-file/');
 
       assert.include(newFile, 'The step that clears a refusal');
-      assert.include(newFile, 'timestampWithinMinutes');
+      assert.include(visibleText(newFile), 'timestampWithinMinutes');
       assert.notInclude(guide, 'The step that clears a refusal');
       assert.include(guide, `href="${below('docs/reference/policies/new-file')}"`);
     });

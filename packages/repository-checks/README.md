@@ -1,8 +1,14 @@
 # @microeinhundert/repository-checks
 
-This repository's own Checks: the ones that encode its own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options. The package is private and never published. It also holds the root's `npm run issues:stale`, which is no Check: it reads GitHub, and a stale issue fails nothing.
+This repository's own checks. The package is private and never published. It holds:
+
+- **The Checks** that encode the repository's own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options.
+- **`commit-subject`**, the command that checks a commit's subject or a pull request's title against [the form of commits](../../docs/conventions/commits.md). It stands apart from the Checks, since it judges one text and not the files of the repository.
+- **`issues:stale`**, the root script that lists the open issues that look finished or left behind. It is no Check: it reads GitHub, and a stale issue fails nothing.
 
 ## Usage
+
+### The Checks
 
 `REPOSITORY_CHECKS` is the list of the Checks, each under its constructor's name, to place in the `checks` of a `workspace-checks.config.ts` as Checks written in code.
 
@@ -12,14 +18,41 @@ import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 export default { checks: [...REPOSITORY_CHECKS] };
 ```
 
+### `commit-subject`
+
+The command reads the subject from the first line of standard input, so no shell takes a title for code, and the scopes from the folders of the repository it runs in.
+
+```sh
+printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title
+```
+
+The [`commit-msg` hook](../../docs/agents/git-workflow.md#the-commit-hook) runs it on every commit, by its path as here, since an install from before the command has no `commit-subject` in `node_modules/.bin`. It needs an install and no build.
+
+### `issues:stale`
+
 `npm run -s issues:stale` at the root lists the open issues of the repository `origin` names that look finished or left behind, each with its reasons ([Issue tracker](../../docs/agents/issue-tracker.md#conventions) says which). It asks GitHub through `gh`, on REST paths alone, and only reads. It exits with 0 once it has read everything, whatever it found, and with 2 where it could not, with no list.
 
 ## Reference
+
+### `commit-subject`
+
+| Flag      | Effect                                                                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--title` | Checks a pull request's title: the subjects git writes itself (`Merge …`, `Revert "…"`, `Reapply "…"`, `fixup!`, `squash!`, `amend!`), which pass as a commit's, are refused. |
+
+| Exit code | Meaning                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| 0         | The subject follows the form.                                                                                   |
+| 65        | It does not: standard error names each fault, with the types, the scopes and an example.                        |
+| other     | The subject was not checked: no repository around the working directory, a module that does not load, `--help`. |
+
+### The Checks
 
 | Check                  | What it checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `primitive-map`        | The Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md): every module it names exists in the installed packages and is exported, every `node_modules/` path it names exists, every task lists its modules in the form the check reads, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module. A checkout without `node_modules` is reported alone.                                                                                                                            |
 | `coverage-scripts`     | Every workspace package's `test:coverage` script is `HOUSE_COVERAGE=true vp test` (other environment assignments allowed), so the arguments after `npm run test:coverage --` (`run <files>`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag takes a trailing `run` as that flag's value or a file filter.                                                                                                                                                                                                                                                           |
+| `stale-builds`         | Every script of a workspace whose task in the `turbo.json` reads the build of a package that can rebuild itself (one with a `tooling/pack/build-if-stale.ts`), its own included, directly or through other tasks of that file, has a `pre` script that runs that step, so no `npm run` in the folder works from an old build; and every script with such a step has a task that names the build, so turbo knows it. A `turbo.json` that is not plain JSON is reported. It reads builds named in full (`<package>#build`, or `build` for its own), not `^build`, and does not see one that neither names.        |
 | `ci-covers-check`      | Every task the root `check` script runs with `turbo run` is run by a step of `.github/workflows/ci.yml`, its `test` as `test:coverage` (the shards run the suites with coverage, which the merge job checks), and its `turbo boundaries` too, so a check added to `npm run check` is not left out of CI.                                                                                                                                                                                                                                                                                                        |
 | `pinned-actions`       | Every action and reusable workflow of another repository is used at a full commit, and every Docker image by its digest; a reference into this repository (`./…`) is pinned by the commit itself; the steps of the composite actions in `.github/actions/` count as well.                                                                                                                                                                                                                                                                                                                                       |
 | `saved-cache-keys`     | Every `key:` an `actions/cache/restore` step asks for is one some `actions/cache/save` step writes, and every `restore-keys:` line a prefix of one, since a restore nothing saves always misses without a message; the cache steps of the composite actions in `.github/actions/` count as well.                                                                                                                                                                                                                                                                                                                |
@@ -43,6 +76,8 @@ export default { checks: [...REPOSITORY_CHECKS] };
 
 The workflow checks read every workflow of `.github/workflows/` and test CI's behaviour as the runner would meet it, not a workflow's fields one by one; a release workflow's own steps have no test.
 
+The package also holds what `npm run check:agent` prints after a root check that failed (`src/app/failed-check.ts`, run from its source): whether time limits are all that failed, how loaded the machine was, and each test that ran into one, with its limit and the command that runs it alone. It gives no verdict of its own, so the check stays failed.
+
 ## Development
 
-The root's `workspace:check` task runs the Checks over this repository (`npm run check` and CI run it); no suite does. The suites import `@microeinhundert/workspace-checks` from its build, so run them with `npx turbo run test --filter=@microeinhundert/repository-checks`, which builds it first; a direct `npx vp test` without that build stops at once and names the missing `dist/` entry. Contributor notes are in [`AGENTS.md`](AGENTS.md).
+The root's `workspace:check` task runs the Checks over this repository (`npm run check` and CI run it); no suite does. The suites import `@microeinhundert/workspace-checks` from its build, and lint and the type check read its types there, so `npm run lint`, `npm run typecheck` and `npm run test` build it first where its build is missing or older than its sources; a direct `npx vp test` without that build stops at once and names the missing `dist/` entry. Contributor notes are in [`AGENTS.md`](AGENTS.md).

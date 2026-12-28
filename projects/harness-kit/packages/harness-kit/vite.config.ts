@@ -143,8 +143,15 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // Each lists what the kit offers, one vendor beside the next, or tells the reader which there are to choose from:
-    // the adapters, the presets of permissions and the package managers with their lockfiles.
-    files: ['src/features/config/model/config-adapters.ts', 'src/features/package-manager/model/package-manager.ts', 'src/features/permissions/model/permission-presets.ts', 'src/features/tracker/lib/tracker-source.ts'],
+    // the adapters, the presets of permissions, the package managers with their lockfiles, and the ways to install a
+    // tool that a preset names.
+    files: [
+      'src/features/config/model/config-adapters.ts',
+      'src/features/package-manager/model/package-manager.ts',
+      'src/features/permissions/model/permission-presets.ts',
+      'src/features/project-tool/model/tool-ecosystems.ts',
+      'src/features/tracker/lib/tracker-source.ts',
+    ],
     rules: {
       'house/vendor-module-name': 'off',
     },

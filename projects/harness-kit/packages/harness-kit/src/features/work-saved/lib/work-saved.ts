@@ -11,11 +11,6 @@ import { owedWork } from '#src/features/work-saved/model/work-saved.ts';
 import { folderLocation } from '#src/shared/model/git-location.ts';
 
 /**
- * The remote a branch is pushed to when the options name none.
- */
-const DEFAULT_REMOTE = 'origin';
-
-/**
  * The deploy branches of the project of the repository at a root; none when it resolves to no project.
  */
 const deployBranches = Effect.fnUntraced(function* (root: string) {
@@ -43,13 +38,12 @@ interface RepositoryBranches {
  * default branch of the remote (`<remote>/HEAD`, else `main`), read once per root for a decision.
  */
 const sharedBranchesByRoot = Effect.fnUntraced(function* (touches: readonly Touch[], options: WorkSavedOptions) {
-  const remote = options.remote ?? DEFAULT_REMOTE;
   const roots = pipe(touches, Array.map(Struct.get('root')), Array.dedupe);
 
   return yield* Effect.forEach(
     roots,
     Effect.fnUntraced(function* (root) {
-      const branches = yield* sharedBranches(Option.fromUndefinedOr(options.protectedBranches), defaultBranch(folderLocation(root), remote));
+      const branches = yield* sharedBranches(Option.fromUndefinedOr(options.protectedBranches), defaultBranch(folderLocation(root), options.remote));
 
       const found: RepositoryBranches = {
         branches,
@@ -100,7 +94,7 @@ const owedBy = Effect.fnUntraced(function* (touch: Touch, shared: readonly strin
 
   const status = yield* branchStatus(touch, {
     counted: isRequired(options, 'pushed'),
-    markers: skipMarkers(options),
+    markers: skipMarkers(options.skipStates),
   });
 
   return Option.flatMap(status, (found) => {
@@ -133,6 +127,6 @@ export const judgeWorkSaved = (options: WorkSavedOptions) => {
       return Option.none();
     }
 
-    return Option.some(owedWorkObjection(found, options.remote ?? DEFAULT_REMOTE, isRequired(options, 'pushed')));
+    return Option.some(owedWorkObjection(found, options.remote, isRequired(options, 'pushed')));
   });
 };

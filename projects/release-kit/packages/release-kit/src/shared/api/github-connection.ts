@@ -114,7 +114,7 @@ const isSpentRateLimit = (response: HttpClientResponse.HttpClientResponse) => {
 /**
  * Whether a request failed for a spent rate limit.
  */
-const failedForRateLimit = (error: unknown): error is StatusCodeFailure => {
+const isRateLimitFailure = (error: unknown): error is StatusCodeFailure => {
   return isStatusCodeFailure(error) && isSpentRateLimit(error.reason.response);
 };
 
@@ -177,7 +177,7 @@ const retryingTransient = (once: HttpClient.HttpClient) => {
       retryOn: 'errors-only',
       schedule: GITHUB_PAUSES,
       times: TRANSIENT_TRIES - 1,
-      while: failedForRateLimit,
+      while: isRateLimitFailure,
     }),
   );
 };

@@ -5,7 +5,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { filesDeployments } from '#src/features/observe/lib/observe-files.ts';
 import { releaseDeployments } from '#src/features/observe/lib/observe-project.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
-import { onceCurrent } from '#src/features/plan/model/lane-history.ts';
+import { hasBeenCurrent } from '#src/features/plan/model/lane-history.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { closeRejected, historyOf, laneDeployments, markRejected, openOrNewAmong } from '#src/features/steps/lib/lane-deployment.ts';
@@ -59,7 +59,7 @@ export const recordFilesRejection = Effect.fn('recordFilesRejection')(function* 
     return;
   }
 
-  yield* refuseSettled(release, onceCurrent(deployments, historyOf(config, release), release.version));
+  yield* refuseSettled(release, hasBeenCurrent(deployments, historyOf(config, release), release.version));
 
   const deployment = yield* openOrNewAmong(deployments)(config, release, release.tag);
 

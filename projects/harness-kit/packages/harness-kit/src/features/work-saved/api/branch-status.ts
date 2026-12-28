@@ -1,25 +1,22 @@
-import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { commitCount, gitFind, gitText } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Result, String } from 'effect';
+import { Array, Effect, Option, pipe, Predicate, Result, String } from 'effect';
 
 import { unansweredCommand } from '#src/features/git/model/git-failures.ts';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import type { BranchStatus } from '#src/features/work-saved/model/work-saved.ts';
+import { folderHolds } from '#src/shared/api/folder-files.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 
 /**
  * Whether one of the given entries of a git dir exists: an operation in progress.
  */
 export const operationInProgress = Effect.fnUntraced(function* (gitDir: string, markers: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
   const found = yield* Effect.forEach(
     markers,
     (marker) => {
-      return existsWhenReadable(fileSystem.exists(path.join(gitDir, marker)));
+      return folderHolds(gitDir, marker);
     },
     {
       concurrency: 'unbounded',

@@ -36,7 +36,7 @@ const decodeRecord = Schema.decodeOption(DigitsNumberSchema);
  * Whether the last sync at a stop, recorded as the time it began in milliseconds, lies within the debounce time of
  * `now`; a record that is not a time, or lies after `now`, counts as none.
  */
-const debounced = (recorded: Option.Option<string>, now: number, settings: CodeGraphSettings) => {
+const isDebounced = (recorded: Option.Option<string>, now: number, settings: CodeGraphSettings) => {
   return Option.exists(Option.flatMap(recorded, decodeRecord), (last) => {
     return last <= now && Duration.isLessThan(Duration.millis(now - last), settings.debounce);
   });
@@ -83,7 +83,7 @@ const claimSync = Effect.fnUntraced(function* (input: HookInput, entry: Construc
   const now = yield* Clock.currentTimeMillis;
   const recorded = yield* sessionState.read(input, markerOf(entry));
 
-  if (debounced(recorded, now, settings)) {
+  if (isDebounced(recorded, now, settings)) {
     return false;
   }
 

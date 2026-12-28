@@ -71,7 +71,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // The functions the browser suites run inside the page are sent there as their source text, without imports or the
     // module's scope (`Array` of `effect` is undefined there, as is every import and module constant): they use the
     // page's own arrays, strings and numbers, define their helpers inside, and measure the document.
-    files: ['tests/helpers/in-page.ts'],
+    files: ['tests/helpers/in-page-fit.ts', 'tests/helpers/in-page-focus.ts', 'tests/helpers/in-page-line-breaks.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
       // `house/no-import-in-page-function` keeps a function's helpers inside it, so its lines cannot be split off.
@@ -86,10 +86,10 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The pages are React, which has no mounts of the UI kit: the one component that listens to the whole document, for
-    // how the reader points, reaches it in a
+    // The pages are React, which has no mounts of the UI kit: the component that listens to the whole document, for how
+    // the reader points, and the one that asks whether the reader is near it and hears from its frame reach it in a
     // React effect (`useEffect`).
-    files: ['src/shared/ui/pointer-mark.tsx'],
+    files: ['src/shared/ui/pointer-mark.tsx', 'src/shared/ui/story.tsx'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -117,10 +117,11 @@ export default defineConfig(
     exemptions: PACKAGE_EXEMPTIONS,
     test: {
       // The pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead; `src/app/cli.ts`
-      // only runs the assembler on Node's file system, and the suites run the assembler itself.
+      // only runs the assembler on Node's file system and `src/app/build-if-stale.ts` only the pretest step, and the
+      // suites run the assembler and the step themselves.
       coverage: {
         ...HOUSE_COVERAGE,
-        exclude: ['src/app/cli.ts'],
+        exclude: ['src/app/build-if-stale.ts', 'src/app/cli.ts'],
       },
       // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
       // the list of its content's files: an edited page would stay stale in a cached list

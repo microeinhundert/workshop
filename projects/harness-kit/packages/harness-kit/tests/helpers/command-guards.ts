@@ -1,6 +1,6 @@
-import { Effect, Option } from 'effect';
+import { Effect } from 'effect';
 
-import { AgentIdSchema, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
@@ -15,18 +15,6 @@ const REPOSITORY = '/work/repository';
 export const bashIn = (command: string, cwd = REPOSITORY): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
     ...preToolUse(command),
-    cwd,
-  });
-};
-
-/**
- * A `PreToolUse` call of Bash from a subagent of the given type (it carries `agent_id`), from the given folder.
- */
-export const bashFromSubagent = (command: string, agentType: string, cwd = REPOSITORY): HookInput => {
-  return HookInputSchema.cases.PreToolUse.make({
-    ...preToolUse(command),
-    agentId: Option.some(AgentIdSchema.make('agent-1')),
-    agentType: Option.some(agentType),
     cwd,
   });
 };

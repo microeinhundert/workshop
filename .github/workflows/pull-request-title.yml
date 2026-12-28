@@ -1,0 +1,43 @@
+name: Pull request title
+
+# Checks the title of every pull request against the form of a commit's subject (docs/conventions/commits.md), since a
+# squash merge makes it the subject on main. It runs the command the commit hook runs, from the pull request's own
+# sources, and refuses the forms git writes itself. It is a workflow of its own so that correcting a title does not run
+# CI again. A newer push or edit cancels the run of the older one. To check a corrected title, edit it: a run started
+# again by hand reads the title it first ran with.
+#
+# The job has no condition, unlike CI's: GitHub counts a skipped job as passed.
+# - It runs for a draft too, so that a pull request marked ready has a result of its own on its newest commit.
+# - It runs for an edit of the description too, whose skipped run would replace the failure of a wrong title.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pull-request-title-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  title:
+    name: Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        uses: ./.github/actions/install
+      # The title is anyone's text: it reaches the command through the environment and standard input, never as part of
+      # the script.
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title

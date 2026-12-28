@@ -10,7 +10,7 @@ import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import type { Stage } from '#src/features/invocation/model/walk.ts';
 import { startsWithTilde, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { Assignment, SimpleCommand, Word } from '#src/features/syntax/model/syntax-tree.ts';
-import { wordExpands } from '#src/features/syntax/model/word-expansion.ts';
+import { isExpandedWord } from '#src/features/syntax/model/word-expansion.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
@@ -204,7 +204,7 @@ export const stageOf = (command: SimpleCommand, unwrapped: Unwrapped, scope: Sco
     values: argvValues(command, unwrapped, scope),
     words: Array.map(command.words, (word) => {
       return {
-        expands: wordExpands(word),
+        expands: isExpandedWord(word),
         text: wordText(word),
       };
     }),

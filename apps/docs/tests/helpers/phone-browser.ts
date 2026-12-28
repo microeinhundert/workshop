@@ -2,7 +2,8 @@ import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { measureCutOff, measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page-fit.ts';
+import { measureSplitLandingNames, measureSplitTableWords } from '#tests/helpers/in-page-line-breaks.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -41,6 +42,20 @@ export const READING_WIDTHS = [
 ];
 
 /**
+ * The widths a table is read at: those of the phones, a laptop's, and an upright tablet's, where the sidebar leaves the
+ * page less room than a wide phone has.
+ */
+export const TABLE_WIDTHS = [
+  ...PHONE_WIDTHS,
+  {
+    width: 768,
+  },
+  {
+    width: DESKTOP_WIDTH,
+  },
+];
+
+/**
  * The elements reaching past the right edge, from the one reaching least far; the sort keeps the order of the document
  * among those reaching as far, so the last is the innermost of the widest.
  */
@@ -67,7 +82,7 @@ export const scopedWidthContext = (browser: Browser, width: number) => {
 };
 
 /**
- * A measurement in a page: the page and its URL, what it measures, and the function of `tests/helpers/in-page.ts` that
+ * A measurement in a page: the page and its URL, what it measures, and the function of an `in-page-*.ts` module that
  * measures it inside the page.
  */
 export interface Measurement<Value> {
@@ -137,10 +152,25 @@ export const widthProblems = Effect.fn('widthProblems')(function* (context: Brow
 }, Effect.scoped);
 
 /**
- * The tables, and the command of the landing page, that the page at the URL in the context cuts at the edge of their
- * box, named by its path.
+ * What is wrong with the code of the landing page at the URL in the context: a name that breaks although a line holds
+ * it whole.
  */
-export const cutOffProblems = Effect.fn('cutOffProblems')(function* (context: BrowserContext, url: string, path: string) {
+export const landingCodeProblems = Effect.fn('landingCodeProblems')(function* (context: BrowserContext, url: string) {
+  const page = yield* scopedPage(context, url);
+
+  return yield* measured({
+    awaited: 'the names split in the code of the landing page',
+    measure: measureSplitLandingNames,
+    page,
+    url,
+  });
+}, Effect.scoped);
+
+/**
+ * What is wrong with the tables of the page at the URL in the context, named by its path: one that is cut at the edge
+ * of its box, as the command of the landing page may be too, and code in one that breaks inside a word.
+ */
+export const tableProblems = Effect.fn('tableProblems')(function* (context: BrowserContext, url: string, path: string) {
   const page = yield* scopedPage(context, url);
 
   const cut = yield* measured({
@@ -150,7 +180,18 @@ export const cutOffProblems = Effect.fn('cutOffProblems')(function* (context: Br
     url,
   });
 
-  return Array.map(cut, (problem) => {
+  const split = yield* measured({
+    awaited: 'the words split in the code of its tables',
+    measure: measureSplitTableWords,
+    page,
+    url,
+  });
+
+  const splitTexts = Array.map(split, (code) => {
+    return `${code} breaks inside a word`;
+  });
+
+  return Array.map(Array.appendAll(cut, splitTexts), (problem) => {
     return `/${path}: ${problem}`;
   });
 }, Effect.scoped);

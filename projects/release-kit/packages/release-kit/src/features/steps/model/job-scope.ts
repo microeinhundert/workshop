@@ -24,7 +24,7 @@ export interface StageRun {
 /**
  * Whether a release of a workspace into a lane is in a job's scope.
  */
-export const inScope = (scope: JobScope) => {
+export const isInScope = (scope: JobScope) => {
   return ({ lane, workspace }: { readonly lane: string; readonly workspace: string }) => {
     const target = Option.match(scope.target, {
       onNone: Function.constTrue,
@@ -50,7 +50,7 @@ export const inScope = (scope: JobScope) => {
  * job's target and lane.
  */
 export const scopedPlan = (plan: ReleasePlan, scope: JobScope): ReleasePlan => {
-  const kept = inScope(scope);
+  const kept = isInScope(scope);
 
   return Struct.evolve(plan, {
     approved: Array.filter(kept),

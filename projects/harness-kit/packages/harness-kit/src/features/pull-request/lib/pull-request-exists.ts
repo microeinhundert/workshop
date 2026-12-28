@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, String } from 'effect';
 
 import { headPullRequest } from '#src/features/forge/lib/branch-pull-request.ts';
-import { copyTarget, listed, originalBranch, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
+import { copyTarget, isListed, originalBranch, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
 import { deployBranchesWith } from '#src/features/project/lib/deploy-branches.ts';
 import { commitBeyond, commitOf, isAncestor, mergeBase, remoteBranches, sharedBranchesAt } from '#src/features/pull-request/api/branch-refs.ts';
 import { ownCommit } from '#src/features/pull-request/lib/pull-request-inherited.ts';
@@ -59,7 +59,7 @@ const isNamed = (touch: Touch, options: PrExistsOptions, globs: readonly string[
   return (ref: string) => {
     const name = branchName(ref, options);
 
-    return name !== touch.branch && listed(globs, name);
+    return name !== touch.branch && isListed(globs, name);
   };
 };
 
@@ -150,7 +150,7 @@ const newestFork = (touch: Touch, forks: readonly ForkPoint[]) => {
  */
 const integrationAt = (touch: Touch, { forks, point }: Forks, options: PrExistsOptions) => {
   const integrations = Array.filter(forks, (fork) => {
-    return listed(options.integrationBranches, branchName(fork.ref, options));
+    return isListed(options.integrationBranches, branchName(fork.ref, options));
   });
 
   return Effect.findFirst(integrations, (fork) => {
@@ -274,7 +274,7 @@ const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: Pr
  * Whether a touched branch is never asked: a shared or deploy branch, gone, or found with a pull request lately.
  */
 const spared = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch, shared: readonly string[]) {
-  if (listed([...shared, ...context.deploy], touch.branch)) {
+  if (isListed([...shared, ...context.deploy], touch.branch)) {
     return true;
   }
 
