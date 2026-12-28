@@ -1,7 +1,8 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
-import { Deferred, Effect, Fiber, Function, Layer } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Function, Layer } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import type { AnnouncedShow } from '#src/features/announcement/model/announcements.ts';
 import { announced, announcing, artist, heard, heldVoice, launcherFolder, TAKEN } from '#tests/helpers/announcement-runs.ts';
@@ -11,8 +12,22 @@ import { announced, announcing, artist, heard, heldVoice, launcherFolder, TAKEN 
  */
 const REFUSED: AnnouncedShow<'refused'> = {
   begin: Function.constant(Effect.fail('refused')),
+  isRefused: Function.constTrue,
   over: Effect.never,
 };
+
+/**
+ * A Show whose Opening ends after a second.
+ */
+const ENDING = {
+  ...TAKEN,
+  over: Effect.sleep(Duration.seconds(1)),
+};
+
+/**
+ * Lets that second pass, and everything happen that waited for it.
+ */
+const passed = TestClock.adjust(Duration.seconds(1));
 
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   buildPerTest: true,
@@ -51,7 +66,6 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     return Effect.gen(function* () {
       const folder = yield* launcherFolder;
       const { goOn, speak, started } = yield* heldVoice;
-      const ended = yield* Deferred.make<void>();
 
       const { spoken, value } = yield* announcing(
         folder,
@@ -59,13 +73,9 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
           yield* announced(artist('Daft Punk'));
           yield* Deferred.await(started);
 
-          const skipped = yield* announced(artist('Justice'), {
-            ...TAKEN,
-            over: Deferred.await(ended),
-          });
+          const skipped = yield* announced(artist('Justice'), ENDING);
 
-          yield* Deferred.succeed(ended, undefined);
-          yield* Effect.yieldNow;
+          yield* passed;
           yield* Deferred.succeed(goOn, undefined);
 
           return yield* heard(skipped, 'welcome');
@@ -82,22 +92,17 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     return Effect.gen(function* () {
       const folder = yield* launcherFolder;
       const { goOn, speak, started } = yield* heldVoice;
-      const ended = yield* Deferred.make<void>();
 
       const { value } = yield* announcing(
         folder,
         Effect.gen(function* () {
           yield* announced(artist('Daft Punk'));
           yield* Deferred.await(started);
-          yield* announced(artist('Justice'), {
-            ...TAKEN,
-            over: Deferred.await(ended),
-          });
+          yield* announced(artist('Justice'), ENDING);
 
           const again = yield* announced(artist('Justice'));
 
-          yield* Deferred.succeed(ended, undefined);
-          yield* Effect.yieldNow;
+          yield* passed;
           yield* Deferred.succeed(goOn, undefined);
 
           return yield* heard(again, 'welcome');

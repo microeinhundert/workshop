@@ -1,10 +1,10 @@
 import { type ShowStart, StageEndpoint, type StageRemote, StageTransport } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, Struct, SubscriptionRef } from 'effect';
+import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Predicate, Ref, Schema, Struct, SubscriptionRef } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
 import { isRunFailure, runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { type StageCommandFailure, StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { type FlashAnswer, StageControl, type StageProgram, type TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
@@ -23,7 +23,14 @@ const decodeTransport = Schema.decodeEffect(StageTransport);
 const isUnderway = StageRun.isAnyOf(['Running', 'Starting']);
 
 /**
- * Sends a command to the connected Stage; whatever keeps it from being taken is the cause of its refusal.
+ * Whether a failure leaves open what the Stage did with a command that was sent to it: no answer came, or none that can
+ * be read.
+ */
+const isLeftOpen = Predicate.or(Predicate.isTagged('RemoteControlUnreachable'), Predicate.isTagged('RemoteAnswerUnreadable'));
+
+/**
+ * Sends a command to the connected Stage. Whatever keeps it from being taken, or its answer from coming, is the cause
+ * of the failure.
  */
 const commanded = Effect.fnUntraced(
   function* <Failure>({ remote }: StageBoard, send: (stageRemote: StageRemote['Service']) => Effect.Effect<void, Failure>) {
@@ -32,7 +39,13 @@ const commanded = Effect.fnUntraced(
 
     yield* send(stageRemote);
   },
-  Effect.mapError((cause) => {
+  Effect.mapError((cause): StageCommandFailure => {
+    if (isLeftOpen(cause)) {
+      return StageCommandUnanswered.make({
+        cause,
+      });
+    }
+
     return StageCommandRefused.make({
       cause,
     });

@@ -2,8 +2,9 @@ import { Effect, Function } from 'effect';
 import { _electron, type ElectronApplication, type Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
+import type { FilledField } from '#tests/helpers/filled-fields.ts';
 import { quitInElectron } from '#tests/helpers/in-electron.ts';
-import type { FilledField, PressedButton } from '#tests/helpers/measured-screens.ts';
+import type { PressedButton } from '#tests/helpers/measured-screens.ts';
 
 /**
  * Opens the Launcher of the build with these variables as its whole environment, and closes it with the scope

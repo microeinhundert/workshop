@@ -6,10 +6,12 @@
   - group "The Opening":
     - text: Artist
     - textbox "Artist" [invalid]
+    - status
     - paragraph: Type something that shows.
     - text: Say it as
     - textbox "Say it as" [invalid]
-    - paragraph: Type something that shows.
+    - status
+    - paragraph: Type letters or digits.
     - text: Opening
     - switch "Opening" [checked]
     - paragraph: Plays before every Show.

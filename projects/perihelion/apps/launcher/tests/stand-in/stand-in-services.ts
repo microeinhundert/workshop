@@ -1,10 +1,11 @@
+import type { ShowStart } from '@microeinhundert/perihelion-remote-control';
 import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Predicate, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { keptOpeningSettingLayer } from '#src/features/opening/api/kept-opening-setting.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
@@ -65,12 +66,12 @@ const INSTALLATION: readonly InstallState[] = [
 ];
 
 /**
- * Waits until the file a test names is there, so the download is still running when the test looks, however slow the
- * machine is. Without a name it waits for nothing.
+ * Waits until the file a test names in the variable is there, so that what comes after it has not happened yet when the
+ * test looks, however slow the machine is. Without a name it waits for nothing.
  */
-const downloadMayGoOn = Effect.gen(function* () {
+const fileNamedBy = Effect.fnUntraced(function* (variable: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const file = yield* Config.option(Config.String('STAND_IN_FINISH_FILE'));
+  const file = yield* Config.option(Config.String(variable));
 
   if (Option.isSome(file)) {
     yield* Effect.repeat(fileSystem.exists(file.value), {
@@ -78,7 +79,7 @@ const downloadMayGoOn = Effect.gen(function* () {
       until: Boolean,
     });
   }
-}).pipe(Effect.orDie);
+}, Effect.orDie);
 
 /**
  * Passes through the states of an installation, whose download goes on once it may.
@@ -91,7 +92,7 @@ const installIn = (state: SubscriptionRef.SubscriptionRef<InstallState>) => {
       yield* Effect.sleep(STEP);
 
       if (InstallState.guards.Downloading(next)) {
-        yield* downloadMayGoOn;
+        yield* fileNamedBy('STAND_IN_FINISH_FILE');
       }
     }),
     {
@@ -229,28 +230,50 @@ const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRe
 });
 
 /**
+ * What starts the Show. As the Stage does, it answers at once and tells of the Show a little later. Its answer is lost
+ * where a test asks for that.
+ */
+const startsShow = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRef<StageRun>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const scope = yield* Effect.scope;
+  const isAnswerLost = yield* Config.withDefault(Config.Boolean('STAND_IN_LOSES_ANSWER'), false);
+
+  const answer = Effect.when(
+    Effect.failSync(() => {
+      return StageCommandUnanswered.make({});
+    }),
+    Effect.succeed(isAnswerLost),
+  );
+
+  return (start: ShowStart) => {
+    return fileNamedBy('STAND_IN_SHOW_FILE').pipe(Effect.andThen(SubscriptionRef.set(run, startedRun(start))), Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.forkIn(scope), Effect.andThen(answer), Effect.asVoid);
+  };
+});
+
+/**
  * What takes the commands to a Stage that is not held.
  */
-const obeying = (run: SubscriptionRef.SubscriptionRef<StageRun>): StageCommands => {
+const obeying = (run: SubscriptionRef.SubscriptionRef<StageRun>, startShow: StageCommands['startShow']): StageCommands => {
   return {
     answerFlashWarning: () => {
       return SubscriptionRef.updateSome(run, answeredRun);
     },
     setTransport: goTo(run),
     skipOpening: SubscriptionRef.updateSome(run, skippedRun),
-    startShow: (start) => {
-      return SubscriptionRef.set(run, startedRun(start));
-    },
+    startShow,
   };
 };
 
 /**
- * What takes the commands to a Stage that is held in one state: it refuses them all.
+ * What takes the commands to a Stage that is held in one state: it refuses them all, and does not answer the one that
+ * skips the Opening, so that the page has both to say.
  */
 const REFUSING: StageCommands = {
   answerFlashWarning: goNowhere,
   setTransport: goNowhere,
-  skipOpening: goNowhere(),
+  skipOpening: Effect.failSync(() => {
+    return StageCommandUnanswered.make({});
+  }),
   startShow: goNowhere,
 };
 
@@ -273,8 +296,10 @@ const standInStage = Effect.gen(function* () {
     yield* SubscriptionRef.updateSome(run, playedOn).pipe(Effect.repeat(Schedule.spaced(TELLING)), Effect.forkScoped);
   }
 
+  const startShow = yield* startsShow(run);
+
   return StageControl.of({
-    ...(Option.isSome(held) ? REFUSING : obeying(run)),
+    ...(Option.isSome(held) ? REFUSING : obeying(run, startShow)),
     changes: SubscriptionRef.changes(run),
     start: Function.constant(startIn(run)),
     stop: SubscriptionRef.set(run, StageRun.cases.Stopped.make({})),

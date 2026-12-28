@@ -70,11 +70,15 @@ describe('runningScreen', () => {
       Option.some({
         artist: {
           fault: Option.none(),
+          help: 'Leave it empty for an Opening without a name.',
+          isDisabled: false,
           value: '',
         },
         isOpeningPlayed: true,
         sayAs: {
           fault: Option.none(),
+          help: 'Fill in the artist first.',
+          isDisabled: true,
           value: '',
         },
       }),

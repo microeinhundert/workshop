@@ -16,6 +16,7 @@ const announcementsLayer = Layer.succeed(
   Announcements,
   Announcements.of({
     announce: Function.constant(Effect.succeed(AnnouncementId.make(String.repeat('0', 64)))),
+    beginUnannounced: Function.identity,
     stageVariables: {
       PERIHELION_ANNOUNCEMENTS_PORT: '49152',
     },

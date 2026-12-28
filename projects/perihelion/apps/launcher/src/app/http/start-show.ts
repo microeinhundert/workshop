@@ -1,6 +1,6 @@
 import { formOf } from '@microeinhundert/effect-router';
 import type { ArtistName } from '@microeinhundert/perihelion-remote-control';
-import { Effect, Option, Record } from 'effect';
+import { Effect, Option, Predicate, Record } from 'effect';
 
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
 import { openingOver } from '#src/features/playback/lib/opening-over.ts';
@@ -37,8 +37,23 @@ const openShow = Effect.fnUntraced(function* (artist: Option.Option<ArtistName>,
         hasOpening: true,
       });
     },
+    isRefused: Predicate.isTagged('StageCommandRefused'),
     over: openingOver(stageControl),
   });
+});
+
+/**
+ * Starts the Show on its first beat.
+ */
+const startBare = Effect.gen(function* () {
+  const { beginUnannounced } = yield* Announcements;
+  const { startShow } = yield* StageControl;
+
+  yield* beginUnannounced(
+    startShow({
+      hasOpening: false,
+    }),
+  );
 });
 
 /**
@@ -53,11 +68,7 @@ export const action = routes.handler((args) => {
         return yield* openShow(Option.fromUndefinedOr(artist), Option.fromUndefinedOr(sayAs));
       }
 
-      const { startShow } = yield* StageControl;
-
-      return yield* startShow({
-        hasOpening,
-      });
+      return yield* startBare;
     }),
   );
 });

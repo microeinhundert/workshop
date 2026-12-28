@@ -1,4 +1,5 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
+import { Array } from 'effect';
 import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
@@ -64,6 +65,28 @@ BeforeTheShow.test('is worked with the keyboard alone, in the order it is read',
   });
 });
 
+BeforeTheShow.test('asks how the name is said only once there is one', async ({ canvas, step, userEvent }) => {
+  const sayAs = canvas.getByRole('textbox', {
+    name: 'Say it as',
+  });
+
+  await step('without an artist it waits, and says for what', async () => {
+    await expect(sayAs).toBeDisabled();
+    await expect(sayAs).toHaveAccessibleDescription('Fill in the artist first.');
+  });
+
+  await step('with one it can be filled in', async () => {
+    await userEvent.click(
+      canvas.getByRole('textbox', {
+        name: 'Artist',
+      }),
+    );
+    await pressKeys('Moderat');
+    await expect(sayAs).toBeEnabled();
+    await expect(sayAs).toHaveAccessibleDescription('If the voice gets it wrong.');
+  });
+});
+
 BeforeTheShow.test('starts the Show from a field with Enter', async ({ canvas, step, userEvent }) => {
   await step('the name is typed and Enter pressed', async () => {
     await userEvent.click(
@@ -94,10 +117,15 @@ TurnedOff.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 TurnedOff.test('fits the largest window', LARGEST_WINDOW, fits);
 
-TurnedOff.test('takes no name', async ({ canvas }) => {
+TurnedOff.test('takes no name, nor how one is said', async ({ canvas }) => {
   await expect(
     canvas.getByRole('textbox', {
       name: 'Artist',
+    }),
+  ).toBeDisabled();
+  await expect(
+    canvas.getByRole('textbox', {
+      name: 'Say it as',
     }),
   ).toBeDisabled();
 });
@@ -117,6 +145,27 @@ export const NamesTooLong = meta.story({
 NamesTooLong.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 NamesTooLong.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NamesTooLong.test('says what to do, and asks for no Show', async ({ canvas, step }) => {
+  const artist = canvas.getByRole('textbox', {
+    name: 'Artist',
+  });
+
+  const start = canvas.getByRole('button', {
+    name: 'Start the Show',
+  });
+
+  await step('the field says by how much its name is too long', async () => {
+    await expect(artist).toHaveFocus();
+    await expect(artist).toHaveAccessibleDescription('Shorten it by 120 characters.');
+  });
+
+  await step('Enter leaves the button ready, which waits once a Show is asked for', async () => {
+    await pressKeys('{Enter}');
+    await expect(artist).toHaveFocus();
+    await expect(start).toHaveAttribute('aria-disabled', 'false');
+  });
+});
 
 NamesTooLong.test('takes the keyboard to the first of them, and lets go once it is right', async ({ canvas, step }) => {
   const artist = canvas.getByRole('textbox', {
@@ -142,6 +191,7 @@ NamesTooLong.test('takes the keyboard to the first of them, and lets go once it 
     await pressKeys('{Enter}');
     await expect(sayAs).toHaveFocus();
     await expect(sayAs).toBeInvalid();
+    await expect(sayAs).toHaveAccessibleDescription('Shorten it by 176 characters.');
   });
 });
 
@@ -158,6 +208,41 @@ export const NamesNobodyCanSee = meta.story({
 NamesNobodyCanSee.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 NamesNobodyCanSee.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The wall shows any script, but the voice reads only Latin letters, so how a name is said has to be written in them.
+ */
+export const NameTheVoiceCannotRead = meta.story({
+  args: {
+    screen: 'a name the voice cannot read',
+  },
+  name: 'Name the voice cannot read',
+  tags: ['picture'],
+});
+
+NameTheVoiceCannotRead.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NameTheVoiceCannotRead.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NameTheVoiceCannotRead.test('tells a screen reader what is wrong as it changes under the keyboard', async ({ canvas, step }) => {
+  const sayAs = canvas.getByRole('textbox', {
+    name: 'Say it as',
+  });
+
+  await step('the field has the keyboard and is read with its fault', async () => {
+    await expect(sayAs).toHaveFocus();
+    await expect(sayAs).toHaveAccessibleDescription('Use the letters A to Z.');
+  });
+
+  await step('another fault is told by itself', async () => {
+    await pressKeys('{Backspace}!');
+    await expect(
+      Array.map(canvas.getAllByRole('status'), ({ textContent }) => {
+        return textContent;
+      }),
+    ).toContain('Type letters or digits.');
+  });
+});
 
 /**
  * The Opening plays. The name fills with light until the Show begins, beside how long that still takes, and the Opening

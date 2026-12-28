@@ -15,27 +15,25 @@ interface QuestionViewProps {
 }
 
 /**
- * Props of {@link NameField}: which name it is for, and the words round it.
+ * Props of {@link NameField}: which name it is for, and what it is called.
  */
 interface NameFieldProps extends QuestionViewProps {
-  readonly help: string;
   readonly label: string;
   readonly name: FieldName;
 }
 
 /**
- * A field for a name, from which Enter starts the Show as the main button does. Without the Opening nobody is
- * announced, so the names wait until it is on again.
+ * A field for a name, from which Enter starts the Show as the main button does.
  */
-const NameField = ({ hands: { fieldRefs, onCommand, onField }, help, label, name, question }: NameFieldProps) => {
-  const { fault, value } = question[name];
+const NameField = ({ hands: { fieldRefs, onCommand, onField }, label, name, question }: NameFieldProps) => {
+  const { fault, help, isDisabled, value } = question[name];
 
   return (
     <TextField
       fault={fault}
       fieldRef={fieldRefs[name]}
       help={help}
-      isDisabled={!question.isOpeningPlayed}
+      isDisabled={isDisabled}
       label={label}
       onChange={(typed) => {
         onField(name, typed);
@@ -56,8 +54,8 @@ export const QuestionView = ({ hands, question }: QuestionViewProps): ReactEleme
 
   return (
     <FormRow label="The Opening">
-      <NameField hands={hands} help="Leave it empty for an Opening without a name." label="Artist" name="artist" question={question} />
-      <NameField hands={hands} help="If the voice gets it wrong." label="Say it as" name="sayAs" question={question} />
+      <NameField hands={hands} label="Artist" name="artist" question={question} />
+      <NameField hands={hands} label="Say it as" name="sayAs" question={question} />
       <Switch help="Plays before every Show." isOn={question.isOpeningPlayed} label="Opening" onTurn={onOpening} />
     </FormRow>
   );

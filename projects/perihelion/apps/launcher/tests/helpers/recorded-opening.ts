@@ -32,18 +32,25 @@ const announcedWords = (artist: Option.Option<AnnouncedArtist>): string => {
 };
 
 /**
- * Announcements that only write down whom they were for, and begin the Show.
+ * Announcements that only write down whom they were for, begin the Show, and write down whether that surely failed.
  */
 const announcementsLayer = ({ calls }: RecordedOpening) => {
   return Layer.succeed(
     Announcements,
     Announcements.of({
-      announce: Effect.fnUntraced(function* (artist, { begin }) {
+      announce: Effect.fnUntraced(function* (artist, { begin, isRefused }) {
         yield* Ref.update(calls, Array.append(announcedWords(artist)));
-        yield* begin(RECORDED_ANNOUNCEMENT);
+        yield* begin(RECORDED_ANNOUNCEMENT).pipe(
+          Effect.tapError((failure) => {
+            return Ref.update(calls, Array.append(isRefused(failure) ? 'surely not begun' : 'may have begun'));
+          }),
+        );
 
         return RECORDED_ANNOUNCEMENT;
       }),
+      beginUnannounced: (begin) => {
+        return Effect.andThen(Ref.update(calls, Array.append('begin unannounced')), begin);
+      },
       stageVariables: {},
       voice: Stream.succeed('ready'),
     }),

@@ -51,6 +51,7 @@ export const INSTALLED = InstallState.cases.Installed.make({
 interface Receiver {
   readonly install: InstallState;
   readonly isRefusing?: boolean;
+  readonly isSilent?: boolean;
 }
 
 /**

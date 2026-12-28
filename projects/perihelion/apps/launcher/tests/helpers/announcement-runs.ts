@@ -118,8 +118,9 @@ export const artist = (name: string) => {
 /**
  * A Show the Stage takes at once, whose Opening does not end by itself.
  */
-export const TAKEN: AnnouncedShow<never> = {
+export const TAKEN = {
   begin: Function.constant(Effect.void),
+  isRefused: Function.constTrue,
   over: Effect.never,
 };
 

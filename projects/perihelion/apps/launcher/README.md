@@ -129,10 +129,12 @@ What is never sent is a picture of the screen, a dump of memory, or what is in t
 A Show that starts from its beginning opens with the [Opening](../docs/content/docs/%28guides%29/lights/opening.mdx), 26 seconds in which the artist's name stands on the LED wall and the [voice](#the-voice) announces it. The Launcher asks for it once the warning of flashing light is answered, on the page "Who is on stage?":
 
 - **Artist** is the name, which the wall shows as it is typed. Without one the wall shows PERIHELION, and the voice welcomes to it.
-- **Say it as** is how the voice says the name, where it gets it wrong. The wall does not show it.
+- **Say it as** is how the voice says the name, where it gets it wrong. The wall does not show it. Without an artist there is nothing to say in another way, and the field waits for one.
 - **Opening** turns the Opening off, and on again. The choice holds for every Show and is kept in `opening.json`; the page says so where it cannot be saved, and the choice holds until the Launcher quits. Without the Opening nothing is announced and the Show starts on its first beat.
 
-"Start the Show" takes a name of at most 120 characters with something in it that shows. It takes the keyboard to a field that holds another, which says what to do about it.
+"Start the Show" takes an artist of at most 120 characters with something in it that shows, and in "Say it as" only what [the voice can say](#the-voice): letters from A to Z, with or without an accent, and digits, about 64 letters long at most, where a digit counts as four. It takes the keyboard to a field that holds another, which says what to do about it, to a screen reader too.
+
+The Show is asked for once, however often Enter or the button is pressed. Where the Stage does not answer a command, it may have carried it out all the same, so the window does not say that it failed: it says "The Stage didn’t answer. If nothing changes, try again, or close the Stage and start it again." until the Stage tells something new.
 
 While the Opening plays, the window counts down to the Show's first beat. "Pause" holds the Opening and "Play" goes on from there. "Skip" ends it within a second, and is not offered while it is held. "Start over" on a paused Opening or Show leads back to the page, with the names still in it. A pause, a move on the timeline and the Show starting over by itself never bring the Opening on.
 
@@ -144,7 +146,7 @@ The Launcher announces an artist in a voice of its own: "Ladies and gentlemen." 
 
 It is the voice Vyrmathrax of the open speech model Phonon 31m ([why these](../../docs/research/announcer-voice.md)). The Launcher does not change its depth. It cuts the silence around the words, evens them out with a light compressor and brings each part to the same peak, -1 dB. The hall's reverb is the Stage's to add.
 
-**How a name is said.** What stands in "Say it as" comes first, then the list of known names in `src/features/announcement/model/known-names.ts` (`deadmau5` is said "dead mouse"), then the name as it is written. A name the voice cannot say gets the generic words: one with a letter that is not Latin, one of signs alone such as `!!!`, or one that takes longer than about five seconds.
+**How a name is said.** What stands in "Say it as" comes first, then the list of known names in `src/features/announcement/model/known-names.ts` (`deadmau5` is said "dead mouse"), then the name as it is written. An artist whose name the voice cannot say gets the generic words: one with a letter that is not Latin, one of signs alone such as `!!!`, or one that takes longer than about five seconds.
 
 **How the Stage gets it.** The Launcher starts the Stage with `PERIHELION_ANNOUNCEMENTS_PORT`, a port of 127.0.0.1 that is another one at every start. There an announcement has two files:
 
@@ -153,7 +155,7 @@ It is the voice Vyrmathrax of the open speech model Phonon 31m ([why these](../.
 
 Both are WAV files of 24 kHz, 16 bits and one channel. The ID is 64 hexadecimal digits, and the same words have the same one at every start. A request for an announcement that is still being made is answered once it is there. Anything else is refused, with 404 where the address can be read at all: another path, an ID nobody was given, an announcement that could not be made or was given up, and a request a web page makes.
 
-The voice makes one announcement at a time, and Shows that are asked for at once begin one after the other. What a Show has begun with is made whatever else is asked for, until its Opening has ended or was skipped. Only then is one that still waits given up, as is one whose Show the Stage refused: a person who tries several names waits for one, not for all of them.
+The voice makes one announcement at a time, and Shows that are asked for at once begin one after the other, those without an Opening too. What a Show has begun with, or may have begun with as the Stage did not answer, is made whatever else is asked for, until its Opening has ended or was skipped. Only then is one that still waits given up, as is one whose Show the Stage refused: a person who tries several names waits for one, not for all of them.
 
 **When there is no voice.** Nothing waits for it: the Opening plays without the words, and the window says that it does. `launcher.log` then has a line `announcement_failed` with the reason, or `announcements_not_served` where no port could be opened, in which case the Stage gets no variable.
 

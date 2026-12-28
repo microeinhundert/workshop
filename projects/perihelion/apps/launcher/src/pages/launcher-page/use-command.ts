@@ -1,4 +1,4 @@
-import { Function, Option } from 'effect';
+import { Function, Option, Struct } from 'effect';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
@@ -17,7 +17,7 @@ export interface CommandSender {
    */
   readonly isStopAsked: boolean;
   /**
-   * What to say of the last command, a sentence each, where it was refused.
+   * What to say of the last command, a sentence each, where it was refused or not answered.
    */
   readonly refusal: Option.Option<readonly string[]>;
   /**
@@ -27,10 +27,11 @@ export interface CommandSender {
 }
 
 /**
- * A command that was sent: the path it went to, and the key of the screen it was sent from.
+ * A command that was sent: the path it went to, what the page showed then, and whether that has changed since.
  */
 interface SentCommand extends Pick<CommandForm, 'path'> {
-  readonly screenKey: string;
+  readonly isLeft: boolean;
+  readonly place: string;
 }
 
 /**
@@ -58,33 +59,64 @@ const usePost = () => {
 };
 
 /**
- * Sends commands to the Launcher's routes, and says what became of the last one. A refusal is said only while the page
- * still has the screen, given by its key, that the command was sent from: on another one it is of no use any more.
+ * Keeps which command was sent last, and whether the page has shown another place since.
  */
-export const useCommand = (screenKey: string): CommandSender => {
-  const { data, isBusy, post } = usePost();
+const useSentCommand = (place: string) => {
   const [sent, setSent] = useState(Option.none<SentCommand>);
-  const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalWords(data.failure)) : Option.none<readonly string[]>();
 
-  const isStopSent = Option.exists(sent, ({ path }) => {
+  const isLeaving = Option.exists(sent, (command) => {
+    return !command.isLeft && command.place !== place;
+  });
+
+  // React renders again at once, before it shows anything of this render.
+  if (isLeaving) {
+    setSent(
+      Option.map(
+        Struct.assign({
+          isLeft: true,
+        }),
+      ),
+    );
+  }
+
+  return {
+    note: ({ path }: CommandForm) => {
+      setSent(
+        Option.some({
+          isLeft: false,
+          path,
+          place,
+        }),
+      );
+    },
+    sent,
+  };
+};
+
+/**
+ * Sends commands to the Launcher's routes, and says what became of the last one. A refusal is said only until the page
+ * shows another place than the one the command was sent from: by then the Stage has said itself what it does.
+ */
+export const useCommand = (place: string): CommandSender => {
+  const { data, isBusy, post } = usePost();
+  const { note, sent } = useSentCommand(place);
+
+  const isFromHere = Option.exists(sent, ({ isLeft }) => {
+    return !isLeft;
+  });
+
+  const isStop = Option.exists(sent, ({ path }) => {
     return path === STOP_FORM.path;
   });
 
-  const isSentFromHere = Option.exists(sent, (command) => {
-    return command.screenKey === screenKey;
-  });
+  const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalWords(data.failure)) : Option.none<readonly string[]>();
 
   return {
     isBusy,
-    isStopAsked: isStopSent && Option.isNone(refusal),
-    refusal: Option.filter(refusal, Function.constant(isSentFromHere)),
+    isStopAsked: isStop && Option.isNone(refusal),
+    refusal: Option.filter(refusal, Function.constant(isFromHere)),
     send: (form) => {
-      setSent(
-        Option.some({
-          path: form.path,
-          screenKey,
-        }),
-      );
+      note(form);
 
       return post(form);
     },

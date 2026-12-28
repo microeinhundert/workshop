@@ -2,7 +2,7 @@ import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
- * The Stage did not take a command: it is not running, or it answered with a refusal.
+ * The Stage did not take a command: it is not connected, or it answered with a refusal.
  */
 export class StageCommandRefused extends Schema.TaggedError<
   StageCommandRefused,
@@ -12,6 +12,24 @@ export class StageCommandRefused extends Schema.TaggedError<
 >()('StageCommandRefused', {
   cause: ServerOnlyCause,
 }) {}
+
+/**
+ * No answer to a command came from the Stage, or none that can be read, so nobody knows whether it was carried out: the
+ * connection broke, or the Stage took too long. What the Stage tells next says so.
+ */
+export class StageCommandUnanswered extends Schema.TaggedError<
+  StageCommandUnanswered,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StageCommandUnanswered', {
+  cause: ServerOnlyCause,
+}) {}
+
+/**
+ * What comes in place of the word that the Stage has carried out a command.
+ */
+export type StageCommandFailure = StageCommandRefused | StageCommandUnanswered;
 
 /**
  * The process of the Stage has ended, though nobody asked it to.

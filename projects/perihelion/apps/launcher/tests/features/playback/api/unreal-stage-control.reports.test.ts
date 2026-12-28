@@ -160,7 +160,9 @@ describe(
 
           const sent = yield* tracesOf(
             Effect.gen(function* () {
-              const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4));
+              const stageControl = yield* controlAt(stage.endpoint, {
+                start: Duration.seconds(4),
+              });
 
               yield* stageControl.start(stage);
               yield* runWhere(stageControl, StageRun.guards.Lost);

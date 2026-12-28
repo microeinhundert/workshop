@@ -22,6 +22,7 @@ export const standInAnnouncementsLayer = (voice: VoiceState) => {
       announce: (_artist, { begin }) => {
         return Effect.as(begin(ANNOUNCEMENT), ANNOUNCEMENT);
       },
+      beginUnannounced: Function.identity,
       stageVariables: {},
       voice: Stream.succeed(voice),
     }),

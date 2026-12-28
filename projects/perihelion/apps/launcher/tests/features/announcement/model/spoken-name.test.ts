@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, pipe, String } from 'effect';
 
-import { spokenName } from '#src/features/announcement/model/spoken-name.ts';
+import { SpokenFault, spokenFault, spokenName } from '#src/features/announcement/model/spoken-name.ts';
 
 /**
  * What the voice says for a name nobody corrected.
@@ -91,6 +91,43 @@ describe('spokenName', () => {
     },
   ])('says no name for $why', ({ name }) => {
     assert.deepStrictEqual(saidFor(name), Option.none());
+  });
+
+  it.each([
+    {
+      fault: Option.none(),
+      name: 'Hikaru Utada',
+    },
+    {
+      fault: Option.none(),
+      name: String.repeat('a', 64),
+    },
+    {
+      fault: Option.some(SpokenFault.cases.LetterUnknown.make({})),
+      name: 'DJ 宇多田',
+    },
+    {
+      fault: Option.some(SpokenFault.cases.NothingToSay.make({})),
+      name: '!!!',
+    },
+    {
+      fault: Option.some(
+        SpokenFault.cases.TooLong.make({
+          excess: 3,
+        }),
+      ),
+      name: String.repeat('a', 67),
+    },
+    {
+      fault: Option.some(
+        SpokenFault.cases.TooLong.make({
+          excess: 1,
+        }),
+      ),
+      name: String.repeat('8', 17),
+    },
+  ])('finds in "$name" what keeps the voice from saying it: $fault', ({ fault, name }) => {
+    assert.deepStrictEqual(spokenFault(name), fault);
   });
 
   it('says what the person wrote it is said as, over the list and the name', () => {

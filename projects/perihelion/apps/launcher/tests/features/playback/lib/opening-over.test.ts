@@ -71,15 +71,15 @@ describe('openingOver', () => {
   }>([
     {
       isOver: false,
-      name: 'waits while the Opening plays',
+      name: 'waits while the Opening plays, for longer than any does',
       passages: [
         {
           run: opening(26),
-          seconds: 20,
+          seconds: 30,
         },
         {
           run: opening(6),
-          seconds: 6,
+          seconds: 30,
         },
       ],
     },
@@ -107,7 +107,21 @@ describe('openingOver', () => {
         },
         {
           run: opening(26),
-          seconds: 10,
+          seconds: 60,
+        },
+      ],
+    },
+    {
+      isOver: false,
+      name: 'waits for a Stage that hung as the Opening began, and that tells of it once the last try to connect was answered',
+      passages: [
+        {
+          run: SHOW,
+          seconds: 37,
+        },
+        {
+          run: opening(14),
+          seconds: 14,
         },
       ],
     },
@@ -121,7 +135,7 @@ describe('openingOver', () => {
         },
         {
           run: SHOW,
-          seconds: 6,
+          seconds: 39,
         },
       ],
     },
@@ -135,7 +149,7 @@ describe('openingOver', () => {
         },
         {
           run: StageRun.cases.Lost.make({}),
-          seconds: 6,
+          seconds: 39,
         },
       ],
     },

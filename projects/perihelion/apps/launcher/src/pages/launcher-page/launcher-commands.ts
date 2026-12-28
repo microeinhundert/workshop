@@ -1,11 +1,12 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { outcomeOf, type RouteOutcome } from '@microeinhundert/effect-router';
 import { ArtistName } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Function, Match, Option, Record, Schema, SchemaTransformation } from 'effect';
+import { Function, Match, Option, Predicate, Record, Schema, SchemaTransformation } from 'effect';
 
+import { SaidName } from '#src/features/announcement/model/spoken-name.ts';
 import type { TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { CommandFailure } from '#src/pages/launcher-page/launcher-failures.ts';
-import { EMPTY_FIELDS, nameIn, type OpeningFields } from '#src/pages/launcher-page/opening-fields.ts';
+import { EMPTY_FIELDS, namesIn, type OpeningFields, trimmedName } from '#src/pages/launcher-page/opening-fields.ts';
 import { CHOICE_NOT_KEPT } from '#src/pages/launcher-page/reports-words.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
@@ -62,14 +63,38 @@ export const FlashWarningForm = Schema.Struct({
 type FlashWarningFields = (typeof FlashWarningForm)['Encoded'];
 
 /**
+ * A name in a form, which counts without the white space round it, as in its field.
+ */
+const formName = <Name extends string>(name: Schema.Codec<Name, string>) => {
+  return Schema.String.pipe(
+    Schema.decodeTo(
+      name,
+      SchemaTransformation.transform({
+        decode: trimmedName,
+        encode: Function.identity<string>,
+      }),
+    ),
+  );
+};
+
+/**
  * What the page sends to start the Show: whether the Opening plays before it, and who it announces, where the person
- * said so.
+ * said so. How a name is said comes only with the name.
  */
 export const ShowForm = Schema.Struct({
-  artist: Schema.optionalKey(ArtistName),
+  artist: Schema.optionalKey(formName(ArtistName)),
   hasOpening: FormBoolean,
-  sayAs: Schema.optionalKey(ArtistName),
-});
+  sayAs: Schema.optionalKey(formName(SaidName)),
+}).check(
+  Schema.makeFilter(
+    ({ artist, sayAs }) => {
+      return Predicate.isUndefined(sayAs) || Predicate.isNotUndefined(artist);
+    },
+    {
+      expected: 'an artist whose name is said so',
+    },
+  ),
+);
 
 /**
  * What the page sends to choose whether the Opening plays.
@@ -136,12 +161,9 @@ const flashWarningForm = (areSoftened: boolean): CommandForm => {
  * The form that starts the Show from its beginning. Without the Opening nobody is announced, so it names nobody then.
  */
 export const showForm = (typed: OpeningFields, hasOpening: boolean): CommandForm => {
-  const { artist, sayAs } = hasOpening ? typed : EMPTY_FIELDS;
-
   const fields = Record.getSomes({
-    artist: nameIn(artist),
+    ...namesIn(hasOpening ? typed : EMPTY_FIELDS),
     hasOpening: Option.some(`${hasOpening}`),
-    sayAs: nameIn(sayAs),
   });
 
   return {
@@ -274,14 +296,16 @@ export const doCommand = (work: CommandWork) => {
 };
 
 /**
- * What the page says of a command that was refused, what happened and what to do, in two lines of about one length, so
- * that it stands beside the buttons of the narrowest window in no more than two.
+ * What the page says of a command that was refused or not answered, what happened and what to do, in two lines of about
+ * one length, so that it stands beside the buttons of the narrowest window in no more than two. Without an answer
+ * nobody knows whether the Stage did it, so the words are right either way.
  */
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
     OpeningNotKept: Function.constant(['Your choice holds, but could not be saved.', 'Look whether this computer has room left.']),
     StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
+    StageCommandUnanswered: Function.constant(['The Stage didn’t answer. If nothing changes,', 'try again, or close the Stage and start it again.']),
     StageNotInstalled: Function.constant(['The Stage is no longer on this computer.', 'Close the Launcher and open it again to download it.']),
   });
 };

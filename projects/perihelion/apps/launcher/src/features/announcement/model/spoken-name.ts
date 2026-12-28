@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, HashMap, Option, pipe, Result, Schema, String } from 'effect';
 
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import { knownSpokenForm } from '#src/features/announcement/model/known-names.ts';
@@ -53,12 +53,27 @@ const readable = (character: string): Option.Option<string> => {
 };
 
 /**
- * How long a name takes to say, in letters.
+ * How long a character takes to say, in letters.
  */
-const weightOf = (name: string) => {
-  const digits = pipe(name, String.replaceAll(/\D/gu, ''), String.length);
+const weightOf = (character: string): number => {
+  if (/\d/u.test(character)) {
+    return DIGIT_WEIGHT;
+  }
 
-  return String.length(name) + digits * (DIGIT_WEIGHT - 1);
+  return 1;
+};
+
+/**
+ * How many characters at the end of a name there is no time to say.
+ */
+const excessOf = (name: string): number => {
+  const weights = Array.scan(Array.fromIterable(name), 0, (weight, character) => {
+    return weight + weightOf(character);
+  });
+
+  return Array.countBy(weights, (weight) => {
+    return weight > MOST_WEIGHT;
+  });
 };
 
 /**
@@ -67,22 +82,50 @@ const weightOf = (name: string) => {
 const tidied = Function.flow(String.replaceAll(/([ '+,./-])\1+/gu, '$1'), String.replaceAll(/^[ '+,./-]+|[ '+,./-]+$/gu, ''));
 
 /**
- * Whether a name has something to say and can be said in time.
+ * Why the voice cannot say a name: it has a letter the voice does not know, nothing but signs, or more than there is
+ * time to say.
  */
-const isSayable: Predicate.Predicate<string> = Predicate.and(
-  (name) => {
-    return LETTER_OR_DIGIT.test(name);
+export const SpokenFault = Schema.TaggedUnion({
+  LetterUnknown: {},
+  NothingToSay: {},
+  TooLong: {
+    /**
+     * How many characters fewer would do.
+     */
+    excess: Schema.Int,
   },
-  (name) => {
-    return weightOf(name) <= MOST_WEIGHT;
-  },
-);
+});
 
 /**
- * Writes a name so that the voice reads it, none where it has a letter the voice does not know, nothing but signs, or
- * more than there is time to say.
+ * Why the voice cannot say a name.
  */
-const sayable = (name: string): Option.Option<string> => {
+export type SpokenFault = typeof SpokenFault.Type;
+
+/**
+ * Takes a name in letters the voice reads where it has something to say and can be said in time.
+ */
+const requireInTime = (name: string): Result.Result<string, SpokenFault> => {
+  if (!LETTER_OR_DIGIT.test(name)) {
+    return Result.fail(SpokenFault.cases.NothingToSay.make({}));
+  }
+
+  const excess = excessOf(name);
+
+  if (excess > 0) {
+    return Result.fail(
+      SpokenFault.cases.TooLong.make({
+        excess,
+      }),
+    );
+  }
+
+  return Result.succeed(name);
+};
+
+/**
+ * Writes a name so that the voice reads it, or says why it cannot.
+ */
+const requireSayable = (name: string): Result.Result<string, SpokenFault> => {
   return pipe(
     name,
     // Letters in a style of their own, such as wide ones, are plain letters.
@@ -93,10 +136,29 @@ const sayable = (name: string): Option.Option<string> => {
     Array.fromIterable,
     Array.map(readable),
     Option.all,
-    Option.map(Function.flow(Array.join(''), tidied)),
-    Option.filter(isSayable),
+    Result.fromOption(() => {
+      return SpokenFault.cases.LetterUnknown.make({});
+    }),
+    Result.map(Function.flow(Array.join(''), tidied)),
+    Result.flatMap(requireInTime),
   );
 };
+
+/**
+ * What keeps the voice from saying a name as it is written, none where it can.
+ */
+export const spokenFault = (name: string): Option.Option<SpokenFault> => {
+  return Result.getFailure(requireSayable(name));
+};
+
+/**
+ * How a name is said, in a person's own words, which the voice can say.
+ */
+export const SaidName = Schema.String.check(
+  Schema.makeFilter(Function.flow(spokenFault, Option.isNone), {
+    expected: 'a name the voice can say',
+  }),
+);
 
 /**
  * What the voice says for an artist: what the person wrote it is said as, or else the form that is known for the name,
@@ -104,12 +166,12 @@ const sayable = (name: string): Option.Option<string> => {
  */
 export const spokenName = ({ name, sayAs }: AnnouncedArtist): Option.Option<string> => {
   return pipe(
-    Option.flatMap(sayAs, sayable),
+    Option.flatMap(sayAs, Function.flow(requireSayable, Result.getSuccess)),
     Option.orElse(() => {
       return knownSpokenForm(name);
     }),
     Option.orElse(() => {
-      return sayable(name);
+      return Result.getSuccess(requireSayable(name));
     }),
   );
 };

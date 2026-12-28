@@ -65,11 +65,12 @@ const PUSH_INTERVAL = Duration.millis(100);
 
 /**
  * What a stand-in stage holds: every connection, those that subscribed, its state by the fields on the wire, whether
- * its Show still waits to play by itself, what notes how a Show was started, which no state tells, and the version of
- * the API it names.
+ * its connections break as a Show is started, whether its Show still waits to play by itself, what notes how a Show was
+ * started, which no state tells, and the version of the API it names.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;
+  readonly isDropping: boolean;
   readonly isWaiting: Ref.Ref<boolean>;
   readonly noteStart: (command: string) => Effect.Effect<void>;
   readonly state: Ref.Ref<Schema.JsonObject>;
@@ -81,12 +82,13 @@ interface StandInState {
  * A stage as it starts: held on its opening moment until the warning of the flashes is answered, playing at twice the
  * Score's speed after it, so that a command which changes the rate is seen.
  */
-export const standInState = Effect.fnUntraced(function* ({ noteStart, version }: Pick<StandInState, 'noteStart' | 'version'>) {
+export const standInState = Effect.fnUntraced(function* ({ isDropping, noteStart, version }: Pick<StandInState, 'isDropping' | 'noteStart' | 'version'>) {
   const session = yield* sessionQuotes;
   const { State } = yield* decodeQuotedPush(session.statePush);
 
   const state: StandInState = {
     connections: yield* Ref.make<readonly Socket.Writer[]>([]),
+    isDropping,
     isWaiting: yield* Ref.make(true),
     noteStart,
     state: yield* Ref.make<Schema.JsonObject>(
@@ -185,6 +187,18 @@ const dropConnections = Effect.fnUntraced(function* (stage: StandInState) {
 });
 
 /**
+ * Takes a command that changes the state. Where the connections break as a Show is started, the Show starts all the
+ * same, and nobody is left to be answered.
+ */
+const commandTaken = Effect.fnUntraced(function* (stage: StandInState, taken: Pick<StateCommand, 'command' | 'functionName'>) {
+  if (stage.isDropping && taken.functionName === 'StartShow') {
+    yield* dropConnections(stage);
+  }
+
+  return yield* carriedOut(stage, taken);
+});
+
+/**
  * What `GetState` answers.
  */
 const reportedState = (stage: StandInState) => {
@@ -212,7 +226,7 @@ const called = (stage: StandInState, functionName: string, command: Schema.JsonO
       return reportedState(stage);
     }),
     Match.whenOr('SetFlashes', 'SetTransport', 'SkipOpening', 'StartShow', (named) => {
-      return carriedOut(stage, {
+      return commandTaken(stage, {
         command,
         functionName: named,
       });

@@ -6,9 +6,11 @@
   - group "The Opening":
     - text: Artist
     - textbox "Artist" [disabled]
+    - status
     - paragraph: Leave it empty for an Opening without a name.
     - text: Say it as
     - textbox "Say it as" [disabled]
+    - status
     - paragraph: If the voice gets it wrong.
     - text: Opening
     - switch "Opening"

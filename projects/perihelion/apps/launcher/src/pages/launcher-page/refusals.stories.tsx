@@ -89,18 +89,19 @@ RefusedAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
 RefusedAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * The Stage does not skip its Opening, which plays on. Nothing on a poster is wider than its three buttons.
+ * Nobody knows whether the Stage skips its Opening, since its answer never came. The words hold either way, and go once
+ * the Stage tells that it does something else. Nothing on a poster is wider than its three buttons.
  */
-export const RefusedSkip = meta.story({
+export const SkipWithoutAnswer = meta.story({
   args: {
-    screen: 'a refused skip',
+    screen: 'a skip without an answer',
   },
-  name: 'Refused skip',
+  name: 'Skip without an answer',
 });
 
-RefusedSkip.test('fits the smallest window', SMALLEST_WINDOW, fits);
+SkipWithoutAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
-RefusedSkip.test('fits the largest window', LARGEST_WINDOW, fits);
+SkipWithoutAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
  * The Stage does not start its Show. The longest names there may be stay in their fields for the next try.

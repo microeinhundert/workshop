@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
 import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import { refusalWords } from '#src/pages/launcher-page/launcher-commands.ts';
 import { CommandFailure, StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
@@ -20,6 +20,11 @@ describe('refusalWords', () => {
       failure: Function.constant(StageCommandRefused.make({})),
       name: 'a refused command',
       way: 'or close the Stage and start it again.',
+    },
+    {
+      failure: Function.constant(StageCommandUnanswered.make({})),
+      name: 'a command nobody answered',
+      way: 'try again, or close the Stage and start it again.',
     },
     {
       failure: Function.constant(StageNotInstalled.make({})),

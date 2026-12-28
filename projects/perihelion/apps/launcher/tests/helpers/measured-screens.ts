@@ -1,6 +1,7 @@
 import { LONGEST_ARTIST_NAME } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, String } from 'effect';
 
+import { filled, type FilledField, LONGEST_NAME, LONGEST_SAID } from '#tests/helpers/filled-fields.ts';
 import { BEGINNING, DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, OPENING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
 
 /**
@@ -8,14 +9,6 @@ import { BEGINNING, DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, OPENIN
  * from being written down.
  */
 export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
-
-/**
- * What a person writes into a field, by its label.
- */
-export interface FilledField {
-  readonly label: string;
-  readonly text: string;
-}
 
 /**
  * A press on the way to a screen: what is written before it, the words of the button or the switch, and those that show
@@ -38,23 +31,6 @@ export interface MeasuredScreen {
   readonly presses: readonly PressedButton[];
   readonly state: HeldStateMaker;
 }
-
-/**
- * A name as long as one may be, in the widest letters.
- */
-const LONGEST_NAME = String.repeat('W', LONGEST_ARTIST_NAME);
-
-/**
- * Writes the same into both fields of the page before a Show.
- */
-const filled = (text: string): readonly FilledField[] => {
-  return Array.map(['Artist', 'Say it as'], (label) => {
-    return {
-      label,
-      text,
-    };
-  });
-};
 
 /**
  * Presses a button whose command the Stage refuses.
@@ -134,8 +110,13 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
   },
   {
     answer: 'agreed',
-    name: 'a refused skip',
-    presses: [refused('Skip')],
+    name: 'a skip without an answer',
+    presses: [
+      {
+        button: 'Skip',
+        shown: 'try again, or close the Stage and start it again.',
+      },
+    ],
     state: OPENING,
   },
   {
@@ -144,7 +125,7 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     presses: [
       {
         ...refused('Start the Show'),
-        fills: filled(LONGEST_NAME),
+        fills: filled(LONGEST_NAME, LONGEST_SAID),
       },
     ],
     state: BEGINNING,
@@ -167,7 +148,7 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     presses: [
       {
         button: 'Start the Show',
-        fills: filled(String.repeat(LONGEST_NAME, 2)),
+        fills: filled(String.repeat(LONGEST_NAME, 2), String.repeat(LONGEST_NAME, 2)),
         shown: `Shorten it by ${LONGEST_ARTIST_NAME} characters.`,
       },
     ],
@@ -179,8 +160,20 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     presses: [
       {
         button: 'Start the Show',
-        fills: filled('\u200B'),
+        fills: filled('\u200B', '\u200B'),
         shown: 'Type something that shows.',
+      },
+    ],
+    state: BEGINNING,
+  },
+  {
+    answer: 'agreed',
+    name: 'a name the voice cannot read',
+    presses: [
+      {
+        button: 'Start the Show',
+        fills: filled('Kygo', '\u0416'),
+        shown: 'Use the letters A to Z.',
       },
     ],
     state: BEGINNING,

@@ -22,6 +22,20 @@ describe('showForm', () => {
     });
   });
 
+  it('does not say how a name is said that is not there', () => {
+    const form = showForm(
+      {
+        ...TYPED,
+        artist: ' ',
+      },
+      true,
+    );
+
+    assert.deepStrictEqual(form.fields, {
+      hasOpening: 'true',
+    });
+  });
+
   it('names nobody without the Opening, whatever is still typed', () => {
     assert.deepStrictEqual(showForm(TYPED, false), {
       fields: {

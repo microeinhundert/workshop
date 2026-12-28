@@ -144,6 +144,40 @@ layer(NodeServices.layer, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
+    'says that the Stage did not answer the start, only until the Stage tells of the Opening it plays',
+    () => {
+      return Effect.gen(function* () {
+        const build = yield* builtLauncher(STAND_IN);
+        const fileSystem = yield* FileSystem.FileSystem;
+        const folder = yield* fileSystem.makeTempDirectoryScoped();
+        const file = `${folder}/show`;
+
+        const { page } = yield* openedLauncher(build, {
+          STAND_IN_LOSES_ANSWER: 'true',
+          STAND_IN_SHOW_FILE: file,
+        });
+
+        const words = page.getByText('The Stage didn’t answer.');
+
+        yield* stageStarted(page);
+        yield* pressed(page, 'Start the Show');
+        yield* Effect.promise(() => {
+          return words.waitFor();
+        });
+        yield* fileSystem.writeFileString(file, '');
+        yield* screenShown(page, 'Opening playing');
+
+        const left = yield* Effect.promise(() => {
+          return words.count();
+        });
+
+        assert.strictEqual(left, 0);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
     'stays off once it is turned off, and the Show begins without it, after the Launcher was closed too',
     () => {
       return Effect.gen(function* () {

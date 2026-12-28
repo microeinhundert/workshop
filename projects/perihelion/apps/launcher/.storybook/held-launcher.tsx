@@ -4,7 +4,7 @@ import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
 import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
 import { commandOutcome } from '#src/pages/launcher-page/launcher-commands.ts';
@@ -59,15 +59,15 @@ export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot 
 /**
  * Answers a command with its refusal, as the routes of the Launcher do.
  */
-const refusing = (failure: () => ChoiceNotKept | OpeningNotKept | StageCommandRefused | StageNotInstalled) => {
+const refusing = (failure: () => ChoiceNotKept | OpeningNotKept | StageCommandRefused | StageCommandUnanswered | StageNotInstalled) => {
   return () => {
     return Effect.runPromise(commandOutcome(Effect.failSync(failure)));
   };
 };
 
 /**
- * What answers the commands to a Stage that is held: it cannot be started, takes no command, and never says that it
- * has closed, so the screen that waits for that stays.
+ * What answers the commands to a Stage that is held: it cannot be started, takes no command, leaves a skip without an
+ * answer, and never says that it has closed, so the screen that waits for that stays.
  */
 const STAGE_ROUTES = [
   {
@@ -96,7 +96,7 @@ const STAGE_ROUTES = [
   },
   {
     action: refusing(() => {
-      return StageCommandRefused.make({});
+      return StageCommandUnanswered.make({});
     }),
     path: '/show/skip-opening',
   },

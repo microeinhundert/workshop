@@ -5,7 +5,7 @@ import { Digest } from 'effect/crypto';
 
 import { serveAnnouncements } from '#src/features/announcement/api/announcement-server.ts';
 import { readKept } from '#src/features/announcement/api/kept-announcements.ts';
-import { beginShow, expectShow, isWantedBy, noShows } from '#src/features/announcement/lib/begun-shows.ts';
+import { beginShow, endShows, expectShow, isWantedBy, noShows } from '#src/features/announcement/lib/begun-shows.ts';
 import { bring, idOf, logFailure } from '#src/features/announcement/lib/made-announcements.ts';
 import { voiceTeller } from '#src/features/announcement/lib/voice-telling.ts';
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
@@ -28,7 +28,7 @@ type AnnouncementServices = AnnouncerVoice | FileSystem.FileSystem | LauncherFol
 /**
  * Finds a part of an announcement: where it is being made, once it is, and otherwise at once.
  */
-const findIn = (making: FiberMap.FiberMap<AnnouncementId>) => {
+const findIn = (making: FiberMap.FiberMap<AnnouncementId, boolean>) => {
   return Effect.fnUntraced(
     function* (id: AnnouncementId, part: AnnouncementPart) {
       const running = yield* FiberMap.get(making, id);
@@ -64,7 +64,7 @@ const servedTo = Effect.fnUntraced(
  * other, since the voice needs much memory; closing the scope breaks off the one that is being made.
  */
 const makeInBackground = Effect.gen(function* () {
-  const making = yield* FiberMap.make<AnnouncementId, void, never>();
+  const making = yield* FiberMap.make<AnnouncementId, boolean, never>();
   const run = yield* FiberMap.runtime(making)<AnnouncementServices>();
   const shows = yield* noShows;
 
@@ -100,6 +100,33 @@ const makeInBackground = Effect.gen(function* () {
 });
 
 /**
+ * What a Show is announced with: the making of announcements, and what tells how the voice is.
+ */
+interface Announcer extends Pick<Effect.Success<typeof makeInBackground>, 'shows' | 'start'> {
+  readonly tell: (making: Fiber.Fiber<boolean>) => void;
+}
+
+/**
+ * Starts Shows whose artist is announced.
+ */
+const announceWith = ({ shows, start, tell }: Announcer) => {
+  return Effect.fn('announce')(function* <Failure>(artist: Option.Option<AnnouncedArtist>, show: AnnouncedShow<Failure>) {
+    const words = announcementWords(artist);
+    const id = yield* idOf(words);
+    const making = yield* start(id, words);
+
+    yield* beginShow(shows, id, {
+      ...show,
+      onBegun: () => {
+        tell(making);
+      },
+    });
+
+    return id;
+  });
+};
+
+/**
  * Opens the announcements for the scope.
  */
 const openAnnouncements = Effect.gen(function* () {
@@ -114,25 +141,24 @@ const openAnnouncements = Effect.gen(function* () {
 
   const { changes, tell } = yield* voiceTeller(Record.has(stageVariables, PORT_VARIABLE));
 
+  /**
+   * Has Shows begin one after the other, whether they are announced or not.
+   */
+  const inTurn = starts.withPermits(1);
+
+  const announce = announceWith({
+    shows,
+    start,
+    tell,
+  });
+
   return Announcements.of({
-    announce: Effect.fn('announce')(
-      function* <Failure>(artist: Option.Option<AnnouncedArtist>, show: AnnouncedShow<Failure>) {
-        const words = announcementWords(artist);
-        const id = yield* idOf(words);
-        const fiber = yield* start(id, words);
-
-        yield* beginShow(shows, id, {
-          ...show,
-          onBegun: () => {
-            tell(fiber, id);
-          },
-        });
-
-        return id;
-      },
-      starts.withPermits(1),
-      Effect.provideContext(services),
-    ),
+    announce: (artist, show) => {
+      return announce(artist, show).pipe(inTurn, Effect.provideContext(services));
+    },
+    beginUnannounced: <Failure>(begin: Effect.Effect<void, Failure>) => {
+      return begin.pipe(Effect.andThen(endShows(shows)), inTurn);
+    },
     stageVariables,
     voice: changes,
   });

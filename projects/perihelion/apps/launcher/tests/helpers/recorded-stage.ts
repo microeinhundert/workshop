@@ -2,7 +2,7 @@ import { Effect, Function, Layer, Option, Ref, Stream } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { type StageCommandFailure, StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { recordedOpeningLayer } from '#tests/helpers/recorded-opening.ts';
@@ -17,6 +17,10 @@ interface RecordedStage {
   readonly calls: Ref.Ref<readonly string[]>;
   readonly install: InstallState;
   readonly isRefusing?: boolean;
+  /**
+   * Whether the answer to every command is lost.
+   */
+  readonly isSilent?: boolean;
 }
 
 /**
@@ -66,18 +70,28 @@ const placeOf = (seconds: number | undefined): string => {
 };
 
 /**
- * Writes a command to the Stage down, or refuses it.
+ * Writes a command to the Stage down, refuses it, or does not answer it.
  */
-const commandIn = ({ calls, isRefusing = false }: RecordedStage) => {
+const commandIn = ({ calls, isRefusing = false, isSilent = false }: RecordedStage) => {
   const refused = Effect.failSync(() => {
     return StageCommandRefused.make({
       cause: new Error('a wire broke'),
     });
   });
 
-  return (call: string): Effect.Effect<void, StageCommandRefused> => {
+  const unanswered = Effect.failSync(() => {
+    return StageCommandUnanswered.make({
+      cause: new Error('a wire broke'),
+    });
+  });
+
+  return (call: string): Effect.Effect<void, StageCommandFailure> => {
     if (isRefusing) {
       return refused;
+    }
+
+    if (isSilent) {
+      return unanswered;
     }
 
     return recordIn(calls)(call);

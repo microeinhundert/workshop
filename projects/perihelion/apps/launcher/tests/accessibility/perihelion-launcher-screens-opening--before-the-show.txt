@@ -6,10 +6,12 @@
   - group "The Opening":
     - text: Artist
     - textbox "Artist"
+    - status
     - paragraph: Leave it empty for an Opening without a name.
     - text: Say it as
-    - textbox "Say it as"
-    - paragraph: If the voice gets it wrong.
+    - textbox "Say it as" [disabled]
+    - status
+    - paragraph: Fill in the artist first.
     - text: Opening
     - switch "Opening" [checked]
     - paragraph: Plays before every Show.

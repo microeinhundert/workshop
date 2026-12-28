@@ -5,7 +5,7 @@ import type { VoiceState } from '#src/features/announcement/model/voice-state.ts
 import type { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { placeOf } from '#src/features/playback/model/stage-telling.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { EMPTY_FIELDS, fieldState, type OpeningFields } from '#src/pages/launcher-page/opening-fields.ts';
+import { EMPTY_FIELDS, type OpeningFields, openingQuestion } from '#src/pages/launcher-page/opening-fields.ts';
 import { type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
 import { openingPart, SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
 
@@ -141,9 +141,6 @@ const beginningWords = (isOpeningPlayed: boolean): Pick<PageScreen, 'lead' | 'no
  * The page before a Show: who is on stage, and whether the Opening announces them.
  */
 const beginningPage = (isOpeningPlayed: boolean, { fields, isChecked }: PageOfShow): PageScreen<StageKey> => {
-  // What stands in the fields matters to nobody while the Opening is off.
-  const isFaultSaid = isChecked && isOpeningPlayed;
-
   return {
     ...beginningWords(isOpeningPlayed),
     actions: [
@@ -161,11 +158,7 @@ const beginningPage = (isOpeningPlayed: boolean, { fields, isChecked }: PageOfSh
     light: {
       kind: 'low',
     },
-    question: Option.some({
-      artist: fieldState(fields.artist, isFaultSaid),
-      isOpeningPlayed,
-      sayAs: fieldState(fields.sayAs, isFaultSaid),
-    }),
+    question: Option.some(openingQuestion(fields, isOpeningPlayed, isChecked)),
     title: ['Who is', 'on stage?'],
     tone: 'plain',
   };

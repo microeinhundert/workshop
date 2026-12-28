@@ -4,7 +4,7 @@ import { AnnouncementId, ArtistName } from '@microeinhundert/perihelion-remote-c
 import { Boolean, Duration, Effect, Option, type Predicate, String } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, freeze, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
 
 /**
  * A running Stage that plays an Opening, by how long that still does.
@@ -147,6 +147,55 @@ describe(
           assert.deepStrictEqual([held.phase, held.isPlaying], ['opening', false]);
           assert.deepStrictEqual([goingOn.phase, goingOn.isPlaying], ['opening', true]);
           assert.strictEqual(ended.phase, 'show');
+        });
+      });
+
+      it.effect('does not take a start whose answer was lost for a refusal, and tells of its Opening once it is connected again', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn({
+            habit: 'dropping',
+          });
+
+          // Time enough to connect again on a machine that is busy.
+          const stageControl = yield* controlAt(stage.endpoint, {
+            answer: Duration.seconds(5),
+            reconnect: Duration.seconds(15),
+          });
+
+          yield* stageControl.start(stage);
+          yield* runWhere(stageControl, StageRun.guards.Running);
+
+          const failure = yield* Effect.flip(
+            stageControl.startShow({
+              hasOpening: true,
+            }),
+          );
+
+          const run = yield* runWhere(
+            stageControl,
+            isOpening((left) => {
+              return left > 0;
+            }),
+          );
+
+          assert.strictEqual(failure._tag, 'StageCommandUnanswered');
+          assert.isTrue(run.isPlaying);
+        });
+      });
+
+      it.effect('does not take a start for refused that a Stage which hangs never answers', () => {
+        return Effect.gen(function* () {
+          const { pid, stageControl } = yield* startedStage();
+
+          yield* freeze(pid);
+
+          const failure = yield* Effect.flip(
+            stageControl.startShow({
+              hasOpening: true,
+            }),
+          );
+
+          assert.strictEqual(failure._tag, 'StageCommandUnanswered');
         });
       });
 

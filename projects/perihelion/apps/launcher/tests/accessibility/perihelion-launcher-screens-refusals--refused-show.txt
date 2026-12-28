@@ -6,9 +6,11 @@
   - group "The Opening":
     - text: Artist
     - textbox "Artist": WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+    - status
     - paragraph: Leave it empty for an Opening without a name.
     - text: Say it as
-    - textbox "Say it as": WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+    - textbox "Say it as": WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+    - status
     - paragraph: If the voice gets it wrong.
     - text: Opening
     - switch "Opening" [checked]

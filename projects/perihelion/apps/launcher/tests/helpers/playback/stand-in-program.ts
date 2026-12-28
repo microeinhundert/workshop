@@ -6,9 +6,10 @@ import { Array, Config, Duration, Effect, FileSystem, Function, Match, Schema, S
 import { servedStage, standInState } from '#tests/helpers/playback/stand-in-stage.ts';
 
 /**
- * How the stand-in behaves: as the Stage does, without ever answering, or deaf to the polite signal to end.
+ * How the stand-in behaves: as the Stage does, as one whose connections break as a Show is started, without ever
+ * answering, or deaf to the polite signal to end.
  */
-const Habit = Schema.Literals(['serving', 'silent', 'stubborn']);
+const Habit = Schema.Literals(['dropping', 'serving', 'silent', 'stubborn']);
 
 /**
  * The file it writes its process id to. Beside it, it writes how the last Show was started.
@@ -30,7 +31,7 @@ const startNoter = Effect.gen(function* () {
 /**
  * Serves the stage on the port, as the engine does only where the command line asks for Remote Control.
  */
-const served = Effect.gen(function* () {
+const served = Effect.fnUntraced(function* (isDropping: boolean) {
   const stdio = yield* Stdio.Stdio;
   const switches = yield* stdio.args;
 
@@ -44,6 +45,7 @@ const served = Effect.gen(function* () {
   const noteStart = yield* startNoter;
 
   const state = yield* standInState({
+    isDropping,
     noteStart,
     version,
   });
@@ -54,7 +56,7 @@ const served = Effect.gen(function* () {
   });
 
   return yield* servedStage(state, server);
-}).pipe(Effect.scoped);
+}, Effect.scoped);
 
 /**
  * Waits for the end of the test, awake, since a process with nothing to wait for would end by itself.
@@ -73,10 +75,15 @@ const program = Effect.gen(function* () {
   yield* fileSystem.writeFileString(pidFile, `${pid}`);
 
   return yield* Match.value(habit).pipe(
-    Match.when('serving', Function.constant(served)),
+    Match.when('dropping', () => {
+      return served(true);
+    }),
+    Match.when('serving', () => {
+      return served(false);
+    }),
     Match.when('silent', Function.constant(idle)),
     Match.when('stubborn', () => {
-      return Effect.uninterruptible(served);
+      return Effect.uninterruptible(served(false));
     }),
     Match.exhaustive,
   );

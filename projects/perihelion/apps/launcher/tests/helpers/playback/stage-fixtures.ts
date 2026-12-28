@@ -2,7 +2,7 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -15,7 +15,7 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
  * How a stand-in for the Stage differs from one that serves at once and speaks the Launcher's version.
  */
 interface StandInOptions {
-  readonly habit?: 'serving' | 'silent' | 'stubborn';
+  readonly habit?: 'dropping' | 'serving' | 'silent' | 'stubborn';
   /**
    * The port it serves on, a free one where none is given.
    */
@@ -177,12 +177,14 @@ export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}
 });
 
 /**
- * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with the time a start may take.
+ * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with other limits where a test
+ * names some.
  */
-export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, start: Duration.Duration = TEST_LIMITS.start) {
-  const limits = Struct.assign(TEST_LIMITS, {
-    start,
-  });
+export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, changed: Partial<typeof TEST_LIMITS> = {}) {
+  const limits = {
+    ...TEST_LIMITS,
+    ...changed,
+  };
 
   const services = yield* unrealStageControlLayer.pipe(Layer.provide([Socket.layerWebSocketConstructorGlobal, Layer.succeed(StageEndpoint, endpoint), Layer.succeed(StageLimits, limits)]), Layer.build);
 

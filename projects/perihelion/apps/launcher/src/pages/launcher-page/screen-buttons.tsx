@@ -3,7 +3,8 @@ import { Array } from 'effect';
 import type { ReactElement } from 'react';
 
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
-import type { LauncherScreen, ScreenAction } from '#src/pages/launcher-page/screen-parts.ts';
+import type { LauncherScreen, ScreenAction, ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
+import { useButtonFocus } from '#src/pages/launcher-page/use-screen-focus.ts';
 import { Button, type ButtonLook, type ButtonSize } from '#src/shared/ui/button.tsx';
 
 /**
@@ -69,17 +70,35 @@ const inOrder = (actions: readonly ScreenAction[], place: ButtonPlace): readonly
 };
 
 /**
+ * The commands that take turns on one button, which keeps the focus as it says the other.
+ */
+const TURNS: readonly ScreenCommand[] = ['pause', 'play'];
+
+/**
+ * What React knows the button of a command by.
+ */
+const keyOf = (command: ScreenCommand): string => {
+  if (Array.contains(TURNS, command)) {
+    return 'turn';
+  }
+
+  return command;
+};
+
+/**
  * What a person can do in a place.
  */
 export const ScreenButtons = ({ actions, hands: { busyCommands, onCommand }, place }: ScreenButtonsProps): ReactElement => {
+  const refOf = useButtonFocus();
+
   return (
     <>
       {Array.map(inOrder(actions, place), ({ command, label, rank }) => {
         return (
           <Button
-            buttonRef={null}
+            buttonRef={refOf(rank)}
             isBusy={Array.contains(busyCommands, command)}
-            key={command}
+            key={keyOf(command)}
             label={label}
             look={LOOKS.get(place)[rank]}
             onPress={() => {

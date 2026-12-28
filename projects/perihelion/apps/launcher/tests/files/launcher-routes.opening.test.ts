@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { LONGEST_ARTIST_NAME } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Effect, String } from 'effect';
+import { Array, Effect, Record, String } from 'effect';
 
 import { openingForm, showForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { EMPTY_FIELDS } from '#src/pages/launcher-page/opening-fields.ts';
@@ -33,16 +33,20 @@ describe('the routes of the Opening', () => {
       call: 'Opening played: false',
       form: openingForm(false),
     },
-    {
-      call: 'start the Show, Opening: false, artist: undefined, announcement: undefined',
-      form: showForm(EMPTY_FIELDS, false),
-    },
   ])('tell "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
       const { status, told } = yield* sentForm(form);
 
       assert.strictEqual(status, 200);
       assert.deepStrictEqual(told, [call]);
+    });
+  });
+
+  it.effect('start the Show without the Opening in its turn among those with one', () => {
+    return Effect.gen(function* () {
+      const { told } = yield* sentForm(showForm(EMPTY_FIELDS, false));
+
+      assert.deepStrictEqual(told, ['begin unannounced', 'start the Show, Opening: false, artist: undefined, announcement: undefined']);
     });
   });
 
@@ -119,6 +123,29 @@ describe('the routes of the Opening', () => {
     });
   });
 
+  it.effect.each([
+    {
+      failure: 'StageCommandRefused',
+      noted: 'surely not begun',
+      receiver: REFUSING,
+    },
+    {
+      failure: 'StageCommandUnanswered',
+      noted: 'may have begun',
+      receiver: {
+        isSilent: true,
+      },
+    },
+  ])('take a Show for $noted after $failure, and say which to the page', ({ failure, noted, receiver }) => {
+    return Effect.gen(function* () {
+      const { status, text, told } = yield* sentForm(showForm(EMPTY_FIELDS, true), receiver);
+
+      assert.strictEqual(status, 200);
+      assert.include(text, failure);
+      assert.deepStrictEqual(told, ['announce nobody', noted]);
+    });
+  });
+
   it.effect('answer a choice that could not be kept as data, without its cause', () => {
     return Effect.gen(function* () {
       const { text } = yield* sentForm(openingForm(false), REFUSING);
@@ -128,20 +155,67 @@ describe('the routes of the Opening', () => {
     });
   });
 
-  it.effect('refuse a name the page never sends, without saying it back', () => {
+  it.effect('take names with white space round them as the page does', () => {
     return Effect.gen(function* () {
-      const artist = String.repeat('W', LONGEST_ARTIST_NAME + 1);
+      const { told } = yield* sentForm({
+        fields: {
+          artist: ` ${String.repeat('W', LONGEST_ARTIST_NAME)} `,
+          hasOpening: 'true',
+          sayAs: `  ${String.repeat('W', 64)}  `,
+        },
+        path: '/show/start',
+      });
 
+      assert.strictEqual(told[0], `announce ${String.repeat('W', LONGEST_ARTIST_NAME)}, said as ${String.repeat('W', 64)}`);
+    });
+  });
+
+  it.effect.each<{
+    readonly fields: { readonly [Name in string]: string };
+    readonly name: string;
+  }>([
+    {
+      fields: {
+        artist: String.repeat('W', LONGEST_ARTIST_NAME + 1),
+      },
+      name: 'an artist the wall has no room for',
+    },
+    {
+      fields: {
+        artist: 'Moderat',
+        sayAs: String.repeat('W', 65),
+      },
+      name: 'more to say than there is time for',
+    },
+    {
+      fields: {
+        artist: 'Moderat',
+        sayAs: 'Модерат',
+      },
+      name: 'letters the voice does not read',
+    },
+    {
+      fields: {
+        sayAs: 'Mo-de-rat',
+      },
+      name: 'how a name is said without the name',
+    },
+  ])('refuse $name, which the page never sends, without saying it back', ({ fields }) => {
+    return Effect.gen(function* () {
       const { status, text, told } = yield* sentForm({
         fields: {
-          artist,
+          ...fields,
           hasOpening: 'true',
         },
         path: '/show/start',
       });
 
+      const said = Array.filter(Record.values(fields), (value) => {
+        return String.includes(text, value);
+      });
+
       assert.strictEqual(status, 400);
-      assert.notInclude(text, artist);
+      assert.deepStrictEqual(said, []);
       assert.deepStrictEqual(told, []);
     });
   });

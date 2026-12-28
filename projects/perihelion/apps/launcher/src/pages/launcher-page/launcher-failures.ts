@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
-import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
+import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 
 /**
@@ -15,6 +15,6 @@ export class StageNotInstalled extends Schema.TaggedError<
 >()('StageNotInstalled', {}) {}
 
 /**
- * Why a command of the page's buttons was not carried out.
+ * Why a command of the page's buttons was not carried out, or why nobody knows whether it was.
  */
-export const CommandFailure = Schema.Union([ChoiceNotKept, OpeningNotKept, StageCommandRefused, StageNotInstalled]);
+export const CommandFailure = Schema.Union([ChoiceNotKept, OpeningNotKept, StageCommandRefused, StageCommandUnanswered, StageNotInstalled]);

@@ -64,7 +64,10 @@ describe(
             habit: 'silent',
           });
 
-          const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4));
+          // Long enough that its process has written its id before it is ended, on a machine that is busy.
+          const stageControl = yield* controlAt(stage.endpoint, {
+            start: Duration.seconds(12),
+          });
 
           yield* stageControl.start(stage);
 

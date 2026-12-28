@@ -1,5 +1,5 @@
 import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
-import { Context, type Effect, type Option, type Stream } from 'effect';
+import { Context, type Effect, type Option, type Predicate, type Stream } from 'effect';
 
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import type { VoiceState } from '#src/features/announcement/model/voice-state.ts';
@@ -12,6 +12,11 @@ export interface AnnouncedShow<Failure> {
    * Starts the Show with what the Stage asks for the announcement by.
    */
   readonly begin: (id: AnnouncementId) => Effect.Effect<void, Failure>;
+  /**
+   * Whether a failure says that the Show has surely not begun. After any other one it may have, as where the Stage took
+   * the command and its answer was lost.
+   */
+  readonly isRefused: Predicate.Predicate<Failure>;
   /**
    * Waits until the Opening of the Show has ended, was skipped, or is gone with its Stage.
    */
@@ -27,11 +32,16 @@ interface AnnouncementsPort {
    * in the background, unless it is kept from before, so the Show begins at once. It fails only where the Show does:
    * where an announcement cannot be made, the log says why and the Stage finds none.
    *
-   * What a Show has begun with is made whatever else is asked for, until its Opening is over or another Show has begun.
-   * Only then, or where its Show was refused, is one that still waits for the voice given up. Shows that are asked for
-   * at once begin one after the other.
+   * What a Show has begun with, or may have, is made whatever else is asked for, until its Opening is over or another
+   * Show has surely begun. Only then, or where its Show was refused, is one that still waits for the voice given up.
+   * Shows that are asked for at once begin one after the other, announced or not.
    */
   readonly announce: <Failure>(artist: Option.Option<AnnouncedArtist>, show: AnnouncedShow<Failure>) => Effect.Effect<AnnouncementId, Failure>;
+  /**
+   * Starts a Show without an Opening, for which there is nothing to announce, in its turn among the others. The Opening
+   * of the Show before has ended with it.
+   */
+  readonly beginUnannounced: <Failure>(begin: Effect.Effect<void, Failure>) => Effect.Effect<void, Failure>;
   /**
    * What the Stage is started with, so that it finds the announcements. Nothing where they cannot be served.
    */

@@ -1,5 +1,5 @@
 import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
-import { Array, Cause, Effect, Function, Match, Schema, type Semaphore } from 'effect';
+import { Array, Cause, Effect, Function, Match, Option, Schema, type Semaphore } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { isKept, keep } from '#src/features/announcement/api/kept-announcements.ts';
@@ -85,19 +85,24 @@ const make = Effect.fnUntraced(function* (id: AnnouncementId, words: Announcemen
 /**
  * Makes an announcement in its turn, unless it is kept already, which waits for no other, or nobody wants it any more
  * as its turn comes, which gives it up without a word. Where it fails, the log says so and nothing else ends with it.
+ * Gives whether the announcement is there now.
  */
 export const bring = Effect.fnUntraced(
   function* ({ isWanted, turns }: VoiceQueue, id: AnnouncementId, words: AnnouncementWords) {
     if (yield* isKept(id)) {
-      return;
+      return true;
     }
 
     // Looked at as the turn comes: one that is asked for again while it waits is made after all. Nothing may wait
     // between this look and the end of `bring`, or one asked for again just then would find this still running and be
     // lost.
-    yield* make(id, words).pipe(Effect.when(isWanted(id)), turns.withPermits(1));
+    const made = yield* make(id, words).pipe(Effect.when(isWanted(id)), turns.withPermits(1));
+
+    return Option.isSome(made);
   },
   Effect.tapCauseIf(Cause.hasDies, reportCrash),
   Effect.catchDefect(crashed),
-  Effect.catch(logFailure),
+  Effect.catch((error: AnnouncementFailure) => {
+    return Effect.as(logFailure(error), false);
+  }),
 );

@@ -9,7 +9,7 @@ import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { type LauncherView, launcherView } from '#src/pages/launcher-page/launcher-view.ts';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
-import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
+import { type ScreenCommand, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { UNTOUCHED_SHOW } from '#src/pages/launcher-page/show-screens.ts';
 import { type CommandSender, useCommand } from '#src/pages/launcher-page/use-command.ts';
 import { type OpeningControl, useOpeningQuestion } from '#src/pages/launcher-page/use-opening-question.ts';
@@ -32,6 +32,11 @@ interface Launcher {
  * The commands that wait while another one to the Stage or the installation is under way.
  */
 const STAGE_COMMANDS: readonly ScreenCommand[] = ['begin', 'flash', 'retry', 'rewind', 'skip', 'soften', 'start', 'stop'];
+
+/**
+ * The commands that wait while a Show has been started and the Stage has not told of it yet.
+ */
+const STARTS: readonly ScreenCommand[] = ['begin'];
 
 /**
  * The commands that wait while an answer is under way.
@@ -116,19 +121,22 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender) =>
  * screen away before the answer is there.
  */
 const useControls = (latest: LauncherSnapshot): LauncherControls => {
-  const { key } = launcherScreen(latest, {
+  const screen = launcherScreen(latest, {
     isStopAsked: false,
     show: UNTOUCHED_SHOW,
   });
 
-  const commands = useCommand(key);
-  const choice = useCommand(key);
+  // The Opening and its Show are one screen, on which the title says what plays and what rests.
+  const place = `${screen.key}: ${titleOf(screen)}`;
+  const commands = useCommand(place);
+  const choice = useCommand(place);
 
   return {
     commands,
     opening: useOpeningQuestion(latest.isOpeningPlayed, {
       choice,
       commands,
+      isAsked: screen.key === 'beginning',
     }),
     reports: useReportsPlace(latest.reports),
     show: useShow(latest, commands),
@@ -159,7 +167,7 @@ const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHan
   const { commands, opening, reports, show } = controls;
 
   return {
-    busyCommands: Array.appendAll(commands.isBusy ? STAGE_COMMANDS : [], reports.isBusy ? ANSWERS : []),
+    busyCommands: Array.flatten([commands.isBusy ? STAGE_COMMANDS : [], opening.isStarting ? STARTS : [], reports.isBusy ? ANSWERS : []]),
     fieldRefs: opening.fieldRefs,
     onCommand: doCommand({
       answer: reports.answer,

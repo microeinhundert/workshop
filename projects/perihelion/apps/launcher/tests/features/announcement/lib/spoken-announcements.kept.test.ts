@@ -1,9 +1,9 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { printedBy } from '@microeinhundert/test-kit';
-import { Array, ByteSize, Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { overridingFileSystem, printedBy } from '@microeinhundert/test-kit';
+import { Array, ByteSize, Effect, Fiber, FileSystem, Layer, Option, Path, PlatformError, String } from 'effect';
 
-import { announceAll, announced, announcing, artist, heard, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
+import { announceAll, announced, announcing, artist, heard, heardStates, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
 
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   buildPerTest: true,
@@ -125,6 +125,41 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const { logText } = yield* printedBy(announcing(folder, announceAll(['Daft Punk'])));
 
       assert.include(logText, 'the disk refused it');
+    });
+  });
+
+  it.effect('says once why the voice is silent where the disk does not say what is kept', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* launcherFolder;
+
+      const unreadable = overridingFileSystem(fileSystem, {
+        stat: (path) => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'PermissionDenied',
+              method: 'stat',
+              module: 'FileSystem',
+              pathOrDescriptor: path,
+            }),
+          );
+        },
+      });
+
+      const { logText, value } = yield* announcing(
+        folder,
+        Effect.gen(function* () {
+          const told = yield* heardStates(3);
+
+          yield* announced(artist('Daft Punk'));
+
+          return yield* Fiber.join(told);
+        }),
+      ).pipe(printedBy, Effect.provideService(FileSystem.FileSystem, unreadable));
+
+      assert.deepStrictEqual(value.value, ['ready', 'preparing', 'silent']);
+      assert.lengthOf(String.split(logText, 'announcement_failed'), 2);
+      assert.notInclude(logText, 'Daft Punk');
     });
   });
 });
