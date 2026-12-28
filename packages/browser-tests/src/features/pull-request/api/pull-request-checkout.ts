@@ -2,7 +2,8 @@ import { ToolFailed, unfinishedReport } from '@microeinhundert/effect-kit';
 import { type GitFailed, gitText, headCommit } from '@microeinhundert/git';
 import { Array, Effect, Function, Match, Option, String } from 'effect';
 
-import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
+import { checkoutCommand } from '#src/features/pull-request/model/github-checkout-command.ts';
+import type { PullRequest } from '#src/features/pull-request/model/pull-request.ts';
 import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
 
 /**
@@ -72,7 +73,7 @@ export const checkPullRequestCheckout = Effect.fn('checkPullRequestCheckout')(fu
     )
   ) {
     return yield* ToolFailed.make({
-      message: `The checkout is at ${head}, not at pull request #${pullRequest.number}'s head ${pullRequest.headCommit}; check it out first (gh pr checkout ${pullRequest.number}).`,
+      message: `The checkout is at ${head}, not at pull request #${pullRequest.number}'s head ${pullRequest.headCommit}; check it out first (${checkoutCommand(pullRequest.number)}).`,
       output: '',
     });
   }

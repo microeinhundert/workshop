@@ -100,6 +100,22 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('set-screens masks a layer with a stored drawing, and changes the mask in an override', () => {
+    return Effect.gen(function* () {
+      const { bodies } = yield* againstStage(
+        ['set-screens', '--layer', '{"name": "Haze", "generator": "plasma", "mask": {"drawing": "Logo", "isInverted": true, "effects": [{"kind": "glitch"}]}}', '--override', '{"name": "Haze", "mask": {"scale": 1.2, "revealKind": "from-centre"}}'],
+        200,
+        PLAYED_AS_ASKED,
+      );
+
+      const expected = yield* readJson(
+        '{"Command": {"Uses": [{"Layers": [{"Name": "Haze", "Generator": "Plasma", "Mask": {"Drawing": "Logo", "bIsInverted": {"bIsInverted": true}, "Effects": [{"Kind": "Glitch"}]}}], "Overrides": [{"Name": "Haze", "Mask": {"Scale": {"Values": [1.2]}, "RevealKind": {"RevealKind": "FromCentre"}}}]}]}}',
+      );
+
+      assert.deepStrictEqual(bodies, [stageCallOf('SetScreens', expected)]);
+    });
+  });
+
   it.effect('remove-screen-drawings removes every drawing it names', () => {
     return Effect.gen(function* () {
       const { bodies, printed } = yield* againstStage(['remove-screen-drawings', '--name', 'Logo', '--name', 'Crest'], 200, {});

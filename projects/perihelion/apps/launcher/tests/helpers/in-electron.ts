@@ -55,6 +55,44 @@ export const seekInPage = (timeline: Element, { end, start }: { readonly end: nu
 };
 
 /**
+ * Presses the button of a page whose command is refused once more: gives how the note beside it speaks from then on,
+ * until it says so. It runs in the page.
+ */
+export const refuseAgainInPage = (button: HTMLElement | SVGElement) => {
+  return new Promise<readonly string[]>((resolve, reject) => {
+    const note = document.querySelector('.note[data-tone="alert"]');
+
+    if (!(note instanceof HTMLElement)) {
+      reject(new Error('Nothing was refused before.'));
+
+      return;
+    }
+
+    let tones: readonly string[] = [];
+
+    const watcher = new MutationObserver(() => {
+      const { tone = '' } = note.dataset;
+
+      tones = [...tones, tone];
+
+      if (tone === 'alert') {
+        watcher.disconnect();
+        resolve(tones);
+      }
+    });
+
+    watcher.observe(note, {
+      attributeFilter: ['data-tone'],
+    });
+    button.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+      }),
+    );
+  });
+};
+
+/**
  * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. No style of the knob can
  * be read, so its width is what the timeline is wider by than the name. It runs in the page.
  */

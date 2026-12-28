@@ -950,7 +950,7 @@ void FRemoteControlGuardSpec::Define()
 			}
 		});
 
-		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split, its glitch and a use's overrides, and name what draws more"), [this]() {
+		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split, its glitch, its posterising and a use's overrides, and name what draws more"), [this]() {
 			/**
 			 * A layer or an override of a name that echoes so many times, and is split or not, as JSON.
 			 */
@@ -966,8 +966,8 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Full)));
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s, %s]"), *Echoing(TEXT("A"), Eight, false), *Echoing(TEXT("B"), Eight, false), *Echoing(TEXT("C"), ToEight, false))));
 			TestRefused(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Full, *Plain)),
-				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a "
-					 "Glitch."));
+				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours, and times three where a Posterise cuts its "
+					 "light into steps. Take out a layer, an Echo, a Split, a Glitch or a Posterise, or lower the Count of an Echo."));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Echoing(TEXT("Base"), ToEight, true), *Plain)), TEXT("Command.Uses[0].Layers"));
 
 			// A glitch parts a layer's colours as a split does, and the two together ask for no more than one of them.
@@ -977,6 +977,31 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *TornAndSplit)));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Torn, *Plain)), TEXT("Command.Uses[0].Layers"));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *TornAndSplit, *Plain)), TEXT("Command.Uses[0].Layers"));
+
+			/**
+			 * A posterised layer of a name, with other effects, as JSON.
+			 */
+			const auto Stepped = [](const TCHAR* const Name, const TCHAR* const Others) {
+				return FString::Printf(TEXT("{\"Name\": \"%s\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Posterise\"}%s]}"), Name, Others);
+			};
+
+			const TCHAR* const Split = TEXT(", {\"Kind\": \"Split\"}");
+			const TCHAR* const SplitTwice = TEXT(", {\"Kind\": \"Split\"}, {\"Kind\": \"Echo\", \"Count\": {\"Values\": [2]}}");
+			const TCHAR* const SplitThrice = TEXT(", {\"Kind\": \"Split\"}, {\"Kind\": \"Echo\", \"Count\": {\"Values\": [3]}}");
+			const TCHAR* const FourTimes = TEXT(", {\"Kind\": \"Echo\", \"Count\": {\"Values\": [4]}}");
+			const TCHAR* const FiveTimes = TEXT(", {\"Kind\": \"Echo\", \"Count\": {\"Values\": [5]}}");
+			const TCHAR* const EightTimes = TEXT(", {\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}");
+
+			// The colour of a posterised layer is asked for at three places.
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Stepped(TEXT("A"), EightTimes))));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Stepped(TEXT("A"), FourTimes), *Stepped(TEXT("B"), FourTimes))));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Stepped(TEXT("A"), SplitTwice))));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Stepped(TEXT("A"), Split), *Stepped(TEXT("B"), Split))));
+			TestRefused(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Stepped(TEXT("A"), SplitThrice))),
+				TEXT("Command.Uses[0].Layers draws 27 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours, and times three where a Posterise cuts its "
+					 "light into steps. Take out a layer, an Echo, a Split, a Glitch or a Posterise, or lower the Count of an Echo."));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Stepped(TEXT("A"), FiveTimes), *Stepped(TEXT("B"), FiveTimes))), TEXT("Command.Uses[0].Layers"));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s, %s]"), *Stepped(TEXT("A"), Split), *Stepped(TEXT("B"), Split), *Stepped(TEXT("C"), Split))), TEXT("Command.Uses[0].Layers"));
 
 			// An override's effects take the place of its layer's, up and down.
 			const FString Bare = TEXT("{\"Name\": \"base\", \"Effects\": [{\"Kind\": \"Invert\"}]}");
@@ -1013,8 +1038,8 @@ void FRemoteControlGuardSpec::Define()
 			ScreenUses = {Held};
 			TestTaken(TEXT("SetScreenPresets"), Storing(Base));
 			TestRefused(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain),
-				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a "
-					 "layer, an Echo, a Split or a Glitch."));
+				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours, and times three "
+					 "where a Posterise cuts its light into steps. Take out a layer, an Echo, a Split, a Glitch or a Posterise, or lower the Count of an Echo."));
 			ScreenUses.Reset();
 			TestTaken(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain));
 			ScreenPresets = {};
@@ -1171,6 +1196,57 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Logo\"")), TEXT("Command.Uses[0].Layers[0].Drawing is Logo, and the desk holds no drawing of that name."));
 			TestRefused(TEXT("SetScreens"), Marking(TEXT("\"Level\": {\"Values\": [1]}")), TEXT("Command.Uses[0].Layers[0] gives no Drawing to show"));
 			TestRefusedField(TEXT("SetScreens"), Drawing(TEXT("\"Drawing\": \"Few\"")), TEXT("Command.Uses[0].Layers[0].Drawing"));
+		});
+
+		It(TEXT("masks a layer of any generator that names one the desk holds, with what moves its shape"), [this]() {
+			/**
+			 * The parameters that mask a layer, the mask's fields as JSON.
+			 */
+			const auto Masking = [](const FString& Fields) {
+				return Drawing(FString::Printf(TEXT("\"Mask\": {%s}"), *Fields));
+			};
+			const FString Mask = TEXT("Command.Uses[0].Layers[0].Mask");
+
+			TestTaken(TEXT("SetScreens"),
+				Masking(TEXT(
+					"\"Drawing\": \"few\", \"bIsInverted\": {\"bIsInverted\": true}, \"Level\": {\"Values\": [0.5]}, \"Scale\": {\"Values\": [1.2]}, \"Rotation\": {\"Phaser\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 90}]}}, \"DrawOrder\": {\"DrawOrder\": "
+					"\"InTurn\"}, \"RevealKind\": {\"RevealKind\": \"FromCentre\"}, \"Trace\": {\"Values\": [0.5], \"Swing\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 0.2}]}}")));
+			TestTaken(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Few\", \"Mask\": {\"Drawing\": \"Few\"}")));
+
+			for (const TCHAR* const Kind : {TEXT("Pixelate"), TEXT("Twirl"), TEXT("Warp"), TEXT("Glitch"), TEXT("ZoomPulse"), TEXT("Echo")})
+			{
+				TestTaken(TEXT("SetScreens"), Masking(FString::Printf(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"%s\"}]"), Kind)));
+			}
+
+			for (const TCHAR* const Kind : {TEXT("HueShift"), TEXT("Threshold"), TEXT("Posterise"), TEXT("Invert"), TEXT("Strobe"), TEXT("Split")})
+			{
+				TestRefused(TEXT("SetScreens"), Masking(FString::Printf(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"Echo\"}, {\"Kind\": \"%s\"}]"), Kind)),
+					FString::Printf(TEXT("%s.Effects[1].Kind is %s, which works on colours or light, and a mask has neither. It takes Pixelate, Twirl, Warp, Glitch, ZoomPulse and Echo."), *Mask, Kind));
+			}
+
+			TestRefused(TEXT("SetScreens"), Masking(TEXT("\"Scale\": {\"Values\": [1.2]}")), Mask + TEXT(" gives no Drawing to mask with: it names one that SetScreenDrawings stored."));
+			TestRefused(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Logo\"")), Mask + TEXT(".Drawing is Logo, and the desk holds no drawing of that name."));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Level\": {\"Values\": [1.5]}")), Mask + TEXT(".Level.Values[0]"));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Scale\": {\"Values\": [1, 2]}")), Mask + TEXT(".Scale.Values"));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Glow\": {\"Values\": [1]}")), Mask + TEXT(".Glow"));
+			TestRefusedField(TEXT("SetScreens"), Masking(TEXT("\"Drawing\": \"Few\", \"Effects\": [{\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}, {\"Kind\": \"Echo\"}]")), Mask + TEXT(".Effects"));
+		});
+
+		It(TEXT("masks a layer from an override too, which may leave it out, and in a preset"), [this]() {
+			const FString Haze = TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}], \"Overrides\": [{\"Name\": \"Base\", \"Mask\": {%s}}]");
+			TestTaken(TEXT("SetScreens"), Showing(Haze.Replace(TEXT("%s"), TEXT("\"Drawing\": \"Few\""))));
+			TestTaken(TEXT("SetScreens"), Showing(Haze.Replace(TEXT("%s"), TEXT("\"Level\": {\"Values\": [0.5]}"))));
+			TestRefusedField(TEXT("SetScreens"), Showing(Haze.Replace(TEXT("%s"), TEXT("\"Effects\": [{\"Kind\": \"Split\"}]"))), TEXT("Command.Uses[0].Overrides[0].Mask.Effects[0].Kind"));
+
+			const FString Preset = TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", \"Mask\": {%s}}]}]}}");
+			TestTaken(TEXT("SetScreenPresets"), Preset.Replace(TEXT("%s"), TEXT("\"Drawing\": \"Few\"")));
+			TestRefusedField(TEXT("SetScreenPresets"), Preset.Replace(TEXT("%s"), TEXT("\"Drawing\": \"Logo\"")), TEXT("Command.Presets[0].Layers[0].Mask.Drawing"));
+		});
+
+		It(TEXT("counts in the pictures of the stack it masks a layer of, and the refusal names the mask"), [this]() {
+			TestRefused(TEXT("SetScreens"), Drawing(TEXT("\"Mask\": {\"Drawing\": \"Many\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [4]}}]}")),
+				TEXT("Command.Uses[0].Layers draws 29 pictures a texel with its overrides, 29 of them in the layer Base, which a drawing masks; a stack draws 24 at most. Take out the Mask or the Echo of the Mask of Base, or have the Mask of Base show a "
+					 "simpler drawing."));
 		});
 
 		It(TEXT("has elements changed that are named, each once, 32 of them at most"), [this]() {

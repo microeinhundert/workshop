@@ -34,7 +34,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'src/app/vite/docs-site-plugin.ts',
       'src/app/vite/source-record-plugin.ts',
       'src/app/vite/generated-pages-setup.ts',
-      'src/app/generated-pages-main.ts',
       'src/pages/**/*-page.tsx',
       'src/app/http/llms-full.ts',
       'src/app/http/page-markdown.ts',
@@ -52,7 +51,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     rules: {
       'eslint/max-lines-per-function': 'off',
       'eslint/max-nested-callbacks': ['error', 5],
-      'eslint/max-statements': 'off',
     },
   },
   {
@@ -125,7 +123,8 @@ export default defineConfig(
         exclude: ['src/app/cli.ts'],
       },
       // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
-      // the list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).
+      // the list of its content's files: an edited page would stay stale in a cached list
+      // (docs/conventions/test-runs.md#the-module-cache).
       fsModuleCache: false,
     },
   }),

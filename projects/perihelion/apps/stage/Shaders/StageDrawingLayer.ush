@@ -230,10 +230,10 @@ FStageScreenLayer StageDrawingPlaced(FStageScreenLayer Drawn, FStageDrawingLook 
 }
 
 /**
- * What a layer's drawing gives a point of a use's picture before the layer's effects change its colours, on a face that
- * runs a number of cycles ahead of the others.
+ * What a layer's drawing gives a point of a use's picture, asked as told, before the layer's effects change its
+ * colours, on a face that runs a number of cycles ahead of the others.
  */
-FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLayer Drawn, FStageAsks Asks, float Phase)
 {
 	int EchoCount = 1;
 	float EchoSpacing = 0.0;
@@ -249,7 +249,6 @@ FStageDrawingLight StageDrawingUntinted(FStagePicturePoint Point, FStageScreenLa
 		EchoKept = bIsEcho ? Effect.Wet * Effect.Amount : EchoKept;
 	}
 
-	const FStageAsks Asks = StageLayerAsks(Drawn);
 	FStageDrawingLight Light = StageDrawingDark();
 	FStageDrawingLight One = StageDrawingDark();
 	FStageDrawingInk Ink = StageDrawingNone();
@@ -346,16 +345,33 @@ float3 StageDrawingOnto(float3 Beneath, FStageDrawingLight Light, FStageScreenLa
  */
 float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
 {
+	const FStageAsks Asks = StageLayerAsks(Drawn);
 	FStageDrawingLights Lights;
-	Lights.Here = StageDrawingUntinted(Point, Drawn, Phase);
+	Lights.Here = StageDrawingUntinted(Point, Drawn, Asks, Phase);
 	Lights.Across = Lights.Here;
 	Lights.Up = Lights.Here;
 
 	if (StageIsPosterised(Drawn))
 	{
-		Lights.Across = StageDrawingUntinted(StagePointBeside(Point, 1.0, 0.0), Drawn, Phase);
-		Lights.Up = StageDrawingUntinted(StagePointBeside(Point, 0.0, 1.0), Drawn, Phase);
+		Lights.Across = StageDrawingUntinted(StagePointBeside(Point, 1.0, 0.0), Drawn, Asks, Phase);
+		Lights.Up = StageDrawingUntinted(StagePointBeside(Point, 0.0, 1.0), Drawn, Asks, Phase);
 	}
 
 	return StageDrawingOnto(Beneath, StageDrawingLayerTinted(Lights, Drawn), Drawn);
+}
+
+/**
+ * A stack with a layer in it only where that layer's mask lets it show at a point of a use's picture, and as it was
+ * beneath the layer elsewhere. The mask is a layer that shows a drawing, of which only the cover counts.
+ */
+float3 StageDrawingMasked(float3 Beneath, float3 Whole, FStagePicturePoint Point, FStageScreenLayer Mask, float Phase)
+{
+	// A cover has no colours to part, so it is asked once, whatever the effects.
+	FStageAsks Once;
+	Once.Count = 1;
+	Once.Apart = float2(0.0, 0.0);
+	const float Cover = StageDrawingUntinted(Point, Mask, Once, Phase).Cover.x;
+	const float Open = StageDrawingLooks[0].IsInverted == 1 ? 1.0 - Cover : Cover;
+	const float Shown = Mask.Level * Open + (1.0 - Mask.Level);
+	return Shown * Whole + (1.0 - Shown) * Beneath;
 }

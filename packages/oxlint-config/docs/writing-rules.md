@@ -1,6 +1,6 @@
 # Writing and testing rule code
 
-Read this when you write or test the code of a house rule: matching nodes, the options of a rule, the lint limits rule code meets, and the special test forms. The steps for adding a rule are in [`AGENTS.md`](../AGENTS.md).
+Read this when you write or test the code of a house rule: matching nodes, the options of a rule, the lint limits rule code meets, and the special test forms. The steps for adding a rule are in [Adding a rule](adding-a-rule.md).
 
 ## Options
 

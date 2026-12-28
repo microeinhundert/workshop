@@ -1,15 +1,11 @@
-import { Effect, FileSystem, Path, pipe, String } from 'effect';
+import { SITE_FONTS, siteColorStyles } from '@microeinhundert/site-look';
+import { TYPEFACE_DIRECTORY, TYPEFACE_STYLESHEET } from '@microeinhundert/site-look/typeface';
+import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 /**
- * The folder below the deployment's root that holds the typeface its pages are set in, with its license: the shell's
- * `src/app/fonts/`, which its own pages load too.
+ * The folder below the deployment's root that holds the typeface its pages are set in, with its license.
  */
 export const FONTS_FOLDER = 'fonts';
-
-/**
- * The typeface's file for Latin text, which every page uses first and so preloads.
- */
-export const LATIN_FONT_FILE = 'schibsted-grotesk-latin.woff2';
 
 /**
  * The stylesheet of the pages the assembler writes, beside this module.
@@ -17,17 +13,19 @@ export const LATIN_FONT_FILE = 'schibsted-grotesk-latin.woff2';
 const STYLESHEET_FILE = 'root.css';
 
 /**
- * What the stylesheet writes for the path the deployment is served under, in the URLs of its typeface's files.
+ * The families of type as the custom properties the stylesheet names them by.
  */
-const BASE_PATH_PLACEHOLDER = '{{BASE_PATH}}';
+const FAMILY_STYLES = `:root { --sans: ${SITE_FONTS.text}; --mono: ${SITE_FONTS.code}; }`;
 
 /**
- * The stylesheet of the root pages, read from `root.css`, its typeface's files below the deployment's base path.
+ * The stylesheet of the root pages: the look the site shares, its typeface's files below the deployment's base path,
+ * and what `root.css` draws with it.
  */
 export const rootStylesheet = Effect.fn('rootStylesheet')(function* (basePath: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const typeface = yield* fileSystem.readFileString(path.join(TYPEFACE_DIRECTORY, TYPEFACE_STYLESHEET));
   const stylesheet = yield* fileSystem.readFileString(path.join(import.meta.dirname, STYLESHEET_FILE));
 
-  return pipe(stylesheet, String.replaceAll(BASE_PATH_PLACEHOLDER, basePath), String.trimEnd);
+  return pipe([pipe(typeface, String.replaceAll("url('./", `url('${basePath}${FONTS_FOLDER}/`)), siteColorStyles, FAMILY_STYLES, stylesheet], Array.join('\n'), String.trimEnd);
 });

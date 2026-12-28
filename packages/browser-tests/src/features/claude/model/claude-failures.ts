@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 import { AiError } from 'effect/ai';
 import { CliError } from 'effect/cli';
@@ -23,3 +24,13 @@ export class ClaudeUnavailable extends Schema.TaggedError<
     return `Claude is unavailable, so the run stopped: ${this.message}`;
   }
 }
+
+/**
+ * The failure of a plan Claude returned that cannot be used as it is; no part of it runs.
+ */
+export const unusablePlan = (reason: string) => {
+  return ToolFailed.make({
+    message: `Claude returned a plan that cannot be used: ${reason}`,
+    output: '',
+  });
+};

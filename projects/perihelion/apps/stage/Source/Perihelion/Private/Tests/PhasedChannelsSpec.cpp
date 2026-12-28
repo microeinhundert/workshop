@@ -366,7 +366,7 @@ static TFunction<double(const Perihelion::FScreenLayer&)> Read(double Perihelion
 }
 
 /**
- * The channels of a layer of the screens' content, those of the first element of its drawing among them.
+ * The channels of a layer of the screens' content, those of the first element of its drawing and of its mask among them.
  */
 static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLayer& Asked)
 {
@@ -385,42 +385,53 @@ static TArray<TChannel<Perihelion::FScreenLayer>> ChannelsOf(FPerihelionScreenLa
 		return Layer.DrawingLook.Elements[0].Draw.Get(-1.0);
 	}},
 		});
-	Collect<FScreenLayer>(Channels, Layers, *FPerihelionScreenLayer::StaticStruct(), &Asked,
-		{
-			{TEXT("PaletteShift"), Read(&FScreenLayer::PaletteShift)},
-			{TEXT("Phase"), Read(&FScreenLayer::Phase)},
-			{TEXT("Count"), Read(&FScreenLayer::Count)},
-			{TEXT("Detail"), Read(&FScreenLayer::Detail)},
-			{TEXT("Density"), Read(&FScreenLayer::Density)},
-			{TEXT("Width"), Read(&FScreenLayer::Width)},
-			{TEXT("Softness"), Read(&FScreenLayer::Softness)},
-			{TEXT("Glow"), Read(&FScreenLayer::Glow)},
-			{TEXT("Distortion"), Read(&FScreenLayer::Distortion)},
-			{TEXT("First"), Read(&FScreenLayer::First)},
-			{TEXT("Second"), Read(&FScreenLayer::Second)},
-			{TEXT("Contrast"), Read(&FScreenLayer::Contrast)},
-			{TEXT("PositionAcross"),
-				[](const FScreenLayer& Layer) {
+	const TMap<FString, TFunction<double(const FScreenLayer&)>> Shown = {
+		{TEXT("PaletteShift"), Read(&FScreenLayer::PaletteShift)},
+		{TEXT("Phase"), Read(&FScreenLayer::Phase)},
+		{TEXT("Count"), Read(&FScreenLayer::Count)},
+		{TEXT("Detail"), Read(&FScreenLayer::Detail)},
+		{TEXT("Density"), Read(&FScreenLayer::Density)},
+		{TEXT("Width"), Read(&FScreenLayer::Width)},
+		{TEXT("Softness"), Read(&FScreenLayer::Softness)},
+		{TEXT("Glow"), Read(&FScreenLayer::Glow)},
+		{TEXT("Distortion"), Read(&FScreenLayer::Distortion)},
+		{TEXT("First"), Read(&FScreenLayer::First)},
+		{TEXT("Second"), Read(&FScreenLayer::Second)},
+		{TEXT("Contrast"), Read(&FScreenLayer::Contrast)},
+		{TEXT("PositionAcross"),
+			[](const FScreenLayer& Layer) {
 		return Layer.Position.X;
 	}},
-			{TEXT("PositionUp"),
-				[](const FScreenLayer& Layer) {
+		{TEXT("PositionUp"),
+			[](const FScreenLayer& Layer) {
 		return Layer.Position.Y;
 	}},
-			{TEXT("Scale"), Read(&FScreenLayer::Scale)},
-			{TEXT("Stretch"), Read(&FScreenLayer::Stretch)},
-			{TEXT("Rotation"), Read(&FScreenLayer::Rotation)},
-			{TEXT("RepeatAcross"), Read(&FScreenLayer::RepeatAcross)},
-			{TEXT("RepeatUp"), Read(&FScreenLayer::RepeatUp)},
-			{TEXT("Segments"), Read(&FScreenLayer::Segments)},
-			{TEXT("Level"), Read(&FScreenLayer::Level)},
-			{TEXT("Draw"), Read(&FScreenDrawingLook::Draw)},
-			{TEXT("Trace"), Read(&FScreenDrawingLook::Trace)},
-			{TEXT("Outline"), Read(&FScreenDrawingLook::Outline)},
-			{TEXT("Fill"), Read(&FScreenDrawingLook::Fill)},
-			{TEXT("Reveal"), Read(&FScreenDrawingLook::Reveal)},
-			{TEXT("RevealAngle"), Read(&FScreenDrawingLook::RevealAngle)},
+		{TEXT("Scale"), Read(&FScreenLayer::Scale)},
+		{TEXT("Stretch"), Read(&FScreenLayer::Stretch)},
+		{TEXT("Rotation"), Read(&FScreenLayer::Rotation)},
+		{TEXT("RepeatAcross"), Read(&FScreenLayer::RepeatAcross)},
+		{TEXT("RepeatUp"), Read(&FScreenLayer::RepeatUp)},
+		{TEXT("Segments"), Read(&FScreenLayer::Segments)},
+		{TEXT("Level"), Read(&FScreenLayer::Level)},
+		{TEXT("Draw"), Read(&FScreenDrawingLook::Draw)},
+		{TEXT("Trace"), Read(&FScreenDrawingLook::Trace)},
+		{TEXT("Outline"), Read(&FScreenDrawingLook::Outline)},
+		{TEXT("Fill"), Read(&FScreenDrawingLook::Fill)},
+		{TEXT("Reveal"), Read(&FScreenDrawingLook::Reveal)},
+		{TEXT("RevealAngle"), Read(&FScreenDrawingLook::RevealAngle)},
+	};
+	Collect<FScreenLayer>(Channels, Layers, *FPerihelionScreenLayer::StaticStruct(), &Asked, Shown);
+
+	TMap<FString, TFunction<double(const FScreenLayer&)>> ShownOfMask;
+
+	for (const TPair<FString, TFunction<double(const FScreenLayer&)>>& Field : Shown)
+	{
+		ShownOfMask.Add(Field.Key, [Read = Field.Value](const FScreenLayer& Layer) {
+			return Read(Layer.Mask[0]);
 		});
+	}
+
+	Collect<FScreenLayer>(Channels, Layers + TEXT("Mask."), *FPerihelionScreenMask::StaticStruct(), &Asked.Mask, ShownOfMask);
 
 	return Channels;
 }
@@ -560,6 +571,7 @@ void FPhasedChannelsSpec::Define()
 			// A drawing has every channel of the other generators and its own.
 			Asked.Generator = EPerihelionScreenGenerator::Drawing;
 			Asked.Elements.AddDefaulted_GetRef().Id = TEXT("mark");
+			Asked.Mask.Drawing = TEXT("Logo");
 			TestScreens<FScreenLayer, FPerihelionScreenLayer>(Asked, [&Presets, &Drawings](const FPerihelionScreenLayer& Layer, const double Beat) {
 				return FHeldScreenLayer(Layer, {}).At({.Presets = Presets, .Palette = {}, .Beat = Beat}, {FLinearColor::White}, Drawings);
 			});

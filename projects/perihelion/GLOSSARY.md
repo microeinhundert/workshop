@@ -299,7 +299,7 @@ What draws a **Layer** from numbers alone, by its name: `rings`, `aurora`, `tunn
 _Avoid_: **Generator** (which builds the **Stage**), shader, clip
 
 **Screen drawing**:
-An SVG a **Layer** shows, sharp at every size, which the **Layer** can draw line by line, uncover, recolour and light.
+An SVG a **Layer** shows, sharp at every size, which the **Layer** can draw line by line, uncover, recolour and light. As the mask of any other **Layer** it says where that one shows.
 _Avoid_: Image, texture, logo (one use of it), drawing (without "screen": the **Stage plan** is one)
 
 **Screen preset**:

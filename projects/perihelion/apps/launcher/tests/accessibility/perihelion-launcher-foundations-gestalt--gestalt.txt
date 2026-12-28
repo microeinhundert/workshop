@@ -1,0 +1,44 @@
+- main:
+  - heading "Gestalt" [level=1]
+  - paragraph: People see groups before they read words. The rules are in docs/agents/user-interface.md.
+  - separator
+  - heading "Proximity" [level=2]
+  - paragraph: The space between two groups is about twice the space inside one. The page about spacing names every distance by the relation it stands for.
+  - figure "Inside a group. A label and its facts, near each other."
+  - figure "Between groups. The rule, the facts and the buttons, about twice as far apart."
+  - heading "Whitespace" [level=2]
+  - paragraph: "Text keeps its room in every window. Where that is low, the name below the page gives way: its letters become lower, and the distance to them stays."
+  - figure "A full page. The space over the name holds, whatever stands above it."
+  - figure "A short page. Where less is said, the room stays empty."
+  - heading "Similarity" [level=2]
+  - paragraph: A title, a lead, a fact and the main step look the same wherever they are, so a page that is new to someone is read like one they know.
+  - figure "A failure. A title, a sentence, and one bright step."
+  - figure "A warning. The same three in the same places; only its colour warns."
+  - heading "Alignment and continuity" [level=2]
+  - paragraph: "Everything begins at the margin or at one of two columns, and those stand on letters of the name: the second E on a page, and the H on a poster."
+  - figure "A page. The lead and the note begin where the second E does."
+  - figure "A poster. The second sentence begins where the H does."
+  - heading "Common region" [level=2]
+  - paragraph: One rule per page divides what is the case from what can be done about it. There are no cards, and only what is pressed has a frame.
+  - figure "Above the rule. What is the case."
+  - figure "Below the rule. What to do now."
+  - heading "Closure" [level=2]
+  - paragraph: "The name is read as a whole although its foot lies below the window. A tenth is all that may be cut: any more, and its E would be an F."
+  - figure "Cut off. Every letter is still itself."
+  - figure "Only outlined. The outline of a sign without light is enough."
+  - heading "Figure and ground" [level=2]
+  - paragraph: Below a page, half of the ground lies over the light in the name, so it never outshines the words.
+  - figure "Right. The words come first."
+  - figure "Wrong. In full light, the name is what one looks at."
+  - heading "Focal point" [level=2]
+  - paragraph: "Seen with half-closed eyes, each screen has one thing that differs from all others: what the person came for."
+  - figure "A poster. The light, and then the one bright button."
+  - figure "A warning. The yellow title, and then the safer answer."
+  - heading "Common fate" [level=2]
+  - paragraph: The words of a screen leave together and arrive together, while the name goes its own way. The page about movement shows when each of them does.
+  - figure "The words. They come and go as one."
+  - figure "The name. It stays through all of it, and only changes its place."
+  - heading "Prägnanz" [level=2]
+  - paragraph: Where nothing can be done, there is nothing to press. A screen has as few elements as its moment needs.
+  - figure "Nothing to do. One sentence, one title and the name."
+  - figure "One thing to do. One step, and it is the only bright surface."

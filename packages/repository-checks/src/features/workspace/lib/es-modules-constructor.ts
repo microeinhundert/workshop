@@ -40,7 +40,7 @@ const fileFindings = ({ path, text }: TextFile) => {
 };
 
 /**
- * Builds the `es-modules` Check: the repository writes ES modules only (`AGENTS.md`, "Commands and permissions"). It
+ * Builds the `es-modules` Check: the repository writes ES modules only (`docs/agents/commands-and-permissions.md`). It
  * reports a `.cjs` file, and each `require(…)` call, `module.exports`, `node -p` and `.cjs` name in a shell script, a
  * workflow, a JavaScript module, a package manifest or a document's code, outside the vendored skills and the
  * changelogs, which record what was. Lint reports CommonJS in TypeScript, so this Check leaves it alone.

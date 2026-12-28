@@ -1,44 +1,151 @@
-import { Array, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Option, pipe, Record, String } from 'effect';
 
 /**
- * Whether a part of a page holds the table of a command's or an answer's own fields.
+ * Several values under each name.
  */
-const holdsOwnFields: Predicate.Predicate<string> = Predicate.and(String.startsWith('## '), String.includes('| Field |'));
+type Named<Value> = {
+  readonly [Name in string]: readonly Value[];
+};
 
 /**
- * Whether a part of a page is the section of the group at a path (`Cue.Cue`), which may name others that hold the same
- * fields. The values a field may be have a section by its name too, which is not one.
+ * A table of a section: the heading it stands under, which names the kind whose fields it lists where it is a kind's
+ * own, and its rows by their first cell.
  */
-const isSectionOf = (group: string) => {
-  return (section: string) => {
-    const heading = Array.headNonEmpty(String.split(section, '\n'));
+interface RowTable {
+  readonly heading: string;
+  readonly rows: Named<string>;
+}
 
-    return pipe(heading, String.startsWith('### `')) && pipe(heading, String.includes(`\`${group}\``));
+/**
+ * A section of a page under the name of one of the groups whose fields it lists.
+ */
+interface GroupSection {
+  readonly group: string;
+  readonly tables: readonly RowTable[];
+}
+
+/**
+ * The sections of a page by the group they tell of, read once for all the fields a check looks up in them.
+ */
+export type PageRows = Named<GroupSection>;
+
+/**
+ * The name of the sections a command or an answer lists its own fields in, which are in no group.
+ */
+const OWN = '';
+
+/**
+ * The name of the section all channels share, written as its heading so that no group is named like it.
+ */
+const CHANNELS = '### Channels';
+
+/**
+ * The first line of a part of a page.
+ */
+const headingOf = (part: string) => {
+  return Array.headNonEmpty(String.split(part, '\n'));
+};
+
+/**
+ * The names a line has in backticks, which are every second part of it.
+ */
+const quotedIn = (line: string) => {
+  return Array.filter(String.split(line, '`'), (_, index) => {
+    return index % 2 === 1;
+  });
+};
+
+/**
+ * The names a section is found by: those of the groups in its heading (`Cue.Cue`), which may be several that hold the
+ * same fields. The values a field may be have a section by its name too, which is not one.
+ */
+const groupsOf = (section: string) => {
+  const heading = headingOf(section);
+
+  if (pipe(heading, String.startsWith('### `'))) {
+    return quotedIn(heading);
+  }
+
+  if (pipe(heading, String.startsWith(CHANNELS))) {
+    return [CHANNELS];
+  }
+
+  return Array.filter([OWN], () => {
+    return pipe(heading, String.startsWith('## ')) && pipe(section, String.includes('| Field |'));
+  });
+};
+
+/**
+ * A part of a section as a table, its rows by their first cell.
+ */
+const tableOf = (part: string): RowTable => {
+  const rows = Array.filter(String.split(part, '\n'), String.startsWith('| `'));
+
+  return {
+    heading: headingOf(part),
+    rows: Array.groupBy(rows, (row) => {
+      return Array.headNonEmpty(String.split(row, ' |'));
+    }),
   };
 };
 
 /**
- * The row of the field at a path in the first of the sections that has one.
+ * The rows of a page by the group, the kind and the field each is of.
  */
-const rowIn = (sections: readonly string[], name: string) => {
-  const field = String.replace(name, '[]', '');
-  const isRow = String.startsWith(`| \`${field}\` |`);
+export const pageRows = (text: string): PageRows => {
+  const sections = Array.flatMap(String.split(text, /\n(?=###? )/u), (section) => {
+    const tables = Array.map(String.split(section, /\n(?=#### )/u), tableOf);
 
-  return pipe(sections, Array.flatMap(String.split('\n')), Array.findFirst(isRow));
+    return Array.map(groupsOf(section), (group): GroupSection => {
+      return {
+        group,
+        tables,
+      };
+    });
+  });
+
+  return Array.groupBy(sections, ({ group }) => {
+    return group;
+  });
 };
 
 /**
- * A page's parts, each from its heading on.
+ * The tables of a section that tell of a kind: its own, and the one before all of them, which all kinds share.
  */
-const partsOf = String.split(/\n(?=###? )/u);
+const kindTables = ([shared, ...own]: readonly RowTable[], kind: string) => {
+  const ofKind = Array.filter(own, ({ heading }) => {
+    return heading === `#### \`${kind}\``;
+  });
+
+  return [...ofKind, ...Option.toArray(Option.fromUndefinedOr(shared))];
+};
 
 /**
- * The parts of a section that tell of a kind: its own table, and the one before all of them, which all kinds share.
+ * The group that holds the field at a path (`Rails[]` for `.Rails[].Index`), and the field's own name.
  */
-const kindParts = (section: string, kind: string) => {
-  const [shared, ...own] = String.split(section, /\n(?=#### )/u);
+const placeOf = (path: string) => {
+  const names = String.split(path, '.');
 
-  return [...Array.filter(own, String.startsWith(`#### \`${kind}\`\n`)), shared];
+  return {
+    group: pipe(Array.initNonEmpty(names), Array.drop(1), Array.join('.')),
+    name: String.replace(Array.lastNonEmpty(names), '[]', ''),
+  };
+};
+
+/**
+ * The sections a page has of a group, in their order.
+ */
+const sectionsOf = (page: PageRows, group: string) => {
+  return Option.getOrElse(Record.get(page, group), Function.constant([]));
+};
+
+/**
+ * The row of a field in the first of the tables that has one.
+ */
+const rowIn = (tables: readonly RowTable[], name: string) => {
+  return Array.findFirst(tables, ({ rows }) => {
+    return Option.flatMap(Record.get(rows, `| \`${name}\``), Array.head);
+  });
 };
 
 /**
@@ -47,32 +154,33 @@ const kindParts = (section: string, kind: string) => {
  * more than itself has two tables of its own fields, what it takes and what it answers. A field of one kind of the
  * group has its row in the kind's own table, or in the one all kinds share.
  */
-export const rowAt = (text: string, path: string, kind: Option.Option<string> = Option.none()) => {
-  const names = String.split(path, '.');
-  const group = pipe(Array.initNonEmpty(names), Array.drop(1), Array.join('.'));
-  const isSection = String.isEmpty(group) ? holdsOwnFields : isSectionOf(group);
-  const sections = Array.filter(partsOf(text), isSection);
+export const rowAt = (page: PageRows, path: string, kind: Option.Option<string> = Option.none()) => {
+  const { group, name } = placeOf(path);
 
-  const tables = Option.match(kind, {
-    onNone: Function.constant(sections),
-    onSome: (name) => {
-      return Array.flatMap(sections, (section) => {
-        return kindParts(section, name);
-      });
-    },
+  const tables = Array.flatMap(sectionsOf(page, group), (section) => {
+    return Option.match(kind, {
+      onNone: Function.constant(section.tables),
+      onSome: (own) => {
+        return kindTables(section.tables, own);
+      },
+    });
   });
 
-  return rowIn(tables, Array.lastNonEmpty(names));
+  return rowIn(tables, name);
 };
 
 /**
  * The row a reference page has for the field at a path below a channel (`.Phaser.Beats`), in the section all channels
  * share.
  */
-export const channelRowAt = (text: string, path: string) => {
-  const names = String.split(path, '.');
-  const group = pipe(Array.initNonEmpty(names), Array.drop(1), Array.join('.'));
-  const isSection = String.isEmpty(group) ? String.startsWith('### Channels') : isSectionOf(group);
+export const channelRowAt = (page: PageRows, path: string) => {
+  const { group, name } = placeOf(path);
 
-  return rowIn(Array.filter(partsOf(text), isSection), Array.lastNonEmpty(names));
+  const sections = sectionsOf(page, String.isEmpty(group) ? CHANNELS : group);
+
+  const tables = Array.flatMap(sections, (section) => {
+    return section.tables;
+  });
+
+  return rowIn(tables, name);
 };

@@ -16,7 +16,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 - **The prerendered pages are laid out twice.** React Router writes them below `dist/client/<base>/<project>/`; `layOutForPages` copies them to `dist/pages/` and leaves out the `.data` files React Router writes beside the files of the resource routes.
 - **The record of a build's sources is read at the build's start.** `sourceRecordPlugin` (first in `docsSiteConfig`'s plugins, `buildStart` with `order: 'pre'`) hashes the app's `content/`, `examples/` and `src/` and the shell's `src/` (without the `+types` folders a dev server leaves) into `.react-router/sources.sha256` before any other plugin starts, once per build though the browser and the server build each start (the plugin instance, `sharedDuringBuild`, remembers its first start and overwrites a file a build that broke off left); the `buildEnd` of `docsRouterConfig` moves that file to `dist/sources.sha256` and fails when it is missing. Read at the end, a page edited while the build ran would be recorded as built. Loading the configuration reads nothing.
 - **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
-- **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/`, `src/app/contribution.ts` and `react-router.config.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
+- **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/` and `src/app/contribution.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
 
 ## The focus ring
 
@@ -35,12 +35,12 @@ The suites run against the fixture project and the fixture base, so they need no
 
 ## The typeface
 
-Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from `src/app/fonts/`, one file per Unicode subset. The assembler copies that folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
+Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md), one file per Unicode subset, which also holds the colours of the root pages. The assembler copies its folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
 
 ## Releasing the site
 
-The site is a release-kit Project rooted here ([`release.config.ts`](release.config.ts)): one Pages target with `includeDependents` (every project's docs app feeds it) and `follows` (the packages the docs document), one `prod` lane without approval, verified by `ci.yml`. Its thin workflow is `.github/workflows/docs.yml`.
+The site is a release-kit Project rooted here ([`release.config.ts`](release.config.ts)): one Pages target with `includeDependents` (every project's docs app feeds it), `bundles` (the other parts of the site and the workspaces they are built from, which `tests/files/release-bundles.test.ts` holds to be complete) and `follows` (the packages the docs document), one `prod` lane without approval, verified by `ci.yml`. Its thin workflow is `.github/workflows/docs.yml`.
 
-- **Versions.** A change to the shell or to a project's docs app adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. A release of a package the site follows starts a release of the site by itself. Merging the release pull request (`changeset-release/docs`) is the release.
-- **The build.** The release runs the `site` script with `PAGES_BASE_PATH` set: it builds the shell's dependents with that path as `DOCS_BASE_PATH`, then assembles them into `dist/site`, which release-kit packs into the tarball on the version's GitHub Release.
+- **Versions.** A change to the shell, to a project's docs app or to a bundled workspace, its tests aside, adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. A release of a package the site follows starts a release of the site by itself. Merging the release pull request (`changeset-release/docs`) is the release.
+- **The build.** The release runs the `site` script with `PAGES_BASE_PATH` set: it builds the shell's dependents with that path as `DOCS_BASE_PATH` and every shared app that has a build, then assembles them into `dist/site`, which release-kit packs into the tarball on the version's GitHub Release.
 - **Once, by a repository admin.** Settings → Pages → Build and deployment → Source set to GitHub Actions, and `release-kit setup --config apps/docs/release.config.ts` for the lane's environment.

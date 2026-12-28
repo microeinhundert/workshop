@@ -10,9 +10,43 @@
 
 namespace Perihelion
 {
+	namespace
+	{
+		/**
+		 * The folder of the reports of runs that name no yes, which is no identifier and so none of a yes.
+		 */
+		constexpr const TCHAR* FolderByHand = TEXT("by-hand");
+	}
+
 	FString SentryLeftReports::Folder()
 	{
 		return FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Sentry")));
+	}
+
+	FString SentryLeftReports::Claim(const FString& Folder, const FString& Consent)
+	{
+		const FString Own = Consent.IsEmpty() ? FolderByHand : Consent;
+		IFileManager& Files = IFileManager::Get();
+		TArray<FString> Names;
+		Files.FindFiles(Names, *FPaths::Combine(Folder, TEXT("*")), true, false);
+
+		for (const FString& Name : Names)
+		{
+			Files.Delete(*FPaths::Combine(Folder, Name), false, true, true);
+		}
+
+		Names.Reset();
+		Files.FindFiles(Names, *FPaths::Combine(Folder, TEXT("*")), false, true);
+
+		for (const FString& Name : Names)
+		{
+			if (Name != Own)
+			{
+				Discard(FPaths::Combine(Folder, Name));
+			}
+		}
+
+		return FPaths::Combine(Folder, Own);
 	}
 
 	void SentryLeftReports::Discard(const FString& Folder)

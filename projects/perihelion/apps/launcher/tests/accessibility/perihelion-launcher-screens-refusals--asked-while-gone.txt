@@ -1,0 +1,17 @@
+- main:
+  - paragraph:
+    - status: The Stage is ready
+  - button "Start the Stage"
+  - heading "Tell us what goes wrong?" [level=1]
+  - paragraph: We remove your name and address. Your files and screen are never sent.
+  - separator
+  - paragraph: "Reports tell Sentry, an error service:"
+  - list "Reports tell Sentry, an error service:":
+    - listitem: What went wrong and where in the code
+    - listitem: What came before it
+    - listitem: How long things took
+    - listitem: Your Mac’s chip, memory and macOS version
+  - button "Yes, send reports"
+  - button "No, send nothing"
+  - status: The Stage is no longer on this computer. Close the Launcher and open it again to download it.
+# read out by itself: The Stage is no longer on this computer. Close the Launcher and open it again to download it.

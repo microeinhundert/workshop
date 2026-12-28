@@ -59,6 +59,18 @@ void FSentryRunSettingsSpec::Define()
 		}
 	});
 
+	It(TEXT("reports under the yes it is given, and under none where that is missing or no identifier"), [this]() {
+		const TMap<FString, FString> Consents{{TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab"), TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab")}, {TEXT(" 5F0C3B9E-1D2A-4C6B-8E7F-0123456789AB "), TEXT("5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab")}, {TEXT(""), TEXT("")},
+			{TEXT("yes"), TEXT("")}, {TEXT(".."), TEXT("")}, {TEXT("../../5f0c3b9e-1d2a-4c6b-8e7f-0123456789ab"), TEXT("")}};
+
+		for (const auto& [Text, Consent] : Consents)
+		{
+			Environment.Add(TEXT("SENTRY_CONSENT"), Text);
+			const TOptional<Perihelion::FSentryRunSettings> Settings = Read();
+			TestEqual(FString::Printf(TEXT("The yes of '%s'"), *Text), Settings.IsSet() ? Settings->Consent : TEXT("unread"), Consent);
+		}
+	});
+
 	It(TEXT("traces the share of starts it is given, and none where that is missing or no share"), [this]() {
 		const TMap<FString, double> Rates{{TEXT(""), 0.0}, {TEXT("0"), 0.0}, {TEXT("0.25"), 0.25}, {TEXT("1"), 1.0}, {TEXT("1.5"), 0.0}, {TEXT("-0.5"), 0.0}, {TEXT("all"), 0.0}, {TEXT("nan"), 0.0}, {TEXT("0.5x"), 0.0}};
 

@@ -283,19 +283,20 @@ namespace Perihelion
 
 	TUniquePtr<IReporter> IReporter::Start(FSubsystemCollectionBase& Collection)
 	{
-		const FString Folder = SentryLeftReports::Folder();
+		const FString All = SentryLeftReports::Folder();
 		const TOptional<FSentryRunSettings> Settings = FSentryRunSettings::Read([](const TCHAR* const Name) {
 			return FPlatformMisc::GetEnvironmentVariable(Name);
 		});
 
 		if (!Settings.IsSet())
 		{
-			SentryLeftReports::Discard(Folder);
+			SentryLeftReports::Discard(All);
 
 			return nullptr;
 		}
 
-		const FSentryReportCleaner Cleaner(FTextCleaner::OfThisMac());
+		const FString Folder = SentryLeftReports::Claim(All, Settings->Consent);
+		const FSentryReportCleaner Cleaner(FTextCleaner::OfThisMac(Settings->Consent));
 		const int32 Left = SentryLeftReports::Queue(Folder, Cleaner);
 		TUniquePtr<IReporter> Reporter = StartPlugin(Settings.GetValue(), Folder, Cleaner, Collection);
 

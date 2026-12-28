@@ -10,6 +10,7 @@
 #include "PerihelionColors.h"
 #include "PerihelionCounts.h"
 #include "PerihelionNumbers.h"
+#include "PerihelionScreenMask.h"
 #include "PerihelionStageState.h"
 
 namespace Perihelion::StatePush
@@ -22,15 +23,15 @@ namespace Perihelion::StatePush
 		using FWriter = TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>;
 
 		/**
-		 * Whether a field may be left out where it is as its struct starts: one that can be empty or unset, or a
-		 * parameter's channel, which then gives nothing. Everything else is always written, so no client has to know
-		 * what it starts with, and a black colour is still a colour.
+		 * Whether a field may be left out where it is as its struct starts: one that can be empty or unset, a
+		 * parameter's channel, which then gives nothing, or a layer's mask, which then masks nothing. Everything else
+		 * is always written, so no client has to know what it starts with, and a black colour is still a colour.
 		 */
 		bool MayBeLeftOut(const FProperty& Field)
 		{
 			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
 			{
-				return Struct->Struct == FPerihelionNumbers::StaticStruct() || Struct->Struct == FPerihelionCounts::StaticStruct() || Struct->Struct == FPerihelionColors::StaticStruct();
+				return Struct->Struct == FPerihelionNumbers::StaticStruct() || Struct->Struct == FPerihelionCounts::StaticStruct() || Struct->Struct == FPerihelionColors::StaticStruct() || Struct->Struct == FPerihelionScreenMask::StaticStruct();
 			}
 
 			return Field.IsA<FArrayProperty>() || Field.IsA<FOptionalProperty>() || Field.IsA<FStrProperty>();

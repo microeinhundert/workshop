@@ -1,5 +1,5 @@
 # The Specs' own settings of the lint, on top of those of the stage's .clang-tidy
-# (projects/perihelion/CONVENTIONS.md#the-lint). The editor module's Specs hold the same.
+# (projects/perihelion/docs/conventions/lint.md#the-lint). The editor module's Specs hold the same.
 ---
 InheritParentConfig: true
 

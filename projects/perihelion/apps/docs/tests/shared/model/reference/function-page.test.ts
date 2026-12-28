@@ -3,7 +3,7 @@ import { STAGE_FUNCTIONS, type StageFunctionReference } from '@microeinhundert/p
 import { Array, Effect, Function, Option } from 'effect';
 
 import { functionPage } from '#src/shared/model/reference/function-page.ts';
-import { rowAt } from '#tests/helpers/page-rows.ts';
+import { pageRows, rowAt } from '#tests/helpers/page-rows.ts';
 
 /**
  * The text of the reference page of the function named.
@@ -24,7 +24,7 @@ const pageOf = Effect.fnUntraced(function* (name: StageFunctionReference['name']
  * The row of the size of an effect of the kind given on the page of `SetScreens`, or that there is none.
  */
 const sizeRow = (text: string, kind: string) => {
-  return Option.getOrElse(rowAt(text, '.Uses[].Layers[].Effects[].Size', Option.some(kind)), Function.constant('no row'));
+  return Option.getOrElse(rowAt(pageRows(text), '.Uses[].Layers[].Effects[].Size', Option.some(kind)), Function.constant('no row'));
 };
 
 describe('functionPage', () => {

@@ -1,0 +1,6 @@
+- main:
+  - heading "The download stopped" [level=1]
+  - paragraph: The Launcher couldn’t reach the download.
+  - separator
+  - button "Try again"
+  - status

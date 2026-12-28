@@ -42,7 +42,11 @@ const setScreenDrawingsCommand = Command.make(
     webSocket: webSocketFlag,
   },
   setScreenDrawings,
-).pipe(Command.withDescription('Store an SVG under a name, which a layer of the generator drawing shows ({"name": "Mark", "generator": "drawing", "drawing": "Logo"}); it stays until removed'));
+).pipe(
+  Command.withDescription(
+    'Store an SVG under a name, which a layer of the generator drawing shows ({"name": "Mark", "generator": "drawing", "drawing": "Logo"}) and any layer takes as its mask ({"name": "Haze", "generator": "plasma", "mask": {"drawing": "Logo"}}); it stays until removed',
+  ),
+);
 
 /**
  * What `remove-screen-drawings` is given: the names of the drawings.

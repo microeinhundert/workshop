@@ -143,7 +143,7 @@ export default defineConfig({
         reason: "workspace-checks' release workflow, named after the project; it calls release-kit's reusable workflow with workspace-checks' release configuration and builds release-kit's command line before each job.",
       },
       {
-        file: 'AGENTS.md',
+        file: 'docs/agents/repository-structure.md',
         projects: ['workspace-checks'],
         reason: 'The agent instructions link the package that checks the boundary rule and the ADR that publishes it.',
       },
@@ -159,8 +159,8 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/release.config.ts',
-        projects: ['harness-kit', 'release-kit'],
-        reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents, by their package names.",
+        projects: ['harness-kit', 'perihelion', 'release-kit'],
+        reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents and bundles the workspaces whose stories the site shows, by their package names.",
       },
       {
         file: 'docs/adr/',
@@ -260,7 +260,7 @@ export default defineConfig({
           reason: 'Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md).',
         },
         {
-          file: 'AGENTS.md',
+          file: 'docs/agents/commands-and-permissions.md',
           reason: 'The agent instructions name the repository the issues and pull requests live in, for `gh api`.',
         },
         {
@@ -284,7 +284,7 @@ export default defineConfig({
           reason: "The root package takes the repository's name.",
         },
         {
-          file: 'projects/harness-kit/packages/harness-kit/AGENTS.md',
+          file: 'projects/harness-kit/packages/harness-kit/docs/agents/releasing.md',
           reason: "The kit's release steps name the repository npm's trusted publisher must name.",
         },
         {

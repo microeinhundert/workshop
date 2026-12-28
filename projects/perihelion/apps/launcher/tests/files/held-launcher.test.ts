@@ -7,7 +7,8 @@ import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { holdStopInPage, posterInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
-import { buildLauncher, openedLauncher, pressed, screenShown, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { openedLauncher, pressed, screenShown, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
@@ -42,7 +43,7 @@ layer(NodeServices.layer, {
     'says what was refused in place of the words, and then offers nothing while the Stage closes',
     () => {
       return Effect.gen(function* () {
-        const build = yield* buildLauncher('tests/stand-in');
+        const build = yield* builtLauncher('tests/stand-in');
         const fileSystem = yield* FileSystem.FileSystem;
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const state = yield* encodeSnapshot(PLAYING);

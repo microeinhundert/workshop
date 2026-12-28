@@ -1,40 +1,92 @@
 import { assert, layer } from '@effect/vitest';
-import { withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Number, Option, PlatformError, Ref, String } from 'effect';
+import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { Array, Effect, FileSystem, Option, PlatformError, String } from 'effect';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { FOLDER_MODE } from '#src/features/session/api/state-entry.ts';
 import { sweepSessions } from '#src/features/session/api/state-sweep.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { agedSession, callOf, copyWithSessions } from '#tests/helpers/session-sweep.ts';
-
-/**
- * A file system that runs the given effects around its first rename, which is the one that sets a folder aside: the
- * first before it, as a session that writes after the sweep's listing, the second after it, as a session that makes a
- * new folder while the old one is set aside.
- */
-const withAroundFirstRename = Effect.fn('withAroundFirstRename')(function* (fileSystem: FileSystem.FileSystem, before: Effect.Effect<void>, after: Effect.Effect<void>) {
-  const renames = yield* Ref.make(0);
-
-  const around: FileSystem.FileSystem = {
-    ...fileSystem,
-    rename: Effect.fnUntraced(function* (from, to) {
-      const count = yield* Ref.getAndUpdate(renames, Number.increment);
-
-      if (count > 0) {
-        return yield* fileSystem.rename(from, to);
-      }
-
-      yield* before;
-      yield* fileSystem.rename(from, to);
-      yield* after;
-    }),
-  };
-
-  return around;
-});
+import { agedSession, callOf, copyWithSessions, withAroundFirstRename } from '#tests/helpers/session-sweep.ts';
 
 layer(SESSION_STATE_LAYER)('The sweep of the session state, putting a folder back', (it) => {
+  it.effect('puts back what it can where one entry cannot be, and keeps that one', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const sessionState = yield* SessionState;
+      const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
+      const call = callOf(root, 'resumed');
+      yield* sessionState.write(call, 'aaa/entry', 'refused');
+      yield* agedSession(30, `${kit}/resumed`);
+      const writesBefore = sessionState.write(call, 'stop/check', 'blocked').pipe(Effect.orDie);
+      const writesAfter = sessionState.write(call, 'aaa', 'a file').pipe(Effect.orDie);
+
+      const sweeping = yield* withAroundFirstRename(fileSystem, writesBefore, writesAfter);
+      yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, sweeping));
+
+      const names = yield* fileSystem.readDirectory(kit);
+      const aside = Array.difference(names, ['own', 'resumed']);
+
+      const kept = yield* Effect.forEach(
+        aside,
+        (name) => {
+          return fileSystem.readFileString(`${kit}/${name}/aaa/entry`);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const touched = yield* sessionState.read(call, 'touches/one');
+      const stopped = yield* sessionState.read(call, 'stop/check');
+
+      assert.deepStrictEqual([touched, stopped], [Option.some('text'), Option.some('blocked')]);
+      assert.deepStrictEqual(kept, ['refused']);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('puts a symbolic link back as the link it is, even one that names nothing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const outside = yield* temporaryDirectory();
+      const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
+      yield* agedSession(30, `${kit}/resumed`);
+      const linksBefore = fileSystem.symlink(`${outside}/missing`, `${kit}/resumed/linked`).pipe(Effect.orDie);
+
+      const sweeping = yield* withAroundFirstRename(fileSystem, linksBefore, Effect.void);
+      yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, sweeping));
+      const target = yield* fileSystem.readLink(`${kit}/resumed/linked`);
+
+      assert.strictEqual(target, `${outside}/missing`);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('moves nothing through a symbolic link that stands in the place of the session’s folder', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const sessionState = yield* SessionState;
+      const outside = yield* temporaryDirectory();
+      const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
+      yield* agedSession(30, `${kit}/resumed`);
+      const writesBefore = sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked').pipe(Effect.orDie);
+
+      const sweeping = yield* withAroundFirstRename(fileSystem, writesBefore, fileSystem.symlink(outside, `${kit}/resumed`).pipe(Effect.orDie));
+      yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, sweeping));
+
+      const moved = yield* fileSystem.readDirectory(outside);
+
+      const kept = yield* fileSystem.readDirectory(kit, {
+        recursive: true,
+      });
+
+      const entries = Array.filter(kept, (entry) => {
+        return String.endsWith(entry, '/check') || String.endsWith(entry, '/one');
+      });
+
+      assert.deepStrictEqual(moved, []);
+      assert.strictEqual(entries.length, 3);
+    }).pipe(withEnvironment({}));
+  });
+
   it.effect('puts a folder set aside back into the folder its session made meanwhile, keeping what that holds and what the old one held', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

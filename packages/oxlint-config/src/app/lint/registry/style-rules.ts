@@ -29,6 +29,7 @@ import { preferTopLevelAwait } from '../prefer-top-level-await.ts';
 import { requireBlockComments } from '../require-block-comments.ts';
 import { requireMultilineObjects } from '../require-multiline-objects.ts';
 import { requireReadableSpacing } from '../require-readable-spacing.ts';
+import { requireSuppressionReason } from '../require-suppression-reason.ts';
 import { requireUnindent } from '../require-unindent.ts';
 
 /**
@@ -155,6 +156,10 @@ export const styleRules: RuleTable = {
   'require-readable-spacing': {
     level: 'error',
     rule: requireReadableSpacing,
+  },
+  'require-suppression-reason': {
+    level: 'error',
+    rule: requireSuppressionReason,
   },
   'require-unindent': {
     level: 'error',
