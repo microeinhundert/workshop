@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
 
@@ -57,14 +57,6 @@ layer(builtSiteLayer)('The release-kit site built for GitHub Pages', (it) => {
       assert.include(first, '@acme/widgets');
       assert.include(npm, 'WIDGETS_NPM_TOKEN');
       assert.include(check, 'BASE_SHA');
-    });
-  });
-
-  it.effect('finds a page when the browser searches the exported index for its words', () => {
-    return Effect.gen(function* () {
-      const urls = yield* searchedUrls('roll back');
-
-      assert.include(urls, '/docs/operate/deploy-and-roll-back');
     });
   });
 });

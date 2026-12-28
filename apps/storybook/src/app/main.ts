@@ -61,10 +61,6 @@ const SHARED_MAIN: Omit<StorybookConfig, 'stories'> = {
       method: 'alphabetical',
     },
   ],
-  typescript: {
-    // TypeScript 7.0, which checks the workspace, has no API to read a part's props with; 7.1 has.
-    docgenSpecifier: '@typescript/native',
-  },
   viteFinal: withPlugins([tailwindcss()]),
 };
 

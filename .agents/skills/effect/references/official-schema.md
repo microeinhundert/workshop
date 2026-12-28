@@ -1,6 +1,6 @@
-# Schema v4 (effect 4.2.1), from official sources
+# Schema v4 (effect 4.2.2), from official sources
 
-All names verified against `node_modules/effect` 4.2.1 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
+All names verified against `node_modules/effect` 4.2.2 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
 
 Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.ts`, `node_modules/effect/dist/Schema.d.ts` (JSDoc examples), https://effect.website/docs/v4/schema/introduction (and siblings: filters, transformations, classes, json-schema, arbitrary), https://github.com/Effect-TS/effect/blob/main/migration/schema.md, full guide https://github.com/Effect-TS/effect/blob/main/packages/effect/SCHEMA.md (read in chunks).
 
@@ -24,7 +24,7 @@ Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.t
 
 - `class User extends Schema.Class<User>('App/User')({ id: UserId, name: Schema.NonEmptyString }) {}`: decoded values are `User` instances; add getters/methods in the body. Statics (probed): `make`, `makeOption`, `makeEffect`, `extend`, `mapFields`, `fields`, `annotate`, `check`.
 - `Schema.TaggedClass<Self>()('Tag', fields)`: class with automatic `_tag`.
-- Recursive classes (a syntax tree whose nodes hold nodes; checked with a scratch type check and run against 4.2.1): a field that holds the class itself, or a class of the same cycle, is a `Schema.suspend` whose thunk is annotated `(): Schema.Codec<Node, unknown> => { return Node; }`, the class's type with the encoded side `unknown` and the services left at their default `never`.
+- Recursive classes (a syntax tree whose nodes hold nodes; checked with a scratch type check and run against 4.2.2): a field that holds the class itself, or a class of the same cycle, is a `Schema.suspend` whose thunk is annotated `(): Schema.Codec<Node, unknown> => { return Node; }`, the class's type with the encoded side `unknown` and the services left at their default `never`.
   - The annotation is what breaks the cycle:
     - without it the thunk's type is inferred from the class being declared (TS2506, TS7024, and its services become `any`);
     - `Schema.Codec<Node>` claims the encoded side is the instance and fails TS2322 once the class has a getter or a method (a class of fields only passes, since its encoded side is structurally the instance);
@@ -117,7 +117,7 @@ const label = Job.match(job, {
 ## JSON Schema
 
 - `Schema.toJsonSchemaDocument(S, options?)` → `{ dialect: 'draft-2020-12', schema, definitions }` (probed). Descriptions come from `.annotate({ description, title, examples })`.
-- Where a `description`, `title` or `examples` annotation survives into the JSON Schema (probed on 4.2.1; a test pins each case below). The document describes the encoded side of **`Schema.toCodecJson(S)`**, the canonical JSON codec (`toJsonSchemaDocument` in `Schema.ts` builds it from `toCodecJsonAST(schema.ast)`), not the Schema's own encoded side, so an annotation survives only where that side carries it:
+- Where a `description`, `title` or `examples` annotation survives into the JSON Schema (probed on 4.2.2; a test pins each case below). The document describes the encoded side of **`Schema.toCodecJson(S)`**, the canonical JSON codec (`toJsonSchemaDocument` in `Schema.ts` builds it from `toCodecJsonAST(schema.ast)`), not the Schema's own encoded side, so an annotation survives only where that side carries it:
   - **Not where the canonical JSON codec adds a transformation**: the Gotcha of `toJsonSchemaDocument` (`node_modules/effect/src/Schema.ts`) says that when canonical JSON derivation adds an artificial transformation, the checks and annotations of its source node are not copied to the JSON target. A description is therefore lost on `Schema.Number` without `isFinite` or `isInt`, `Schema.Unknown`, `Schema.BigInt` and `Schema.Date`, and kept on `Schema.Int`. Annotate a finite or integer Schema (`Schema.Finite`, `Schema.Int`), `Schema.Json` for a value that may be any JSON (`Schema.Json.annotate(d)` keeps it), or the Schema a codec encodes to, before its transformation (`Schema.String.annotate(d).pipe(Schema.decodeTo(…))`).
   - **On a plain Schema, before a transformation or a decoding default**: `Schema.String.annotate(d).pipe(Schema.withDecodingDefaultKey(…))` keeps it; `withDecodingDefaultKey` is `optionalKey(toEncoded(self)).pipe(decodeTo(self, …))` (`Schema.ts`, `withDecodingDefaultKey`), and `toEncoded` keeps the annotations of a Schema without an encoding.
   - **Not after a transformation or a decoding default** (`decodeTo`, `withDecodingDefaultKey`, `FiniteFromString`, `ByteSizeFromString`): `.annotate` lands on the decoded side, and the representation follows `encoding` to its last `to` (`getCandidate` in `internal/schema/toRepresentation.ts`). Annotate the Schema the transformation decodes from instead. This holds for `description`, `title` and `examples` only: an `identifier` on the decoded side still names the definition, as `<identifier>Encoded` (the fallback in `getCandidate`; implementation behaviour, not a documented guarantee, pinned by a test).

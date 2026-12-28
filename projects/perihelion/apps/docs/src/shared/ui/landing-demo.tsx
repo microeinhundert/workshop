@@ -15,14 +15,12 @@ interface StopProps {
 
 /**
  * The tab of one stop, with a rule over it, in the accent for the one selected. The ring of the keyboard's focus marks
- * the title, clear of that rule.
+ * the title, clear of that rule. The state is written as fumadocs writes it (`data-[active]`), since only then do these
+ * classes take the place of its own.
  */
 const DemoTab = ({ stop }: StopProps): ReactElement => {
   return (
-    <TabsTrigger
-      className="border-t-2 border-b-0 border-fd-border px-0 pt-3 pb-2 text-start duration-300 hover:border-fd-muted-foreground hover:text-fd-foreground data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground"
-      value={stop.capture}
-    >
+    <TabsTrigger className="border-t-2 border-b-0 border-fd-border px-0 pt-3 pb-2 text-start duration-300 hover:border-fd-muted-foreground hover:text-fd-foreground data-[active]:border-fd-primary data-[active]:text-fd-foreground" value={stop.capture}>
       <span className="-mx-1.5 rounded-md px-1.5" data-focus-part="">
         {stop.title}
       </span>
@@ -54,15 +52,17 @@ const DemoRequests = ({ stop }: StopProps): ReactElement => {
 /**
  * The panel of one stop: the picture and the requests. Every panel lies in the same place and keeps its room while
  * another is shown, so a change fades one into the next and moves nothing on the page; the picture takes the room that
- * shorter requests leave.
+ * shorter requests leave. The tabs would give a panel that is not shown the `hidden` attribute, which takes its room
+ * away; `invisible` hides it as well, from a screen reader too.
  */
 const DemoPanel = ({ stop }: StopProps): ReactElement => {
   const { alt, source } = CAPTURES[stop.capture];
 
   return (
     <TabsContent
-      className="col-start-1 row-start-1 flex min-w-0 flex-col rounded-none bg-transparent p-0 transition-[opacity,visibility] duration-500 ease-out data-[state=inactive]:invisible data-[state=inactive]:flex data-[state=inactive]:opacity-0 motion-reduce:transition-none"
-      forceMount
+      className="col-start-1 row-start-1 flex min-w-0 flex-col rounded-none bg-transparent p-0 transition-[opacity,visibility] duration-500 ease-out data-ending-style:invisible data-ending-style:opacity-0 data-hidden:invisible data-hidden:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+      hidden={false}
+      keepMounted
       tabIndex={-1}
       value={stop.capture}
     >
@@ -76,12 +76,12 @@ const DemoPanel = ({ stop }: StopProps): ReactElement => {
 
 /**
  * The demo: a few things a reader can do to the stage, each with the picture it rendered and the requests that do it,
- * as a tab list.
+ * as a tab list whose arrow keys show a stop as they reach it.
  */
 export const LandingDemo = (): ReactElement => {
   return (
     <Tabs className="my-0 min-w-0 gap-4 overflow-visible rounded-none border-0 bg-transparent" defaultValue={Array.headNonEmpty(LANDING_DEMO).capture}>
-      <TabsList aria-label="What you can do" className="grid grid-cols-2 gap-x-5 gap-y-0 overflow-visible px-0 md:grid-cols-4">
+      <TabsList activateOnFocus aria-label="What you can do" className="grid grid-cols-2 gap-x-5 gap-y-0 overflow-visible px-0 md:grid-cols-4">
         {Array.map(LANDING_DEMO, (stop) => {
           return <DemoTab key={stop.capture} stop={stop} />;
         })}
