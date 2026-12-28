@@ -27,6 +27,7 @@ Each topic has one reference in [`conventions/`](conventions/), which holds its 
 - **A dependency, a `package.json`, an export or a package's build**: [Packages](conventions/packages.md).
 - **A lint fix, a rename across the workspace, or an object whose key order matters**: [Lint fixes and key order](conventions/lint-fixes.md).
 - **A commit, or a pull request's title**: [Commits](conventions/commits.md).
+- **A change to a published package or the documentation site, or a version**: [Releases](conventions/releases.md), the changeset each needs.
 - **A `README.md`, or a workspace's `AGENTS.md`**: [READMEs](conventions/readmes.md).
 - **A new or changed test**: [Tests](conventions/tests.md), and beside it:
   - **a new or split test file, a test helper, or a test of a configuration, a document or a stylesheet**: [Test files and helpers](conventions/test-files.md);

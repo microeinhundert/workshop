@@ -1,6 +1,6 @@
 ---
 name: releasing
-description: Operating release-kit in this repository - the changeset a change to a released package needs, the release pull request and merging it when the user asks for a release, a failed release run, a release that waits for files, a rollback, sign-off or rejection, and the hand-off for npm approval. Use when a change touches a workspace a `release.config.ts` target ships, when `release-kit check` fails, or when the user asks to release, roll back or check what is released.
+description: Operating release-kit in this repository - the release pull request and merging it when the user asks for a release, a failed release run, a release that waits for files, a rollback, sign-off or rejection, and the hand-off for npm approval. Use when `release-kit check` fails, or when the user asks to release, roll back or check what is released.
 ---
 
 # Releasing with release-kit
@@ -17,23 +17,9 @@ A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its 
 
 ## 1. A change to a released package carries a changeset
 
-Run `release-kit check --base origin/main` before handing a change off; the stop check runs it too. It passes, or names each target whose feeding workspaces changed with no changeset covering them.
+[Releases](../../../../../docs/conventions/releases.md) says when one is due, how it is written and how a version comes about. The work is done when `release-kit check --base origin/main` passes.
 
-For each target it names, write one changeset, `.changeset/<kebab-case-summary>.md`:
-
-```md
----
-'<target package>': patch
----
-
-<One sentence for the target's users: what changed for them, in the changelog's voice.>
-```
-
-- **The bump**: `patch` for a fix, `minor` for something new a user can do, `major` for a change a user must adapt to. The changelog sentence describes the change as the user meets it, never the code.
-- **A package's first release**: its manifest starts at `0.0.0` with a `minor` changeset, so the release pull request releases it as `0.1.0`; leave the version to that pull request. npm offers a trusted publisher only for a package it already holds, so the first version stages with the repository secret `NPM_TOKEN`: before the release pull request is merged, hand off storing the token where `setup` names it missing, and once the version is approved, hand off adding the trusted publisher on npmjs.com.
-- **One Project per changeset**: a changeset naming packages of two Projects is refused; write one for each.
-- **A change that ships nothing** to the target's users (an internal refactor of a feeding workspace, a test helper) takes an empty changeset: `npm run changeset:empty` at the repository root, which runs `changeset add --empty` and formats the file, since the root format check fails on it as written.
-- The work is done when `release-kit check` passes.
+**A package's first release** needs a credential: npm offers a trusted publisher only for a package it already holds, so the first version stages with the repository secret `NPM_TOKEN`. Before the release pull request is merged, hand off storing the token where `setup` names it missing, and once the version is approved, hand off adding the trusted publisher on npmjs.com.
 
 ## 2. Releasing: the release pull request
 
@@ -55,7 +41,7 @@ When the owner asks for a release on an issue:
 
 ## From a cloud session
 
-A cloud session's network proxy answers `gh api R/actions/secrets`, `/environments` and `/pages` with 403 "… is not permitted through this proxy", and the session's token may be refused the Deployments (403 "Resource not accessible by integration", `deployments=read`). No retry or other token clears either from the session.
+What the proxy refuses is in [Issue tracker](../../../../../docs/agents/issue-tracker.md). For a release that means:
 
 - **Confirmable**: changesets and `release-kit check`; the release pull request and its merge; workflow runs, their jobs and annotations; tags and GitHub Releases; whether immutable releases are on; what npm holds (`npm view <package> versions dist-tags`).
 - **Not confirmable**: the `NPM_TOKEN` secret, the lane environments (their refs and reviewers) and the GitHub Pages source. `status` lists them under "release-kit could not check these settings", with the refusal, and reports the rest; where the Deployments are refused it fails naming that read, and the lanes' intended releases and the versions awaiting approval are unconfirmed too.

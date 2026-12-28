@@ -25,10 +25,4 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 ## Releasing
 
-The package is released by release-kit (ADR 0031) and versioned with Changesets; its Project is [`release.config.ts`](release.config.ts), which packs [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md) as the tarball's README. Operating a release (the release pull request, a failed run, a rollback) follows release-kit's `releasing` skill.
-
-- A pull request that changes what the package does for its users adds a changeset (`npx changeset` at the repository root, this package alone, `patch`, `minor` or `major`). A change to `tests/` or to `README.md` needs none (the target's `ignore`); any other change that ships nothing to users adds an empty one (`npx changeset add --empty`), since release-kit's `check` asks for one.
-- The version is never set by hand. A prerelease train is declared in `release.config.ts` (`prerelease`), never with `npx changeset pre enter`, and only once a stable version is on npm, since npm makes a package's first version `latest`.
-- A manual run of the workflow with `dry-run` rehearses a release and writes nothing.
-
-Provenance comes with trusted publishing once the repository is public; npm does not attest a version published from a private one.
+The package is released by release-kit (ADR 0031) and versioned with Changesets; its Project is [`release.config.ts`](release.config.ts), which packs [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md) as the tarball's README. A change adds the changeset [Releases](../../../../docs/conventions/releases.md) asks for, naming this package alone; its `tests/`, README and agent instructions are the target's `ignore`. Operating a release (the release pull request, a failed run, a rollback) follows release-kit's `releasing` skill.

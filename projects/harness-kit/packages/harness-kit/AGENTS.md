@@ -1,6 +1,6 @@
 # @microeinhundert/harness-kit: agent instructions
 
-These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the project's [`AGENTS.md`](../../AGENTS.md), which also says when a change updates the docs and needs a changeset.
+These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the project's [`AGENTS.md`](../../AGENTS.md), which also says when a change updates the docs.
 
 Read before you act:
 

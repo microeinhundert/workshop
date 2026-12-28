@@ -4,7 +4,7 @@ release-kit releases a Project's targets into its lanes from GitHub Actions, dri
 
 ## Operating it
 
-Operating release-kit in this repository (a changeset for a change to a released package, the release pull request, a failed run, a rollback, the hand-off for npm approval) follows the [`releasing`](.agents/skills/releasing/SKILL.md) skill in this folder's `.agents/` (with `.claude/skills` → `.agents/skills`); this file is for changing release-kit itself.
+Operating release-kit in this repository (the release pull request, a failed run, a rollback, the hand-off for npm approval) follows the [`releasing`](.agents/skills/releasing/SKILL.md) skill in this folder's `.agents/` (with `.claude/skills` → `.agents/skills`); this file is for changing release-kit itself.
 
 ## Where the code is
 
@@ -37,4 +37,4 @@ Each topic has one file, which holds its rules in full. Read it before the first
 - **A change to a job, a step, an artifact or a concurrency group**: [How the reusable workflow's jobs agree](docs/agents/reusable-workflow.md), and the model that changes with it.
 - **A new failure, or a command's output or exit**: [How a command fails](docs/agents/command-failures.md).
 - **A port, a fake or a retry**: [Platform services](docs/platform-services.md).
-- **A changeset for release-kit, or its own release**: [Releasing release-kit](docs/agents/releasing-release-kit.md).
+- **release-kit's own release**: [Releasing release-kit](docs/agents/releasing-release-kit.md).

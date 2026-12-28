@@ -32,6 +32,7 @@ Each topic has one file, which holds its rules in full; the line says when it is
 - **The owner says that a pull request has merged**: [Work tracking](docs/agents/work-tracking.md#after-a-merge-into-main), before any other work.
 - **The first shell command, script or edit of a session**: [Commands and permissions](docs/agents/commands-and-permissions.md), what is refused and why, merging, and the traps of the shell, searching, waiting, editing and shelving work.
 - **Any code, test, `package.json` or `README.md`**: [Code conventions](docs/conventions.md), a short core that holds for every change and an index that says when the reference of each topic is due.
+- **A change to a published package or to the documentation site**: [Releases](docs/conventions/releases.md), the changeset it needs and how its version comes about.
 - **Adding, moving or renaming a workspace, a package or a project, or naming one project outside its folder**: [Repository structure](docs/agents/repository-structure.md).
 - **Anything a user sees**: [User interface](docs/agents/user-interface.md), the craft bar, its rules and the gestalt principles. Before a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, also [`.agents/rules/effect-ui.md`](.agents/rules/effect-ui.md).
 - **Handing work to an agent, or being one**: [Delegation](docs/agents/delegation.md), which agent takes what, the brief, the channels and the Effect audit.

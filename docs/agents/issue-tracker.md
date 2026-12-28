@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as GitHub issues. Use `gh api` with the REST endpoints below for all operations. In a Claude Code cloud session the proxy blocks GitHub's GraphQL endpoint, so `gh issue ...`, `gh pr view` and every other `gh` subcommand that goes through GraphQL fail there with a 403, while `gh api` on a REST path works everywhere. The same operations exist as GitHub MCP tools (`issue_read`, `issue_write`, `sub_issue_write`, `add_issue_comment`), a second route where the MCP server is attached.
 
+The proxy also refuses some REST paths: `gh api R/actions/secrets`, `/environments` and `/pages` answer 403 "… is not permitted through this proxy", and the session's token may be refused the Deployments (403 "Resource not accessible by integration", `deployments=read`). No retry or other token clears either from the session.
+
 In the commands, `R` stands for `repos/microeinhundert/workshop` and `<n>` for an issue number. Issues and pull requests share one number space and the issues endpoint lists both, so filter a list with `select(.pull_request | not)`.
 
 ## Conventions
