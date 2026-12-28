@@ -85,7 +85,8 @@ const followOn = Effect.fnUntraced(function* (board: StageBoard, trial: VersionT
 
   yield* follow(board, trial, connection);
 
-  return yield* Effect.forever(Effect.delay(followAgain, REDIAL_WAIT));
+  // The schedule waits before the first time too. It has no end, which only `Effect.never` tells the types.
+  return yield* Effect.andThen(Effect.schedule(followAgain, Schedule.spaced(REDIAL_WAIT)), Effect.never);
 });
 
 /**
