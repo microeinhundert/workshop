@@ -24,30 +24,38 @@ const ADDED = 'doc-form: a doc comment on one line, or beside its opener or clos
  */
 const NEXT_STEP = 'Name a commit this checkout has, and fetch it first where it is on a remote alone.';
 
+/**
+ * A stage whose last commit changed `Source/Bars.h`, with a change of `Source/Beats.h` git has not taken yet and a
+ * shader it does not know.
+ */
+const changedStage = Effect.gen(function* () {
+  const root = yield* stageRepository({
+    'Shaders/Beats.ush': DOCUMENTED,
+    'Source/Bars.h': CARELESS,
+    'Source/Beats.h': CARELESS,
+    'Source/Untouched.h': CARELESS,
+  });
+
+  yield* writeFiles(root, {
+    'Source/Bars.h': CHANGED,
+  });
+  yield* git(root, ['commit', '--quiet', '--all', '--message', 'Acts']);
+  yield* writeFiles(root, {
+    'Shaders/New.ush': CARELESS,
+    'Source/Beats.h': CHANGED,
+  });
+
+  return root;
+});
+
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Comments command on the lines changed since a commit', (it) => {
   it.effect('reports what is wrong on the lines changed since the commit, committed or not, and in a file git does not know yet, and nothing of the lines before', () => {
     return Effect.gen(function* () {
-      const root = yield* stageRepository({
-        'Shaders/Beats.ush': DOCUMENTED,
-        'Source/Bars.h': CARELESS,
-        'Source/Beats.h': CARELESS,
-        'Source/Untouched.h': CARELESS,
-      });
-
-      yield* writeFiles(root, {
-        'Source/Bars.h': CHANGED,
-      });
-      yield* git(root, ['commit', '--quiet', '--all', '--message', 'Acts']);
-      yield* writeFiles(root, {
-        'Shaders/New.ush': CARELESS,
-        'Source/Beats.h': CHANGED,
-      });
-
+      const root = yield* changedStage;
       const { logLines, value: result } = yield* printedBy(runComments(root, ['--since', 'HEAD~1']));
-      const named = yield* printedBy(runComments(root, ['--since', 'HEAD~1', 'Source/Beats.h']));
 
       assert.deepStrictEqual(logLines, [`Shaders/New.ush:1 ${ADDED}`, 'Shaders/New.ush:4 missing-doc: `Bars` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.', `Source/Bars.h:6 ${ADDED}`, `Source/Beats.h:6 ${ADDED}`]);
       assertFailure(
@@ -57,9 +65,17 @@ layer(NodeServices.layer, {
           message: 'comments: 4 problems in 3 of 3 files, listed above; `npm run -s comments -- --fix --since HEAD~1` settles 3 of them.',
         }),
       );
-      assert.deepStrictEqual(named.logLines, [`Source/Beats.h:6 ${ADDED}`]);
+    });
+  });
+
+  it.effect('reports what is wrong on the changed lines of a file named alone', () => {
+    return Effect.gen(function* () {
+      const root = yield* changedStage;
+      const { logLines, value: result } = yield* printedBy(runComments(root, ['--since', 'HEAD~1', 'Source/Beats.h']));
+
+      assert.deepStrictEqual(logLines, [`Source/Beats.h:6 ${ADDED}`]);
       assertFailure(
-        named.value,
+        result,
         CommentFindingsReported.make({
           count: 1,
           message: 'comments: 1 problem in 1 of 1 file, listed above; `npm run -s comments -- --fix --since HEAD~1` settles 1 of them.',

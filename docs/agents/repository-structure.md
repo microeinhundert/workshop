@@ -7,4 +7,10 @@
   - Outside a project's folder, the project's name appears only at a **consumption point** (a dependency entry or the lockfile, an import specifier, a command in a script or generated settings file, a workflow named after the project, the glossary map), listed with its reason in the consumption points of [`workspace-checks.config.ts`](../../workspace-checks.config.ts).
   - The structure checks of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md) fail on any other mention, on a retired name and on a workspace outside its place: project-specific text goes into the project's folder.
   - The decision is [ADR 0015](../../docs/adr/0015-one-monorepo-of-projects.md), with the published-package exception of [ADR 0031](../../docs/adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md).
+- **The boundary tag** in a workspace's `turbo.json` says what may depend on what, devDependencies included, and `npx turbo boundaries` checks it in CI against the `boundaries` of the root `turbo.json`:
+  - `config`: what any workspace may depend on, the lint configuration included. It depends on `config` packages alone.
+  - `library`: code that applications and tools share. It depends on `config` and `library`.
+  - `tooling`: a command or a kit, which people, CI and builds run. Only another `tooling` workspace or an `artifact` depends on it.
+  - `app`: what a user runs. It depends on no `tooling`.
+  - `artifact`: what is built and shipped on its own and nothing depends on, such as a docs site or a plugin. It may depend on all but an `app`.
 - **A new project** starts as a folder under `projects/` with its `README.md` and `AGENTS.md`, its workspaces in `apps/` and `packages/`, its glossary listed in `GLOSSARY-MAP.md`, its docs (if any) as a docs contribution in `apps/docs/` of its folder, and its own CI, releases and deployments in workflows named after it (`.github/workflows/<project>*.yml`); the general CI workflow runs its gates without learning its name.

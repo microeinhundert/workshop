@@ -1,19 +1,15 @@
-import { Array, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { Array, Option, pipe, Result, String } from 'effect';
 
 import { GeneratorStepUnknown } from '#src/shared/model/content-failures.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
- * The line of a step's C++ source that registers it with the Generator (`Kernel/GeneratorStep.h`):
+ * Where a C++ source registers a step with the Generator (`Kernel/GeneratorStep.h`):
  * `PERIHELION_GENERATOR_STEP(<name>, <order>)`, or `PERIHELION_GENERATOR_STEP(<name>, <order>, <need>, …)` with the
- * steps it needs, at the start of the line, followed by the step's body; its arguments as one text.
+ * steps it needs, at the start of a line, indented or not, and over one line or several. The macro's
+ * definition and a comment that names it behind `*` or `//` start with other text, so they are none.
  */
-const StepRegistrationLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser(['PERIHELION_GENERATOR_STEP(', Schema.String, ')']), SchemaTransformation.passthroughSupertype()));
-
-/**
- * Reads a line as a step's registration, none where it is not one.
- */
-const decodeStepRegistrationLine = Schema.decodeOption(StepRegistrationLine);
+const REGISTRATION = /^[\t ]*PERIHELION_GENERATOR_STEP\s*\(\s*(?<name>\w+)/gmu;
 
 /**
  * The steps the C++ sources register with the Generator, by name in the order of their names (the Generator refuses to
@@ -21,13 +17,11 @@ const decodeStepRegistrationLine = Schema.decodeOption(StepRegistrationLine);
  */
 export const registeredSteps = (sources: readonly string[]) => {
   return pipe(
-    Array.flatMap(sources, String.split('\n')),
-    Array.map((line) => {
-      return decodeStepRegistrationLine(line);
+    Array.flatMap(sources, (source) => {
+      return Array.fromIterable(String.matchAll(source, REGISTRATION));
     }),
-    Array.getSomes,
-    Array.map((parts) => {
-      return Array.headNonEmpty(String.split(Tuple.get(parts, 1), ', '));
+    Array.flatMap(({ groups }) => {
+      return Option.toArray(Option.fromUndefinedOr(groups?.name));
     }),
     Array.sort(String.Order),
   );

@@ -1,6 +1,18 @@
 # @microeinhundert/docs: agent instructions
 
-These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app needs from the shell is the [`README.md`](README.md); this file is for changing the shell.
+These add to the root [`AGENTS.md`](../../AGENTS.md). The next section holds for every project's docs app; the rest is for changing the shell.
+
+## What every project's docs hold to
+
+A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs into the shell (the contribution module, `vite.config.ts`, the base path, the shared suites) is the [README](README.md).
+
+- **Two tabs.** The guides (`content/docs/(guides)/`, written by hand, in the order a newcomer learns) and the API reference (`content/docs/reference/`), and nothing outside them. A guide links to the reference rather than repeating it.
+- **The reference is generated and not committed.** It comes from the code (the command tree, the configuration's JSON Schema with each key's `description`), and `npm run build` and `npm run dev` generate it first. What it should say better is changed in the code.
+- **What a page names exists.** A test of the project fails when a page names a command, a flag, a key or a function the code lacks.
+- **Examples are files.** They lie in `examples/`, are embedded with `<include>`, and are held to the code by the type check, or by a test where they are data.
+- **The guides follow the `writing-user-docs` skill** and the words of the project's `GLOSSARY.md`. No test holds [their wording](../../docs/conventions/test-files.md#wording-has-no-test).
+- **The docs of a published package name nothing internal**, since people outside the repository read them: no source path, no other package of the repository and no path into one (`internalMentionsIn` finds them in the pages, the examples and the built site). The examples use neutral names (`widgets`, `@acme/widgets`), and an example path may start in `packages/`, `apps/` or `projects/` as long as the repository has no workspace there.
+- **The built site is checked by the shell's suites**, those that drive a browser in a test file each ([README](README.md#usage)). Two runs share `dist/` and `.react-router/`: a `SourcesNotRecorded` or a `PagesNotGenerated` can come from a second run beside yours.
 
 ## The shell names no project
 
@@ -50,6 +62,6 @@ Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted 
 
 The site is a release-kit Project rooted here ([`release.config.ts`](release.config.ts)): one Pages target with `includeDependents` (every project's docs app feeds it), `bundles` (the other parts of the site and the workspaces they are built from, which `tests/files/release-bundles.test.ts` holds to be complete) and `follows` (the packages the docs document), one `prod` lane without approval, verified by `ci.yml`. Its thin workflow is `.github/workflows/docs.yml`.
 
-- **Versions.** A change to the shell, to a project's docs app or to a bundled workspace, its tests aside, adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. A release of a package the site follows starts a release of the site by itself. Merging the release pull request (`changeset-release/docs`) is the release.
+- **Versions.** A change to the shell, to a project's docs app or to a bundled workspace, its tests aside, adds the changeset [Releases](../../docs/conventions/releases.md) asks for, naming `@microeinhundert/docs`. A release of a package the site follows starts a release of the site by itself.
 - **The build.** The release runs the `site` script with `PAGES_BASE_PATH` set: it builds the shell's dependents with that path as `DOCS_BASE_PATH` and every shared app that has a build, then assembles them into `dist/site`, which release-kit packs into the tarball on the version's GitHub Release.
 - **Once, by a repository admin.** Settings → Pages → Build and deployment → Source set to GitHub Actions, and `release-kit setup --config apps/docs/release.config.ts` for the lane's environment.

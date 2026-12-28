@@ -5,14 +5,13 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 ## Working on stories, in any workspace
 
 - **The guides.** The skills `write-stories`, `test-stories`, `component-docs` and `ui-review` print Storybook's own guides, which fit the installed version. Read the one for the task before writing a story.
-- **The commands.** A guide says `npx storybook tools …`. Run `npm run -s storybook:tools -- …` in the workspace's folder: the script turns telemetry off. A guide itself is printed with `STORYBOOK_DISABLE_TELEMETRY=1 npx --no-install storybook skills <name>` there. What the tools find and a review shows stays on this machine. The same tools answer over MCP for the main checkout alone ([Tools of an agent](../../docs/agents/tools.md), "Storybook").
-- **Upgrades are the owner's.** `storybook init`, `add`, `upgrade` and `automigrate` rewrite manifests and settings, so they run only on the owner's word. The skills `storybook-setup` and `storybook-upgrade` are for that day.
+- **The commands.** A guide says `npx storybook tools …`. Run `npm run -s storybook:tools -- …` in the workspace's folder: the script turns telemetry off. A guide itself is printed with `STORYBOOK_DISABLE_TELEMETRY=1 npx --no-install storybook skills <name>` there. What the tools find and a review shows stays on this machine. The same tools answer over MCP for the main checkout alone ([Tools of an agent](../../docs/agents/tools.md#storybook)).
+- **Upgrades are the owner's.** `storybook init`, `add`, `upgrade` and `automigrate` rewrite manifests and settings, so they run only for an issue that has the owner's word for it. The skills `storybook-setup` and `storybook-upgrade` are for that day.
 - **Our rules win over a guide's** where they differ:
   - A story is made with `preview.meta` and `meta.story` (CSF 4), never `Meta`, `StoryObj` or a default export.
   - Colour schemes, contrast and motion are the shell's globals; a network answer is passed in as a prop. No MSW, `mockdate` or `addon-themes` is added.
   - The tags `ai-generated` and `needs-work` and the `CssCheck` story stay out: a story that is not right is not committed.
-  - Names, comments and types follow [`docs/conventions.md`](../../docs/conventions.md), and every story says in its comment what it shows.
-  - Stop a server you started once you have looked, and end the report as your brief says, with the review's address in it where a review was asked for.
+  - Every story says in its comment what it shows.
 - **A story test with more than one stage names each** with `step`, in a person's words and with what it leads to ("Escape closes the settings"): a stage is one thing done and what is expected of it. A failure then begins with that name. `house/named-story-steps` holds it for `userEvent`, `fireEvent` and `pressKeys`; a helper that presses is yours to see. A test that does one thing needs none, since its own name says it.
 - **A story test compares what a rectangle measures**, its `toJSON()` or the fields it is about, never two `DOMRect`s with `toEqual` or `toStrictEqual`: a `DOMRect` has no own fields, so two of them are always equal (`house/no-dom-rect-equality`).
 - **A picture that changed** is looked at before it is kept: `--update` is the last step of a change of look, never the way to a green test.
@@ -38,9 +37,8 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 
 ## The review of a change of look
 
-- **When.** After a change of how a part or a screen looks, before the owner merges it: run `npm run storybook:review` at the root in the background, open the address it prints and look through it yourself first, then give the address to the owner with the files it names as shown by no story.
-- **A page of now.** It shows no "before", so say in the report what looked different. A file no story shows needs a story or a picture of its own; a change of this shell always needs pictures, light and dark.
-- **End it.** The address lives as long as the command. Stop the command once the owner has looked, or where nobody will: at the latest before you report the work as done.
+- **When.** After a change of how a part or a screen looks, before its pull request: run `npm run storybook:review` at the root in the background, open the address it prints and look through it yourself. The address lives as long as the command and answers on this machine alone, so the pull request into `main` names the command, for the owner to run on the branch before he merges.
+- **A page of now.** It shows no "before", so say in the pull request what looked different, with the files the page names as shown by no story. Such a file needs a story or a picture of its own; a change of this shell always needs pictures, light and dark.
 
 ## The server for agents
 

@@ -1,6 +1,6 @@
 {
   "name": "@microeinhundert/docs",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "The docs shell: a fumadocs site on React Router and Vite, prerendered to static HTML with a static search index, that every project's docs app builds its sub-site with, and the assembler that serves the sub-sites together on GitHub Pages.",
   "type": "module",

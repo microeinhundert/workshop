@@ -141,6 +141,11 @@ const largePicture = (columns: readonly number[]) => {
 };
 
 /**
+ * A pixel of the middle column of a {@link largePicture}, in its first row.
+ */
+const MIDDLE_PIXEL = SIDE * 41 - 1;
+
+/**
  * A picture with one more or less in one channel of a pixel of its first row.
  */
 const nudged = ({ file, image }: ReadImage, pixel: number, by: number): ReadImage => {
@@ -148,9 +153,7 @@ const nudged = ({ file, image }: ReadImage, pixel: number, by: number): ReadImag
     file,
     image: {
       ...image,
-      pixels: Uint8Array.from(image.pixels, (value, index) => {
-        return value + (index === pixel * 3 ? by : 0);
-      }),
+      pixels: image.pixels.with(pixel * 3, (image.pixels[pixel * 3] ?? 0) + by),
     },
   };
 };
@@ -243,12 +246,21 @@ describe('Shaft brightness', () => {
     assertFailure(requireShown(under, []), offCentre('99/255 bright in the middle of place 1 of 9 from the top and 50/255'));
   });
 
-  it('judges how far an open shaft stands out by the numbers it would name', () => {
+  it.each([
+    {
+      by: -1,
+      changed: 'its middle a little darker',
+      pixel: MIDDLE_PIXEL,
+    },
+    {
+      by: 1,
+      changed: 'what stands beside it a little brighter',
+      pixel: MIDDLE_PIXEL - 82,
+    },
+  ])('judges how far an open shaft stands out by the numbers it would name, $changed', ({ by, pixel }) => {
     const open = largePicture([0, 0, 0, 50, 100, 0, 0, 0, 0]);
-    const middle = SIDE * 41 - 1;
 
-    assertSuccess(requireShown(nudged(open, middle, -1), []), undefined);
-    assertSuccess(requireShown(nudged(open, middle - 82, 1), []), undefined);
+    assertSuccess(requireShown(nudged(open, pixel, by), []), undefined);
   });
 
   it('refuses an open shaft too dark to measure against, naming its darkest place, and takes one just bright enough', () => {

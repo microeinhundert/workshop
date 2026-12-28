@@ -4,8 +4,8 @@ import { Array, Effect, FileSystem, Option, Order, Path, pipe, Result, String } 
 
 import { STAGE_FUNCTIONS, type StageFunctionReference } from '#src/shared/api/stage-functions.ts';
 import { placedFields, wordsOf } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 import { groupsOf } from '#tests/helpers/cpp-text.ts';
+import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
 
 /**
  * The stage's Remote Control settings, from this file, which allow the stage actor's functions one by one.
@@ -30,7 +30,7 @@ const allowedFunctions = Effect.gen(function* () {
  * by its path.
  */
 const requireSilent = ({ answers, description, name, takes }: StageFunctionReference) => {
-  const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireStageFields);
+  const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireFieldsOnce);
 
   return Result.map(Result.all(structs), (fields) => {
     const silent = Array.filter(placedFields(Array.flatten(fields), name), ({ field }) => {
@@ -50,7 +50,7 @@ const requireSilent = ({ answers, description, name, takes }: StageFunctionRefer
  * Every word of a function's command and answer, the client's with the wire's its reference sets beside it.
  */
 const requireWords = ({ answers, takes }: StageFunctionReference) => {
-  const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireStageFields);
+  const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireFieldsOnce);
 
   return Result.map(Result.all(structs), (fields) => {
     return Array.flatMap(placedFields(Array.flatten(fields), ''), ({ field }) => {
@@ -72,23 +72,36 @@ layer(NodeServices.layer)('The functions of the stage actor', (it) => {
     });
   });
 
-  it.effect('say what they do, and what every field of their commands and answers is', () => {
+  it.effect.each(STAGE_FUNCTIONS)('$name says what it does, and what every field of its command and its answer is', (stageFunction) => {
     return Effect.gen(function* () {
-      const silent = yield* pipe(Array.map(STAGE_FUNCTIONS, requireSilent), Result.all, Effect.fromResult);
+      const silent = yield* Effect.fromResult(requireSilent(stageFunction));
 
-      assert.deepStrictEqual(Array.flatten(silent), []);
+      assert.deepStrictEqual(silent, []);
     });
   });
 
-  it.effect('set each word of the client beside the stage’s own for it, though the schemas pair them by place alone', () => {
+  it.effect('hold the words that are set beside the stage’s, more than fifty in the screens’ alone', () => {
     return Effect.gen(function* () {
-      const words = yield* pipe(Array.map(STAGE_FUNCTIONS, requireWords), Result.all, Effect.fromResult);
+      const setScreens = yield* Effect.fromOption(
+        Array.findFirst(STAGE_FUNCTIONS, ({ name }) => {
+          return name === 'SetScreens';
+        }),
+      );
 
-      const crossed = Array.filter(Array.flatten(words), ({ name, wireName }) => {
+      const words = yield* Effect.fromResult(requireWords(setScreens));
+
+      assert.isAbove(words.length, 50);
+    });
+  });
+
+  it.effect.each(STAGE_FUNCTIONS)('$name sets each word of the client beside the stage’s own for it, though the schemas pair them by place alone', (stageFunction) => {
+    return Effect.gen(function* () {
+      const words = yield* Effect.fromResult(requireWords(stageFunction));
+
+      const crossed = Array.filter(words, ({ name, wireName }) => {
         return pipe(name, String.kebabToSnake, String.snakeToPascal) !== wireName;
       });
 
-      assert.isAbove(Array.flatten(words).length, 50);
       assert.deepStrictEqual(crossed, []);
     });
   });

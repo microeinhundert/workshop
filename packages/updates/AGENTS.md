@@ -2,7 +2,7 @@
 
 Adds to the root `AGENTS.md`.
 
-- **Layering**: Turborepo's boundaries tag the package `library`. It depends on `effect` and `@microeinhundert/effect-kit`, imports no Electron and names no project and no product of one ([ADR 0046](../../docs/adr/0046-updates-is-a-shared-package-generic-over-a-product.md)). What only one product has goes into that product's own schema, never into `Version`.
+- **Layering**: Turborepo's boundaries tag the package `library`. It depends on `effect` and `@microeinhundert/effect-kit`, imports no Electron and names no project and no product of one ([ADR 0047](../../docs/adr/0047-updates-is-a-shared-package-generic-over-a-product.md)). What only one product has goes into that product's own schema, never into `Version`.
 - **Entries**: `src/app/updates.ts` is bundled for a page, so nothing it exports may reach a module that imports Node.js, starts a program or builds a command. Such an export goes into `src/app/installing.ts`, `src/app/mac-app.ts` or `src/app/signing.ts`. No test of this package builds a page: a mistake here fails the build of an app that uses it.
 - **Words**: a downloadable build is a **Version**, the signed text a **Version list**. A message or a flag's description that a person reads names the product by the word its caller gives.
 - **Secrets**: a failure about a key file keeps the kind of the error alone, since the error may quote the file. A key is named by its public key.
