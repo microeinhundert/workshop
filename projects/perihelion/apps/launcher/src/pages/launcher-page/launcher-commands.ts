@@ -215,7 +215,8 @@ export const doCommand = (work: CommandWork) => {
 /**
  * What the page says of a command that was refused, what happened and what to do, in two lines of about one length, so
  * that it stands beside the buttons of the narrowest window in no more than two. What the button of the notice can be
- * refused with is no wider than the lines it takes the place of there.
+ * refused with has room in the panel of the notice, in the Launcher's own face: each of its lines stays one line there,
+ * as wide as the lines it takes the place of and the versions under them leave it.
  */
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
