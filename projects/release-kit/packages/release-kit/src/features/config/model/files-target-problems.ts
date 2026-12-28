@@ -17,7 +17,7 @@ export interface PlacedFiles {
 /**
  * Whether two targets ship the same workspace.
  */
-export const ofWorkspace = (target: Target) => {
+export const isOfWorkspace = (target: Target) => {
   return (other: Target) => {
     return other.workspace === target.workspace;
   };
@@ -75,7 +75,7 @@ export const ownAsset = (target: Target) => {
 const takenNameProblems = ({ index, target }: PlacedFiles, targets: readonly Target[]): readonly string[] => {
   return Array.flatMap(targets, (other, otherIndex) => {
     const asset = Option.filter(ownAsset(other), () => {
-      return ofWorkspace(target)(other);
+      return isOfWorkspace(target)(other);
     });
 
     return Option.match(asset, {
@@ -104,7 +104,7 @@ const takenNameProblems = ({ index, target }: PlacedFiles, targets: readonly Tar
  */
 const personBesideSiteProblems = ({ index, target }: PlacedFiles, targets: readonly Target[]): readonly string[] => {
   const site = Array.findFirstIndex(targets, (other) => {
-    return other.kind === 'pages' && ofWorkspace(target)(other);
+    return other.kind === 'pages' && isOfWorkspace(target)(other);
   });
 
   return Option.match(site, {
@@ -133,7 +133,7 @@ const npmBesideSiteProblems = ({ index, target }: PlacedFiles, targets: readonly
    */
   const placeOf = (kind: Target['kind']) => {
     return Array.findFirstIndex(targets, (other) => {
-      return other.kind === kind && ofWorkspace(target)(other);
+      return other.kind === kind && isOfWorkspace(target)(other);
     });
   };
 

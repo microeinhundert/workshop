@@ -42,7 +42,7 @@ const TRANSIENT_REASONS: readonly PlatformError.SystemErrorTag[] = ['Busy', 'Tim
  * Whether a typed failure of a Policy can pass on a retry: a file system failure passes when its reason is a transient
  * one, any other failure (the Policy's own, such as an unreachable forge) is taken to.
  */
-const failurePasses = (error: Error): boolean => {
+const canPassOnRetry = (error: Error): boolean => {
   if (!PlatformError.isPlatformError(error)) {
     return true;
   }
@@ -179,12 +179,12 @@ const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput, ru
       }),
     ),
     Effect.catch((error) => {
-      return undecided(policy, causeProblem(error), failurePasses(error));
+      return undecided(policy, causeProblem(error), canPassOnRetry(error));
     }),
     Effect.catchDefect((defect) => {
       // Only a file system failure of a transient reason, which a helper such as `absentWhenUnreadable` turns into a
       // defect, can pass on a retry; any other defect stays until the code or the setup changes.
-      return undecided(policy, causeProblem(defect), PlatformError.isPlatformError(defect) && failurePasses(defect));
+      return undecided(policy, causeProblem(defect), PlatformError.isPlatformError(defect) && canPassOnRetry(defect));
     }),
   );
 };

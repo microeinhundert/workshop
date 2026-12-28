@@ -89,7 +89,7 @@ const withoutVersioning = (workspaces: readonly string[]) => {
 /**
  * Whether two manifests differ only in what versioning writes; a text that is no JSON object never does.
  */
-const manifestsMatch = (workspaces: readonly string[], before: string, after: string) => {
+const differsOnlyInVersioning = (workspaces: readonly string[], before: string, after: string) => {
   const normalize = withoutVersioning(workspaces);
 
   return Option.exists(Option.all([normalize(before), normalize(after)]), ([old, current]) => {
@@ -113,7 +113,7 @@ const changelogParts = (text: string) => {
  * Whether a changelog's change only adds version sections: its heading and every section of the old text are still
  * there as written; any new changelog counts.
  */
-const changelogGrew = (before: Option.Option<string>, after: string) => {
+const addsOnlySections = (before: Option.Option<string>, after: string) => {
   return Option.match(before, {
     onNone: Function.constTrue,
     onSome: (old) => {
@@ -159,12 +159,12 @@ export const isVersioningWrite = (change: FileChange, workspaces: readonly strin
   return Match.value(fileName(change.path)).pipe(
     Match.when('package.json', () => {
       return Option.exists(Option.all([change.before, change.after]), ([before, after]) => {
-        return manifestsMatch(workspaces, before, after);
+        return differsOnlyInVersioning(workspaces, before, after);
       });
     }),
     Match.when('CHANGELOG.md', () => {
       return Option.exists(change.after, (after) => {
-        return changelogGrew(change.before, after);
+        return addsOnlySections(change.before, after);
       });
     }),
     Match.orElse(Function.constFalse),

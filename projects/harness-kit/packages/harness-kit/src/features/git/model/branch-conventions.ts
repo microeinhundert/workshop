@@ -90,7 +90,7 @@ const matchesBranchGlob = (glob: string, name: string) => {
 /**
  * Whether a branch name matches any glob of a branch list.
  */
-export const listed = (globs: readonly string[], name: string) => {
+export const isListed = (globs: readonly string[], name: string) => {
   return Array.some(globs, (glob) => {
     return matchesBranchGlob(glob, name);
   });

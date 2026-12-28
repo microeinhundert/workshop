@@ -274,7 +274,7 @@ const resolveReference = (type: ESTree.TSType, frame: ResolutionFrame, match: Ma
  * Matches a type after resolving visible aliases and substituting their type parameters, looking through the wrappers
  * of the context.
  */
-export const resolvedTypeMatchesThrough = (type: ESTree.TSType, context: MatchContext, matcher: ResolvedTypeMatcher): boolean => {
+export const matchesResolvedTypeThrough = (type: ESTree.TSType, context: MatchContext, matcher: ResolvedTypeMatcher): boolean => {
   /**
    * Resolves a type in its frame until it is no longer a reference, then applies the matcher to it.
    */
@@ -301,8 +301,8 @@ export const resolvedTypeMatchesThrough = (type: ESTree.TSType, context: MatchCo
  * Matches a type after resolving visible aliases and substituting their type parameters, looking through every
  * transparent wrapper.
  */
-export const resolvedTypeMatches = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
-  return resolvedTypeMatchesThrough(
+export const matchesResolvedType = (type: ESTree.TSType, environment: TypeAliasEnvironment, matcher: ResolvedTypeMatcher): boolean => {
+  return matchesResolvedTypeThrough(
     type,
     {
       environment,

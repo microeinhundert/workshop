@@ -100,7 +100,7 @@ const requireOpenaiExtension = (json: Schema.JsonObject): Result.Result<Schema.J
 /**
  * Whether two manifests name the same plugin and version.
  */
-const sameIdentity = (left: Schema.JsonObject, right: Schema.JsonObject) => {
+const isSameIdentity = (left: Schema.JsonObject, right: Schema.JsonObject) => {
   return Array.every(['name', 'version'], (key) => {
     return Option.getOrUndefined(fieldOf(left, key)) === Option.getOrUndefined(fieldOf(right, key));
   });
@@ -117,7 +117,7 @@ const codexAgreement = (snapshot: PluginSnapshot, manifest: PluginManifest): rea
     return [codex.failure];
   }
 
-  if (Option.isNone(codex.success) || sameIdentity(codex.success.value, manifest.json)) {
+  if (Option.isNone(codex.success) || isSameIdentity(codex.success.value, manifest.json)) {
     return [];
   }
 

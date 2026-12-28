@@ -2,7 +2,7 @@ import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
-import { callReturnsOptionFunction, isOptionExpression, OPTION_FUNCTIONS } from '../../shared/lib/effect/option-values.ts';
+import { isOptionExpression, OPTION_FUNCTIONS, returnsOptionFunction } from '../../shared/lib/effect/option-values.ts';
 import { pipedSteps, previousStep } from '../../shared/lib/effect/pipe-calls.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References, typeReferences } from '../../shared/lib/references.ts';
@@ -21,7 +21,7 @@ const ARRAY_SEARCHES: readonly string[] = ['Array.findFirst', 'Array.findFirstIn
 const isOptionStep = (references: References, step: ESTree.Node): boolean => {
   return Match.value(step).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return callReturnsOptionFunction(references, call) || isReferenceTo(references, call.callee, ARRAY_SEARCHES);
+      return returnsOptionFunction(references, call) || isReferenceTo(references, call.callee, ARRAY_SEARCHES);
     }),
     Match.orElse((node) => {
       return isReferenceTo(references, node, [...OPTION_FUNCTIONS, ...ARRAY_SEARCHES]);

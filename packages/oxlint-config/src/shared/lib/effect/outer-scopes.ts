@@ -6,7 +6,7 @@ import { holdsNode } from '../child-nodes.ts';
 import { stableConstInitializer } from '../const-initializers.ts';
 import { readsOf } from '../declared-reads.ts';
 import { ancestorsBelowProgram } from '../node-ancestors.ts';
-import { type IdentifierNode, isNodeOfType, listContainsNode, parentOfType } from '../node-types.ts';
+import { type IdentifierNode, isNodeOfType, listsNode, parentOfType } from '../node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from '../references.ts';
 import { resolveVariable } from '../scope.ts';
 import { unwrapSyntax } from '../typed-wrappers.ts';
@@ -91,7 +91,7 @@ const comesFromOutside = (references: References, fn: ESTree.Node, value: ESTree
   const isOutside = (expression: ESTree.Node, names: number): boolean => {
     return Option.exists(readVariable(references, expression), (variable) => {
       const isDeclaredThere = Array.some(variable.defs, ({ name }) => {
-        return listContainsNode(ancestorsBelowProgram(name), fn);
+        return listsNode(ancestorsBelowProgram(name), fn);
       });
 
       if (!isDeclaredThere || names > NAME_LIMIT) {

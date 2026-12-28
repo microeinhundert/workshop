@@ -1,7 +1,7 @@
 import { Array, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { callReturnsOptionFunction, isOptionExpression, OPTION_FUNCTIONS } from '../../shared/lib/effect/option-values.ts';
+import { isOptionExpression, OPTION_FUNCTIONS, returnsOptionFunction } from '../../shared/lib/effect/option-values.ts';
 import { createScope, type Scope } from '../../shared/lib/effect/result-functions.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
@@ -35,7 +35,7 @@ const RESULT_FILTER_MAPS: readonly string[] = [
 const returnsOption = (scope: Scope, filter: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(filter)).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return callReturnsOptionFunction(scope.references, call);
+      return returnsOptionFunction(scope.references, call);
     }),
     Match.when(isRuntimeFunction, (fn) => {
       return Array.some(returnedExpressions(scope, fn), (expression) => {

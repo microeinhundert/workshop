@@ -5,7 +5,7 @@ import { Array, Effect, Option, Path, Result } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
-import { inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { isInMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { decide, denial, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -166,8 +166,8 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
         worktrees: [],
       };
 
-      assert.isFalse(inMainCheckout(path, '/repo/.claude/worktrees/agent/src', checkouts));
-      assert.isTrue(inMainCheckout(path, '/repo/src', checkouts));
+      assert.isFalse(isInMainCheckout(path, '/repo/.claude/worktrees/agent/src', checkouts));
+      assert.isTrue(isInMainCheckout(path, '/repo/src', checkouts));
     });
   });
 

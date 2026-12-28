@@ -1,6 +1,6 @@
 import { Array, Function, Option, Order, Predicate, Result, Struct } from 'effect';
 
-import { isLeftOpen, releasedOnce } from '#src/features/observe/model/deployments.ts';
+import { haveReleased, isLeftOpen } from '#src/features/observe/model/deployments.ts';
 import type { ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { opensGate, waitsForNpm } from '#src/features/plan/model/files-gate.ts';
 import { combined, type FilePlan, type FilePublication, NO_FILES, onlyNoting } from '#src/features/plan/model/files-plan.ts';
@@ -188,7 +188,7 @@ const planDraft = (version: FilesInLane): Option.Option<FilePlan> => {
 const planSettled = (version: FilesInLane): Option.Option<FilePlan> => {
   const { observed, target } = version;
 
-  if (releasedOnce(target.deployments, observed.version)) {
+  if (haveReleased(target.deployments, observed.version)) {
     return Option.some(NO_FILES);
   }
 

@@ -37,7 +37,7 @@ declare module 'vitest/browser' {
 /**
  * Whether the story runs as a test, in the browser Vitest drives, and not in a reader's.
  */
-export const inTestBrowser = (): boolean => {
+export const isInTestBrowser = (): boolean => {
   return typeof __vitest_browser__ !== 'undefined';
 };
 

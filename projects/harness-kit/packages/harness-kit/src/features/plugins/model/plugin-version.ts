@@ -38,7 +38,7 @@ const BY_NUMBERS: Order.Order<string> = Order.mapInput(Order.Array(Order.Number)
 /**
  * Whether the first plain version is older than the second.
  */
-export const olderThan = (version: string, other: string): boolean => {
+export const isOlderThan = (version: string, other: string): boolean => {
   return Order.isLessThan(BY_NUMBERS)(version, other);
 };
 

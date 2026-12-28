@@ -2,7 +2,7 @@ import { causeProblem } from '@microeinhundert/effect-kit';
 import { type Meter, spend } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, FileSystem, Option, Path, type PlatformError, Ref } from 'effect';
 
-import { type Checkouts, inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { type Checkouts, isInMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
 import type { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
@@ -86,7 +86,7 @@ export const inMainCheckoutAt = Effect.fnUntraced(function* (placing: Placing, f
   const real = yield* judgedPath(placing, folder);
 
   return Option.liftPredicate(real, (resolved) => {
-    return inMainCheckout(path, resolved, checkouts);
+    return isInMainCheckout(path, resolved, checkouts);
   });
 });
 

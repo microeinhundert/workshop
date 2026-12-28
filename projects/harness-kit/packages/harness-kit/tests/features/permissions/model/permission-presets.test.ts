@@ -7,7 +7,7 @@ import { GIT_SAFETY } from '#src/features/permissions/model/permission-presets.t
  * Whether a `Bash(…)` rule matches a command as Claude Code's permission rules read it: `*` stands for any text,
  * spaces included, and a pattern that ends in ` *` also matches the command without the space and what follows.
  */
-const bashRuleMatches = (rule: string, command: string) => {
+const matchesBashRule = (rule: string, command: string) => {
   const pattern = pipe(rule, String.slice('Bash('.length, -1));
   const bare = String.endsWith(pattern, ' *') ? [String.slice(pattern, 0, -2)] : [];
 
@@ -28,7 +28,7 @@ const bashRuleMatches = (rule: string, command: string) => {
  */
 const matchingRule = (command: string) => {
   return Array.findFirst(GIT_SAFETY, (rule) => {
-    return bashRuleMatches(rule, command);
+    return matchesBashRule(rule, command);
   });
 };
 

@@ -2,7 +2,7 @@ import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedType, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * The modules that export Vitest's `assert`.
@@ -31,7 +31,7 @@ export const noUnknownAssertionType = defineRule({
     return {
       CallExpression: (node) => {
         const widened = Array.filter(node.typeArguments?.params ?? [], (parameter) => {
-          return resolvedTypeMatches(parameter, environment, UNKNOWN_TYPE);
+          return matchesResolvedType(parameter, environment, UNKNOWN_TYPE);
         });
 
         if (!isAssertMethod(references, node.callee) || !Array.isReadonlyArrayNonEmpty(widened)) {

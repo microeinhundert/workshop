@@ -68,7 +68,7 @@ const failureText = (cause: unknown): Option.Option<string> => {
  * another build's chunk that lacks what it expects, which Node reports as a `TypeError` reading `bind` of nothing or
  * as Effect's `Fiber.runLoop: Not a valid effect`, which reaches the import as an `Error` or as a bare string.
  */
-export const swappedBundle = (cause: unknown): boolean => {
+export const isSwappedBundle = (cause: unknown): boolean => {
   return Option.exists(failureText(cause), (text) => {
     return Array.some(SWAPPED_BUNDLE_MARKS, (mark) => {
       return String.includes(text, mark);

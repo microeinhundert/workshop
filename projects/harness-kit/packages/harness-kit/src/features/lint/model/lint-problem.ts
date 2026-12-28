@@ -212,14 +212,14 @@ export const unfinishedProblem = (run: LinterRun, had: Duration.Duration): LintP
 /**
  * Whether the linter with these problems was ended because the time was up.
  */
-export const wasEnded: Predicate.Predicate<readonly LintProblem[]> = Array.some(({ ending }) => {
+export const hasTimedOut: Predicate.Predicate<readonly LintProblem[]> = Array.some(({ ending }) => {
   return ending === UNFINISHED;
 });
 
 /**
  * Whether all a linter objects to is that it had no time to end.
  */
-export const onlyUnfinished: Predicate.Predicate<readonly LintProblem[]> = Array.every(({ step }) => {
+export const holdsOnlyUnfinished: Predicate.Predicate<readonly LintProblem[]> = Array.every(({ step }) => {
   return step === 'finish';
 });
 

@@ -2,7 +2,7 @@ import { describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Option } from 'effect';
 
-import { missingExport, swappedBundle } from '#src/features/config/model/failed-import.ts';
+import { isSwappedBundle, missingExport } from '#src/features/config/model/failed-import.ts';
 
 describe('Failed import', () => {
   it('reads the module and the name from Node’s refusal of an import whose module lacks the name', () => {
@@ -22,12 +22,12 @@ describe('Failed import', () => {
   });
 
   it('reads a bundle swapped under a running load from the TypeError of a missing bind and the runLoop failure', () => {
-    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'bind')")), true);
-    deepStrictEqual(swappedBundle(new Error('Fiber.runLoop: Not a valid effect: undefined')), true);
-    deepStrictEqual(swappedBundle('Fiber.runLoop: Not a valid effect: undefined'), true);
-    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'map')")), false);
-    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of null (reading 'bind')")), false);
-    deepStrictEqual(swappedBundle('not an error'), false);
-    deepStrictEqual(swappedBundle(undefined), false);
+    deepStrictEqual(isSwappedBundle(new TypeError("Cannot read properties of undefined (reading 'bind')")), true);
+    deepStrictEqual(isSwappedBundle(new Error('Fiber.runLoop: Not a valid effect: undefined')), true);
+    deepStrictEqual(isSwappedBundle('Fiber.runLoop: Not a valid effect: undefined'), true);
+    deepStrictEqual(isSwappedBundle(new TypeError("Cannot read properties of undefined (reading 'map')")), false);
+    deepStrictEqual(isSwappedBundle(new TypeError("Cannot read properties of null (reading 'bind')")), false);
+    deepStrictEqual(isSwappedBundle('not an error'), false);
+    deepStrictEqual(isSwappedBundle(undefined), false);
   });
 });

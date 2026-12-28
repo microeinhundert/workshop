@@ -59,7 +59,7 @@ const isPlainReplacement = (node: ESTree.Node): boolean => {
 /**
  * Whether a node's last argument passes a test; false for a node that is no call.
  */
-const lastArgumentIs = (node: ESTree.Node, test: Predicate.Predicate<ESTree.Node>): boolean => {
+const hasLastArgument = (node: ESTree.Node, test: Predicate.Predicate<ESTree.Node>): boolean => {
   return node.type === 'CallExpression' && Option.exists(Array.last(node.arguments), test);
 };
 
@@ -74,7 +74,7 @@ const isEffectSplit = (references: References, node: ESTree.Node, arity: number)
     return false;
   }
 
-  return isReferenceTo(references, call.callee, ['String.split']) && lastArgumentIs(call, isPlainSeparator);
+  return isReferenceTo(references, call.callee, ['String.split']) && hasLastArgument(call, isPlainSeparator);
 };
 
 /**
@@ -86,7 +86,7 @@ const isEffectJoin = (references: References, node: ESTree.Node, arity: number):
     return false;
   }
 
-  return isReferenceTo(references, node.callee, ['Array.join']) && lastArgumentIs(node, isPlainReplacement);
+  return isReferenceTo(references, node.callee, ['Array.join']) && hasLastArgument(node, isPlainReplacement);
 };
 
 /**
@@ -153,13 +153,13 @@ const isMethodCall = (node: ESTree.Node, name: string): node is MethodCall => {
  * Whether a call is the native `text.split(separator).join(replacement)`, on a plain separator and replacement.
  */
 const isNativeSplitJoin = (call: ESTree.CallExpression): boolean => {
-  if (!isMethodCall(call, 'join') || !lastArgumentIs(call, isPlainReplacement)) {
+  if (!isMethodCall(call, 'join') || !hasLastArgument(call, isPlainReplacement)) {
     return false;
   }
 
   const split = unwrapSyntax(call.callee.object);
 
-  return isMethodCall(split, 'split') && lastArgumentIs(split, isPlainSeparator);
+  return isMethodCall(split, 'split') && hasLastArgument(split, isPlainSeparator);
 };
 
 /**

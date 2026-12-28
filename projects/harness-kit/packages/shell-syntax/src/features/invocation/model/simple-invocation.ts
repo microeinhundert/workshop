@@ -1,7 +1,7 @@
 import { Array, Function, Option } from 'effect';
 
 import { givenEnvironment, type Scope, stageOf } from '#src/features/invocation/model/command-stage.ts';
-import { builtinTaken, evaluatedText, evaluatesHere, evaluatesUnread, inCurrentShell, SOURCING } from '#src/features/invocation/model/current-shell.ts';
+import { builtinTaken, evaluatedText, evaluatesHere, evaluatesUnread, isInCurrentShell, SOURCING } from '#src/features/invocation/model/current-shell.ts';
 import { derivedScript } from '#src/features/invocation/model/derived-script.ts';
 import type { Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { moved, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
@@ -72,7 +72,7 @@ const builtinOutcome = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, 
 const commandOutcome = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Outcome => {
   const { program } = builtinTaken(unwrapped);
 
-  if (!inCurrentShell(unwrapped)) {
+  if (!isInCurrentShell(unwrapped)) {
     return settled([scope.shell]);
   }
 
@@ -87,7 +87,7 @@ const commandOutcome = (command: SimpleCommand, unwrapped: Unwrapped, scope: Sco
  * Whether a command ends the shell it runs in, as the walk reads it.
  */
 const endsShell = (unwrapped: Unwrapped, { reading }: Walk) => {
-  return inCurrentShell(unwrapped) && reading.endsShell(builtinTaken(unwrapped).program);
+  return isInCurrentShell(unwrapped) && reading.endsShell(builtinTaken(unwrapped).program);
 };
 
 /**

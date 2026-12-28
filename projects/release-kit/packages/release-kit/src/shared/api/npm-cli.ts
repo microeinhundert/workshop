@@ -27,7 +27,7 @@ export interface NpmRun {
 /**
  * Whether an npm command succeeded.
  */
-export const succeeded = (run: NpmRun) => {
+export const hasSucceeded = (run: NpmRun) => {
   return run.exitCode === ChildProcessSpawner.ExitCode(0);
 };
 

@@ -1,7 +1,7 @@
 import { Array, Data, Option, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { isOpen, releasedOnce } from '#src/features/observe/model/deployments.ts';
+import { haveReleased, isOpen } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
@@ -76,7 +76,7 @@ const labelOf = ({ observed, workspace }: DecidedVersion) => {
 /**
  * Whether the GitHub Releases on a version's tag carry its tarball whole.
  */
-const tarballAttached = ({ observed, workspace }: DecidedVersion) => {
+const hasAttachedTarball = ({ observed, workspace }: DecidedVersion) => {
   const asset = tarballName(workspace, observed.version);
 
   return Array.some(observed.releases, (release) => {
@@ -87,7 +87,7 @@ const tarballAttached = ({ observed, workspace }: DecidedVersion) => {
 /**
  * Whether a draft GitHub Release is on a version's tag.
  */
-const drafted = (observed: ObservedVersion) => {
+const isDrafted = (observed: ObservedVersion) => {
   return Array.some(observed.releases, Struct.get('draft'));
 };
 
@@ -95,18 +95,18 @@ const drafted = (observed: ObservedVersion) => {
  * Whether the manifest's version still lacks its tag or its tarball on the GitHub Release, which a run releasing it
  * again makes, its steps' probes skipping what a cut-off run made.
  */
-const unfinished = (version: DecidedVersion) => {
+const isUnfinished = (version: DecidedVersion) => {
   if (!version.current) {
     return false;
   }
 
-  return Option.isNone(version.observed.tag.commit) || !tarballAttached(version);
+  return Option.isNone(version.observed.tag.commit) || !hasAttachedTarball(version);
 };
 
 /**
  * Whether a version is older than its lane's intended release, so that its approval came too late to move the lane.
  */
-const olderThanIntended = ({ intended, observed }: DecidedVersion) => {
+const isOlderThanIntended = ({ intended, observed }: DecidedVersion) => {
   return Option.exists(intended, (version) => {
     return VersionOrder(observed.version, version) < 0;
   });
@@ -119,14 +119,14 @@ const olderThanIntended = ({ intended, observed }: DecidedVersion) => {
  */
 const awaitsPublication = ({ observed, withFiles }: DecidedVersion) => {
   const isFinished = Option.exists(observed.deployment, (deployment) => {
-    return releasedOnce([deployment], observed.version);
+    return haveReleased([deployment], observed.version);
   });
 
   if (isFinished && withFiles) {
     return false;
   }
 
-  return drafted(observed);
+  return isDrafted(observed);
 };
 
 /**
@@ -140,7 +140,7 @@ const decidePublished = (version: DecidedVersion): readonly VersionDecision[] =>
     return [];
   }
 
-  if (olderThanIntended(version)) {
+  if (isOlderThanIntended(version)) {
     return [VersionDecision.Superseded()];
   }
 
@@ -152,7 +152,7 @@ const decidePublished = (version: DecidedVersion): readonly VersionDecision[] =>
  * only staged, then {@link decidePublished}.
  */
 const decideRegistered = (version: DecidedVersion, registry: RegistryVersion): readonly VersionDecision[] => {
-  if (unfinished(version)) {
+  if (isUnfinished(version)) {
     return [VersionDecision.Release()];
   }
 
@@ -167,17 +167,17 @@ const decideRegistered = (version: DecidedVersion, registry: RegistryVersion): r
  * Whether a run in flight left something on a rejected version: a draft GitHub Release on its tag, or its publish
  * still staged on npm (staged after a maintainer's `reject` looked for it).
  */
-const leftBehind = (observed: ObservedVersion) => {
+const hasLeftovers = (observed: ObservedVersion) => {
   const staged = Option.exists(observed.registry, (registry) => {
     return registry.status === 'staged';
   });
 
-  return staged || drafted(observed);
+  return staged || isDrafted(observed);
 };
 
 /**
  * The decisions for a version with a recorded rejection: never staged again, which the manifest's version notes, and
- * what a run in flight left after the rejection ({@link leftBehind}) is swept.
+ * what a run in flight left after the rejection ({@link hasLeftovers}) is swept.
  */
 const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => {
   const notices = version.current
@@ -188,7 +188,7 @@ const decideRejected = (version: DecidedVersion): readonly VersionDecision[] => 
       ]
     : [];
 
-  if (!leftBehind(version.observed)) {
+  if (!hasLeftovers(version.observed)) {
     return notices;
   }
 
