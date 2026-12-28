@@ -20,10 +20,11 @@ const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(15));
 
 /**
- * A shell that runs a script, with no standard input.
+ * A shell that runs a script, with no standard input. It is bash, since the `sh` of Linux may be dash, whose `set -m`
+ * does nothing without a terminal.
  */
 const shell = (script: string) => {
-  return ChildProcess.make('sh', ['-c', script], {
+  return ChildProcess.make('bash', ['-c', script], {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
