@@ -21,8 +21,9 @@ describe('partsWithoutSummary', () => {
   it('takes a summary of one line, also with another tag after it', () => {
     const last = storiesWith(' The line of a page.', '', ' @summary Parts two things.');
     const between = storiesWith(' @summary Parts two things.', ' @see Page');
+    const apart = storiesWith(' @summary Parts two things.', '', ' @see Page');
 
-    assert.deepStrictEqual(partsWithoutSummary([last, between]), []);
+    assert.deepStrictEqual(partsWithoutSummary([last, between, apart]), []);
   });
 
   it('names stories without a summary over `meta`', () => {
@@ -35,6 +36,17 @@ describe('partsWithoutSummary', () => {
 
   it('names stories whose summary goes on over a second line', () => {
     assert.deepStrictEqual(partsWithoutSummary([storiesWith(' @summary Parts two things,', ' once on a page.')]), ['rule.stories.tsx']);
+  });
+
+  it('names stories whose summary goes on after an empty line', () => {
+    assert.deepStrictEqual(partsWithoutSummary([storiesWith(' @summary Parts two things.', '', ' Once on a page.')]), ['rule.stories.tsx']);
+  });
+
+  it('names stories with more than one summary', () => {
+    const long = storiesWith(' @summary Parts two things,', ' once on a page.', ' @summary Parts two things.');
+    const short = storiesWith(' @summary Parts two things.', ' @summary Stands once on a page.');
+
+    assert.deepStrictEqual(partsWithoutSummary([long, short]), ['rule.stories.tsx', 'rule.stories.tsx']);
   });
 
   it('names stories without a comment over `meta`', () => {
