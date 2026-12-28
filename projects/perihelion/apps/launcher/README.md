@@ -181,7 +181,7 @@ A Launcher that was built with the old key goes on trusting it. So a stolen key 
 | `PERIHELION_VERSION_KEYS`      | The Ed25519 public keys, as `create-key` prints them, apart by commas: the one in use and the spare one. One of them has to have signed each list. They are no secret, and none stands there twice. |
 | `PERIHELION_SENTRY_DSN`        | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.                                                                              |
 
-Set the first three or none of them: a build with only some of them fails, as one does where both lists have the same address or `PERIHELION_SENTRY_DSN` is no project in Sentry. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
+Set the first three or none of them: a build with only some of them fails, as one does where both lists have the same address or `PERIHELION_SENTRY_DSN` is no project in Sentry. An empty variable counts as not set. A build also fails where `PERIHELION_STAGE_RELEASES` or `PERIHELION_STAGE_KEY` is set, which the first three have replaced: unset them. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
 ### How a newer Stage arrives
 

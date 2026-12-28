@@ -2,6 +2,7 @@ import { VersionSource } from '@microeinhundert/updates';
 import { Array, Config, Effect, Function, Option, Schema, SchemaTransformation, String, Struct } from 'effect';
 
 import { type BuiltVariables, settingOfLauncher } from '#src/app/lib/built-setting.ts';
+import { VariablesRetired } from '#src/app/lib/version-sources-failures.ts';
 
 /**
  * Where a Launcher downloads from: the Stage, and the newer Versions of itself.
@@ -49,9 +50,41 @@ const textOf = (name: string) => {
 };
 
 /**
+ * The names of the variables, in the order of the alphabet.
+ */
+const VARIABLES = Struct.keys(SourceVariables.fields);
+
+/**
+ * The variables that held the Stage's address and its one key before the list held several Versions.
+ */
+const RETIRED_VARIABLES = ['PERIHELION_STAGE_KEY', 'PERIHELION_STAGE_RELEASES'];
+
+/**
  * Whether none of the variables is set. An empty one counts as not set, as a CI writes a variable that has no value.
  */
-const isUnset = Config.map(Config.all(Array.map(Struct.keys(SourceVariables.fields), textOf)), Array.every(String.isEmpty));
+const isUnset = Config.map(Config.all(Array.map(VARIABLES, textOf)), Array.every(String.isEmpty));
+
+/**
+ * Fails where a variable is set that is no longer read, also beside the ones that took its place: whoever set it takes
+ * it for what the build carries.
+ */
+const refuseRetired = Effect.gen(function* () {
+  const set = yield* Effect.filter(
+    RETIRED_VARIABLES,
+    (name) => {
+      return Effect.map(textOf(name), String.isNonEmpty);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  if (Array.isReadonlyArrayNonEmpty(set)) {
+    return yield* VariablesRetired.make({
+      message: `No longer read: ${Array.join(set, ', ')}. Unset it, and set ${Array.join(VARIABLES, ', ')} instead, all of them, as the README says under Settings.`,
+    });
+  }
+});
 
 /**
  * Where the Launcher downloads from: `PERIHELION_LAUNCHER_VERSIONS`, `PERIHELION_STAGE_VERSIONS` and
@@ -85,11 +118,11 @@ const versionSourcesSetting = isUnset.pipe(
 const encodeVariables = Schema.encodeEffect(SourceVariables);
 
 /**
- * Reads the setting from the environment of a build, to be written into it. A setting that is there in part or cannot
- * be read stops the build.
+ * Reads the setting from the environment of a build, to be written into it. A setting that is there in part, cannot be
+ * read or goes by the names it had before stops the build.
  */
-export const versionSourcesOfBuild: Effect.Effect<BuiltVariables, Config.ConfigError | Schema.SchemaError> = Effect.flatMap(
-  versionSourcesSetting,
+export const versionSourcesOfBuild: Effect.Effect<BuiltVariables, Config.ConfigError | Schema.SchemaError | VariablesRetired> = Effect.flatMap(
+  Effect.andThen(refuseRetired, versionSourcesSetting),
   Option.match({
     onNone: Function.constant(Effect.succeed({})),
     onSome: ({ launcher, stage }) => {

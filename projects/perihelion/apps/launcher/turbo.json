@@ -4,8 +4,8 @@
   "tags": ["app"],
   "tasks": {
     "build": {
-      "description": "Builds the page and the main program of the Launcher into dist/, with the addresses of the Launcher's and the Stage's signed Version lists and the public keys of which one has to have signed each, where all three are set, and the address (DSN) in Sentry the Launcher and the Stage report to, where it is set.",
-      "env": ["PERIHELION_LAUNCHER_VERSIONS", "PERIHELION_SENTRY_DSN", "PERIHELION_STAGE_VERSIONS", "PERIHELION_VERSION_KEYS"]
+      "description": "Builds the page and the main program of the Launcher into dist/, with the addresses of the Launcher's and the Stage's signed Version lists and the public keys of which one has to have signed each, where all three are set, and the address (DSN) in Sentry the Launcher and the Stage report to, where it is set. PERIHELION_STAGE_KEY and PERIHELION_STAGE_RELEASES are no longer read: the build stops where one of them is set, which it can only see here.",
+      "env": ["PERIHELION_LAUNCHER_VERSIONS", "PERIHELION_SENTRY_DSN", "PERIHELION_STAGE_KEY", "PERIHELION_STAGE_RELEASES", "PERIHELION_STAGE_VERSIONS", "PERIHELION_VERSION_KEYS"]
     }
   }
 }

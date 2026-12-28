@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import type { VersionSource } from '@microeinhundert/updates';
-import { Array, ConfigProvider, Effect, Function, Option, Record, Struct } from 'effect';
+import { Array, ConfigProvider, Effect, Function, Option, Record, String, Struct } from 'effect';
 
 import { versionSourcesOfBuild, versionSourcesOfLauncher } from '#src/app/lib/version-sources-setting.ts';
 
@@ -159,6 +159,45 @@ describe('the setting of where Versions are downloaded from', () => {
 
       assert.strictEqual(failure._tag, 'ConfigError');
     }).pipe(inEnvironment(Struct.assign(VARIABLES, changed)));
+  });
+
+  it.effect.each([
+    {
+      name: 'alone',
+      variables: {
+        PERIHELION_STAGE_KEY: KEY,
+        PERIHELION_STAGE_RELEASES: 'https://stage.test/releases.json',
+      },
+    },
+    {
+      name: 'beside the ones that took its place',
+      variables: Struct.assign(VARIABLES, {
+        PERIHELION_STAGE_KEY: KEY,
+      }),
+    },
+  ])('stops a build with a variable that is no longer read, $name, and names the ones to set', ({ variables }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(versionSourcesOfBuild);
+
+      const unnamed = Array.filter(['PERIHELION_STAGE_KEY', 'PERIHELION_LAUNCHER_VERSIONS', 'PERIHELION_STAGE_VERSIONS', 'PERIHELION_VERSION_KEYS'], (name) => {
+        return !String.includes(failure.message, name);
+      });
+
+      assert.strictEqual(failure._tag, 'VariablesRetired');
+      assert.deepStrictEqual(unnamed, []);
+    }).pipe(inEnvironment(variables));
+  });
+
+  it.effect('takes a variable that is no longer read and is empty as not set', () => {
+    return Effect.gen(function* () {
+      const built = yield* versionSourcesOfBuild;
+
+      assert.deepStrictEqual(built, {});
+    }).pipe(
+      inEnvironment({
+        PERIHELION_STAGE_KEY: '',
+      }),
+    );
   });
 
   it.effect('comes from the environment in a Launcher that is not packaged', () => {
