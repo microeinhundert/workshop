@@ -229,6 +229,9 @@
    * Header and buttons: the header leaves room for the window's own buttons and for the way to another page, whichever
    * words that has, and what is pressed is as large as it looks, and at least as large as a finger or an unsteady hand
    * needs. A button that copies has room for each word it may say, so that it keeps its size.
+   *
+   * On a page a button is as wide as half the first column, also where it stands alone, so that another can join it
+   * while it stays as it is. The width below is the least it has anywhere.
    */
   --header-height: 3rem;
   --header-start: 6rem;

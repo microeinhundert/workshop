@@ -2,6 +2,7 @@ import { Function, Option } from 'effect';
 import { type ReactElement, useState } from 'react';
 import { expect } from 'storybook/test';
 
+import { placeOf } from '#.storybook/place-of-words.ts';
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, SMALLEST_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
 import { Button } from '#src/shared/ui/button.tsx';
@@ -20,6 +21,8 @@ import { Title } from '#src/shared/ui/title.tsx';
  *   be known, and what can be done.
  * - Its two columns begin below the P and the second E of the name, and nothing begins anywhere else but the facts,
  *   halfway between.
+ * - A button is half the first column wide, alone as well as beside another, so every page has the same buttons, and
+ *   one more can join while the page stands.
  * - It has three groups with one space between them. The window's height never takes from it: the name below does.
  */
 const meta = preview.meta({
@@ -130,7 +133,7 @@ Joined.test('leaves the first button where it is and as wide as it is', async ({
     name: 'Try again',
   });
 
-  const alone = first.getBoundingClientRect();
+  const alone = placeOf(first);
 
   await userEvent.click(first);
 
@@ -138,7 +141,7 @@ Joined.test('leaves the first button where it is and as wide as it is', async ({
     name: 'Restart to update',
   });
 
-  await expect(first.getBoundingClientRect()).toStrictEqual(alone);
+  await expect(placeOf(first)).toStrictEqual(alone);
   await expect(joining.getBoundingClientRect().width).toBeCloseTo(alone.width, 0);
 });
 
