@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { Duration } from 'effect';
 import { expect, fireEvent, fn } from 'storybook/test';
 
@@ -61,123 +62,170 @@ AtRest.test('lets none of the light through its word', async ({ canvas }) => {
   await expect(getComputedStyle(canvas.getByText('1.4.0')).backgroundImage).toBe('none');
 });
 
-AtRest.test('shows its details while the pointer is over it or over them', async ({ canvas, userEvent }) => {
+AtRest.test('shows its details while the pointer is over it or over them', async ({ canvas, step, userEvent }) => {
   const notice = canvas.getByRole('button', {
     name: 'Stage 1.4.0',
   });
 
   await hidden(canvas);
-  await userEvent.hover(notice);
-  await shown(canvas);
-  await userEvent.hover(canvas.getByText('Newer versions arrive by themselves.'));
-  await shown(canvas);
-  await userEvent.unhover(canvas.getByText('Newer versions arrive by themselves.'));
-  await hidden(canvas);
+
+  await step('the pointer over it shows them', async () => {
+    await userEvent.hover(notice);
+    await shown(canvas);
+  });
+
+  await step('they stay while the pointer is over them', async () => {
+    await userEvent.hover(canvas.getByText('Newer versions arrive by themselves.'));
+    await shown(canvas);
+  });
+
+  await step('they go as the pointer leaves', async () => {
+    await userEvent.unhover(canvas.getByText('Newer versions arrive by themselves.'));
+    await hidden(canvas);
+  });
 });
 
-AtRest.test('keeps its details to itself where it comes under a pointer that rests', async ({ canvas }) => {
+AtRest.test('keeps its details to itself where it comes under a pointer that rests', async ({ canvas, step }) => {
   const notice = canvas.getByRole('button', {
     name: 'Stage 1.4.0',
   });
 
-  await fireEvent.pointerOver(notice);
-  await painted();
-  await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
-  await fireEvent.pointerMove(notice);
-  await shown(canvas);
+  await step('it comes under the pointer and shows nothing', async () => {
+    await fireEvent.pointerOver(notice);
+    await painted();
+    await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
+  });
+
+  await step('the pointer moves, which shows them', async () => {
+    await fireEvent.pointerMove(notice);
+    await shown(canvas);
+  });
 });
 
-AtRest.test('keeps its details away after Escape while the pointer stays on it', async ({ canvas, userEvent }) => {
+AtRest.test('keeps its details away after Escape while the pointer stays on it', async ({ canvas, step, userEvent }) => {
   const notice = canvas.getByRole('button', {
     name: 'Stage 1.4.0',
   });
 
-  await userEvent.hover(notice);
-  await shown(canvas);
-  await userEvent.keyboard('{Escape}');
-  await hidden(canvas);
-  await fireEvent.pointerMove(notice);
-  await painted();
-  await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
+  await step('the pointer over it shows them', async () => {
+    await userEvent.hover(notice);
+    await shown(canvas);
+  });
+
+  await step('Escape hides them', async () => {
+    await pressKeys('{Escape}');
+    await hidden(canvas);
+  });
+
+  await step('the pointer moves on it and shows nothing', async () => {
+    await fireEvent.pointerMove(notice);
+    await painted();
+    await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
+  });
 });
 
-AtRest.test('shows and describes itself with the keyboard on it, and Escape hides its details alone', async ({ canvas, userEvent }) => {
-  await userEvent.tab();
-
+AtRest.test('shows and describes itself with the keyboard on it, and Escape hides its details alone', async ({ canvas, step }) => {
   const notice = canvas.getByRole('button', {
     name: 'Stage 1.4.0',
   });
 
-  await expect(notice).toHaveFocus();
-  await shown(canvas);
-  await expect(notice).toHaveAccessibleDescription('Newer versions arrive by themselves. Launcher 0.1.0 Stage 1.4.0');
-  await userEvent.keyboard('{Escape}');
-  await hidden(canvas);
-  await expect(notice).toHaveFocus();
-});
-
-AtRest.test('keeps its details after a tap until something else is tapped', async ({ canvas, userEvent }) => {
-  const notice = canvas.getByRole('button', {
-    name: 'Stage 1.4.0',
+  await step('Tab goes to it and shows its details, which describe it', async () => {
+    await pressKeys('{Tab}');
+    await expect(notice).toHaveFocus();
+    await shown(canvas);
+    await expect(notice).toHaveAccessibleDescription('Newer versions arrive by themselves. Launcher 0.1.0 Stage 1.4.0');
   });
 
-  await userEvent.pointer({
-    keys: '[TouchA]',
-    target: notice,
+  await step('Escape hides them, and the focus stays', async () => {
+    await pressKeys('{Escape}');
+    await hidden(canvas);
+    await expect(notice).toHaveFocus();
   });
-  await shown(canvas);
-  await userEvent.pointer({
-    keys: '[TouchA]',
-    target: canvas.getByRole('button', {
-      name: 'Reports are off',
-    }),
-  });
-  await hidden(canvas);
 });
 
-AtRest.test('copies the versions with the keyboard, and keeps its details meanwhile', async ({ args, canvas, userEvent }) => {
-  await userEvent.tab();
-  await shown(canvas);
-  await userEvent.tab();
-  await expect(
-    canvas.getByRole('button', {
-      name: 'Copy',
-    }),
-  ).toHaveFocus();
-  await userEvent.keyboard('{Enter}');
-  await canvas.findByRole('button', {
-    name: 'Copied',
+AtRest.test('keeps its details after a tap until something else is tapped', async ({ canvas, step, userEvent }) => {
+  await step('a tap on it shows them', async () => {
+    await userEvent.pointer({
+      keys: '[TouchA]',
+      target: canvas.getByRole('button', {
+        name: 'Stage 1.4.0',
+      }),
+    });
+    await shown(canvas);
   });
-  await expect(args.copy).toHaveBeenCalledExactlyOnceWith('Launcher 0.1.0, Stage 1.4.0');
-  await shown(canvas);
+
+  await step('a tap on something else hides them', async () => {
+    await userEvent.pointer({
+      keys: '[TouchA]',
+      target: canvas.getByRole('button', {
+        name: 'Reports are off',
+      }),
+    });
+    await hidden(canvas);
+  });
 });
 
-AtRest.test('takes the keyboard back from its details as Escape hides them', async ({ canvas, userEvent }) => {
-  await userEvent.tab();
-  await shown(canvas);
-  await userEvent.tab();
-  await userEvent.keyboard('{Escape}');
-  await hidden(canvas);
-  await expect(
-    canvas.getByRole('button', {
-      name: 'Stage 1.4.0',
-    }),
-  ).toHaveFocus();
+AtRest.test('copies the versions with the keyboard, and keeps its details meanwhile', async ({ args, canvas, step }) => {
+  await step('Tab goes to it and shows its details', async () => {
+    await pressKeys('{Tab}');
+    await shown(canvas);
+  });
+
+  await step('Tab goes on to the button in them', async () => {
+    await pressKeys('{Tab}');
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Copy',
+      }),
+    ).toHaveFocus();
+  });
+
+  await step('Enter copies the versions, and the details stay', async () => {
+    await pressKeys('{Enter}');
+    await canvas.findByRole('button', {
+      name: 'Copied',
+    });
+    await expect(args.copy).toHaveBeenCalledExactlyOnceWith('Launcher 0.1.0, Stage 1.4.0');
+    await shown(canvas);
+  });
 });
 
-AtRest.test('keeps its details after a press while the versions are selected by hand', async ({ canvas, userEvent }) => {
+AtRest.test('takes the keyboard back from its details as Escape hides them', async ({ canvas, step }) => {
+  await step('Tab goes to it and shows its details', async () => {
+    await pressKeys('{Tab}');
+    await shown(canvas);
+  });
+
+  await step('Escape on the button in them hides them, and the focus goes back', async () => {
+    await pressKeys('{Tab}');
+    await pressKeys('{Escape}');
+    await hidden(canvas);
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Stage 1.4.0',
+      }),
+    ).toHaveFocus();
+  });
+});
+
+AtRest.test('keeps its details after a press while the versions are selected by hand', async ({ canvas, step, userEvent }) => {
   const version = canvas.getByText('Launcher 0.1.0');
 
-  await userEvent.click(
-    canvas.getByRole('button', {
-      name: 'Stage 1.4.0',
-    }),
-  );
-  await shown(canvas);
-  await userEvent.click(version);
-  await painted();
-  await shown(canvas);
-  await expect(getComputedStyle(version).userSelect).toBe('text');
+  await step('a press on it shows them', async () => {
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: 'Stage 1.4.0',
+      }),
+    );
+    await shown(canvas);
+  });
+
+  await step('a press on a version leaves them there', async () => {
+    await userEvent.click(version);
+    await painted();
+    await shown(canvas);
+    await expect(getComputedStyle(version).userSelect).toBe('text');
+  });
 });
 
 /**
@@ -224,19 +272,26 @@ export const Arrived = meta.story({
     value: 'ready',
     versions: ['Launcher 0.1.0', 'Stage 1.5.0'],
   },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.tab();
+  play: async ({ canvas }) => {
+    await pressKeys('{Tab}');
     await shown(canvas);
   },
   tags: ['picture'],
 });
 
-Arrived.test('is read in the reader’s own colours', FORCED_COLORS, async ({ canvas }) => {
-  const { backgroundImage, color } = getComputedStyle(canvas.getByText('ready'));
+Arrived.test(
+  'is read in the reader’s own colours',
+  {
+    ...FORCED_COLORS,
+    tags: ['!dev'],
+  },
+  async ({ canvas }) => {
+    const { backgroundImage, color } = getComputedStyle(canvas.getByText('ready'));
 
-  await expect(backgroundImage).toBe('none');
-  await expect(color).not.toBe('rgba(0, 0, 0, 0)');
-});
+    await expect(backgroundImage).toBe('none');
+    await expect(color).not.toBe('rgba(0, 0, 0, 0)');
+  },
+);
 
 /**
  * The longest words there are. They ask for nothing the person has to do now, so they are as quiet as at rest.

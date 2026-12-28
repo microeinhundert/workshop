@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - heading "No Stage for this computer yet" [level=1]
+  - paragraph: No download fits both this kind of computer and this version of the Launcher.
+  - separator
+  - list:
+    - listitem: Get the newest Launcher, or look again another day.
+  - button "Look again"
+  - status

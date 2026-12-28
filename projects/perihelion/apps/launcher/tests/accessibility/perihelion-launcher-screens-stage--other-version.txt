@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - heading "The Stage doesn’t match this Launcher" [level=1]
+  - paragraph: They come from different versions, so the Launcher closed the Stage.
+  - separator
+  - list:
+    - listitem: Get the newest Launcher, and start the Stage from there.
+  - button "Try again"
+  - status

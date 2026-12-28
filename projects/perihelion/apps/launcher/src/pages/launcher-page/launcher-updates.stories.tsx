@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
-import { coversNameAlone, DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
+import { coversNameAlone, DETAILS, DETAILS_OVER_LEAD, openNotice } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -152,6 +152,7 @@ NewerLauncherWaiting.test('fits the largest window', LARGEST_WINDOW, fits);
  * The longest words there are, beside the longest that say what the Stage does.
  */
 export const BesideTheQuestion = meta.story({
+  ...DETAILS_OVER_LEAD,
   args: {
     screen: 'the question while a newer Launcher waits for room',
   },

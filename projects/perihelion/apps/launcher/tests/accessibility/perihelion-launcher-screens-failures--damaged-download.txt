@@ -1,0 +1,12 @@
+- main:
+  - button "Launcher 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "The download was damaged" [level=1]
+  - paragraph: What arrived isn’t the Stage as it was sent, so none of it was used.
+  - separator
+  - list:
+    - listitem: Downloading it again usually helps.
+  - button "Download again"
+  - status

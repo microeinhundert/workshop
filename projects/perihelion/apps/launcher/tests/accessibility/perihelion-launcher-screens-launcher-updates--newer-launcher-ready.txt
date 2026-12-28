@@ -1,0 +1,20 @@
+- main:
+  - button "New Launcher ready" [expanded]
+  - group "Details":
+    - group "Launcher 10.21.31 is ready. It opens the next time you start the Launcher.":
+      - paragraph: Launcher 10.21.31 is ready. It opens the next time you start the Launcher.
+      - status
+      - button "Restart to update"
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: A new Launcher is ready.
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Stage 10.20.30 opens in its own window.
+  - paragraph: You play the Show from here.
+  - status
+  - heading "The Stage is ready" [level=1]
+  - button "Start the Stage"

@@ -1,0 +1,5 @@
+- main:
+  - button "New Stage needs 110.8 GB more"
+  - status
+  - status
+  - button "Reports are off"

@@ -142,10 +142,10 @@ const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetails
   return (
     <div aria-label="Details" className="notice-details" data-shown={isShown} role="group">
       <div className="notice-panel" tabIndex={-1}>
-        {Array.map(parts, ({ key, ...part }, place) => {
+        {Array.map(parts, ({ action, details, key, refusal }, place) => {
           return (
             <Fragment key={key}>
-              <NoticePartView {...part} anchor={partIdIn(anchor, place)} />
+              <NoticePartView action={action} anchor={partIdIn(anchor, place)} details={details} refusal={refusal} />
               <Rule />
             </Fragment>
           );
@@ -166,7 +166,7 @@ const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetails
  * the pointer, with the keyboard on it or on them, and after a tap. What became of a press on a button in them is shown
  * also to a person who has gone on meanwhile.
  */
-export const Notice = ({ copy, news, parts, phase, versions, ...words }: NoticeProps): ReactElement => {
+export const Notice = ({ copy, label, light, news, parts, phase, value, versions }: NoticeProps): ReactElement => {
   const anchor = useId();
 
   const isRefused = Array.some(parts, ({ refusal }) => {
@@ -182,7 +182,7 @@ export const Notice = ({ copy, news, parts, phase, versions, ...words }: NoticeP
   return (
     <div className="notice" onBlur={hideAfterFocus} onFocus={show} onPointerEnter={meetPointer} onPointerLeave={hideAfterPointer} onPointerMove={showUnderPointer}>
       <button aria-describedby={Array.join([...partIds, `${anchor}-versions`], ' ')} aria-expanded={isShown} className="notice-button" onClick={show} ref={buttonRef} type="button">
-        <NoticeWords key={phase} {...words} />
+        <NoticeWords key={phase} label={label} light={light} value={value} />
       </button>
       <NoticeDetails anchor={anchor} copy={copy} isShown={isShown} parts={parts} versions={versions} />
       {Array.map(news, (text, place) => {

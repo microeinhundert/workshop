@@ -1,0 +1,18 @@
+- main:
+  - paragraph:
+    - status: This Show has flashing lights
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - heading "Reports are off" [level=1]
+  - paragraph: We remove your name and address. Your files and screen are never sent.
+  - separator
+  - paragraph: "Reports tell Sentry, an error service:"
+  - list "Reports tell Sentry, an error service:":
+    - listitem: What went wrong and where in the code
+    - listitem: What came before it
+    - listitem: How long things took
+    - listitem: Your Mac’s chip, memory and macOS version
+  - button "Turn them off"
+  - button "Close"
+  - status: Your choice could not be saved. Try once more, or look whether this computer has room left.

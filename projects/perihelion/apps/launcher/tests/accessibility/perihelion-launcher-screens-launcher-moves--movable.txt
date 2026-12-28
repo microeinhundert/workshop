@@ -1,0 +1,20 @@
+- main:
+  - button "Launcher can’t update" [expanded]
+  - group "Details":
+    - group "macOS runs Perihelion from a temporary place. A copy in the Applications folder can update itself.":
+      - paragraph: macOS runs Perihelion from a temporary place. A copy in the Applications folder can update itself.
+      - status
+      - button "Move to Applications"
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: The Launcher can’t update itself where it is, but it can move.
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Stage 10.20.30 opens in its own window.
+  - paragraph: You play the Show from here.
+  - status
+  - heading "The Stage is ready" [level=1]
+  - button "Start the Stage"

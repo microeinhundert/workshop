@@ -1,0 +1,13 @@
+- main:
+  - button "Launcher 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "No Stage for this computer yet" [level=1]
+  - paragraph: No download fits both this kind of computer and this version of the Launcher.
+  - separator
+  - list:
+    - listitem: This build does not update itself. Ask whoever gave it to you for a newer one.
+    - listitem: A newer Launcher may find one. Otherwise, look again another day.
+  - button "Look again"
+  - status

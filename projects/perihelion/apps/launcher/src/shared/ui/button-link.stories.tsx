@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { expect } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
@@ -35,12 +36,12 @@ export const Main = meta.story({
   tags: ['picture'],
 });
 
-Main.test('is a link that the keyboard reaches', async ({ canvas, userEvent }) => {
+Main.test('is a link that the keyboard reaches', async ({ canvas }) => {
   const link = canvas.getByRole('link', {
     name: 'Show the Launcher again',
   });
 
-  await userEvent.tab();
+  await pressKeys('{Tab}');
   await expect(link).toHaveFocus();
   await expect(link).toHaveAttribute('href', '/');
   await expect(getComputedStyle(link).outlineStyle).toBe('solid');

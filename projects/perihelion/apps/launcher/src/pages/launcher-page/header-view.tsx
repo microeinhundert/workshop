@@ -1,5 +1,5 @@
 import { Array, Function, Option } from 'effect';
-import type { ReactElement, Ref } from 'react';
+import type { ComponentProps, ReactElement, Ref } from 'react';
 
 import { copyText } from '#src/pages/launcher-page/copy-text.ts';
 import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
@@ -33,28 +33,48 @@ interface LauncherNoticeViewProps {
 }
 
 /**
- * What the header says of what is installed and of what is newer.
+ * What stands beside the label of the notice, and how the light goes through it: a number has its own colours.
  */
-const LauncherNoticeView = ({ hands, notice: { parts, value, ...said } }: LauncherNoticeViewProps): ReactElement => {
-  const shared = {
-    ...said,
-    copy: copyText,
-    parts: Array.map(parts, ({ action, details, key }) => {
-      return {
-        action: Option.isSome(action) && <ScreenButtons actions={[action.value]} hands={hands} place="notice" />,
-        details,
-        key,
-        // Only one part has a button, so what was refused was pressed there.
-        refusal: Option.isSome(action) ? Option.getOrElse(hands.refusal, Array.empty) : [],
-      };
-    }),
-  };
-
+const glanceOf = (value: LauncherNotice['value']): Pick<ComponentProps<typeof Notice>, 'light' | 'value'> => {
   if (value.kind !== 'figure') {
-    return <Notice {...shared} light={value.light} value={value.text} />;
+    return {
+      light: value.light,
+      value: value.text,
+    };
   }
 
-  return <Notice {...shared} light="none" value={<Figure isDecorative={false} part={value.part} text={value.text} />} />;
+  return {
+    light: 'none',
+    value: <Figure isDecorative={false} part={value.part} text={value.text} />,
+  };
+};
+
+/**
+ * What the header says of what is installed and of what is newer.
+ */
+const LauncherNoticeView = ({ hands, notice: { label, news, parts, phase, value, versions } }: LauncherNoticeViewProps): ReactElement => {
+  const glance = glanceOf(value);
+
+  return (
+    <Notice
+      copy={copyText}
+      label={label}
+      light={glance.light}
+      news={news}
+      parts={Array.map(parts, ({ action, details, key }) => {
+        return {
+          action: Option.isSome(action) && <ScreenButtons actions={[action.value]} hands={hands} place="notice" />,
+          details,
+          key,
+          // Only one part has a button, so what was refused was pressed there.
+          refusal: Option.isSome(action) ? Option.getOrElse(hands.refusal, Array.empty) : [],
+        };
+      })}
+      phase={phase}
+      value={glance.value}
+      versions={versions}
+    />
+  );
 };
 
 /**

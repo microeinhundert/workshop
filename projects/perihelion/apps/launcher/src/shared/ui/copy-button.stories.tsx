@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { expect, fn, type screen, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
@@ -92,22 +93,33 @@ AtRest.test('keeps its width whatever it says', async ({ canvas, userEvent }) =>
   await expect(button.getBoundingClientRect().width).toBe(width);
 });
 
-AtRest.test('is worked with the keyboard, and keeps the focus', async ({ canvas, userEvent }) => {
-  await userEvent.tab();
-  await userEvent.keyboard('{Enter}');
+AtRest.test('is worked with the keyboard, and keeps the focus', async ({ canvas, step }) => {
+  await step('Tab goes to it', async () => {
+    await pressKeys('{Tab}');
+    await expect(canvas.getByRole('button')).toHaveFocus();
+  });
 
-  const button = await saying(canvas, 'Copied');
+  await step('Enter copies the text, and the focus stays', async () => {
+    await pressKeys('{Enter}');
 
-  await expect(button).toHaveFocus();
+    const button = await saying(canvas, 'Copied');
+
+    await expect(button).toHaveFocus();
+  });
 });
 
-AtRest.test('says what became of a second press for as long as of the first', async ({ canvas, userEvent }) => {
-  await userEvent.click(canvas.getByRole('button'));
-  await saying(canvas, 'Copied');
-  await passing(1500);
-  await userEvent.click(canvas.getByRole('button'));
-  await passing(1000);
-  await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
+AtRest.test('says what became of a second press for as long as of the first', async ({ canvas, step, userEvent }) => {
+  await step('a press is said', async () => {
+    await userEvent.click(canvas.getByRole('button'));
+    await saying(canvas, 'Copied');
+  });
+
+  await step('the next one is still said when the first would be over', async () => {
+    await passing(1500);
+    await userEvent.click(canvas.getByRole('button'));
+    await passing(1000);
+    await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
+  });
 });
 
 AtRest.test(
@@ -117,12 +129,17 @@ AtRest.test(
       copy: refusingLateAtFirst(),
     },
   },
-  async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button'));
-    await userEvent.click(canvas.getByRole('button'));
-    await saying(canvas, 'Copied');
-    await passing(1000);
-    await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
+  async ({ canvas, step, userEvent }) => {
+    await step('two presses at once say what became of the second', async () => {
+      await userEvent.click(canvas.getByRole('button'));
+      await userEvent.click(canvas.getByRole('button'));
+      await saying(canvas, 'Copied');
+    });
+
+    await step('the first one ends, and nothing is said of it', async () => {
+      await passing(1000);
+      await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
+    });
   },
 );
 

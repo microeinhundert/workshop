@@ -1,0 +1,13 @@
+- main:
+  - button "New Launcher 43%"
+  - status: A new Launcher is on its way.
+  - status
+  - button "Reports are on"
+  - heading "The Stage doesn’t match this Launcher" [level=1]
+  - paragraph: They come from different versions, so the Launcher closed the Stage.
+  - separator
+  - list:
+    - listitem: Launcher 10.21.31 is on its way. 51.4 MB of 118.6 MB
+    - listitem: The newest Launcher matches the newest Stage. Once it is open, start the Stage again.
+  - button "Try again"
+  - status

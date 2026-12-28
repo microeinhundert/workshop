@@ -1,0 +1,14 @@
+- main:
+  - button "New Launcher ready"
+  - status: A new Launcher is ready.
+  - status
+  - button "Reports are on"
+  - heading "No Stage for this computer yet" [level=1]
+  - paragraph: No download fits both this kind of computer and this version of the Launcher.
+  - separator
+  - list:
+    - listitem: Launcher 10.21.31 is ready. It opens the next time you start the Launcher.
+    - listitem: A newer Launcher may find one. Otherwise, look again another day.
+  - button "Look again"
+  - button "Restart to update"
+  - status

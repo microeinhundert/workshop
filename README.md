@@ -11,7 +11,7 @@ packages/            the shared packages, each with its README
 apps/docs/           the docs shell: one site that serves each project's docs at /<project>/
 apps/storybook/      the Storybook shell: one Storybook with the interface parts of every project
 docs/                the repository-wide decisions (adr/), the agents' setup (agents/) and the
-                     shared conventions (conventions.md)
+                     shared conventions (conventions.md, with a reference per topic in conventions/)
 ```
 
 The repository is one npm workspace (`apps/*`, `packages/*`, `projects/*/apps/*`, `projects/*/packages/*`).
@@ -37,11 +37,13 @@ npm run build          # build every workspace
 npm run watch          # rerun format check, lint, type check and tests for the files you change
 npm run test:coverage  # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
 npm run storybook      # open every project's interface parts in one Storybook, redrawn as you edit
+npm run storybook:review  # show the parts and screens your branch changed, on a page of this machine
 npm run fmt            # format every package and the files the root owns
 npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with shellcheck (Docker, or both on the PATH)
 ```
 
-- **Memory.** Turborepo runs one task per logical processor, and the type checks of the largest apps take 3 to 4 GB each. A task that ends with `exited (137)` and a bare `Killed` line was killed for lack of memory, not failed: stop what else holds memory and rerun it, or pass `--concurrency=2`.
+- **Load.** `npm run check` runs a third as many tasks at once as the machine has logical processors, and each Vitest as many workers: with a Vitest for every processor, each with a worker for nearly every processor, tests ran into their time limits by the check's own load. A change to one of the two numbers of the root `check` script is measured without the cache, with `--force` added to its `turbo run`.
+- **Memory.** A bare `turbo run` runs one task per logical processor, and the type checks of the largest apps take 3 to 4 GB each. A task that ends with `exited (137)` and a bare `Killed` line was killed for lack of memory, not failed: stop what else holds memory and rerun it, or pass `--concurrency=2`.
 - **Git worktrees** share the main checkout's Turborepo cache, and each needs its own `npm ci`: without its own `node_modules`, its apps run the main checkout's packages.
 - **There is no root `tsconfig.json`.** A package imports its own modules through Node subpath imports (`#src/*`, `#tests/*`), so its imports resolve the same wherever another package type-checks them.
 - **The browser suites** launch Chromium as the pinned Playwright does: `npx playwright install --only-shell chromium` installs it, as CI does. Where that revision is missing they use the newest Chromium build installed beside it; where none is installed, every browser case fails with `browserType.launch: Executable doesn't exist at …`.
@@ -53,6 +55,6 @@ The workflows in [`.github/workflows/`](.github/workflows/) explain themselves i
 ## Knowledge
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions, which every project's own add to.
-- [`docs/conventions.md`](docs/conventions.md): the conventions of every TypeScript package and of every README.
+- [`docs/conventions.md`](docs/conventions.md): the conventions of every TypeScript package and of every README: the core that holds for every change, and the index of the references in `docs/conventions/`, one per topic.
 - [`GLOSSARY.md`](GLOSSARY.md) and [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md): the repository-wide terms, and the index of every project's glossary.
 - [`docs/adr/`](docs/adr/): the repository-wide decisions.

@@ -1,0 +1,13 @@
+- main:
+  - button "Launcher 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "The download stopped" [level=1]
+  - paragraph: The Launcher couldn’t reach the download.
+  - separator
+  - list:
+    - listitem: Check your internet connection, then try again.
+    - listitem: What has arrived so far is kept.
+  - button "Try again"
+  - status

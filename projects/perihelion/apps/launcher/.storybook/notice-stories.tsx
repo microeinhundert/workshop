@@ -28,18 +28,19 @@ export const DETAILS = {
 };
 
 /**
- * Opens what there is to know beside the notice of a screen, with the pointer. The notice is the one button of a screen
- * that opens something.
+ * A story whose open details lie over part of the lead, which nobody reads through them.
  */
-export const openNotice = async ({ canvasElement }: NoticeContext): Promise<void> => {
-  const canvas = within(canvasElement);
-
-  await userEvent.hover(
-    canvas.getByRole('button', {
-      expanded: false,
-    }),
-  );
-  await canvas.findByRole('group', DETAILS);
+export const DETAILS_OVER_LEAD = {
+  parameters: {
+    undecided: [
+      {
+        // axe measures no words that something else lies over, though only in part.
+        reason: 'The page Colour measures the colour of the lead on the ground, and its test fails below 4.5 : 1.',
+        rule: 'color-contrast',
+        target: '.lead > .line',
+      },
+    ],
+  },
 };
 
 /**
@@ -92,6 +93,21 @@ export const shown = async (canvas: DetailsCanvas): Promise<HTMLElement> => {
   await expect(details).toBeVisible();
 
   return details;
+};
+
+/**
+ * Opens what there is to know beside the notice of a screen, with the pointer, and waits until it stands. The notice is
+ * the one button of a screen that opens something.
+ */
+export const openNotice = async ({ canvasElement }: NoticeContext): Promise<void> => {
+  const canvas = within(canvasElement);
+
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      expanded: false,
+    }),
+  );
+  await shown(canvas);
 };
 
 /**

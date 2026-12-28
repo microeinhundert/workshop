@@ -6,7 +6,8 @@ import { Duration, Effect, FileSystem, Option, Schema } from 'effect';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { holdStopInPage, posterInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
-import { buildLauncher, endedBy, openedLauncher, pressed, screenShown, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { endedBy, openedLauncher, pressed, screenShown, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
 /**
@@ -40,7 +41,7 @@ const PLAYING = {
  * Opens the Launcher held in this state, with a folder of its own to keep its files in.
  */
 const heldLauncher = Effect.fnUntraced(function* (snapshot: typeof HeldState.Type) {
-  const build = yield* buildLauncher('tests/stand-in');
+  const build = yield* builtLauncher('tests/stand-in');
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* fileSystem.makeTempDirectoryScoped();
   const state = yield* encodeSnapshot(snapshot);

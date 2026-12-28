@@ -63,12 +63,24 @@ const SIZES = LookupTable.make<ButtonPlace, ButtonSize>({
 });
 
 /**
- * What a person can do in a place, in the order of the screen.
+ * The buttons of a place in the order they are read, and so reached: that of the screen, or the other way round on a
+ * poster, whose slab stands at its right edge.
+ */
+const inOrder = (actions: readonly ScreenAction[], place: ButtonPlace): readonly ScreenAction[] => {
+  if (place !== 'poster') {
+    return actions;
+  }
+
+  return Array.reverse(actions);
+};
+
+/**
+ * What a person can do in a place.
  */
 export const ScreenButtons = ({ actions, hands: { busyCommands, onCommand }, place }: ScreenButtonsProps): ReactElement => {
   return (
     <>
-      {Array.map(actions, ({ command, label, rank }) => {
+      {Array.map(inOrder(actions, place), ({ command, label, rank }) => {
         return (
           <Button
             buttonRef={null}

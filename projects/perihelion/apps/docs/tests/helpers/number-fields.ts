@@ -1,5 +1,7 @@
-import { type PlacedField, placedFields, requireStageFields, type StageFunctionReference, type StageStruct, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { type PlacedField, placedFields, type StageFunctionReference, type StageStruct, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Match, Number, Option, pipe, Predicate, Result, Schema, SchemaAST, String } from 'effect';
+
+import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
 
 /**
  * A field of the client that takes a number: its path in a request or an answer (`.Rails[].Index`), the kind whose
@@ -157,7 +159,7 @@ const colourPaths = ({ field, path }: PlacedField): readonly string[] => {
  * The fields of a command or an answer that take a number, its colours known as the client's reader knows them.
  */
 const requireStructNumbers = (struct: StageStruct) => {
-  return Result.map(requireStageFields(struct), (fields) => {
+  return Result.map(requireFieldsOnce(struct), (fields) => {
     const root: PlacedAst = {
       ast: SchemaAST.toType(struct.client.ast),
       kind: Option.none(),

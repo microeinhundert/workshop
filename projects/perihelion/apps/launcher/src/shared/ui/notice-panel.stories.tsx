@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { Array, Boolean } from 'effect';
 import { type ComponentProps, type ReactElement, useState } from 'react';
 import { expect, fireEvent, fn, within } from 'storybook/test';
@@ -61,8 +62,8 @@ const meta = preview.meta({
     versions: ['Launcher 0.1.0', 'Stage 1.4.0'],
   },
   component: Notice,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.tab();
+  play: async ({ canvas }) => {
+    await pressKeys('{Tab}');
     await shown(canvas);
   },
   render: NoticeInWindow,
@@ -89,17 +90,19 @@ WithAButton.test('names its button by what it does, in a group of what follows f
   await expect(button).toBeVisible();
 });
 
-WithAButton.test('is reached and pressed with the keyboard, before the versions', async ({ canvas, userEvent }) => {
+WithAButton.test('is reached and pressed with the keyboard, before the versions', async ({ canvas, step }) => {
   onRestart.mockClear();
-  await userEvent.tab();
-  await expect(
-    canvas.getByRole('button', {
-      name: 'Restart to update',
-    }),
-  ).toHaveFocus();
-  await userEvent.keyboard('{Enter}');
-  await expect(onRestart).toHaveBeenCalledOnce();
-  await shown(canvas);
+
+  await step('Tab goes on from the notice to the button', async () => {
+    await pressKeys('{Tab}');
+    await expect(canvas.getByRole('button', RESTARTING)).toHaveFocus();
+  });
+
+  await step('Enter presses it, and the details stay', async () => {
+    await pressKeys('{Enter}');
+    await expect(onRestart).toHaveBeenCalledOnce();
+    await shown(canvas);
+  });
 });
 
 /**
@@ -127,7 +130,7 @@ TwoAtOnce.test('describes itself with both, and tells the news of each', async (
  * A notice whose button is refused at one press and under way at the next, as a command that is asked for again is.
  */
 const RefusingNotice = (props: ComponentProps<typeof Notice>): ReactElement => {
-  const [isRefused, setRefused] = useState(false);
+  const [isRefused, setIsRefused] = useState(false);
 
   const restart = {
     ...RESTART,
@@ -138,7 +141,7 @@ const RefusingNotice = (props: ComponentProps<typeof Notice>): ReactElement => {
         label="Restart to update"
         look="main"
         onPress={() => {
-          setRefused(Boolean.not);
+          setIsRefused(Boolean.not);
         }}
         size="small"
       />
@@ -154,15 +157,20 @@ const RefusingNotice = (props: ComponentProps<typeof Notice>): ReactElement => {
  * and the button stays under the pointer.
  */
 export const Refused = meta.story({
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole('button', {
-        name: 'New Launcher ready',
-      }),
-    );
-    await shown(canvas);
-    await userEvent.click(canvas.getByRole('button', RESTARTING));
-    await canvas.findByRole('group', REFUSED);
+  play: async ({ canvas, step, userEvent }) => {
+    await step('a press on the notice shows its details', async () => {
+      await userEvent.click(
+        canvas.getByRole('button', {
+          name: 'New Launcher ready',
+        }),
+      );
+      await shown(canvas);
+    });
+
+    await step('a press on the button is refused', async () => {
+      await userEvent.click(canvas.getByRole('button', RESTARTING));
+      await canvas.findByRole('group', REFUSED);
+    });
   },
   render: RefusingNotice,
   tags: ['picture'],
@@ -187,19 +195,31 @@ Refused.test('moves nothing as it comes and goes', async ({ canvas, userEvent })
   await expect(Array.map([button, details], placeOf)).toStrictEqual(refused);
 });
 
-Refused.test('is shown to a person who has gone on meanwhile, until they press something else', async ({ canvas, userEvent }) => {
+/**
+ * A story whose press has not been refused yet, so that the refusal comes only once the person has gone on.
+ */
+const NOT_REFUSED_YET = {
+  render: RefusingNotice,
+};
+
+WithAButton.test('shows a refusal to a person who has gone on meanwhile, until they press something else', NOT_REFUSED_YET, async ({ canvas, step }) => {
   const button = canvas.getByRole('button', RESTARTING);
 
-  await userEvent.click(button);
-  await userEvent.unhover(button);
-  await userEvent.keyboard('{Escape}');
-  await hidden(canvas);
-  // The answer to the press comes only now.
-  await fireEvent.click(button);
-  await shown(canvas);
-  await expect(canvas.getByRole('group', REFUSED)).toBeVisible();
-  await fireEvent.pointerDown(document.body);
-  await hidden(canvas);
+  await step('Escape hides the details', async () => {
+    await pressKeys('{Escape}');
+    await hidden(canvas);
+  });
+
+  await step('the answer to the press comes, and shows them again', async () => {
+    await fireEvent.click(button);
+    await shown(canvas);
+    await expect(canvas.getByRole('group', REFUSED)).toBeVisible();
+  });
+
+  await step('a press on something else hides them', async () => {
+    await fireEvent.pointerDown(document.body);
+    await hidden(canvas);
+  });
 });
 
 /**

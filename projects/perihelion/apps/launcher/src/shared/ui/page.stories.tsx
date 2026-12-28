@@ -99,7 +99,7 @@ Choice.test('describes its title by what is read with it', async ({ canvas }) =>
  * The buttons of a page that a second one joins once the first is pressed.
  */
 const JoinedButtons = (): ReactElement => {
-  const [isJoined, setJoined] = useState(false);
+  const [isJoined, setIsJoined] = useState(false);
 
   return (
     <>
@@ -109,7 +109,7 @@ const JoinedButtons = (): ReactElement => {
         label="Try again"
         look="other"
         onPress={() => {
-          setJoined(true);
+          setIsJoined(true);
         }}
         size="normal"
       />

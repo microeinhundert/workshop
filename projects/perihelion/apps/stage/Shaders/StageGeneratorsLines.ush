@@ -175,10 +175,18 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 		const float2 Upright = StageTurned(Point.Place, Twist * Grown);
 		const float Outside = max(abs(Upright.x) - Shape * Size, abs(Upright.y) - Size) + Ragged * Size * Growth;
 		const float HalfWidth = clamp(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth, max(StageMostFrameWidth * Layer.Width, StageLeastHalfWidth));
+		const float Accent = StageAccent(Form, Layer);
+
+		// A frame that is missing gives no light, nor does one too far off.
+		if (Accent <= 0.0 || abs(Outside) > StageStrokeReach(HalfWidth, Point.Footprint))
+		{
+			continue;
+		}
+
 		// Lights climb both sides at once, so the two halves of a frame are alike.
 		const float Run = cos(2.0 * atan2(Upright.y, abs(Upright.x) / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
 		const float Near = smoothstep(1.0, 7.0, Grown + 5.0);
-		const float Line = StageAccent(Form, Layer) * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+		const float Line = Accent * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 		Light += 1.25 * Line;
 		Heat = max(Heat, saturate(1.6 * Line) * (0.55 + 0.45 * Run));
 	}
@@ -187,16 +195,24 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
- * How far a point lies outside a star of a number of tips, in picture space: a regular polygon where its notches lie on
- * the straight line between two tips, `Notch` 1, and the sharper a star the lower that is.
+ * A point folded into the half of a star's tip it lies in, the tip straight up: the same for stars of every size.
  */
-float StageStarDistance(float2 Place, float Tips, float Notch, float Size)
+float2 StageStarFolded(float2 Place, float Tips)
 {
 	const float Sector = StageFullTurn / Tips;
 	const float Turned = atan2(Place.x, Place.y) / Sector;
 	const float Aside = abs(Turned - floor(Turned + 0.5)) * Sector;
 	const float Radius = length(Place);
-	const float2 Folded = float2(Radius * sin(Aside), Radius * cos(Aside));
+	return float2(Radius * sin(Aside), Radius * cos(Aside));
+}
+
+/**
+ * How far a folded point lies outside a star of a number of tips, in picture space: a regular polygon where its notches
+ * lie on the straight line between two tips, `Notch` 1, and the sharper a star the lower that is.
+ */
+float StageStarDistance(float2 Folded, float Tips, float Notch, float Size)
+{
+	const float Sector = StageFullTurn / Tips;
 	const float Inner = Size * cos(0.5 * Sector) * Notch;
 	const float2 Edge = float2(Inner * sin(0.5 * Sector), Inner * cos(0.5 * Sector) - Size);
 	return dot(Folded - float2(0.0, Size), float2(-Edge.y, Edge.x)) / length(Edge);
@@ -218,18 +234,27 @@ FStageInk StagePolygon(FStagePicturePoint Point, FStageLayer Layer)
 	const float Angle = atan2(Point.Place.y, Point.Place.x);
 	const float Run = 0.5 + 0.5 * cos(Angle + StageFullTurn * Layer.Cycle);
 	const int Outlines = int(min(float(Layer.Count), 6.0));
+	const float2 Folded = StageStarFolded(Point.Place, Tips);
 	float Light = 0.0;
 
 	for (int Outline = 0; Outline < Outlines; ++Outline)
 	{
 		const float Inward = float(Outline);
-		const float Distance = StageStarDistance(Point.Place, Tips, Notch, Size * pow(0.74, Inward)) + Ragged;
+		const float Distance = StageStarDistance(Folded, Tips, Notch, Size * pow(0.74, Inward)) + Ragged;
+		const float Thinned = HalfWidth * pow(0.7, Inward);
+
+		// An outline too far off gives no light.
+		if (abs(Distance) > StageStrokeReach(Thinned, Point.Footprint))
+		{
+			continue;
+		}
+
 		const float Level = pow(0.55, Inward) * (0.55 + 0.45 * cos(Angle + StageFullTurn * (Layer.Cycle - 0.12 * Inward)));
-		Light += (0.25 + Level) * pow(0.8, Inward) * StageStroke(Distance, HalfWidth * pow(0.7, Inward), Layer.Softness, Layer.Glow, Point.Footprint);
+		Light += (0.25 + Level) * pow(0.8, Inward) * StageStroke(Distance, Thinned, Layer.Softness, Layer.Glow, Point.Footprint);
 	}
 
-	const float Within = max(-StageStarDistance(Point.Place, Tips, Notch, Size) - Ragged, 0.0);
-	const float Echo = StageStarDistance(Point.Place, Tips, Notch, Size * (1.0 + 1.1 * Layer.Cycle)) + Ragged;
+	const float Within = max(-StageStarDistance(Folded, Tips, Notch, Size) - Ragged, 0.0);
+	const float Echo = StageStarDistance(Folded, Tips, Notch, Size * (1.0 + 1.1 * Layer.Cycle)) + Ragged;
 	const float Thrown = 0.8 * Kick * StageStroke(Echo, HalfWidth, 1.0, Layer.Glow, Point.Footprint);
 	const float Body = 0.16 * Layer.Glow * step(1e-6, Within) * exp(-9.0 * Within) * (0.4 + 0.6 * Run);
 	return StageInkOf(min(Light + Thrown + Body, 2.0), saturate(0.85 * Light * (0.45 + 0.55 * Run) + 0.4 * Thrown));
@@ -271,8 +296,11 @@ FStageInk StageWires(FStagePicturePoint Point, FStageLayer Layer)
 	const float Up = Point.Place.y / Spacing + Bend + 0.5;
 	const float HalfWidth = max(0.5 * Spacing * Layer.Width, StageLeastHalfWidth);
 	const float Rest = 0.045 * max(0.0, 0.3 + 0.7 * cos(StageFullTurn * (0.22 * Point.Place.x + 0.13 * Point.Place.y - Layer.Cycle)));
+	const float NearestColumn = floor(Across + 0.5);
+	const float NearestRow = floor(Up + 0.5);
 	float Light = 0.0;
 	float Heat = 0.0;
+	float Passing = 0.0;
 
 	for (int Side = 0; Side < 2; ++Side)
 	{
@@ -284,10 +312,11 @@ FStageInk StageWires(FStagePicturePoint Point, FStageLayer Layer)
 		const float Rail = (Rest + Level) * StageStroke((Up - Row) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 		Light += Pole + Rail;
 		Heat += Pole * Upright + Rail * Level;
+		// The nearest wire of either way is one of the two, and lights the node with what runs along it.
+		Passing = max(Passing, max(Upright * float(Column == NearestColumn), Level * float(Row == NearestRow)));
 	}
 
-	const float2 Crossing = float2(Across - floor(Across + 0.5), Up - floor(Up + 0.5));
-	const float Passing = max(StageWireRun(Up, int(floor(Across + 0.5)), 1, Layer), StageWireRun(Across, int(floor(Up + 0.5)), 0, Layer));
+	const float2 Crossing = float2(Across - NearestColumn, Up - NearestRow);
 	const float Node = Passing * StageStroke(length(Crossing) * Spacing, min(2.2 * HalfWidth, 0.45 * Spacing), 0.8, Layer.Glow, Point.Footprint);
 	return StageInkOf(min(Light + 0.7 * Node, 2.0), saturate(0.1 + 0.95 * Heat / max(Light, 1e-4) + 0.3 * Node));
 }

@@ -38,9 +38,16 @@ const meta = preview.meta({
  */
 export const Halfway = meta.story();
 
-Halfway.test('is plain text in the reader’s own palette', FORCED_COLORS, async ({ canvas }) => {
-  await expect(getComputedStyle(canvas.getByText('42 %')).backgroundImage).toBe('none');
-});
+Halfway.test(
+  'is plain text in the reader’s own palette',
+  {
+    ...FORCED_COLORS,
+    tags: ['!dev'],
+  },
+  async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByText('42 %')).backgroundImage).toBe('none');
+  },
+);
 
 /**
  * From the beginning to the end, in the colours the light goes through.

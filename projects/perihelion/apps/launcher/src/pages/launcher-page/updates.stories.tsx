@@ -1,7 +1,8 @@
+import { Struct } from 'effect';
 import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
-import { DETAILS } from '#.storybook/notice-stories.tsx';
+import { DETAILS, DETAILS_OVER_LEAD } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -106,7 +107,7 @@ NewerStageSetAside.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 NewerStageSetAside.test('fits the largest window', LARGEST_WINDOW, fits);
 
-NewerStageSetAside.test('says which one is in use to whoever asks', SMALLEST_WINDOW, async ({ canvas, userEvent }) => {
+NewerStageSetAside.test('says which one is in use to whoever asks', Struct.assign(SMALLEST_WINDOW, DETAILS_OVER_LEAD), async ({ canvas, userEvent }) => {
   await userEvent.hover(
     canvas.getByRole('button', {
       name: 'New Stage set aside',

@@ -1,0 +1,13 @@
+- main:
+  - button "New Stage ready" [expanded]
+  - group "Details":
+    - group "Stage 1.5.0 is ready. It opens the next time you start the Stage.":
+      - paragraph: Stage 1.5.0 is ready. It opens the next time you start the Stage.
+      - status
+    - separator
+    - paragraph: Launcher 0.1.0 Stage 1.5.0
+    - button "Copy"
+    - status
+  - status
+  - status: A new Stage is ready.
+  - button "Reports are off"

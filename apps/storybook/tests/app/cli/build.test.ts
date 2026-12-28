@@ -104,6 +104,7 @@ layer(fixtureStorybookLayer, {
         'fixture-clipped-note--main': 'Fixture/Clipped/note',
         'plain-note--docs': 'Plain/note',
         'plain-note--main': 'Plain/note',
+        'plain-note--windowed': 'Plain/note',
       });
     });
   });
@@ -112,7 +113,7 @@ layer(fixtureStorybookLayer, {
     'draws a story with the stylesheet of its contributor alone, also after that of another',
     () => {
       return Effect.gen(function* () {
-        const { base, page } = yield* opened('?path=/story/fixture-clipped-note--main');
+        const { asked, base, page } = yield* opened('?path=/story/fixture-clipped-note--main');
         const preview = yield* previewOf(page);
         const first = yield* lookOf(preview, 'Clipped');
 
@@ -122,7 +123,7 @@ layer(fixtureStorybookLayer, {
 
         yield* clickEntry(page, 'fixture-clipped-note--main');
         const third = yield* lookOf(preview, 'Clipped');
-        const outside = yield* outsideOf(page, base);
+        const outside = outsideOf(asked, base);
 
         assert.deepStrictEqual([first, second, third], [CLIPPED, PLAIN, CLIPPED]);
         assert.deepStrictEqual(outside, []);

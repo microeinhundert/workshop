@@ -1,6 +1,7 @@
 import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
+import { DETAILS_OVER_LEAD } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -93,7 +94,7 @@ NoDownloadSource.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 NoDownloadSource.test('fits the largest window', LARGEST_WINDOW, fits);
 
-NoDownloadSource.test('says of itself that it does not update', async ({ canvas, userEvent }) => {
+NoDownloadSource.test('says of itself that it does not update', DETAILS_OVER_LEAD, async ({ canvas, userEvent }) => {
   await userEvent.hover(
     canvas.getByRole('button', {
       name: 'Launcher 10.20.30',

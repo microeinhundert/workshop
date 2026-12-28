@@ -1,0 +1,11 @@
+- main:
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Stage 10.20.30 opens in its own window.
+  - paragraph: You play the Show from here.
+  - status
+  - heading "The Stage is ready" [level=1]
+  - button "Start the Stage"

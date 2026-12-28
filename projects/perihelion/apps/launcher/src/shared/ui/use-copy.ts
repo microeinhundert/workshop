@@ -1,6 +1,8 @@
 import { Duration, Effect, Function, MutableRef } from 'effect';
 import { useEffect, useState } from 'react';
 
+import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
+
 /**
  * What became of the last press: nothing yet or nothing any more, the text is on the clipboard, or it is not.
  */
@@ -88,10 +90,7 @@ const useLastPress = () => {
  */
 export const useCopy = (copy: CopyText, text: string): Copying => {
   const { last, setLast } = useLastPress();
-
-  const [copying] = useState(() => {
-    return MutableRef.make(new AbortController());
-  });
+  const copying = useMutableRef(new AbortController());
 
   return {
     copy: () => {

@@ -86,10 +86,10 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The pages are React, which has no mounts of the UI kit: the one component that listens to the whole document, for
-    // how the reader points, reaches it in a
+    // The pages are React, which has no mounts of the UI kit: the component that listens to the whole document, for how
+    // the reader points, and the one that asks whether the reader is near it and hears from its frame reach it in a
     // React effect (`useEffect`).
-    files: ['src/shared/ui/pointer-mark.tsx'],
+    files: ['src/shared/ui/pointer-mark.tsx', 'src/shared/ui/story.tsx'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -123,7 +123,8 @@ export default defineConfig(
         exclude: ['src/app/cli.ts'],
       },
       // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
-      // the list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).
+      // the list of its content's files: an edited page would stay stale in a cached list
+      // (docs/conventions/test-runs.md#the-module-cache).
       fsModuleCache: false,
     },
   }),

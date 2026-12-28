@@ -10,7 +10,7 @@ class UWorld;
 /**
  * The plumes that stand in the air, where a beam's material reads them: the parameter collection `MPC_Plumes`, which the effects part writes with every frame that moves a plume. A beam that
  * crosses a CO2 jet's fog brightens there, since the plume scatters far more of its light than the haze does. A flame unit leaves no plume: the gas flame of the maker's film burns without smoke
- * (docs/research/effect-devices.md). This header is the block's one description;
+ * (projects/perihelion/docs/research/effect-devices.md). This header is the block's one description;
  * `Shaders/StagePlumes.ush` reads it back, and the editor module's `Effects/PlumeExpressions.h` wires it into a material.
  *
  * The collection holds one scalar, `Count`, and `Capacity` × `VectorsPerPlume` vectors named `Plume<plume>_<vector>`, from `Plume0_0`. The plumes that show come first, `Count` of them; the

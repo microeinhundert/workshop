@@ -226,8 +226,8 @@ const CHECKS = packageConfig({
       // As a developer's shell may have it: no test's Stage may inherit it.
       SENTRY_DSN: 'https://shell@sentry.test/9',
     },
-    // The test that opens the Launcher asks for Electron's program, once, before the files load.
-    globalSetup: ['tests/helpers/electron-probe.ts'],
+    // The tests that open the Launcher ask for Electron's program, once, before the files load, and share its builds.
+    globalSetup: ['tests/helpers/electron-probe.ts', 'tests/helpers/served-builds.ts'],
     projects: [
       {
         extends: true,

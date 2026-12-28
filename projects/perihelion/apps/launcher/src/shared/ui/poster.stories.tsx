@@ -86,8 +86,8 @@ export const WithWayOut = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Pause" look="slab" onPress={Function.constVoid} size="normal" />
         <Button buttonRef={null} isBusy={false} label="Close the Stage" look="quiet" onPress={Function.constVoid} size="normal" />
+        <Button buttonRef={null} isBusy={false} label="Pause" look="slab" onPress={Function.constVoid} size="normal" />
       </>
     ),
     words: (

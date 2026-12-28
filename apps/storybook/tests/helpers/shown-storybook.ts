@@ -1,7 +1,7 @@
 import { scopedBrowser, scopedContext, scopedPage } from '@microeinhundert/test-kit/browsers';
-import { Array, Effect, pipe, Result, String } from 'effect';
+import { Array, Effect, MutableRef, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
-import type { Frame, Page } from 'playwright';
+import type { BrowserContext, BrowserContextOptions, Frame, Page } from 'playwright';
 
 import { FIXTURE_PATH } from '#tests/helpers/fixture-storybook.ts';
 
@@ -51,22 +51,11 @@ export const clickEntry = (page: Page, entry: string) => {
 };
 
 /**
- * The frame the stories and the docs pages are drawn in.
+ * The frame an element holds, once the element is there: the shell draws it only after the page has loaded.
  */
-export const previewOf = (page: Page) => {
-  return Effect.fromNullishOr(
-    page.frame({
-      name: 'storybook-preview-iframe',
-    }),
-  );
-};
-
-/**
- * The frame a story has on a docs page, once it is there.
- */
-export const storyFrameOf = Effect.fn('storyFrameOf')(function* (preview: Frame, story: string) {
+const frameOf = Effect.fn('frameOf')(function* (within: Frame | Page, selector: string) {
   const handle = yield* Effect.promise(() => {
-    return preview.locator(`#iframe--${story}`).elementHandle();
+    return within.locator(selector).elementHandle();
   });
 
   const element = yield* Effect.fromNullishOr(handle);
@@ -79,35 +68,63 @@ export const storyFrameOf = Effect.fn('storyFrameOf')(function* (preview: Frame,
 });
 
 /**
- * The addresses a page asked for that are not the served Storybook's.
+ * The frame the stories and the docs pages are drawn in.
  */
-export const outsideOf = Effect.fn('outsideOf')(function* (page: Page, base: string) {
-  const requests = yield* Effect.promise(() => {
-    return page.requests();
+export const previewOf = (page: Page) => {
+  return frameOf(page, '#storybook-preview-iframe');
+};
+
+/**
+ * The frame a story has on a docs page, once it is there.
+ */
+export const storyFrameOf = (preview: Frame, story: string) => {
+  return frameOf(preview, `#iframe--${story}`);
+};
+
+/**
+ * The addresses the pages of a context ask for over HTTP, from now on: a page itself remembers only its last ones.
+ */
+export const askedBy = Effect.fn('askedBy')(function* (context: BrowserContext) {
+  const asked = MutableRef.make<readonly string[]>([]);
+
+  yield* Effect.sync(() => {
+    context.on('request', (request) => {
+      if (pipe(request.url(), String.startsWith('http'))) {
+        MutableRef.set(asked, Array.append(MutableRef.get(asked), request.url()));
+      }
+    });
   });
 
-  return Array.filterMap(requests, (request) => {
-    const address = request.url();
-
-    if (pipe(address, String.startsWith('http')) && !pipe(address, String.startsWith(base))) {
-      return Result.succeed(address);
-    }
-
-    return Result.failVoid;
-  });
+  return asked;
 });
+
+/**
+ * The addresses among those asked for that are not the served Storybook's.
+ */
+export const outsideOf = (asked: MutableRef.MutableRef<readonly string[]>, base: string) => {
+  return Array.filter(MutableRef.get(asked), (address) => {
+    return !pipe(address, String.startsWith(base));
+  });
+};
+
+/**
+ * How a reader's browser is set, where a case depends on it.
+ */
+type Reader = Pick<BrowserContextOptions, 'colorScheme' | 'viewport'>;
 
 /**
  * The page at a path below the served Storybook, and the address all it loads has to start with.
  */
-export const opened = Effect.fn('opened')(function* (path: string) {
+export const opened = Effect.fn('opened')(function* (path: string, reader: Reader = {}) {
   const { address } = yield* HttpServer.HttpServer;
   const base = `${HttpServer.formatAddress(address)}${FIXTURE_PATH}/`;
   const browser = yield* scopedBrowser;
-  const context = yield* scopedContext(browser, {});
+  const context = yield* scopedContext(browser, reader);
+  const asked = yield* askedBy(context);
   const page = yield* scopedPage(context, String.concat(base, path));
 
   return {
+    asked,
     base,
     page,
   };

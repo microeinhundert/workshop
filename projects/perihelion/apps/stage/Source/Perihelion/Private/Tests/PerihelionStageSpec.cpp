@@ -10,6 +10,9 @@
 
 #include "PerihelionAnswer.h"
 #include "PerihelionApi.h"
+#include "PerihelionScreenEffectKind.h"
+#include "PerihelionScreenLayer.h"
+#include "PerihelionScreenUse.h"
 #include "PerihelionStage.h"
 #include "PerihelionStageState.h"
 #include "Stage/ColorPresets.h"
@@ -17,7 +20,9 @@
 #include "Stage/Names.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/ScreenDrawings.h"
+#include "Stage/ScreenLimits.h"
 #include "Stage/ScreenPresets.h"
+#include "Stage/ScreenStackCost.h"
 #include "Stage/StatePush.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -165,6 +170,18 @@ static FString ApiDescription()
 		Lines.Add(FString::Printf(TEXT("range %s: %s"), *Declared.Pattern, *Bound));
 	}
 
+	FPerihelionScreenLayer Layer;
+	Layer.Effects.SetNum(1);
+	const UEnum& Kinds = *StaticEnum<EPerihelionScreenEffectKind>();
+	TArray<FString> Counts;
+
+	for (int32 Place = 0; Place < Kinds.NumEnums() - 1; ++Place)
+	{
+		Layer.Effects[0].Kind = static_cast<EPerihelionScreenEffectKind>(Kinds.GetValueByIndex(Place));
+		Counts.Add(FString::Printf(TEXT("%s %d"), *Kinds.GetNameStringByIndex(Place), Perihelion::ScreenStackCost::PicturesOf({Layer}, {}, {})[0]));
+	}
+
+	Lines.Add(FString::Printf(TEXT("a stack draws %d pictures at most, a layer with an effect: %s"), Perihelion::ScreenLimits::MostPictures, *FString::Join(Counts, TEXT(", "))));
 	Lines.Add(TEXT("refusal ") + Perihelion::RemoteControlGuard::BodyOf({TEXT("<why>"), FString(TEXT("<field>"))}));
 	Lines.Add(TEXT("messages ") + FString::Join(GetDefault<APerihelionStage>()->GetApi().WebSocketMessages, TEXT(", ")));
 
@@ -231,6 +248,7 @@ static TOptional<FString> ApiFingerprintError()
 		{8, 0x2BC77E64u},
 		{9, 0xF17FDC80u},
 		{10, 0x29BED11Cu},
+		{11, 0x03DBC4EEu},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

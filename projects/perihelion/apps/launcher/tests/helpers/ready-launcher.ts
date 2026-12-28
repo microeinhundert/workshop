@@ -2,9 +2,11 @@ import { VersionSource } from '@microeinhundert/updates';
 import { Array, Effect, MutableRef, Schema } from 'effect';
 
 import { freshLauncher, offer, type TestLauncher } from '#tests/helpers/install-runs.ts';
-import { buildLauncher, openedLauncher } from '#tests/helpers/opened-launcher.ts';
+import type { LauncherSource } from '#tests/helpers/launcher-builds.ts';
+import { openedLauncher } from '#tests/helpers/opened-launcher.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { standInScript } from '#tests/helpers/playback/stage-fixtures.ts';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**
  * The only folders of programs an app that the Finder opens knows.
@@ -41,12 +43,12 @@ const versionOfferer = (launcher: TestLauncher, program: string) => {
 };
 
 /**
- * A Launcher nobody has opened, built from the folder, whose source offers a stand-in for the Stage: its folder and
- * its server, the stand-in, what offers another version of it, what offers one that ends before it runs, and what opens
- * the Launcher, with further variables of its environment.
+ * A Launcher nobody has opened, built from the source, whose Versions are those of a stand-in for the Stage: its folder
+ * and its server, the stand-in, what offers another version of it, what offers one that ends before it runs, and what
+ * opens the Launcher, with further variables of its environment.
  */
-export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
-  const build = yield* buildLauncher(folder);
+export const readyToOpen = Effect.fnUntraced(function* (source: LauncherSource) {
+  const build = yield* builtLauncher(source);
   const launcher = yield* freshLauncher;
   const { endpoint, pid, reportVariables, script } = yield* standInScript();
 
@@ -55,8 +57,8 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
 
   yield* offerVersion('1.0.0');
 
-  const source = yield* Effect.fromOption(MutableRef.get(launcher.source));
-  const { list, publicKeys } = yield* encodeSource(source);
+  const stageSource = yield* Effect.fromOption(MutableRef.get(launcher.source));
+  const { list, publicKeys } = yield* encodeSource(stageSource);
 
   return {
     folder: launcher.folder,

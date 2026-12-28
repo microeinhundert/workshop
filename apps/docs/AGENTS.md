@@ -4,7 +4,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 
 ## The shell names no project
 
-- The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution and where its sub-site is served (`PROJECT`, `SITE_BASE`, `SITE_URL`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
+- The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution and where its sub-site and the Storybook are served (`PROJECT`, `SITE_BASE`, `SITE_URL`, `STORYBOOK_BASE`, `STORYBOOK_URL`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
 - `projectOf` derives a project's name from the location of its docs app. The fixture project's folder (`tests/fixtures/projects/fixture/apps/docs/`) has that shape for this reason.
 - `DOCS_BASE_PATH` is read through `docsBasePath` of `src/app/vite/site-location.ts` alone (a `Config` the assembler yields; `environmentBasePath` runs it for a build configuration, when the factory is called and never when a module loads), and no source or test writes a repository name: the tests use the fixture base `/fixture-base/`.
 
@@ -17,6 +17,12 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 - **The record of a build's sources is read at the build's start.** `sourceRecordPlugin` (first in `docsSiteConfig`'s plugins, `buildStart` with `order: 'pre'`) hashes the app's `content/`, `examples/` and `src/` and the shell's `src/` (without the `+types` folders a dev server leaves) into `.react-router/sources.sha256` before any other plugin starts, once per build though the browser and the server build each start (the plugin instance, `sharedDuringBuild`, remembers its first start and overwrites a file a build that broke off left); the `buildEnd` of `docsRouterConfig` moves that file to `dist/sources.sha256` and fails when it is missing. Read at the end, a page edited while the build ran would be recorded as built. Loading the configuration reads nothing.
 - **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
 - **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/` and `src/app/contribution.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
+
+## Stories in the pages
+
+- **The page hears that a story is drawn** from the message Storybook sends to the window round it (`storyRendered` on its channel), and shows the frame only then. So another page at that address never shows. After an update of Storybook, look at a docs page beside a built Storybook: `storySuite` stands in for its messages.
+- **`checkEmbeddedStories` reads the prerendered pages**, not the MDX, so a story in an included file or on a landing page counts too. It runs at the build's end, before anything is laid out; a dev server checks nothing.
+- **`inert` on the frame does half of it.** It keeps the reader's keys and presses out. A script inside may still take the focus, as a screen does that focuses its title, and a browser's own policy lets it for some seconds after a press on the page. So the Storybook's preview looks whether its frame is inert and then leaves the focus alone (`leaveFocusOutside` in `apps/storybook`, held by its `inert-frame.test.ts`).
 
 ## The focus ring
 
@@ -35,7 +41,7 @@ The suites run against the fixture project and the fixture base, so they need no
 
 ## The typeface
 
-Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from `src/app/fonts/`, one file per Unicode subset. The assembler copies that folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
+Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md), one file per Unicode subset, which also holds the colours of the root pages. The assembler copies its folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.
 
 ## Releasing the site
 

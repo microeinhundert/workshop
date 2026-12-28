@@ -80,8 +80,9 @@ const introOf = (project: string, { followOnOnly }: ReleaseContents) => {
 
 /**
  * The release pull request of a Project for the releases versioning its changesets made: on `changeset-release/<name>`,
- * titled "Release <name>" (with a prerelease train's tag, and "follow-on only" where it holds nothing else, in
- * parentheses) and the new versions, and described by each release's changelog entry.
+ * titled "chore(release): <name>" (with a prerelease train's tag, and "follow-on only" where it holds nothing else, in
+ * parentheses) and the new versions, and described by each release's changelog entry. The title is a Conventional
+ * Commits subject, and the message of the branch's commit too.
  */
 export const releasePullRequest = (project: string, contents: ReleaseContents, releases: readonly VersionedRelease[]): ReleasePullRequest => {
   const versions = pipe(releases, Array.map(releaseName), Array.join(', '));
@@ -90,6 +91,6 @@ export const releasePullRequest = (project: string, contents: ReleaseContents, r
   return {
     body: `${introOf(project, contents)}\n\n${sections}`,
     branch: releaseBranch(project),
-    title: `Release ${project}${qualifiers(contents)}: ${versions}`,
+    title: `chore(release): ${project}${qualifiers(contents)}: ${versions}`,
   };
 };

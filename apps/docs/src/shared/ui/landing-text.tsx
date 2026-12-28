@@ -1,5 +1,5 @@
 import { Array, String } from 'effect';
-import type { ReactElement } from 'react';
+import { createElement, Fragment, type ReactElement, type ReactNode } from 'react';
 
 import { inlineCodeParts } from '#src/shared/model/inline-code.ts';
 
@@ -15,6 +15,14 @@ export const ForwardArrow = (): ReactElement => {
 };
 
 /**
+ * The pieces of a text one after the other. A piece is known by its place alone, since the same words may stand twice,
+ * and it never moves, so React takes each as a child of its own and needs no key.
+ */
+const inOrder = (pieces: readonly ReactNode[]): ReactElement => {
+  return createElement(Fragment, null, ...pieces);
+};
+
+/**
  * Props of {@link LandingText}: a sentence of the project, with what it quotes as code between backticks.
  */
 interface LandingTextProps {
@@ -25,82 +33,79 @@ interface LandingTextProps {
  * A sentence of the landing page, what it quotes as code set as code.
  */
 export const LandingText = ({ text }: LandingTextProps): ReactElement => {
-  return (
-    <>
-      {Array.map(inlineCodeParts(text), ({ isCode, text: part }, index) => {
-        if (isCode) {
-          return (
-            <code className="font-mono text-[0.9em] text-fd-foreground" key={index}>
-              {part}
-            </code>
-          );
-        }
+  return inOrder(
+    Array.map(inlineCodeParts(text), ({ isCode, text: part }) => {
+      if (isCode) {
+        return <code className="font-mono text-[0.9em] text-fd-foreground">{part}</code>;
+      }
 
-        return part;
-      })}
-    </>
+      return part;
+    }),
   );
 };
 
 /**
- * Where a word of a command parts from its value: after an equals sign.
+ * Where a word of a line of code parts from its value: after an equals sign.
  */
 const VALUE_STARTS = /(?<=[=])/u;
 
 /**
- * Where a name in a command may break when a line does not hold it: after a slash.
+ * Where a name in a line of code may break when a line does not hold it: after a slash.
  */
 const NAME_BREAKS = /(?<=[/])/u;
 
 /**
- * Props of {@link CommandName}: a stretch of a command without a space.
+ * Props of {@link CodeName}: a stretch of a line of code without a space.
  */
-interface CommandNameProps {
+interface CodeNameProps {
   readonly name: string;
 }
 
 /**
- * A stretch of a command that goes to the next line whole, and breaks after a slash only where no line holds it.
+ * A stretch of a line of code that goes to the next line whole. Where no line holds it, it breaks after a slash, and
+ * inside a piece between two slashes only where no line holds that piece either.
  */
-const CommandName = ({ name }: CommandNameProps): ReactElement => {
+const CodeName = ({ name }: CodeNameProps): ReactElement => {
   return (
     <span className="inline-block max-w-full">
-      {Array.map(String.split(name, NAME_BREAKS), (piece, index) => {
-        return (
-          <span key={index}>
-            {index === 0 ? null : <wbr />}
-            <span className="whitespace-nowrap">{piece}</span>
-          </span>
-        );
-      })}
+      {inOrder(
+        Array.map(String.split(name, NAME_BREAKS), (piece, index) => {
+          return (
+            <span>
+              {index === 0 ? null : <wbr />}
+              <span className="inline-block max-w-full wrap-anywhere">{piece}</span>
+            </span>
+          );
+        }),
+      )}
     </span>
   );
 };
 
 /**
- * Props of {@link CommandText}: the command.
+ * Props of {@link CodeText}: the line of code.
  */
-interface CommandTextProps {
-  readonly command: string;
+interface CodeTextProps {
+  readonly text: string;
 }
 
 /**
- * A command that wraps where a reader would break it, so that all of it shows on a phone. It holds no line break, so
- * what is copied is the command as it is.
+ * A line of code, a command or what one prints, that wraps where a reader would break it, so that all of it shows on a
+ * phone. It holds no line break, so what is copied is the line as it is.
  */
-export const CommandText = ({ command }: CommandTextProps): ReactElement => {
-  return (
-    <>
-      {Array.map(String.split(command, ' '), (word, place) => {
-        return (
-          <span key={place}>
-            {place === 0 ? '' : ' '}
-            {Array.map(String.split(word, VALUE_STARTS), (name) => {
-              return <CommandName key={name} name={name} />;
-            })}
-          </span>
-        );
-      })}
-    </>
+export const CodeText = ({ text }: CodeTextProps): ReactElement => {
+  return inOrder(
+    Array.map(String.split(text, ' '), (word, place) => {
+      return (
+        <span>
+          {place === 0 ? '' : ' '}
+          {inOrder(
+            Array.map(String.split(word, VALUE_STARTS), (name) => {
+              return <CodeName name={name} />;
+            }),
+          )}
+        </span>
+      );
+    }),
   );
 };

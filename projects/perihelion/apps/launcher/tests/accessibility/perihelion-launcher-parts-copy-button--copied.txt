@@ -1,0 +1,4 @@
+- main:
+  - button "Copied"
+  - status: Copied
+# read out by itself: Copied

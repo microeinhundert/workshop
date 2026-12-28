@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { expect, within } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
@@ -56,7 +57,7 @@ Movable.test('names its button by why it is there, in a group of what follows fr
   await expect(within(group).getByRole('button', MOVE)).toBeVisible();
 });
 
-Movable.test('is reached and pressed with the keyboard, takes one press, and keeps the focus', async ({ canvas, userEvent }) => {
+Movable.test('is reached and pressed with the keyboard, takes one press, and keeps the focus', async ({ canvas, step }) => {
   const move = canvas.getByRole('button', MOVE);
 
   // From the button of the ready Stage back to the notice, whose details open under the keyboard as well.
@@ -65,11 +66,17 @@ Movable.test('is reached and pressed with the keyboard, takes one press, and kee
       name: 'Launcher can’t update',
     })
     .focus();
-  await userEvent.tab();
-  await expect(move).toHaveFocus();
-  await userEvent.keyboard('{Enter}');
-  await expect(move).toHaveAttribute('aria-disabled', 'true');
-  await expect(move).toHaveFocus();
+
+  await step('Tab goes on from the notice to the button', async () => {
+    await pressKeys('{Tab}');
+    await expect(move).toHaveFocus();
+  });
+
+  await step('Enter presses it, and it can’t be pressed again', async () => {
+    await pressKeys('{Enter}');
+    await expect(move).toHaveAttribute('aria-disabled', 'true');
+    await expect(move).toHaveFocus();
+  });
 });
 
 /**

@@ -1,0 +1,5 @@
+- main:
+  - paragraph:
+    - status: Downloading the Stage
+    - text: 42 %
+  - button "New Stage unpacking"

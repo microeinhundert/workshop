@@ -1,0 +1,10 @@
+- main:
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - status: The Stage is no longer on this computer. Close the Launcher and open it again to download it.
+  - heading "The Stage is no longer running" [level=1]
+  - button "Start it again"
+# read out by itself: The Stage is no longer on this computer. Close the Launcher and open it again to download it.

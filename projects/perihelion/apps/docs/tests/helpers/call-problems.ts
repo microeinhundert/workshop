@@ -1,13 +1,8 @@
-import { requireStageFields, STAGE_FUNCTIONS, type StageFieldFailure, type StageStruct } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { STAGE_FUNCTIONS, type StageFieldFailure, type StageStruct } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Option, Record, Result, Schema, Tuple } from 'effect';
 
 import { type ExampleCall, isJsonObject } from '#tests/helpers/examples.ts';
-
-/**
- * The fields of a struct, read once for all the calls that send it: reading them walks its whole schema, which takes
- * most of the time of a check that reads them for each call.
- */
-const fieldsOf = Function.memoize(requireStageFields);
+import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
 
 /**
  * A command with the fields it leaves out at the values the stage takes for them, as the reference lists them. The
@@ -18,7 +13,7 @@ const requireFilled = (struct: StageStruct, command: Schema.Json): Result.Result
     return Result.succeed(command);
   }
 
-  return Result.map(fieldsOf(struct), (fields) => {
+  return Result.map(requireFieldsOnce(struct), (fields) => {
     const fallbacks = Array.map(fields, ({ fallback, wireName }) => {
       return Option.map(fallback, (value) => {
         return Tuple.make(wireName, value);

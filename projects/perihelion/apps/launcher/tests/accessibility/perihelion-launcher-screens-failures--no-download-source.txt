@@ -1,0 +1,11 @@
+- main:
+  - button "Launcher 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "This Launcher has no download source" [level=1]
+  - paragraph: It was built without the address the Stage is downloaded from.
+  - separator
+  - list:
+    - listitem: Ask whoever gave it to you for one that has it.
+  - status

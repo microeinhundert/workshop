@@ -70,6 +70,8 @@ layer(NodeServices.layer)('the docs site module', (it) => {
       assert.include(source, 'export const PROJECT = "alpha";');
       assert.include(source, 'export const SITE_BASE = "/fixture-base/alpha/";');
       assert.include(source, 'export const DOCS_TITLE = contribution.title;');
+      assert.include(source, 'export const STORYBOOK_BASE = "/fixture-base/storybook/";');
+      assert.include(source, 'export const STORYBOOK_URL = "https://microeinhundert.com/fixture-base/storybook/";');
     });
   });
 
