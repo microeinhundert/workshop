@@ -20,6 +20,8 @@ Write one for each target it names, as the file `.changeset/<kebab-case-summary>
 - **The sentence** describes the change as the user meets it, never the code.
 - **One Project per changeset**: one that names the packages of two `release.config.ts` files is refused; write one for each.
 - **A change that ships nothing** to the target's users (a refactor, tooling, a test helper) takes an empty one: `npm run changeset:empty` at the repository root, which also formats the file, since the format check fails on it as Changesets writes it.
+- **A dependency update needs none**, whoever makes it: a change that only raises versions of dependencies a manifest already names (`dependencies`, `devDependencies`, `optionalDependencies`), or of actions a workflow already uses. It ships with the package's next release, and the notice of each release run names it until then.
+- **A security fix is released at once**, by a changeset written by hand: `patch`, naming each published package the fix reaches. It goes into the pull request that raises the version, or into one of its own where that one has merged; then release as the `releasing` skill says.
 
 ## Versions
 
