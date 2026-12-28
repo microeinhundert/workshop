@@ -6,6 +6,7 @@ import { runSystem } from '#src/features/app-update/api/system-run.ts';
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
 import { clearFolder, orLeft } from '#src/features/install/api/library-clearing.ts';
 import { libraryFolders, orUnusable } from '#src/features/install/api/library-folders.ts';
+import { diskReason } from '#src/features/install/model/disk-reason.ts';
 
 /**
  * How long copying an app may take, also from a slow disk.
@@ -80,10 +81,10 @@ export const takeBackCopy = Effect.fn('takeBackCopy')(
 
     yield* fileSystem.rename(place, copy);
   },
-  Effect.catchTag('PlatformError', ({ reason }) => {
+  Effect.catch((error) => {
     return Effect.logWarning('moved_copy_left').pipe(
       Effect.annotateLogs({
-        reason: reason._tag,
+        reason: diskReason(error),
       }),
     );
   }),

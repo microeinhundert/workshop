@@ -152,7 +152,7 @@ layer(Layer.mergeAll(NodeServices.layer, Signature.layerWebCrypto.pipe(Layer.pro
 
       const line = {
         annotations: {
-          reason: 'PlatformError',
+          reason: 'PermissionDenied',
         },
         message: 'accepted_list_not_kept',
       };

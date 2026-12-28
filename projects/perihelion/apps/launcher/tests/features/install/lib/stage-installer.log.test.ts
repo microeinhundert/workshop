@@ -97,7 +97,7 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
       deepStrictEqual(logLines, [
         {
           annotations: {
-            reason: 'PlatformError',
+            reason: 'PermissionDenied',
           },
           message: 'accepted_list_not_kept',
         },

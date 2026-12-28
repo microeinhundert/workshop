@@ -1,5 +1,6 @@
-import { Function, Match } from 'effect';
+import { Function, Match, PlatformError } from 'effect';
 
+import { diskReason } from '#src/features/install/model/disk-reason.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { isWordedFault } from '#src/features/version-list/model/source-failures.ts';
 
@@ -18,7 +19,15 @@ export const failureReason = Match.type<InstallFailure>().pipe(
       return cause.message;
     },
   ),
-  // The errors of the platform, of the HTTP client and of the unpacking keep their kind in a reason of their own.
+  Match.when(
+    {
+      cause: PlatformError.isPlatformError,
+    },
+    ({ cause }) => {
+      return diskReason(cause);
+    },
+  ),
+  // The errors of the HTTP client and of the unpacking keep their kind in a reason of their own.
   Match.when(
     {
       cause: {

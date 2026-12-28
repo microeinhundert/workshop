@@ -2,6 +2,7 @@ import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit'
 import { Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 
 import { libraryFolders } from '#src/features/install/api/library-folders.ts';
+import { diskReason } from '#src/features/install/model/disk-reason.ts';
 import { ListSequence } from '#src/features/version-list/model/version-list.ts';
 
 /**
@@ -43,10 +44,10 @@ export const readAcceptedSequence = Effect.fn('readAcceptedSequence')(
       }),
     });
   },
-  Effect.catch(({ _tag }) => {
+  Effect.catch((error) => {
     return Effect.logWarning('accepted_list_not_read').pipe(
       Effect.annotateLogs({
-        reason: _tag,
+        reason: diskReason(error),
       }),
       Effect.as(0),
     );
@@ -72,10 +73,10 @@ export const keepAcceptedSequence = Effect.fn('keepAcceptedSequence')(
     });
     yield* writeFileAtomic(acceptedList, text);
   },
-  Effect.catch(({ _tag }) => {
+  Effect.catch((error) => {
     return Effect.logWarning('accepted_list_not_kept').pipe(
       Effect.annotateLogs({
-        reason: _tag,
+        reason: diskReason(error),
       }),
     );
   }),

@@ -56,6 +56,21 @@ describe('failureReason', () => {
     assert.strictEqual(failureReason(failure), 'PermissionDenied');
   });
 
+  it('is the code of the system where the disk is full', () => {
+    const failure = LibraryUnusable.make({
+      cause: PlatformError.systemError({
+        _tag: 'Unknown',
+        cause: {
+          code: 'ENOSPC',
+        },
+        method: 'open',
+        module: 'FileSystem',
+      }),
+    });
+
+    assert.strictEqual(failureReason(failure), 'ENOSPC');
+  });
+
   it('is the kind alone of a tagged error', () => {
     const failure = ArchiveDamaged.make({
       cause: UnpackingRefused.make({
