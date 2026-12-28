@@ -173,7 +173,7 @@ const runShelf = Effect.gen(function* () {
 }).pipe(Effect.provide([AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
 ```
 
-- Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Quit where `confirm` says `false`: the old one is on its way.
+- Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Where `confirm` says `false`, the old one is on its way, and `confirm` has run `quit`: begin nothing more.
 - Run `handOver` where the person asks for the newer Version now. It runs `quit` once the newer one is to open, and the app has 30 seconds to end. Otherwise the newer one takes its place at the next start.
 - Run `move` where the person asks for it, which is only useful while the state names a `move`. It runs `quit` once the copy lies there, and the copy opens by itself where the app ends within 30 seconds. Say what to do by hand where it says `failed` or `taken`.
 - In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
@@ -202,7 +202,7 @@ This entry can be bundled for a page.
   - It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
 - `AppUpdate` is the port an app follows its own update through:
   - `changes` streams how far a newer Version of the app is, as an `AppUpdateState`.
-  - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
+  - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late, which is asked to quit. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
   - `handOver` has the Version that is ready take the place of the app once it has quit, has the app quit, and gives whether it does. It looks at the app's place and at that Version once more before. `false` means that nothing changes: none is ready any more, or something is in the way, which `onFailed` hears.
   - `hasMoved` is whether `move` has opened this app, which is so for that one opening. Tell the person then that they may delete the app they had opened before.
   - `move` copies an app that cannot be replaced where it is to the folder of apps its state names, has the copy open once this app has quit, has it quit, and gives what became of that. `moved`: the copy lies there. `taken`: something lies there under the name of the app, which stays as it is, whatever it is. `failed`: the app stays where it is, since no folder takes it any more or something went wrong, which `onFailed` hears. The app that runs is never removed ([How an app moves](#how-an-app-moves)).
@@ -271,7 +271,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
   - `args`: the words the app was started with, such as `process.argv`. An app that `move` has opened finds there that it has moved.
   - `folder`: the folder the newer Versions are kept in, for this app alone. It is laid out as that of an installation.
   - `opening`: what `startApp` said, once it said `Open`.
-  - `quit`: quits the app, and ends as the quit has begun. `handOver` and `move` run it once another app opens as soon as this one has quit, also where whoever asked for that is gone meanwhile, and again each time either is asked for until then.
+  - `quit`: quits the app, and ends as the quit has begun. `handOver` and `move` run it once another app opens as soon as this one has quit, and `confirm` where the old app is put back, also where whoever asked for that is gone meanwhile, and again each time one of them is asked for until then.
   - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`. `onFailed` also hears what kept `startApp`, `confirm`, `handOver` or `move` from its work.
 
 - `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `startApp`, `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.

@@ -23,8 +23,8 @@ export interface AppUpdate {
   readonly changes: Stream.Stream<AppUpdateState>;
   /**
    * Says that this app works, once what a person sees of it has answered, and whether it goes on: false is for a newer
-   * app that was not in time, which has to quit, since the old one is put back. An app that has nothing to confirm goes
-   * on, so that each may say so at every opening, and as often as it likes.
+   * app that was not in time, which is asked to quit, since the old one is put back. An app that has nothing to confirm
+   * goes on, so that each may say so at every opening, and as often as it likes.
    */
   readonly confirm: Effect.Effect<boolean>;
   /**

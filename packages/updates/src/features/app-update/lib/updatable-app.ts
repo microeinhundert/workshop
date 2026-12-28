@@ -41,10 +41,8 @@ export const show = ({ progress }: UpdatableApp, change: Partial<AppProgress>) =
  * Has the app quit, since another one opens as soon as it has. Run it where nothing interrupts it: whoever asked for
  * the other one may be gone, and that one opens only if this one quits in time.
  */
-export const quitFor = ({ settings }: UpdatableApp) => {
-  return tellApp(() => {
-    return settings.quit;
-  });
+export const quitFor = (quit: AppUpdateSettings['quit']) => {
+  return tellApp(Function.constant(quit));
 };
 
 /**

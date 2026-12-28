@@ -63,7 +63,8 @@ export interface AppUpdateSettings {
   readonly product: MacAppProduct;
   /**
    * Quits the app, and ends as the quit has begun. It is run once `handOver` or `move` has another app open as soon as
-   * this one has quit, also where whoever asked for that is gone, and each time either is asked for again until then.
+   * this one has quit, and where `confirm` finds that the old app is put back, also where whoever asked for that is
+   * gone, and each time one of them is asked for again until then.
    */
   readonly quit: Effect.Effect<void>;
   /**

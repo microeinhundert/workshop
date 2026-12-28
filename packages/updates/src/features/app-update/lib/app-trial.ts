@@ -1,8 +1,20 @@
 import { Deferred, Effect, Function, Option, Semaphore } from 'effect';
 
 import { confirmHandOver, finishHandOver, isOnTrial } from '#src/features/app-update/lib/hand-over.ts';
+import { quitFor } from '#src/features/app-update/lib/updatable-app.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
+
+/**
+ * Has the app quit where its confirming says that it is not the one to go on: the old one is put back then.
+ */
+const quittingWhereLate = (quit: AppUpdateSettings['quit']) => {
+  return <Requirements>(confirming: Effect.Effect<boolean, never, Requirements>) => {
+    return Effect.tap(confirming, (goesOn) => {
+      return Effect.when(quitFor(quit), Effect.succeed(!goesOn));
+    });
+  };
+};
 
 /**
  * Begins the trial of an app: until it has confirmed that it works, the old one may come back, so that nothing of what
@@ -12,7 +24,7 @@ import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
  * Asking whether it works again is of no consequence, also while the first is still answered. One that cannot be
  * answered, since the disk does not let it, may be asked again: the app goes on, and the script decides.
  */
-export const beginTrial = Effect.fnUntraced(function* ({ app, onFailed, opening }: AppUpdateSettings) {
+export const beginTrial = Effect.fnUntraced(function* ({ app, onFailed, opening, quit }: AppUpdateSettings) {
   const { failure, hasToConfirm } = opening;
   const isOver = yield* Deferred.make<void>();
   const semaphore = yield* Semaphore.make(1);
@@ -62,8 +74,8 @@ export const beginTrial = Effect.fnUntraced(function* ({ app, onFailed, opening 
      */
     awaitConfirmed: Deferred.await(isOver),
     /**
-     * Says that the app works, and whether it is the one to go on.
+     * Says that the app works, and whether it is the one to go on. The app is asked to quit where it is not.
      */
-    confirm: Effect.uninterruptible(semaphore.withPermit(confirmOnce.pipe(attempted(onFailed, 'update'), Effect.catch(Function.constant(Effect.succeed(true)))))),
+    confirm: Effect.uninterruptible(semaphore.withPermit(confirmOnce.pipe(attempted(onFailed, 'update'), Effect.catch(Function.constant(Effect.succeed(true))), quittingWhereLate(quit)))),
   };
 });

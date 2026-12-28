@@ -78,7 +78,7 @@ const handOver = Effect.fnUntraced(function* (updatable: UpdatableApp, restore: 
  * begins no other change.
  */
 export const askedHandOver = (updatable: UpdatableApp) => {
-  const { folder, onFailed } = updatable.settings;
+  const { folder, onFailed, quit } = updatable.settings;
 
   return Effect.uninterruptibleMask((restore) => {
     const handing = handOver(updatable, restore).pipe(Effect.provideServiceEffect(LibraryFolder, orUnusable(plainPath(folder))), attempted(onFailed, 'update'), Effect.catch(Function.constant(Effect.succeed(false))));
@@ -88,7 +88,7 @@ export const askedHandOver = (updatable: UpdatableApp) => {
       Effect.fnUntraced(function* (isLeaving) {
         const leaves = isLeaving || (yield* handing);
 
-        yield* Effect.when(quitFor(updatable), Effect.succeed(leaves));
+        yield* Effect.when(quitFor(quit), Effect.succeed(leaves));
 
         return leaves;
       }),
