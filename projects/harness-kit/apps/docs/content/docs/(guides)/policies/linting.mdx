@@ -81,11 +81,12 @@ Name a linter with `preset`, as in `{ preset: 'eslint' }`, and the kit brings it
 | `standardrb` | `standardrb`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where `.standard.yml` is                          |
 | `tsc`        | `node_modules/.bin/tsc --noEmit`, once for the project   | runs when a TypeScript file changed, where `tsconfig.json` is |
 
-The [presets reference](/docs/reference/presets#linter-presets) has each command in full.
+The [presets reference](/docs/reference/presets#linter-presets) has each command in full, and what a linter needs of your project beside the files named here.
 
 - **A file your project tells the tool to ignore** is left alone, though it changed.
 - **No preset corrects a file**, also where your configuration turns correcting on (`fix = true` for Ruff, `fix: true` for Standard). Keep `--autocorrect` out of a `.rubocop` file: RuboCop has no option that turns it off again.
 - **Warnings alone do not hold the turn** with `biome`, `eslint` and `oxlint`. With `clang-tidy` they do. To hold it for the others too, [write the linter out](#write-a-linter-out).
+- **`eslint` needs ESLint 8.51 or later with an `eslint.config.js`.** With an `.eslintrc` file ESLint refuses the preset's command, and the turn is held. Such a project [writes the linter out](#write-a-linter-out), with the files ESLint is to check in `glob`: `{ glob: '**/*.{js,jsx,ts,tsx}', run: ['node_modules/.bin/eslint', '{files}'] }`.
 - **`tsc` checks nothing in a project whose `tsconfig.json` only lists `references`**, and the turn ends. Such a project needs `tsc -b`: [write the linter out](#write-a-linter-out).
 - **clang-tidy needs a compile database**, `compile_commands.json`, in the folder of the source it checks or one above. Without it your own headers are not found.
 
@@ -96,7 +97,7 @@ Write `glob` or `whenFile` beside `preset` to replace the preset's own:
 - **Lint one folder only.** `{ preset: 'eslint', glob: 'web/**' }` gives ESLint the changed files below `web/`.
 - **Keep the configuration elsewhere.** A preset looks in the Policy's folder for its tool's configuration, under each name the [presets reference](/docs/reference/presets#linter-presets) lists. If your `.rubocop.yml` files are in folders below, name a file the Policy's folder does hold: `{ preset: 'rubocop', whenFile: 'Gemfile' }`. `whenFile` decides only whether the linter runs. A tool that has to be told where its configuration is, as with `--config`, needs its command written out.
 - **Use Standard without a `.standard.yml`.** Standard needs no configuration, but the preset does not run without that file. Name one your project has: `{ preset: 'standardrb', whenFile: 'Gemfile' }`.
-- **Skip ESLint, Oxlint or Ruff where it is not set up.** These presets need no file. Name the configuration, or a list of which the folder must hold one: `{ preset: 'ruff', whenFile: ['ruff.toml', '.ruff.toml'] }`.
+- **Skip ESLint, Oxlint or Ruff where it is not set up.** These presets run whether the folder has a configuration or not. Name it, or a list of which the folder must hold one: `{ preset: 'ruff', whenFile: ['ruff.toml', '.ruff.toml'] }`.
 
 To change anything else, such as an argument of the command, write the linter out.
 

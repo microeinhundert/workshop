@@ -60,6 +60,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         globs: ['**/*.{c,cc,cpp,cxx,c++,m,mm}'],
         missingHint: 'install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH',
         name: 'clang-tidy',
+        needs: 'a compile database (`compile_commands.json`) in the folder of a source or one above it',
         rerunOn: ['**/*.{h,hh,hpp,hxx,h++,inl,ipp,tpp}', '**/*.{ccm,cppm,ixx}', '**/.clang-tidy', '**/compile_commands.json', '**/compile_flags.txt'],
         run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', '{files}'],
         whenFiles: ['.clang-tidy'],
@@ -70,6 +71,7 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
         globs: ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'],
         missingHint: 'add rubocop to the Gemfile and run `bundle install`, or `gem install rubocop`',
         name: 'rubocop',
+        needs: null,
         rerunOn: ['**/*.{yaml,yml}', '**/.rubocop', '**/Gemfile.lock'],
         run: ['rubocop', '--force-exclusion', '{files}'],
         whenFiles: ['.rubocop.yml', '.config/.rubocop.yml', '.config/rubocop/config.yml'],
@@ -77,6 +79,24 @@ layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
           file: 'Gemfile.lock',
           prefix: ['bundle', 'exec'],
         },
+      });
+    });
+  });
+
+  it.effect('says of the eslint preset that it needs a flat configuration, since ESLint refuses its command without one', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      assert.deepInclude(reference.presets.linter, {
+        findings: null,
+        globs: ['**/*'],
+        missingHint: 'run {install}; a fresh worktree has no node_modules',
+        name: 'eslint',
+        needs: 'ESLint 8.51 or later with a flat configuration (`eslint.config.js`); with an `.eslintrc` file ESLint refuses the command',
+        rerunOn: ['**/*'],
+        run: ['node_modules/.bin/eslint', '--no-warn-ignored', '{files}'],
+        whenFiles: [],
+        wrapIf: null,
       });
     });
   });

@@ -76,16 +76,31 @@ const rerunRow = (linter: ReferenceLinterPreset) => {
 };
 
 /**
- * The linter presets' section: what `lint-on-stop` runs for each, and what runs each again.
+ * What a linter preset needs of the project, as the rows of a table of its own: none for one that needs nothing more
+ * than the linter table says.
+ */
+const needRows = ({ name, needs }: ReferenceLinterPreset) => {
+  if (Predicate.isNull(needs)) {
+    return [];
+  }
+
+  return [[inlineCode(name), tableCell(needs)]];
+};
+
+/**
+ * The linter presets' section: what `lint-on-stop` runs for each, what some need of the project, and what runs each
+ * again.
  */
 const lintersSection = (reference: HarnessKitReference) => {
   const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them.`;
 
   const linters = table(['Linter', ...TOOL_HEADS, 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow));
+  const needsIntro = 'Some linters need more than the files under "Only with". The kit does not look for it, and runs the linter where it is missing too:';
+  const needs = table(['Linter', 'What the project needs'], Array.flatMap(reference.presets.linter, needRows));
   const rerunIntro = 'A linter that passed runs again in the same session once a file it takes changed, or a file it reads without being given it:';
   const reruns = table(['Linter', 'Also runs again on'], Array.map(reference.presets.linter, rerunRow));
 
-  return Array.join(['## Linter presets', intro, linters, rerunIntro, reruns], '\n\n');
+  return Array.join(['## Linter presets', intro, linters, needsIntro, needs, rerunIntro, reruns], '\n\n');
 };
 
 /**
