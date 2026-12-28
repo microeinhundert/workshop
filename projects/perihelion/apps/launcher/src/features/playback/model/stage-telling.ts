@@ -31,7 +31,7 @@ export const runningOf = ({ isFlashWarningGiven, isPlaying, openingSecondsLeft, 
 /**
  * Where the Stage is, in seconds from the Show's first beat: before it while the Opening plays.
  */
-const placeOf = ({ openingSecondsLeft, seconds }: Running): number => {
+export const placeOf = ({ openingSecondsLeft, seconds }: Running): number => {
   return Option.match(openingSecondsLeft, {
     onNone: Function.constant(seconds),
     onSome: Number.multiply(-1),

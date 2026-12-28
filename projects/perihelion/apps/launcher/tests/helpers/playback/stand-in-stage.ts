@@ -64,11 +64,13 @@ const decodeTransport = Schema.decodeUnknownEffect(
 const PUSH_INTERVAL = Duration.millis(100);
 
 /**
- * What a stand-in stage holds: every connection, those that subscribed, its state by the fields on the wire, what notes
- * how a Show was started, which no state tells, and the version of the API it names.
+ * What a stand-in stage holds: every connection, those that subscribed, its state by the fields on the wire, whether
+ * its Show still waits to play by itself, what notes how a Show was started, which no state tells, and the version of
+ * the API it names.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;
+  readonly isWaiting: Ref.Ref<boolean>;
   readonly noteStart: (command: string) => Effect.Effect<void>;
   readonly state: Ref.Ref<Schema.JsonObject>;
   readonly subscribers: Ref.Ref<readonly Socket.Writer[]>;
@@ -85,6 +87,7 @@ export const standInState = Effect.fnUntraced(function* ({ noteStart, version }:
 
   const state: StandInState = {
     connections: yield* Ref.make<readonly Socket.Writer[]>([]),
+    isWaiting: yield* Ref.make(true),
     noteStart,
     state: yield* Ref.make<Schema.JsonObject>(
       Struct.assign(State, {
@@ -134,14 +137,17 @@ const change = Effect.fnUntraced(function* (stage: StandInState, fields: Schema.
 });
 
 /**
- * Carries out a command that changes the state, and notes how a Show is started.
+ * Carries out a command that changes the state, and notes how a Show is started. The first one of them ends the wait of
+ * the Show, which only an answer to the warning lets play by itself.
  */
 const carriedOut = Effect.fnUntraced(function* (stage: StandInState, { command, functionName }: Pick<StateCommand, 'command' | 'functionName'>) {
+  const isWaiting = yield* Ref.getAndSet(stage.isWaiting, false);
   const state = yield* Ref.get(stage.state);
 
   const fields = yield* commandFields({
     command,
     functionName,
+    isWaiting,
     state,
   });
 

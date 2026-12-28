@@ -34,13 +34,36 @@ interface SentCommand extends Pick<CommandForm, 'path'> {
 }
 
 /**
+ * Posts forms, and says at once that one is under way. The fetcher alone says so a moment late, in which a second press
+ * would send a command again.
+ */
+const usePost = () => {
+  const { data, state, submit } = useFetcher<CommandOutcome>();
+  const [isPosting, setIsPosting] = useState(false);
+
+  return {
+    data,
+    isBusy: isPosting || state !== 'idle',
+    post: ({ fields, path }: CommandForm) => {
+      setIsPosting(true);
+
+      return submit(fields, {
+        action: path,
+        method: 'post',
+      }).finally(() => {
+        setIsPosting(false);
+      });
+    },
+  };
+};
+
+/**
  * Sends commands to the Launcher's routes, and says what became of the last one. A refusal is said only while the page
  * still has the screen, given by its key, that the command was sent from: on another one it is of no use any more.
  */
 export const useCommand = (screenKey: string): CommandSender => {
-  const { data, state, submit } = useFetcher<CommandOutcome>();
+  const { data, isBusy, post } = usePost();
   const [sent, setSent] = useState(Option.none<SentCommand>);
-  const isBusy = state !== 'idle';
   const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalWords(data.failure)) : Option.none<readonly string[]>();
 
   const isStopSent = Option.exists(sent, ({ path }) => {
@@ -55,18 +78,15 @@ export const useCommand = (screenKey: string): CommandSender => {
     isBusy,
     isStopAsked: isStopSent && Option.isNone(refusal),
     refusal: Option.filter(refusal, Function.constant(isSentFromHere)),
-    send: ({ fields, path }) => {
+    send: (form) => {
       setSent(
         Option.some({
-          path,
+          path: form.path,
           screenKey,
         }),
       );
 
-      return submit(fields, {
-        action: path,
-        method: 'post',
-      });
+      return post(form);
     },
   };
 };

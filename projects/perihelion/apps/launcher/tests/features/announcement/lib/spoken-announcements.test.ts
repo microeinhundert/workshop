@@ -4,8 +4,7 @@ import { printedBy } from '@microeinhundert/test-kit';
 import { Effect, Layer, Option, String } from 'effect';
 
 import { VoiceFailed, VoiceMissing } from '#src/features/announcement/model/announcement-failures.ts';
-import { Announcements } from '#src/features/announcement/model/announcements.ts';
-import { announceAll, announcing, artist, heard, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
+import { announceAll, announced, announcing, artist, heard, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
 
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   buildPerTest: true,
@@ -17,8 +16,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const { value } = yield* announcing(
         folder,
         Effect.gen(function* () {
-          const { announce } = yield* Announcements;
-          const id = yield* announce(artist('deadmau5'));
+          const id = yield* announced(artist('deadmau5'));
 
           return {
             greeting: yield* heard(id, 'greeting'),
@@ -40,22 +38,21 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
 
   it.effect.each([
     {
-      announced: Option.none(),
+      known: Option.none(),
       why: 'nobody is known',
     },
     {
-      announced: artist('!!!'),
+      known: artist('!!!'),
       why: 'the voice cannot say the name',
     },
-  ])('gives the generic words where $why', ({ announced }) => {
+  ])('gives the generic words where $why', ({ known }) => {
     return Effect.gen(function* () {
       const folder = yield* launcherFolder;
 
       const { value } = yield* announcing(
         folder,
         Effect.gen(function* () {
-          const { announce } = yield* Announcements;
-          const id = yield* announce(announced);
+          const id = yield* announced(known);
 
           return yield* heard(id, 'welcome');
         }),
@@ -87,11 +84,10 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
         announcing(
           folder,
           Effect.gen(function* () {
-            const { announce } = yield* Announcements;
-            const id = yield* announce(artist('Daft Punk'));
+            const id = yield* announced(artist('Daft Punk'));
             const { status } = yield* heard(id, 'welcome');
 
-            yield* announce(artist('Daft Punk'));
+            yield* announced(artist('Daft Punk'));
             yield* heard(id, 'welcome');
 
             return status;

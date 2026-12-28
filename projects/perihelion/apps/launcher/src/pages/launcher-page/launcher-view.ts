@@ -2,7 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, Struct } from 'effect';
 
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
-import { type AskedOfStage, launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
+import { launcherScreen, type PageOfStage } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { REPORTS_LEAVE_OUT, REPORTS_WORDS, type ReportsAnswer } from '#src/pages/launcher-page/reports-words.ts';
 import { figureOf, type ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
@@ -36,7 +36,7 @@ export interface ReportsPlace {
 /**
  * What the page itself knows beside the Launcher.
  */
-interface PageState extends AskedOfStage {
+interface PageState extends PageOfStage {
   readonly reports: ReportsPlace;
 }
 
@@ -73,6 +73,7 @@ export interface LauncherView {
  */
 const LEAVES_ROOM_TO_ASK = LookupTable.make<StageKey, boolean>({
   'archive-damaged': false,
+  beginning: false,
   checking: false,
   closing: false,
   'disk-full': false,
@@ -201,6 +202,7 @@ const reportsPage = (reports: ReportsAnswer, { light }: StageScreen, isAsked: bo
     lead: REPORTS_LEAVE_OUT,
     light,
     note: Option.some(note),
+    question: Option.none(),
     title,
     tone: 'plain',
   };

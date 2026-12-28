@@ -3,8 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { printedBy } from '@microeinhundert/test-kit';
 import { Array, ByteSize, Effect, FileSystem, Layer, Option, Path } from 'effect';
 
-import { Announcements } from '#src/features/announcement/model/announcements.ts';
-import { announceAll, announcing, artist, heard, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
+import { announceAll, announced, announcing, artist, heard, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
 
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   buildPerTest: true,
@@ -28,12 +27,11 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const { spoken, value } = yield* announcing(
         folder,
         Effect.gen(function* () {
-          const { announce } = yield* Announcements;
-          const written = yield* announce(artist('Kaskade'));
+          const written = yield* announced(artist('Kaskade'));
 
           yield* heard(written, 'welcome');
 
-          const said = yield* announce(
+          const said = yield* announced(
             Option.some({
               name: 'Kaskade',
               sayAs: Option.some('Cascade'),

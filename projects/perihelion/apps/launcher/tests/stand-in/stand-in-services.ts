@@ -3,12 +3,13 @@ import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer,
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { keptOpeningSettingLayer } from '#src/features/opening/api/kept-opening-setting.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
-import { openingAfter, skippedRun, startedRun } from '#tests/stand-in/stand-in-opening.ts';
+import { answeredRun, openingAfter, skippedRun, standInAnnouncementsLayer, startedRun, unkeptSettingLayer } from '#tests/stand-in/stand-in-opening.ts';
 
 /**
  * How long the stand-in stays in each state it passes through by itself.
@@ -138,6 +139,11 @@ const standInInstall = Effect.gen(function* () {
 });
 
 /**
+ * What a Stage takes while it runs.
+ */
+type StageCommands = Pick<StageControl['Service'], 'answerFlashWarning' | 'setTransport' | 'skipOpening' | 'startShow'>;
+
+/**
  * What refuses to go anywhere, as a Stage held in one state does.
  */
 const goNowhere = () => {
@@ -147,8 +153,8 @@ const goNowhere = () => {
 };
 
 /**
- * What plays the Show, which only plays once the warning is answered, or holds it, and goes to a moment first where one
- * is named. It takes a step to, as a busy Stage does, and tells where the Show is meanwhile.
+ * What plays the Show or holds it, and goes to a moment first where one is named. It takes a step to, as a busy Stage
+ * does, and tells where the Show is meanwhile.
  */
 const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
   return ({ isPlaying, seconds }: TransportMove) => {
@@ -159,7 +165,6 @@ const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
 
       const goingOn = {
         ...current,
-        isFlashWarningGiven: true,
         isPlaying,
       };
 
@@ -179,10 +184,15 @@ const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
 };
 
 /**
- * Plays the Show on by one telling, where it plays, or the Opening before it.
+ * Plays the Show on by one telling, or the Opening before it: where it plays, which it does only once its warning is
+ * answered.
  */
 const playedOn = (run: StageRun): Option.Option<StageRun> => {
-  if (!StageRun.guards.Running(run) || !run.isPlaying) {
+  if (!StageRun.guards.Running(run)) {
+    return Option.none();
+  }
+
+  if (!run.isFlashWarningGiven || !run.isPlaying) {
     return Option.none();
   }
 
@@ -202,7 +212,8 @@ const playedOn = (run: StageRun): Option.Option<StageRun> => {
 };
 
 /**
- * Starts the Stage in a step, up to its warning.
+ * Starts the Stage in a step, up to its warning. As on the Stage, the Show plays by itself once that is answered,
+ * unless it is held first.
  */
 const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRef<StageRun>) {
   yield* SubscriptionRef.set(run, StageRun.cases.Starting.make({}));
@@ -211,11 +222,37 @@ const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRe
     run,
     StageRun.cases.Running.make({
       isFlashWarningGiven: false,
-      isPlaying: false,
+      isPlaying: true,
       seconds: 0,
     }),
   );
 });
+
+/**
+ * What takes the commands to a Stage that is not held.
+ */
+const obeying = (run: SubscriptionRef.SubscriptionRef<StageRun>): StageCommands => {
+  return {
+    answerFlashWarning: () => {
+      return SubscriptionRef.updateSome(run, answeredRun);
+    },
+    setTransport: goTo(run),
+    skipOpening: SubscriptionRef.updateSome(run, skippedRun),
+    startShow: (start) => {
+      return SubscriptionRef.set(run, startedRun(start));
+    },
+  };
+};
+
+/**
+ * What takes the commands to a Stage that is held in one state: it refuses them all.
+ */
+const REFUSING: StageCommands = {
+  answerFlashWarning: goNowhere,
+  setTransport: goNowhere,
+  skipOpening: goNowhere(),
+  startShow: goNowhere,
+};
 
 /**
  * Makes a Stage that is not there: it starts after a step, warns, and holds what it is told, unless it is held itself.
@@ -232,31 +269,37 @@ const standInStage = Effect.gen(function* () {
     }),
   );
 
-  const setTransport: StageControl['Service']['setTransport'] = Option.isSome(held) ? goNowhere : goTo(run);
-
   if (Option.isNone(held)) {
     yield* SubscriptionRef.updateSome(run, playedOn).pipe(Effect.repeat(Schedule.spaced(TELLING)), Effect.forkScoped);
   }
 
-  const beginning = setTransport({
-    isPlaying: true,
-    seconds: 0,
-  });
-
   return StageControl.of({
-    answerFlashWarning: Function.constant(beginning),
+    ...(Option.isSome(held) ? REFUSING : obeying(run)),
     changes: SubscriptionRef.changes(run),
-    setTransport,
-    skipOpening: SubscriptionRef.updateSome(run, skippedRun),
     start: Function.constant(startIn(run)),
-    startShow: (start) => {
-      return SubscriptionRef.set(run, startedRun(start));
-    },
     stop: SubscriptionRef.set(run, StageRun.cases.Stopped.make({})),
   });
 });
 
 /**
+ * The announcements nobody hears, and the setting of the Opening: the Launcher's own, which keeps it in the folder of
+ * the run, or one that cannot keep it where the stand-in is held.
+ */
+const standInOpeningLayer = Layer.unwrap(
+  Effect.map(
+    heldSnapshot,
+    Option.match({
+      onNone: () => {
+        return Layer.merge(standInAnnouncementsLayer('ready'), keptOpeningSettingLayer);
+      },
+      onSome: ({ isOpeningPlayed, voice }) => {
+        return Layer.merge(standInAnnouncementsLayer(voice), unkeptSettingLayer(isOpeningPlayed));
+      },
+    }),
+  ),
+);
+
+/**
  * The stand-ins the test build of the Launcher runs with.
  */
-export const standInServices = Layer.orDie(Layer.merge(Layer.effect(StageInstall, standInInstall), Layer.effect(StageControl, standInStage)));
+export const standInServices = Layer.orDie(Layer.mergeAll(Layer.effect(StageInstall, standInInstall), Layer.effect(StageControl, standInStage), standInOpeningLayer));

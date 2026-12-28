@@ -213,8 +213,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Every route module exports its handler under the one name React Router reads, so the test takes each as a whole.
-    files: ['tests/files/launcher-routes.test.ts'],
+    // Every route module exports its handler under the one name React Router reads, so the tests take each as a whole.
+    files: ['tests/helpers/sent-forms.ts'],
     rules: {
       'import/no-namespace': 'off',
     },

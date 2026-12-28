@@ -91,22 +91,22 @@ describe('launcherScreen', () => {
 
   it.each([
     {
-      command: 'play',
+      commands: ['play', 'rewind', 'stop'],
       isPlaying: false,
       light: 'line-low',
       title: 'The Show is paused',
     },
     {
-      command: 'pause',
+      commands: ['pause', 'stop'],
       isPlaying: true,
       light: 'line',
       title: 'The Show is playing',
     },
-  ])('says "$title" with its moment, and offers to $command', ({ command, isPlaying, light, title }) => {
+  ])('says "$title" with its moment, and offers to $commands.0', ({ commands, isPlaying, light, title }) => {
     const screen = screenOfRunning(true, isPlaying);
 
     assert.strictEqual(titleOf(screen), title);
-    assert.deepStrictEqual(commandsOf(screen), [command, 'stop']);
+    assert.deepStrictEqual(commandsOf(screen), commands);
     assert.strictEqual<string>(screen.light.kind, light);
     assert.propertyVal(screen.light, 'part', 0.4);
     assert.deepStrictEqual(

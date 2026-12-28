@@ -3,11 +3,13 @@ import { Effect, Function, Match, Schema } from 'effect';
 import { openingFields, skippedFields, startedFields } from '#tests/helpers/playback/stand-in-opening.ts';
 
 /**
- * A command that changes the stage's state, by the function it calls, and the state it finds.
+ * A command that changes the stage's state, by the function it calls, the state it finds, and whether the Show waits
+ * for the warning to be answered to play by itself.
  */
 export interface StateCommand {
   readonly command: Schema.JsonObject;
   readonly functionName: 'SetFlashes' | 'SetTransport' | 'SkipOpening' | 'StartShow';
+  readonly isWaiting: boolean;
   readonly state: Schema.JsonObject;
 }
 
@@ -45,14 +47,23 @@ const decodeFlashes = Schema.decodeUnknownEffect(
 );
 
 /**
- * Answers the warning of the flashes as the stage does: the Show that waited for it plays on.
+ * Answers the warning of the flashes as the stage does: the Show that waited for it plays on, and one that was held
+ * meanwhile stays held.
  */
-const flashesFields = Effect.fnUntraced(function* (command: Schema.JsonObject) {
+const flashesFields = Effect.fnUntraced(function* (command: Schema.JsonObject, isWaiting: boolean) {
   const { bAreSoftened, bIsWarningGiven } = yield* decodeFlashes(command);
 
-  return {
+  const answered = {
     bAreFlashesSoftened: bAreSoftened.bAreSoftened,
     bIsFlashWarningGiven: bIsWarningGiven.bIsWarningGiven,
+  };
+
+  if (!isWaiting) {
+    return answered;
+  }
+
+  return {
+    ...answered,
     bIsPlaying: true,
   };
 });
@@ -75,10 +86,10 @@ const transportFields = Effect.fnUntraced(function* (command: Schema.JsonObject)
 /**
  * The fields of the state a command changes, with what they are after it.
  */
-export const commandFields = ({ command, functionName, state }: StateCommand) => {
+export const commandFields = ({ command, functionName, isWaiting, state }: StateCommand) => {
   return Match.value(functionName).pipe(
     Match.withReturnType<Effect.Effect<Schema.JsonObject, Schema.SchemaError>>(),
-    Match.when('SetFlashes', Function.constant(flashesFields(command))),
+    Match.when('SetFlashes', Function.constant(flashesFields(command, isWaiting))),
     Match.when('SetTransport', Function.constant(transportFields(command))),
     Match.when('SkipOpening', Function.constant(skippedFields(state))),
     Match.when('StartShow', Function.constant(startedFields(command))),

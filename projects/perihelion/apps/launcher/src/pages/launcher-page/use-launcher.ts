@@ -3,13 +3,16 @@ import { useMemo } from 'react';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { placeOf } from '#src/features/playback/model/stage-telling.ts';
 import { doCommand, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { type LauncherView, launcherView, type ReportsPlace } from '#src/pages/launcher-page/launcher-view.ts';
+import { type LauncherView, launcherView } from '#src/pages/launcher-page/launcher-view.ts';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
+import { UNTOUCHED_SHOW } from '#src/pages/launcher-page/show-screens.ts';
 import { type CommandSender, useCommand } from '#src/pages/launcher-page/use-command.ts';
+import { type OpeningControl, useOpeningQuestion } from '#src/pages/launcher-page/use-opening-question.ts';
 import { type ReportsControl, useReportsPlace } from '#src/pages/launcher-page/use-reports-place.ts';
 import { type ShowPosition, useShowPosition } from '#src/pages/launcher-page/use-show-position.ts';
 
@@ -26,21 +29,9 @@ interface Launcher {
 }
 
 /**
- * What the page itself knows, which the view is made from beside the snapshot.
- */
-interface ViewState {
-  readonly isStopAsked: boolean;
-  readonly place: ReportsPlace;
-  /**
-   * Where the Show is by now, in seconds.
-   */
-  readonly seconds: number;
-}
-
-/**
  * The commands that wait while another one to the Stage or the installation is under way.
  */
-const STAGE_COMMANDS: readonly ScreenCommand[] = ['flash', 'retry', 'soften', 'start', 'stop'];
+const STAGE_COMMANDS: readonly ScreenCommand[] = ['begin', 'flash', 'retry', 'rewind', 'skip', 'soften', 'start', 'stop'];
 
 /**
  * The commands that wait while an answer is under way.
@@ -56,24 +47,28 @@ const STILL: Transport = {
 };
 
 /**
+ * What works a screen: the page's commands to the Stage, its answers about reports, what it asks before a Show, and the
+ * Show.
+ */
+interface LauncherControls {
+  readonly commands: CommandSender;
+  readonly opening: OpeningControl;
+  readonly reports: ReportsControl;
+  readonly show: ShowPosition;
+}
+
+/**
  * What the window shows now. The Stage says where its Show is only from time to time, and the page counts on from
  * there.
  */
-const useView = (latest: LauncherSnapshot, { isStopAsked, place: { answering, isUnsaved, openedOn }, seconds }: ViewState): LauncherView => {
+const useView = (latest: LauncherSnapshot, { commands: { isStopAsked }, opening: { fields, isChecked, isOpeningPlayed }, reports, show: { seconds } }: LauncherControls): LauncherView => {
+  const { answering, isUnsaved, openedOn } = reports.place;
+
   return useMemo(() => {
-    const { run } = latest;
-
-    const now = StageRun.guards.Running(run)
-      ? StageRun.cases.Running.make({
-          ...run,
-          seconds,
-        })
-      : run;
-
     return launcherView(
       {
         ...latest,
-        run: now,
+        isOpeningPlayed,
       },
       {
         isStopAsked,
@@ -82,20 +77,34 @@ const useView = (latest: LauncherSnapshot, { isStopAsked, place: { answering, is
           isUnsaved,
           openedOn,
         },
+        show: {
+          fields,
+          isChecked,
+          place: Option.some(seconds),
+        },
       },
     );
-  }, [answering, isStopAsked, isUnsaved, latest, openedOn, seconds]);
+  }, [answering, fields, isChecked, isOpeningPlayed, isStopAsked, isUnsaved, latest, openedOn, seconds]);
 };
 
 /**
- * The Show on the Stage, and what moves it.
+ * The Show on the Stage with the Opening before it, and what moves it.
  */
 const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender) => {
-  const isThere = StageRun.guards.Running(run);
+  const transport = useMemo((): Transport => {
+    if (!StageRun.guards.Running(run)) {
+      return STILL;
+    }
 
-  return useShowPosition(isThere ? run : STILL, {
+    return {
+      isPlaying: run.isPlaying,
+      seconds: placeOf(run),
+    };
+  }, [run]);
+
+  return useShowPosition(transport, {
     isRefused: Option.isSome(refusal),
-    isThere,
+    isThere: StageRun.guards.Running(run),
     move: (next) => {
       return send(transportForm(next));
     },
@@ -103,21 +112,37 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender) =>
 };
 
 /**
- * What works a screen: the page's commands to the Stage, its answers about reports, and the Show.
+ * Everything that works the page. The commands are the page's own and not a screen's, since closing the Stage takes its
+ * screen away before the answer is there.
  */
-interface LauncherControls {
-  readonly commands: CommandSender;
-  readonly reports: ReportsControl;
-  readonly show: ShowPosition;
-}
+const useControls = (latest: LauncherSnapshot): LauncherControls => {
+  const { key } = launcherScreen(latest, {
+    isStopAsked: false,
+    show: UNTOUCHED_SHOW,
+  });
+
+  const commands = useCommand(key);
+  const choice = useCommand(key);
+
+  return {
+    commands,
+    opening: useOpeningQuestion(latest.isOpeningPlayed, {
+      choice,
+      commands,
+    }),
+    reports: useReportsPlace(latest.reports),
+    show: useShow(latest, commands),
+  };
+};
 
 /**
  * What to say of the last command that was refused. The page about reports has two that can be, an answer and the start
- * of the Stage in its header, and what the person did last comes first.
+ * of the Stage in its header, and what the person did last comes first. So has the page before a Show, whose start is
+ * more to the point than a choice that was not kept.
  */
-const refusalOn = (isAboutReports: boolean, { commands, reports }: LauncherControls): Option.Option<readonly string[]> => {
+const refusalOn = (isAboutReports: boolean, { commands, opening, reports }: LauncherControls): Option.Option<readonly string[]> => {
   if (!isAboutReports) {
-    return commands.refusal;
+    return Option.orElse(commands.refusal, Function.constant(opening.refusal));
   }
 
   if (!reports.isLatest) {
@@ -128,15 +153,20 @@ const refusalOn = (isAboutReports: boolean, { commands, reports }: LauncherContr
 };
 
 /**
- * What the buttons and the timeline of a screen do.
+ * What the buttons, the fields and the timeline of a screen do.
  */
 const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHands => {
-  const { commands, reports, show } = controls;
+  const { commands, opening, reports, show } = controls;
 
   return {
     busyCommands: Array.appendAll(commands.isBusy ? STAGE_COMMANDS : [], reports.isBusy ? ANSWERS : []),
+    fieldRefs: opening.fieldRefs,
     onCommand: doCommand({
       answer: reports.answer,
+      begin: () => {
+        reports.giveWay();
+        opening.begin();
+      },
       close: reports.close,
       send: (form) => {
         reports.giveWay();
@@ -144,7 +174,9 @@ const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHan
       },
       turn: show.turn,
     }),
+    onField: opening.fill,
     onHold: show.hold,
+    onOpening: opening.choose,
     onRelease: show.release,
     refusal: refusalOn(isAboutReports, controls),
   };
@@ -163,25 +195,12 @@ const openingReports = ({ open }: ReportsControl, { reports }: LauncherSnapshot,
 };
 
 /**
- * Makes one view of what the Launcher says and what the page itself knows, and gives its screen what works it. The
- * commands are the page's own and not a screen's, since closing the Stage takes its screen away before the answer is
- * there.
+ * Makes one view of what the Launcher says and what the page itself knows, and gives its screen what works it.
  */
 export const useLauncher = (latest: LauncherSnapshot): Launcher => {
-  const { key } = launcherScreen(latest, {
-    isStopAsked: false,
-  });
-
-  const commands = useCommand(key);
-  const reports = useReportsPlace(latest.reports);
-  const show = useShow(latest, commands);
-
-  const view = useView(latest, {
-    isStopAsked: commands.isStopAsked,
-    place: reports.place,
-    seconds: show.seconds,
-  });
-
+  const controls = useControls(latest);
+  const { reports } = controls;
+  const view = useView(latest, controls);
   const isAboutReports = view.screen.key !== view.stageKey;
 
   // What was opened is closed for good once something else took its place. React renders again at once.
@@ -190,14 +209,7 @@ export const useLauncher = (latest: LauncherSnapshot): Launcher => {
   }
 
   return {
-    hands: handsOf(
-      {
-        commands,
-        reports,
-        show,
-      },
-      isAboutReports,
-    ),
+    hands: handsOf(controls, isAboutReports),
     openReports: openingReports(reports, latest, view),
     view,
   };

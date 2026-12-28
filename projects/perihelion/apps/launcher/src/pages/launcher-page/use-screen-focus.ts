@@ -1,7 +1,8 @@
-import { MutableRef, Predicate } from 'effect';
+import { MutableRef, Option, Predicate } from 'effect';
 import { type RefObject, useEffect, useRef } from 'react';
 
 import type { LauncherView } from '#src/pages/launcher-page/launcher-view.ts';
+import type { FieldName } from '#src/pages/launcher-page/opening-fields.ts';
 import type { ScreenKey } from '#src/pages/launcher-page/screen-parts.ts';
 import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
@@ -12,6 +13,35 @@ interface FocusParts {
   readonly linkRef: RefObject<HTMLButtonElement | null>;
   readonly titleRef: RefObject<HTMLHeadingElement | null>;
 }
+
+/**
+ * What holds each field of the page before a Show.
+ */
+export type FieldRefs = { readonly [Name in FieldName]: RefObject<HTMLInputElement | null> };
+
+/**
+ * Takes the focus to the field that holds the Show up, each time the person has asked for it: once what is wrong
+ * stands beside the field, so that a screen reader reads both.
+ */
+export const useFieldFocus = (faulty: Option.Option<FieldName>): FieldRefs => {
+  const artist = useRef<HTMLInputElement>(null);
+  const sayAs = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (Option.contains(faulty, 'artist')) {
+      artist.current?.focus();
+    }
+
+    if (Option.contains(faulty, 'sayAs')) {
+      sayAs.current?.focus();
+    }
+  }, [faulty]);
+
+  return {
+    artist,
+    sayAs,
+  };
+};
 
 /**
  * Whether somebody works something with the keyboard, which a screen that comes by itself leaves alone. What had the

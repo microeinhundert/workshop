@@ -1,26 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import { ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
+import { PLAYED, screenOfRun } from '#tests/helpers/seen-screens.ts';
 
 /**
- * The screen of an installed Stage, which was asked to close or not.
+ * What the page knows of a Stage it has asked to close.
  */
-const screenOf = (run: StageRun, isStopAsked: boolean) => {
-  return launcherScreen(
-    {
-      install: InstallState.cases.Installed.make({
-        version: StageVersion.make('1.4.0'),
-      }),
-      run,
-    },
-    {
-      isStopAsked,
-    },
-  );
+const STOP_ASKED = {
+  isStopAsked: true,
 };
 
 describe('launcherScreen of a Stage that was asked to close', () => {
@@ -46,7 +34,7 @@ describe('launcherScreen of a Stage that was asked to close', () => {
       }),
     },
   ])('says that it closes while it still $name, with nothing to press and no moment of the Show', ({ run }) => {
-    const screen = screenOf(run, true);
+    const screen = screenOfRun(run, PLAYED, STOP_ASKED);
 
     assert.strictEqual(titleOf(screen), 'Closing the Stage');
     assert.deepStrictEqual(screen.light, {
@@ -66,8 +54,8 @@ describe('launcherScreen of a Stage that was asked to close', () => {
       run: StageRun.cases.Lost.make({}),
     },
   ])('shows the $name Stage as it is', ({ run }) => {
-    const screen = screenOf(run, true);
+    const screen = screenOfRun(run, PLAYED, STOP_ASKED);
 
-    assert.deepStrictEqual(screen, screenOf(run, false));
+    assert.deepStrictEqual(screen, screenOfRun(run));
   });
 });

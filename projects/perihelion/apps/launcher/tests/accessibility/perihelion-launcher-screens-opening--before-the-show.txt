@@ -1,0 +1,18 @@
+- main:
+  - button "Reports are on"
+  - heading "Who is on stage?" [level=1]
+  - paragraph: The Opening puts the name on the LED wall, and a voice announces it.
+  - separator
+  - group "The Opening":
+    - text: Artist
+    - textbox "Artist"
+    - paragraph: Leave it empty for an Opening without a name.
+    - text: Say it as
+    - textbox "Say it as"
+    - paragraph: If the voice gets it wrong.
+    - text: Opening
+    - switch "Opening" [checked]
+    - paragraph: Plays before every Show.
+  - button "Start the Show"
+  - button "Close the Stage"
+  - status: The Opening takes 26 seconds. You can skip it while it plays.

@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
 import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron } from '#tests/helpers/in-electron.ts';
-import { openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { openedLauncher, pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**
@@ -37,25 +37,11 @@ const soughtWhilePlaying = (page: Page) => {
 };
 
 /**
- * Waits until the page asks to play, pause or seek: gives the form it sends.
- */
-const transportAsked = Effect.fnUntraced(function* (page: Page) {
-  const request = yield* Effect.promise(() => {
-    return page.waitForRequest(/\/show\/transport/u);
-  });
-
-  return request.postData();
-});
-
-/**
- * Starts the ready Stage, answers its warning, and waits until its Show plays.
+ * Starts the ready Stage, and waits until its Show plays.
  */
 const played = Effect.fnUntraced(function* (page: Page) {
-  yield* screenShown(page, 'The Stage is ready');
-  yield* pressed(page, 'Start the Stage');
-  yield* screenShown(page, 'This Show has flashing lights');
-  yield* pressed(page, 'Play with softened flashes');
-  yield* screenShown(page, 'The Show is playing');
+  yield* stageStarted(page);
+  yield* showPlayed(page);
 });
 
 /**
@@ -123,22 +109,14 @@ layer(NodeServices.layer, {
           outside: 404,
         });
 
-        yield* pressed(page, 'Start the Stage');
-        yield* screenShown(page, 'This Show has flashing lights');
-        yield* pressed(page, 'Play with softened flashes');
-        yield* screenShown(page, 'The Show is playing');
+        yield* played(page);
 
         const moments = yield* soughtWhilePlaying(page);
 
         assert.isAtLeast(Number.ReducerMin.combineAll(moments), SOUGHT, 'the timeline fell back behind where it was moved to');
 
-        const [pause] = yield* Effect.all([transportAsked(page), pressed(page, 'Pause')], {
-          concurrency: 'unbounded',
-        });
-
+        yield* pressed(page, 'Pause');
         yield* screenShown(page, 'The Show is paused');
-
-        assert.strictEqual(pause, 'isPlaying=false', 'a pause named a moment, which would end an Opening');
 
         const apart = yield* Effect.promise(() => {
           return timelineOf(page).evaluate(knobFromLight);

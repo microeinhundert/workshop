@@ -1,14 +1,15 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Layer, Option, Ref, String } from 'effect';
+import { Array, Deferred, Duration, Effect, Function, Layer, Option, Ref, Stream, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
 import { spokenAnnouncementsLayer } from '#src/features/announcement/lib/spoken-announcements.ts';
+import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import type { VoiceFailed, VoiceMissing } from '#src/features/announcement/model/announcement-failures.ts';
 import type { AnnouncementSounds, AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
-import { Announcements } from '#src/features/announcement/model/announcements.ts';
+import { type AnnouncedShow, Announcements } from '#src/features/announcement/model/announcements.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
@@ -29,6 +30,30 @@ export const soundsOf = ({ greeting, welcome }: AnnouncementWords, bytes = 64): 
     welcome: encoder.encode(String.padEnd(welcome, bytes)),
   };
 };
+
+/**
+ * A voice that waits before it says anything, so that what comes meanwhile waits for it, and tells when it is asked.
+ */
+export const heldVoice = Effect.gen(function* () {
+  const goOn = yield* Deferred.make<void>();
+  const started = yield* Deferred.make<void>();
+
+  /**
+   * Speaks once it may.
+   */
+  const speak: Speak = Effect.fnUntraced(function* (words) {
+    yield* Deferred.succeed(started, undefined);
+    yield* Deferred.await(goOn);
+
+    return soundsOf(words);
+  });
+
+  return {
+    goOn,
+    speak,
+    started,
+  };
+});
 
 /**
  * Runs an effect with the announcements of a Launcher whose files are in a folder and whose voice speaks as told: gives
@@ -91,6 +116,38 @@ export const artist = (name: string) => {
 };
 
 /**
+ * A Show the Stage takes at once, whose Opening does not end by itself.
+ */
+export const TAKEN: AnnouncedShow<never> = {
+  begin: Function.constant(Effect.void),
+  over: Effect.never,
+};
+
+/**
+ * Has an artist announced for a Show, which the Stage takes unless a test says otherwise: gives the ID.
+ */
+export const announced = <Failure = never>(known: Option.Option<AnnouncedArtist>, show: AnnouncedShow<Failure> = TAKEN) => {
+  return Announcements.use(({ announce }) => {
+    return announce(known, show);
+  });
+};
+
+/**
+ * Listens to how the voice is from now on, for so many states.
+ */
+export const heardStates = Effect.fnUntraced(function* (count: number) {
+  const { voice } = yield* Announcements;
+
+  return yield* voice.pipe(
+    Stream.take(count),
+    Stream.runCollect,
+    Effect.forkChild({
+      startImmediately: true,
+    }),
+  );
+});
+
+/**
  * What the Stage gets for a part of an announcement.
  */
 export const heard = Effect.fnUntraced(function* (id: AnnouncementId, part: string) {
@@ -107,8 +164,7 @@ export const announceAll = (names: readonly string[]) => {
   return Effect.forEach(
     names,
     Effect.fnUntraced(function* (name) {
-      const { announce } = yield* Announcements;
-      const id = yield* announce(artist(name));
+      const id = yield* announced(artist(name));
 
       yield* heard(id, 'welcome');
       yield* TestClock.adjust(Duration.seconds(1));

@@ -12,6 +12,9 @@ const ROUTES: RouteConfig = [
   route('stage/stop', 'http/stop-stage.ts'),
   route('show/transport', 'http/set-transport.ts'),
   route('show/flash-warning', 'http/answer-flash-warning.ts'),
+  route('show/start', 'http/start-show.ts'),
+  route('show/skip-opening', 'http/skip-opening.ts'),
+  route('opening/choice', 'http/choose-opening.ts'),
   route('reports/choice', 'http/choose-reports.ts'),
   route('reports/page-fault', 'http/take-page-fault.ts'),
 ];

@@ -1,6 +1,7 @@
-import { Array } from 'effect';
+import { LONGEST_ARTIST_NAME } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Array, String } from 'effect';
 
-import { DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
+import { BEGINNING, DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, OPENING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
 
 /**
  * What lies where the Launcher keeps the answer about reports: a yes, a no, nothing yet, or something that keeps it
@@ -9,10 +10,21 @@ import { DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, PLAYING, PORT_TAK
 export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
 
 /**
- * A press on the way to a screen: the words of the button, and those that show once it was answered.
+ * What a person writes into a field, by its label.
+ */
+export interface FilledField {
+  readonly label: string;
+  readonly text: string;
+}
+
+/**
+ * A press on the way to a screen: what is written before it, the words of the button or the switch, and those that show
+ * once it was answered.
  */
 export interface PressedButton {
   readonly button: string;
+  readonly fills?: readonly FilledField[];
+  readonly role?: 'button' | 'switch';
   readonly shown: string;
 }
 
@@ -26,6 +38,23 @@ export interface MeasuredScreen {
   readonly presses: readonly PressedButton[];
   readonly state: HeldStateMaker;
 }
+
+/**
+ * A name as long as one may be, in the widest letters.
+ */
+const LONGEST_NAME = String.repeat('W', LONGEST_ARTIST_NAME);
+
+/**
+ * Writes the same into both fields of the page before a Show.
+ */
+const filled = (text: string): readonly FilledField[] => {
+  return Array.map(['Artist', 'Say it as'], (label) => {
+    return {
+      label,
+      text,
+    };
+  });
+};
 
 /**
  * Presses a button whose command the Stage refuses.
@@ -100,8 +129,61 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
   {
     answer: 'agreed',
     name: 'a refused answer to the warning',
-    presses: [refused('Play with full flashes')],
+    presses: [refused('Use full flashes')],
     state: WARNING,
+  },
+  {
+    answer: 'agreed',
+    name: 'a refused skip',
+    presses: [refused('Skip')],
+    state: OPENING,
+  },
+  {
+    answer: 'agreed',
+    name: 'a refused start of the longest names',
+    presses: [
+      {
+        ...refused('Start the Show'),
+        fills: filled(LONGEST_NAME),
+      },
+    ],
+    state: BEGINNING,
+  },
+  {
+    answer: 'agreed',
+    name: 'an Opening whose choice could not be kept',
+    presses: [
+      {
+        button: 'Opening',
+        role: 'switch',
+        shown: 'Your choice holds, but could not be saved.',
+      },
+    ],
+    state: BEGINNING,
+  },
+  {
+    answer: 'agreed',
+    name: 'names that are too long',
+    presses: [
+      {
+        button: 'Start the Show',
+        fills: filled(String.repeat(LONGEST_NAME, 2)),
+        shown: `Shorten it by ${LONGEST_ARTIST_NAME} characters.`,
+      },
+    ],
+    state: BEGINNING,
+  },
+  {
+    answer: 'agreed',
+    name: 'names nobody can see',
+    presses: [
+      {
+        button: 'Start the Show',
+        fills: filled('\u200B'),
+        shown: 'Type something that shows.',
+      },
+    ],
+    state: BEGINNING,
   },
   {
     answer: 'none',

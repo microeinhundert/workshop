@@ -3,6 +3,7 @@ import { _electron, type ElectronApplication, type Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
 import { quitInElectron } from '#tests/helpers/in-electron.ts';
+import type { FilledField, PressedButton } from '#tests/helpers/measured-screens.ts';
 
 /**
  * Opens the Launcher of the build with these variables as its whole environment, and closes it with the scope
@@ -61,17 +62,67 @@ export const titleTop = (page: Page) => {
 };
 
 /**
- * Presses the button with the words.
+ * Presses the button, or the switch, with the words.
  */
-export const pressed = (page: Page, name: string) => {
+export const pressed = (page: Page, name: string, role: 'button' | 'switch' = 'button') => {
   return Effect.promise(() => {
     return page
-      .getByRole('button', {
+      .getByRole(role, {
         name,
       })
       .click();
   });
 };
+
+/**
+ * Types the text into the field with the label.
+ */
+export const typed = (page: Page, { label, text }: FilledField) => {
+  return Effect.promise(() => {
+    return page.getByLabel(label).pressSequentially(text);
+  });
+};
+
+/**
+ * Takes a step on the way to a screen, as a person would, and waits for the words it leads to.
+ */
+export const stepped = Effect.fnUntraced(function* (page: Page, { button, fills = [], role = 'button', shown }: PressedButton) {
+  yield* Effect.forEach(
+    fills,
+    (field) => {
+      return typed(page, field);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+  yield* pressed(page, button, role);
+  yield* Effect.promise(() => {
+    return page.getByText(shown).first().waitFor();
+  });
+});
+
+/**
+ * Starts the ready Stage and answers its warning, after which the page asks who is on stage.
+ */
+export const stageStarted = Effect.fnUntraced(function* (page: Page) {
+  yield* screenShown(page, 'The Stage is ready');
+  yield* pressed(page, 'Start the Stage');
+  yield* screenShown(page, 'This Show has flashing lights');
+  yield* pressed(page, 'Use softened flashes');
+  yield* screenShown(page, 'Who is on stage?');
+});
+
+/**
+ * Starts the Show and skips its Opening, after which the Show plays.
+ */
+export const showPlayed = Effect.fnUntraced(function* (page: Page) {
+  yield* pressed(page, 'Start the Show');
+  yield* screenShown(page, 'Opening playing');
+  yield* pressed(page, 'Skip');
+  yield* screenShown(page, 'The Show is playing');
+});
 
 /**
  * The timeline of the Show.

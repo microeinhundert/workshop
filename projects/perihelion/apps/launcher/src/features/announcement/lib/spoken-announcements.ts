@@ -1,17 +1,18 @@
 import { thrownText } from '@microeinhundert/effect-kit';
-import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
-import { Array, Cause, Context, Effect, Fiber, FiberMap, FileSystem, Function, Layer, Match, MutableRef, Option, Path, pipe, Schema, Semaphore } from 'effect';
+import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
+import { Context, Effect, Fiber, FiberMap, FileSystem, Layer, Option, Path, pipe, Record, Semaphore } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { serveAnnouncements } from '#src/features/announcement/api/announcement-server.ts';
-import { isKept, keep, readKept } from '#src/features/announcement/api/kept-announcements.ts';
+import { readKept } from '#src/features/announcement/api/kept-announcements.ts';
+import { beginShow, expectShow, isWantedBy, noShows } from '#src/features/announcement/lib/begun-shows.ts';
+import { bring, idOf, logFailure } from '#src/features/announcement/lib/made-announcements.ts';
+import { voiceTeller } from '#src/features/announcement/lib/voice-telling.ts';
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
-import { AnnouncementFailure, type AnnouncementNotKept, VoiceFailed } from '#src/features/announcement/model/announcement-failures.ts';
+import type { AnnouncementNotKept } from '#src/features/announcement/model/announcement-failures.ts';
 import { type AnnouncementPart, type AnnouncementWords, announcementWords } from '#src/features/announcement/model/announcement.ts';
-import { Announcements } from '#src/features/announcement/model/announcements.ts';
+import { type AnnouncedShow, Announcements } from '#src/features/announcement/model/announcements.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
-import { VOICE_VERSION } from '#src/features/announcement/model/voice-files.ts';
-import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -23,103 +24,6 @@ const PORT_VARIABLE = 'PERIHELION_ANNOUNCEMENTS_PORT';
  * What the announcements are made and kept with.
  */
 type AnnouncementServices = AnnouncerVoice | FileSystem.FileSystem | LauncherFolder | Path.Path;
-
-/**
- * The ID of an announcement: a hash of its words and of the voice that speaks them.
- */
-const idOf = Effect.fnUntraced(function* ({ greeting, welcome }: AnnouncementWords) {
-  const digest = yield* Digest.Digest;
-  const text = Array.join([`${VOICE_VERSION}`, greeting, welcome], '\n');
-
-  const hash = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(text));
-
-  return AnnouncementId.make(hash);
-});
-
-/**
- * Why no announcement came about, in the few words a log may hold: never the artist's name, nor a folder's.
- */
-const reasonOf = Match.type<AnnouncementFailure>().pipe(
-  Match.tag('VoiceFailed', ({ reason }) => {
-    return reason;
-  }),
-  Match.tag('VoiceMissing', ({ file }) => {
-    return `${file} cannot be read`;
-  }),
-  Match.tag('AnnouncementNotKept', Function.constant('the disk refused it')),
-  Match.exhaustive,
-);
-
-/**
- * Says in the log why there is no announcement. The Opening plays without one.
- */
-const logFailure = (failure: AnnouncementFailure) => {
-  return Effect.logWarning('announcement_failed').pipe(
-    Effect.annotateLogs({
-      failure: failure._tag,
-      reason: reasonOf(failure),
-    }),
-  );
-};
-
-/**
- * Reports a crash as an announcement is made, but for the failure it may have come after.
- */
-const reportCrash = crashReporterFor(Schema.is(AnnouncementFailure));
-
-/**
- * Shows a crash as a voice that did not speak, once it is reported.
- */
-const crashed = (cause: unknown) => {
-  return Effect.fail(
-    VoiceFailed.make({
-      cause,
-      reason: 'the Launcher crashed as it made the announcement',
-    }),
-  );
-};
-
-/**
- * Makes an announcement and keeps it.
- */
-const make = Effect.fnUntraced(function* (id: AnnouncementId, words: AnnouncementWords) {
-  const { speak } = yield* AnnouncerVoice;
-  const sounds = yield* speak(words);
-
-  yield* keep(id, sounds);
-});
-
-/**
- * What the announcements wait in: turns with the one voice, and which announcement was asked for last.
- */
-interface VoiceQueue {
-  readonly latest: MutableRef.MutableRef<Option.Option<AnnouncementId>>;
-  readonly turns: Semaphore.Semaphore;
-}
-
-/**
- * Makes an announcement in its turn, unless it is kept already, which waits for no other, or another was asked for as
- * it waited, which gives it up without a word. Where it fails, the log says so and nothing else ends with it.
- */
-const bring = Effect.fnUntraced(
-  function* ({ latest, turns }: VoiceQueue, id: AnnouncementId, words: AnnouncementWords) {
-    if (yield* isKept(id)) {
-      return;
-    }
-
-    // Looked at as the turn comes: one that is asked for again while it waits is made after all. Nothing may wait
-    // between this look and the end of `bring`, or one asked for again just then would find this still running and be
-    // lost.
-    const isWanted = Effect.sync(() => {
-      return Option.contains(MutableRef.get(latest), id);
-    });
-
-    yield* make(id, words).pipe(Effect.when(isWanted), turns.withPermits(1));
-  },
-  Effect.tapCauseIf(Cause.hasDies, reportCrash),
-  Effect.catchDefect(crashed),
-  Effect.catch(logFailure),
-);
 
 /**
  * Finds a part of an announcement: where it is being made, once it is, and otherwise at once.
@@ -148,52 +52,89 @@ const servedTo = Effect.fnUntraced(
   function* (find: Parameters<typeof serveAnnouncements>[0]) {
     const port = yield* serveAnnouncements(find);
 
-    return {
-      [PORT_VARIABLE]: `${port}`,
-    };
+    return Record.singleton(PORT_VARIABLE, `${port}`);
   },
   Effect.catchTag('ServeError', ({ cause }) => {
-    return Effect.logWarning('announcements_not_served').pipe(Effect.annotateLogs('reason', thrownText(cause)), Effect.as({}));
+    return Effect.logWarning('announcements_not_served').pipe(Effect.annotateLogs('reason', thrownText(cause)), Effect.as(Record.empty<string, string>()));
   }),
 );
 
 /**
- * Opens the announcements for the scope. They are made one after the other, since the voice needs much memory, and of
- * those that wait only the one asked for last; closing the scope breaks off the one that is being made.
+ * Has announcements made in the background for the scope, for the Shows that want them. They are made one after the
+ * other, since the voice needs much memory; closing the scope breaks off the one that is being made.
  */
-const openAnnouncements = Effect.gen(function* () {
-  const services = yield* Effect.map(Effect.context<AnnouncementServices | Digest.Digest>(), Context.pick(AnnouncerVoice, Digest.Digest, FileSystem.FileSystem, LauncherFolder, Path.Path));
-  const making = yield* FiberMap.make<AnnouncementId>();
+const makeInBackground = Effect.gen(function* () {
+  const making = yield* FiberMap.make<AnnouncementId, void, never>();
   const run = yield* FiberMap.runtime(making)<AnnouncementServices>();
+  const shows = yield* noShows;
 
-  const queue: VoiceQueue = {
-    latest: MutableRef.make(Option.none()),
+  const queue = {
+    isWanted: (id: AnnouncementId) => {
+      return Effect.sync(() => {
+        return isWantedBy(shows, id);
+      });
+    },
     turns: yield* Semaphore.make(1),
   };
 
+  /**
+   * Has the announcement of the next Show made, unless it is being made: gives what makes it.
+   */
+  const start = Effect.fnUntraced(function* (id: AnnouncementId, words: AnnouncementWords) {
+    expectShow(shows, id);
+
+    // `onlyIfMissing` would give a fiber that has ended in place of the one that runs.
+    const running = yield* FiberMap.get(making, id);
+
+    return Option.getOrElse(running, () => {
+      // Unlike `FiberMap.run`, this does not break off who asks as the Launcher quits.
+      return run(id, bring(queue, id, words));
+    });
+  });
+
+  return {
+    making,
+    shows,
+    start,
+  };
+});
+
+/**
+ * Opens the announcements for the scope.
+ */
+const openAnnouncements = Effect.gen(function* () {
+  const services = yield* Effect.map(Effect.context<AnnouncementServices | Digest.Digest>(), Context.pick(AnnouncerVoice, Digest.Digest, FileSystem.FileSystem, LauncherFolder, Path.Path));
+  const { making, shows, start } = yield* makeInBackground;
+  const starts = yield* Semaphore.make(1);
   const find = findIn(making);
 
   const stageVariables = yield* servedTo((id, part) => {
     return Effect.provideContext(find(id, part), services);
   });
 
+  const { changes, tell } = yield* voiceTeller(Record.has(stageVariables, PORT_VARIABLE));
+
   return Announcements.of({
-    announce: Effect.fn('announce')(function* (artist: Option.Option<AnnouncedArtist>) {
-      const words = announcementWords(artist);
-      const id = yield* idOf(words);
+    announce: Effect.fn('announce')(
+      function* <Failure>(artist: Option.Option<AnnouncedArtist>, show: AnnouncedShow<Failure>) {
+        const words = announcementWords(artist);
+        const id = yield* idOf(words);
+        const fiber = yield* start(id, words);
 
-      // Unlike `FiberMap.run`, this does not break off who asks as the Launcher quits.
-      yield* Effect.sync(() => {
-        MutableRef.set(queue.latest, Option.some(id));
-
-        return run(id, bring(queue, id, words), {
-          onlyIfMissing: true,
+        yield* beginShow(shows, id, {
+          ...show,
+          onBegun: () => {
+            tell(fiber, id);
+          },
         });
-      });
 
-      return id;
-    }, Effect.provideContext(services)),
+        return id;
+      },
+      starts.withPermits(1),
+      Effect.provideContext(services),
+    ),
     stageVariables,
+    voice: changes,
   });
 });
 

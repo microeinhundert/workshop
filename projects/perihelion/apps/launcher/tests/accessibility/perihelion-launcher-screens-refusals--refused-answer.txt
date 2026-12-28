@@ -6,8 +6,8 @@
   - list:
     - listitem: Strobes flash across the whole Hall, up to 3 times a second.
     - listitem: Softened, the strobes only glow. That lowers the risk, but doesn’t remove it.
-  - button "Play with softened flashes"
-  - button "Play with full flashes"
+  - button "Use softened flashes"
+  - button "Use full flashes"
   - button "Close the Stage"
   - status: That didn’t work. Try again, or close the Stage and start it again.
 # read out by itself: That didn’t work. Try again, or close the Stage and start it again.

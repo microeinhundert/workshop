@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, Stream } from 'effect';
+import { Array, Duration, Effect, Fiber, Number, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { showSeconds, showTime } from '#src/pages/launcher-page/show-time.ts';
+import { openingPart, showSeconds, showTime } from '#src/pages/launcher-page/show-time.ts';
 
 describe('the time of the Show', () => {
   it.each([
@@ -36,6 +36,42 @@ describe('the time of the Show', () => {
       );
 
       assert.deepStrictEqual(seconds, [12]);
+    });
+  });
+
+  it.each([
+    {
+      left: 26.25,
+      part: 0,
+    },
+    {
+      left: 13.125,
+      part: 0.5,
+    },
+    {
+      left: 0,
+      part: 1,
+    },
+    {
+      left: 30,
+      part: 0,
+    },
+  ])('has played $part of the Opening with $left seconds left', ({ left, part }) => {
+    assert.strictEqual(openingPart(left), part);
+  });
+
+  it.effect('counts from the Opening into the Show without a jump', () => {
+    return Effect.gen(function* () {
+      const playing = yield* showSeconds({
+        isPlaying: true,
+        seconds: -0.25,
+      }).pipe(Stream.take(6), Stream.runCollect, Effect.forkChild);
+
+      yield* TestClock.adjust(Duration.seconds(1));
+
+      const seconds = yield* Fiber.join(playing);
+
+      assert.deepStrictEqual(Array.map(seconds, Number.round(2)), [-0.25, -0.15, -0.05, 0.05, 0.15, 0.25]);
     });
   });
 

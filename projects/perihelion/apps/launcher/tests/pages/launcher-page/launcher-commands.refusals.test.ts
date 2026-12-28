@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
+import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import { refusalWords } from '#src/pages/launcher-page/launcher-commands.ts';
@@ -33,6 +34,15 @@ describe('refusalWords', () => {
       },
       name: 'an answer that could not be kept',
       way: 'or look whether this computer has room left.',
+    },
+    {
+      failure: () => {
+        return OpeningNotKept.make({
+          cause: new Error('no room'),
+        });
+      },
+      name: 'a choice of the Opening that could not be kept',
+      way: 'Look whether this computer has room left.',
     },
   ])('say what happened, and then how to go on after $name', ({ failure, way }) => {
     return Effect.gen(function* () {

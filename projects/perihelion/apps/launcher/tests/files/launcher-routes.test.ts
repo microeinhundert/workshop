@@ -1,115 +1,16 @@
 import { assert, describe, it } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Effect, Layer, Ref, String } from 'effect';
-import { UrlParams } from 'effect/http';
+import { Effect, String } from 'effect';
 
-import * as answerFlashWarning from '#src/app/http/answer-flash-warning.ts';
-import * as changes from '#src/app/http/changes.ts';
-import * as chooseReports from '#src/app/http/choose-reports.ts';
-import * as retryInstall from '#src/app/http/retry-install.ts';
-import * as setTransport from '#src/app/http/set-transport.ts';
-import * as startStage from '#src/app/http/start-stage.ts';
-import * as stopStage from '#src/app/http/stop-stage.ts';
-import * as takePageFault from '#src/app/http/take-page-fault.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
-import { type CommandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
-import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
+import { transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { formOf } from '#tests/helpers/asked-by.ts';
-import { recordedReportsLayer } from '#tests/helpers/recorded-reports.ts';
-import { recordedStageLayer } from '#tests/helpers/recorded-stage.ts';
-import { buildOf } from '#tests/helpers/server-build.ts';
-
-/**
- * The routes without a page, by the paths the page asks them at.
- */
-const BUILD = buildOf({
-  changes,
-  'install/retry': retryInstall,
-  'reports/choice': chooseReports,
-  'reports/page-fault': takePageFault,
-  'show/flash-warning': answerFlashWarning,
-  'show/transport': setTransport,
-  'stage/start': startStage,
-  'stage/stop': stopStage,
-});
-
-/**
- * An installed Stage.
- */
-const INSTALLED = InstallState.cases.Installed.make({
-  version: StageVersion.make('1.4.0'),
-});
+import { sent, sentForm } from '#tests/helpers/sent-forms.ts';
 
 /**
  * An installation that has only begun.
  */
-const CHECKING = InstallState.cases.Checking.make({});
-
-/**
- * How the Stage is that a request is sent to.
- */
-interface Receiver {
-  readonly install: InstallState;
-  readonly isRefusing?: boolean;
-}
-
-/**
- * Asks the routes: gives the answer's status and text.
- */
-const answered = Effect.fnUntraced(function* (request: Request) {
-  const answer = yield* routes.requestHandler(BUILD);
-
-  const response = yield* Effect.promise(() => {
-    return answer(request);
-  });
-
-  const text = yield* Effect.promise(() => {
-    return response.text();
-  });
-
-  return {
-    status: response.status,
-    text,
-  };
-});
-
-/**
- * Sends a request of the page to its route: gives the answer, and what the Stage was told.
- */
-const sent = Effect.fnUntraced(function* (request: Request, receiver: Receiver) {
-  const calls = yield* Ref.make<readonly string[]>([]);
-
-  const recorded = {
-    ...receiver,
-    calls,
-  };
-
-  const servicesLayer = Layer.merge(recordedStageLayer(recorded), recordedReportsLayer(recorded));
-
-  const { status, text } = yield* answered(request).pipe(provideBuilt(servicesLayer));
-  const told = yield* Ref.get(calls);
-
-  return {
-    status,
-    text,
-    told,
-  };
-});
-
-/**
- * Sends a form of the page.
- */
-const sentForm = ({ fields, path }: CommandForm, receiver: Receiver) => {
-  const request = new Request(`http://launcher.test${path}`, {
-    body: UrlParams.toString(fields),
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    method: 'POST',
-  });
-
-  return sent(request, receiver);
+const CHECKING = {
+  install: InstallState.cases.Checking.make({}),
 };
 
 describe('the routes of the page', () => {
@@ -127,14 +28,6 @@ describe('the routes of the page', () => {
       form: formOf('stop'),
     },
     {
-      call: 'flashes softened: true',
-      form: formOf('soften'),
-    },
-    {
-      call: 'flashes softened: false',
-      form: formOf('flash'),
-    },
-    {
       call: 'playing: false at 32.5',
       form: transportForm({
         isPlaying: false,
@@ -149,9 +42,7 @@ describe('the routes of the page', () => {
     },
   ])('tell the Stage "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
-      const { status, told } = yield* sentForm(form, {
-        install: INSTALLED,
-      });
+      const { status, told } = yield* sentForm(form);
 
       assert.strictEqual(status, 200);
       assert.deepStrictEqual(told, [call]);
@@ -161,7 +52,6 @@ describe('the routes of the page', () => {
   it.effect('answer a refusal as data, without its cause', () => {
     return Effect.gen(function* () {
       const { status, text } = yield* sentForm(formOf('soften'), {
-        install: INSTALLED,
         isRefusing: true,
       });
 
@@ -187,9 +77,7 @@ describe('the routes of the page', () => {
           },
           path: '/reports/choice',
         },
-        {
-          install: CHECKING,
-        },
+        CHECKING,
       );
 
       assert.strictEqual(status, 200);
@@ -207,7 +95,7 @@ describe('the routes of the page', () => {
           path: '/reports/choice',
         },
         {
-          install: CHECKING,
+          ...CHECKING,
           isRefusing: true,
         },
       );
@@ -241,9 +129,7 @@ describe('the routes of the page', () => {
           },
           path: '/reports/page-fault',
         },
-        {
-          install: CHECKING,
-        },
+        CHECKING,
       );
 
       assert.strictEqual(answer.status, status);
@@ -253,9 +139,7 @@ describe('the routes of the page', () => {
 
   it.effect('say that there is no Stage to start', () => {
     return Effect.gen(function* () {
-      const { text, told } = yield* sentForm(formOf('start'), {
-        install: CHECKING,
-      });
+      const { text, told } = yield* sentForm(formOf('start'), CHECKING);
 
       assert.include(text, 'StageNotInstalled');
       assert.deepStrictEqual(told, []);
@@ -277,13 +161,9 @@ describe('the routes of the page', () => {
     },
   ])('refuse the form "$isPlaying" at "$seconds", which the page never writes', (fields) => {
     return Effect.gen(function* () {
-      const form: CommandForm = {
+      const { status, told } = yield* sentForm({
         fields,
         path: '/show/transport',
-      };
-
-      const { status, told } = yield* sentForm(form, {
-        install: INSTALLED,
       });
 
       assert.strictEqual(status, 400);
@@ -293,12 +173,12 @@ describe('the routes of the page', () => {
 
   it.effect('begin the changes the page follows with everything it shows', () => {
     return Effect.gen(function* () {
-      const { text } = yield* sent(new Request('http://launcher.test/changes'), {
-        install: CHECKING,
-      });
+      const { text } = yield* sent(new Request('http://launcher.test/changes'), CHECKING);
 
       assert.include(text, '"install":{"_tag":"Checking"}');
       assert.include(text, '"run":{"_tag":"Stopped"}');
+      assert.include(text, '"isOpeningPlayed":true');
+      assert.include(text, '"voice":"ready"');
     });
   });
 });

@@ -4,8 +4,15 @@ import type { InstallFailure } from '#src/features/install/model/install-failure
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
+import { launcherScreen, type PageOfStage } from '#src/pages/launcher-page/launcher-screen.ts';
+import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import type { LauncherScreen, StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
+import { UNTOUCHED_SHOW } from '#src/pages/launcher-page/show-screens.ts';
+
+/**
+ * What the Launcher knows of the Opening beside the Stage.
+ */
+type OpeningSnapshot = Pick<LauncherSnapshot, 'isOpeningPlayed' | 'voice'>;
 
 /**
  * A Stage that does not run.
@@ -13,17 +20,32 @@ import type { LauncherScreen, StageScreen } from '#src/pages/launcher-page/scree
 export const STOPPED = StageRun.cases.Stopped.make({});
 
 /**
+ * What the Launcher knows of the Opening: it plays before a Show, and its voice has what it needs.
+ */
+export const PLAYED: OpeningSnapshot = {
+  isOpeningPlayed: true,
+  voice: 'ready',
+};
+
+/**
+ * A page on which nothing was pressed or typed.
+ */
+const UNTOUCHED: PageOfStage = {
+  isStopAsked: false,
+  show: UNTOUCHED_SHOW,
+};
+
+/**
  * The screen of an installation while no Stage runs.
  */
 export const screenOfInstall = (install: InstallState): StageScreen => {
   return launcherScreen(
     {
+      ...PLAYED,
       install,
       run: STOPPED,
     },
-    {
-      isStopAsked: false,
-    },
+    UNTOUCHED,
   );
 };
 
@@ -39,18 +61,20 @@ export const screenOfFailure = (failure: InstallFailure): StageScreen => {
 };
 
 /**
- * The screen of an installed Stage.
+ * The screen of an installed Stage, with an Opening that plays and a page nobody has touched unless they are given.
  */
-export const screenOfRun = (run: StageRun): StageScreen => {
+export const screenOfRun = (run: StageRun, opening: OpeningSnapshot = PLAYED, page: Partial<PageOfStage> = {}): StageScreen => {
   return launcherScreen(
     {
+      ...opening,
       install: InstallState.cases.Installed.make({
         version: StageVersion.make('1.4.0'),
       }),
       run,
     },
     {
-      isStopAsked: false,
+      ...UNTOUCHED,
+      ...page,
     },
   );
 };

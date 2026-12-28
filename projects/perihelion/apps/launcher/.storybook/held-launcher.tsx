@@ -3,6 +3,7 @@ import { Array, Effect, Function, Option, Struct } from 'effect';
 import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
+import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
@@ -58,7 +59,7 @@ export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot 
 /**
  * Answers a command with its refusal, as the routes of the Launcher do.
  */
-const refusing = (failure: () => ChoiceNotKept | StageCommandRefused | StageNotInstalled) => {
+const refusing = (failure: () => ChoiceNotKept | OpeningNotKept | StageCommandRefused | StageNotInstalled) => {
   return () => {
     return Effect.runPromise(commandOutcome(Effect.failSync(failure)));
   };
@@ -86,6 +87,18 @@ const STAGE_ROUTES = [
       return StageCommandRefused.make({});
     }),
     path: '/show/flash-warning',
+  },
+  {
+    action: refusing(() => {
+      return StageCommandRefused.make({});
+    }),
+    path: '/show/start',
+  },
+  {
+    action: refusing(() => {
+      return StageCommandRefused.make({});
+    }),
+    path: '/show/skip-opening',
   },
   {
     action: () => {
@@ -162,6 +175,26 @@ const reportsRoute = (isBlocked: boolean, onReports: (reports: ReportsState) => 
 };
 
 /**
+ * What answers whether the Opening plays: the choice holds, and cannot be saved, as in the app while it is held.
+ */
+const openingRoute = (onOpening: (isOpeningPlayed: boolean) => void) => {
+  const unkept = refusing(() => {
+    return OpeningNotKept.make({});
+  });
+
+  return {
+    action: async ({ request }: ActionFunctionArgs) => {
+      const form = await request.formData();
+
+      onOpening(form.get('isPlayed') === 'true');
+
+      return await unkept();
+    },
+    path: '/opening/choice',
+  };
+};
+
+/**
  * What the Launcher last said, for the page the router renders.
  */
 const Latest = createContext(snapshotOf(screenOf('a ready Stage')));
@@ -171,6 +204,38 @@ const Latest = createContext(snapshotOf(screenOf('a ready Stage')));
  */
 const HeldPage = (): ReactElement => {
   return <LiveLauncher isLive latest={useContext(Latest)} />;
+};
+
+/**
+ * What one of the person's choices changes of what the Launcher says.
+ */
+type ChosenPart = Pick<LauncherSnapshot, 'isOpeningPlayed'> | Pick<LauncherSnapshot, 'reports'>;
+
+/**
+ * The page with everything that answers it, for the life of a story. What a choice changes is told.
+ */
+const routerOf = ({ answer }: MeasuredScreen, onChange: (changed: ChosenPart) => void) => {
+  const reportsAnswer = reportsRoute(answer === 'blocked', (reports) => {
+    onChange({
+      reports,
+    });
+  });
+
+  const openingAnswer = openingRoute((isOpeningPlayed) => {
+    onChange({
+      isOpeningPlayed,
+    });
+  });
+
+  return createRoutesStub([
+    {
+      Component: HeldPage,
+      path: '/',
+    },
+    ...STAGE_ROUTES,
+    openingAnswer,
+    reportsAnswer,
+  ]);
 };
 
 /**
@@ -187,22 +252,11 @@ export const HeldLauncher = ({ screen }: HeldLauncherProps): ReactElement => {
   });
 
   const [Router] = useState(() => {
-    const reports = reportsRoute(measured.answer === 'blocked', (next) => {
-      setLatest(
-        Struct.assign({
-          reports: next,
-        }),
-      );
+    return routerOf(measured, (changed) => {
+      setLatest((current) => {
+        return Struct.assign(current, changed);
+      });
     });
-
-    return createRoutesStub([
-      {
-        Component: HeldPage,
-        path: '/',
-      },
-      ...STAGE_ROUTES,
-      reports,
-    ]);
   });
 
   return (

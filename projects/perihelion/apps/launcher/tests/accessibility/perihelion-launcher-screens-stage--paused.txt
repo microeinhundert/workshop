@@ -6,4 +6,5 @@
   - status
   - heading "The Show is paused" [level=1]
   - button "Close the Stage"
+  - button "Start over"
   - button "Play"

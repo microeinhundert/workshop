@@ -1,7 +1,7 @@
 import { assert, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
-import { Effect, Function, Layer, String } from 'effect';
+import { Effect, Function, Layer, Stream, String } from 'effect';
 
 import { startedStageLayer } from '#src/app/lib/started-stage.ts';
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
@@ -19,6 +19,7 @@ const announcementsLayer = Layer.succeed(
     stageVariables: {
       PERIHELION_ANNOUNCEMENTS_PORT: '49152',
     },
+    voice: Stream.succeed('ready'),
   }),
 );
 

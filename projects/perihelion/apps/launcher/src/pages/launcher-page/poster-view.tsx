@@ -6,7 +6,7 @@ import { figureOf } from '#src/pages/launcher-page/screen-figure.ts';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
 import { ScreenNote } from '#src/pages/launcher-page/screen-note.tsx';
 import { type PosterScreen, ScreenProgress } from '#src/pages/launcher-page/screen-parts.ts';
-import { SHOW_SECONDS, showTime } from '#src/pages/launcher-page/show-time.ts';
+import { openingPart, SHOW_SECONDS, showTime } from '#src/pages/launcher-page/show-time.ts';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { HiddenProgress } from '#src/shared/ui/hidden-progress.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
@@ -54,6 +54,9 @@ const PosterProgress = ({ hands: { onHold, onRelease }, screen: { progress, titl
       return <HiddenProgress label={title} part={Option.some(part)} />;
     },
     None: Function.constNull,
+    Opening: ({ secondsLeft }) => {
+      return <HiddenProgress label={title} part={Option.some(openingPart(secondsLeft))} />;
+    },
     Show: ({ seconds }) => {
       return <Timeline end={SHOW_SECONDS} label="Moment of the Show" now={seconds} onHold={onHold} onRelease={onRelease} text={`${showTime(seconds)} of ${showTime(SHOW_SECONDS)}`} />;
     },

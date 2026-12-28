@@ -1,7 +1,7 @@
 import { Function, Option } from 'effect';
 
 import { ScreenProgress } from '#src/pages/launcher-page/screen-parts.ts';
-import { SHOW_SECONDS, showTime } from '#src/pages/launcher-page/show-time.ts';
+import { openingPart, SHOW_SECONDS, showTime } from '#src/pages/launcher-page/show-time.ts';
 
 /**
  * How far something is: as a part, from 0 to 1, and as it is written.
@@ -22,6 +22,12 @@ export const figureOf = ScreenProgress.match({
     });
   },
   None: Function.constant(Option.none<ScreenFigure>()),
+  Opening: ({ secondsLeft }) => {
+    return Option.some<ScreenFigure>({
+      part: openingPart(secondsLeft),
+      text: showTime(Math.round(secondsLeft)),
+    });
+  },
   Show: ({ seconds }) => {
     return Option.some<ScreenFigure>({
       part: seconds / SHOW_SECONDS,

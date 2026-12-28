@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Deferred, Effect, Fiber, Function, Layer, Number, Ref } from 'effect';
 
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
-import { announceAll, announcing, artist, heard, launcherFolder, soundsOf } from '#tests/helpers/announcement-runs.ts';
+import { announceAll, announced, announcing, artist, heard, heldVoice, launcherFolder, TAKEN } from '#tests/helpers/announcement-runs.ts';
 
 layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   buildPerTest: true,
@@ -11,8 +11,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
   it.effect('has one voice speak at a time, lets the Stage wait for it, and gives a kept announcement meanwhile', () => {
     return Effect.gen(function* () {
       const folder = yield* launcherFolder;
-      const started = yield* Deferred.make<void>();
-      const goOn = yield* Deferred.make<void>();
+      const { goOn, speak, started } = yield* heldVoice;
       const answered = yield* Deferred.make<void>();
       const speaking = yield* Ref.make(0);
 
@@ -21,8 +20,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const { spoken, value } = yield* announcing(
         folder,
         Effect.gen(function* () {
-          const { announce } = yield* Announcements;
-          const first = yield* announce(artist('Daft Punk'));
+          const first = yield* announced(artist('Daft Punk'));
 
           yield* Deferred.await(started);
 
@@ -30,14 +28,14 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
             startImmediately: true,
           });
 
-          yield* announce(artist('Justice'));
+          yield* announced(artist('Justice'));
 
           // Each is read from the disk and served, which gives the others time to do what they should not.
           yield* announceAll(['Kept', 'Kept', 'Kept']);
 
           const isAnswered = yield* Deferred.isDone(answered);
           const voices = yield* Ref.get(speaking);
-          const second = yield* announce(artist('Justice'));
+          const second = yield* announced(artist('Justice'));
 
           yield* Deferred.succeed(goOn, undefined);
 
@@ -48,13 +46,9 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
             voices,
           };
         }),
-        Effect.fnUntraced(function* (words) {
-          yield* Ref.update(speaking, Number.increment);
-          yield* Deferred.succeed(started, undefined);
-          yield* Deferred.await(goOn);
-
-          return soundsOf(words);
-        }),
+        (words) => {
+          return Effect.andThen(Ref.update(speaking, Number.increment), speak(words));
+        },
       );
 
       assert.isFalse(value.isAnswered);
@@ -65,25 +59,23 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
     });
   });
 
-  it.effect('gives up a name that still waits for the voice once another is asked for, and makes it where it is asked for again', () => {
+  it.effect('gives up a name that still waits for the voice once the next Show has begun, and makes it where it is asked for again', () => {
     return Effect.gen(function* () {
       const folder = yield* launcherFolder;
-      const started = yield* Deferred.make<void>();
-      const goOn = yield* Deferred.make<void>();
+      const { goOn, speak, started } = yield* heldVoice;
 
       const { spoken, value } = yield* announcing(
         folder,
         Effect.gen(function* () {
-          const { announce } = yield* Announcements;
-          const first = yield* announce(artist('Daft Punk'));
+          const first = yield* announced(artist('Daft Punk'));
 
           yield* Deferred.await(started);
 
-          const givenUp = yield* announce(artist('Justice'));
+          const givenUp = yield* announced(artist('Justice'));
 
-          yield* announce(artist('Moderat'));
+          yield* announced(artist('Moderat'));
 
-          const last = yield* announce(artist('Bicep'));
+          const last = yield* announced(artist('Bicep'));
 
           yield* Deferred.succeed(goOn, undefined);
 
@@ -93,19 +85,14 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
             last: yield* heard(last, 'welcome'),
           };
 
-          yield* announce(artist('Justice'));
+          yield* announced(artist('Justice'));
 
           return {
             ...answers,
             again: yield* heard(givenUp, 'welcome'),
           };
         }),
-        Effect.fnUntraced(function* (words) {
-          yield* Deferred.succeed(started, undefined);
-          yield* Deferred.await(goOn);
-
-          return soundsOf(words);
-        }),
+        speak,
       );
 
       assert.deepStrictEqual(spoken, ['Please welcome... Daft Punk!', 'Please welcome... Bicep!', 'Please welcome... Justice!']);
@@ -127,7 +114,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
         Effect.gen(function* () {
           const announcements = yield* Announcements;
 
-          yield* announcements.announce(artist('Daft Punk'));
+          yield* announced(artist('Daft Punk'));
           yield* Deferred.await(started);
 
           return announcements.announce;
@@ -138,7 +125,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       );
 
       const isBrokenOff = yield* Deferred.isDone(brokenOff);
-      const late = yield* announce(artist('Justice'));
+      const late = yield* announce(artist('Justice'), TAKEN);
 
       assert.isTrue(isBrokenOff);
       assert.match(late, /^[\da-f]{64}$/u);

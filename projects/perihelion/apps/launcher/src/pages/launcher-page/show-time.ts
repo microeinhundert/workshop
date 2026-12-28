@@ -1,5 +1,5 @@
-import { SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Clock, Duration, Effect, Function, pipe, Stream, String } from 'effect';
+import { OPENING_LENGTH, SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Clock, Duration, Effect, Function, Number, pipe, Stream, String } from 'effect';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 
@@ -24,8 +24,18 @@ export const showTime = (seconds: number): string => {
 };
 
 /**
+ * How much of the Opening has played, from 0 to 1, by the seconds it has left.
+ */
+export const openingPart = (secondsLeft: number): number => {
+  return Number.clamp(1 - secondsLeft / Duration.toSeconds(OPENING_LENGTH), {
+    maximum: 1,
+    minimum: 0,
+  });
+};
+
+/**
  * The moment the Show is at from now on, in seconds, counted on from where the Stage last said it was: the Stage says
- * so only when something changes. The Score begins again at its end.
+ * so only when something changes. The Opening counts up to 0, and the Score begins again at its end.
  */
 export const showSeconds = ({ isPlaying, seconds }: Transport): Stream.Stream<number> => {
   if (!isPlaying) {

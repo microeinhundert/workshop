@@ -24,15 +24,17 @@ const encodeSnapshot = Schema.encodeEffect(HeldState);
 /**
  * The state of a Launcher whose Show plays, and whose Stage refuses to pause it.
  */
-const PLAYING = {
+const PLAYING: typeof HeldState.Type = {
   install: InstallState.cases.Installed.make({
     version: StageVersion.make('1.4.0'),
   }),
+  isOpeningPlayed: true,
   run: StageRun.cases.Running.make({
     isFlashWarningGiven: true,
     isPlaying: true,
     seconds: 31,
   }),
+  voice: 'ready',
 };
 
 // The live clock, so that a build or a program that hangs is ended.

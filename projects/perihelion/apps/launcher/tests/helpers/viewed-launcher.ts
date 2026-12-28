@@ -6,6 +6,7 @@ import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { launcherView } from '#src/pages/launcher-page/launcher-view.ts';
+import { UNTOUCHED_SHOW } from '#src/pages/launcher-page/show-screens.ts';
 
 /**
  * What the page itself knows beside the Launcher.
@@ -22,6 +23,7 @@ export const UNTOUCHED: PageState = {
     isUnsaved: false,
     openedOn: Option.none(),
   },
+  show: UNTOUCHED_SHOW,
 };
 
 /**
@@ -31,8 +33,10 @@ export const READY: LauncherSnapshot = {
   install: InstallState.cases.Installed.make({
     version: StageVersion.make('1.4.0'),
   }),
+  isOpeningPlayed: true,
   reports: 'unasked',
   run: StageRun.cases.Stopped.make({}),
+  voice: 'ready',
 };
 
 /**

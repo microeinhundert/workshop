@@ -8,7 +8,7 @@ import { answerFor } from '#tests/helpers/announcement-runs.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { VOICE_FOLDER } from '#tests/helpers/fetched-voice.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-runs.ts';
-import { pressed, quit, screenShown, soughtToEnd } from '#tests/helpers/opened-launcher.ts';
+import { pressed, quit, screenShown, showPlayed, soughtToEnd, stageStarted, typed } from '#tests/helpers/opened-launcher.ts';
 import { freePort, isGroupLeft } from '#tests/helpers/playback/stage-fixtures.ts';
 import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
 import { FIRST_PART } from '#tests/helpers/stage-server.ts';
@@ -24,13 +24,11 @@ const WHOLE = 'tests/whole';
 const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
 /**
- * Starts the Stage and answers its warning, which begins the Show.
+ * Starts the ready Stage, and waits until its Show plays.
  */
 const begun = Effect.fnUntraced(function* (page: Page) {
-  yield* pressed(page, 'Start the Stage');
-  yield* screenShown(page, 'This Show has flashing lights');
-  yield* pressed(page, 'Play with softened flashes');
-  yield* screenShown(page, 'The Show is playing');
+  yield* stageStarted(page);
+  yield* showPlayed(page);
 });
 
 /**
@@ -75,7 +73,6 @@ layer(Layer.merge(INSTALL_PLATFORM, NodeHttpClient.layerUndici), {
         const { open, pid, server } = yield* readyToOpen(WHOLE);
         const { application, page } = yield* open();
 
-        yield* screenShown(page, 'The Stage is ready');
         yield* begun(page);
 
         const firstPid = yield* pid;
@@ -123,18 +120,21 @@ layer(Layer.merge(INSTALL_PLATFORM, NodeHttpClient.layerUndici), {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()) || !inject('isVoiceFetched'))(
-    'speaks an artist and serves the announcement to the Stage it starts, on the port it hands it',
+    'speaks the artist typed on the page, and serves the announcement to the Stage it starts, on the port it hands it',
     () => {
       return Effect.gen(function* () {
         const { announcementsVariables, folder, open, pid } = yield* readyToOpen(WHOLE);
 
         const { application, page } = yield* open({
-          WHOLE_ARTIST: 'Daft Punk',
           WHOLE_VOICE: VOICE_FOLDER,
         });
 
-        yield* screenShown(page, 'The Stage is ready');
-        yield* begun(page);
+        yield* stageStarted(page);
+        yield* typed(page, {
+          label: 'Artist',
+          text: 'Daft Punk',
+        });
+        yield* showPlayed(page);
         yield* pid;
 
         const variables = yield* announcementsVariables;

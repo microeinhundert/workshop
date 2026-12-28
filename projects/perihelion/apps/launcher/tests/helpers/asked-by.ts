@@ -5,10 +5,10 @@ import { type CommandForm, doCommand } from '#src/pages/launcher-page/launcher-c
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
- * What a button asks of the page: to send a form, to keep an answer, to close the page about reports, or to turn the
- * Show from playing to paused or back.
+ * What a button asks of the page: to send a form, to keep an answer, to close the page about reports, to begin the
+ * Show with what stands in the fields, or to turn it from playing to paused or back.
  */
-export type Asked = 'closed' | 'turned' | boolean | CommandForm;
+export type Asked = 'begun' | 'closed' | 'turned' | boolean | CommandForm;
 
 /**
  * Everything a button with the command asks of the page, in its order.
@@ -27,6 +27,9 @@ export const askedBy = (command: ScreenCommand): readonly Asked[] => {
 
   doCommand({
     answer: ask,
+    begin: () => {
+      ask('begun');
+    },
     close: () => {
       ask('closed');
     },

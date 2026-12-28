@@ -1,16 +1,11 @@
-import { Function, Match, Option } from 'effect';
+import { Function, Match } from 'effect';
 
 import type { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { failurePage, failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { amountsUpTo, type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
-import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
-
-/**
- * A Stage that runs and answers.
- */
-type RunningStage = (typeof StageRun.cases.Running)['Type'];
+import { CLOSE_STAGE, type PageOfShow, runningScreen } from '#src/pages/launcher-page/show-screens.ts';
 
 /**
  * A poster about the Stage.
@@ -32,15 +27,6 @@ const STILL_POSTER: Pick<StagePoster, 'actions' | 'kind' | 'progress'> = {
 const WORKING_POSTER: Pick<StagePoster, 'actions' | 'kind' | 'progress'> = {
   ...STILL_POSTER,
   progress: ScreenProgress.cases.Work.make({}),
-};
-
-/**
- * The button that closes the Stage.
- */
-const CLOSE_STAGE: ScreenAction = {
-  command: 'stop',
-  label: 'Close the Stage',
-  rank: 'quiet',
 };
 
 /**
@@ -146,36 +132,6 @@ const STARTING_POSTER: StagePoster = {
 };
 
 /**
- * The warning of flashing light, which stands before the Show and takes the page for itself.
- */
-const FLASH_WARNING_PAGE: PageScreen<StageKey> = {
-  actions: [
-    {
-      command: 'soften',
-      label: 'Play with softened flashes',
-      rank: 'main',
-    },
-    {
-      command: 'flash',
-      label: 'Play with full flashes',
-      rank: 'other',
-    },
-    CLOSE_STAGE,
-  ],
-  caption: Option.none(),
-  facts: [['Strobes flash across the whole Hall, up to 3 times a second.'], ['Softened, the strobes only glow.', 'That lowers the risk, but doesn’t remove it.']],
-  key: 'flash-warning',
-  kind: 'page',
-  lead: ['Flashing lights can set off seizures in people with photosensitive epilepsy.'],
-  light: {
-    kind: 'unlit',
-  },
-  note: Option.none(),
-  title: ['This Show has', 'flashing lights'],
-  tone: 'warning',
-};
-
-/**
  * The poster of a Stage that is gone without the Launcher having closed it: the person closed its window, or it ended
  * or stopped answering by itself. Which of them it was is not known, so the poster claims none, and its light is low
  * and not out.
@@ -188,7 +144,7 @@ const LOST_POSTER: StagePoster = {
     kind: 'low',
   },
   title: 'The Stage is no longer running',
-  words: ['Its window was closed, or it stopped answering.', 'Start it again, and the Show plays from the beginning.'],
+  words: ['Its window was closed, or it stopped answering.', 'Start it again, and the Show begins anew.'],
 };
 
 /**
@@ -222,71 +178,6 @@ const VERSION_MISMATCH_PAGE: PageScreen<StageKey> = failurePage({
 });
 
 /**
- * What a Show has of its own beside how far it is.
- */
-interface ShowPart extends Pick<StagePoster, 'actions' | 'title' | 'words'> {
-  readonly lightKind: 'line' | 'line-low';
-}
-
-/**
- * What a Show has of its own while it plays.
- */
-const PLAYING: ShowPart = {
-  actions: [
-    {
-      command: 'pause',
-      label: 'Pause',
-      rank: 'main',
-    },
-    CLOSE_STAGE,
-  ],
-  lightKind: 'line',
-  title: 'The Show is playing',
-  words: ['Watch it in the Stage’s window.', 'When it ends, it starts over.'],
-};
-
-/**
- * What a Show has of its own while it rests.
- */
-const PAUSED: ShowPart = {
-  actions: [
-    {
-      command: 'play',
-      label: 'Play',
-      rank: 'main',
-    },
-    CLOSE_STAGE,
-  ],
-  lightKind: 'line-low',
-  title: 'The Show is paused',
-  words: ['Press play to go on from here, or pick another moment on the line.'],
-};
-
-/**
- * The screen of a Stage that runs and answers.
- */
-const runningScreen = ({ isFlashWarningGiven, isPlaying, seconds }: RunningStage): StageScreen => {
-  if (!isFlashWarningGiven) {
-    return FLASH_WARNING_PAGE;
-  }
-
-  const { lightKind, ...show } = isPlaying ? PLAYING : PAUSED;
-
-  return {
-    ...STILL_POSTER,
-    ...show,
-    key: 'running',
-    light: {
-      kind: lightKind,
-      part: seconds / SHOW_SECONDS,
-    },
-    progress: ScreenProgress.cases.Show.make({
-      seconds,
-    }),
-  };
-};
-
-/**
  * The poster of a Stage that was asked to close and has not yet.
  */
 const CLOSING_POSTER: StagePoster = {
@@ -300,17 +191,21 @@ const CLOSING_POSTER: StagePoster = {
 };
 
 /**
- * What the page itself knows of the Stage beside the Launcher: whether it was asked to close, last of all commands.
+ * What the page itself knows of the Stage beside the Launcher: whether it was asked to close, last of all commands, and
+ * what it knows of its Show.
  */
-export interface AskedOfStage {
+export interface PageOfStage {
   readonly isStopAsked: boolean;
+  readonly show: PageOfShow;
 }
 
 /**
  * What there is to show of the Stage: what it does where there is something to say of that, and otherwise how far its
  * installation is.
  */
-export const launcherScreen = ({ install, run }: Pick<LauncherSnapshot, 'install' | 'run'>, { isStopAsked }: AskedOfStage): StageScreen => {
+export const launcherScreen = (snapshot: Omit<LauncherSnapshot, 'reports'>, { isStopAsked, show }: PageOfStage): StageScreen => {
+  const { install, run } = snapshot;
+
   if (isStopAsked && StageRun.isAnyOf(['Running', 'Starting'])(run)) {
     return CLOSING_POSTER;
   }
@@ -318,7 +213,9 @@ export const launcherScreen = ({ install, run }: Pick<LauncherSnapshot, 'install
   return Match.valueTags(run, {
     Lost: Function.constant(LOST_POSTER),
     PortTaken: Function.constant(PORT_TAKEN_PAGE),
-    Running: runningScreen,
+    Running: (stage) => {
+      return runningScreen(stage, snapshot, show);
+    },
     Starting: Function.constant(STARTING_POSTER),
     Stopped: () => {
       return installScreen(install);

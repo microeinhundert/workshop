@@ -4,7 +4,7 @@ import { expect, spyOn, userEvent, within } from 'storybook/test';
 import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.tsx';
 import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import { OPENING_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
-import type { PressedButton } from '#tests/helpers/measured-screens.ts';
+import type { FilledField, PressedButton } from '#tests/helpers/measured-screens.ts';
 
 /**
  * What a story of a screen shows: the screen, by its name in the list the test of the layout measures.
@@ -103,17 +103,31 @@ const settled = async ({ ownerDocument }: HTMLElement) => {
 };
 
 /**
- * Presses a button, and waits for the words it leads to.
+ * Writes the texts into their fields, each at once, as from the clipboard.
  */
-const press = async (canvasElement: HTMLElement, { button, shown }: PressedButton) => {
+const fill = async (canvasElement: HTMLElement, [field, ...rest]: readonly FilledField[]) => {
+  if (Predicate.isUndefined(field)) {
+    return;
+  }
+
+  await userEvent.click(within(canvasElement).getByLabelText(field.label));
+  await userEvent.paste(field.text);
+  await fill(canvasElement, rest);
+};
+
+/**
+ * Fills in what comes before a press, presses the button or the switch, and waits for the words it leads to.
+ */
+const press = async (canvasElement: HTMLElement, { button, fills = [], role = 'button', shown }: PressedButton) => {
   const canvas = within(canvasElement);
 
-  const found = await canvas.findByRole('button', {
+  const found = await canvas.findByRole(role, {
     name: button,
   });
 
+  await fill(canvasElement, fills);
   await userEvent.click(found);
-  await canvas.findByText(shown, {
+  await canvas.findAllByText(shown, {
     exact: false,
   });
 };

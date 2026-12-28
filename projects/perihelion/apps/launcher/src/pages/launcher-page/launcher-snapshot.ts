@@ -1,7 +1,10 @@
 import { Effect, Schema, Stream } from 'effect';
 
+import { Announcements } from '#src/features/announcement/model/announcements.ts';
+import { VoiceState } from '#src/features/announcement/model/voice-state.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { ReportsState } from '#src/features/reports/model/reports-state.ts';
@@ -12,8 +15,13 @@ import { Reports } from '#src/features/reports/model/reports.ts';
  */
 export const LauncherSnapshot = Schema.Struct({
   install: InstallState,
+  /**
+   * Whether the Opening plays before a Show that is started.
+   */
+  isOpeningPlayed: Schema.Boolean,
   reports: ReportsState,
   run: StageRun,
+  voice: VoiceState,
 });
 
 /**
@@ -25,16 +33,20 @@ export type LauncherSnapshot = typeof LauncherSnapshot.Type;
  * What the page shows, now and from now on.
  */
 export const launcherSnapshots = Effect.gen(function* () {
+  const announcements = yield* Announcements;
+  const openingSetting = yield* OpeningSetting;
   const stageInstall = yield* StageInstall;
   const stageControl = yield* StageControl;
   const reports = yield* Reports;
 
-  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes).pipe(
-    Stream.map(([install, areReported, run]): LauncherSnapshot => {
+  return Stream.zipLatestAll(stageInstall.changes, openingSetting.changes, reports.changes, stageControl.changes, announcements.voice).pipe(
+    Stream.map(([install, isOpeningPlayed, areReported, run, voice]): LauncherSnapshot => {
       return {
         install,
+        isOpeningPlayed,
         reports: areReported,
         run,
+        voice,
       };
     }),
   );

@@ -1,4 +1,4 @@
-import { Array, Function } from 'effect';
+import { Array, Function, Option } from 'effect';
 
 import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, ReleaseMissing, ReleasesUntrusted, SourceUnknown, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
@@ -27,10 +27,24 @@ const INSTALLED = InstallState.cases.Installed.make({
 });
 
 /**
+ * What the Launcher knows of the Opening beside the Stage: whether it plays, and how its voice is.
+ */
+type HeldOpening = Pick<typeof HeldState.Type, 'isOpeningPlayed' | 'voice'>;
+
+/**
+ * An Opening that plays before a Show, whose voice has what it needs.
+ */
+const PLAYED: HeldOpening = {
+  isOpeningPlayed: true,
+  voice: 'ready',
+};
+
+/**
  * An installation while no Stage runs.
  */
 const installing = (install: InstallState): HeldStateMaker => {
   return Function.constant({
+    ...PLAYED,
     install,
     run: StageRun.cases.Stopped.make({}),
   });
@@ -39,8 +53,9 @@ const installing = (install: InstallState): HeldStateMaker => {
 /**
  * An installed Stage in this state.
  */
-const running = (run: StageRun): HeldStateMaker => {
+const running = (run: StageRun, opening = PLAYED): HeldStateMaker => {
   return Function.constant({
+    ...opening,
     install: INSTALLED,
     run,
   });
@@ -52,6 +67,7 @@ const running = (run: StageRun): HeldStateMaker => {
 const failed = (failure: () => InstallFailure): HeldStateMaker => {
   return () => {
     return {
+      ...PLAYED,
       install: InstallState.cases.Failed.make({
         failure: failure(),
       }),
@@ -79,6 +95,41 @@ const showing = (isFlashWarningGiven: boolean, isPlaying: boolean): HeldStateMak
       isPlaying,
       seconds: 80,
     }),
+  );
+};
+
+/**
+ * A Stage that waits at the beginning of its Show.
+ */
+const beginning = (isOpeningPlayed: boolean): HeldStateMaker => {
+  return running(
+    StageRun.cases.Running.make({
+      isFlashWarningGiven: true,
+      isPlaying: false,
+      seconds: 0,
+    }),
+    {
+      isOpeningPlayed,
+      voice: 'ready',
+    },
+  );
+};
+
+/**
+ * A Stage whose Opening is a little further than its middle.
+ */
+const opening = (isPlaying: boolean, voice: HeldOpening['voice']): HeldStateMaker => {
+  return running(
+    StageRun.cases.Running.make({
+      isFlashWarningGiven: true,
+      isPlaying,
+      openingSecondsLeft: Option.some(11),
+      seconds: 0,
+    }),
+    {
+      isOpeningPlayed: true,
+      voice,
+    },
   );
 };
 
@@ -121,6 +172,16 @@ export const PORT_TAKEN = running(StageRun.cases.PortTaken.make({}));
  * A Stage that waits for the answer to its warning.
  */
 export const WARNING = showing(false, false);
+
+/**
+ * A Stage whose Show can be started, with the Opening before it.
+ */
+export const BEGINNING = beginning(true);
+
+/**
+ * A Stage whose Opening plays.
+ */
+export const OPENING = opening(true, 'ready');
 
 /**
  * A Stage whose Show plays.
@@ -209,6 +270,30 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.appendAll(
     {
       name: 'the warning of flashing light',
       state: WARNING,
+    },
+    {
+      name: 'a Show to be started',
+      state: BEGINNING,
+    },
+    {
+      name: 'a Show without its Opening',
+      state: beginning(false),
+    },
+    {
+      name: 'a playing Opening',
+      state: OPENING,
+    },
+    {
+      name: 'an Opening whose voice gets ready',
+      state: opening(true, 'preparing'),
+    },
+    {
+      name: 'an Opening without its voice',
+      state: opening(true, 'silent'),
+    },
+    {
+      name: 'a paused Opening',
+      state: opening(false, 'ready'),
     },
     {
       name: 'a playing Show',

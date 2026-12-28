@@ -5,6 +5,7 @@ import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { recordedOpeningLayer } from '#tests/helpers/recorded-opening.ts';
 
 /**
  * What the recorded Stage is: how far its installation is, and whether it takes a command.
@@ -113,10 +114,10 @@ const stageControlLayer = (stage: RecordedStage) => {
 };
 
 /**
- * The services of the routes, with a Stage that only writes down what it is told.
+ * The services of the routes, with a Stage and an Opening that only write down what they are told.
  */
 export const recordedStageLayer = (stage: RecordedStage) => {
-  return Layer.merge(stageInstallLayer(stage), stageControlLayer(stage));
+  return Layer.mergeAll(stageInstallLayer(stage), stageControlLayer(stage), recordedOpeningLayer(stage));
 };
 
 /**

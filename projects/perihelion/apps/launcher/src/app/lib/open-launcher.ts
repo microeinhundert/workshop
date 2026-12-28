@@ -44,7 +44,8 @@ const SHELL: LauncherShell = {
 };
 
 /**
- * The menu: what every app has of its own, and its window.
+ * The menu: what every app has of its own, what a field is edited with, whose keys work only where the menu has them,
+ * and its window.
  */
 const LAUNCHER_MENU = Menu.buildFromTemplate([
   {
@@ -72,6 +73,9 @@ const LAUNCHER_MENU = Menu.buildFromTemplate([
         role: 'quit',
       },
     ],
+  },
+  {
+    role: 'editMenu',
   },
   {
     role: 'windowMenu',

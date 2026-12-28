@@ -1,9 +1,11 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { outcomeOf, type RouteOutcome } from '@microeinhundert/effect-router';
+import { ArtistName } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Function, Match, Option, Record, Schema, SchemaTransformation } from 'effect';
 
 import type { TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { CommandFailure } from '#src/pages/launcher-page/launcher-failures.ts';
+import { EMPTY_FIELDS, nameIn, type OpeningFields } from '#src/pages/launcher-page/opening-fields.ts';
 import { CHOICE_NOT_KEPT } from '#src/pages/launcher-page/reports-words.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
@@ -60,6 +62,28 @@ export const FlashWarningForm = Schema.Struct({
 type FlashWarningFields = (typeof FlashWarningForm)['Encoded'];
 
 /**
+ * What the page sends to start the Show: whether the Opening plays before it, and who it announces, where the person
+ * said so.
+ */
+export const ShowForm = Schema.Struct({
+  artist: Schema.optionalKey(ArtistName),
+  hasOpening: FormBoolean,
+  sayAs: Schema.optionalKey(ArtistName),
+});
+
+/**
+ * What the page sends to choose whether the Opening plays.
+ */
+export const OpeningForm = Schema.Struct({
+  isPlayed: FormBoolean,
+});
+
+/**
+ * The fields of the form that chooses whether the Opening plays.
+ */
+type OpeningChoiceFields = (typeof OpeningForm)['Encoded'];
+
+/**
  * What the page sends to choose whether reports are sent.
  */
 export const ReportsForm = Schema.Struct({
@@ -109,6 +133,38 @@ const flashWarningForm = (areSoftened: boolean): CommandForm => {
 };
 
 /**
+ * The form that starts the Show from its beginning. Without the Opening nobody is announced, so it names nobody then.
+ */
+export const showForm = (typed: OpeningFields, hasOpening: boolean): CommandForm => {
+  const { artist, sayAs } = hasOpening ? typed : EMPTY_FIELDS;
+
+  const fields = Record.getSomes({
+    artist: nameIn(artist),
+    hasOpening: Option.some(`${hasOpening}`),
+    sayAs: nameIn(sayAs),
+  });
+
+  return {
+    fields,
+    path: '/show/start',
+  };
+};
+
+/**
+ * The form that chooses whether the Opening plays.
+ */
+export const openingForm = (isPlayed: boolean): CommandForm => {
+  const fields: OpeningChoiceFields = {
+    isPlayed: `${isPlayed}`,
+  };
+
+  return {
+    fields,
+    path: '/opening/choice',
+  };
+};
+
+/**
  * The form that chooses whether reports are sent.
  */
 export const reportsForm = (areSent: boolean): CommandForm => {
@@ -139,10 +195,12 @@ export const STOP_FORM = emptyForm('/stage/stop');
 
 /**
  * What a button of a screen asks the page to do: to send a form to the Launcher, to answer whether reports are sent, to
- * play or pause the Show where the timeline stands, or to close the page about reports.
+ * begin the Show with what stands in the fields, to play or pause it where the timeline stands, or to close the page
+ * about reports.
  */
 interface CommandWork {
   readonly answer: (areSent: boolean) => void;
+  readonly begin: () => void;
   readonly close: () => void;
   readonly send: (form: CommandForm) => void;
   readonly turn: () => void;
@@ -183,6 +241,9 @@ const turning: ButtonWork = ({ turn }) => {
  */
 const BUTTON_WORKS = LookupTable.make<ScreenCommand, ButtonWork>({
   agree: answering(true),
+  begin: ({ begin }) => {
+    begin();
+  },
   close: ({ close }) => {
     close();
   },
@@ -191,6 +252,13 @@ const BUTTON_WORKS = LookupTable.make<ScreenCommand, ButtonWork>({
   pause: turning,
   play: turning,
   retry: sending(emptyForm('/install/retry')),
+  rewind: sending(
+    transportForm({
+      isPlaying: false,
+      seconds: 0,
+    }),
+  ),
+  skip: sending(emptyForm('/show/skip-opening')),
   soften: sending(flashWarningForm(true)),
   start: sending(emptyForm('/stage/start')),
   stop: sending(STOP_FORM),
@@ -212,6 +280,7 @@ export const doCommand = (work: CommandWork) => {
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
+    OpeningNotKept: Function.constant(['Your choice holds, but could not be saved.', 'Look whether this computer has room left.']),
     StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
     StageNotInstalled: Function.constant(['The Stage is no longer on this computer.', 'Close the Launcher and open it again to download it.']),
   });

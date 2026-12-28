@@ -89,6 +89,49 @@ RefusedAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
 RefusedAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * The Stage does not skip its Opening, which plays on. Nothing on a poster is wider than its three buttons.
+ */
+export const RefusedSkip = meta.story({
+  args: {
+    screen: 'a refused skip',
+  },
+  name: 'Refused skip',
+});
+
+RefusedSkip.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedSkip.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Stage does not start its Show. The longest names there may be stay in their fields for the next try.
+ */
+export const RefusedShow = meta.story({
+  args: {
+    screen: 'a refused start of the longest names',
+  },
+  name: 'Refused Show',
+});
+
+RefusedShow.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedShow.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Opening is turned off, but that cannot be saved. It stays off until the Launcher is closed.
+ */
+export const UnkeptOpening = meta.story({
+  args: {
+    screen: 'an Opening whose choice could not be kept',
+  },
+  name: 'Unkept Opening',
+  tags: ['picture'],
+});
+
+UnkeptOpening.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+UnkeptOpening.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
  * The start in the header of the question is refused, and said where the question has its note.
  */
 export const AskedWhileGone = meta.story({
