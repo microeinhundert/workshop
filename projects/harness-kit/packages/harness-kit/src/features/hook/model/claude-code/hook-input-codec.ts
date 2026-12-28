@@ -285,6 +285,27 @@ export const HookEventSchema = Schema.Literals(HookInputSchema.discriminants);
 export type HookEvent = typeof HookEventSchema.Type;
 
 /**
+ * The hook events of a tool call, whose calls name a tool and its input: Claude Code matches a hook entry of one by its
+ * tool.
+ */
+export const TOOL_EVENTS = Tuple.make('PostToolUse', 'PreToolUse');
+
+/**
+ * A tool call, before or after it runs: a hook call of one of {@link TOOL_EVENTS}.
+ */
+export type ToolUse = Extract<
+  HookInput,
+  {
+    readonly _tag: (typeof TOOL_EVENTS)[number];
+  }
+>;
+
+/**
+ * Whether a hook call is a {@link ToolUse}.
+ */
+export const isToolUse = HookInputSchema.isAnyOf(TOOL_EVENTS);
+
+/**
  * The part of every Claude Code hook payload read first: the event it was sent for.
  */
 const HookEnvelopeSchema = Schema.Struct({

@@ -1,7 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
-import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookEvent, HookEventSchema, TOOL_EVENTS } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 import { installCheckStep } from '#src/features/settings/model/npm-install-check.ts';
@@ -222,11 +222,6 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
  * What the hook entries take from a Policy: the events and tools it runs for, and how long it may take.
  */
 type HookedPolicy = Pick<Policy, 'events' | 'failMode' | 'timeout' | 'tools'>;
-
-/**
- * The events whose tool the settings match.
- */
-const TOOL_EVENTS: readonly HookEvent[] = ['PreToolUse', 'PostToolUse'];
 
 /**
  * The `matcher` of an event's entry: the tools of its Policies on a tool event, none (every tool) when one of them runs
