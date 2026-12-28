@@ -45,6 +45,11 @@ const closeWhenStuck = Effect.fn('closeWhenStuck')(function* ({ page, project, t
     Effect.catch(Effect.failCause),
     Effect.timeout(LONGEST_CLOSE),
     Effect.tapCause((cause) => {
+      // The page has said something after all, so nobody waits for its end any more.
+      if (Cause.hasInterruptsOnly(cause)) {
+        return Effect.void;
+      }
+
       return Effect.sync(() => {
         logger.error(`The stuck page could not be closed, so the run has to be ended by hand: ${Cause.pretty(cause)}`);
       });
