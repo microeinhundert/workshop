@@ -24,16 +24,16 @@ const WATCHED: MutationObserverInit = {
 };
 
 /**
- * What a person does to a page that it may answer in words: a press of a key or of the pointer. A click is among them
- * for a test that sends one without the pointer.
+ * The keys whose press on a button brings a click with it.
  */
-const DEEDS = ['keydown', 'pointerdown', 'click'];
+const CLICKING_KEYS = ['Enter', ' '];
 
 /**
- * What has been heard of a page: how often the person has pressed something, the last words of each live region, and
- * everything read out, in order.
+ * What has been heard of a page: how often the person has pressed something, whether the last press still brings its
+ * click, the last words of each live region, and everything read out, in order.
  */
 interface Hearing {
+  readonly bringsClick: MutableRef.MutableRef<boolean>;
   readonly done: MutableRef.MutableRef<number>;
   readonly heard: MutableRef.MutableRef<readonly Spoken[]>;
   readonly lastWords: MutableHashMap.MutableHashMap<Element, string>;
@@ -104,10 +104,65 @@ const hear = ({ done, heard, lastWords }: Hearing, region: Element) => {
 };
 
 /**
- * Listens to the live regions of the page from now on.
+ * Counts a press, and notes whether a click comes with it.
+ */
+const press = ({ bringsClick, done }: Hearing, brings: boolean) => {
+  MutableRef.increment(done);
+  MutableRef.set(bringsClick, brings);
+};
+
+/**
+ * Counts a click that no press brought.
+ */
+const click = ({ bringsClick, done }: Hearing) => {
+  if (!MutableRef.get(bringsClick)) {
+    MutableRef.increment(done);
+  }
+
+  MutableRef.set(bringsClick, false);
+};
+
+/**
+ * Counts what the person does to the page that it may answer in words, until the signal ends it: a press of a key or
+ * of the pointer. A click that such a press brings is that press, so that words said at both count as said twice; a
+ * click a test sends by itself is a press of its own.
+ */
+const countPresses = (hearing: Hearing, signal: AbortSignal) => {
+  // In the capture phase, so that a part that stops the event is counted too.
+  const heard: AddEventListenerOptions = {
+    capture: true,
+    signal,
+  };
+
+  document.addEventListener(
+    'keydown',
+    ({ key }) => {
+      press(hearing, Array.contains(CLICKING_KEYS, key));
+    },
+    heard,
+  );
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      press(hearing, true);
+    },
+    heard,
+  );
+  document.addEventListener(
+    'click',
+    () => {
+      click(hearing);
+    },
+    heard,
+  );
+};
+
+/**
+ * Listens to the live regions of the page, and to what the person does to it, from now on.
  */
 export const listen = (): Listener => {
   const hearing: Hearing = {
+    bringsClick: MutableRef.make(false),
     done: MutableRef.make(0),
     heard: MutableRef.make<readonly Spoken[]>([]),
     lastWords: MutableHashMap.empty(),
@@ -121,22 +176,8 @@ export const listen = (): Listener => {
 
   const deeds = new AbortController();
 
-  /**
-   * Counts one more press.
-   */
-  const count = () => {
-    MutableRef.increment(hearing.done);
-  };
-
   observer.observe(document, WATCHED);
-
-  // In the capture phase, so that a part that stops the event is counted too.
-  Array.forEach(DEEDS, (deed) => {
-    document.addEventListener(deed, count, {
-      capture: true,
-      signal: deeds.signal,
-    });
-  });
+  countPresses(hearing, deeds.signal);
 
   return {
     stop: () => {
