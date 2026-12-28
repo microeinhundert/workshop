@@ -1,7 +1,7 @@
-import { Function, Match, Schema } from 'effect';
+import { Function, Match } from 'effect';
 
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/version-list/model/source-failures.ts';
+import { isWordedFault } from '#src/features/version-list/model/source-failures.ts';
 
 /**
  * Why an installation failed, in the few words a log may hold: this package's own where it found the fault, and
@@ -12,7 +12,7 @@ export const failureReason = Match.type<InstallFailure>().pipe(
   Match.tag('SourceUnknown', 'VersionMissing', 'DiskFull', Function.constant('none')),
   Match.when(
     {
-      cause: Schema.is(SourceFault),
+      cause: isWordedFault,
     },
     ({ cause }) => {
       return cause.message;

@@ -3,7 +3,7 @@ import { PlatformError } from 'effect';
 
 import { failureReason } from '#src/features/install/model/failure-reason.ts';
 import { ArchiveDamaged, DiskFull, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionMissing } from '#src/features/install/model/install-failures.ts';
-import { SourceFault } from '#src/features/version-list/model/source-failures.ts';
+import { ListUnsigned, SourceFault, VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
 import { UnpackingRefused } from '#src/shared/model/unpacking-failures.ts';
 
 describe('failureReason', () => {
@@ -31,6 +31,16 @@ describe('failureReason', () => {
     });
 
     assert.strictEqual(failureReason(failure), 'The source answered 404.');
+  });
+
+  it('says in words that no trusted key has signed the list', () => {
+    const failure = VersionListUntrusted.make({
+      cause: ListUnsigned.make({
+        message: 'No trusted key has signed the list as it is.',
+      }),
+    });
+
+    assert.strictEqual(failureReason(failure), 'No trusted key has signed the list as it is.');
   });
 
   it('is the kind alone of an error that keeps it in a reason', () => {

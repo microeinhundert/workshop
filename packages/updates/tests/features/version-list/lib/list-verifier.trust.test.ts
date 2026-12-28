@@ -7,7 +7,7 @@ import { SecureRandom, Signature } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
 
 import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
-import { SourceFault, VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
+import { ListUnsigned, SourceFault, VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
 import { PLAYER, VIEWER } from '#tests/helpers/example-products.ts';
 import { COMMON, handSigned, LISTED, newKey, signatureBy, VIEWER_LIST } from '#tests/helpers/hand-signed.ts';
 
@@ -40,12 +40,12 @@ const Place = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLes
 const Change = Schema.Int.check(Schema.isGreaterThan(0), Schema.isLessThan(256));
 
 /**
- * What a reading fails with where something is wrong with the list, in words.
+ * What a reading fails with where the list is of the product with this identifier and not of the one that is read.
  */
-const untrusted = (message: string) => {
+const ofAnother = (product: string) => {
   return VersionListUntrusted.make({
     cause: SourceFault.make({
-      message,
+      message: `The list is of another product. It names ${product}.`,
     }),
   });
 };
@@ -54,7 +54,11 @@ const untrusted = (message: string) => {
  * What a reading fails with where no trusted key has signed the list as it is.
  */
 const notSigned = () => {
-  return untrusted('No trusted key has signed the list as it is.');
+  return VersionListUntrusted.make({
+    cause: ListUnsigned.make({
+      message: 'No trusted key has signed the list as it is.',
+    }),
+  });
 };
 
 /**
@@ -237,7 +241,7 @@ layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
       const asPlayer = yield* Effect.flip(readPlayerList(ofViewer.text, [key.publicBytes]));
       const asViewer = yield* Effect.flip(readViewerList(ofPlayer.text, [key.publicBytes]));
 
-      deepStrictEqual([asPlayer, asViewer], [untrusted('The list is of another product.'), untrusted('The list is of another product.')]);
+      deepStrictEqual([asPlayer, asViewer], [ofAnother('invalid.example.viewer'), ofAnother('invalid.example.player')]);
     });
   });
 });

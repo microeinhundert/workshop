@@ -3,8 +3,11 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, String, Struct } from 'effect';
 
+import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
+import { readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
+import { PLAYER } from '#tests/helpers/example-products.ts';
 import { furtherArguments, removalArguments, runRemoveViewer, runSignViewer, viewerArguments, viewerListIn } from '#tests/helpers/signing-runs.ts';
 import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
@@ -141,7 +144,33 @@ layer(COMMAND_PLATFORM, {
 
       const { after, before, message } = yield* refusalOf(list, args);
 
-      assert.include(message, `${list} is no list to go on with. SchemaError(Expected a valid JSON string). `);
+      assert.strictEqual(message, `${list} is no list to go on with. SchemaError(Expected a valid JSON string).`);
+      assert.strictEqual(after, before);
+    });
+  });
+
+  it.effect('takes no list of another product, and says of which it is and nothing of keys', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { key, list } = yield* begunList;
+      const signingKey = yield* readSigningKey(key.file);
+
+      const ofPlayer = yield* listSigner(PLAYER)(signingKey, {
+        sequence: 1,
+        versions: [],
+      });
+
+      yield* fileSystem.writeFileString(list, ofPlayer);
+
+      const args = yield* furtherArguments({
+        key: key.file,
+        list,
+        version: '1.5.0',
+      });
+
+      const { after, before, message } = yield* refusalOf(list, args);
+
+      assert.strictEqual(message, `${list} is no list to go on with. The list is of another product. It names invalid.example.player.`);
       assert.strictEqual(after, before);
     });
   });
