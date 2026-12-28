@@ -104,7 +104,7 @@ layer(NodeServices.layer)('Repository check of dependency updates', (it) => {
     });
   });
 
-  it.effect('fails a deleted, an added and an unreadable file, whatever versions they name', () => {
+  it.effect('fails a manifest that drops its dependency, an added workflow and a deleted one', () => {
     return Effect.gen(function* () {
       const base = yield* baseFiles;
 

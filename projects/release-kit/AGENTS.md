@@ -27,7 +27,7 @@ Operating release-kit in this repository (a changeset for a change to a released
 ## Domain
 
 - The terms are in [`GLOSSARY.md`](GLOSSARY.md). A release-kit **Project** is what one `release.config.ts` declares, not a project of this repository.
-- The decisions are [`docs/adr/`](docs/adr) (0020 to 0028 and 0043).
+- The decisions are [`docs/adr/`](docs/adr) (0020 to 0028, 0043 and 0046).
 
 ## Read before you act
 

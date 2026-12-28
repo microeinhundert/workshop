@@ -2,23 +2,8 @@ import { isJsonObject } from '@microeinhundert/effect-kit';
 import { DEPENDENCY_FIELDS } from '@microeinhundert/workspaces';
 import { Array, Equal, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
+import { type FileChange, fileName } from '#src/features/check/model/file-change.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
-
-/**
- * A file a pull request (or the commits since a release) changed, by its path relative to the repository root, with
- * its text before and after.
- */
-export interface FileChange {
-  /**
-   * Its text after the change; none where the change deleted it, or where its content was not read.
-   */
-  readonly after: Option.Option<string>;
-  /**
-   * Its text before the change; none where the change created it, or where its content was not read.
-   */
-  readonly before: Option.Option<string>;
-  readonly path: string;
-}
 
 /**
  * The folder of the repository's changesets, release metadata that no artifact ships: added by a contributor, deleted
@@ -129,13 +114,6 @@ const addsOnlySections = (before: Option.Option<string>, after: string) => {
       });
     },
   });
-};
-
-/**
- * The name of a file, after its last slash.
- */
-const fileName = (path: string) => {
-  return Array.lastNonEmpty(String.split(path, '/'));
 };
 
 /**

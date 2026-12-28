@@ -1,25 +1,42 @@
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect, Option, type Predicate } from 'effect';
 
-import { changesetFile, type FileChange, isJudgedByContent, isVersioningWrite } from '#src/features/check/model/versioning-writes.ts';
+import { isDependencyUpdate, mayUpdateDependencies } from '#src/features/check/model/dependency-updates.ts';
+import type { FileChange } from '#src/features/check/model/file-change.ts';
+import { changesetFile, isJudgedByContent, isVersioningWrite } from '#src/features/check/model/versioning-writes.ts';
 import { Git, type GitPort } from '#src/shared/api/git.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
 
 /**
- * A changed file with its text before and after, read only where its content decides whether versioning wrote it.
+ * Which changed files need no changeset, judged by their content.
  */
-const changeOf = (git: GitPort, root: string, base: string) => {
+interface LeavingOut {
+  /**
+   * Whether a change is left out; one whose texts were not read has none.
+   */
+  readonly leavesOut: Predicate.Predicate<FileChange>;
+  /**
+   * Whether the texts of the file at a path are needed to tell.
+   */
+  readonly readsTexts: Predicate.Predicate<string>;
+}
+
+/**
+ * A changed file whose texts tell nothing, so they are not read.
+ */
+const unreadChange = (path: string): FileChange => {
+  return {
+    after: Option.none(),
+    before: Option.none(),
+    path,
+  };
+};
+
+/**
+ * A changed file with its text at the given commit and at the checked-out one.
+ */
+const readChange = (git: GitPort, root: string, base: string) => {
   return Effect.fnUntraced(function* (path: string) {
-    if (!isJudgedByContent(path)) {
-      const change: FileChange = {
-        after: Option.none(),
-        before: Option.none(),
-        path,
-      };
-
-      return change;
-    }
-
     const before = yield* git.fileAt(root, base, path);
     const after = yield* git.fileAt(root, 'HEAD', path);
 
@@ -34,28 +51,106 @@ const changeOf = (git: GitPort, root: string, base: string) => {
 };
 
 /**
+ * Where the changes are counted from: the repository's root, the commit the counting starts at and the files changed
+ * since.
+ */
+interface CountedChanges {
+  readonly base: string;
+  readonly changed: readonly string[];
+  readonly root: string;
+}
+
+/**
+ * The changed files, relative to the root, without those left out.
+ */
+const withoutLeftOut = Effect.fnUntraced(function* ({ base, changed, root }: CountedChanges, { leavesOut, readsTexts }: LeavingOut) {
+  const git = yield* Git;
+  const read = readChange(git, root, base);
+
+  const changes = yield* Effect.forEach(
+    changed,
+    (path) => {
+      if (!readsTexts(path)) {
+        return Effect.succeed(unreadChange(path));
+      }
+
+      return read(path);
+    },
+    {
+      concurrency: 8,
+    },
+  );
+
+  return Array.flatMap(changes, (change) => {
+    if (leavesOut(change)) {
+      return [];
+    }
+
+    return [change.path];
+  });
+});
+
+/**
  * The files, relative to the root, that the checked-out commit changed since where its history meets the given
  * revision (a pull request's base, a release tag), leaving out what versioning wrote, judged by content.
  */
 export const changesSince = Effect.fn('changesSince')(function* (root: string, revision: string, workspaces: readonly Workspace[]) {
   const git = yield* Git;
   const base = yield* git.mergeBase(root, revision);
-  const paths = yield* git.changedPaths(root, base);
+  const changed = yield* git.changedPaths(root, base);
 
   const names = Array.map(workspaces, (workspace) => {
     return workspace.name;
   });
 
-  const changes = yield* Effect.forEach(paths, changeOf(git, root, base), {
-    concurrency: 8,
+  const counted: CountedChanges = {
+    base,
+    changed,
+    root,
+  };
+
+  return yield* withoutLeftOut(counted, {
+    leavesOut: (change) => {
+      return isVersioningWrite(change, names);
+    },
+    readsTexts: isJudgedByContent,
+  });
+});
+
+/**
+ * The repository whose changes are counted, and the revision they are counted from ({@link changesSince}).
+ */
+interface CountedFrom {
+  readonly revision: string;
+  readonly root: string;
+  readonly workspaces: readonly Workspace[];
+}
+
+/**
+ * The given changed files without the dependency updates among them, which release nothing by themselves
+ * (`isDependencyUpdate`): what a pull request needs a changeset for.
+ */
+export const withoutDependencyUpdates = Effect.fn('withoutDependencyUpdates')(function* ({ revision, root, workspaces }: CountedFrom, changed: readonly string[]) {
+  const git = yield* Git;
+  const base = yield* git.mergeBase(root, revision);
+
+  const folders = Array.map(workspaces, (workspace) => {
+    return workspace.folder;
   });
 
-  return Array.flatMap(changes, (change) => {
-    if (isVersioningWrite(change, names)) {
-      return [];
-    }
+  const counted: CountedChanges = {
+    base,
+    changed,
+    root,
+  };
 
-    return [change.path];
+  return yield* withoutLeftOut(counted, {
+    leavesOut: (change) => {
+      return isDependencyUpdate(change, folders);
+    },
+    readsTexts: (path) => {
+      return mayUpdateDependencies(path, folders);
+    },
   });
 });
 
@@ -66,16 +161,6 @@ export const changesSince = Effect.fn('changesSince')(function* (root: string, r
 interface ChangesAtHand {
   readonly changed: readonly string[];
   readonly pending: readonly PendingChangeset[];
-}
-
-/**
- * Where the changes are counted from: the repository's root, the commit the counting starts at and the files changed
- * since.
- */
-interface CountedChanges {
-  readonly base: string;
-  readonly changed: readonly string[];
-  readonly root: string;
 }
 
 /**

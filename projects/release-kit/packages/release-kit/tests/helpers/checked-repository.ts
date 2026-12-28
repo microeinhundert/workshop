@@ -227,6 +227,7 @@ export const releasedPullRequest = Effect.fn('releasedPullRequest')(function* (c
     },
     'release.config.ts': yield* configModuleText(VALID_CONFIG),
     'src/index.ts': 'export const widget = 1;\n',
+    ...files,
   };
 
   const pull = yield* pullRequest(released, change);
