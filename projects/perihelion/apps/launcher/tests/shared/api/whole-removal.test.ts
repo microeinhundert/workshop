@@ -6,13 +6,21 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, MutableRef } from 'effect';
 
 import { wholeRemovalLayer } from '#src/shared/api/whole-removal.ts';
+import { RemovalRefused } from '#tests/helpers/removal-failures.ts';
+
+/**
+ * The files of a machine on which no folder can be removed, for the given reason.
+ */
+const failingLayer = (reason: Error) => {
+  return wholeRemovalLayer(() => {
+    return Promise.reject(reason);
+  });
+};
 
 /**
  * The files of a machine on which no folder can be removed.
  */
-const FAILING_LAYER = wholeRemovalLayer(() => {
-  return Promise.reject(new Error('the disk is gone'));
-});
+const FAILING_LAYER = failingLayer(new Error('the disk is gone'));
 
 /**
  * Removes a folder with all it holds.
@@ -47,6 +55,21 @@ layer(NodeServices.layer)('wholeRemovalLayer', (it) => {
 
       assert.strictEqual(reason._tag, 'Unknown');
       assert.include(message, 'the disk is gone');
+    });
+  });
+
+  it.effect('tells a removal that is not permitted from any other failure', () => {
+    return Effect.gen(function* () {
+      const refused = RemovalRefused.make({
+        code: 'EACCES',
+        message: 'permission denied',
+        syscall: 'rm',
+      });
+
+      const { reason } = yield* removal.pipe(provideBuilt(failingLayer(refused)), Effect.flip);
+
+      assert.strictEqual(reason._tag, 'PermissionDenied');
+      assert.propertyVal(reason, 'syscall', 'rm');
     });
   });
 

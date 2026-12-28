@@ -1,6 +1,7 @@
 import { statfs } from 'node:fs/promises';
 
-import { Context, Effect, Layer, PlatformError } from 'effect';
+import { systemFailure } from '@microeinhundert/effect-kit';
+import { Context, Effect, Layer, type PlatformError } from 'effect';
 
 /**
  * How much room a disk has.
@@ -18,8 +19,7 @@ interface FreeSpacePort {
 const bytesAt = Effect.fn('FreeSpace.bytesAt')(function* (folder: string) {
   const { bavail, bsize } = yield* Effect.tryPromise({
     catch: (cause) => {
-      return PlatformError.systemError({
-        _tag: 'Unknown',
+      return systemFailure({
         cause,
         method: 'statfs',
         module: 'FileSystem',

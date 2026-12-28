@@ -216,6 +216,17 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 
 `causeProblem(cause)`: what went wrong in a few words, for the `problem` of a log line or the sentence of a message, from the failure or defect behind it. An error gives its name and message, then in parentheses what its message does not say: what it holds as `cause=` (the defects of an Effect `Cause`, five at most, a Schema's issue, or the system's error behind a `PlatformError`) and its own fields (`CallRefused: the token has expired (kind=auth)`). Any other value reads as `Formatter.format` writes it, cut at 300 characters. It never throws, whatever foreign code threw. `thrownText` leaves all but the name and message out, for a failure that keeps the thrown value in its own `cause`. It is in both entries.
 
+### systemFailure
+
+`systemFailure({ cause, method, module, pathOrDescriptor })`: the `PlatformError` of a call of Node's own that Effect has no service for, from what the call threw, for the `catch` of an `Effect.tryPromise`. Its reason carries the tag that Effect's own services for Node give the error's `code` (`EACCES` and `EPERM` are `PermissionDenied`, `ENOENT` is `NotFound`), or `Unknown` for any other code and for a value without one, and the `syscall` the error names, so a caller tells a missing permission from a busy file as it does for a call of `FileSystem`. A `description` is optional. It is in the Node entry alone.
+
+```ts
+const stats = Effect.tryPromise({
+  catch: (cause) => systemFailure({ cause, method: 'statfs', module: 'FileSystem', pathOrDescriptor: folder }),
+  try: () => statfs(folder),
+});
+```
+
 ### crashReporterFor
 
 `crashReporterFor(isExpected)`: makes what reports the crashes of a cause to Effect's `ErrorReporter`, for work in the background that nobody else hears of. Effect makes a failure a defect too where a finalizer crashed after it, and puts it before the crash; where `isExpected` knows that failure, it is only logged by its tag, as the warning `failure_before_crash`, and the crash alone is reported. A failure that was made a crash on purpose is reported. It is in both entries.

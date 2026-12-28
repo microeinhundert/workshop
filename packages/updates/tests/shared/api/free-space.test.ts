@@ -55,7 +55,7 @@ layer(Layer.merge(NodeServices.layer, FreeSpace.layer))('FreeSpace', (it) => {
       const missing = path.join(folder, 'missing');
       const { reason } = yield* Effect.flip(freeSpace.bytesAt(missing));
 
-      assert.strictEqual(reason._tag, 'Unknown');
+      assert.strictEqual(reason._tag, 'NotFound');
       assert.strictEqual(reason.method, 'statfs');
     });
   });

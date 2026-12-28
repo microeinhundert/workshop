@@ -1,5 +1,5 @@
-import { causeProblem } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, Layer, PlatformError } from 'effect';
+import { causeProblem, systemFailure } from '@microeinhundert/effect-kit';
+import { Effect, FileSystem, Layer } from 'effect';
 
 /**
  * How a folder is removed with all it holds, where it exists.
@@ -20,8 +20,7 @@ type RemovesFolder = (folder: string, options: WholeRemoval) => Promise<void>;
 const removeWhole = (removeFolder: RemovesFolder, folder: string) => {
   return Effect.tryPromise({
     catch: (cause) => {
-      return PlatformError.systemError({
-        _tag: 'Unknown',
+      return systemFailure({
         cause,
         description: causeProblem(cause),
         method: 'remove',
@@ -41,13 +40,16 @@ const removeWhole = (removeFolder: RemovesFolder, folder: string) => {
 /**
  * The files of the machine, whose folders are removed by the given function. Electron has Node take each `app.asar` for
  * a folder, so what Node removes of an app that is made with Electron, as the Launcher is, stops at its archive, and
- * the rest of the app stays. Everything else stays Node's, which also reads what lies in the Launcher's own archive.
+ * the rest of the app stays. Everything else stays Node's, which also reads what lies in the Launcher's own archive,
+ * and so does one removal: Node removes a folder of `makeTempDirectoryScoped` at the end of its scope, since that
+ * method holds Node's own removal and not the `remove` given here. So no app that is made with Electron goes into such
+ * a folder.
  */
 export const wholeRemovalLayer = (removeFolder: RemovesFolder) => {
   return Layer.effect(
     FileSystem.FileSystem,
     Effect.map(FileSystem.FileSystem, (fileSystem) => {
-      return FileSystem.make({
+      return FileSystem.FileSystem.of({
         ...fileSystem,
         remove: (path, options) => {
           if (options?.recursive === true && options.force === true) {
