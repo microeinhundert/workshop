@@ -17,6 +17,12 @@ const EXEMPTIONS = {
         rules: ['react-doctor/hook-use-state'],
       },
       {
+        // It hands its elements the props that the hooks of react-aria make for them, of react-aria's own types. Which
+        // ones they are changes with its version, and one that is left out here would take a key or a press away.
+        files: ['src/shared/ui/timeline.tsx'],
+        rules: ['react-doctor/jsx-props-no-spreading'],
+      },
+      {
         // A story hands its part the props Storybook gives it whole, so that its controls reach every one of them, and
         // gives a handler that nothing depends on as `constVoid`, which says so.
         files: ['.storybook/**/*.tsx', 'src/**/*.stories.tsx'],

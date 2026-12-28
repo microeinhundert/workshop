@@ -2,10 +2,11 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
+import { Array, Context, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
+import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
@@ -118,6 +119,9 @@ const linesOf = Effect.fnUntraced(function* (file: string) {
 /**
  * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
  * has run.
+ *
+ * The script writes the id itself and then becomes the program. Written by the program, it would never come where Node
+ * loads for longer than the Launcher waits for a silent Stage before it ends it.
  */
 export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -148,7 +152,8 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
     script: unindent`
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
-      STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
+      printf '%s' $$ > '${pidFile}'
+      STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
     `,
   };
 });
@@ -208,15 +213,39 @@ export const startedStage = Effect.fnUntraced(function* (options: StandInOptions
 });
 
 /**
- * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope.
+ * A stand-in as {@link startedElsewhere} starts it.
  */
-export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: { readonly executable: string; readonly pid: Effect.Effect<number, Failure> }) {
+interface StageElsewhere<Failure> {
+  readonly endpoint: RemoteEndpoint;
+  readonly executable: string;
+  readonly pid: Effect.Effect<number, Failure>;
+}
+
+/**
+ * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope,
+ * and waits until it holds its port.
+ */
+export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: StageElsewhere<Failure>) {
   const command = ChildProcess.make(stage.executable, ['-RCWebControlEnable'], {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 
-  yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+  const program = yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+
+  // A program that ends before it answers fails the test at once.
+  const ended = Fiber.join(program).pipe(Effect.andThen(Effect.die('the stand-in ended before it answered')));
+
+  yield* isPortAnswering(stage.endpoint).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced(Duration.millis(50)),
+      until: (isAnswering: boolean) => {
+        return isAnswering;
+      },
+    }),
+    Effect.raceFirst(ended),
+    inRealTime('the stand-in answering at its port', STATE_WAIT),
+  );
 
   return yield* stage.pid;
 });

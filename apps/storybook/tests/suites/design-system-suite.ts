@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, Function, Path, pipe, Result, String } from 
 
 import { partsWithoutStories } from '#src/shared/model/parts-without-stories.ts';
 import { rawStyleValues } from '#src/shared/model/raw-style-values.ts';
+import { partsWithoutSummary } from '#tests/helpers/parts-without-summary.ts';
 
 /**
  * Where a contributor's design system lies, as paths from its folder.
@@ -34,6 +35,30 @@ const partFiles = Effect.fn('partFiles')(function* ({ directory, parts }: Design
   return yield* fileSystem.readDirectory(path.join(directory, parts), {
     recursive: true,
   });
+});
+
+/**
+ * Every file of stories in the folder of the parts, by its path from it, with its text.
+ */
+const partStories = Effect.fn('partStories')(function* (system: DesignSystem) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files = yield* partFiles(system);
+
+  return yield* Effect.forEach(
+    Array.filter(files, String.endsWith('.stories.tsx')),
+    Effect.fnUntraced(function* (file) {
+      const text = yield* fileSystem.readFileString(path.join(system.directory, system.parts, file));
+
+      return {
+        file,
+        text,
+      };
+    }),
+    {
+      concurrency: 8,
+    },
+  );
 });
 
 /**
@@ -86,8 +111,9 @@ const rawValuesOf = Effect.fn('rawValuesOf')(function* (system: DesignSystem) {
 });
 
 /**
- * Registers the checks of a contributor's design system: a shared part without stories fails, and so does a colour, a
- * size or a duration that a part's stylesheet writes out in place of a token.
+ * Registers the checks of a contributor's design system: a shared part without stories fails, one whose stories do not
+ * say in one line what it is for, and a colour, a size or a duration that a part's stylesheet writes out in place of a
+ * token.
  */
 export const designSystemSuite = (system: DesignSystem): void => {
   layer(NodeServices.layer)('The design system', (it) => {
@@ -97,6 +123,14 @@ export const designSystemSuite = (system: DesignSystem): void => {
 
         assert.isNotEmpty(files);
         assert.deepStrictEqual(partsWithoutStories(files), []);
+      });
+    });
+
+    it.effect('says of every shared part in one line what it is for', () => {
+      return Effect.gen(function* () {
+        const stories = yield* partStories(system);
+
+        assert.deepStrictEqual(partsWithoutSummary(stories), [], 'a line `@summary` is missing at the end of the comment over `meta`, or is longer than its line');
       });
     });
 
