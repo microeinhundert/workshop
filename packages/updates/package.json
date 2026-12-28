@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/app/updates.ts",
     "./installing": "./src/app/installing.ts",
+    "./mac-app": "./src/app/mac-app.ts",
     "./signing": "./src/app/signing.ts",
     "./testing": "./tests/helpers/testing.ts"
   },

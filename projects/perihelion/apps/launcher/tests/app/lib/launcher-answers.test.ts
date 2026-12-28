@@ -10,7 +10,7 @@ import { launcherAnswers } from '#src/app/lib/launcher-answers.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
-import { thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
+import { stillUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * What serves files on this machine.
@@ -79,7 +79,7 @@ const answered = Effect.fnUntraced(
     };
   },
   Effect.scoped,
-  provideBuilt(Layer.mergeAll(stillStageLayer(InstallState.cases.Unpacking.make({})), stillReportsLayer, thisLauncherLayer)),
+  provideBuilt(Layer.mergeAll(stillStageLayer(InstallState.cases.Unpacking.make({})), stillReportsLayer, stillUpdateLayer(), thisLauncherLayer)),
 );
 
 layer(FILES_LAYER)('launcherAnswers', (it) => {

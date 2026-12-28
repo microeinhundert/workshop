@@ -1,45 +1,11 @@
-import { Array, Duration, Function } from 'effect';
-import { expect, fireEvent, fn, type screen, waitFor } from 'storybook/test';
+import { Duration } from 'effect';
+import { expect, fireEvent, fn } from 'storybook/test';
 
+import { DETAILS, hidden, newsIn, NoticeInWindow, partOf, shown } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
-import { EmptyWindow, FORCED_COLORS, REDUCED_MOTION, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { FORCED_COLORS, REDUCED_MOTION, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
-import { Header } from '#src/shared/ui/header.tsx';
 import { Notice } from '#src/shared/ui/notice.tsx';
-
-/**
- * The line that stands beside it.
- */
-const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
-
-/**
- * What finds the details in a story.
- */
-type DetailsCanvas = Pick<typeof screen, 'findByRole' | 'queryByRole'>;
-
-/**
- * How the details are found: by their name.
- */
-const DETAILS = {
-  name: 'Details',
-};
-
-/**
- * Waits until the details have come and stand: gives them. Details that are on their way out are not shown.
- */
-const shown = async (canvas: DetailsCanvas) => {
-  const details = await canvas.findByRole('group', DETAILS);
-
-  await Promise.all(
-    Array.map(details.getAnimations(), ({ finished }) => {
-      return finished;
-    }),
-  );
-  await expect(details).toBeVisible();
-
-  return details;
-};
 
 /**
  * How long the window is given to show what became of an event, a few of its frames.
@@ -54,20 +20,13 @@ const painted = async () => {
 };
 
 /**
- * Waits until the details are gone.
- */
-const hidden = async (canvas: DetailsCanvas) => {
-  await waitFor(async () => {
-    await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
-  });
-};
-
-/**
  * What holds on every screen, in the corner of the window: a label with one number or one word. What there is to know
- * beside it shows under the pointer, with the keyboard on it and after a tap: what follows from it, and below that the
- * versions in use, which can be copied for whoever asks which one a person has.
+ * beside it shows under the pointer, with the keyboard on it and after a tap: what follows from it, a part for each
+ * thing it is about, and below that the versions in use, which can be copied for whoever asks which one a person has.
  *
- * - It never asks for anything: a person who does not care never has to look at it.
+ * - It never asks for anything: a person who does not care never has to look at it. What can be done stands with what
+ *   there is to know.
+ * - It says one thing at a glance, however many there are to know of.
  * - Colour alone lifts it: the light passes through its word while something goes on, and stands in it where something
  *   new is there. At rest it is as quiet as the line beside it.
  * - It grows away from what stands beside it, so that nothing moves as its words change.
@@ -78,22 +37,16 @@ const meta = preview.meta({
     copy: fn(() => {
       return Promise.resolve();
     }),
-    details: ['A newer Stage arrives by itself.'],
     label: 'Stage',
     light: 'none',
-    news: '',
+    news: ['', ''],
+    parts: [partOf('Newer versions arrive by themselves.')],
     phase: 'installed',
     value: '1.4.0',
     versions: ['Launcher 0.1.0', 'Stage 1.4.0'],
   },
   component: Notice,
-  render: (args) => {
-    return (
-      <EmptyWindow>
-        <Header link={LINK} notice={<Notice {...args} />} status={null} step={null} />
-      </EmptyWindow>
-    );
-  },
+  render: NoticeInWindow,
   title: 'Parts/Notice',
 });
 
@@ -116,9 +69,9 @@ AtRest.test('shows its details while the pointer is over it or over them', async
   await hidden(canvas);
   await userEvent.hover(notice);
   await shown(canvas);
-  await userEvent.hover(canvas.getByText('A newer Stage arrives by itself.'));
+  await userEvent.hover(canvas.getByText('Newer versions arrive by themselves.'));
   await shown(canvas);
-  await userEvent.unhover(canvas.getByText('A newer Stage arrives by itself.'));
+  await userEvent.unhover(canvas.getByText('Newer versions arrive by themselves.'));
   await hidden(canvas);
 });
 
@@ -157,7 +110,7 @@ AtRest.test('shows and describes itself with the keyboard on it, and Escape hide
 
   await expect(notice).toHaveFocus();
   await shown(canvas);
-  await expect(notice).toHaveAccessibleDescription('A newer Stage arrives by itself. Launcher 0.1.0 Stage 1.4.0');
+  await expect(notice).toHaveAccessibleDescription('Newer versions arrive by themselves. Launcher 0.1.0 Stage 1.4.0');
   await userEvent.keyboard('{Escape}');
   await hidden(canvas);
   await expect(notice).toHaveFocus();
@@ -228,32 +181,12 @@ AtRest.test('keeps its details after a press while the versions are selected by 
 });
 
 /**
- * Nothing follows from what it says, so its details are the versions alone.
- */
-export const VersionsAlone = meta.story({
-  args: {
-    details: [],
-    label: 'Launcher',
-    phase: 'launcher',
-    value: '0.1.0',
-    versions: ['Launcher 0.1.0'],
-  },
-  name: 'Versions alone',
-});
-
-VersionsAlone.test('has no line between nothing and the versions', async ({ canvas, userEvent }) => {
-  await userEvent.tab();
-  await shown(canvas);
-  await expect(canvas.queryByRole('separator')).toBeNull();
-});
-
-/**
  * Something of unknown length goes on: the light passes through its colours in the word that is there.
  */
 export const Passing = meta.story({
   args: {
-    details: ['The Launcher is looking for a newer Stage.'],
     light: 'passing',
+    parts: [partOf('The Launcher is looking for newer versions.')],
   },
 });
 
@@ -266,16 +199,16 @@ Passing.test('stands still where less motion is asked for', REDUCED_MOTION, asyn
  */
 export const Counting = meta.story({
   args: {
-    details: ['Version 1.5.0 is on its way.', '1.1 GB of 2.6 GB'],
     label: 'New Stage',
-    news: 'A new Stage is on its way.',
+    news: ['', 'A new Stage is on its way.'],
+    parts: [partOf('Stage 1.5.0 is on its way.', '1.1 GB of 2.6 GB')],
     phase: 'downloading',
     value: <Figure isDecorative={false} part={0.42} text="42%" />,
   },
 });
 
 Counting.test('tells what is new without its figure', async ({ canvas }) => {
-  await expect(canvas.getByRole('status')).toHaveTextContent(/^A new Stage is on its way\.$/u);
+  await expect(newsIn(canvas)).toStrictEqual(['', 'A new Stage is on its way.']);
 });
 
 /**
@@ -283,10 +216,10 @@ Counting.test('tells what is new without its figure', async ({ canvas }) => {
  */
 export const Arrived = meta.story({
   args: {
-    details: ['Version 1.5.0 is ready.', 'It opens the next time you start the Stage.'],
     label: 'New Stage',
     light: 'full',
-    news: 'A new Stage is ready.',
+    news: ['', 'A new Stage is ready.'],
+    parts: [partOf('Stage 1.5.0 is ready.', 'It opens the next time you start the Stage.')],
     phase: 'ready',
     value: 'ready',
     versions: ['Launcher 0.1.0', 'Stage 1.5.0'],
@@ -310,8 +243,8 @@ Arrived.test('is read in the reader’s own colours', FORCED_COLORS, async ({ ca
  */
 export const Longest = meta.story({
   args: {
-    details: ['Version 10.21.30 is waiting for room on this disk.', 'Free 110.8 GB more, and it arrives by itself.'],
     label: 'New Stage needs',
+    parts: [partOf('Stage 10.21.30 is waiting for room on this disk.', 'Free 110.8 GB more, and it arrives by itself.')],
     phase: 'waiting',
     value: '110.8 GB more',
     versions: ['Launcher 10.20.30', 'Stage 10.20.30'],

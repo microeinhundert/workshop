@@ -1,7 +1,6 @@
-import { Duration, Effect, Function, Option, Schedule, SubscriptionRef } from 'effect';
+import { Duration, Effect, Function, Schedule } from 'effect';
 
 import { freeRoom } from '#src/features/install/api/disk-room.ts';
-import { type Installation, showLack } from '#src/features/install/lib/installation.ts';
 
 /**
  * How often the disk is asked for its room while a newer Version waits for it: a person who frees some looks whether
@@ -10,17 +9,10 @@ import { type Installation, showLack } from '#src/features/install/lib/installat
 const ROOM_INTERVAL = Duration.seconds(10);
 
 /**
- * Waits until the disk has the room that a newer Version lacks, and shows what is still missing as it changes. It asks
+ * Waits until the disk has this many bytes more than now, and shows how many are still missing as that changes. It asks
  * the disk alone, and never the source.
  */
-export const awaitRoom = Effect.fnUntraced(function* (installation: Installation) {
-  const { lack } = yield* SubscriptionRef.get(installation.library);
-
-  if (Option.isNone(lack)) {
-    return;
-  }
-
-  const { missing, version } = lack.value;
+export const awaitRoom = Effect.fnUntraced(function* (missing: number, showMissing: (missing: number) => Effect.Effect<void>) {
   const needed = missing + (yield* freeRoom());
 
   /**
@@ -30,7 +22,7 @@ export const awaitRoom = Effect.fnUntraced(function* (installation: Installation
     const left = needed - (yield* freeRoom());
 
     if (left > 0) {
-      yield* showLack(installation, version, left);
+      yield* showMissing(left);
     }
 
     return left <= 0;

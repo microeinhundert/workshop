@@ -6,6 +6,7 @@ import { InstallState, VersionSource } from '@microeinhundert/updates';
 import { Effect, Layer, Option, Schema, Stream } from 'effect';
 
 import { launcherServices } from '#src/app/lib/launcher-services.ts';
+import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
@@ -42,7 +43,7 @@ const failedSnapshot = Effect.fnUntraced(function* (source: Option.Option<Versio
     Stream.runHead,
   );
 
-  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provideMerge(Layer.merge(stillReportsLayer, thisLauncherLayer)), Layer.provide(Layer.succeed(LauncherFolder, folder)))));
+  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provideMerge(Layer.merge(stillReportsLayer, thisLauncherLayer)), Layer.provide([Layer.succeed(LauncherFolder, folder), Layer.succeed(LauncherQuit, Effect.void)]))));
 
   return yield* Effect.fromOption(head);
 });
@@ -57,6 +58,7 @@ layer(NodeServices.layer, {
       assert.nestedPropertyVal(snapshot, 'install.failure._tag', 'SourceUnknown');
       assert.nestedPropertyVal(snapshot, 'run._tag', 'Stopped');
       assert.nestedPropertyVal(snapshot, 'update._tag', 'Off');
+      assert.nestedPropertyVal(snapshot, 'launcherUpdate._tag', 'Off');
     });
   });
 

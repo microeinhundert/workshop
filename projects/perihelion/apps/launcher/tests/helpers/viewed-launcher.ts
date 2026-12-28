@@ -1,4 +1,4 @@
-import { DiskFull, InstallState, SourceUnknown, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { AppUpdateState, DiskFull, InstallState, SourceUnknown, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Option } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -31,9 +31,9 @@ export const READY: LauncherSnapshot = {
     version: VersionNumber.make('1.4.0'),
   }),
   launcher: {
-    hasSource: true,
     version: VersionNumber.make('0.1.0'),
   },
+  launcherUpdate: AppUpdateState.cases.Idle.make({}),
   reports: 'unasked',
   run: StageRun.cases.Stopped.make({}),
   update: UpdateState.cases.Idle.make({}),
@@ -117,16 +117,23 @@ export const failedWithoutSource = (): LauncherSnapshot => {
 };
 
 /**
+ * What the header says of what is installed and of what is newer.
+ */
+export const noticeOf = (snapshot: LauncherSnapshot, state = UNTOUCHED): LauncherNotice => {
+  return launcherView(snapshot, state).header.notice;
+};
+
+/**
  * What the header says while an update of the Stage is that far.
  */
 export const noticeWhile = (update: UpdateState, snapshot = READY, state = UNTOUCHED): LauncherNotice => {
-  return launcherView(
+  return noticeOf(
     {
       ...snapshot,
       update,
     },
     state,
-  ).header.notice;
+  );
 };
 
 /**

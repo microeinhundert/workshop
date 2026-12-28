@@ -1,4 +1,4 @@
-import { AppManifest, AppSeal } from '@microeinhundert/updates/signing';
+import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { statedManifest, WHOLE_SEAL } from '@microeinhundert/updates/testing';
 import { Layer, Option } from 'effect';
 

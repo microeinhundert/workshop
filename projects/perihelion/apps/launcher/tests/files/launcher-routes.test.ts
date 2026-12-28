@@ -5,6 +5,7 @@ import { Effect, String } from 'effect';
 import * as answerFlashWarning from '#src/app/http/answer-flash-warning.ts';
 import * as changes from '#src/app/http/changes.ts';
 import * as chooseReports from '#src/app/http/choose-reports.ts';
+import * as restartLauncher from '#src/app/http/restart-launcher.ts';
 import * as retryInstall from '#src/app/http/retry-install.ts';
 import * as setTransport from '#src/app/http/set-transport.ts';
 import * as startStage from '#src/app/http/start-stage.ts';
@@ -21,6 +22,7 @@ import { buildOf } from '#tests/helpers/server-build.ts';
 const BUILD = buildOf({
   changes,
   'install/retry': retryInstall,
+  'launcher/restart': restartLauncher,
   'reports/choice': chooseReports,
   'reports/page-fault': takePageFault,
   'show/flash-warning': answerFlashWarning,
@@ -58,6 +60,10 @@ describe('the routes of the page', () => {
       form: formOf('retry'),
     },
     {
+      call: 'restart the Launcher',
+      form: formOf('restart'),
+    },
+    {
       call: 'stop',
       form: formOf('stop'),
     },
@@ -76,7 +82,7 @@ describe('the routes of the page', () => {
         seconds: 32.5,
       }),
     },
-  ])('tell the Stage "$call"', ({ call, form }) => {
+  ])('pass on "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
       const { status, told } = yield* sentForm(form, {
         install: INSTALLED,

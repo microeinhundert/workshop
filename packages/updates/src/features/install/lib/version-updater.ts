@@ -1,12 +1,14 @@
-import { Array, Duration, Effect, Function, Match, Option, Predicate, SubscriptionRef } from 'effect';
+import { Array, Effect, Function, Option, Predicate, SubscriptionRef } from 'effect';
 
 import type { StoredProduct } from '#src/features/install/api/installed-versions.ts';
 import { clearDownloads } from '#src/features/install/api/library-clearing.ts';
 import { listAccepter } from '#src/features/install/lib/accepted-lists.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import { changeLibrary, type Installation, showLack, showReady, showRest, showStep } from '#src/features/install/lib/installation.ts';
+import { awaitNextLook, LOOK_INTERVAL } from '#src/features/install/lib/look-schedule.ts';
 import { awaitRoom } from '#src/features/install/lib/room-wait.ts';
-import { type FetchFollower, versionFetcher } from '#src/features/install/lib/version-fetcher.ts';
+import { updateFollower } from '#src/features/install/lib/update-follower.ts';
+import { versionFetcher } from '#src/features/install/lib/version-fetcher.ts';
 import { chooseToUpdate } from '#src/features/install/model/choose-version.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { InstallSettings } from '#src/features/install/model/install-settings.ts';
@@ -17,32 +19,21 @@ import type { VersionSource } from '#src/features/version-list/model/version-sou
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
- * How long an app stays open between two looks for a newer Version: a person who leaves it open for a day still gets
- * one the same day, and the source is asked for one small file a few times.
+ * Waits until the disk has the room that a newer Version lacks, and shows what is still missing as it changes.
  */
-const LOOK_INTERVAL = Duration.hours(4);
+const awaitLackingRoom = Effect.fnUntraced(function* (installation: Installation) {
+  const { lack } = yield* SubscriptionRef.get(installation.library);
 
-/**
- * How long it waits to look again where the source could not be reached. The network is often back within minutes, and
- * a download that broke off then goes on where it stopped.
- */
-const UNREACHABLE_PAUSE = Duration.minutes(15);
+  if (Option.isNone(lack)) {
+    return;
+  }
 
-/**
- * Waits until it is time for the next look after one that failed. What is wrong with a list, an archive or the folder
- * does not mend itself within minutes. A disk without room is asked for it meanwhile, so that a person who frees some
- * does not wait for hours.
- */
-const awaitNextLook = (installation: Installation) => {
-  return Match.type<InstallFailure>().pipe(
-    Match.tag('DiskFull', () => {
-      return awaitRoom(installation).pipe(Effect.catchTag('PlatformError', Function.constant(Effect.never)), Effect.timeoutOption(LOOK_INTERVAL), Effect.asVoid);
-    }),
-    Match.tag('SourceUnreachable', Function.constant(Effect.sleep(UNREACHABLE_PAUSE))),
-    Match.tag('ArchiveDamaged', 'LibraryUnusable', 'SourceUnknown', 'VersionListUntrusted', 'VersionMissing', Function.constant(Effect.sleep(LOOK_INTERVAL))),
-    Match.exhaustive,
-  );
-};
+  const { missing, version } = lack.value;
+
+  yield* awaitRoom(missing, (left) => {
+    return showLack(installation, version, left);
+  });
+});
 
 /**
  * Shows that a look failed: the update rests, and only a disk without room is told of.
@@ -56,31 +47,6 @@ const showFailed = (installation: Installation, failure: InstallFailure) => {
 };
 
 /**
- * Shows how far the fetching of a newer Version is.
- */
-const updateFollower = (installation: Installation, { size, version }: Version): FetchFollower => {
-  return {
-    onArrived: (received) => {
-      const downloading = UpdateState.cases.Downloading.make({
-        received,
-        size,
-        version,
-      });
-
-      return showStep(installation, Option.some(downloading));
-    },
-    onUnpacking: showStep(
-      installation,
-      Option.some(
-        UpdateState.cases.Unpacking.make({
-          version,
-        }),
-      ),
-    ),
-  };
-};
-
-/**
  * Makes what fetches a newer Version, and keeps what a failure says beyond this look: that the disk lacks room for it,
  * or that its archive was damaged.
  */
@@ -88,7 +54,11 @@ const newerFetcher = <Listed extends Version>(installation: Installation, stored
   const fetchVersion = versionFetcher(stored);
 
   return (source: VersionSource, listed: Listed) => {
-    return fetchVersion(source, listed, updateFollower(installation, listed)).pipe(
+    const follower = updateFollower(listed, (step) => {
+      return showStep(installation, Option.some(step));
+    });
+
+    return fetchVersion(source, listed, follower).pipe(
       Effect.tapErrorTag('DiskFull', ({ missing }) => {
         return showLack(installation, listed.version, missing);
       }),
@@ -137,7 +107,7 @@ const updateFetcher = <Listed extends Version>(installation: Installation, { aro
 const updateLook = <Listed extends Version>(installation: Installation, settings: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
   const { onFailed } = settings;
   const fetchNewer = updateFetcher(installation, settings, stored);
-  const awaitAfter = awaitNextLook(installation);
+  const awaitAfter = awaitNextLook(awaitLackingRoom(installation));
 
   return Effect.fnUntraced(
     function* (source: VersionSource) {

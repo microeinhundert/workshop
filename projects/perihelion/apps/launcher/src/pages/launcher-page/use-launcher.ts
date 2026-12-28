@@ -38,9 +38,9 @@ interface ViewState {
 }
 
 /**
- * The commands that wait while another one to the Stage or the installation is under way.
+ * The commands that wait while another one to the Stage, the installation or the Launcher is under way.
  */
-const STAGE_COMMANDS: readonly ScreenCommand[] = ['flash', 'retry', 'soften', 'start', 'stop'];
+const STAGE_COMMANDS: readonly ScreenCommand[] = ['flash', 'restart', 'retry', 'soften', 'start', 'stop'];
 
 /**
  * The commands that wait while an answer is under way.

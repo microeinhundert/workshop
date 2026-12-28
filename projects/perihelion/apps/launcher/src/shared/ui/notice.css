@@ -115,6 +115,16 @@
   padding: var(--space-header);
 }
 
+/**
+ * A part whose lines take the place of others comes as the words of the notice do. Its button is as wide as its words.
+ */
+.notice-part {
+  animation: notice-arrive var(--time-arrive) var(--ease-soft) backwards;
+  display: grid;
+  gap: var(--space-header);
+  justify-items: start;
+}
+
 .notice-next,
 .notice-versions-list {
   display: grid;
@@ -123,10 +133,9 @@
 }
 
 /**
- * What stands first in the panel is read first.
+ * What a part says first is read first.
  */
-.notice-next > :first-child,
-.notice-versions:first-child {
+.notice-next > :first-child {
   color: var(--color-paper);
 }
 
@@ -184,8 +193,7 @@
   }
 
   .notice-panel,
-  .notice-next > :first-child,
-  .notice-versions:first-child {
+  .notice-next > :first-child {
     color: CanvasText;
   }
 

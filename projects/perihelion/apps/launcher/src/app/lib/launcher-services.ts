@@ -1,6 +1,7 @@
 import { NodeHttpClient } from '@effect/platform-node';
 import type { VersionSource } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
+import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { Effect, Function, Layer, type Option, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
@@ -8,6 +9,7 @@ import { Socket } from 'effect/socket';
 
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
 import { LauncherStageSource } from '#src/features/install/model/launcher-stage-source.ts';
+import { launcherUpdateLayerNoDeps } from '#src/features/launcher-update/lib/launcher-updater.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
@@ -30,8 +32,13 @@ const INSTALL_PLATFORM = Layer.mergeAll(downloadClientLayer, FreeSpace.layer, Si
 const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal));
 
 /**
- * The services of the Launcher: an installation that downloads the Stage from the source, and the control of the Stage
- * it installs.
+ * What keeps the Launcher current, with the Mac's own programs that look at an app.
+ */
+const launcherUpdateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
+
+/**
+ * The services of the Launcher: an installation that downloads the Stage from the source, the control of the Stage it
+ * installs, and what keeps the Launcher itself current.
  */
 export const launcherServices = (source: Option.Option<VersionSource>) => {
   // The Stage may only report where the person has agreed, which the reports know.
@@ -39,5 +46,5 @@ export const launcherServices = (source: Option.Option<VersionSource>) => {
 
   const stageInstallLayer = stageInstallLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, Layer.succeed(LauncherStageSource, source)]));
 
-  return Layer.merge(stageInstallLayer, Layer.provide(stageControlLayer, stageEnvironmentLayer));
+  return Layer.mergeAll(stageInstallLayer, launcherUpdateLayer, Layer.provide(stageControlLayer, stageEnvironmentLayer));
 };

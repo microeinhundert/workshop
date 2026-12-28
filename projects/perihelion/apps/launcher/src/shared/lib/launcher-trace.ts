@@ -3,17 +3,19 @@ import { SENTRY_OP_ATTRIBUTE } from '@microeinhundert/sentry';
 import { Effect } from 'effect';
 
 /**
- * What the Launcher traces: that it opens, that it installs a Stage or gets a newer one, that it starts one until it
- * answers, and each command the person gives. It is a closed list, since only work that ends soon may be one: a trace
- * is kept in memory until then.
+ * What the Launcher traces: that it opens, that it installs a Stage or gets a newer one or a newer Launcher, that it
+ * starts a Stage until it answers, and each command the person gives. It is a closed list, since only work that ends
+ * soon may be one: a trace is kept in memory until then.
  */
-export type TraceName = 'launcher.open' | 'show.flash_warning' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop' | 'stage.update';
+export type TraceName = 'launcher.open' | 'launcher.restart' | 'launcher.update' | 'show.flash_warning' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop' | 'stage.update';
 
 /**
  * What kind of work each trace is, as Sentry groups them.
  */
 const OPERATIONS = LookupTable.make<TraceName, string>({
   'launcher.open': 'app.start',
+  'launcher.restart': 'ui.action',
+  'launcher.update': 'task',
   'show.flash_warning': 'ui.action',
   'show.transport': 'ui.action',
   'stage.install': 'task',

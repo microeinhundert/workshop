@@ -7,16 +7,16 @@ import * as build from 'virtual:react-router/server-build';
 
 import manifest from '#package.json' with { type: 'json' };
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
-import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app/lib/launcher-program.ts';
+import { type LauncherShell, runLauncher, type WorkLayer } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
+import { runningBundle } from '#src/app/lib/running-bundle.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { versionSourcesOfLauncher } from '#src/app/lib/version-sources-setting.ts';
+import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
-import type { Reports } from '#src/features/reports/model/reports.ts';
-import type { StageServices } from '#src/pages/launcher-page/launcher-routes.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -27,7 +27,7 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
  */
 interface LauncherOptions {
   readonly folder: Effect.Effect<string, Config.ConfigError, NodeServices.NodeServices | Scope.Scope>;
-  readonly services: (source: Option.Option<VersionSource>) => Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
+  readonly services: (source: Option.Option<VersionSource>) => WorkLayer;
 }
 
 /**
@@ -91,6 +91,21 @@ const PRIVILEGED_SCHEME: CustomScheme = {
 };
 
 /**
+ * The Launcher that runs: its version, the app it lies in, the Mac it is on, and where its newer Versions come from.
+ */
+const runningLauncher = Effect.fnUntraced(function* (source: Option.Option<VersionSource>) {
+  const bundle = yield* runningBundle(app.getPath('exe'), app.isPackaged);
+
+  return ThisLauncher.of({
+    bundle,
+    platform: THIS_PLATFORM,
+    source,
+    system: globalThis.process.getSystemVersion(),
+    version: VersionNumber.make(manifest.version),
+  });
+});
+
+/**
  * Reads the Launcher's settings and runs it in its folder until the person quits it.
  */
 const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, services }: LauncherOptions) {
@@ -115,16 +130,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
       }),
     ).pipe(Layer.provide([NodeHttpClient.layerUndici, SecureRandom.layerWebCrypto])),
     services: services(Option.map(sources, Struct.get('stage'))),
-  }).pipe(
-    Effect.provideService(LauncherFolder, launcherFolder),
-    Effect.provideService(
-      ThisLauncher,
-      ThisLauncher.of({
-        source: Option.map(sources, Struct.get('launcher')),
-        version: VersionNumber.make(manifest.version),
-      }),
-    ),
-  );
+  }).pipe(Effect.provideService(LauncherFolder, launcherFolder), Effect.provideServiceEffect(ThisLauncher, runningLauncher(Option.map(sources, Struct.get('launcher')))));
 }, Effect.scoped);
 
 /**

@@ -1,7 +1,8 @@
-import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { Effect, Option, Schema, Stream } from 'effect';
+import { AppUpdateState, InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { Effect, Schema, Stream } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -14,14 +15,20 @@ import { Reports } from '#src/features/reports/model/reports.ts';
 export const LauncherSnapshot = Schema.Struct({
   install: InstallState,
   /**
-   * The Launcher itself, and whether its build names a place to find a newer one.
+   * The Launcher that runs.
    */
   launcher: Schema.Struct({
-    hasSource: Schema.Boolean,
     version: VersionNumber,
   }),
+  /**
+   * How far a newer Launcher is.
+   */
+  launcherUpdate: AppUpdateState,
   reports: ReportsState,
   run: StageRun,
+  /**
+   * How far a newer Stage is.
+   */
   update: UpdateState,
 });
 
@@ -37,16 +44,17 @@ export const launcherSnapshots = Effect.gen(function* () {
   const stageInstall = yield* StageInstall;
   const stageControl = yield* StageControl;
   const reports = yield* Reports;
-  const { source, version } = yield* ThisLauncher;
+  const launcherUpdate = yield* LauncherUpdate;
+  const { version } = yield* ThisLauncher;
 
-  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes, stageInstall.updates).pipe(
-    Stream.map(([install, areReported, run, update]): LauncherSnapshot => {
+  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes, stageInstall.updates, launcherUpdate.changes).pipe(
+    Stream.map(([install, areReported, run, update, ownUpdate]): LauncherSnapshot => {
       return {
         install,
         launcher: {
-          hasSource: Option.isSome(source),
           version,
         },
+        launcherUpdate: ownUpdate,
         reports: areReported,
         run,
         update,

@@ -1,29 +1,34 @@
 import { assert, describe, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { InstallState, SourceUnreachable, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { AppUpdateState, InstallState, SourceUnreachable, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Effect, Layer } from 'effect';
 
 import { currentSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
-import { thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
+import { stillUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
- * What the page shows once the Stage is that far, in a Launcher whose build names no place to download from.
+ * What the page shows once the Stage and the Launcher are that far.
  */
-const snapshotWhile = (install: InstallState, update?: UpdateState) => {
-  return currentSnapshot.pipe(provideBuilt(Layer.mergeAll(stillStageLayer(install, update), stillReportsLayer, thisLauncherLayer)));
+const snapshotWhile = (install: InstallState, update?: UpdateState, launcherUpdate?: AppUpdateState) => {
+  return currentSnapshot.pipe(provideBuilt(Layer.mergeAll(stillStageLayer(install, update), stillUpdateLayer(launcherUpdate), stillReportsLayer, thisLauncherLayer)));
 };
 
 describe('currentSnapshot', () => {
-  it.effect('holds the version of the Launcher, and whether it knows where to find a newer one', () => {
+  it.effect('holds the version of the Launcher, and how far a newer one is', () => {
     return Effect.gen(function* () {
-      const snapshot = yield* snapshotWhile(InstallState.cases.Checking.make({}));
+      const ready = AppUpdateState.cases.Ready.make({
+        version: VersionNumber.make('0.2.0'),
+      });
+
+      const snapshot = yield* snapshotWhile(InstallState.cases.Checking.make({}), undefined, ready);
 
       assert.deepStrictEqual(snapshot.launcher, {
-        hasSource: false,
         version: '0.1.0',
       });
+      assert.nestedPropertyVal(snapshot, 'launcherUpdate._tag', 'Ready');
+      assert.nestedPropertyVal(snapshot, 'launcherUpdate.version', '0.2.0');
     });
   });
 

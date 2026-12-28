@@ -1,6 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { InstallState, VersionNumber } from '@microeinhundert/updates';
-import { Array, Effect, Function, Option, Predicate, Struct } from 'effect';
+import { VersionNumber } from '@microeinhundert/updates';
+import { Array, Effect, Function, Option, Struct } from 'effect';
 import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
@@ -47,25 +47,19 @@ export const screenOf = (name: string): MeasuredScreen => {
 };
 
 /**
- * The Launcher that runs, in as long a version as there may be: one that knows no place to download the Stage from
- * knows none of newer Launchers either.
+ * The Launcher that runs, in as long a version as there may be.
  */
-const launcherOf = ({ install }: Pick<LauncherSnapshot, 'install'>): LauncherSnapshot['launcher'] => {
-  return {
-    hasSource: !(InstallState.guards.Failed(install) && Predicate.isTagged(install.failure, 'SourceUnknown')),
-    version: VersionNumber.make('10.20.30'),
-  };
+const LAUNCHER: LauncherSnapshot['launcher'] = {
+  version: VersionNumber.make('10.20.30'),
 };
 
 /**
  * What the Launcher says while it is held on a screen, before anything is pressed.
  */
 export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot => {
-  const held = state();
-
   return {
-    ...held,
-    launcher: launcherOf(held),
+    ...state(),
+    launcher: LAUNCHER,
     reports: REPORTS_BY_ANSWER.get(answer),
   };
 };
@@ -81,7 +75,7 @@ const refusing = (failure: () => ChoiceNotKept | StageCommandRefused | StageNotI
 
 /**
  * What answers the commands to a Stage that is held: it cannot be started, takes no command, and never says that it
- * has closed, so the screen that waits for that stays.
+ * has closed, so the screen that waits for that stays, as that of a Launcher does which is about to restart.
  */
 const STAGE_ROUTES = [
   {
@@ -107,6 +101,12 @@ const STAGE_ROUTES = [
       return Effect.runPromise(commandOutcome(Effect.void));
     },
     path: '/install/retry',
+  },
+  {
+    action: () => {
+      return Effect.runPromise(Effect.never);
+    },
+    path: '/launcher/restart',
   },
   {
     action: () => {

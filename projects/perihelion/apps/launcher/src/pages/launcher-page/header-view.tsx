@@ -1,4 +1,4 @@
-import { Function, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
 import type { ReactElement, Ref } from 'react';
 
 import { copyText } from '#src/pages/launcher-page/copy-text.ts';
@@ -24,21 +24,35 @@ interface HeaderViewProps {
 }
 
 /**
- * Props of {@link LauncherNoticeView}: what is said of what is installed and of a newer Stage.
+ * Props of {@link LauncherNoticeView}: what is said of what is installed and of what is newer, and what its button is
+ * worked with.
  */
 interface LauncherNoticeViewProps {
+  readonly hands: ScreenHands;
   readonly notice: LauncherNotice;
 }
 
 /**
- * What the header says of what is installed and of a newer Stage.
+ * What the header says of what is installed and of what is newer.
  */
-const LauncherNoticeView = ({ notice: { value, ...said } }: LauncherNoticeViewProps): ReactElement => {
+const LauncherNoticeView = ({ hands, notice: { parts, value, ...said } }: LauncherNoticeViewProps): ReactElement => {
+  const shared = {
+    ...said,
+    copy: copyText,
+    parts: Array.map(parts, ({ action, details, key }) => {
+      return {
+        action: Option.isSome(action) && <ScreenButtons actions={[action.value]} hands={hands} place="notice" />,
+        details,
+        key,
+      };
+    }),
+  };
+
   if (value.kind !== 'figure') {
-    return <Notice {...said} copy={copyText} light={value.light} value={value.text} />;
+    return <Notice {...shared} light={value.light} value={value.text} />;
   }
 
-  return <Notice {...said} copy={copyText} light="none" value={<Figure isDecorative={false} part={value.part} text={value.text} />} />;
+  return <Notice {...shared} light="none" value={<Figure isDecorative={false} part={value.part} text={value.text} />} />;
 };
 
 /**
@@ -48,7 +62,7 @@ export const HeaderView = ({ hands, header: { link, notice, start, status }, lin
   return (
     <Header
       link={Option.isSome(link) && <Button buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
-      notice={<LauncherNoticeView notice={notice} />}
+      notice={<LauncherNoticeView hands={hands} notice={notice} />}
       status={Option.match(status, {
         onNone: Function.constNull,
         onSome: ({ figure, text }) => {

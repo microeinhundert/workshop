@@ -1,5 +1,6 @@
 import { runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { AppManifest, AppSeal, fileSha256 } from '@microeinhundert/updates/signing';
+import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
+import { fileSha256 } from '@microeinhundert/updates/signing';
 import { Array, ByteSize, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 

@@ -1,6 +1,6 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { packager } from '@electron/packager';
-import { AppManifest, AppSeal } from '@microeinhundert/updates/signing';
+import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { Array, Console, Effect, Layer } from 'effect';
 import electron from 'electron/package.json' with { type: 'json' };
 

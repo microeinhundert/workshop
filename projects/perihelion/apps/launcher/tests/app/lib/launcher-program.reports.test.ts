@@ -16,7 +16,7 @@ import { countIn, recordedSentry, SENTRY_ADDRESS, tracesIn } from '#tests/helper
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
-import { PRIVATE_LAUNCHER } from '#tests/helpers/this-launcher.ts';
+import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * Runs a Launcher whose person agreed to the reports or not, lets something happen once its page is there and quits it:
@@ -43,7 +43,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
         version: '0.1.0',
       }),
     ).pipe(Layer.provide([clientLayer, SecureRandom.layerWebCrypto])),
-    services: Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), addedLayer),
+    services: Layer.mergeAll(stillStageLayer(InstallState.cases.Checking.make({})), stillUpdateLayer(), addedLayer),
   });
 
   /**

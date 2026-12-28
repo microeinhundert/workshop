@@ -1,5 +1,5 @@
 import { Array } from 'effect';
-import { type ReactElement, type ReactNode, useId } from 'react';
+import { Fragment, type ReactElement, type ReactNode, useId } from 'react';
 
 import { CopyButton } from '#src/shared/ui/copy-button.tsx';
 import { Lines } from '#src/shared/ui/lines.tsx';
@@ -25,6 +25,26 @@ interface NoticeWordsProps {
 }
 
 /**
+ * What there is to know of one thing the notice is about, in its lines, and the button that takes the next step, none
+ * where nothing is to be done.
+ */
+interface NoticePart {
+  readonly action: ReactNode;
+  readonly details: readonly string[];
+  /**
+   * What the lines say but for their numbers, so that lines which take the place of others come anew.
+   */
+  readonly key: string;
+}
+
+/**
+ * Props of {@link NoticePartView}: the part, and the name its lines are found by.
+ */
+interface NoticePartViewProps extends Omit<NoticePart, 'key'> {
+  readonly anchor: string;
+}
+
+/**
  * What there is to know beside a notice.
  */
 interface NoticeKnowledge {
@@ -33,9 +53,9 @@ interface NoticeKnowledge {
    */
   readonly copy: CopyText;
   /**
-   * What follows from the notice, none where nothing does.
+   * What follows from the notice, a part for each thing it is about.
    */
-  readonly details: readonly string[];
+  readonly parts: readonly NoticePart[];
   /**
    * What is in use, each with its version.
    */
@@ -55,9 +75,10 @@ interface NoticeDetailsProps extends NoticeKnowledge {
  */
 interface NoticeProps extends NoticeKnowledge, NoticeWordsProps {
   /**
-   * What a screen reader is told as it comes, empty where nothing new has happened.
+   * What a screen reader is told as it comes, of each thing the notice can be about at a place of its own, so that
+   * neither takes the other's: empty where nothing new has happened to it.
    */
-  readonly news: string;
+  readonly news: readonly string[];
   /**
    * What the notice says but for its numbers, so that words which take the place of others come anew.
    */
@@ -80,21 +101,42 @@ const NoticeWords = ({ label, light, value }: NoticeWordsProps) => {
 };
 
 /**
+ * The name the lines of the part at this place are found by.
+ */
+const partIdIn = (anchor: string, place: number) => {
+  return `${anchor}-part-${place}`;
+};
+
+/**
+ * What there is to know of one thing. Its lines name the group, so a screen reader says them with the button.
+ */
+const NoticePartView = ({ action, anchor, details }: NoticePartViewProps) => {
+  return (
+    <div aria-labelledby={anchor} className="notice-part" role="group">
+      <p className="notice-next" id={anchor}>
+        <Lines lines={details} />
+      </p>
+      {action}
+    </div>
+  );
+};
+
+/**
  * What there is to know beside a notice: what follows from it, and the versions in use with what copies them. The panel
  * takes the focus of a press, so that the versions can be selected by hand while it stays.
  */
-const NoticeDetails = ({ anchor, copy, details, isShown, versions }: NoticeDetailsProps) => {
+const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetailsProps) => {
   return (
     <div aria-label="Details" className="notice-details" data-shown={isShown} role="group">
       <div className="notice-panel" tabIndex={-1}>
-        {Array.isReadonlyArrayNonEmpty(details) && (
-          <>
-            <p className="notice-next" id={`${anchor}-next`}>
-              <Lines lines={details} />
-            </p>
-            <Rule />
-          </>
-        )}
+        {Array.map(parts, ({ action, details, key }, place) => {
+          return (
+            <Fragment key={key}>
+              <NoticePartView action={action} anchor={partIdIn(anchor, place)} details={details} />
+              <Rule />
+            </Fragment>
+          );
+        })}
         <div className="notice-versions">
           <p className="notice-versions-list" id={`${anchor}-versions`}>
             <Lines lines={versions} />
@@ -110,19 +152,27 @@ const NoticeDetails = ({ anchor, copy, details, isShown, versions }: NoticeDetai
  * What stands in the header on every screen: a word or a number with a label, and what there is to know beside it under
  * the pointer, with the keyboard on it or on them, and after a tap.
  */
-export const Notice = ({ copy, details, news, phase, versions, ...words }: NoticeProps): ReactElement => {
+export const Notice = ({ copy, news, parts, phase, versions, ...words }: NoticeProps): ReactElement => {
   const anchor = useId();
   const { buttonRef, hideAfterFocus, hideAfterPointer, isShown, meetPointer, show, showUnderPointer } = useDetails();
 
+  const partIds = Array.map(parts, (_, place) => {
+    return partIdIn(anchor, place);
+  });
+
   return (
     <div className="notice" onBlur={hideAfterFocus} onFocus={show} onPointerEnter={meetPointer} onPointerLeave={hideAfterPointer} onPointerMove={showUnderPointer}>
-      <button aria-describedby={`${anchor}-next ${anchor}-versions`} aria-expanded={isShown} className="notice-button" onClick={show} ref={buttonRef} type="button">
+      <button aria-describedby={Array.join([...partIds, `${anchor}-versions`], ' ')} aria-expanded={isShown} className="notice-button" onClick={show} ref={buttonRef} type="button">
         <NoticeWords key={phase} {...words} />
       </button>
-      <NoticeDetails anchor={anchor} copy={copy} details={details} isShown={isShown} versions={versions} />
-      <span className="notice-news" role="status">
-        {news}
-      </span>
+      <NoticeDetails anchor={anchor} copy={copy} isShown={isShown} parts={parts} versions={versions} />
+      {Array.map(news, (text, place) => {
+        return (
+          <span className="notice-news" key={place} role="status">
+            {text}
+          </span>
+        );
+      })}
     </div>
   );
 };

@@ -1,3 +1,7 @@
+export { AppUpdateState, type PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
+
+export type { AppUpdate } from '#src/features/app-update/model/app-update.ts';
+
 export { ArchiveDamaged, DiskFull, InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionMissing } from '#src/features/install/model/install-failures.ts';
 
 export { InstallState } from '#src/features/install/model/install-state.ts';

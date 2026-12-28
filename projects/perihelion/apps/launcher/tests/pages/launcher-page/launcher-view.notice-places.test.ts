@@ -1,18 +1,11 @@
 import { describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { Array, Function, Option, Struct } from 'effect';
+import { Array, Option } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { ReportsState } from '#src/features/reports/model/reports-state.ts';
-import { DOWNLOADING, failedOnDisk, failedWithoutSource, installing, LOST, noticeWhile, READY, running, showing, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
-
-/**
- * A newer Stage that is ready to start.
- */
-const NEWER_READY = UpdateState.cases.Ready.make({
-  version: VersionNumber.make('1.5.0'),
-});
+import { STAGE_READY } from '#tests/helpers/launcher-notices.ts';
+import { LOST, noticeWhile, READY, running, showing, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
 
 describe('the screens the notice of the header stands on', () => {
   it.each([
@@ -46,18 +39,18 @@ describe('the screens the notice of the header stands on', () => {
     },
   ])('are $what, whatever became of the reports', ({ snapshot }) => {
     const phases = Array.map(ReportsState.literals, (reports) => {
-      return noticeWhile(NEWER_READY, {
+      return noticeWhile(STAGE_READY, {
         ...snapshot,
         reports,
       }).phase;
     });
 
-    deepStrictEqual(Array.dedupe(phases), ['ready']);
+    deepStrictEqual(Array.dedupe(phases), ['stage-ready']);
   });
 
   it('are also the page about reports that the person opened', () => {
     const { phase } = noticeWhile(
-      NEWER_READY,
+      STAGE_READY,
       {
         ...READY,
         reports: 'agreed',
@@ -74,53 +67,6 @@ describe('the screens the notice of the header stands on', () => {
       },
     );
 
-    deepStrictEqual(phase, 'ready');
-  });
-
-  it.each([
-    {
-      snapshot: Function.constant(installing(InstallState.cases.Checking.make({}))),
-      what: 'looked for',
-    },
-    {
-      snapshot: Function.constant(DOWNLOADING),
-      what: 'downloaded',
-    },
-    {
-      snapshot: Function.constant(UNPACKING),
-      what: 'unpacked',
-    },
-    {
-      snapshot: failedOnDisk,
-      what: 'missing after a failure',
-    },
-  ])('say the version of the Launcher alone while a first Stage is $what', ({ snapshot }) => {
-    deepStrictEqual(noticeWhile(UpdateState.cases.Idle.make({}), snapshot()), {
-      details: [],
-      label: 'Launcher',
-      news: '',
-      phase: 'launcher',
-      value: {
-        kind: 'word',
-        light: 'none',
-        text: '0.1.0',
-      },
-      versions: ['Launcher 0.1.0'],
-    });
-  });
-
-  it('say of a build that knows no place to download from that it does not update itself', () => {
-    const notice = noticeWhile(UpdateState.cases.Off.make({}), {
-      ...failedWithoutSource(),
-      launcher: {
-        ...READY.launcher,
-        hasSource: false,
-      },
-    });
-
-    deepStrictEqual(Struct.pick(notice, ['details', 'versions']), {
-      details: ['This build does not update itself.'],
-      versions: ['Launcher 0.1.0'],
-    });
+    deepStrictEqual(phase, 'stage-ready');
   });
 });

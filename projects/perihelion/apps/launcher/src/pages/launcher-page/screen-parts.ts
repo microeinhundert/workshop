@@ -5,10 +5,10 @@ import type { TitleTone } from '#src/shared/ui/title.tsx';
 
 /**
  * What a button of the page does: agrees to reports or declines them, closes the page about them, answers the warning
- * of flashing light, with the flashes as they are or softened, pauses the Show or plays it, begins the installation
- * again, or starts the Stage or closes it.
+ * of flashing light, with the flashes as they are or softened, pauses the Show or plays it, restarts the Launcher for a
+ * newer one, begins the installation again, or starts the Stage or closes it.
  */
-export type ScreenCommand = 'agree' | 'close' | 'decline' | 'flash' | 'pause' | 'play' | 'retry' | 'soften' | 'start' | 'stop';
+export type ScreenCommand = 'agree' | 'close' | 'decline' | 'flash' | 'pause' | 'play' | 'restart' | 'retry' | 'soften' | 'start' | 'stop';
 
 /**
  * How much a button asks to be pressed: the step most people take next, of which a screen has one at most, a step

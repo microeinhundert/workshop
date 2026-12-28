@@ -126,6 +126,7 @@ const installAndUpdate = Effect.fnUntraced(function* <Listed extends Version>(in
 
   const stored: StoredProduct<Listed> = {
     executableOf: product.executableOf,
+    inspect: Function.constant(Effect.void),
     record: versionRecord(product, recordFile),
   };
 

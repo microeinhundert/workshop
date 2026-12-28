@@ -11,7 +11,7 @@ import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce, runningLauncher } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
-import { PRIVATE_LAUNCHER } from '#tests/helpers/this-launcher.ts';
+import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * Runs a Launcher whose services also do what the layer does, and quits it once its page is there: gives how it ended,
@@ -26,7 +26,7 @@ const endedWith = Effect.fnUntraced(function* (addedLayer: Layer.Layer<never>) {
     build: buildOf({}),
     clientFolder: folder,
     reports: stillReportsLayer,
-    services: Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), addedLayer),
+    services: Layer.mergeAll(stillStageLayer(InstallState.cases.Checking.make({})), stillUpdateLayer(), addedLayer),
   });
 
   const quitting = Effect.andThen(doneOnce(electron, 'loaded launcher://app/'), Effect.sync(electron.quit));

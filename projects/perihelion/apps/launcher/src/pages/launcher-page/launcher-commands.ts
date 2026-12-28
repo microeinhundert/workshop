@@ -195,6 +195,7 @@ const BUTTON_WORKS = LookupTable.make<ScreenCommand, ButtonWork>({
   flash: sending(flashWarningForm(false)),
   pause: turning,
   play: turning,
+  restart: sending(emptyForm('/launcher/restart')),
   retry: sending(emptyForm('/install/retry')),
   soften: sending(flashWarningForm(true)),
   start: sending(emptyForm('/stage/start')),

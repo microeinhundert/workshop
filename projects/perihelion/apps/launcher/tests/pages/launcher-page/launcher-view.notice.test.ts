@@ -1,6 +1,7 @@
 import { describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { Option } from 'effect';
 
 import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import { noticeWhile } from '#tests/helpers/viewed-launcher.ts';
@@ -10,14 +11,22 @@ import { noticeWhile } from '#tests/helpers/viewed-launcher.ts';
  */
 const NEWER = VersionNumber.make('1.5.0');
 
+/**
+ * What the notice says of a Stage while nothing is said of a newer Launcher.
+ */
+interface StageNotice extends Pick<LauncherNotice, 'label' | 'phase' | 'value'> {
+  readonly details: readonly string[];
+  readonly news: string;
+}
+
 describe('the notice of the header', () => {
   it.each<{
-    readonly notice: Omit<LauncherNotice, 'versions'>;
+    readonly notice: StageNotice;
     readonly update: UpdateState;
   }>([
     {
       notice: {
-        details: ['A newer Stage arrives by itself.'],
+        details: ['Newer versions arrive by themselves.'],
         label: 'Stage',
         news: '',
         phase: 'installed',
@@ -31,21 +40,7 @@ describe('the notice of the header', () => {
     },
     {
       notice: {
-        details: ['This build updates neither the Stage nor itself.'],
-        label: 'Stage',
-        news: '',
-        phase: 'installed',
-        value: {
-          kind: 'word',
-          light: 'none',
-          text: '1.4.0',
-        },
-      },
-      update: UpdateState.cases.Off.make({}),
-    },
-    {
-      notice: {
-        details: ['The Launcher is looking for a newer Stage.'],
+        details: ['The Launcher is looking for newer versions.'],
         label: 'Stage',
         news: '',
         phase: 'installed',
@@ -59,10 +54,10 @@ describe('the notice of the header', () => {
     },
     {
       notice: {
-        details: ['Version 1.5.0 is on its way.', '1.3 GB of 2.6 GB'],
+        details: ['Stage 1.5.0 is on its way.', '1.3 GB of 2.6 GB'],
         label: 'New Stage',
         news: 'A new Stage is on its way.',
-        phase: 'downloading',
+        phase: 'stage-downloading',
         value: {
           kind: 'figure',
           part: 0.5,
@@ -77,10 +72,10 @@ describe('the notice of the header', () => {
     },
     {
       notice: {
-        details: ['Version 1.5.0 has arrived.', 'The Launcher is unpacking it.'],
+        details: ['Stage 1.5.0 has arrived.', 'The Launcher is unpacking it.'],
         label: 'New Stage',
         news: '',
-        phase: 'unpacking',
+        phase: 'stage-unpacking',
         value: {
           kind: 'word',
           light: 'passing',
@@ -93,10 +88,10 @@ describe('the notice of the header', () => {
     },
     {
       notice: {
-        details: ['Version 1.5.0 is ready.', 'It opens the next time you start the Stage.'],
+        details: ['Stage 1.5.0 is ready.', 'It opens the next time you start the Stage.'],
         label: 'New Stage',
         news: 'A new Stage is ready.',
-        phase: 'ready',
+        phase: 'stage-ready',
         value: {
           kind: 'word',
           light: 'full',
@@ -109,10 +104,10 @@ describe('the notice of the header', () => {
     },
     {
       notice: {
-        details: ['Version 1.5.0 didn’t start, so it was set aside.', 'Version 1.4.0 is in use until a newer one arrives.'],
+        details: ['Stage 1.5.0 didn’t start, so it was set aside.', 'Stage 1.4.0 is in use until a newer one arrives.'],
         label: 'New Stage',
-        news: 'The new Stage didn’t start and was set aside. Version 1.4.0 is in use.',
-        phase: 'set-aside',
+        news: 'The new Stage didn’t start and was set aside. Stage 1.4.0 is in use.',
+        phase: 'stage-set-aside',
         value: {
           kind: 'word',
           light: 'none',
@@ -126,10 +121,10 @@ describe('the notice of the header', () => {
     },
     {
       notice: {
-        details: ['Version 1.5.0 is waiting for room on this disk.', 'Free 1.3 GB more, and it arrives by itself.'],
+        details: ['Stage 1.5.0 is waiting for room on this disk.', 'Free 1.3 GB more, and it arrives by itself.'],
         label: 'New Stage needs',
         news: 'A new Stage is waiting for room on this disk.',
-        phase: 'waiting',
+        phase: 'stage-waiting',
         value: {
           kind: 'word',
           light: 'none',
@@ -141,9 +136,17 @@ describe('the notice of the header', () => {
         version: NEWER,
       }),
     },
-  ])('says how far a newer Stage is, beside both versions: $update._tag', ({ notice, update }) => {
+  ])('says how far a newer Stage is, beside both versions: $update._tag', ({ notice: { details, news, ...said }, update }) => {
     deepStrictEqual(noticeWhile(update), {
-      ...notice,
+      ...said,
+      news: ['', news],
+      parts: [
+        {
+          action: Option.none(),
+          details,
+          key: said.phase,
+        },
+      ],
       versions: ['Launcher 0.1.0', 'Stage 1.4.0'],
     });
   });

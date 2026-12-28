@@ -9,9 +9,10 @@ import { launcherAnswers, type LauncherSources } from '#src/app/lib/launcher-ans
 import { launcherLogLayer } from '#src/app/lib/launcher-log.ts';
 import { launcherWindow, showWindow } from '#src/app/lib/launcher-window.ts';
 import { type FaultSources, watchFaults } from '#src/app/lib/process-faults.ts';
+import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import type { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
-import type { StageServices } from '#src/pages/launcher-page/launcher-routes.ts';
+import type { WorkServices } from '#src/pages/launcher-page/launcher-routes.ts';
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
 import { traced, withoutTraces } from '#src/shared/lib/launcher-trace.ts';
 import type { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
@@ -22,9 +23,10 @@ import type { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 const FILES_LAYER = HttpPlatform.layer.pipe(Layer.provide(Etag.layer));
 
 /**
- * How long the Launcher may take to close. The Stage and an unpacking get five seconds each to end before they are
- * killed, one after the other at worst; what takes longer than this hangs, as a process the system cannot end does, and
- * must not keep the Launcher from quitting. The last reports then get two seconds more, so a quit takes 20 at most.
+ * How long the Launcher may take to close. The Stage and the unpackings of a newer Stage and a newer Launcher get five
+ * seconds each to end before they are killed, one after the other at worst; what takes longer than this hangs, as a
+ * process the system cannot end does, and must not keep the Launcher from quitting. The last reports then get two
+ * seconds more, so a quit takes 20 at most.
  */
 const CLOSING_LIMIT = Duration.seconds(18);
 
@@ -40,15 +42,20 @@ export interface LauncherShell extends FaultSources {
 /**
  * What the Launcher needs of the machine, and of the build it was started from.
  */
-export type LauncherPlatform = LauncherFolder | NodeServices.NodeServices | ThisLauncher;
+type LauncherPlatform = LauncherFolder | NodeServices.NodeServices | ThisLauncher;
+
+/**
+ * The services of a Launcher, over what it gives them.
+ */
+export type WorkLayer = Layer.Layer<WorkServices, never, LauncherPlatform | LauncherQuit | Reports>;
 
 /**
  * What a Launcher is made of: where its answers come from, the layer of its reports, which also sends what goes wrong
- * around it, and the layer of what installs and runs the Stage.
+ * around it, and the layer of what installs and runs the Stage and keeps the Launcher current.
  */
 interface LauncherParts extends LauncherSources {
   readonly reports: Layer.Layer<Reports, never, LauncherPlatform>;
-  readonly services: Layer.Layer<StageServices, never, LauncherPlatform | Reports>;
+  readonly services: WorkLayer;
 }
 
 /**
@@ -129,7 +136,12 @@ const launcher = (shell: LauncherShell, { services, ...sources }: Omit<LauncherP
     return yield* Effect.never;
   });
 
-  const running = opened.pipe(Effect.scoped, provideBuilt(Layer.merge(services, FILES_LAYER)));
+  // The quit of the menu, which `holdQuit` holds back until everything has closed.
+  const quit = Effect.sync(() => {
+    shell.app.quit();
+  });
+
+  const running = opened.pipe(Effect.scoped, provideBuilt(Layer.merge(services, FILES_LAYER)), Effect.provideService(LauncherQuit, quit));
   const watched = Effect.andThen(watchFaults(shell), running).pipe(Effect.scoped);
 
   return Effect.onErrorIf(watched, Cause.hasDies, reportCrash).pipe(withoutTraces);

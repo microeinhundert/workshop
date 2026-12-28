@@ -1,16 +1,16 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, type Predicate, Schema } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, type Predicate, Schema } from 'effect';
 
 import { archiveFile, discardArchive } from '#src/features/install/api/arriving-archive.ts';
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
 import { clearFolder } from '#src/features/install/api/library-clearing.ts';
 import { libraryFolders, orUnusable } from '#src/features/install/api/library-folders.ts';
 import type { VersionRecord } from '#src/features/install/api/version-record.ts';
-import { ArchiveDamaged, DiskFull, LibraryUnusable } from '#src/features/install/model/install-failures.ts';
+import { DiskFull, LibraryUnusable } from '#src/features/install/model/install-failures.ts';
 import type { InstalledVersion } from '#src/features/install/model/version-install.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
 import { SourceFault } from '#src/features/version-list/model/source-failures.ts';
-import { type InnerPath, type Version, VersionNumber } from '#src/features/version-list/model/version.ts';
+import { type Version, VersionNumber } from '#src/features/version-list/model/version.ts';
 import { holdsFile, unpackArchive } from '#src/shared/api/archive-unpacking.ts';
 
 /**
@@ -24,10 +24,16 @@ const CONTENT_FOLDER = 'content';
 const isVersionNumber = Schema.is(VersionNumber);
 
 /**
- * A product as its Versions are installed: which program starts one, and the record that says which one a folder holds.
+ * A product as its Versions are installed: what one has to pass before it takes its place, which program starts one,
+ * and the record that says which one a folder holds.
  */
 export interface StoredProduct<Listed extends Version> {
   readonly executableOf: Product<Listed>['executableOf'];
+  /**
+   * Looks at what the archive of a Version held, unpacked into a folder, and refuses what is not the Version its list
+   * names. It fails with a fault of the source, or where it could not look.
+   */
+  readonly inspect: (content: string, version: Listed) => Effect.Effect<void, LibraryUnusable | SourceFault>;
   readonly record: VersionRecord<Listed>;
 }
 
@@ -52,14 +58,24 @@ const versionIn = Effect.fnUntraced(function* <Listed extends Version>({ executa
 });
 
 /**
+ * The folder that holds what the archive of an installed Version held.
+ */
+export const contentFolder = Effect.fnUntraced(function* (version: VersionNumber) {
+  const path = yield* Path.Path;
+  const { versions } = yield* libraryFolders;
+
+  return path.join(versions, version, CONTENT_FOLDER);
+});
+
+/**
  * A Version as it is used once it is in its place among the installed ones.
  */
 const installedAs = Effect.fnUntraced(function* <Listed extends Version>({ executableOf }: StoredProduct<Listed>, version: Listed) {
   const path = yield* Path.Path;
-  const { versions } = yield* libraryFolders;
+  const content = yield* contentFolder(version.version);
 
   const installed: InstalledVersion = {
-    executable: path.join(versions, version.version, CONTENT_FOLDER, executableOf(version)),
+    executable: path.join(content, executableOf(version)),
     version: version.version,
   };
 
@@ -80,9 +96,9 @@ export const installedNumbers = Effect.fn('installedNumbers')(function* () {
 });
 
 /**
- * The installed Versions that fit.
+ * The whole ones among the installed Versions, each as its record says what its list said of it.
  */
-export const findInstalled = Effect.fn('findInstalled')(function* <Listed extends Version>(stored: StoredProduct<Listed>, isFitting: Predicate.Predicate<Listed>) {
+export const readInstalled = Effect.fn('readInstalled')(function* <Listed extends Version>(stored: StoredProduct<Listed>) {
   const path = yield* Path.Path;
   const { versions } = yield* libraryFolders;
   const numbers = yield* installedNumbers();
@@ -97,10 +113,17 @@ export const findInstalled = Effect.fn('findInstalled')(function* <Listed extend
     },
   );
 
-  const fitting = pipe(whole, Array.getSomes, Array.filter(isFitting));
+  return Array.getSomes(whole);
+}, orUnusable);
+
+/**
+ * The installed Versions that fit.
+ */
+export const findInstalled = Effect.fn('findInstalled')(function* <Listed extends Version>(stored: StoredProduct<Listed>, isFitting: Predicate.Predicate<Listed>) {
+  const whole = yield* readInstalled(stored);
 
   return yield* Effect.forEach(
-    fitting,
+    Array.filter(whole, isFitting),
     (version) => {
       return installedAs(stored, version);
     },
@@ -108,7 +131,7 @@ export const findInstalled = Effect.fn('findInstalled')(function* <Listed extend
       concurrency: 1,
     },
   );
-}, orUnusable);
+});
 
 /**
  * Removes what stands where a Version is unpacked and installed: what an interrupted attempt left, and a copy of that
@@ -136,10 +159,12 @@ const ranOutOfSpace = Effect.fnUntraced(function* ({ unpackedSize }: Version) {
 });
 
 /**
- * Unpacks a Version's archive into an empty folder, and checks that the program that starts the Version is there.
+ * Unpacks a Version's archive into an empty folder, and checks that the program that starts the Version is there and
+ * whatever else its product asks of it.
  */
-const unpackContent = Effect.fnUntraced(function* (version: Version, executable: InnerPath, folder: string) {
+const unpackContent = Effect.fnUntraced(function* <Listed extends Version>({ executableOf, inspect }: StoredProduct<Listed>, version: Listed, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const executable = executableOf(version);
   const file = yield* archiveFile(version);
 
   yield* fileSystem.makeDirectory(folder, {
@@ -149,28 +174,28 @@ const unpackContent = Effect.fnUntraced(function* (version: Version, executable:
   const isWhole = yield* holdsFile(folder, executable);
 
   if (!isWhole) {
-    return yield* ArchiveDamaged.make({
-      cause: SourceFault.make({
-        message: `The archive holds no ${executable}.`,
-      }),
+    return yield* SourceFault.make({
+      message: `The archive holds no ${executable}.`,
     });
   }
+
+  yield* inspect(folder, version);
 });
 
 /**
  * Unpacks a Version's archive into the unpacking folder, which is left empty of it where that fails.
  */
-const unpackVersion = Effect.fnUntraced(function* (version: Version, executable: InnerPath) {
+const unpackVersion = Effect.fnUntraced(function* <Listed extends Version>(stored: StoredProduct<Listed>, version: Listed) {
   const path = yield* Path.Path;
   const { unpacking } = yield* libraryFolders;
 
-  yield* unpackContent(version, executable, path.join(unpacking, CONTENT_FOLDER)).pipe(
+  yield* unpackContent(stored, version, path.join(unpacking, CONTENT_FOLDER)).pipe(
     // What was unpacked goes first, so that the disk's room is counted without it.
     Effect.tapError(() => {
       return clearFolder(unpacking);
     }),
     Effect.catchTags({
-      ArchiveDamaged: ({ cause }) => {
+      SourceFault: (cause) => {
         return discardArchive(version, cause);
       },
       UnpackingRanOutOfSpace: () => {
@@ -200,7 +225,7 @@ export const installArchive = Effect.fn('installArchive')(function* <Listed exte
   const path = yield* Path.Path;
   const { unpacking, versions } = yield* libraryFolders;
 
-  yield* unpackVersion(version, stored.executableOf(version));
+  yield* unpackVersion(stored, version);
   yield* stored.record.write(version, unpacking);
   yield* fileSystem.makeDirectory(versions, {
     recursive: true,

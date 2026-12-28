@@ -6,9 +6,13 @@ export { fileSha256 } from '#src/shared/api/file-digest.ts';
 
 export { bundleFiles } from '#tests/helpers/bundle-files.ts';
 
+export { bundledManifest } from '#tests/helpers/bundled-manifest.ts';
+
 export { INSTALL_PLATFORM, PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
 
 export { failureOf, failureTag, kindsOf, statesToEnd } from '#tests/helpers/install-states.ts';
+
+export { macAppOffer } from '#tests/helpers/mac-app-offer.ts';
 
 export { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
 

@@ -1,37 +1,16 @@
-import { Array, Effect, Function, Option, Path, pipe, Schema, Struct } from 'effect';
+import { Effect, Option, Path, Schema, Struct } from 'effect';
 
 import { describeArchive, type PackedArchive } from '#src/features/version-list/lib/archive-describer.ts';
+import { wordDifferences } from '#src/features/version-list/model/app-facts.ts';
 import { type MacAppProduct, MacAppVersion, type NamedAppVersion } from '#src/features/version-list/model/mac-app.ts';
 import { refused } from '#src/features/version-list/model/signing-failures.ts';
-import { type AppFacts, AppManifest } from '#src/shared/api/app-manifest.ts';
+import { AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 
 /**
  * Reads a Version of an app out of what a person names, what the archive says and what the app does.
  */
 const readVersion = Schema.decodeEffect(Schema.toType(MacAppVersion));
-
-/**
- * One thing an app says of itself, beside what is to be signed of it.
- */
-interface ComparedFact {
-  readonly name: string;
-  readonly signed: string;
-  readonly stated: Option.Option<string>;
-}
-
-/**
- * Says how an app differs from what is to be signed, none where it does not.
- */
-const differenceIn = ({ name, signed, stated }: ComparedFact) => {
-  if (Option.contains(stated, signed)) {
-    return Option.none<string>();
-  }
-
-  const said = Option.getOrElse(stated, Function.constant('not named'));
-
-  return Option.some(`its ${name} is ${said} where ${signed} is to be signed`);
-};
 
 /**
  * An app that is to be signed, once its archive is unpacked.
@@ -48,53 +27,28 @@ interface UnpackedApp {
 }
 
 /**
- * What is to be signed of an app: what a person names of it, with the identifier of its product.
+ * Checks that an app says of itself what is to be signed of it: what a person names of it, with the identifier of its
+ * product.
  */
-interface SignedFacts extends Pick<NamedAppVersion, 'minimumSystem' | 'version'> {
-  readonly identifier: string;
-}
-
-/**
- * Everything in which an app says something else of itself than the list is to say of it.
- */
-const differencesOf = (signed: SignedFacts, stated: AppFacts) => {
-  return pipe(
-    [
-      {
-        name: 'identifier',
-        signed: signed.identifier,
-        stated: stated.identifier,
-      },
-      {
-        name: 'version',
-        signed: signed.version,
-        stated: stated.version,
-      },
-      {
-        name: 'minimum system',
-        signed: signed.minimumSystem,
-        stated: stated.minimumSystem,
-      },
-    ],
-    Array.map(differenceIn),
-    Array.getSomes,
-  );
-};
-
-/**
- * Checks that an app says of itself what is to be signed of it.
- */
-const checkFacts = Effect.fnUntraced(function* ({ app, label }: UnpackedApp, signed: SignedFacts) {
+const checkFacts = Effect.fnUntraced(function* ({ app, label }: UnpackedApp, { identifier }: MacAppProduct, { minimumSystem, version }: NamedAppVersion) {
   const appManifest = yield* AppManifest;
 
   const stated = yield* Effect.mapError(appManifest.read(app), (error) => {
     return refused(`What ${label} says of itself could not be read: ${error.message}`)(error);
   });
 
-  const differences = differencesOf(signed, stated);
+  const signed = {
+    identifier,
+    minimumSystem,
+    version,
+  };
 
-  if (Array.isReadonlyArrayNonEmpty(differences)) {
-    return yield* refused(`${label} is not the app that is to be signed: ${Array.join(differences, '; ')}`)(undefined);
+  const differences = wordDifferences(signed, stated, ({ expected, name, said }) => {
+    return `its ${name} is ${said} where ${expected} is to be signed`;
+  });
+
+  if (Option.isSome(differences)) {
+    return yield* refused(`${label} is not the app that is to be signed: ${differences.value}`)(undefined);
   }
 });
 
@@ -114,7 +68,9 @@ const readCodeHash = Effect.fnUntraced(function* ({ app, label }: UnpackedApp) {
  * says the same of itself, with the sizes and the hash of the archive and the code hash of the app. Make it once, in a
  * module constant.
  */
-export const appDescriber = ({ bundle, executable, identifier }: MacAppProduct) => {
+export const appDescriber = (product: MacAppProduct) => {
+  const { bundle, executable } = product;
+
   return Effect.fn('describeApp')(function* (named: NamedAppVersion, archive: PackedArchive) {
     const path = yield* Path.Path;
 
@@ -126,10 +82,7 @@ export const appDescriber = ({ bundle, executable, identifier }: MacAppProduct) 
           label: `${bundle} in ${archive.file}`,
         };
 
-        yield* checkFacts(unpacked, {
-          ...named,
-          identifier,
-        });
+        yield* checkFacts(unpacked, product, named);
 
         return {
           cdhash: yield* readCodeHash(unpacked),

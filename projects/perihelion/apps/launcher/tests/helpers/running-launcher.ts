@@ -8,7 +8,7 @@ import type { FakeShell } from '#tests/helpers/fake-shell.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
-import { PRIVATE_LAUNCHER } from '#tests/helpers/this-launcher.ts';
+import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * The services of a Launcher, which begin to close with it and have closed once the deferred is done.
@@ -25,7 +25,7 @@ const closingServices = (record: FakeShell['record'], isClosed: Deferred.Deferre
 
   const closingLayer = Layer.effectDiscard(Effect.addFinalizer(Function.constant(closing)));
 
-  return Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), closingLayer);
+  return Layer.mergeAll(stillStageLayer(InstallState.cases.Checking.make({})), stillUpdateLayer(), closingLayer);
 };
 
 /**

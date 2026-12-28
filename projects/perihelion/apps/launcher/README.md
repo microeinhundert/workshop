@@ -94,7 +94,7 @@ node src/app/cli.ts remove-stage-version \
 
 ### Publish a Version of the Launcher
 
-The Launcher has a signed Version list of its own, `launcher-versions.json`, which the same two keys sign. [Create the keys](#publish-a-version-of-the-stage) first if there are none yet. No Launcher reads that list yet ([Limits](#limits)), so people still download a newer one by hand.
+The Launcher has a signed Version list of its own, `launcher-versions.json`, which the same two keys sign. [Create the keys](#publish-a-version-of-the-stage) first if there are none yet. A Launcher finds newer ones there and downloads them by itself ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)), but does not put them in its own place yet ([Limits](#limits)).
 
 1. **Raise the version** in this folder's `package.json`, and run `npm install --package-lock-only --ignore-scripts` at the repository's root. The app takes its version from there, and shows it at the top right. A list takes each version once.
 
@@ -153,7 +153,7 @@ The Stage's commands refuse the Launcher's list, and the Launcher's commands the
 
 ### Change to the spare key
 
-Do this where the key in use is lost, or where somebody else may have it. Every Launcher trusts the spare key already, so all of them go on getting newer Stages. Do each step for both lists.
+Do this where the key in use is lost, or where somebody else may have it. Every Launcher trusts the spare key already, so all of them go on getting newer Versions. Do each step for both lists.
 
 1. **Sign the list with the spare key** from now on. Name the public key of the old one, once, with the next Version you add or remove, since the list still has its signature:
 
@@ -177,7 +177,7 @@ A Launcher that was built with the old key goes on trusting it. So a stolen key 
 | Variable                       | What it is                                                                                                                                                                                          |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PERIHELION_STAGE_VERSIONS`    | The address of the Stage's signed Version list: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`).                                                                           |
-| `PERIHELION_LAUNCHER_VERSIONS` | The address of the Launcher's own signed Version list, by the same rule. Nothing asks it yet ([Limits](#limits)).                                                                                   |
+| `PERIHELION_LAUNCHER_VERSIONS` | The address of the Launcher's own signed Version list, by the same rule.                                                                                                                            |
 | `PERIHELION_VERSION_KEYS`      | The Ed25519 public keys, as `create-key` prints them, apart by commas: the one in use and the spare one. One of them has to have signed each list. They are no secret, and none stands there twice. |
 | `PERIHELION_SENTRY_DSN`        | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.                                                                              |
 
@@ -193,7 +193,7 @@ An installed Stage is ready without the network. The Launcher then asks for the 
 
 **Where the disk has too little room, the update waits.** It looks again every 10 seconds and goes on by itself. Nothing is deleted for it.
 
-A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB more" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. The notice never asks for anything. Before there is a Stage it says "Launcher 1.4.0".
+A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB more" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. Before there is a Stage it says "Launcher 1.4.0".
 
 Behind the notice are also the versions of the Launcher and of the installed Stage, on every screen, and "Copy" puts both on the clipboard, for whoever asks which ones they are.
 
@@ -202,6 +202,25 @@ A build without the addresses of the Version lists ([Settings](#settings)) never
 An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped. An archive that was damaged twice is not downloaded again until the list names another one in its place.
 
 `launcher.log` also says `stage_refused` with the version where a Stage was set aside, and `stage_ended` with the exit code or the signal of a Stage that ended.
+
+### How a newer Launcher arrives
+
+The Launcher looks for a newer build of itself as often as for a newer Stage, and also while a Stage installs or plays. It takes only one that the Mac's version of macOS can run. It unpacks the new build in its own folder, and keeps it only where the app's signature is whole and its code hash, identifier, version and minimum system are the ones the Version list names. A build that is ready is checked again at the next opening. A failure shows nothing here either; `launcher.log` says `launcher_update_failed` with the reason.
+
+The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready" or "New Launcher needs 180.0 MB more". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it.
+
+**"Restart to update"** stands behind "New Launcher ready". It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. The new build stays ready ([Limits](#limits)).
+
+**"Launcher can't update"** means that the app cannot be replaced where it is. The Launcher finds that out before it downloads anything, and looks again as often as for a newer build. Behind the notice stands what to do:
+
+| Why                                                                                              | What to do                                                |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| macOS runs it from a temporary place, as it does with a downloaded app that nobody has moved yet | Move it to the Applications folder, and open it there     |
+| It is on a disk that can't be written to, such as a disk image                                   | Move it to the Applications folder, and open it there     |
+| The account may not change the app or the folder it is in                                        | Open it once from the account that put it there           |
+| It is on another disk than the home folder                                                       | Move it to the disk of the home folder, and open it there |
+
+One started with `npm run dev` lies in no app and does not update itself.
 
 ### Reports
 
@@ -221,7 +240,7 @@ What is sent after a yes:
 
 - **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
 - **Logs**: every line of `launcher.log` from then on.
-- **Traces**: how long it took to open, to install the Stage, to get a newer one, to start it until it answers, and each command to it. All of them are sent, since they are few. A look that finds no newer Stage or does not reach the source makes none, and neither does what the Launcher asks a running Stage all the time.
+- **Traces**: how long it took to open, to install the Stage, to get a newer one or a newer Launcher, to start the Stage until it answers, and each command to it, "Restart to update" too. All of them are sent, since they are few. A look that finds nothing newer or does not reach the source makes none, and neither does what the Launcher asks a running Stage all the time.
 - **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_CONSENT`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
 Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
@@ -254,6 +273,7 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 - `stage/versions/` holds the Stages it installed, each in a folder named after its version, and `stage/archives/` a download that has not ended.
 - `stage/history.json` holds which of them have worked and which were set aside. Delete it, while the Launcher is closed, to give a Stage that was set aside another try.
 - `stage/accepted-list.json` holds the number of the newest Version list it has accepted. It refuses every older one.
+- `launcher/` holds the same for newer builds of the Launcher itself.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
@@ -284,7 +304,8 @@ A new space also needs an example on the page about spacing, and a new colour it
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
-- **It does not update itself yet.** It knows the address of its own Version list and does not read it, so a new version of the Launcher is downloaded by hand. The Stage updates by itself ([How a newer Stage arrives](#how-a-newer-stage-arrives)), but only to one that speaks this Launcher's version of the API.
+- **It does not change over to a newer build of itself yet.** It downloads and checks one ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)), but "Restart to update" only quits: the next start opens the old build, and says again that the new one is ready. Until then, download a newer Launcher by hand.
+- **It takes a newer Stage only where that speaks this Launcher's version of the API.** Any other waits for a newer Launcher.
 - **It goes back only from a Stage that doesn't start.** One that has worked once stays in use, even where it fails later: the Stages before it are gone. A newer Stage mends it, or starting afresh ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.

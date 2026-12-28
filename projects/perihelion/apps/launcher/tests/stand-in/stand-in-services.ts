@@ -1,7 +1,9 @@
-import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { AppUpdateState, InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Schedule, Schema, Stream, Struct, SubscriptionRef } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
+import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -45,6 +47,7 @@ export const HeldState = Schema.fromJsonString(LauncherSnapshot.mapFields(Struct
  */
 const BEGINNING: typeof HeldState.Type = {
   install: InstallState.cases.Checking.make({}),
+  launcherUpdate: AppUpdateState.cases.Off.make({}),
   run: StageRun.cases.Stopped.make({}),
   update: UpdateState.cases.Idle.make({}),
 };
@@ -230,6 +233,19 @@ const standInStage = Effect.gen(function* () {
 });
 
 /**
+ * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one as the Launcher does.
+ */
+const standInUpdate = Effect.gen(function* () {
+  const held = yield* heldSnapshot;
+  const { launcherUpdate } = Option.getOrElse(held, Function.constant(BEGINNING));
+
+  return LauncherUpdate.of({
+    changes: Stream.succeed(launcherUpdate),
+    restart: yield* LauncherQuit,
+  });
+});
+
+/**
  * The stand-ins the test build of the Launcher runs with.
  */
-export const standInServices = Layer.orDie(Layer.merge(Layer.effect(StageInstall, standInInstall), Layer.effect(StageControl, standInStage)));
+export const standInServices = Layer.orDie(Layer.mergeAll(Layer.effect(StageInstall, standInInstall), Layer.effect(StageControl, standInStage), Layer.effect(LauncherUpdate, standInUpdate)));

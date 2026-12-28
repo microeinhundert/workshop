@@ -1,6 +1,6 @@
 # @microeinhundert/updates
 
-What an app needs to bring out new builds of a product and to take them safely: the installation that finds, downloads, checks and unpacks a build and brings newer ones by itself, the signed list of the published builds it reads, and the commands that create the key and sign a build. The package is private and knows no product: an app describes its own.
+What an app needs to bring out new builds of a product and to take them safely: the installation that finds, downloads, checks and unpacks a build and brings newer ones by itself, the same for a newer build of the app itself, the signed list of the published builds it reads, and the commands that create the key and sign a build. The package is private and knows no product: an app describes its own.
 
 A **Version** is one downloadable build of a product, named by a Semantic Version. The **Version list** is the signed text that names each Version's archive, size and hash.
 
@@ -128,6 +128,35 @@ const SHELF = macAppProduct({
 const signShelfCommand = Command.make('sign-shelf-version', appSigningFlags('Shelf'), appSigningHandler(SHELF));
 ```
 
+Have such an app fetch newer Versions of itself. It leaves each one checked and unpacked in a folder of its own, and says when one is ready; putting it in the place of the app that runs is up to you:
+
+```ts
+import { type AppUpdate, Platform, VersionNumber } from '@microeinhundert/updates';
+import { failureReason } from '@microeinhundert/updates/installing';
+import { AppManifest, AppSeal, openAppUpdate } from '@microeinhundert/updates/mac-app';
+
+class ShelfUpdate extends Context.Service<ShelfUpdate, AppUpdate>()('shelf/ShelfUpdate') {}
+
+const openUpdate = openAppUpdate({
+  app: {
+    bundle: Option.some('/Applications/Shelf.app'), // none while a developer runs it outside an app
+    platform: Platform.make('darwin-arm64'),
+    system: '15.7.2',
+    version: VersionNumber.make('1.4.0'),
+  },
+  folder: '/Users/ada/Library/Application Support/Shelf/shelf',
+  onFailed: (failure) => {
+    return Effect.logWarning('shelf_update_failed').pipe(Effect.annotateLogs({ reason: failureReason(failure) }));
+  },
+  product: SHELF,
+  source,
+});
+
+const shelfUpdateLayer = Layer.effect(ShelfUpdate, openUpdate).pipe(Layer.provide([AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
+```
+
+Show its `changes` as quietly as those of an installation. Where the app cannot be replaced, say why and what the person can do about it.
+
 Create two keys with it, one to use and a spare one that is kept elsewhere, and build the app with both public keys. A lost or stolen key is then changed by signing the next list with the spare one, which every app out there trusts already.
 
 ## Reference
@@ -148,6 +177,10 @@ This entry can be bundled for a page.
   - `SetAside`: `version` did not start and `inUse` takes its place. It is there until the next start, or until the app closes.
   - `WaitingForRoom`: `version` needs `missing` more bytes on the disk. The number follows the disk, and the Version arrives by itself once there is enough.
   - It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
+- `AppUpdate` is the port an app follows its own update through. Its `changes` stream how far a newer Version of the app is, as an `AppUpdateState`.
+- `AppUpdateState` is the schema of that state: `Off`, `Idle`, `Checking`, `Downloading`, `Unpacking`, `WaitingForRoom` and `Ready` are those of an `UpdateState`, and two things differ:
+  - `NotPossible`: the app cannot be replaced where it is, so nothing is asked for and nothing downloaded. Its `fault` is a `PlaceFault`: `translocated` (macOS opened the app from a random place of its own, since nobody has moved it yet), `read-only` (it is on a volume that takes no changes, such as a disk image), `unwritable` (the account may not change the app or the folder it is in) or `other-volume` (it is on another volume than `folder`).
+  - `Ready` stays while a still newer Version is looked for and fetched.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
@@ -184,6 +217,26 @@ What works on the machine. It is an entry of its own because it runs only in Nod
 - `FreeSpace` is the service that says how much room a disk has. `openVersionInstall` needs it, beside Effect's `FileSystem`, `Path`, `HttpClient`, `ChildProcessSpawner` and `Signature`; provide `FreeSpace.layer`.
 - `failureReason(failure)` words a failure for a log, without an address or a folder of the person's.
 
+### `@microeinhundert/updates/mac-app`
+
+What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
+
+- `openAppUpdate(settings)` begins to look for newer Versions of the app that runs, at once and then as often as an installation does. Each look:
+  - finds out whether the app can be replaced where it is, before anything is asked for. Where it cannot, it says so and looks again the next time.
+  - checks a Version that an earlier opening left ready, once per opening, and removes one that was changed since or is not newer than the app that runs.
+  - reads the Version list as an installation does, with the same rules for its keys, its product and its number.
+  - fetches the newest Version for this machine and this macOS that is newer than the app and than the one that is ready. It checks the size and the hash of the archive, and of the unpacked app the signature, the code hash the list names, the identifier, the version and the minimum system. Only an app that passes all of it is kept. Once it is ready, an older one is removed.
+
+  The settings:
+  - `app`: the app that runs, as a `RunningApp`: the path of its `bundle`, the `platform`, the number of the `system` it runs on, and its `version`. Without a `bundle` it does nothing and says `Off`.
+  - `folder`: the folder the newer Versions are kept in, for this app alone. It is laid out as that of an installation.
+  - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`.
+
+- `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
+- `AppManifest` is the service that reads what an app of macOS says of itself in its `Info.plist`. `openAppUpdate` and `appSigningHandler` need it; provide `AppManifest.layerNoDeps`, which starts the Mac's own `plutil`.
+
+`openAppUpdate` needs what `openVersionInstall` does beside them.
+
 ### `@microeinhundert/updates/signing`
 
 The command line of whoever publishes. It is an entry of its own so that no app carries a command line in its bundle.
@@ -193,8 +246,7 @@ The command line of whoever publishes. It is an entry of its own so that no app 
 - `signingHandler(product)` adds a Version to the signed list of a file and keeps every other one. It reads the size, the unpacked size and the hash off the archive, unpacks it once, and refuses one without the program that starts it. Where that program lies in an app of macOS, it refuses one whose signature does not hold once it is unpacked, and says how to pack it. Only the fields of the product's schema are published.
 - `appSigningFlags(word)` and `appSigningHandler(product)` do the same for a product of `macAppProduct`. The command is told the oldest macOS with `--minimum-system`, reads the code hash off the app, and refuses an app that names another identifier, version or minimum system than is to be signed. The refusal says everything that differs.
 - `removalFlags(word)` and `removalHandler(product)` make the command that takes one Version off the list, which nothing else does. They take every kind of product.
-- `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). Both signing handlers need it, beside Effect's `FileSystem`, `Path`, `ChildProcessSpawner` and `Signature`; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
-- `AppManifest` is the service that reads what an app of macOS says of itself in its `Info.plist`. `appSigningHandler` needs it too; provide `AppManifest.layerNoDeps`, which starts the Mac's own `plutil`.
+- Both signing handlers need `AppSeal`, and `appSigningHandler` needs `AppManifest` too, which are in [`@microeinhundert/updates/mac-app`](#microeinhundertupdatesmac-app), beside Effect's `FileSystem`, `Path`, `ChildProcessSpawner` and `Signature`.
 - `fileSha256(file)` hashes a file piece by piece, as a list names an archive.
 
 The commands change a list only as it was signed: by the key they sign with, or by the one that `--current-key` names, which is how a list goes over to the spare key. They sign it under its next number and say which key they used, by its public key. A file that does not exist is refused, unless `--new-list` begins the first list. A Version that is listed is never replaced, and a list that another command changes meanwhile is not written.
@@ -208,6 +260,7 @@ Helpers for the tests of an app.
 - `INSTALL_PLATFORM` is the platform an installation runs on. `roomOf(free)` is a disk with as much room as the test says, and `PLENTY` is enough for any build.
 - `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one. `nextVersion(install)` gives the Version that a start would run now, and starts nothing.
 - `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands. `WHOLE_SEAL` is an `AppSeal` that finds every signature whole and gives every app the `CODE_HASH`, since a stand-in build has none; `statedManifest(facts)` is an `AppManifest` on which every app says those facts of itself.
+- `macAppOffer(product)` makes what offers a stand-in for a newer build of an app of macOS, which has the `CODE_HASH` and says of itself what its list says of it. `bundledManifest` is the `AppManifest` that reads it.
 
 ## Limits
 
@@ -219,7 +272,9 @@ Helpers for the tests of an app.
 - An app that trusts a stolen key goes on trusting it until a build without that key takes its place. Whoever has the key can also sign a list with a very high number; an app that has accepted it refuses your lists until it is closed and its `accepted-list.json` deleted.
 - Where `accepted-list.json` cannot be written, the number is kept only while the app is open. Where it is damaged, deleted or cannot be read, the app accepts the next list whatever its number once it is opened anew. The log says `accepted_list_not_kept` or `accepted_list_not_read`, with the reason.
 - An app of macOS is signed for on a Mac alone, which has the programs that check its signature and read its `Info.plist`. That file must hold no date and no raw data, which `plutil` cannot turn into JSON.
-- The minimum system is compared as it is written: `13` and `13.0` differ.
+- Whether an app can be replaced is found out by asking the system, which knows nothing of what replaces it: a check that passes is no promise that the replacing does.
+- A Version that is ready is checked once per opening of the app, and one that was changed since is removed and fetched again. The log says `kept_version_changed`, with the reason. Check it once more before you put it in the place of the app.
+- Signing compares the minimum system as it is written: `13` and `13.0` differ. An app that updates itself compares the numbers: they are the same.
 - An archive is a `.tar.gz`, unpacked with `/usr/bin/tar` as macOS has it.
 
 ## Development
