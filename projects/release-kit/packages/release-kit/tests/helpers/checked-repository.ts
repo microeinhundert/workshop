@@ -215,9 +215,9 @@ export const checkedPullRequest = Effect.fn('checkedPullRequest')(function* (cha
 /**
  * The widgets package with its release configuration at its root, released at 1.0.0 and then changed by the given
  * files ({@link pullRequest}): the release is {@link BASE_COMMIT}, tagged `widgets@1.0.0` (the configuration's tag
- * template).
+ * template), whose files the second argument adds to or replaces.
  */
-export const releasedPullRequest = Effect.fn('releasedPullRequest')(function* (change: FileTree) {
+export const releasedPullRequest = Effect.fn('releasedPullRequest')(function* (change: FileTree, files: FileTree = {}) {
   const released: FileTree = {
     '.github/workflows/release-kit.yml': yield* shippedWorkflow(),
     'package.json': {
@@ -227,6 +227,7 @@ export const releasedPullRequest = Effect.fn('releasedPullRequest')(function* (c
     },
     'release.config.ts': yield* configModuleText(VALID_CONFIG),
     'src/index.ts': 'export const widget = 1;\n',
+    ...files,
   };
 
   const pull = yield* pullRequest(released, change);

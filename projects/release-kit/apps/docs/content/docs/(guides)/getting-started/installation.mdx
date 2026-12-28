@@ -37,7 +37,7 @@ npm install --save-dev @changesets/cli
 npx changeset init
 ```
 
-From then on, a pull request that changes a package adds a changeset with `npx changeset`. A pull request that ships nothing adds an empty one with `npx changeset add --empty`.
+From then on, a pull request that changes a package adds a changeset with `npx changeset`. A pull request that ships nothing adds an empty one with `npx changeset add --empty`. One that only [raises dependency versions](/docs/operate/pull-request-check#merge-dependency-updates-without-a-changeset) needs none.
 
 <Callout title="Do not run changeset version or changeset pre">
   release-kit applies the versions itself, in a release pull request for each Project. Running `changeset version` by hand versions every package of the repository at once, and `changeset pre enter` writes a `.changeset/pre.json` that release-kit refuses:
