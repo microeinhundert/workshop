@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, Order, pipe, Schema, String, Tuple } from 'effect';
@@ -8,7 +7,7 @@ import { placedFields } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 import { requireCommandInitials } from '#tests/helpers/cpp-fields.ts';
-import { stageSources } from '#tests/helpers/stage-sources.ts';
+import { StageSources } from '#tests/helpers/stage-sources.ts';
 
 /**
  * A field of a command, by its path, with the value the stage takes for it where a request leaves it out.
@@ -136,10 +135,27 @@ const COMMANDS = Array.filter(STAGE_FUNCTIONS, ({ takes }) => {
   return Option.isSome(takes);
 });
 
-layer(NodeServices.layer)('The defaults the client’s schemas give the commands’ fields', (it) => {
+layer(StageSources.layer)('The defaults the client’s schemas give the commands’ fields', (it) => {
+  it('are read of every function whose command has any', () => {
+    const named = Array.map(COMMANDS, ({ name }) => {
+      return name;
+    });
+
+    const withDefaults = Array.filter(STAGE_FUNCTIONS, ({ name }) => {
+      return RESTED.get(name) > 0;
+    });
+
+    assert.includeMembers(
+      named,
+      Array.map(withDefaults, ({ name }) => {
+        return name;
+      }),
+    );
+  });
+
   it.effect.each(COMMANDS)('are the values the stage’s structs start with, field for field, in $name', ({ name, takes }) => {
     return Effect.gen(function* () {
-      const { sources } = yield* stageSources;
+      const { sources } = yield* StageSources;
       const stage = yield* Effect.fromResult(requireCommandInitials(sources.commandStructs, name));
       const client = yield* Effect.fromResult(requireStageFields(Option.getOrThrow(takes)));
 
