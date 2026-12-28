@@ -11,7 +11,7 @@ import { Button } from '#src/shared/ui/button.tsx';
  * - One `slab` on a poster, or one `main` on a page: the step most people take next. Never two of them.
  * - Two `other` where the choice is the person's, as in the question of reports: neither may look like the better one.
  * - `quiet` for a way out. It has no frame, so it needs the room a frame would take.
- * - The label begins with what happens, and says it alone: "Play with softened flashes", not "OK".
+ * - The label begins with what happens, and says it alone: "Use softened flashes", not "OK".
  * - While its command is under way it is busy: it keeps its place and the focus. It is never taken away or disabled.
  */
 const meta = preview.meta({
@@ -182,14 +182,14 @@ export const ShortestLabel = meta.story({
  */
 export const LongestLabel = meta.story({
   args: {
-    label: 'Play with softened flashes',
+    label: 'Use softened flashes',
   },
   name: 'Longest label',
 });
 
 LongestLabel.test('keeps the room beside its words in the smallest window', SMALLEST_WINDOW, async ({ canvas }) => {
   const button = canvas.getByRole('button').getBoundingClientRect();
-  const label = canvas.getByText('Play with softened flashes').getBoundingClientRect();
+  const label = canvas.getByText('Use softened flashes').getBoundingClientRect();
 
   await expect(label.left - button.left).toBeCloseTo(24 * 0.92, 0);
   await expect(button.right - label.right).toBeCloseTo(24 * 0.92, 0);

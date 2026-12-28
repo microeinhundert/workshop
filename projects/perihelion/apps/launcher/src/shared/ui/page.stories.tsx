@@ -108,8 +108,8 @@ export const Refused = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Play with softened flashes" look="main" onPress={Function.constVoid} size="normal" />
-        <Button buttonRef={null} isBusy={false} label="Play with full flashes" look="other" onPress={Function.constVoid} size="normal" />
+        <Button buttonRef={null} isBusy={false} label="Use softened flashes" look="main" onPress={Function.constVoid} size="normal" />
+        <Button buttonRef={null} isBusy={false} label="Use full flashes" look="other" onPress={Function.constVoid} size="normal" />
       </>
     ),
     note: <Note lines={['That didn’t work. Try again,', 'or close the Stage and start it again.']} tone="alert" />,

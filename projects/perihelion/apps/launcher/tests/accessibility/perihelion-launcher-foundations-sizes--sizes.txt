@@ -78,6 +78,21 @@
       - code: "--target"
       - code: 2.75rem
       - paragraph: 44.0 px in this window
+  - heading "Fields and switches" [level=2]
+  - paragraph: The room beside what is typed, and from a switch to its word; how high a switch is, which is twice as wide; and the room round its knob.
+  - list:
+    - listitem:
+      - code: "--field-padding"
+      - code: calc(14 * var(--unit))
+      - paragraph: 14.0 px in this window
+    - listitem:
+      - code: "--switch-height"
+      - code: calc(28 * var(--unit))
+      - paragraph: 28.0 px in this window
+    - listitem:
+      - code: "--switch-inset"
+      - code: calc(5 * var(--unit))
+      - paragraph: 5.0 px in this window
   - heading "The word of a slab" [level=2]
   - paragraph: How much wider it is under the pointer, and while it is pressed.
   - list:

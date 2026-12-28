@@ -73,6 +73,19 @@ export const Filling = meta.story({
 });
 
 /**
+ * The same turned down: what fills it rests, as a paused Opening does.
+ */
+export const FillingLow = meta.story({
+  args: {
+    light: {
+      kind: 'fill-low',
+      part: 0.42,
+    },
+  },
+  name: 'Filling low',
+});
+
+/**
  * Unlit letters along which a dim light passes: nothing is known yet.
  */
 export const Absent = meta.story({

@@ -1,0 +1,4 @@
+- main:
+  - text: Begin at
+  - textbox "Begin at": 0:30
+  - paragraph: In minutes and seconds.

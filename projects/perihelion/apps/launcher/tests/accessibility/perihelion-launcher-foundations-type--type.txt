@@ -83,7 +83,7 @@
       - code: 0.004em
   - heading "Control" [level=2]
   - paragraph: What is pressed, and at a smaller size the header.
-  - button "Play with softened flashes"
+  - button "Use softened flashes"
   - button "Start the Stage"
   - list:
     - listitem:

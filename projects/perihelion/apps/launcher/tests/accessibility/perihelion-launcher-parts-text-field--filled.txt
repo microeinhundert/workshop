@@ -1,0 +1,4 @@
+- main:
+  - text: Artist
+  - textbox "Artist": Paul Kalkbrenner
+  - paragraph: Leave it empty for an Opening without a name.

@@ -50,6 +50,13 @@ const EXAMPLES = LookupTable.make({
     wrong: 'The header sits on the title, and reads like its first line.',
     wrongWorth: 'calc(var(--space-within) * 0.3)',
   },
+  '--space-field': {
+    marks: [below('.field-label', '.text-field'), below('.text-field', '.field-help')],
+    right: 'The label, the line to type in and its help are one thing.',
+    screen: 'a Show to be started',
+    wrong: 'The label drifts off, and the help could be anything’s.',
+    wrongWorth: 'var(--space-within)',
+  },
   '--space-header': {
     marks: [beside('.header .status', '.header .status + *')],
     right: 'The button follows from what the words say.',

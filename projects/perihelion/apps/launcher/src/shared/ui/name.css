@@ -103,6 +103,7 @@
 }
 
 .name[data-light='fill'] > .name-letters::after,
+.name[data-light='fill-low'] > .name-letters::after,
 .name[data-light='absent'] > .name-letters::after {
   --lit: attr(data-part type(<number>), 1);
 }
@@ -148,6 +149,7 @@
 }
 
 .name[data-light='low'] > .name-shade::before,
+.name[data-light='fill-low'] > .name-shade::before,
 .name[data-light='line-low'] > .name-shade::before {
   opacity: var(--dim-rest);
 }
@@ -229,7 +231,8 @@
   position: absolute;
 }
 
-.name[data-light='fill'] > .name-edge {
+.name[data-light='fill'] > .name-edge,
+.name[data-light='fill-low'] > .name-edge {
   opacity: 1;
   transition: --lit var(--time-light) var(--ease-lights);
 }

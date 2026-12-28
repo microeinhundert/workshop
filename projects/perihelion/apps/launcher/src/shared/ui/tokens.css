@@ -186,6 +186,12 @@
   --space-within: 2.95vh;
 
   /**
+   * Inside a field, one below the other: from its label to the line to type in, and from there to what helps with it.
+   * Less than inside a group, since the three are one thing.
+   */
+  --space-field: calc(9.5 * var(--unit));
+
+  /**
    * Between two groups, one below the other: from a title to its rule, from the rule to the facts, from the facts to
    * the buttons, and on a poster from the words to the title. About twice the space inside a group, so that a glance
    * tells the two apart.
@@ -239,6 +245,14 @@
   --slab-width: calc(1.5 * var(--display-size));
   --slab-padding: calc(0.3 * var(--display-size));
   --target: 2.75rem;
+
+  /**
+   * Fields and switches: the room beside what is typed, and from a switch to its word; how high a switch is, which is
+   * twice as wide; and the room round its knob.
+   */
+  --field-padding: calc(14 * var(--unit));
+  --switch-height: calc(28 * var(--unit));
+  --switch-inset: calc(5 * var(--unit));
 
   /**
    * The word of a slab: how much wider it is under the pointer, and while it is pressed.

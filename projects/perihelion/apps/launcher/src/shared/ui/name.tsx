@@ -8,6 +8,7 @@ import '#src/shared/ui/name.css';
  * bright it is says what that does.
  *
  * - `fill`: lit from the left as far as the part, from 0 to 1, with a bright edge, and unlit beyond.
+ * - `fill-low`: the same, turned down while it rests.
  * - `line`: all of it is there, lit up to a line that stands at the part, and dim beyond.
  * - `line-low`: the same, turned down while it rests.
  * - `absent`: unlit letters along which a dim light passes, since nothing is known yet.
@@ -24,7 +25,7 @@ export type NameLight =
       readonly kind: 'absent' | 'falling' | 'lit' | 'low' | 'outline' | 'packed' | 'rising' | 'unlit';
     }
   | {
-      readonly kind: 'fill' | 'line' | 'line-low';
+      readonly kind: 'fill' | 'fill-low' | 'line' | 'line-low';
       readonly part: number;
     };
 

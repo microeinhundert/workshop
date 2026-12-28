@@ -26,7 +26,7 @@ interface TokenProps {
 const SPECIMENS = LookupTable.make({
   Control: (
     <Row>
-      <Button buttonRef={null} isBusy={false} label="Play with softened flashes" look="other" onPress={Function.constVoid} size="normal" />
+      <Button buttonRef={null} isBusy={false} label="Use softened flashes" look="other" onPress={Function.constVoid} size="normal" />
       <Button buttonRef={null} isBusy={false} label="Start the Stage" look="other" onPress={Function.constVoid} size="small" />
     </Row>
   ),

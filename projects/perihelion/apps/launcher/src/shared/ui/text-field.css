@@ -1,0 +1,65 @@
+/**
+ * As high as a button, so that what is filled in and what is pressed are of one kind.
+ */
+.text-field {
+  -webkit-app-region: no-drag;
+  appearance: none;
+  background: none;
+  block-size: var(--button-height);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 var(--stroke-frame) var(--color-frame);
+  color: var(--color-paper);
+  font: var(--voice-font);
+  font-stretch: var(--voice-width);
+  inline-size: 100%;
+  letter-spacing: var(--voice-spacing);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--field-padding);
+  text-overflow: ellipsis;
+  transition:
+    background-color var(--time-answer) var(--ease-soft),
+    box-shadow var(--time-answer) var(--ease-soft),
+    opacity var(--time-answer) var(--ease-soft);
+
+  &:hover:not(:disabled, :focus) {
+    background-color: var(--color-ground-hover);
+  }
+
+  &:disabled {
+    opacity: var(--dim-busy);
+  }
+
+  /**
+   * Its ring lies close round its frame, since its label and its help stand nearer than anything stands to a button.
+   */
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-paper);
+    outline-offset: 0;
+  }
+
+  &[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 var(--stroke-line) var(--color-paper);
+  }
+}
+
+/**
+ * In colours of the person's own the field has a frame, and says by its colour that it takes nothing.
+ */
+@media (forced-colors: active) {
+  .text-field {
+    border: var(--stroke-frame) solid FieldText;
+    color: FieldText;
+
+    &:disabled {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+
+    &[aria-invalid='true'] {
+      border-width: var(--stroke-line);
+    }
+  }
+}

@@ -1,0 +1,4 @@
+- main:
+  - text: Artist
+  - textbox "Artist": أم كلثوم
+  - paragraph: Leave it empty for an Opening without a name.

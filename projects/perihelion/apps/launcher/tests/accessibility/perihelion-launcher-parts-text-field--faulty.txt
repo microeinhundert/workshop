@@ -1,0 +1,4 @@
+- main:
+  - text: Artist
+  - textbox "Artist" [invalid]: The Artist Whose Name Is So Long That No Wall Of Light On Any Stage Of This World Has The Room To Show It, Not Even In Two Lines
+  - paragraph: Shorten it by 60 characters.

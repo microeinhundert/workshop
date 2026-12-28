@@ -1,0 +1,11 @@
+/**
+ * The first ends where the title's neighbour begins, and the others take half of what is left each, as facts do.
+ */
+.form-row {
+  display: grid;
+  grid-template-columns: var(--at-e) var(--at-quarter) minmax(0, 1fr);
+
+  & > :not(:last-child) {
+    padding-inline-end: var(--space-columns);
+  }
+}
