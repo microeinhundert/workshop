@@ -41,13 +41,16 @@ export const READING_WIDTHS = [
 ];
 
 /**
- * The widths a table is read at: beside those of a page, an upright tablet's, where the sidebar leaves the page less
- * room than a wide phone has.
+ * The widths a table is read at: those of the phones, a laptop's, and an upright tablet's, where the sidebar leaves the
+ * page less room than a wide phone has.
  */
 export const TABLE_WIDTHS = [
-  ...READING_WIDTHS,
+  ...PHONE_WIDTHS,
   {
     width: 768,
+  },
+  {
+    width: DESKTOP_WIDTH,
   },
 ];
 

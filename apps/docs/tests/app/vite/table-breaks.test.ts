@@ -36,8 +36,8 @@ const pageWithCell = (children: readonly HtmlNode[]): HtmlNode => {
 };
 
 /**
- * What a page shows, with a `¦` for a break that is offered everywhere, a `+` for one before a number and a `·` for one
- * inside a name.
+ * What a page shows, with a `¦` for a break that is offered everywhere, a `+` for one before a number, a `·` for one
+ * inside a long name and a `˙` for one inside a short name.
  */
 const shown = (node: HtmlNode): string => {
   if (Predicate.isNotUndefined(node.value)) {
@@ -62,6 +62,15 @@ const shown = (node: HtmlNode): string => {
         tagName: 'wbr',
       },
       Function.constant('·'),
+    ),
+    Match.when(
+      {
+        properties: {
+          className: ['short-name-break'],
+        },
+        tagName: 'wbr',
+      },
+      Function.constant('˙'),
     ),
     Match.when(
       {
@@ -127,6 +136,11 @@ describe('rehypeTableBreaks', () => {
       name: 'inside a long name, after its underscore, where the table is narrow',
       offered: 'STAGE_·PERMISSIONS',
     },
+    {
+      code: 'UserPromptSubmit, node_modules, tsconfig.json',
+      name: 'inside a name of 13 to 16 characters, where the table is the narrowest',
+      offered: 'User˙Prompt˙Submit, node_modules, tsconfig˙.json',
+    },
   ])('offers a break $name', ({ code, offered }) => {
     const page = rehypeTableBreaks()(pageWithCell([element('code', [textNode(code)])]));
 
@@ -155,8 +169,8 @@ describe('rehypeTableBreaks', () => {
       name: 'a slash that ends one',
     },
     {
-      code: 'UserPromptSubmit, node_modules, tsconfig.json',
-      name: 'a name of 16 characters or fewer',
+      code: 'defineConfig, GIT_SAFETY, runHook',
+      name: 'a name of 12 characters or fewer',
     },
   ])('leaves $name whole', ({ code }) => {
     const page = rehypeTableBreaks()(pageWithCell([element('code', [textNode(code)])]));
@@ -164,15 +178,27 @@ describe('rehypeTableBreaks', () => {
     assert.strictEqual(shown(page), code);
   });
 
-  it('offers a break in code inside another element, and none in the text beside it or in code outside a table', () => {
+  it('offers a break in code inside another element, and none in code outside a table', () => {
     const code = element('code', [element('span', [textNode('a,b')])]);
 
     const page = rehypeTableBreaks()({
-      children: [code, pageWithCell([textNode('one/two '), element('a', [code])])],
+      children: [code, pageWithCell([element('a', [code])])],
       type: 'root',
     });
 
-    assert.strictEqual(shown(page), 'a,bone/two a,¦b');
+    assert.strictEqual(shown(page), 'a,ba,¦b');
+  });
+
+  it('offers a break inside a name of a text, as in the title of a link, and none elsewhere in the text', () => {
+    const page = rehypeTableBreaks()(pageWithCell([textNode('one/two, SetColorPresets or '), element('a', [textNode('RemoveScreenDrawings')])]));
+
+    assert.strictEqual(shown(page), 'one/two, Set˙Color˙Presets or Remove·Screen·Drawings');
+  });
+
+  it('leaves a text outside a table as it is', () => {
+    const page = element('p', [textNode('RemoveScreenDrawings')]);
+
+    assert.deepStrictEqual(rehypeTableBreaks()(page), page);
   });
 
   it('leaves a comment in code as it is', () => {

@@ -83,20 +83,33 @@ export const measureWideElements = (): readonly WideElement[] => {
 
 /**
  * Every table of the page, and the command the landing page starts with, that is cut at the edge of its own box and
- * shows the rest only when scrolled sideways, by its first words.
+ * shows the rest only when scrolled sideways, by its first words. A table is measured with its letters set a little
+ * wider, by more than one machine draws them wider than another, so one that fits by a pixel here and is cut there is
+ * found on both.
  */
 export const measureCutOff = (): readonly string[] => {
-  const boxes = [...document.querySelectorAll('.prose table')].map((table) => {
-    return table.parentElement;
-  });
-
-  return [...boxes, document.querySelector('header .fd-scroll-container')].flatMap((box) => {
+  /**
+   * What is said of a box that is narrower than what it holds.
+   */
+  const cutText = (box: Element | null, condition: string): readonly string[] => {
     if (box === null || box.scrollWidth <= box.clientWidth) {
       return [];
     }
 
-    return [`"${box.textContent.trim().slice(0, 40)}" is ${box.scrollWidth} px wide in ${box.clientWidth} px`];
+    return [`"${box.textContent.trim().slice(0, 40)}" is ${box.scrollWidth} px wide in ${box.clientWidth} px${condition}`];
+  };
+
+  const tables = [...document.querySelectorAll<HTMLElement>('.prose table')].flatMap((table) => {
+    table.style.setProperty('letter-spacing', '0.03em');
+
+    const cut = cutText(table.parentElement, ', its letters 0.03em wider');
+
+    table.style.removeProperty('letter-spacing');
+
+    return cut;
   });
+
+  return [...tables, ...cutText(document.querySelector('header .fd-scroll-container'), '')];
 };
 
 /**
