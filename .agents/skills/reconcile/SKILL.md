@@ -1,6 +1,6 @@
 ---
 name: reconcile
-description: Reconcile a long-lived branch with the target it forked from, which moved on underneath it (an architecture-hardening pass, a refactor, an unmerged draft against a main that deleted, moved or rebuilt code), adopting each side's changes into the other on the session's own branch. Use when asked to reconcile, cross-adopt or bring a stale branch onto main.
+description: Reconcile a long-lived branch with the target it forked from, which moved on underneath it (an architecture-hardening pass, a refactor, an unmerged draft against a main that deleted, moved or rebuilt code), adopting each side's changes into the other on the session's own branch. Use when asked to reconcile, cross-adopt or bring a stale branch onto main. The conflicts of your own branch with its base are the `resolve-conflicts` skill's.
 ---
 
 # Reconcile
