@@ -96,9 +96,40 @@ ruleTester.run('house/predicate-name', predicateName, {
       errors: [errorFor('process', 'process')],
       name: 'a word that ends in s and is no verb form',
     },
+    {
+      code: 'const useNear = (run: Run): boolean => { return check(run); };',
+      errors: [
+        {
+          data: {
+            name: 'useNear',
+            word: 'near',
+          },
+          messageId: 'hookName',
+        },
+      ],
+      name: 'a hook whose name after use starts with no verb',
+    },
+    {
+      code: 'function useDrawn(run: Run): boolean { return check(run); }',
+      errors: [
+        {
+          message:
+            '`useDrawn` is a hook whose name after `use` starts with `drawn`, which is no verb in the present tense. Keep the `use` and name what the answer says: `useIs…`, `useHas…`, `useCan…`, `useMay…`, `useShould…`, or `use` and another verb in the third person (`useMatches`). So `useNear` is `useIsNear`.',
+        },
+      ],
+      name: 'the message of a hook, which keeps the use in what it suggests',
+    },
+    {
+      code: 'const userNear = (run: Run): boolean => { return check(run); };',
+      errors: [errorFor('userNear', 'user')],
+      name: 'a word that only begins with the letters of use',
+    },
   ],
   valid: [
     'const isOpen = (run: Run): boolean => { return check(run); };',
+    // A hook is judged by its name after `use`; `uses` is a verb of its own.
+    'const useIsNear = (run: Run): boolean => { return check(run); };',
+    'const usesTabs = (run: Run): boolean => { return check(run); };',
     'const hasRoom = (run: Run) => { return run.size < LIMIT; };',
     'const shouldRetry: Predicate.Predicate<Run> = Option.exists(guard);',
     'const areEqual = (first: Run, second: Run) => { return first === second; };',

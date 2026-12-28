@@ -29,6 +29,16 @@ const firstWord = (name: string): Option.Option<string> => {
 };
 
 /**
+ * The first word after the `use` that React asks of a hook's name, in lower case; none for a name that is no hook's,
+ * such as `usesTabs`.
+ */
+const hookWord = (name: string): Option.Option<string> => {
+  const match = String.match(name, /^use([A-Z][a-z]*)/u);
+
+  return Option.map(Option.flatMap(match, Array.get(1)), String.uncapitalize);
+};
+
+/**
  * Whether a word is a verb in the present tense, as far as its spelling tells: a plural noun reads as one.
  */
 const isPresentVerb = (word: string): boolean => {
@@ -37,6 +47,25 @@ const isPresentVerb = (word: string): boolean => {
   }
 
   return HashSet.has(VERBS, word) || THIRD_PERSON.test(word);
+};
+
+/**
+ * The word of a name that has to be a verb and is none, with the message that says so.
+ */
+const misnaming = (name: string) => {
+  const hook = hookWord(name);
+  const messageId = Option.isSome(hook) ? 'hookName' : 'predicateName';
+
+  const judged = Option.orElse(hook, () => {
+    return firstWord(name);
+  });
+
+  return Option.map(Option.filter(judged, Predicate.not(isPresentVerb)), (word) => {
+    return {
+      messageId,
+      word,
+    };
+  });
 };
 
 /**
@@ -73,7 +102,7 @@ const isPredicateBinding = (references: References, declarator: ESTree.VariableD
  * Requires a predicate's name to say, with a verb in the present tense, what it says of its argument: `isOpen`,
  * `hasRoom`, `canWrite`, `namesFiles`, `startsWithSlash`, so that a branch reads as a sentence (`if
  * (namesFiles(linter))`). A name that starts with another word (`wasEnded`, `ranOutOfTime`, `onlyFiles`, `sameLine`,
- * `inScope`) reads as an event, a value or a command.
+ * `inScope`) reads as an event, a value or a command. A hook is judged by its name after `use`: `useIsNear`.
  *
  * It reports a function bound to a name whose return type is `boolean`, a type predicate or a predicate type, or, where
  * it has no return type, whose every returned value is an answer as written; a binding annotated `Predicate.Predicate`
@@ -90,15 +119,15 @@ export const predicateName = defineRule({
     const checkName = (id: ESTree.BindingIdentifier) => {
       const { name } = id;
 
-      const word = Option.filter(firstWord(name), Predicate.not(isPresentVerb));
+      const misnamed = misnaming(name);
 
-      if (Option.isSome(word)) {
+      if (Option.isSome(misnamed)) {
         context.report({
           data: {
             name,
-            word: word.value,
+            word: misnamed.value.word,
           },
-          messageId: 'predicateName',
+          messageId: misnamed.value.messageId,
           node: id,
         });
       }
@@ -122,6 +151,8 @@ export const predicateName = defineRule({
       description: 'Require the name of a predicate to start with a verb in the present tense: `isOpen`, `hasRoom`, `namesFiles`.',
     },
     messages: {
+      hookName:
+        '`{{name}}` is a hook whose name after `use` starts with `{{word}}`, which is no verb in the present tense. Keep the `use` and name what the answer says: `useIs…`, `useHas…`, `useCan…`, `useMay…`, `useShould…`, or `use` and another verb in the third person (`useMatches`). So `useNear` is `useIsNear`.',
       predicateName:
         '`{{name}}` starts with `{{word}}`, which is no verb in the present tense. Name a predicate for what it says of its argument: `is…`, `has…`, `can…`, `may…`, `should…`, or another verb in the third person (`namesFiles`, `startsWithSlash`). So `inScope` is `isInScope`, `sameLine` is `isSameLine`, `wasEnded` is `hasEnded` and `onlyFiles` is `holdsOnlyFiles`.',
     },

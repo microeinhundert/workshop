@@ -6,6 +6,7 @@
   - `is`, `has`, `can`, `may` or `should`, and `are` or `have` where it asks about several things at once (`areSameReviewers`, `haveChanged`);
   - another verb in the third person, where it says more than `is` or `has` would: `namesFiles`, `misplacesFiles`, `holdsOnlyUnfinished`, `startsWithSlash`, `matchesGlob`.
 - No other word comes first. A past tense or a participle reads as an event (`wasEnded` is `hasTimedOut`, `rejectedIn` is `isRejectedIn`), an adjective, an adverb or a preposition as a value (`sameLine` is `isSameLine`, `onlyFails` is `failsOnly`, `inScope` is `isInScope`), a noun as a thing (`listContainsNode` is `listsNode`) and the base form of a verb as a command (`holdOnOne` is `holdsOnOne`).
+- A hook, which React names `use…`, says it after the `use`: `useIsNear`, not `useNear`.
 - `house/predicate-name` reports a named function that the file shows to be a predicate, or to build one, and a predicate a module joins from others. Review looks for what the rule cannot see: a boolean value, a function whose result only the type checker knows, and a plural noun before the verb (`manifestsMatch`), which ends in `s` like a verb.
 - Left out: an `Equivalence` (`sameTexts`), which is a relation handed to other functions; an effect that answers with a boolean, which is named as any effect is; and the key of an object that other code or a stored shape fixes.
 
