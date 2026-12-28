@@ -107,8 +107,9 @@ const bring = Effect.fnUntraced(
       return;
     }
 
-    // Looked at as the turn comes: one that is asked for again while it waits is made after all. Nothing may wait between
-    // this look and the end of `bring`, or one asked for again just then would find this still running and be lost.
+    // Looked at as the turn comes: one that is asked for again while it waits is made after all. Nothing may wait
+    // between this look and the end of `bring`, or one asked for again just then would find this still running and be
+    // lost.
     const isWanted = Effect.sync(() => {
       return Option.contains(MutableRef.get(latest), id);
     });
