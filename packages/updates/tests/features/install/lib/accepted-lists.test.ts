@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { overridingFileSystem, printedBy, structuredLogs, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, FileSystem, Function, Layer, Number, Path, PlatformError, Ref, Schema, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, Layer, Number, Path, PlatformError, Ref, Schema, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 
 import { readAcceptedSequence } from '#src/features/install/api/accepted-sequence.ts';
@@ -123,7 +123,6 @@ layer(Layer.mergeAll(NodeServices.layer, Signature.layerWebCrypto.pipe(Layer.pro
       arbitrary: {
         runs: 20,
       },
-      timeout: Duration.toMillis(Duration.seconds(30)),
     },
   );
 

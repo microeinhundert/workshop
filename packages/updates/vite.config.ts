@@ -48,6 +48,9 @@ export default defineConfig(
     test: {
       // The model checks run in a task of their own, `test:models`.
       exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
+      // A case packs, signs and installs whole Versions with programs of the machine. That is work and no wait: half a
+      // second alone, and seconds while a workspace-wide run loads the machine.
+      testTimeout: 30_000,
     },
   }),
 );
