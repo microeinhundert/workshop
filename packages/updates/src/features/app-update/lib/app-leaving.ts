@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Struct, SubscriptionRef, SynchronizedRef } from 'effect';
+import { Effect, Function, Option, Struct, SubscriptionRef, SynchronizedRef, Tuple } from 'effect';
 
 import { plainPath } from '#src/features/app-update/api/bundle-moves.ts';
 import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
@@ -23,15 +23,15 @@ const haveReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged: 
 
 /**
  * Changes which Version is ready, unless the one that is ready is to take the place of the app: nothing changes any
- * more then.
+ * more then. It says whether the change was made.
  */
 const unlessLeaving = <Failure, Requirements>({ isLeaving }: UpdatableApp, change: Effect.Effect<void, Failure, Requirements>) => {
-  return SynchronizedRef.updateEffect(
+  return SynchronizedRef.modifyEffect(
     isLeaving,
     Effect.fnUntraced(function* (leaves) {
-      yield* Effect.when(change, Effect.succeed(!leaves));
+      const changed = yield* Effect.when(change, Effect.succeed(!leaves));
 
-      return leaves;
+      return Tuple.make(Option.isSome(changed), leaves);
     }),
   );
 };
@@ -44,7 +44,7 @@ export const makeReady = (updatable: UpdatableApp, arrived: MacAppVersion) => {
 };
 
 /**
- * Lets the Version go that is ready, since its owner has taken it back.
+ * Lets the Version go that is ready, since its owner has taken it back, and says whether it went.
  */
 export const letGo = (updatable: UpdatableApp, takenBack: MacAppVersion) => {
   return unlessLeaving(updatable, Effect.andThen(logTakenBack(takenBack), haveReady(updatable, Option.none())));

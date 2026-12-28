@@ -6,7 +6,7 @@ import { TestClock } from 'effect/testing';
 
 import { AppUpdateState } from '#src/features/app-update/model/app-update-state.ts';
 import { VersionNumber } from '#src/features/version-list/model/version.ts';
-import { failuresOf, keptEditors, NEWER_EDITOR, offerEditor, readyEditor, stateKindsOf, stateNow, statesTo, statesToVersion, takeEditorsBack, whileRunning } from '#tests/helpers/editor-updates.ts';
+import { failuresOf, keptEditors, NEWER_EDITOR, offerEditor, readyEditor, stateKindsOf, stateNow, statesTo, statesToVersion, takeEditorsBack, type TestEditor, whileRunning } from '#tests/helpers/editor-updates.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { untilNextLook } from '#tests/helpers/update-states.ts';
 
@@ -58,7 +58,20 @@ layer(Layer.merge(INSTALL_PLATFORM, structuredLogs), {
     });
   });
 
-  it.effect('keeps it where it is about to take the place of the app, and says nothing of it in the log', () => {
+  it.effect.each([
+    {
+      listOtherwise: takeEditorsBack,
+      what: 'names none any more',
+    },
+    {
+      listOtherwise: (editor: TestEditor) => {
+        return offerEditor(editor, {
+          minimumSystem: '14.0',
+        });
+      },
+      what: 'has another archive under its number',
+    },
+  ])('keeps it where it is about to take the place of the app, though the list $what, and fetches nothing', ({ listOtherwise }) => {
     return Effect.gen(function* () {
       const editor = yield* readyEditor;
 
@@ -70,7 +83,7 @@ layer(Layer.merge(INSTALL_PLATFORM, structuredLogs), {
             yield* untilNextLook(INTERVAL);
             const isLeaving = yield* update.handOver;
 
-            yield* takeEditorsBack(editor);
+            yield* listOtherwise(editor);
             yield* TestClock.adjust(INTERVAL);
             yield* untilNextLook(INTERVAL);
 
@@ -83,6 +96,7 @@ layer(Layer.merge(INSTALL_PLATFORM, structuredLogs), {
 
       assert.isTrue(leaves);
       deepStrictEqual(kept, [NEWER_EDITOR]);
+      deepStrictEqual(MutableRef.get(editor.server.asked), []);
       deepStrictEqual(logLines, []);
     });
   });

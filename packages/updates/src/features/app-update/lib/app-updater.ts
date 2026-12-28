@@ -118,16 +118,17 @@ const findStaged = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
- * The Version that is ready where the list still names it. One that was taken back is let go.
+ * The Version that is ready once the list was read. One that was taken back is let go, unless it is to take the place
+ * of the app: it stays the one that is ready then, so that no other archive of its number is unpacked over it.
  */
 const stillReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged: AppProgress['staged'], listed: readonly MacAppVersion[]) {
   if (Option.isNone(staged) || isStillListed(staged.value, listed)) {
     return staged;
   }
 
-  yield* letGo(updatable, staged.value);
+  const isGone = yield* letGo(updatable, staged.value);
 
-  return Option.none<MacAppVersion>();
+  return Option.filter(staged, Function.constant(!isGone));
 });
 
 /**
