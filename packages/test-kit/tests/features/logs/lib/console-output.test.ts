@@ -68,7 +68,10 @@ it.live('fails with a defect that names the missing TestConsole where the effect
   return Effect.gen(function* () {
     const defect = yield* printedBy(Effect.void).pipe(Effect.catchDefect(Effect.succeed));
 
-    assert.strictEqual(defect, 'printedBy: the console is no TestConsole, so it keeps no lines to read. Run the effect in `it.effect` or a `layer(…)` block, which provide one, or provide `TestConsole.layer` (`effect/testing`); `it.live` has none.');
+    assert.strictEqual(
+      defect,
+      'printedBy: the console is no TestConsole, so it keeps no lines to read. Run the effect in `it.effect` or a `layer(…)` block, which provide one, or provide `TestConsole.layer` (`effect/testing`); `it.live` has none, and neither has a block with `excludeTestServices: true`.',
+    );
   });
 });
 
