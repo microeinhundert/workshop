@@ -1,11 +1,32 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
-import { Option } from 'effect';
+import { Option, String } from 'effect';
 import { type ComponentProps, type ReactElement, useState } from 'react';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { FORCED_COLORS, Ground, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { TextField } from '#src/shared/ui/text-field.tsx';
+
+/**
+ * A field whose page wants a name of three letters at most, and says so once Enter was pressed.
+ */
+const CheckedField = (props: ComponentProps<typeof TextField>): ReactElement => {
+  const [isChecked, setIsChecked] = useState(false);
+  const [typed, setTyped] = useState('');
+  const excess = String.length(typed) - 3;
+
+  return (
+    <TextField
+      {...props}
+      fault={isChecked && excess > 0 ? Option.some(`Shorten it by ${excess}.`) : Option.none()}
+      onChange={setTyped}
+      onEnter={() => {
+        setIsChecked(true);
+      }}
+      value={typed}
+    />
+  );
+};
 
 /**
  * A field that keeps what is typed, as a page does.
@@ -33,6 +54,8 @@ const KeptField = ({ onChange, value, ...props }: ComponentProps<typeof TextFiel
  * - What is wrong takes the place of the help, and says what to do. It comes once the person goes on, not while they
  *   type, and stays until it is right.
  * - Nothing is cut off while it is typed: a text that is too long stays, and the fault says by how much.
+ * - A screen reader says a fault that comes or changes while the keyboard is in the field, and once more on another
+ *   Enter. Where the page takes the keyboard to a field, its fault is read with it.
  */
 const meta = preview.meta({
   args: {
@@ -155,8 +178,61 @@ Faulty.test('says that it is wrong, and what to do', async ({ canvas }) => {
   await expect(field).toHaveAccessibleDescription('Shorten it by 60 characters.');
 });
 
+Faulty.test('leaves the fault to be read with the field, where the keyboard comes to it', async ({ canvas }) => {
+  await pressKeys('{Tab}');
+  await expect(canvas.getByRole('textbox')).toHaveFocus();
+  await expect(canvas.getByRole('status')).toBeEmptyDOMElement();
+});
+
+Faulty.test('takes a held Enter for one press', async ({ args }) => {
+  await pressKeys('{Tab}{Enter>3/}');
+  await expect(args.onEnter).toHaveBeenCalledOnce();
+});
+
 Faulty.test('stays inside the smallest window', SMALLEST_WINDOW, async () => {
   await expect(document.documentElement.scrollWidth).toBe(960);
+});
+
+/**
+ * What is wrong comes while the keyboard is in the field: type more than three letters and press Enter.
+ */
+export const Checked = meta.story({
+  render: (args) => {
+    return <CheckedField {...args} />;
+  },
+});
+
+Checked.test('tells a screen reader of a fault as it comes, as it changes and on another Enter, and not of a right name', async ({ canvas, step, userEvent }) => {
+  const status = canvas.getByRole('status');
+
+  await step('nothing is said while the name is typed', async () => {
+    await userEvent.click(canvas.getByRole('textbox'));
+    await pressKeys('Kygos');
+    await expect(status).toBeEmptyDOMElement();
+  });
+
+  await step('Enter has the fault said', async () => {
+    await pressKeys('{Enter}');
+    await expect(status).toHaveTextContent('Shorten it by 2.');
+  });
+
+  await step('so has a letter less, which changes it', async () => {
+    await pressKeys('{Backspace}');
+    await expect(status).toHaveTextContent('Shorten it by 1.');
+  });
+
+  await step('and another Enter, with words that are new to a screen reader', async () => {
+    const before = within(status).getByText('Shorten it by 1.');
+
+    await pressKeys('{Enter}');
+    await expect(before).not.toBeInTheDocument();
+    await expect(status).toHaveTextContent('Shorten it by 1.');
+  });
+
+  await step('a right name has nothing said', async () => {
+    await pressKeys('{Backspace}');
+    await expect(status).toBeEmptyDOMElement();
+  });
 });
 
 /**

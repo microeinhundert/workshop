@@ -31,7 +31,8 @@ interface ButtonProps {
 }
 
 /**
- * A button. While a command is under way it keeps its place and the focus, and takes no press.
+ * A button. While a command is under way it keeps its place and the focus, and takes no press. A key that is held down
+ * is one press, so that it does not go on to press what the focus moves to.
  */
 export const Button = ({ buttonRef, isBusy, label, look, onPress, size }: ButtonProps): ReactElement => {
   return (
@@ -43,6 +44,11 @@ export const Button = ({ buttonRef, isBusy, label, look, onPress, size }: Button
       onClick={() => {
         if (!isBusy) {
           onPress();
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && event.repeat) {
+          event.preventDefault();
         }
       }}
       ref={buttonRef}

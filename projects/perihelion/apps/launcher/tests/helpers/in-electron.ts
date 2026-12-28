@@ -151,7 +151,7 @@ interface FramesInPage extends PartsInPage {
  */
 export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage[] => {
   const all: readonly (Element | null)[] = [...document.querySelectorAll('.window *')];
-  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *)')];
+  const read = [...document.querySelectorAll('.window :not([inert] *, .unseen, .unseen *, .name *)')];
 
   return read.flatMap((element) => {
     const block = all.indexOf(element.closest(blocks) ?? element);

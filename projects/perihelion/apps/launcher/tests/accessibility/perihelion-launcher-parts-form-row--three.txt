@@ -2,9 +2,11 @@
   - group "The Opening":
     - text: Artist
     - textbox "Artist": Sigur Rós
+    - status
     - paragraph: Leave it empty for an Opening without a name.
     - text: Say it as
     - textbox "Say it as" [invalid]: See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose See-ur Rose
+    - status
     - paragraph: Shorten it by 120 characters.
     - text: Opening
     - switch "Opening" [checked]

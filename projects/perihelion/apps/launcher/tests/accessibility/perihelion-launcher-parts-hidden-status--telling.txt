@@ -1,0 +1,3 @@
+- main:
+  - paragraph: Only a screen reader finds the words on this page.
+  - status: Shorten it by 60 characters.

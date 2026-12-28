@@ -46,6 +46,11 @@ Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
   await expect(args.onPress).toHaveBeenCalledOnce();
 });
 
+Main.test('takes a held Enter for one press', async ({ args }) => {
+  await pressKeys('{Tab}{Enter>3/}');
+  await expect(args.onPress).toHaveBeenCalledOnce();
+});
+
 Main.test('is reached and pressed with the keyboard, and shows where it is', async ({ args, canvas, step }) => {
   const button = canvas.getByRole('button');
 

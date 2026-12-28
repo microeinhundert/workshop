@@ -1,4 +1,5 @@
 - main:
   - text: Artist
   - textbox "Artist"
+  - status
   - paragraph: Leave it empty for an Opening without a name.
