@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, pipe, String } from 'effect';
 
-import { type Caller, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, timedAnswer } from '#tests/helpers/repository-policies.ts';
+import { bashCall, type Caller, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, timedAnswer } from '#tests/helpers/repository-policies.ts';
 
 /**
  * The most CPU time the hook may use to answer a line, from starting Node to its exit; it used 127 to 265 ms for the
@@ -211,7 +211,7 @@ const MERGE_LINES: readonly LongLine[] = [
  * Asserts that the hook answers a caller's call of a long line as expected, within {@link ANSWER_TIME}.
  */
 const assertAnswered = Effect.fnUntraced(function* (caller: Caller, { expected, line }: LongLine) {
-  const { cpu, run } = yield* timedAnswer(caller, line);
+  const { cpu, run } = yield* timedAnswer(caller, bashCall(line));
 
   assert.isTrue(expected(run), `the hook exited ${run.exitCode}: ${run.stdout}${run.stderr}`);
   assert.isTrue(Duration.isLessThan(cpu, ANSWER_TIME), `the hook used ${Duration.format(cpu)} of CPU time, more than ${Duration.format(ANSWER_TIME)}`);
