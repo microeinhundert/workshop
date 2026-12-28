@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, pipe } from 'effect';
+import { Array, Effect, FileSystem, Option } from 'effect';
 
 import { typesMissingFrom } from '#src/features/global-shaders/api/cooked-shaders.ts';
 import { GlobalShadersBroken, GlobalShadersNotCompiled, ShaderSourcesUnusable } from '#src/features/global-shaders/model/global-shader-failures.ts';
@@ -6,10 +6,8 @@ import { shaderErrorsOf } from '#src/features/global-shaders/model/shader-errors
 import { requireRegisteredShaders } from '#src/features/global-shaders/model/shader-registrations.ts';
 import { cppSourcesIn } from '#src/shared/api/cpp-sources.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { readRunLog } from '#src/shared/api/engine-log.ts';
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
-import { runEngineInto } from '#src/shared/api/engine-result.ts';
-import { runFilesOf } from '#src/shared/api/run-files.ts';
+import { runEngineExplained } from '#src/shared/api/engine-result.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { globalShadersRun } from '#src/shared/model/engine-runs.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
@@ -36,38 +34,15 @@ const shaderTypes = Effect.fnUntraced(function* ({ shaders, sources }: StageLayo
 });
 
 /**
- * Fails with the compiler's errors where the log of a run that failed holds any (`GlobalShadersBroken`), and else with
- * the run's own failure.
+ * The compiler's errors the log of a failed run holds, as the failure of the command; none where it holds none.
  */
-const failWithErrorsIn = Effect.fnUntraced(function* <Failure>(failure: Failure, file: string) {
-  const log = yield* Effect.option(readRunLog(file));
-
-  const broken = pipe(
-    Option.flatMap(log, shaderErrorsOf),
-    Option.map((errors) => {
-      return GlobalShadersBroken.make({
-        message: `The global shaders do not compile for the Mac:\n\n${errors}`,
-      });
-    }),
-  );
-
-  return yield* pipe(broken, Option.getOrElse(Function.constant(failure)), Effect.fail);
-});
-
-/**
- * Runs the commandlet to a clean end. Fails with `GlobalShadersBroken` where it ends otherwise and its log holds errors
- * of the compiler, and else as `runEngineInto` does; a run that may still go on (`EngineRunUnfinished`) says so
- * whatever its log holds.
- */
-const cook = Effect.fnUntraced(function* (run: EngineRun) {
-  const files = yield* runFilesOf(run);
-
-  yield* runEngineInto(run, files).pipe(
-    Effect.catchTag(['EngineResultUnreadable', 'EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut', 'EngineRunUnclean'], (failure) => {
-      return failWithErrorsIn(failure, files.log);
-    }),
-  );
-});
+const brokenShadersIn = (log: string) => {
+  return Option.map(shaderErrorsOf(log), (errors) => {
+    return GlobalShadersBroken.make({
+      message: `The global shaders do not compile for the Mac:\n\n${errors}`,
+    });
+  });
+};
 
 /**
  * Fails with `GlobalShadersNotCompiled` where the engine's output, which the run itself has written, holds no shader of
@@ -96,7 +71,7 @@ const checkCooked = Effect.fnUntraced(function* (folder: string, types: readonly
 const compileTypes = Effect.fnUntraced(
   function* (run: EngineRun, folder: string, types: readonly string[]) {
     yield* clearEngineOutput(folder);
-    yield* cook(run);
+    yield* runEngineExplained(run, brokenShadersIn);
     yield* checkCooked(folder, types);
   },
   (turn, _run, folder) => {

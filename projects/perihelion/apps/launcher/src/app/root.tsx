@@ -1,5 +1,6 @@
 import { type ReactElement, type ReactNode, useId } from 'react';
-import { type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts } from 'react-router';
+import { I18nProvider } from 'react-aria-components/I18nProvider';
+import { Links, Meta, type MetaDescriptor, Outlet, Scripts } from 'react-router';
 
 import { ButtonLink } from '#src/shared/ui/button-link.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
@@ -17,6 +18,11 @@ import APP_STYLESHEET from '#src/app/app.css?url';
 const OUTLINE: NameLight = {
   kind: 'outline',
 };
+
+/**
+ * The language of the page, whichever the Mac speaks.
+ */
+const LANGUAGE = 'en';
 
 /**
  * Props of {@link Layout}: the page of the current route.
@@ -37,31 +43,26 @@ export const meta = (): readonly MetaDescriptor[] => {
 };
 
 /**
- * What the page links: its stylesheet.
- */
-export const links = (): readonly LinkDescriptor[] => {
-  return [
-    {
-      href: APP_STYLESHEET,
-      rel: 'stylesheet',
-    },
-  ];
-};
-
-/**
  * The HTML document of the page.
  */
 export const Layout = ({ children }: LayoutProps): ReactElement => {
   return (
-    <html lang="en">
+    <html lang={LANGUAGE}>
       <head>
         <meta charSet="utf-8" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
         <Meta />
+        {/*
+         * The buttons' library writes one rule into every page as a `<style>`, which the policy of this page refuses
+         * (`content-policy.ts`). It leaves that out where an element has this id, so the stylesheet, which holds the
+         * rule itself, takes the id. The id is the library's own and may change with it: `served-launcher.test.ts`
+         * fails then.
+         */}
+        <link href={APP_STYLESHEET} id="react-aria-pressable-style" rel="stylesheet" />
         <Links />
       </head>
       <body>
-        {children}
+        <I18nProvider locale={LANGUAGE}>{children}</I18nProvider>
         <Scripts />
       </body>
     </html>

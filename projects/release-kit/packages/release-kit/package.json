@@ -69,14 +69,14 @@
     "@changesets/config": "4.1.0",
     "@changesets/read": "1.1.0",
     "@changesets/types": "7.1.0",
-    "@effect/platform-node": "4.2.1",
+    "@effect/platform-node": "4.2.2",
     "@manypkg/get-packages": "3.1.0",
-    "effect": "4.2.1"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@changesets/changelog-git": "1.0.1",
-    "@effect/tsgo": "0.77.1",
-    "@effect/vitest": "4.2.1",
+    "@effect/tsgo": "0.80.0",
+    "@effect/vitest": "4.2.2",
     "@microeinhundert/architecture-lint": "*",
     "@microeinhundert/bundle-freshness": "*",
     "@microeinhundert/effect-kit": "*",
@@ -89,9 +89,9 @@
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
-    "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
-    "vite-plus": "1.10.0"
+    "typescript": "7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
   },
   "engines": {
     "node": ">=26.0.0"

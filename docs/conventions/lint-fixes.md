@@ -7,7 +7,7 @@
 
 ## A rename or rewrite across the workspace
 
-- A scope-aware, workspace-wide rename or rewrite is a house rule with a fixer, run with the fix command above in each package: the installed `typescript@7` ships no JavaScript API (its `lib/` holds only `tsc.js` and `getExePath.js`) and `oxc-parser` returns a syntax tree without scope data, while a rule reads the scopes of the file (`resolveVariable` of `packages/oxlint-config/src/shared/lib/scope.ts`) and replaces text through `fixer`. Write the rule in `packages/oxlint-config/src/app/lint/`, register it in `src/app/lint/registry/`, enable it, apply it, then keep it when it prevents the old form returning or delete it with the sweep. Example, renaming the binding `oldName` and its reads:
+- A scope-aware, workspace-wide rename or rewrite is a house rule with a fixer, run with the fix command above in each package: the JavaScript API of the installed TypeScript (`typescript/sync`) reads a program and offers no rename, and `oxc-parser` returns a syntax tree without scope data, while a rule reads the scopes of the file (`resolveVariable` of `packages/oxlint-config/src/shared/lib/scope.ts`) and replaces text through `fixer`. Write the rule in `packages/oxlint-config/src/app/lint/`, register it in `src/app/lint/registry/`, enable it, apply it, then keep it when it prevents the old form returning or delete it with the sweep. Example, renaming the binding `oldName` and its reads:
 
   ```ts
   Identifier: (node) => {

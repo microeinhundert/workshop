@@ -24,6 +24,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit presets', (it) => {
 
       const project = yield* formatProject(config, {
         files: {
+          '.oxfmtrc.json': '{}\n',
           'biome.json': '{}\n',
           'main.go': '',
           'site/app.ts': '',
@@ -101,6 +102,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit presets', (it) => {
         config,
         {
           files: {
+            '.oxfmtrc.json': '{}\n',
             'app.ts': '',
           },
           inRepository: ['node_modules/.bin/biome', 'node_modules/.bin/oxfmt'],

@@ -30,16 +30,16 @@ A package is shared only when it is stack-level or used by at least two projects
 Turborepo runs the workspaces' tasks ([`turbo.json`](turbo.json) and each package's `turbo.json`):
 
 ```sh
-npm ci                 # install every package; patches TypeScript for Effect and generates the CSS-module typings
-npm run check          # format check, lint, type check, tests, models, hook settings and structure checks, then package boundaries
-npm run check:agent    # the same check in the background; `-- wait` prints its verdict, and whether time limits are all that failed
-npm run build          # build every workspace
-npm run watch          # rerun format check, lint, type check and tests for the files you change
-npm run test:coverage  # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
-npm run storybook      # open every project's interface parts in one Storybook, redrawn as you edit
+npm ci                    # install every package; patches TypeScript for Effect and generates the CSS-module typings
+npm run check             # format check, lint, type check, tests, models, hook settings and structure checks, then package boundaries
+npm run check:agent       # the same check in the background; `-- wait` prints its verdict, and whether time limits are all that failed
+npm run build             # build every workspace
+npm run watch             # rerun format check, lint, type check and tests for the files you change
+npm run test:coverage     # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
+npm run storybook         # open every project's interface parts in one Storybook, redrawn as you edit
 npm run storybook:review  # show the parts and screens your branch changed, on a page of this machine
-npm run fmt            # format every package and the files the root owns
-npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with shellcheck (Docker, or both on the PATH)
+npm run fmt               # format every package and the files the root owns
+npm run lint:workflows    # lint the GitHub workflows as CI does: actionlint with shellcheck (Docker, or both on the PATH)
 ```
 
 - **Load.** `npm run check` runs a third as many tasks at once as the machine has logical processors, and each Vitest as many workers: with a Vitest for every processor, each with a worker for nearly every processor, tests ran into their time limits by the check's own load. A change to one of the two numbers of the root `check` script is measured without the cache, with `--force` added to its `turbo run`.

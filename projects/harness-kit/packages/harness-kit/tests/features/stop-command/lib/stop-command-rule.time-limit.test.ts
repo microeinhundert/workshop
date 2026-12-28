@@ -52,7 +52,9 @@ const answerAfter = Effect.fnUntraced(function* (time: Duration.Duration, entry:
     ),
   );
 
-  const stopping = yield* rule.run(stopIn(root, tools)).pipe(placedAt(root), Effect.result, forkUntilSleeping);
+  const stopping = yield* rule.run(stopIn(root, tools)).pipe(placedAt(root), Effect.result, (answering) => {
+    return forkUntilSleeping(answering, time);
+  });
 
   yield* startedRuns(tools, 1);
   yield* TestClock.adjust(time);
@@ -119,7 +121,9 @@ layer(SESSION_STATE_LAYER)('stop-command at its time limit', (it) => {
           }),
         );
 
-        const stopping = yield* rule.run(stopIn(root, tools)).pipe(placedAt(root), forkUntilSleeping);
+        const stopping = yield* rule.run(stopIn(root, tools)).pipe(placedAt(root), (answering) => {
+          return forkUntilSleeping(answering, Duration.seconds(295));
+        });
 
         yield* startedRuns(tools, 1);
         yield* TestClock.adjust(Duration.seconds(200));

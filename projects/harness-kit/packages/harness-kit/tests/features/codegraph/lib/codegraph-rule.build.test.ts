@@ -1,7 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { forAtMost } from '@microeinhundert/effect-kit';
-import { forkUntilSleeping, hangingSpawner, recordingStandIn, signalledSpawner, unspawnableSpawner, writeFiles } from '@microeinhundert/test-kit';
-import { Duration, Effect, Fiber, FileSystem, Function, Path, Schedule } from 'effect';
+import { forkUntilSleeping, hangingSpawner, recordingStandIn, signalledSpawner, unspawnableSpawner, untilWritten, writeFiles } from '@microeinhundert/test-kit';
+import { Duration, Effect, Fiber, FileSystem, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -32,15 +31,6 @@ const buildLogIn = Effect.fnUntraced(function* (root: string) {
 
   return path.join(root, '.git', 'harness-kit', 'codegraph-index.log.1');
 });
-
-/**
- * Waits until the log of a background build exists: looks every 10 milliseconds, for at most 10 seconds.
- */
-const awaitLog = (log: string) => {
-  return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.exists(log);
-  }).pipe(Effect.filterOrFail(Function.identity), Effect.retry(Schedule.spaced(Duration.millis(10)).pipe(forAtMost(Duration.seconds(10)))));
-};
 
 layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index', (it) => {
   it.effect('starts `codegraph init --yes` in the background in a git checkout without an index, and says so without waiting for it', () => {
@@ -219,8 +209,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
         Duration.millis(300),
       );
 
-      // Live clock: the start writes its log through the real file system, on real time.
-      yield* TestClock.withLive(awaitLog(log));
+      yield* untilWritten(log, Duration.seconds(10));
       yield* TestClock.adjust(Duration.millis(300));
       const interrupted = yield* Fiber.join(session);
       const again = yield* startIn(root);

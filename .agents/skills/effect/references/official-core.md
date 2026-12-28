@@ -1,6 +1,6 @@
-# Effect core (4.2.1), from official sources
+# Effect core (4.2.2), from official sources
 
-All names verified against `node_modules/effect` 4.2.1 runtime exports unless marked _(unverified)_. Imports are from `effect` unless stated.
+All names verified against `node_modules/effect` 4.2.2 runtime exports unless marked _(unverified)_. Imports are from `effect` unless stated.
 
 ## Effect basics
 
@@ -134,11 +134,11 @@ Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `que
 Sources: `ai-docs/src/06_schedule/10_schedules.ts`, https://effect.website/docs/v4/scheduling/using-schedules
 
 - Building blocks: `Schedule.exponential(Duration.millis(250))`, `Schedule.spaced`, `Schedule.fixed`, `Schedule.fibonacci`, `Schedule.recurs(n)`, `Schedule.cron`, `Schedule.forever`, `Schedule.once`.
-  - `Schedule.fixed` and `Schedule.windowed` take each delay from the time of day (`now` and `elapsed` of the metadata, read in the 4.2.1 source), so a clock set back stretches one delay to almost two intervals; no code of the workspace uses either. Where a set clock must not move the delay, use `Schedule.spaced`, which sleeps the interval itself.
+  - `Schedule.fixed` and `Schedule.windowed` take each delay from the time of day (`now` and `elapsed` of the metadata, read in the 4.2.2 source), so a clock set back stretches one delay to almost two intervals; no code of the workspace uses either. Where a set clock must not move the delay, use `Schedule.spaced`, which sleeps the interval itself.
 - Combine: `Schedule.max([a, b])` (recurs while all of them do, with the longest delay; v3 `intersect`), `Schedule.min([a, b])` (recurs while any of them does, with the shortest delay; v3 `union`), `Schedule.concat`.
 - Modify: `Schedule.jittered`, `Schedule.upTo({ times })`, `Schedule.while(({ input }) => …)`, `Schedule.setInputType<E>()`, `Schedule.tap`, `Schedule.addDelay`, `Schedule.modifyDelay`.
 - Use: `Effect.retry(schedule)`, `Effect.retry(($) => $(Schedule.spaced(Duration.seconds(1))).pipe(Schedule.while(…)))` for input inference, `Effect.repeat`, `Effect.schedule`, `Stream.fromEffectSchedule`.
-- Semantics read in the 4.2.1 source: `Effect.repeat(effect, schedule)` returns the _schedule's_ output, while `Effect.repeat(effect, { schedule, while })` returns the effect's last value. `Effect.scheduleFrom(effect, initial, schedule)` steps the schedule with `initial` first, so it sleeps before the first run; with `Schedule.passthrough` it ends with the last input. Schedule metadata `now` comes from the `Clock` service (`currentTimeMillisUnsafe`), so a custom or test clock drives it. `Schedule.upTo({ duration })`/`during` measure elapsed time from the first step and do not account for the upcoming delay.
+- Semantics read in the 4.2.2 source: `Effect.repeat(effect, schedule)` returns the _schedule's_ output, while `Effect.repeat(effect, { schedule, while })` returns the effect's last value. `Effect.scheduleFrom(effect, initial, schedule)` steps the schedule with `initial` first, so it sleeps before the first run; with `Schedule.passthrough` it ends with the last input. Schedule metadata `now` comes from the `Clock` service (`currentTimeMillisUnsafe`), so a custom or test clock drives it. `Schedule.upTo({ duration })`/`during` measure elapsed time from the first step and do not account for the upcoming delay.
   - They and the metadata's `now` and `elapsed` read the time of day, so a clock that is set forward ends them early and one that is set back late. A schedule is ended after a duration with `forAtMost(limit)` of `@microeinhundert/effect-kit`, on the monotonic clock from the start of each run ([Time](#time-clock-datetime-duration)); `house/no-wall-clock-elapsed` reports `Schedule.upTo({ duration })` and `Schedule.during`, and does not see a `Schedule.while` that reads `elapsed` or `now`.
 - Deadline-bounded polling: first check, then `Effect.scheduleFrom(checkAgain, first, Schedule.spaced(interval).pipe(Schedule.setInputType<State>(), Schedule.passthrough, Schedule.while(({ input }) => Effect.map(timeLeft(deadline), (left) => isPending(input) && Duration.isGreaterThan(left, interval)))))`, with `deadline` of `deadlineAfter(limit)`. The repeated effect still asks `timeLeft`, because a timer can wake after the deadline.
 

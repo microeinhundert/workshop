@@ -12,8 +12,8 @@ Get every file the agent edits formatted by your project's formatter, so diffs s
 ## Format edited files
 
 <Callout type="warn" title="Vite+ projects">
-  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`. To make it format as `vp fmt` does, export that block from a file `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a formatter
-  that runs `vp fmt`, as the example does.
+  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`, so it leaves a project with only that alone. Export the block from an `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a
+  formatter that runs `vp fmt`, as the example does.
 </Callout>
 
 Name the formatters your project uses. The first one that takes the edited file runs:
@@ -91,7 +91,8 @@ It judges by what the working copy the call ran in shows, so an agent in a linke
 What the line runs decides which of the changed files are named:
 
 - **An editor** (one of `editors`, by default interpreters and stream editors) has every tracked file the call changed named.
-- **A stream editor that only filters** does not count: `sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`. It counts all the same where the line also writes into a file and moves or copies one (`sed … a.ts > tmp && mv tmp a.ts`).
+- **A stream editor in place** (`sed -i`, `perl -pi`) writes only the files it is given, so of the changed files only those are named: `sed -i s/1/2/ message.txt && npx vp fmt src` names nothing.
+- **A stream editor that only filters** does not count: `sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`. It counts all the same where the line also writes into a file and moves or copies that one onto a changed file (`sed … a.ts > tmp && mv tmp a.ts`).
 - **`tee` and `sponge`**, which are among the default `editors`, write only the files they are given, so of the changed files only those are named.
 - **Without an editor**, only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
 
@@ -105,9 +106,12 @@ This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's
 
 What it still gets wrong:
 
-- A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `tee src/*.ts`).
-- A file that a filter's own program names (`sed 'w a.ts'`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable (`sed $FLAGS …`) are not seen.
-- An editor started by another program (`npm run codemod`, `npx jscodeshift`) is not seen, unless its name is in `editors`.
+- A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `sed -i`, `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `sed -i … src/*.ts`).
+- A filter that only reads is blamed where the line copies or moves what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`).
+- A file that a stream editor's own program names (`sed 'w a.ts'`, `sed -i 's/1/2/;w b.ts' a.ts`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`) are not seen.
+- A stream editor whose file the line moves onto a changed one is blamed for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`).
+- A filter's output, or a file edited in place, that reaches its place in two moves (`sed … a.ts > x; mv x y; mv y a.ts`) and a file the line names through a symbolic link are not seen.
+- An editor started by another program (`npm run codemod`, `npx jscodeshift`, `find src -exec sed -i … {} +`) is not seen, unless its name is in `editors`.
 - A file another process changed while the call ran (a second agent in the same checkout, a watcher) counts as the call's.
 - A file the command changed in another checkout than the one it ran in is not seen, such as one of the main checkout edited by its absolute path from a worktree.
 
@@ -119,14 +123,14 @@ What it still gets wrong:
 | -------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
 | `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                             |
 | `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is         |
-| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file                                             |
+| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file, where an oxfmt configuration file is       |
 | `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                   |
 | `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                  |
 | `gofmt`        | `gofmt -w`                                                          | Go files                                               |
 | `ruff`         | `ruff format`                                                       | Python files                                           |
 | `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
 
-`oxfmt` reads `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`, and formats with its defaults where your project has none of them.
+An oxfmt configuration file is a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Where your project has none of them, the preset leaves every file as it is, and nothing tells you or the agent. `npx oxfmt --init` writes one with oxfmt's defaults.
 
 No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
 

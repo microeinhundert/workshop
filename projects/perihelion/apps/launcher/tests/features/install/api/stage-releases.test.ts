@@ -124,6 +124,8 @@ describe('Asking the source of the Stage', () => {
         },
       };
 
+      // The wait for the answer is as long as the one for its next piece, but this source answers at once, so no real
+      // work holds the first one open.
       const fiber = yield* forkUntilSleeping(archiveRefusal(answers, 0), PATIENCE);
 
       yield* TestClock.adjust(PATIENCE);
