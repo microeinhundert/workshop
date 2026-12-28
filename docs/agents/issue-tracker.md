@@ -67,8 +67,8 @@ Read it as in **Read an issue** above.
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. Create it as in **Create an issue** with `-f 'labels[]=wayfinder:map'`.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
+- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket carries `in-progress`.
 - **Blocking**: see **Blocking** under Conventions.
-- **Frontier query**: list the map's open sub-issues (`gh api R/issues/<map>/sub_issues --jq '[.[] | select(.state == "open") | {number, title, assignees: [.assignees[].login]}]'`, or the map's task list), drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
-- **Claim**: `gh api --method POST R/issues/<n>/assignees -f 'assignees[]=<login>'`, the session's first write; `gh api user --jq .login` names the login (a session without a user token has none, and the claim is then a comment).
+- **Frontier query**: list the map's open sub-issues (`gh api R/issues/<map>/sub_issues --jq '[.[] | select(.state == "open") | {number, title, labels: [.labels[].name]}]'`, or the map's task list), drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or with `in-progress`; first in map order wins.
+- **Claim**: put `in-progress` on it, the session's first write. An assignment is no claim: an issue assigned to the owner needs the owner ([The loop](loop.md)).
 - **Resolve**: comment the answer as in **Comment on an issue**, then close as in **Close**, then append a context pointer (gist + link) to the map's Decisions-so-far.
