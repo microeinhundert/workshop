@@ -2,13 +2,13 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, Struct } from 'effect';
 
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
+import { type LauncherNotice, launcherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import { type AskedOfStage, launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { REPORTS_LEAVE_OUT, REPORTS_WORDS, type ReportsAnswer } from '#src/pages/launcher-page/reports-words.ts';
 import { figureOf, type ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
 import { type LauncherScreen, type PageScreen, type ScreenAction, type StageKey, type StageScreen, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { REPORTS_GO_TO, REPORTS_HOLD } from '#src/pages/launcher-page/sentry-words.ts';
-import { type StageNotice, stageNotice } from '#src/pages/launcher-page/stage-notice.ts';
 
 /**
  * Where and when the person opened the page about reports: over which screen, and how the reports stood then.
@@ -60,11 +60,11 @@ interface ScreenHeader {
 }
 
 /**
- * What stands in the header: what the screen below it asks for, and on every screen the installed Stage and how far a
- * newer one is.
+ * What stands in the header: what the screen below it asks for, and on every screen what is installed and how far a
+ * newer Stage is.
  */
 export interface LauncherHeader extends ScreenHeader {
-  readonly notice: Option.Option<StageNotice>;
+  readonly notice: LauncherNotice;
 }
 
 /**
@@ -278,8 +278,8 @@ const screenView = (snapshot: LauncherSnapshot, state: PageState): ScreenView =>
 };
 
 /**
- * What the window shows for what the Launcher and the page know: one screen, and over each the same notice of the
- * installed Stage.
+ * What the window shows for what the Launcher and the page know: one screen, and over each the same notice of what
+ * is installed.
  */
 export const launcherView = (snapshot: LauncherSnapshot, state: PageState): LauncherView => {
   const { header, screen, stageKey } = screenView(snapshot, state);
@@ -287,7 +287,7 @@ export const launcherView = (snapshot: LauncherSnapshot, state: PageState): Laun
   return {
     header: {
       ...header,
-      notice: stageNotice(snapshot),
+      notice: launcherNotice(snapshot),
     },
     screen,
     stageKey,

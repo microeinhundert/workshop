@@ -1,43 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { PROCESS_GRACE, provideBuilt, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { provideBuilt } from '@microeinhundert/effect-kit';
 import { hangingSpawner, recordingSpawner, temporaryDirectory, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Path } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { unpackArchive } from '#src/shared/api/archive-unpacking.ts';
-
-/**
- * The program that seals an app and checks its seal, which only macOS has.
- */
-const CODESIGN = '/usr/bin/codesign';
-
-/**
- * What an app says of itself, without which it cannot be sealed.
- */
-const APP_MANIFEST = unindent`
-  <?xml version="1.0" encoding="UTF-8"?>
-  <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>Viewer</string>
-  <key>CFBundleIdentifier</key><string>invalid.example.viewer</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  </dict></plist>
-`;
-
-/**
- * Runs a program to its end.
- */
-const ran = (program: string, args: readonly string[]) => {
-  return runProcess(
-    ChildProcess.make(program, args, {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-};
+import { CODESIGN, ran, sealedApp } from '#tests/helpers/sealed-app.ts';
 
 /**
  * Checks the seal of an app.
@@ -47,31 +19,6 @@ const checked = (app: string) => {
     return appSeal.check(app);
   }).pipe(provideBuilt(AppSeal.layerNoDeps));
 };
-
-/**
- * A folder that holds a sealed app, and the path of the app in it.
- */
-const sealedApp = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const folder = yield* temporaryDirectory({
-    'Viewer.app/Contents/Info.plist': APP_MANIFEST,
-    'Viewer.app/Contents/Resources/en/text': 'viewer\n',
-  });
-
-  const app = path.join(folder, 'Viewer.app');
-  const programs = path.join(app, 'Contents', 'MacOS');
-
-  yield* fileSystem.makeDirectory(programs);
-  yield* fileSystem.copyFile('/usr/bin/true', path.join(programs, 'Viewer'));
-  yield* ran(CODESIGN, ['--force', '--sign', '-', app]);
-
-  return {
-    app,
-    folder,
-  };
-});
 
 layer(NodeServices.layer)('AppSeal', (it) => {
   it.effect('holds for a sealed app that was packed as the refusal says, and unpacked', ({ skip }) => {
@@ -85,16 +32,16 @@ layer(NodeServices.layer)('AppSeal', (it) => {
 
       const { app, folder } = yield* sealedApp;
       const target = yield* temporaryDirectory();
-      const archive = path.join(folder, 'viewer.tar.gz');
+      const archive = path.join(folder, 'editor.tar.gz');
 
       // What the Finder leaves on a file, which breaks the seal where it is packed.
       yield* ran('/usr/bin/xattr', ['-wx', 'com.apple.FinderInfo', '0000000000000000040000000000000000000000000000000000000000000000', path.join(app, 'Contents/Resources/en/text')]);
-      yield* ran('/usr/bin/tar', ['--no-xattrs', '--no-mac-metadata', '-czf', archive, '-C', folder, 'Viewer.app']);
+      yield* ran('/usr/bin/tar', ['--no-xattrs', '--no-mac-metadata', '-czf', archive, '-C', folder, 'Editor.app']);
       yield* unpackArchive(archive, target);
 
       const failure = yield* Effect.flip(checked(app));
 
-      yield* checked(path.join(target, 'Viewer.app'));
+      yield* checked(path.join(target, 'Editor.app'));
 
       assert.strictEqual(failure._tag, 'SealBroken');
     });

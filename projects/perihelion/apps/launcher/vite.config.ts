@@ -105,7 +105,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
     // handlers, each outside any runtime.
-    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts'],
+    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/ui/use-copy.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },
@@ -119,15 +119,16 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
-    // the whole document, a screen takes the focus as it appears, and Escape hides details wherever the focus is.
-    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
+    // the whole document, puts a text on the clipboard, a screen takes the focus as it appears, and Escape hides
+    // details wherever the focus is.
+    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/copy-text.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
   },
   {
     // The router of a story and its steps take promises, outside any runtime.
-    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx'],
+    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx', '.storybook/slow-clipboard.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },

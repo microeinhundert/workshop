@@ -64,6 +64,16 @@ layer(NodeServices.layer, {
         yield* keyed(page, 'Shift+Tab');
         yield* focused(page, 'Start the Stage');
         yield* keyed(page, 'Tab');
+        yield* focused(page, 'Stage 10.20.30');
+        yield* Effect.promise(() => {
+          return page
+            .getByRole('button', {
+              name: 'Copy',
+            })
+            .waitFor();
+        });
+        yield* keyed(page, 'Tab');
+        yield* focused(page, 'Copy');
         yield* keyed(page, 'Tab');
         yield* focused(page, 'Yes, send reports');
         yield* keyed(page, 'Tab');

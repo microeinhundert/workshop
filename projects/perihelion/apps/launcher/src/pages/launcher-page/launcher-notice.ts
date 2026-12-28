@@ -1,5 +1,5 @@
 import { InstallState, type UpdateState } from '@microeinhundert/updates';
-import { Match, Option } from 'effect';
+import { Match, Option, Struct } from 'effect';
 
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import type { ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
@@ -23,13 +23,13 @@ interface NoticeWord {
 }
 
 /**
- * What the header says of the installed Stage and of a newer one, on every screen.
+ * What the header says at a glance, and what there is to know beside it.
  */
-export interface StageNotice {
+interface NoticeWords {
   /**
-   * What there is to know beside it: which Version it is about, and what follows from that.
+   * What there is to know beside it: which Version it is about, and what follows from that. None where nothing does.
    */
-  readonly details: readonly [string, string];
+  readonly details: readonly string[];
   readonly label: string;
   /**
    * What a screen reader is told as it comes, empty where nothing new has happened.
@@ -38,16 +38,27 @@ export interface StageNotice {
   /**
    * What is said, but for its numbers: the words come anew where it changes.
    */
-  readonly phase: 'downloading' | 'installed' | 'ready' | 'set-aside' | 'unpacking' | 'waiting';
+  readonly phase: 'downloading' | 'installed' | 'launcher' | 'ready' | 'set-aside' | 'unpacking' | 'waiting';
   readonly value: NoticeFigure | NoticeWord;
+}
+
+/**
+ * What the header says on every screen: the installed Stage and how far a newer one is, or the Launcher while there is
+ * no Stage.
+ */
+export interface LauncherNotice extends NoticeWords {
+  /**
+   * What is in use, each with its version, for a person who is asked which one they have.
+   */
+  readonly versions: readonly string[];
 }
 
 /**
  * The notice of the Stage that starts now, while no newer one is known of.
  */
-const installedNotice = (version: string, light: NoticeLight, next: string): StageNotice => {
+const installedNotice = (version: string, light: NoticeLight, next: string): NoticeWords => {
   return {
-    details: [`Version ${version} is installed.`, next],
+    details: [next],
     label: 'Stage',
     news: '',
     phase: 'installed',
@@ -62,7 +73,7 @@ const installedNotice = (version: string, light: NoticeLight, next: string): Sta
 /**
  * The notice of a newer Stage that is downloaded.
  */
-const downloadingNotice = ({ received, size, version }: (typeof UpdateState.cases.Downloading)['Type']): StageNotice => {
+const downloadingNotice = ({ received, size, version }: (typeof UpdateState.cases.Downloading)['Type']): NoticeWords => {
   const { amount, part, percent } = arrivedOf(received, size);
 
   return {
@@ -81,7 +92,7 @@ const downloadingNotice = ({ received, size, version }: (typeof UpdateState.case
 /**
  * The notice of a newer Stage that is unpacked.
  */
-const unpackingNotice = ({ version }: (typeof UpdateState.cases.Unpacking)['Type']): StageNotice => {
+const unpackingNotice = ({ version }: (typeof UpdateState.cases.Unpacking)['Type']): NoticeWords => {
   return {
     details: [`Version ${version} has arrived.`, 'The Launcher is unpacking it.'],
     label: 'New Stage',
@@ -98,7 +109,7 @@ const unpackingNotice = ({ version }: (typeof UpdateState.cases.Unpacking)['Type
 /**
  * The notice of a newer Stage that is the next to start.
  */
-const readyNotice = ({ version }: (typeof UpdateState.cases.Ready)['Type']): StageNotice => {
+const readyNotice = ({ version }: (typeof UpdateState.cases.Ready)['Type']): NoticeWords => {
   return {
     details: [`Version ${version} is ready.`, 'It opens the next time you start the Stage.'],
     label: 'New Stage',
@@ -115,7 +126,7 @@ const readyNotice = ({ version }: (typeof UpdateState.cases.Ready)['Type']): Sta
 /**
  * The notice of a newer Stage that did not start, and of the one that is in use instead.
  */
-const setAsideNotice = ({ inUse, version }: (typeof UpdateState.cases.SetAside)['Type']): StageNotice => {
+const setAsideNotice = ({ inUse, version }: (typeof UpdateState.cases.SetAside)['Type']): NoticeWords => {
   return {
     details: [`Version ${version} didn’t start, so it was set aside.`, `Version ${inUse} is in use until a newer one arrives.`],
     label: 'New Stage',
@@ -133,7 +144,7 @@ const setAsideNotice = ({ inUse, version }: (typeof UpdateState.cases.SetAside)[
  * The notice of a newer Stage that the disk has no room for yet. The amount follows the disk, so a screen reader is
  * told once that there is too little and not each time it changes.
  */
-const waitingNotice = ({ missing, version }: (typeof UpdateState.cases.WaitingForRoom)['Type']): StageNotice => {
+const waitingNotice = ({ missing, version }: (typeof UpdateState.cases.WaitingForRoom)['Type']): NoticeWords => {
   const amount = roomAmount(missing);
 
   return {
@@ -150,26 +161,60 @@ const waitingNotice = ({ missing, version }: (typeof UpdateState.cases.WaitingFo
 };
 
 /**
- * What the header says of the installed Stage and of a newer one, none while there is no Stage: a first one has a
- * screen of its own.
+ * The notice of an installed Stage and of a newer one.
  */
-export const stageNotice = ({ install, update }: Pick<LauncherSnapshot, 'install' | 'update'>): Option.Option<StageNotice> => {
-  return Option.map(Option.liftPredicate(install, InstallState.guards.Installed), ({ version }) => {
-    return Match.valueTags(update, {
-      Checking: () => {
-        return installedNotice(version, 'passing', 'The Launcher is looking for a newer one.');
-      },
-      Downloading: downloadingNotice,
-      Idle: () => {
-        return installedNotice(version, 'none', 'A newer one arrives by itself.');
-      },
-      Off: () => {
-        return installedNotice(version, 'none', 'This build of the Launcher does not update it.');
-      },
-      Ready: readyNotice,
-      SetAside: setAsideNotice,
-      Unpacking: unpackingNotice,
-      WaitingForRoom: waitingNotice,
-    });
+const stageNotice = (version: string, update: UpdateState): NoticeWords => {
+  return Match.valueTags(update, {
+    Checking: () => {
+      return installedNotice(version, 'passing', 'The Launcher is looking for a newer Stage.');
+    },
+    Downloading: downloadingNotice,
+    Idle: () => {
+      return installedNotice(version, 'none', 'A newer Stage arrives by itself.');
+    },
+    Off: () => {
+      return installedNotice(version, 'none', 'This build updates neither the Stage nor itself.');
+    },
+    Ready: readyNotice,
+    SetAside: setAsideNotice,
+    Unpacking: unpackingNotice,
+    WaitingForRoom: waitingNotice,
+  });
+};
+
+/**
+ * The notice while there is no Stage: a first one has a screen of its own, so what is said is which Launcher it is.
+ */
+const alone = ({ hasSource, version }: LauncherSnapshot['launcher']): NoticeWords => {
+  return {
+    details: hasSource ? [] : ['This build does not update itself.'],
+    label: 'Launcher',
+    news: '',
+    phase: 'launcher',
+    value: {
+      kind: 'word',
+      light: 'none',
+      text: version,
+    },
+  };
+};
+
+/**
+ * What the header says on every screen, with the versions of the Launcher and of the installed Stage.
+ */
+export const launcherNotice = ({ install, launcher, update }: Pick<LauncherSnapshot, 'install' | 'launcher' | 'update'>): LauncherNotice => {
+  const running = `Launcher ${launcher.version}`;
+
+  return Option.match(Option.liftPredicate(install, InstallState.guards.Installed), {
+    onNone: () => {
+      return Struct.assign(alone(launcher), {
+        versions: [running],
+      });
+    },
+    onSome: ({ version }) => {
+      return Struct.assign(stageNotice(version, update), {
+        versions: [running, `Stage ${version}`],
+      });
+    },
   });
 };

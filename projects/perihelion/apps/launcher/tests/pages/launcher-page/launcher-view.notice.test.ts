@@ -1,48 +1,23 @@
 import { describe, it } from '@effect/vitest';
-import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
-import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { Array, Function, Option, Struct } from 'effect';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { UpdateState, VersionNumber } from '@microeinhundert/updates';
 
-import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { ReportsState } from '#src/features/reports/model/reports-state.ts';
-import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { launcherView } from '#src/pages/launcher-page/launcher-view.ts';
-import type { StageNotice } from '#src/pages/launcher-page/stage-notice.ts';
-import { DOWNLOADING, failedOnDisk, installing, LOST, type PageState, READY, running, showing, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
+import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
+import { noticeWhile } from '#tests/helpers/viewed-launcher.ts';
 
 /**
  * The newer Version of these tests.
  */
 const NEWER = VersionNumber.make('1.5.0');
 
-/**
- * A newer Stage that is ready to start.
- */
-const NEWER_READY = UpdateState.cases.Ready.make({
-  version: NEWER,
-});
-
-/**
- * What the header says of the installed Stage while an update of it is that far.
- */
-const noticeWhile = (update: UpdateState, snapshot: LauncherSnapshot = READY, state: PageState = UNTOUCHED): Option.Option<StageNotice> => {
-  return launcherView(
-    {
-      ...snapshot,
-      update,
-    },
-    state,
-  ).header.notice;
-};
-
-describe('the notice of the installed Stage', () => {
+describe('the notice of the header', () => {
   it.each<{
-    readonly notice: StageNotice;
+    readonly notice: Omit<LauncherNotice, 'versions'>;
     readonly update: UpdateState;
   }>([
     {
       notice: {
-        details: ['Version 1.4.0 is installed.', 'A newer one arrives by itself.'],
+        details: ['A newer Stage arrives by itself.'],
         label: 'Stage',
         news: '',
         phase: 'installed',
@@ -56,7 +31,7 @@ describe('the notice of the installed Stage', () => {
     },
     {
       notice: {
-        details: ['Version 1.4.0 is installed.', 'This build of the Launcher does not update it.'],
+        details: ['This build updates neither the Stage nor itself.'],
         label: 'Stage',
         news: '',
         phase: 'installed',
@@ -70,7 +45,7 @@ describe('the notice of the installed Stage', () => {
     },
     {
       notice: {
-        details: ['Version 1.4.0 is installed.', 'The Launcher is looking for a newer one.'],
+        details: ['The Launcher is looking for a newer Stage.'],
         label: 'Stage',
         news: '',
         phase: 'installed',
@@ -128,7 +103,9 @@ describe('the notice of the installed Stage', () => {
           text: 'ready',
         },
       },
-      update: NEWER_READY,
+      update: UpdateState.cases.Ready.make({
+        version: NEWER,
+      }),
     },
     {
       notice: {
@@ -164,93 +141,10 @@ describe('the notice of the installed Stage', () => {
         version: NEWER,
       }),
     },
-  ])('says how far a newer one is: $update._tag', ({ notice, update }) => {
-    assertSome(noticeWhile(update), notice);
-  });
-
-  it.each([
-    {
-      snapshot: READY,
-      what: 'a ready Stage',
-    },
-    {
-      snapshot: running(StageRun.cases.Starting.make({})),
-      what: 'a Stage that starts',
-    },
-    {
-      snapshot: showing(false),
-      what: 'the warning of flashing light',
-    },
-    {
-      snapshot: showing(true),
-      what: 'a playing Show',
-    },
-    {
-      snapshot: LOST,
-      what: 'a Stage that has closed',
-    },
-    {
-      snapshot: running(StageRun.cases.PortTaken.make({})),
-      what: 'another Stage in its place',
-    },
-    {
-      snapshot: running(StageRun.cases.VersionMismatch.make({})),
-      what: 'a Stage of another version',
-    },
-  ])('stands on $what, whatever became of the reports', ({ snapshot }) => {
-    const phases = Array.map(ReportsState.literals, (reports) => {
-      return Option.map(
-        noticeWhile(NEWER_READY, {
-          ...snapshot,
-          reports,
-        }),
-        Struct.get('phase'),
-      );
+  ])('says how far a newer Stage is, beside both versions: $update._tag', ({ notice, update }) => {
+    deepStrictEqual(noticeWhile(update), {
+      ...notice,
+      versions: ['Launcher 0.1.0', 'Stage 1.4.0'],
     });
-
-    deepStrictEqual(Array.dedupe(phases), [Option.some('ready')]);
-  });
-
-  it('stands on the page about reports that the person opened', () => {
-    const notice = noticeWhile(
-      NEWER_READY,
-      {
-        ...READY,
-        reports: 'agreed',
-      },
-      {
-        ...UNTOUCHED,
-        reports: {
-          ...UNTOUCHED.reports,
-          openedOn: Option.some({
-            reports: 'agreed',
-            stageKey: 'ready',
-          }),
-        },
-      },
-    );
-
-    assertSome(Option.map(notice, Struct.get('phase')), 'ready');
-  });
-
-  it.each([
-    {
-      snapshot: Function.constant(installing(InstallState.cases.Checking.make({}))),
-      what: 'looked for',
-    },
-    {
-      snapshot: Function.constant(DOWNLOADING),
-      what: 'downloaded',
-    },
-    {
-      snapshot: Function.constant(UNPACKING),
-      what: 'unpacked',
-    },
-    {
-      snapshot: failedOnDisk,
-      what: 'missing after a failure',
-    },
-  ])('leaves a first Stage that is $what to its own screen', ({ snapshot }) => {
-    assertNone(noticeWhile(UpdateState.cases.Idle.make({}), snapshot()));
   });
 });

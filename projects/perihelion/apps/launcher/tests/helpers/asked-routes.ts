@@ -8,6 +8,7 @@ import type { CommandForm } from '#src/pages/launcher-page/launcher-commands.ts'
 import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 import { recordedReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { recordedStageLayer } from '#tests/helpers/recorded-stage.ts';
+import { thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * How the Stage is that a request is sent to.
@@ -50,7 +51,7 @@ export const requestSender = (build: ServerBuild) => {
       calls,
     };
 
-    const servicesLayer = Layer.merge(recordedStageLayer(recorded), recordedReportsLayer(recorded));
+    const servicesLayer = Layer.mergeAll(recordedStageLayer(recorded), recordedReportsLayer(recorded), thisLauncherLayer);
 
     const { status, text } = yield* answered(build, request).pipe(provideBuilt(servicesLayer));
     const told = yield* Ref.get(calls);

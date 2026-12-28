@@ -1,6 +1,8 @@
 import type { Options } from '@electron/packager';
 import { String } from 'effect';
 
+import { LAUNCHER, LAUNCHER_NAME } from '#src/features/launcher-update/model/launcher-product.ts';
+
 /**
  * What an app holds of the Launcher's folder, from that folder: its manifest, which names the main program, and its
  * build, which has everything else inside.
@@ -25,25 +27,37 @@ const SIGNING: Options['osxSign'] = {
 };
 
 /**
+ * The versions an app is packaged with: its own, and that of the Electron it is made of.
+ */
+interface PackagedVersions {
+  readonly electron: string;
+  /**
+   * The Launcher's own, which the app then says of itself and a Version of it is signed as.
+   */
+  readonly launcher: string;
+}
+
+/**
  * How the Launcher in a folder becomes an app for Apple silicon, in `packaged/` of that folder.
  */
-export const packageOptions = (launcherFolder: string, electronVersion: string): Options => {
+export const packageOptions = (launcherFolder: string, versions: PackagedVersions): Options => {
   return {
-    appBundleId: 'com.microeinhundert.perihelion',
+    appBundleId: LAUNCHER.identifier,
     appCategoryType: 'public.app-category.entertainment',
+    appVersion: versions.launcher,
     arch: 'arm64',
     // The app starts only from this archive, and only with the hash the packager writes of it (`electron-fuses.ts`).
     asar: true,
     asarIntegrityDigest: true,
     dir: launcherFolder,
-    electronVersion,
-    executableName: 'Perihelion',
+    electronVersion: versions.electron,
+    executableName: LAUNCHER_NAME,
     icon: `${launcherFolder}/src/app/perihelion.icns`,
     ignore: (path) => {
       // The empty path is the folder itself.
       return String.isNonEmpty(path) && !PACKAGED.test(path);
     },
-    name: 'Perihelion',
+    name: LAUNCHER_NAME,
     osxSign: SIGNING,
     out: `${launcherFolder}/packaged`,
     overwrite: true,

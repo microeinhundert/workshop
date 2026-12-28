@@ -1,0 +1,18 @@
+import { AppManifest, AppSeal } from '@microeinhundert/updates/signing';
+import { statedManifest, WHOLE_SEAL } from '@microeinhundert/updates/testing';
+import { Layer, Option } from 'effect';
+
+/**
+ * What a packaged Launcher 1.4.0 says of itself.
+ */
+export const LAUNCHER_FACTS = {
+  identifier: Option.some('com.microeinhundert.perihelion'),
+  minimumSystem: Option.some('13.0'),
+  version: Option.some('1.4.0'),
+};
+
+/**
+ * A machine that finds the seal of every app whole, and on which each says of itself that it is a Launcher 1.4.0: the
+ * stand-ins of a test have no seal and say nothing, and only a Mac could look.
+ */
+export const WHOLE_LAUNCHER_APP = Layer.merge(Layer.succeed(AppSeal, WHOLE_SEAL), Layer.succeed(AppManifest, statedManifest(LAUNCHER_FACTS)));

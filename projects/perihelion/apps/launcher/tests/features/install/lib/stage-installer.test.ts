@@ -4,6 +4,7 @@ import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { InstallState, Platform, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { failureTag, INSTALL_PLATFORM, kindsOf, nextVersion, statesToEnd, updatesToReady } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, MutableRef, Option, Path, pipe, String, Struct } from 'effect';
+import { HttpClient } from 'effect/http';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { freshLauncher, offer, offeredUpdate, opened, openedToEnd } from '#tests/helpers/install-runs.ts';
@@ -135,14 +136,23 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('says that it knows no source', () => {
+  it.effect('says that it knows no source, and asks the network for nothing', () => {
     return Effect.gen(function* () {
       const launcher = yield* freshLauncher;
+      const httpClient = yield* HttpClient.HttpClient;
+      const asked = MutableRef.make(0);
+
+      const counted = HttpClient.tapRequest(httpClient, () => {
+        return Effect.sync(() => {
+          MutableRef.increment(asked);
+        });
+      });
 
       MutableRef.set(launcher.source, Option.none());
 
-      const { installed, states } = yield* openedToEnd(launcher);
+      const { installed, states } = yield* openedToEnd(launcher).pipe(Effect.provideService(HttpClient.HttpClient, counted));
 
+      assert.strictEqual(MutableRef.get(asked), 0);
       assertSome(failureTag(states), 'SourceUnknown');
       assertNone(installed);
     });

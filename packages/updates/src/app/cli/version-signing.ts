@@ -2,10 +2,11 @@ import { Array, Console, Effect, Function, Option, Result, Struct } from 'effect
 import { type Command, Flag } from 'effect/cli';
 
 import { LIST_FLAGS, placeFlags } from '#src/app/cli/list-flags.ts';
+import type { PackedArchive } from '#src/features/version-list/lib/archive-describer.ts';
 import { listEditor, type ListFiles, orRefusedList } from '#src/features/version-list/lib/list-editor.ts';
 import { versionDescriber } from '#src/features/version-list/lib/version-describer.ts';
-import { requireFreePlace } from '#src/features/version-list/model/list-changes.ts';
-import type { NamedVersion, Product } from '#src/features/version-list/model/product.ts';
+import { requireFreePlace, type VersionPlace } from '#src/features/version-list/model/list-changes.ts';
+import type { Product } from '#src/features/version-list/model/product.ts';
 import type { VersionList } from '#src/features/version-list/model/version-list.ts';
 import { SourceAddress } from '#src/features/version-list/model/version-source.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
@@ -45,12 +46,12 @@ interface SigningFiles extends ListFiles {
 /**
  * What a signing command is told, by {@link signingFlags}.
  */
-interface SigningInput<Listed extends Version> {
+interface SigningInput<Named extends VersionPlace> {
   readonly files: SigningFiles;
   /**
    * What it publishes of the Version, beside what it reads off the archive.
    */
-  readonly named: NamedVersion<Listed>;
+  readonly named: Named;
 }
 
 /**
@@ -69,14 +70,13 @@ const requireBegun = <Listed extends Version>(current: Option.Option<VersionList
 };
 
 /**
- * Makes the handler of a product's signing command, which adds one packaged Version to the signed list of a file and
- * keeps every other one.
+ * Makes the handler that adds one packaged Version to the signed list of a file and keeps every other one, for a
+ * product whose Versions are described so.
  */
-export const signingHandler = <Listed extends Version>(product: Product<Listed>) => {
-  const describeVersion = versionDescriber(product);
+export const signingWith = <Listed extends Version, Named extends VersionPlace, Failure, Requirements>(product: Product<Listed>, describeVersion: (named: Named, archive: PackedArchive) => Effect.Effect<Listed, Failure, Requirements>) => {
   const openList = listEditor(product);
 
-  return Effect.fn('signVersion')(function* ({ files, named }: SigningInput<Listed>) {
+  return Effect.fn('signVersion')(function* ({ files, named }: SigningInput<Named>) {
     const { current, save } = yield* openList(files);
     const versions = yield* orRefusedList(files.list, requireBegun(current, files.isNewList));
 
@@ -91,4 +91,12 @@ export const signingHandler = <Listed extends Version>(product: Product<Listed>)
 
     yield* Console.log(saved);
   });
+};
+
+/**
+ * Makes the handler of a product's signing command, which adds one packaged Version to the signed list of a file and
+ * keeps every other one.
+ */
+export const signingHandler = <Listed extends Version>(product: Product<Listed>) => {
+  return signingWith(product, versionDescriber(product));
 };

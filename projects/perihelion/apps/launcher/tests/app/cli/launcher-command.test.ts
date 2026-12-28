@@ -1,16 +1,13 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { InnerPath } from '@microeinhundert/updates';
-import { AppSeal } from '@microeinhundert/updates/signing';
-import { fileSha256, listVerifier, WHOLE_SEAL } from '@microeinhundert/updates/testing';
-import { ByteSize, Effect, FileSystem, Layer, Path, Schema, Struct } from 'effect';
-import { SecureRandom, Signature } from 'effect/crypto';
+import { fileSha256, listVerifier } from '@microeinhundert/updates/testing';
+import { ByteSize, Effect, FileSystem, Path, Schema, Struct } from 'effect';
 
 import { STAGE } from '#src/features/install/model/stage-version.ts';
 import { packagedStage, STAGE_EXECUTABLE } from '#tests/helpers/packaged-stage.ts';
-import { runLauncher, signingArguments } from '#tests/helpers/signing-runs.ts';
+import { COMMAND_PLATFORM, runLauncher, signingArguments } from '#tests/helpers/signing-runs.ts';
 
 /**
  * Reads the bytes of a key.
@@ -57,13 +54,8 @@ const smallStage = Effect.gen(function* () {
   };
 });
 
-/**
- * The platform of the commands, on a machine that finds every seal whole.
- */
-const Services = Layer.mergeAll(NodeServices.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)), Layer.succeed(AppSeal, WHOLE_SEAL));
-
 // A test console per case, so each reads only what its own run printed.
-layer(Services, {
+layer(COMMAND_PLATFORM, {
   buildPerTest: true,
 })('Launcher command', (it) => {
   it.effect('sign-stage-version writes a list signed with the key, with the sizes and the hash of the archive', () => {

@@ -6,6 +6,7 @@ import { Array, Effect, FileSystem, String, Struct } from 'effect';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
 import { furtherArguments, removalArguments, runRemoveViewer, runSignViewer, viewerArguments, viewerListIn } from '#tests/helpers/signing-runs.ts';
+import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
 /**
  * A list that a key has signed with one Version of the viewer, 1.4.0.
@@ -45,6 +46,7 @@ const sealDuring = Effect.fnUntraced(function* <Failure, Services>(step: Effect.
   const services = yield* Effect.context<Services>();
 
   return AppSeal.of({
+    ...WHOLE_SEAL,
     check: () => {
       return Effect.orDie(Effect.provideContext(step, services));
     },

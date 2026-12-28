@@ -60,8 +60,14 @@ const refuseForeign = (navigation: Navigation) => {
 };
 
 /**
+ * What the page may ask the system for: to put a text on the clipboard, which copies the versions. It never reads what
+ * is there.
+ */
+const GRANTED_PERMISSION = 'clipboard-sanitized-write';
+
+/**
  * Keeps a page where it is: it opens no window, goes to no address but the Launcher's own, holds no other page, and is
- * granted nothing it asks the system for.
+ * granted nothing it asks the system for but to copy a text.
  */
 const guardPage = (page: WebContents) => {
   page.setWindowOpenHandler(
@@ -74,9 +80,11 @@ const guardPage = (page: WebContents) => {
   page.on('will-attach-webview', (attachment) => {
     attachment.preventDefault();
   });
-  page.session.setPermissionCheckHandler(Function.constFalse);
-  page.session.setPermissionRequestHandler((_page, _permission, answer) => {
-    answer(false);
+  page.session.setPermissionCheckHandler((_page, permission) => {
+    return permission === GRANTED_PERMISSION;
+  });
+  page.session.setPermissionRequestHandler((_page, permission, answer) => {
+    answer(permission === GRANTED_PERMISSION);
   });
 };
 

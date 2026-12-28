@@ -2,6 +2,7 @@ import { DiskFull, InstallState, SourceUnknown, UpdateState, VersionNumber } fro
 import { Option } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { launcherView } from '#src/pages/launcher-page/launcher-view.ts';
 
@@ -29,6 +30,10 @@ export const READY: LauncherSnapshot = {
   install: InstallState.cases.Installed.make({
     version: VersionNumber.make('1.4.0'),
   }),
+  launcher: {
+    hasSource: true,
+    version: VersionNumber.make('0.1.0'),
+  },
   reports: 'unasked',
   run: StageRun.cases.Stopped.make({}),
   update: UpdateState.cases.Idle.make({}),
@@ -109,6 +114,19 @@ export const failedWithoutSource = (): LauncherSnapshot => {
       failure: SourceUnknown.make({}),
     }),
   );
+};
+
+/**
+ * What the header says while an update of the Stage is that far.
+ */
+export const noticeWhile = (update: UpdateState, snapshot = READY, state = UNTOUCHED): LauncherNotice => {
+  return launcherView(
+    {
+      ...snapshot,
+      update,
+    },
+    state,
+  ).header.notice;
 };
 
 /**

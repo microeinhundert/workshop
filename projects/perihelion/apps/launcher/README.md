@@ -19,13 +19,14 @@ Run these in this folder, after `npm ci` at the repository's root:
 ```sh
 npm run dev       # build the Launcher and open it
 npm run build     # only build it, into dist/
-npm run package   # build it and make the app people download, in packaged/
+npm run package   # build it, and make the app and its archive, in packaged/
 ```
 
-The Launcher needs a source to download the Stage from, or it says that it has none:
+A Launcher for other people needs the addresses of two lists and the keys that sign them. Without them it says that it has no download source, and never asks the network for one:
 
 ```sh
-export PERIHELION_STAGE_VERSIONS=https://example.com/stage/stage-versions.json
+export PERIHELION_STAGE_VERSIONS=https://example.com/stage-versions.json
+export PERIHELION_LAUNCHER_VERSIONS=https://example.com/launcher-versions.json
 export PERIHELION_VERSION_KEYS=<the public key in use>,<the spare public key>
 npm run package
 ```
@@ -91,9 +92,68 @@ node src/app/cli.ts remove-stage-version \
   --list stage-versions.json
 ```
 
+### Publish a Version of the Launcher
+
+The Launcher has a signed Version list of its own, `launcher-versions.json`, which the same two keys sign. [Create the keys](#publish-a-version-of-the-stage) first if there are none yet. No Launcher reads that list yet ([Limits](#limits)), so people still download a newer one by hand.
+
+1. **Raise the version** in this folder's `package.json`, and run `npm install --package-lock-only --ignore-scripts` at the repository's root. The app takes its version from there, and shows it at the top right. A list takes each version once.
+
+2. **Package it**, on a Mac, with the three variables of [Usage](#usage) set:
+
+   ```sh
+   npm run package
+   ```
+
+   It ends with what it made:
+
+   ```text
+   app             …/packaged/Perihelion-darwin-arm64/Perihelion.app
+   archive         …/packaged/perihelion-launcher-1.4.0.tar.gz
+   version         1.4.0
+   minimum system  13.0
+   size            121893232 bytes
+   SHA-256         d3bed443831d661fd690cfc33de1e3e063eae5ef1341517881c6d8deb1908272
+   code hash       237ee6ad150ccbc2f2cff287a8031ce751d356e5
+   ```
+
+   `minimum system` is the oldest macOS it runs on. The code hash is what the Mac knows this build by: the same build has the same one on every Mac, and any other build another.
+
+3. **Open the app once** and see that it installs a Stage. What is signed can be taken back, but not from those who have it.
+
+4. **Attach the archive to a GitHub Release** of this repository, and publish the release.
+
+5. **Add it to the signed Version list**, with the address of the attached file, as the GitHub Release's page links it. Add `--new-list` for the first Version there is, when there is no such file yet:
+
+   ```sh
+   node src/app/cli.ts sign-launcher-version \
+     --private-key ~/perihelion-version.key \
+     --archive packaged/perihelion-launcher-1.4.0.tar.gz \
+     --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/perihelion-launcher-1.4.0.tar.gz" \
+     --launcher-version 1.4.0 \
+     --minimum-system 13.0 \
+     --platform darwin-arm64 \
+     --list launcher-versions.json
+   ```
+
+   The command unpacks the archive once. It refuses an app whose signature is broken, and one whose identifier, version or minimum system is another than what is being signed, and says which. It reads the size, the SHA-256 and the code hash off the archive itself.
+
+6. **Commit the Version list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub. The value of `PERIHELION_LAUNCHER_VERSIONS` is the list's address there.
+
+Never go back to an older list here either. To take a Version back, remove it and publish the list again:
+
+```sh
+node src/app/cli.ts remove-launcher-version \
+  --private-key ~/perihelion-version.key \
+  --launcher-version 1.4.0 \
+  --platform darwin-arm64 \
+  --list launcher-versions.json
+```
+
+The Stage's commands refuse the Launcher's list, and the Launcher's commands the Stage's.
+
 ### Change to the spare key
 
-Do this where the key in use is lost, or where somebody else may have it. Every Launcher trusts the spare key already, so all of them go on getting newer Stages.
+Do this where the key in use is lost, or where somebody else may have it. Every Launcher trusts the spare key already, so all of them go on getting newer Stages. Do each step for both lists.
 
 1. **Sign the list with the spare key** from now on. Name the public key of the old one, once, with the next Version you add or remove, since the list still has its signature:
 
@@ -114,13 +174,14 @@ A Launcher that was built with the old key goes on trusting it. So a stolen key 
 
 ### Settings
 
-| Variable                    | What it is                                                                                                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PERIHELION_STAGE_VERSIONS` | The address of the Stage's signed Version list: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`).                                                                          |
-| `PERIHELION_VERSION_KEYS`   | The Ed25519 public keys, as `create-key` prints them, apart by commas: the one in use and the spare one. One of them has to have signed the list. They are no secret, and none stands there twice. |
-| `PERIHELION_SENTRY_DSN`     | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.                                                                             |
+| Variable                       | What it is                                                                                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PERIHELION_STAGE_VERSIONS`    | The address of the Stage's signed Version list: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`).                                                                           |
+| `PERIHELION_LAUNCHER_VERSIONS` | The address of the Launcher's own signed Version list, by the same rule. Nothing asks it yet ([Limits](#limits)).                                                                                   |
+| `PERIHELION_VERSION_KEYS`      | The Ed25519 public keys, as `create-key` prints them, apart by commas: the one in use and the spare one. One of them has to have signed each list. They are no secret, and none stands there twice. |
+| `PERIHELION_SENTRY_DSN`        | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.                                                                              |
 
-Set the first two or neither: one without the other fails the build, as an address that is none of a project in Sentry does. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
+Set the first three or none of them: a build with only some of them fails, as one does where both lists have the same address or `PERIHELION_SENTRY_DSN` is no project in Sentry. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
 ### How a newer Stage arrives
 
@@ -132,9 +193,11 @@ An installed Stage is ready without the network. The Launcher then asks for the 
 
 **Where the disk has too little room, the update waits.** It looks again every 10 seconds and goes on by itself. Nothing is deleted for it.
 
-A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB more" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. The notice never asks for anything.
+A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB more" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. The notice never asks for anything. Before there is a Stage it says "Launcher 1.4.0".
 
-A build without the address of a Version list ([Settings](#settings)) never asks the network for a Stage, and its notice says that it does not update the installed one.
+Behind the notice are also the versions of the Launcher and of the installed Stage, on every screen, and "Copy" puts both on the clipboard, for whoever asks which ones they are.
+
+A build without the addresses of the Version lists ([Settings](#settings)) never asks the network for a Stage or a Launcher, and its notice says that it updates neither the installed Stage nor itself.
 
 An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped. An archive that was damaged twice is not downloaded again until the list names another one in its place.
 
@@ -221,7 +284,7 @@ A new space also needs an example on the page about spacing, and a new colour it
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
-- **It does not update itself.** A new version of the Launcher is downloaded by hand. The Stage updates by itself ([How a newer Stage arrives](#how-a-newer-stage-arrives)), but only to one that speaks this Launcher's version of the API.
+- **It does not update itself yet.** It knows the address of its own Version list and does not read it, so a new version of the Launcher is downloaded by hand. The Stage updates by itself ([How a newer Stage arrives](#how-a-newer-stage-arrives)), but only to one that speaks this Launcher's version of the API.
 - **It goes back only from a Stage that doesn't start.** One that has worked once stays in use, even where it fails later: the Stages before it are gone. A newer Stage mends it, or starting afresh ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.

@@ -228,7 +228,7 @@
   /**
    * Header and buttons: the header leaves room for the window's own buttons and for the way to another page, whichever
    * words that has, and what is pressed is as large as it looks, and at least as large as a finger or an unsteady hand
-   * needs.
+   * needs. A button that copies has room for each word it may say, so that it keeps its size.
    */
   --header-height: 3rem;
   --header-start: 6rem;
@@ -238,6 +238,7 @@
   --button-padding: calc(24 * var(--unit));
   --button-small-height: 2rem;
   --button-small-padding: 0.875rem;
+  --button-copy-width: 7rem;
   --slab-width: calc(1.5 * var(--display-size));
   --slab-padding: calc(0.3 * var(--display-size));
   --target: 2.75rem;

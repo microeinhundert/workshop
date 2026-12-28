@@ -14,7 +14,8 @@ export class SealBroken extends Schema.TaggedError<
 }) {}
 
 /**
- * The program that checks a seal could not be run to its end, which says nothing about the app: only a Mac has it.
+ * The program that knows of a seal could not be run to its end, or did not say what it was asked for. That says nothing
+ * about the app: only a Mac has the program.
  */
 export class SealUnchecked extends Schema.TaggedError<
   SealUnchecked,

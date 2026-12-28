@@ -1,5 +1,5 @@
 import { Function, Match } from 'effect';
-import { type PointerEvent, useEffect, useState } from 'react';
+import { type FocusEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
 
 /**
  * How details stand: hidden, still hidden while the pointer has come over them and not moved yet, or shown.
@@ -10,7 +10,14 @@ type DetailsState = 'hidden' | 'met' | 'shown';
  * Whether details beside something are shown, and what shows and hides them.
  */
 interface Details {
-  readonly hide: () => void;
+  /**
+   * Holds the button they stand beside, which takes the keyboard back from them.
+   */
+  readonly buttonRef: RefObject<HTMLButtonElement | null>;
+  /**
+   * Hides them once the keyboard is on something else than the button and them.
+   */
+  readonly hideAfterFocus: (event: FocusEvent) => void;
   /**
    * Hides them as the pointer leaves. A finger that is lifted has tapped and not left, and what the keyboard is on
    * keeps them.
@@ -60,9 +67,18 @@ const met = Match.type<DetailsState>().pipe(Match.withReturnType<DetailsState>()
 const shownFrom = Match.type<DetailsState>().pipe(Match.withReturnType<DetailsState>(), Match.when('hidden', Function.constant('hidden')), Match.whenOr('met', 'shown', Function.constant('shown')), Match.exhaustive);
 
 /**
+ * Gives the keyboard to the button where it is on the details beside it, which are about to go.
+ */
+const takeKeyboardBack = (button: HTMLButtonElement | null) => {
+  if (button?.parentElement?.matches(':focus-within') === true) {
+    button.focus();
+  }
+};
+
+/**
  * Keeps how details stand. Escape hides them while they are shown.
  */
-const useDetailsState = () => {
+const useDetailsState = (buttonRef: RefObject<HTMLButtonElement | null>) => {
   const [state, setState] = useState<DetailsState>('hidden');
   const isShown = state === 'shown';
 
@@ -71,6 +87,8 @@ const useDetailsState = () => {
 
     if (isShown) {
       takeEscape(watch.signal, () => {
+        // The focus shows them, so they are hidden after it.
+        takeKeyboardBack(buttonRef.current);
         setState('hidden');
       });
     }
@@ -78,7 +96,7 @@ const useDetailsState = () => {
     return () => {
       watch.abort();
     };
-  }, [isShown]);
+  }, [buttonRef, isShown]);
 
   return {
     isShown,
@@ -90,11 +108,15 @@ const useDetailsState = () => {
  * Details that are shown while they are asked for. Escape hides them, wherever the keyboard is, and nothing else then.
  */
 export const useDetails = (): Details => {
-  const { isShown, setState } = useDetailsState();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const { isShown, setState } = useDetailsState(buttonRef);
 
   return {
-    hide: () => {
-      setState('hidden');
+    buttonRef,
+    hideAfterFocus: ({ currentTarget, relatedTarget }) => {
+      if (!currentTarget.contains(relatedTarget)) {
+        setState('hidden');
+      }
     },
     hideAfterPointer: ({ currentTarget, pointerType }) => {
       if (pointerType === 'mouse' && !currentTarget.matches(':focus-within')) {

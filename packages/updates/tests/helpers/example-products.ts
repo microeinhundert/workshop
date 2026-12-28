@@ -1,5 +1,6 @@
 import { Function, Schema, Struct } from 'effect';
 
+import { macAppProduct } from '#src/features/version-list/model/mac-app.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
 import { InnerPath, Version } from '#src/features/version-list/model/version.ts';
 
@@ -63,6 +64,14 @@ export const READER: Product<ReaderVersion> = {
   identifier: 'invalid.example.reader',
   version: ReaderVersion,
 };
+
+/**
+ * A product that is an app of macOS and needs nothing said of it but its identifier and its name.
+ */
+export const EDITOR = macAppProduct({
+  identifier: 'invalid.example.editor',
+  name: 'Editor',
+});
 
 /**
  * The program that starts every Version of the player.

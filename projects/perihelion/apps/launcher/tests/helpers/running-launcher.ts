@@ -2,11 +2,13 @@ import { InstallState } from '@microeinhundert/updates';
 import { Array, Deferred, Duration, Effect, FileSystem, Function, Layer, Schedule } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import type { FakeShell } from '#tests/helpers/fake-shell.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
+import { PRIVATE_LAUNCHER } from '#tests/helpers/this-launcher.ts';
 
 /**
  * The services of a Launcher, which begin to close with it and have closed once the deferred is done.
@@ -42,7 +44,7 @@ export const runningLauncher = Effect.fnUntraced(function* ({ record, shell }: F
 
   return {
     log: `${folder}/launcher.log`,
-    running: yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.forkScoped),
+    running: yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.provideService(ThisLauncher, PRIVATE_LAUNCHER), Effect.forkScoped),
   };
 });
 

@@ -1,13 +1,13 @@
 import { layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import { AppSeal } from '@microeinhundert/updates/signing';
-import { failureTag, INSTALL_PLATFORM, WHOLE_SEAL } from '@microeinhundert/updates/testing';
+import { failureTag, INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
 import { Effect, Layer, Option, Path, Struct } from 'effect';
 
 import { freshLauncher, openedToEnd } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 import { runLauncher, serveList, signingArguments } from '#tests/helpers/signing-runs.ts';
+import { WHOLE_LAUNCHER_APP } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * A launcher that has never been opened, whose source serves a list the commands have signed: a Stage it can drive,
@@ -37,7 +37,7 @@ const servedList = Effect.gen(function* () {
 });
 
 // The clock is the real one, for the server's sake.
-layer(Layer.merge(INSTALL_PLATFORM, Layer.succeed(AppSeal, WHOLE_SEAL)), {
+layer(Layer.merge(INSTALL_PLATFORM, WHOLE_LAUNCHER_APP), {
   excludeTestServices: true,
 })('A list the commands have signed', (it) => {
   it.effect('still has the Stage of a Launcher once a newer Stage speaks another version of the API', () => {

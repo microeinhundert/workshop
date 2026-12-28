@@ -1,5 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Option, Struct } from 'effect';
+import { InstallState, VersionNumber } from '@microeinhundert/updates';
+import { Array, Effect, Function, Option, Predicate, Struct } from 'effect';
 import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
@@ -46,11 +47,25 @@ export const screenOf = (name: string): MeasuredScreen => {
 };
 
 /**
+ * The Launcher that runs, in as long a version as there may be: one that knows no place to download the Stage from
+ * knows none of newer Launchers either.
+ */
+const launcherOf = ({ install }: Pick<LauncherSnapshot, 'install'>): LauncherSnapshot['launcher'] => {
+  return {
+    hasSource: !(InstallState.guards.Failed(install) && Predicate.isTagged(install.failure, 'SourceUnknown')),
+    version: VersionNumber.make('10.20.30'),
+  };
+};
+
+/**
  * What the Launcher says while it is held on a screen, before anything is pressed.
  */
 export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot => {
+  const held = state();
+
   return {
-    ...state(),
+    ...held,
+    launcher: launcherOf(held),
     reports: REPORTS_BY_ANSWER.get(answer),
   };
 };

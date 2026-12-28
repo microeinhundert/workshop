@@ -3,22 +3,10 @@ import { Effect, FileSystem } from 'effect';
 
 import { InnerPath } from '#src/features/version-list/model/version.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
-import { SealBroken, SealUnchecked } from '#src/shared/model/seal-failures.ts';
+import { SealUnchecked } from '#src/shared/model/seal-failures.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
 import { runSignViewer, signingArguments, viewerArguments } from '#tests/helpers/signing-runs.ts';
-
-/**
- * A seal that is broken, as the Mac tells of it.
- */
-const BROKEN = AppSeal.of({
-  check: () => {
-    return Effect.fail(
-      SealBroken.make({
-        message: 'a sealed resource is missing or invalid',
-      }),
-    );
-  },
-});
+import { BROKEN_SEAL, WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(COMMAND_PLATFORM, {
@@ -29,7 +17,7 @@ layer(COMMAND_PLATFORM, {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file } = yield* createdKey;
       const { archive, args, list } = yield* viewerArguments(file);
-      const { message } = yield* Effect.flip(Effect.provideService(runSignViewer(args), AppSeal, BROKEN));
+      const { message } = yield* Effect.flip(Effect.provideService(runSignViewer(args), AppSeal, BROKEN_SEAL));
       const isWritten = yield* fileSystem.exists(list);
 
       assert.include(message, `${archive} holds a Viewer.app whose seal does not hold: a sealed resource is missing or invalid.`);
@@ -45,6 +33,7 @@ layer(COMMAND_PLATFORM, {
       const { archive, args, list } = yield* viewerArguments(file);
 
       const unchecked = AppSeal.of({
+        ...WHOLE_SEAL,
         check: () => {
           return Effect.fail(
             SealUnchecked.make({
@@ -69,7 +58,7 @@ layer(COMMAND_PLATFORM, {
       const program = InnerPath.make('bin/viewer');
       const { args, list } = yield* signingArguments(file, 'viewer', program);
 
-      yield* Effect.provideService(runSignViewer([...args, '--protocol', '3', '--program', program]), AppSeal, BROKEN);
+      yield* Effect.provideService(runSignViewer([...args, '--protocol', '3', '--program', program]), AppSeal, BROKEN_SEAL);
       const isWritten = yield* fileSystem.exists(list);
 
       assert.isTrue(isWritten);

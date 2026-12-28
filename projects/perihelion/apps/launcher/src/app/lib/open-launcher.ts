@@ -1,6 +1,6 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
-import type { VersionSource } from '@microeinhundert/updates';
-import { type Config, Effect, Layer, type Option, Path, Runtime, type Scope } from 'effect';
+import { VersionNumber, type VersionSource } from '@microeinhundert/updates';
+import { type Config, Effect, Layer, Option, Path, Runtime, type Scope, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
 import * as build from 'virtual:react-router/server-build';
@@ -10,7 +10,8 @@ import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
-import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
+import { versionSourcesOfLauncher } from '#src/app/lib/version-sources-setting.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
@@ -94,7 +95,7 @@ const PRIVILEGED_SCHEME: CustomScheme = {
  */
 const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, services }: LauncherOptions) {
   const path = yield* Path.Path;
-  const source = yield* stageSourceOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
+  const sources = yield* versionSourcesOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
   const address = yield* sentryAddressOfLauncher(import.meta.env.LAUNCHER_SETTINGS, app.isPackaged);
   const name = yield* folder;
   const launcherFolder = path.resolve(app.getPath('appData'), name);
@@ -113,8 +114,17 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
         version: manifest.version,
       }),
     ).pipe(Layer.provide([NodeHttpClient.layerUndici, SecureRandom.layerWebCrypto])),
-    services: services(source),
-  }).pipe(Effect.provideService(LauncherFolder, launcherFolder));
+    services: services(Option.map(sources, Struct.get('stage'))),
+  }).pipe(
+    Effect.provideService(LauncherFolder, launcherFolder),
+    Effect.provideService(
+      ThisLauncher,
+      ThisLauncher.of({
+        source: Option.map(sources, Struct.get('launcher')),
+        version: VersionNumber.make(manifest.version),
+      }),
+    ),
+  );
 }, Effect.scoped);
 
 /**

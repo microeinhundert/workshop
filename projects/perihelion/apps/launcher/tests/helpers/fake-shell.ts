@@ -127,6 +127,31 @@ export const preventable = (url = '') => {
 };
 
 /**
+ * What a fake page asks the system for: the camera, what is on the clipboard, and to put a text there.
+ */
+const PERMISSIONS = ['media', 'clipboard-read', 'clipboard-sanitized-write'];
+
+/**
+ * The part of a page that asks the system for something, each time its handlers are set.
+ */
+const fakeSession = (record: RecordDeed) => {
+  return {
+    setPermissionCheckHandler: (isGranted: (page: null, permission: string) => boolean) => {
+      Array.forEach(PERMISSIONS, (permission) => {
+        record(`${permission} held: ${isGranted(null, permission)}`);
+      });
+    },
+    setPermissionRequestHandler: (answer: (page: null, permission: string, give: (isGranted: boolean) => void) => void) => {
+      Array.forEach(PERMISSIONS, (permission) => {
+        answer(null, permission, (isGranted) => {
+          record(`${permission} given: ${isGranted}`);
+        });
+      });
+    },
+  };
+};
+
+/**
  * A page that opens nothing: what it asks for is asked of the handlers the Launcher gave it, which `record` tells of.
  */
 export const fakePage = (record: RecordDeed) => {
@@ -134,16 +159,7 @@ export const fakePage = (record: RecordDeed) => {
 
   const page = {
     ...events,
-    session: {
-      setPermissionCheckHandler: (isGranted: () => boolean) => {
-        record(`permission held: ${isGranted()}`);
-      },
-      setPermissionRequestHandler: (answer: (page: null, permission: string, give: (isGranted: boolean) => void) => void) => {
-        answer(null, 'media', (isGranted) => {
-          record(`permission given: ${isGranted}`);
-        });
-      },
-    },
+    session: fakeSession(record),
     setWindowOpenHandler: (
       answer: () => {
         readonly action: string;

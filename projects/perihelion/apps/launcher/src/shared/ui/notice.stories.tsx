@@ -1,5 +1,5 @@
 import { Array, Duration, Function } from 'effect';
-import { expect, fireEvent, type screen, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, type screen, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, FORCED_COLORS, REDUCED_MOTION, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -19,10 +19,17 @@ const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" loo
 type DetailsCanvas = Pick<typeof screen, 'findByRole' | 'queryByRole'>;
 
 /**
+ * How the details are found: by their name.
+ */
+const DETAILS = {
+  name: 'Details',
+};
+
+/**
  * Waits until the details have come and stand: gives them. Details that are on their way out are not shown.
  */
 const shown = async (canvas: DetailsCanvas) => {
-  const details = await canvas.findByRole('tooltip');
+  const details = await canvas.findByRole('group', DETAILS);
 
   await Promise.all(
     Array.map(details.getAnimations(), ({ finished }) => {
@@ -51,13 +58,14 @@ const painted = async () => {
  */
 const hidden = async (canvas: DetailsCanvas) => {
   await waitFor(async () => {
-    await expect(canvas.queryByRole('tooltip')).toBeNull();
+    await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
   });
 };
 
 /**
  * What holds on every screen, in the corner of the window: a label with one number or one word. What there is to know
- * beside it shows under the pointer, with the keyboard on it and after a tap.
+ * beside it shows under the pointer, with the keyboard on it and after a tap: what follows from it, and below that the
+ * versions in use, which can be copied for whoever asks which one a person has.
  *
  * - It never asks for anything: a person who does not care never has to look at it.
  * - Colour alone lifts it: the light passes through its word while something goes on, and stands in it where something
@@ -67,12 +75,16 @@ const hidden = async (canvas: DetailsCanvas) => {
  */
 const meta = preview.meta({
   args: {
-    details: ['Version 1.4.0 is installed.', 'A newer one arrives by itself.'],
+    copy: fn(() => {
+      return Promise.resolve();
+    }),
+    details: ['A newer Stage arrives by itself.'],
     label: 'Stage',
     light: 'none',
     news: '',
     phase: 'installed',
     value: '1.4.0',
+    versions: ['Launcher 0.1.0', 'Stage 1.4.0'],
   },
   component: Notice,
   render: (args) => {
@@ -104,9 +116,9 @@ AtRest.test('shows its details while the pointer is over it or over them', async
   await hidden(canvas);
   await userEvent.hover(notice);
   await shown(canvas);
-  await userEvent.hover(canvas.getByText('Version 1.4.0 is installed.'));
+  await userEvent.hover(canvas.getByText('A newer Stage arrives by itself.'));
   await shown(canvas);
-  await userEvent.unhover(canvas.getByText('Version 1.4.0 is installed.'));
+  await userEvent.unhover(canvas.getByText('A newer Stage arrives by itself.'));
   await hidden(canvas);
 });
 
@@ -117,7 +129,7 @@ AtRest.test('keeps its details to itself where it comes under a pointer that res
 
   await fireEvent.pointerOver(notice);
   await painted();
-  await expect(canvas.queryByRole('tooltip')).toBeNull();
+  await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
   await fireEvent.pointerMove(notice);
   await shown(canvas);
 });
@@ -133,7 +145,7 @@ AtRest.test('keeps its details away after Escape while the pointer stays on it',
   await hidden(canvas);
   await fireEvent.pointerMove(notice);
   await painted();
-  await expect(canvas.queryByRole('tooltip')).toBeNull();
+  await expect(canvas.queryByRole('group', DETAILS)).toBeNull();
 });
 
 AtRest.test('shows and describes itself with the keyboard on it, and Escape hides its details alone', async ({ canvas, userEvent }) => {
@@ -145,7 +157,7 @@ AtRest.test('shows and describes itself with the keyboard on it, and Escape hide
 
   await expect(notice).toHaveFocus();
   await shown(canvas);
-  await expect(notice).toHaveAccessibleDescription('Version 1.4.0 is installed. A newer one arrives by itself.');
+  await expect(notice).toHaveAccessibleDescription('A newer Stage arrives by itself. Launcher 0.1.0 Stage 1.4.0');
   await userEvent.keyboard('{Escape}');
   await hidden(canvas);
   await expect(notice).toHaveFocus();
@@ -170,12 +182,77 @@ AtRest.test('keeps its details after a tap until something else is tapped', asyn
   await hidden(canvas);
 });
 
+AtRest.test('copies the versions with the keyboard, and keeps its details meanwhile', async ({ args, canvas, userEvent }) => {
+  await userEvent.tab();
+  await shown(canvas);
+  await userEvent.tab();
+  await expect(
+    canvas.getByRole('button', {
+      name: 'Copy',
+    }),
+  ).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await canvas.findByRole('button', {
+    name: 'Copied',
+  });
+  await expect(args.copy).toHaveBeenCalledExactlyOnceWith('Launcher 0.1.0, Stage 1.4.0');
+  await shown(canvas);
+});
+
+AtRest.test('takes the keyboard back from its details as Escape hides them', async ({ canvas, userEvent }) => {
+  await userEvent.tab();
+  await shown(canvas);
+  await userEvent.tab();
+  await userEvent.keyboard('{Escape}');
+  await hidden(canvas);
+  await expect(
+    canvas.getByRole('button', {
+      name: 'Stage 1.4.0',
+    }),
+  ).toHaveFocus();
+});
+
+AtRest.test('keeps its details after a press while the versions are selected by hand', async ({ canvas, userEvent }) => {
+  const version = canvas.getByText('Launcher 0.1.0');
+
+  await userEvent.click(
+    canvas.getByRole('button', {
+      name: 'Stage 1.4.0',
+    }),
+  );
+  await shown(canvas);
+  await userEvent.click(version);
+  await painted();
+  await shown(canvas);
+  await expect(getComputedStyle(version).userSelect).toBe('text');
+});
+
+/**
+ * Nothing follows from what it says, so its details are the versions alone.
+ */
+export const VersionsAlone = meta.story({
+  args: {
+    details: [],
+    label: 'Launcher',
+    phase: 'launcher',
+    value: '0.1.0',
+    versions: ['Launcher 0.1.0'],
+  },
+  name: 'Versions alone',
+});
+
+VersionsAlone.test('has no line between nothing and the versions', async ({ canvas, userEvent }) => {
+  await userEvent.tab();
+  await shown(canvas);
+  await expect(canvas.queryByRole('separator')).toBeNull();
+});
+
 /**
  * Something of unknown length goes on: the light passes through its colours in the word that is there.
  */
 export const Passing = meta.story({
   args: {
-    details: ['Version 1.4.0 is installed.', 'The Launcher is looking for a newer one.'],
+    details: ['The Launcher is looking for a newer Stage.'],
     light: 'passing',
   },
 });
@@ -212,6 +289,7 @@ export const Arrived = meta.story({
     news: 'A new Stage is ready.',
     phase: 'ready',
     value: 'ready',
+    versions: ['Launcher 0.1.0', 'Stage 1.5.0'],
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
@@ -236,6 +314,7 @@ export const Longest = meta.story({
     label: 'New Stage needs',
     phase: 'waiting',
     value: '110.8 GB more',
+    versions: ['Launcher 10.20.30', 'Stage 10.20.30'],
   },
 });
 

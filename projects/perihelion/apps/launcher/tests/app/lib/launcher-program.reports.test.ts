@@ -6,6 +6,7 @@ import { Array, Effect, FileSystem, Function, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
@@ -15,6 +16,7 @@ import { countIn, recordedSentry, SENTRY_ADDRESS, tracesIn } from '#tests/helper
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
+import { PRIVATE_LAUNCHER } from '#tests/helpers/this-launcher.ts';
 
 /**
  * Runs a Launcher whose person agreed to the reports or not, lets something happen once its page is there and quits it:
@@ -54,7 +56,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
   });
 
   yield* Effect.forkScoped(used);
-  yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.exit);
+  yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.provideService(ThisLauncher, PRIVATE_LAUNCHER), Effect.exit);
 
   return {
     log: yield* fileSystem.readFileString(`${folder}/launcher.log`),

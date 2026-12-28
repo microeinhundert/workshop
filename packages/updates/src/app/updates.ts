@@ -6,6 +6,8 @@ export { UpdateState } from '#src/features/install/model/update-state.ts';
 
 export type { InstalledVersion, VersionInstall, VersionStarter, VersionTrial } from '#src/features/install/model/version-install.ts';
 
+export { macAppProduct } from '#src/features/version-list/model/mac-app.ts';
+
 export type { NamedVersion, Product } from '#src/features/version-list/model/product.ts';
 
 export { VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';

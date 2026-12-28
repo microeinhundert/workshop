@@ -1,3 +1,5 @@
+import { expect } from 'storybook/test';
+
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
@@ -105,6 +107,20 @@ export const NoDownloadSource = meta.story({
 NoDownloadSource.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 NoDownloadSource.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NoDownloadSource.test('says of itself that it does not update', async ({ canvas, userEvent }) => {
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      name: 'Launcher 10.20.30',
+    }),
+  );
+
+  const details = await canvas.findByRole('group', {
+    name: 'Details',
+  });
+
+  await expect(details).toHaveTextContent('This build does not update itself.');
+});
 
 /**
  * The download cannot be reached. What has arrived is kept.

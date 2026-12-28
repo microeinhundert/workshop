@@ -18,7 +18,20 @@ const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" loo
 /**
  * What holds on every screen, in its longest words.
  */
-const NOTICE = <Notice details={['Version 10.21.30 has arrived.', 'The Launcher is unpacking it.']} label="New Stage" light="passing" news="" phase="unpacking" value="unpacking" />;
+const NOTICE = (
+  <Notice
+    copy={() => {
+      return Promise.resolve();
+    }}
+    details={['Version 10.21.30 has arrived.', 'The Launcher is unpacking it.']}
+    label="New Stage"
+    light="passing"
+    news=""
+    phase="unpacking"
+    value="unpacking"
+    versions={['Launcher 10.20.30', 'Stage 10.20.30']}
+  />
+);
 
 /**
  * The step on from what goes on.

@@ -65,6 +65,8 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
     open: (variables: { readonly [Name in string]: string } = {}) => {
       return openedLauncher(build, {
         PATH: FINDER_PATH,
+        // Beside that of the Stage, where nobody serves one.
+        PERIHELION_LAUNCHER_VERSIONS: `${list}.launcher`,
         PERIHELION_STAGE_VERSIONS: list,
         PERIHELION_VERSION_KEYS: Array.join(publicKeys, ','),
         WHOLE_FOLDER: launcher.folder,

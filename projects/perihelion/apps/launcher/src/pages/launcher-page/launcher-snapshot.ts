@@ -1,7 +1,8 @@
-import { InstallState, UpdateState } from '@microeinhundert/updates';
-import { Effect, Schema, Stream } from 'effect';
+import { InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { Effect, Option, Schema, Stream } from 'effect';
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { ReportsState } from '#src/features/reports/model/reports-state.ts';
@@ -12,6 +13,13 @@ import { Reports } from '#src/features/reports/model/reports.ts';
  */
 export const LauncherSnapshot = Schema.Struct({
   install: InstallState,
+  /**
+   * The Launcher itself, and whether its build names a place to find a newer one.
+   */
+  launcher: Schema.Struct({
+    hasSource: Schema.Boolean,
+    version: VersionNumber,
+  }),
   reports: ReportsState,
   run: StageRun,
   update: UpdateState,
@@ -29,11 +37,16 @@ export const launcherSnapshots = Effect.gen(function* () {
   const stageInstall = yield* StageInstall;
   const stageControl = yield* StageControl;
   const reports = yield* Reports;
+  const { source, version } = yield* ThisLauncher;
 
   return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes, stageInstall.updates).pipe(
     Stream.map(([install, areReported, run, update]): LauncherSnapshot => {
       return {
         install,
+        launcher: {
+          hasSource: Option.isSome(source),
+          version,
+        },
         reports: areReported,
         run,
         update,

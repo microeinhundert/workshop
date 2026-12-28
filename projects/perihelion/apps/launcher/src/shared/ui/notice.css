@@ -110,12 +110,40 @@
   background-color: var(--color-ground);
   border: var(--stroke-rule) solid var(--color-frame);
   display: grid;
-  gap: var(--space-word);
+  gap: var(--space-header);
+  outline: none;
   padding: var(--space-header);
+}
 
-  & > :first-child {
-    color: var(--color-paper);
-  }
+.notice-next,
+.notice-versions-list {
+  display: grid;
+  gap: var(--space-word);
+  margin: 0;
+}
+
+/**
+ * What stands first in the panel is read first.
+ */
+.notice-next > :first-child,
+.notice-versions:first-child {
+  color: var(--color-paper);
+}
+
+/**
+ * The button stands beside the lines it copies, in their middle whether there is one or two.
+ */
+.notice-versions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-columns);
+  justify-content: space-between;
+}
+
+.notice-versions-list {
+  cursor: text;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
 }
 
 .notice-news {
@@ -156,7 +184,8 @@
   }
 
   .notice-panel,
-  .notice-panel > :first-child {
+  .notice-next > :first-child,
+  .notice-versions:first-child {
     color: CanvasText;
   }
 

@@ -6,6 +6,13 @@ import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 
 /**
+ * How what there is to know beside the notice is found: by its name.
+ */
+const DETAILS = {
+  name: 'Details',
+};
+
+/**
  * What a newer Stage looks like as it arrives, on the screens it is most often seen on. It holds nothing up: the
  * header says how far it is, and the screen below stays what it was.
  */
@@ -55,7 +62,7 @@ NewerStageArriving.test('says how much has arrived to whoever asks', async ({ ca
     }),
   );
 
-  const details = await canvas.findByRole('tooltip');
+  const details = await canvas.findByRole('group', DETAILS);
 
   await expect(details).toHaveTextContent('Version 10.21.30 is on its way. 47.1 GB of 110.8 GB');
 });
@@ -112,7 +119,7 @@ NewerStageSetAside.test('says which one is in use to whoever asks', SMALLEST_WIN
     }),
   );
 
-  const details = await canvas.findByRole('tooltip');
+  const details = await canvas.findByRole('group', DETAILS);
 
   await expect(details).toHaveTextContent('Version 10.21.30 didn’t start, so it was set aside. Version 10.20.30 is in use until a newer one arrives.');
 });
@@ -139,7 +146,7 @@ NewerStageWaiting.test('says what helps to whoever asks', SMALLEST_WINDOW, async
     }),
   );
 
-  const details = await canvas.findByRole('tooltip');
+  const details = await canvas.findByRole('group', DETAILS);
 
   await expect(details).toHaveTextContent('Version 10.21.30 is waiting for room on this disk. Free 110.8 GB more, and it arrives by itself.');
 });

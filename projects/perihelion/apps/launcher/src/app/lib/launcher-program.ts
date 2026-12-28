@@ -9,6 +9,7 @@ import { launcherAnswers, type LauncherSources } from '#src/app/lib/launcher-ans
 import { launcherLogLayer } from '#src/app/lib/launcher-log.ts';
 import { launcherWindow, showWindow } from '#src/app/lib/launcher-window.ts';
 import { type FaultSources, watchFaults } from '#src/app/lib/process-faults.ts';
+import type { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
 import type { StageServices } from '#src/pages/launcher-page/launcher-routes.ts';
 import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
@@ -37,9 +38,9 @@ export interface LauncherShell extends FaultSources {
 }
 
 /**
- * What the Launcher needs of the machine.
+ * What the Launcher needs of the machine, and of the build it was started from.
  */
-export type LauncherPlatform = LauncherFolder | NodeServices.NodeServices;
+export type LauncherPlatform = LauncherFolder | NodeServices.NodeServices | ThisLauncher;
 
 /**
  * What a Launcher is made of: where its answers come from, the layer of its reports, which also sends what goes wrong

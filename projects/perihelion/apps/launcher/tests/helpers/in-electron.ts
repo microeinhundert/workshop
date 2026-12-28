@@ -187,7 +187,8 @@ export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage
 };
 
 /**
- * The box of every such frame that is not on its way out. It runs in the page.
+ * The box of every such frame that is not on its way out, but for those in the details of the notice, as with
+ * {@link textsInPage}. It runs in the page.
  */
 export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly BoxInPage[] => {
   const all = [...document.querySelectorAll('.window *')];
@@ -197,7 +198,7 @@ export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly
     const block = element.closest(blocks) ?? element;
     const group = element.closest(groups) ?? element;
 
-    if (element.closest('[inert]') !== null) {
+    if (element.closest('[inert], .notice-details') !== null) {
       return [];
     }
 

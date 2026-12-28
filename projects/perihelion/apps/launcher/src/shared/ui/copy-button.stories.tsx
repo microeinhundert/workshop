@@ -1,0 +1,158 @@
+import { expect, fn, type screen, waitFor } from 'storybook/test';
+
+import preview from '#.storybook/preview.ts';
+import { passing, refusingLateAtFirst } from '#.storybook/slow-clipboard.ts';
+import { Ground } from '#.storybook/surroundings.tsx';
+import { CopyButton } from '#src/shared/ui/copy-button.tsx';
+
+/**
+ * What finds the button in a story.
+ */
+type CopyCanvas = Pick<typeof screen, 'findByRole' | 'getByRole'>;
+
+/**
+ * The button once it says this.
+ */
+const saying = (canvas: CopyCanvas, name: string) => {
+  return canvas.findByRole('button', {
+    name,
+  });
+};
+
+/**
+ * What puts a short text on the clipboard, which a person would otherwise have to write down. It stands beside the
+ * text.
+ *
+ * - Its own word says what became of a press, for two seconds: nothing else moves, and no message comes up elsewhere.
+ * - It is as wide as its longest word from the start.
+ */
+const meta = preview.meta({
+  args: {
+    copy: fn(() => {
+      return Promise.resolve();
+    }),
+    text: 'Launcher 0.1.0, Stage 1.4.0',
+  },
+  component: CopyButton,
+  decorators: [
+    (Story) => {
+      return (
+        <Ground>
+          <Story />
+        </Ground>
+      );
+    },
+  ],
+  title: 'Parts/Copy button',
+});
+
+/**
+ * Before it is pressed.
+ */
+export const AtRest = meta.story({
+  name: 'At rest',
+  tags: ['picture'],
+});
+
+AtRest.test('copies its text once for a press, and says so to a screen reader', async ({ args, canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button'));
+  await saying(canvas, 'Copied');
+  await expect(canvas.getByRole('status')).toHaveTextContent(/^Copied$/u);
+  await expect(args.copy).toHaveBeenCalledExactlyOnceWith('Launcher 0.1.0, Stage 1.4.0');
+});
+
+/**
+ * The text is on the clipboard.
+ */
+export const Copied = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button'));
+    await saying(canvas, 'Copied');
+  },
+});
+
+Copied.test('offers to copy again after a while', async ({ canvas }) => {
+  await waitFor(
+    async () => {
+      await expect(canvas.getByRole('button')).toHaveAccessibleName('Copy');
+    },
+    {
+      timeout: 5000,
+    },
+  );
+  await expect(canvas.getByRole('status')).toBeEmptyDOMElement();
+});
+
+AtRest.test('keeps its width whatever it says', async ({ canvas, userEvent }) => {
+  const button = canvas.getByRole('button');
+  const { width } = button.getBoundingClientRect();
+
+  await userEvent.click(button);
+  await saying(canvas, 'Copied');
+  await expect(button.getBoundingClientRect().width).toBe(width);
+});
+
+AtRest.test('is worked with the keyboard, and keeps the focus', async ({ canvas, userEvent }) => {
+  await userEvent.tab();
+  await userEvent.keyboard('{Enter}');
+
+  const button = await saying(canvas, 'Copied');
+
+  await expect(button).toHaveFocus();
+});
+
+AtRest.test('says what became of a second press for as long as of the first', async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button'));
+  await saying(canvas, 'Copied');
+  await passing(1500);
+  await userEvent.click(canvas.getByRole('button'));
+  await passing(1000);
+  await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
+});
+
+AtRest.test(
+  'says what became of the last press, though the one before ends after it',
+  {
+    args: {
+      copy: refusingLateAtFirst(),
+    },
+  },
+  async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button'));
+    await userEvent.click(canvas.getByRole('button'));
+    await saying(canvas, 'Copied');
+    await passing(1000);
+    await expect(canvas.getByRole('button')).toHaveAccessibleName('Copied');
+  },
+);
+
+/**
+ * The clipboard took nothing. The text beside it can still be selected.
+ */
+export const Refused = meta.story({
+  args: {
+    copy: () => {
+      return Promise.reject(new Error('the clipboard takes nothing'));
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button'));
+    await saying(canvas, 'Not copied');
+  },
+});
+
+Refused.test('keeps its word inside its frame', async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button'));
+  await saying(canvas, 'Not copied');
+
+  const word = canvas
+    .getByText('Not copied', {
+      selector: 'button *',
+    })
+    .getBoundingClientRect();
+
+  const frame = canvas.getByRole('button').getBoundingClientRect();
+
+  await expect(word.left - frame.left).toBeGreaterThanOrEqual(12);
+  await expect(frame.right - word.right).toBeGreaterThanOrEqual(12);
+});

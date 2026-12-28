@@ -1,10 +1,11 @@
 import { Function, Option } from 'effect';
 import type { ReactElement, Ref } from 'react';
 
+import { copyText } from '#src/pages/launcher-page/copy-text.ts';
+import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import type { LauncherHeader } from '#src/pages/launcher-page/launcher-view.ts';
 import { ScreenButtons } from '#src/pages/launcher-page/screen-buttons.tsx';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
-import type { StageNotice } from '#src/pages/launcher-page/stage-notice.ts';
 import { Button } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
@@ -23,21 +24,21 @@ interface HeaderViewProps {
 }
 
 /**
- * Props of {@link StageNoticeView}: what is said of the installed Stage and of a newer one.
+ * Props of {@link LauncherNoticeView}: what is said of what is installed and of a newer Stage.
  */
-interface StageNoticeViewProps {
-  readonly notice: StageNotice;
+interface LauncherNoticeViewProps {
+  readonly notice: LauncherNotice;
 }
 
 /**
- * What the header says of the installed Stage and of a newer one.
+ * What the header says of what is installed and of a newer Stage.
  */
-const StageNoticeView = ({ notice: { value, ...said } }: StageNoticeViewProps): ReactElement => {
+const LauncherNoticeView = ({ notice: { value, ...said } }: LauncherNoticeViewProps): ReactElement => {
   if (value.kind !== 'figure') {
-    return <Notice {...said} light={value.light} value={value.text} />;
+    return <Notice {...said} copy={copyText} light={value.light} value={value.text} />;
   }
 
-  return <Notice {...said} light="none" value={<Figure isDecorative={false} part={value.part} text={value.text} />} />;
+  return <Notice {...said} copy={copyText} light="none" value={<Figure isDecorative={false} part={value.part} text={value.text} />} />;
 };
 
 /**
@@ -47,7 +48,7 @@ export const HeaderView = ({ hands, header: { link, notice, start, status }, lin
   return (
     <Header
       link={Option.isSome(link) && <Button buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
-      notice={Option.isSome(notice) && <StageNoticeView notice={notice.value} />}
+      notice={<LauncherNoticeView notice={notice} />}
       status={Option.match(status, {
         onNone: Function.constNull,
         onSome: ({ figure, text }) => {
