@@ -47,6 +47,10 @@ export const beginTrial = Effect.fnUntraced(function* ({ app, onFailed, opening 
       return yield* confirmTrial;
     }
 
+    // An app whose start failed and whose trial the script has ended meanwhile is told that it goes on too. That
+    // holds nothing up: the script ends it in a moment, and makes the folder anew that it moves it to. A false would
+    // be worse where the script is dead, since the app would close and nothing would open the old one.
+
     yield* Deferred.succeed(isOver, undefined);
 
     return true;
