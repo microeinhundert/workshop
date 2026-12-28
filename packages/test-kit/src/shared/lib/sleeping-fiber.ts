@@ -256,7 +256,7 @@ const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { length, lim
  *
  * It cannot tell two timers of one length apart, and a pending deadline does not tell how far the work under it is: the
  * deadline is there as soon as that work first waits, which may be for a file it reads, long before the step the test
- * means. A test of what happens to that step also waits for a stand-in to say that it runs.
+ * means. A test of what happens to that step also waits for a stand-in to say that it runs (`startSignal`).
  *
  * The effect runs under a Supervisor that records the latch each of its fibers waits on, and `TestClock.stateUnsafe()`
  * lists every sleep on the test clock by its deadline and latch, so a sleep counts only when a fiber of the effect

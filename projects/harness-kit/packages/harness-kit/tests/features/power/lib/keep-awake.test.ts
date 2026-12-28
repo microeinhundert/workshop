@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping, withEnvironment } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, startSignal, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Fiber, Function, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -137,19 +137,26 @@ layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
 
   it.effect('a keep-awake process whose PID file write outlasts the Policy’s timeout is stopped again', () => {
     return Effect.gen(function* () {
+      const write = yield* startSignal('the write of the PID file');
+
       const world = yield* keepAwakeWorldWith(['caffeinate'], OPTIONS, (sessionState) => {
         return SessionState.of({
           ...sessionState,
-          write: Function.constant(Effect.never),
+          write: Function.constant(Effect.andThen(write.give, Effect.never)),
         });
       });
 
       const dispatched = yield* forkUntilSleeping(world.dispatch(promptIn(world.root, 'session-1'), []), KEEP_AWAKE_TIMEOUT);
+
+      yield* write.started;
+
+      const during = yield* world.observe('session-1');
+
       yield* TestClock.adjust(KEEP_AWAKE_TIMEOUT);
       yield* Fiber.join(dispatched);
-      const seen = yield* world.observe('session-1');
+      const after = yield* world.observe('session-1');
 
-      assert.deepStrictEqual(seen.running, []);
+      assert.deepStrictEqual([during.running, after.running], [[[100, CAFFEINATE]], []]);
     }).pipe(withEnvironment({}));
   });
 });

@@ -42,6 +42,8 @@ export { forkUntilSleeping, untilSleeping } from '#src/shared/lib/sleeping-fiber
 
 export { hangingSpawner, lostSpawner, pausingSpawner, printingSpawner, recordingSpawner, recordingStandIn, signalledSpawner, standInSpawner, unspawnableSpawner, withoutShell } from '#src/shared/lib/stand-in-spawners.ts';
 
+export { startSignal } from '#src/shared/lib/start-signal.ts';
+
 export { steppedClock, withRunawayWall } from '#src/shared/lib/stepped-clock.ts';
 
 export { type FileTree, readJson, temporaryDirectory, writeFiles } from '#src/shared/lib/temporary-files.ts';
