@@ -79,7 +79,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
       const fileSystem = yield* FileSystem.FileSystem;
       const { bin, folder, log, root } = yield* checkout();
 
-      const unlistable = FileSystem.make({
+      const unlistable = FileSystem.FileSystem.of({
         ...fileSystem,
         readDirectory: () => {
           return Effect.fail(
@@ -141,7 +141,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
 
       const listings = yield* Ref.make(0);
 
-      const unlistable = FileSystem.make({
+      const unlistable = FileSystem.FileSystem.of({
         ...fileSystem,
         readDirectory: Effect.fnUntraced(function* (path: string, options?: Parameters<FileSystem.FileSystem['readDirectory']>[1]) {
           const earlier = yield* Ref.getAndUpdate(listings, Number.increment);

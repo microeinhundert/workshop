@@ -30,6 +30,7 @@ import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUncheckedNumberText } from '../no-unchecked-number-text.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
+import { noUnknownSystemErrorTag } from '../no-unknown-system-error-tag.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedFolderWalk } from '../no-untyped-folder-walk.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
@@ -175,6 +176,10 @@ export const effectBanApiRules: RuleTable = {
   'no-unit-named-span-constant': {
     level: 'error',
     rule: noUnitNamedSpanConstant,
+  },
+  'no-unknown-system-error-tag': {
+    level: 'error',
+    rule: noUnknownSystemErrorTag,
   },
   'no-unsafe-effect-apis': {
     level: [

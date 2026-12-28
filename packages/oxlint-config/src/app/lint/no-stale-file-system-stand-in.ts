@@ -70,9 +70,17 @@ const isMade = (references: References, literal: ESTree.ObjectExpression): boole
 };
 
 /**
- * Reports each derived method given to `FileSystem.make`, which builds it again and drops the one it was given.
+ * Whether no derived method has to be built again for a method: it is no derived one itself, and none reads it.
  */
-const reportDiscarded = (context: Context, overrides: readonly Override[]) => {
+const isReadByNone = ({ method }: Override): boolean => {
+  return !HashSet.has(DERIVED, method) && !HashMap.has(DERIVED_BY_CORE, method);
+};
+
+/**
+ * Reports each derived method given to `FileSystem.make`, which builds it again and drops the one it was given, and
+ * the call itself where it replaces only methods no derived one reads, so that it builds again what the spread holds.
+ */
+const reportMade = (context: Context, overrides: readonly Override[], literal: ESTree.ObjectExpression) => {
   Array.forEach(overrides, ({ method, property }) => {
     if (HashSet.has(DERIVED, method)) {
       context.report({
@@ -84,6 +92,21 @@ const reportDiscarded = (context: Context, overrides: readonly Override[]) => {
       });
     }
   });
+
+  if (Array.isReadonlyArrayNonEmpty(overrides) && Array.every(overrides, isReadByNone)) {
+    context.report({
+      data: {
+        methods: Array.join(
+          Array.map(overrides, ({ method }) => {
+            return method;
+          }),
+          '` and `',
+        ),
+      },
+      messageId: 'needless',
+      node: literal.parent,
+    });
+  }
 };
 
 /**
@@ -117,7 +140,8 @@ const reportStale = (context: Context, overrides: readonly Override[]) => {
  * methods of the system that made them, so after a spread they never call the replaced one, and a test passes without
  * reaching its stand-in. Test-kit's `overridingFileSystem` rebuilds them. A core method no derived one reads
  * (`remove`, `rename`) and a derived method overridden itself lose nothing in a spread and are left alone. It bans a
- * derived method given to `FileSystem.make` too, which builds all six again and drops it.
+ * derived method given to `FileSystem.make` too, which builds all six again and drops it, and a `FileSystem.make` over
+ * a spread that replaces only methods no derived one reads: it builds again what the spread already holds.
  */
 export const noStaleFileSystemStandIn = defineRule({
   create: (context) => {
@@ -129,9 +153,9 @@ export const noStaleFileSystemStandIn = defineRule({
           return;
         }
 
-        const report = isMade(references, node) ? reportDiscarded : reportStale;
+        const report = isMade(references, node) ? reportMade : reportStale;
 
-        report(context, overridesOf(node));
+        report(context, overridesOf(node), node);
       },
     };
   },
@@ -141,6 +165,7 @@ export const noStaleFileSystemStandIn = defineRule({
     },
     messages: {
       discarded: '`FileSystem.make` builds `{{method}}` again over the core methods and drops the one given here. Override it over the result: `{ ...FileSystem.make({ … }), {{method}} }`.',
+      needless: '`FileSystem.make` rebuilds the derived methods here for nothing: none of them reads `{{methods}}`, so those the spread holds are as good. Write the object alone: `FileSystem.FileSystem.of({ ...fileSystem, … })`.',
       stale:
         'This replaces `{{method}}`, but the spread keeps `{{derived}}` on the file system it copies, which never calls the replacement, so a test can pass without reaching it. Build the stand-in with `overridingFileSystem(fileSystem, { {{method}} })` of `@microeinhundert/test-kit`, which rebuilds what reads the method; a package out of its reach gives `{{derived}}` itself.',
     },

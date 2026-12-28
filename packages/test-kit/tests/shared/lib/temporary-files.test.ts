@@ -49,7 +49,7 @@ layer(NodeServices.layer)('Temporary files', (it) => {
       yield* fileSystem.symlink(real, link);
 
       // A file system whose temporary folders are reached through a symbolic link, as macOS's are.
-      const viaLink = FileSystem.make({
+      const viaLink = FileSystem.FileSystem.of({
         ...fileSystem,
         makeTempDirectoryScoped: () => {
           return Effect.succeed(link);

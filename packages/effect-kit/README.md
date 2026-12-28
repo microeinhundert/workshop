@@ -227,7 +227,7 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 
 ### systemFailure
 
-`systemFailure({ cause, method, module, pathOrDescriptor })`: the `PlatformError` of a call of Node's own that Effect has no service for, from what the call threw, for the `catch` of an `Effect.tryPromise`. Its reason carries the tag that Effect's own services for Node give the error's `code` (`EACCES` and `EPERM` are `PermissionDenied`, `ENOENT` is `NotFound`), or `Unknown` for any other code and for a value without one, and the `syscall` the error names, so a caller tells a missing permission from a busy file as it does for a call of `FileSystem`. A `description` is optional. It is in the Node entry alone.
+`systemFailure({ cause, method, module, pathOrDescriptor })`: the `PlatformError` of a call of Node's own that Effect has no service for, from what the call threw, for the `catch` of an `Effect.tryPromise`. Its reason carries the tag that Effect's own services for Node give the error's `code` (`EACCES` and `EPERM` are `PermissionDenied`, `ENOENT` is `NotFound`), or `Unknown` for any other code and for a value without one, and the `syscall` the error names, so a caller tells a missing permission from a busy file as it does for a call of `FileSystem`. A `description` is optional. It is in the Node entry alone. `house/no-unknown-system-error-tag` reports the tag `'Unknown'` written out beside such a `cause` in its place.
 
 ```ts
 const stats = Effect.tryPromise({
