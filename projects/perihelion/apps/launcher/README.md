@@ -178,8 +178,8 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 - `stage/versions/` holds the Stage it installed, in a folder named after its version, and `stage/archives/` a download that has not ended. Stages of earlier versions stay in `stage/versions/`: delete their folders by hand if you want the room back, while the Launcher is closed.
 - `announcements/` holds what the [voice](#the-voice) has said, so that a name is spoken once: 32 MB at most, some hundred and fifty names. The ones not asked for the longest go first, and what is missing is made again.
 - `opening.json` holds whether the Opening plays before a Show, as `{ "isPlayed": true }` or `{ "isPlayed": false }`. Without the file, or where it cannot be read, it plays.
-- `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
-- `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
+- `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes. Without the file, or where it cannot be read, the Launcher asks.
+- `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew. A line `kept_file_unreadable` names in `file` which of `opening.json` and `reports.json` could not be read, and in `reason` why.
 
 ### Quitting
 

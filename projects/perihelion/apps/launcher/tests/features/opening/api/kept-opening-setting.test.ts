@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Layer, Stream } from 'effect';
+import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Deferred, Effect, Fiber, FileSystem, Layer, Number, Ref, Stream } from 'effect';
 
 import { keptOpeningSettingLayer } from '#src/features/opening/api/kept-opening-setting.ts';
 import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
@@ -70,15 +70,17 @@ layer(NodeServices.layer)('keptOpeningSettingLayer', (it) => {
     {
       text: '',
     },
-  ])('plays the Opening where the file holds "$text"', ({ text }) => {
+  ])('plays the Opening where the file holds "$text", and names the file in the log', ({ text }) => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory({
         'opening.json': text,
       });
 
-      const now = yield* openedIn(folder, isPlayed);
+      const { logText, value } = yield* printedBy(openedIn(folder, isPlayed));
 
-      assert.isTrue(now);
+      assert.isTrue(value);
+      assert.include(logText, 'kept_file_unreadable');
+      assert.include(logText, 'opening.json');
     });
   });
 
@@ -110,23 +112,58 @@ layer(NodeServices.layer)('keptOpeningSettingLayer', (it) => {
     });
   });
 
-  it.effect('keeps the last of several choices made at once', () => {
+  it.effect('keeps the last of two choices made at once, one after the other', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
       const folder = yield* temporaryDirectory();
+      const goOn = yield* Deferred.make<void>();
+      const writes = yield* Ref.make(0);
 
-      const now = yield* openedIn(
+      // The disk is asked for the folder before each write, and is held there.
+      const slow = FileSystem.FileSystem.of({
+        ...fileSystem,
+        makeDirectory: Effect.fnUntraced(function* (path, options) {
+          yield* Ref.update(writes, Number.increment);
+          yield* Deferred.await(goOn);
+          yield* fileSystem.makeDirectory(path, options);
+        }),
+      });
+
+      const run = yield* openedIn(
         folder,
-        Effect.andThen(
-          Effect.forEach([false, true, false, true, false], choose, {
-            concurrency: 'unbounded',
-          }),
-          isPlayed,
-        ),
-      );
+        Effect.gen(function* () {
+          // Each runs at once until it has to wait: for the disk, or for its turn.
+          const choices = yield* Effect.forEach(
+            [true, false],
+            (isChosen) => {
+              return Effect.forkChild(choose(isChosen), {
+                startImmediately: true,
+              });
+            },
+            {
+              concurrency: 1,
+            },
+          );
 
-      const next = yield* openedIn(folder, isPlayed);
+          const underWay = yield* Ref.get(writes);
 
-      assert.deepStrictEqual([now, next], [false, false]);
+          yield* Deferred.succeed(goOn, undefined);
+          yield* Fiber.joinAll(choices);
+
+          return {
+            isPlayed: yield* isPlayed,
+            underWay,
+          };
+        }),
+      ).pipe(Effect.provideService(FileSystem.FileSystem, slow));
+
+      const isPlayedNext = yield* openedIn(folder, isPlayed);
+
+      assert.deepStrictEqual(run, {
+        isPlayed: false,
+        underWay: 1,
+      });
+      assert.isFalse(isPlayedNext);
     });
   });
 });
