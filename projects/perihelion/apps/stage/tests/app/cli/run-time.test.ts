@@ -75,7 +75,7 @@ layer(NodeServices.layer, {
 })('Run time of a command', (it) => {
   it.effect('prints how long the command ran as the last line on standard error, and gives its answer on', () => {
     return Effect.gen(function* () {
-      const program = Effect.sleep(RUN).pipe(Effect.andThen(Console.error('what it says')), Effect.as('the answer'));
+      const program = Console.error('what it says').pipe(Effect.delay(RUN), Effect.as('the answer'));
       const fiber = yield* forkUntilSleeping(timed(['lint', '--since', 'HEAD'], program), RUN);
 
       yield* TestClock.adjust(RUN);

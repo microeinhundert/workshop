@@ -2,7 +2,7 @@ import { Array, Effect, HashMap, Layer, Option, Order, pipe, Ref, String, Tuple 
 import { Digest } from 'effect/crypto';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
-import { readableText, SessionState } from '#src/features/session/api/session-state.ts';
+import { fingerprint, readableText, SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { keyedName } from '#src/features/session/model/keyed-name.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
@@ -128,10 +128,10 @@ const make = Effect.fnUntraced(function* (checkouts: readonly Checkout[]) {
   const digest = yield* Digest.Digest;
 
   /**
-   * The SHA-256 digest of a text, in hexadecimal.
+   * The fingerprint the session state on disk takes, on this state's digest.
    */
-  const fingerprint = (text: string) => {
-    return digest.digestHex(Digest.sha256, new TextEncoder().encode(text));
+  const fingerprinted = (content: Parameters<typeof fingerprint>[0]) => {
+    return Effect.provideService(fingerprint(content), Digest.Digest, digest);
   };
 
   return SessionState.of({
@@ -139,12 +139,12 @@ const make = Effect.fnUntraced(function* (checkouts: readonly Checkout[]) {
     checkout: (folder: string) => {
       return Effect.succeed(checkoutOf(checkouts, folder));
     },
-    fingerprint,
+    fingerprint: fingerprinted,
     folder: (call: SessionCall) => {
       return Effect.succeed(`${MEMORY_FOLDER}/${stateName(call.sessionId)}`);
     },
     keyed: (folder: string, text: string) => {
-      return Effect.map(fingerprint(text), (hex) => {
+      return Effect.map(fingerprinted(text), (hex) => {
         return keyedName(folder, hex);
       });
     },

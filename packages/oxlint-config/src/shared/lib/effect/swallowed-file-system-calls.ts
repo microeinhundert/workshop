@@ -91,14 +91,14 @@ type Judges = {
 /**
  * Whether a `catch` (or `catchEager`) recovers with its handler.
  */
-const judgeCatch: Judge = (references, [handler]) => {
+const recoversInCatch: Judge = (references, [handler]) => {
   return isRecovering(references, handler);
 };
 
 /**
  * Whether a `match` (or `matchEager`) has a blind `onFailure`, which gives a value and cannot fail.
  */
-const judgeMatch: Judge = (references, [options]) => {
+const recoversInMatch: Judge = (references, [options]) => {
   return Option.exists(Option.fromNullishOr(valueNamed(options, 'onFailure')), (handler) => {
     return isBlind(references, handler);
   });
@@ -107,7 +107,7 @@ const judgeMatch: Judge = (references, [options]) => {
 /**
  * Whether a `matchEffect` has a blind `onFailure` that does not fail again.
  */
-const judgeMatchEffect: Judge = (references, [options]) => {
+const recoversInMatchEffect: Judge = (references, [options]) => {
   return Option.exists(Option.fromNullishOr(valueNamed(options, 'onFailure')), (handler) => {
     return recoversBlind(references, handler);
   });
@@ -121,8 +121,8 @@ const judgeMatchEffect: Judge = (references, [options]) => {
  * included.
  */
 const JUDGES = {
-  'Effect.catch': judgeCatch,
-  'Effect.catchEager': judgeCatch,
+  'Effect.catch': recoversInCatch,
+  'Effect.catchEager': recoversInCatch,
   'Effect.catchReason': (references, [tag, reason, handler, orElse]) => {
     if (!isString(tag, PLATFORM_ERROR_TAG)) {
       return false;
@@ -157,9 +157,9 @@ const JUDGES = {
 
     return isPlainTable(handlers) && isRecovering(references, orElse);
   },
-  'Effect.match': judgeMatch,
-  'Effect.matchEager': judgeMatch,
-  'Effect.matchEffect': judgeMatchEffect,
+  'Effect.match': recoversInMatch,
+  'Effect.matchEager': recoversInMatch,
+  'Effect.matchEffect': recoversInMatchEffect,
 } as const satisfies Judges;
 
 /**
@@ -189,7 +189,7 @@ const recoversWhole = (references: References, callee: ESTree.Node, args: readon
 /**
  * Whether a step of a `pipe` swallows: a bare handler (`Effect.option`), or a call of one, also held by a `const`.
  */
-const swallowingStep = (references: References, node: ESTree.Node): boolean => {
+const isSwallowingStep = (references: References, node: ESTree.Node): boolean => {
   const step = writtenValue(references.sourceCode, node);
 
   if (step.type !== 'CallExpression') {
@@ -206,7 +206,7 @@ export const swallowedFileSystemCall = (references: References, call: ESTree.Cal
   const piped = Option.flatMap(pipeCall(references, call), ({ steps, value }) => {
     return Option.filter(fileSystemCallee(value), () => {
       return Option.exists(Array.head(steps), (step) => {
-        return swallowingStep(references, step);
+        return isSwallowingStep(references, step);
       });
     });
   });

@@ -2,7 +2,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, pipe, Predicate, Record, Ref, Schema, String, Tuple } from 'effect';
 
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
-import { filledIn, type GroupValues, outputsStart, type PlanOutputs, shippedJob, type ShippedJobs } from '#tests/helpers/shipped-jobs.ts';
+import { filledIn, type GroupValues, type PlanOutputs, shippedJob, type ShippedJobs, startsOnOutputs } from '#tests/helpers/shipped-jobs.ts';
 
 /**
  * An artifact a job of a run uploaded: the folder that holds it, and the attempt of the run it was uploaded in.
@@ -123,7 +123,7 @@ const foldersFor = Effect.fnUntraced(function* ({ artifacts, jobs, outputs }: Ha
   const uploaded = yield* Ref.get(artifacts);
 
   const running = Array.filter(steps, (step) => {
-    return outputsStart(step.if ?? '', outputs);
+    return startsOnOutputs(step.if ?? '', outputs);
   });
 
   const asked = yield* Effect.forEach(

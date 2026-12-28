@@ -1,21 +1,6 @@
-import { Array, Function, Option, pipe, Predicate, type Schema } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
-/**
- * The properties of an element: attributes as rehype names them, such as `dataLabel`.
- */
-type HtmlProperties = { readonly [Name in string]: Schema.Json };
-
-/**
- * A node of a page's HTML tree, as the parts of rehype read and write it: a text with its value, or an element with its
- * tag, properties and children.
- */
-interface HtmlNode {
-  readonly children?: readonly HtmlNode[];
-  readonly properties?: HtmlProperties;
-  readonly tagName?: string;
-  readonly type: string;
-  readonly value?: string;
-}
+import { type HtmlNode, isElement, withChildren, withElements } from '#src/shared/model/html-tree.ts';
 
 /**
  * The heads of the columns whose cells are sentences, which read without their head.
@@ -52,29 +37,6 @@ const labelAt = (heads: readonly string[], column: number) => {
       return column > 0 && !Array.contains(SENTENCE_HEADS, head);
     }),
   );
-};
-
-/**
- * A node with each of its children replaced.
- */
-const withChildren = (node: HtmlNode, replace: (child: HtmlNode) => HtmlNode): HtmlNode => {
-  if (Predicate.isUndefined(node.children)) {
-    return node;
-  }
-
-  return {
-    ...node,
-    children: Array.map(node.children, replace),
-  };
-};
-
-/**
- * Whether a node is an element of the tag.
- */
-const isElement = (tagName: string) => {
-  return (node: HtmlNode) => {
-    return node.tagName === tagName;
-  };
 };
 
 /**
@@ -140,15 +102,12 @@ const labelledTable = (table: HtmlNode) => {
  * A node with every table in it labelled.
  */
 const labelledTables = (node: HtmlNode): HtmlNode => {
-  if (isElement('table')(node)) {
-    return labelledTable(node);
-  }
-
-  return withChildren(node, labelledTables);
+  return withElements(node, 'table', labelledTable);
 };
 
 /**
  * A rehype plugin that writes the head of its column on every table cell (`data-label`) that does not name its row or
- * read as a sentence, which `app.css` shows beside the cell on a phone, where a row stands as a record of its own.
+ * read as a sentence, which `app.css` shows beside the cell in a narrow table, where a row stands as a record of its
+ * own.
  */
 export const rehypeCellLabels = Function.constant(labelledTables);

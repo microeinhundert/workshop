@@ -5,23 +5,28 @@ import { TestClock } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
-import type { WorkspaceLinksOptions } from '#src/features/workspace/model/workspace-links-options.ts';
+import type { WorkspaceLinksOptionsSchema } from '#src/features/workspace/model/workspace-links-options.ts';
 import { linkIntoPnpmStore, managerCheckout, writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { installedCheckout, uninstalledCheckout, worktreeOfInstalledCheckout, writeCheckout } from '#tests/helpers/workspace-checkout.ts';
 
 /**
+ * The options of the Policy as a configuration writes them.
+ */
+type WrittenOptions = typeof WorkspaceLinksOptionsSchema.Encoded;
+
+/**
  * The options that read only the `@acme/*` packages, as a repository with a package outside its scope sets them.
  */
-const ACME: WorkspaceLinksOptions = {
+const ACME: WrittenOptions = {
   scope: '@acme/',
 };
 
 /**
  * The options that read the `@acme/*` packages of `packages/`, named by a glob rather than read from the root manifest.
  */
-const PACKAGES: WorkspaceLinksOptions = {
+const PACKAGES: WrittenOptions = {
   manifests: 'packages/*/package.json',
   scope: '@acme/',
 };
@@ -29,7 +34,7 @@ const PACKAGES: WorkspaceLinksOptions = {
 /**
  * Runs the Policy at a session start in the given folder, and returns the context it adds.
  */
-const startIn = (cwd: string, options: WorkspaceLinksOptions = ACME) => {
+const startIn = (cwd: string, options: WrittenOptions = ACME) => {
   return sessionStartContext(WORKSPACE_LINKS_CONSTRUCTOR, cwd, options);
 };
 

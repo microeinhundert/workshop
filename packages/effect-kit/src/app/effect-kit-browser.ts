@@ -10,6 +10,8 @@ export { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/f
 
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';
 
+export { isJsonArray, isJsonObject } from '#src/shared/lib/json-value.ts';
+
 export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';

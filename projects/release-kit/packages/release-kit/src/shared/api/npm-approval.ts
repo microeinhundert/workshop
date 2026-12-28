@@ -1,6 +1,6 @@
 import { Array, Effect } from 'effect';
 
-import { failedRun, runInTerminal, succeeded } from '#src/shared/api/npm-cli.ts';
+import { failedRun, hasSucceeded, runInTerminal } from '#src/shared/api/npm-cli.ts';
 import { npmAttempt, type NpmContext, unreadableOutput } from '#src/shared/api/npm-context.ts';
 import { decodeStageList } from '#src/shared/api/npm-staging.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
@@ -20,7 +20,7 @@ export const stagedPublishes = (context: NpmContext) => {
     const doing = `listing the staged publishes of ${name}`;
 
     const listed = yield* npmAttempt(context, ['stage', 'list', name, '--json'], (run) => {
-      if (succeeded(run)) {
+      if (hasSucceeded(run)) {
         return Effect.mapError(decodeStageList(run.stdout), unreadableOutput(doing));
       }
 
@@ -46,7 +46,7 @@ const inTerminal = Effect.fnUntraced(function* (context: NpmContext, args: reado
 
   const run = yield* runInTerminal(context.spawner, ['npm', ...args]);
 
-  if (!succeeded(run)) {
+  if (!hasSucceeded(run)) {
     return yield* NpmCommandFailed.make({
       fix: MAINTAINER_FIX,
       message: `npm failed ${doing}, exiting with ${run.exitCode}; npm wrote why above.`,

@@ -1,6 +1,6 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedType, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Bans named aliases that merely conceal TypeScript's unknown top type.
@@ -11,7 +11,7 @@ export const noUnknownTypeAliases = defineRule({
 
     return {
       TSTypeAliasDeclaration: (node) => {
-        if (!resolvedTypeMatches(node.typeAnnotation, environment, UNKNOWN_TYPE)) {
+        if (!matchesResolvedType(node.typeAnnotation, environment, UNKNOWN_TYPE)) {
           return;
         }
 

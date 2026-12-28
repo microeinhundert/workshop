@@ -67,7 +67,7 @@ export { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-er
 
 export { allPipelines, commandWords, nestedScripts, redirectionWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
-export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-expansion.ts';
+export { holdsExpansion, isExpandedWord } from '#src/features/syntax/model/word-expansion.ts';
 
 export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
 

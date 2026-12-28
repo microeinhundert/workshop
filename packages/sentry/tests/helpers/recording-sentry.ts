@@ -190,7 +190,7 @@ export const bodiesOf = (sent: readonly SentEnvelope[]) => {
 /**
  * Whether the envelopes sent hold the given text.
  */
-export const sentText = (sent: readonly SentEnvelope[], text: string) => {
+export const holdsText = (sent: readonly SentEnvelope[], text: string) => {
   return pipe(bodiesOf(sent), String.includes(text));
 };
 

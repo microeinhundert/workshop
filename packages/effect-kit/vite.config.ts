@@ -20,6 +20,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // The home of the two guards, which every other module imports.
+    files: ['src/shared/lib/json-value.ts'],
+    rules: {
+      'house/prefer-json-guard': 'off',
+    },
+  },
+  {
     // The two functions the other packages ask in place of the test: each guards it, and what it reads of the error.
     files: ['src/shared/lib/thrown-error.ts', 'src/shared/lib/thrown-text.ts'],
     rules: {

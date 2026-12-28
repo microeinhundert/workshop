@@ -1,4 +1,5 @@
-import { Array, Effect, FileSystem, Path, pipe, Predicate, Record, Schema, String } from 'effect';
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 
 /**
  * The folder of the examples the pages embed, below the docs app.
@@ -73,20 +74,6 @@ export interface ExampleCall {
  * Whether a value is a call.
  */
 const isStageCall = Schema.is(StageCall);
-
-/**
- * Whether a value is a list.
- */
-const isJsonArray = (json: Schema.Json): json is Schema.JsonArray => {
-  return Array.isArray(json);
-};
-
-/**
- * Whether a value is an object, not a list.
- */
-export const isJsonObject = (json: Schema.Json): json is Schema.JsonObject => {
-  return Predicate.isObject(json) && !isJsonArray(json);
-};
 
 /**
  * The members of a list or an object, none for a plain value.

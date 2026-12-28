@@ -1,11 +1,11 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, type Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, type Schema, String } from 'effect';
 
-import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
+import { AgentIdSchema, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinCpuWithPrograms } from '#tests/helpers/bundled-bin-cpu.ts';
 import { runBundledBinWithPrograms } from '#tests/helpers/bundled-bin.ts';
-import { bashFromSubagent, bashIn } from '#tests/helpers/command-guards.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 
@@ -48,7 +48,33 @@ const DF = unindent`
 `;
 
 /**
- * Where a Bash call comes from: the main session or an agent of a type, in the main checkout (`MAIN`), in its linked
+ * A call of a tool.
+ */
+export interface ToolCall {
+  /**
+   * What the tool is given, each field under Claude Code's name for it (`command`, `file_path`, `prompt`).
+   */
+  readonly input: Schema.JsonObject;
+  /**
+   * The tool's name, as Claude Code gives it.
+   */
+  readonly tool: string;
+}
+
+/**
+ * The call of Bash that runs a command.
+ */
+export const bashCall = (command: string): ToolCall => {
+  return {
+    input: {
+      command,
+    },
+    tool: 'Bash',
+  };
+};
+
+/**
+ * Where a tool call comes from: the main session or an agent of a type, in the main checkout (`MAIN`), in its linked
  * worktree (`WORKTREE`) or in a folder outside any repository (`OUTSIDE`).
  */
 export interface Caller {
@@ -136,9 +162,35 @@ const standInPrograms = Effect.gen(function* () {
 });
 
 /**
- * A project holding a copy of the repository's own `harness.config.ts`, and the payload of a caller's Bash call there.
+ * The text a call's input holds in a field the kit reads by name, none where it holds none.
+ */
+const textAt = (input: Schema.JsonObject, field: string) => {
+  return pipe(Option.fromUndefinedOr(input[field]), Option.filter(Predicate.isString));
+};
+
+/**
+ * A caller's call of a tool, as the hook reads it.
+ */
+const hookInputOf = ({ agentType, folder }: Caller, { input, tool }: ToolCall) => {
+  return HookInputSchema.cases.PreToolUse.make({
+    ...preToolUse(''),
+    agentId: Option.as(agentType, AgentIdSchema.make('agent-1')),
+    agentType,
+    cwd: folder,
+    toolInput: {
+      command: textAt(input, 'command'),
+      filePath: textAt(input, 'file_path'),
+      notebookPath: textAt(input, 'notebook_path'),
+      raw: input,
+    },
+    toolName: tool,
+  });
+};
+
+/**
+ * A project holding a copy of the repository's own `harness.config.ts`, and the payload of a caller's tool call there.
  * The folders the calls run in are temporary: a repository with a linked worktree at `.claude/worktrees/agent`, and one
- * outside it. A command names them as a {@link Caller} does.
+ * outside it. A call's input names them as a {@link Caller} does.
  */
 const repositoryCalls = Effect.gen(function* () {
   const { main, worktree } = yield* repositoryWithWorktree(false);
@@ -153,17 +205,8 @@ const repositoryCalls = Effect.gen(function* () {
   };
 
   return {
-    payloadOf: ({ agentType, folder }: Caller, command: string) => {
-      const call = Option.match(agentType, {
-        onNone: () => {
-          return bashIn(filled(command), filled(folder));
-        },
-        onSome: (agent) => {
-          return bashFromSubagent(filled(command), agent, filled(folder));
-        },
-      });
-
-      return hookPayloadOf(call);
+    payloadOf: (caller: Caller, call: ToolCall) => {
+      return Effect.map(hookPayloadOf(hookInputOf(caller, call)), filled);
     },
     project,
   };
@@ -180,7 +223,7 @@ export const strays = Effect.fnUntraced(function* (caller: Caller, commands: rea
   const answers = yield* Effect.forEach(
     commands,
     Effect.fnUntraced(function* (command) {
-      const answer = yield* runBundledBinWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, command));
+      const answer = yield* runBundledBinWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, bashCall(command)));
 
       return {
         answer,
@@ -198,12 +241,12 @@ export const strays = Effect.fnUntraced(function* (caller: Caller, commands: rea
 });
 
 /**
- * What the bundled hook, under the repository's own configuration, answers a caller's Bash call of a command, with the
- * CPU time its process used.
+ * What the bundled hook, under the repository's own configuration, answers a caller's tool call, with the CPU time its
+ * process used.
  */
-export const timedAnswer = Effect.fnUntraced(function* (caller: Caller, command: string) {
+export const timedAnswer = Effect.fnUntraced(function* (caller: Caller, call: ToolCall) {
   const { payloadOf, project } = yield* repositoryCalls;
   const programs = yield* standInPrograms;
 
-  return yield* runBundledBinCpuWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, command));
+  return yield* runBundledBinCpuWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, call));
 });

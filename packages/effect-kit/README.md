@@ -59,6 +59,12 @@ A whole number of at least 0 written as decimal digits, as a program prints a co
 
 All three work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
 
+### isJsonArray and isJsonObject
+
+`isJsonArray(value)` and `isJsonObject(value)`: whether a `Schema.Json` value, or the `undefined` a missing key reads as, is an array or an object. An array and `null` are no object. Use them wherever code walks a JSON value: `Array.isArray` without a type argument leaves the readonly array in what is left where it answers no, and `Predicate.isObject` narrows to a record of unknown values. To read a key, lift the value, `Option.liftPredicate(value, isJsonObject)`, and pass it to `Record.get`, which refuses the `Schema.JsonObject` that an `if` narrows to.
+
+Both look at the outermost value alone, since a `Schema.Json` holds JSON all the way down; a value typed `unknown` is decoded with `Schema.Json` first. Both are in both entries, and `house/prefer-json-guard` reports a copy of either.
+
 ### LookupTable
 
 A static table read by a key that is not a literal. `Record.get` infers its key type from the record, so an exact-key table (`as const`, `satisfies`) rejects a `string` key, and a table annotated as a dictionary loses its keys and the value type of each key. `LookupTable` keeps both and reads by any string.
@@ -95,7 +101,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`. `pid` is also the id of the process group the process leads (except on Windows), so `kill -- -<pid>` signals what it started. A stream the command does not pipe reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
 - `runProcess(command, onSpawn)` runs `onSpawn` with the id of the process once it has started, for a caller that needs it while the process runs. A failure of it fails the call and stops the process. Keep it short: nothing the process writes is read before it ends, so it must not wait for the process.
-- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; run it with `runBoundedProcess` and `{ readUntil: 'exit' }`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
 - `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
 
@@ -122,6 +128,9 @@ run.pipe(
 
 - The unfinished outcome is in the error channel, so the success stays a `ProcessRun`. `ProcessUnfinished.message` words it (`had not finished after 10 seconds`).
 - At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. `PROCESS_GRACE` (one second) is the value to give it, and `WRITE_GRACE` (five seconds) the one for a command whose stop must not cut off a write it has begun (a push, a publish, a lockfile). `house/require-process-grace-constant` accepts no other value, and `house/require-child-process-force-kill` asks for one on every command.
+- It reads both outputs to their end, so a process that exits and leaves a child holding a pipe is stopped at the deadline as unfinished. For a command the caller did not choose (a project's formatter, linter or test command), which may leave one behind, pass `{ readUntil: 'exit' }` as the third argument: the exit of the process then ends the run, with everything it wrote. Reading goes on after the exit while output still arrives and stops once an output has been quiet for a quarter of a second, or two seconds after the exit where the other program goes on writing.
+- What a process read so left in its process group (a background job of a script) is stopped before the call ends; only a program in a group of its own, as a daemon has, runs on. The pipe that one holds may keep the caller's event loop alive, so a command line that reads so ends its process itself, with `exitProcess` of `@microeinhundert/kit-foundation`.
+- Several runs that share one deadline are each given the time left until it (`timeLeft`), and none is started once that is zero, since a deadline of zero may start the command before it stops it.
 - Do not bound `runProcess(…)` with `Effect.timeout` yourself: `house/prefer-run-bounded-process` reports it.
 
 ### unfinishedReport

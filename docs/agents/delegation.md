@@ -20,6 +20,13 @@ Every agent but the orchestrator reaches the orchestrator the same way:
 - **Where no answer comes**, the agent stops the part that hangs on it, finishes the rest and reports the question; the orchestrator answers it and resumes the agent.
 - **Claude Code's advisor**, where the owner has set one (`/advisor fable`; Claude Code retires it on 5 January 2027 unless `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` is set) and an agent's tools hold `advisor`, may take a hard call first: the tool takes no input and reads the agent's transcript, so the question is written before the call.
 
+## The attribution line of a commit
+
+A commit ends with the attribution line of the session that writes it: Claude Code tells every session and every agent its own, for the model it runs on. An agent does as its brief says, so a line in a brief names a co-author that did not write the commit:
+
+- **Whoever hands work out** puts no attribution line into a brief or a message to an agent.
+- **An agent whose brief gives one** ends its commits with its own all the same, and says so in its report.
+
 ## The Effect audit
 
 Every change that writes or changes Effect code, in any package and whoever wrote it, is reviewed by `effect-auditor`, scoped to that change's diff, before it reaches the session's branch; its findings that do not hold or hold partially are fixed in the same change, by whoever wrote it:

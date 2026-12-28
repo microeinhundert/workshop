@@ -1,20 +1,15 @@
 import { frontMatter, type GeneratedPage, inlineCode, keywordsOf, pageText, propertiesOf, table, tableCell, typeText, valueText } from '@microeinhundert/docs/generators';
-import { Array, Effect, Function, Option, pipe, Record, Schema } from 'effect';
+import { isJsonObject } from '@microeinhundert/effect-kit';
+import { Array, Effect, Function, Option, pipe, Record } from 'effect';
 
 import type { ReferenceCheck, WorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';
-
-/**
- * Reads a constructor's defaults as options by name; none for defaults that are no object.
- */
-const decodeDefaults = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
  * The value an entry that leaves the given option out gets, as inline code; empty for an option without a default.
  */
 const defaultText = (check: ReferenceCheck, option: string) => {
   return pipe(
-    Option.fromNullOr(check.defaults),
-    Option.flatMap(decodeDefaults),
+    Option.liftPredicate(check.defaults, isJsonObject),
     Option.flatMap((defaults) => {
       return Record.get(defaults, option);
     }),

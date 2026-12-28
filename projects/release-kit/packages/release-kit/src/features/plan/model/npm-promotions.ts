@@ -2,7 +2,7 @@ import { Array, Function, Option, Order, pipe, Predicate, Record } from 'effect'
 
 import type { Lane, ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
-import { finishedIn } from '#src/features/plan/model/lane-history.ts';
+import { isFinishedIn } from '#src/features/plan/model/lane-history.ts';
 import { effectiveIntended, laneDeploy, type LaneDeploy, type LaneSettled, type NpmLane, npmLanes } from '#src/features/plan/model/npm-lane-moves.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
@@ -50,7 +50,7 @@ const chainDepth = (config: ReleaseConfig, lane: Lane): number => {
 /**
  * Whether a version is newer than a lane's intended release, or the lane has none.
  */
-const newerThan = (intended: Option.Option<string>) => {
+const isNewerThan = (intended: Option.Option<string>) => {
   return (version: string) => {
     return Option.match(intended, {
       onNone: Function.constTrue,
@@ -77,12 +77,12 @@ const promotionInto = (observed: ObservedNpmTarget, lanes: readonly NpmLane[], s
       Option.flatMap((previous) => {
         return effectiveIntended(observed, previous, settled);
       }),
-      Option.filter(newerThan(intended)),
+      Option.filter(isNewerThan(intended)),
       Option.filter((version) => {
         return Array.contains(observed.published, version);
       }),
       Option.filter((version) => {
-        return !finishedIn(observed.deployments, lane.history, version);
+        return !isFinishedIn(observed.deployments, lane.history, version);
       }),
       Option.map((version) => {
         return laneDeploy(lane, version, intended);

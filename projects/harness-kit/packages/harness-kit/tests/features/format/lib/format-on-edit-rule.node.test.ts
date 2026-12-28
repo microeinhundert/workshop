@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem } from 'effect';
+import { Effect, FileSystem, Option } from 'effect';
 
 import { afterEdit, editedIn, formatConfig, formatOutcome, formatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -59,7 +59,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
     });
   });
 
-  it.effect('a repository without node_modules notes that Prettier is missing and names the install command, and leaves the file', () => {
+  it.effect('a repository without node_modules tells the agent that Prettier is missing and names the install command, and leaves the file', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
 
@@ -73,7 +73,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
 
       const text = yield* fileSystem.readFileString(`${outcome.root}/src/app.ts`);
 
-      assert.deepStrictEqual(outcome.stderr, ['format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.']);
+      assert.deepStrictEqual(outcome.verdict.context, Option.some('format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.'));
       assert.strictEqual(text, 'export {}\n');
     });
   });
@@ -104,7 +104,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
       );
 
       assert.deepStrictEqual(installed.calls, [`prettier in ${installed.root}: --write --ignore-unknown --log-level warn ${installed.root}/src/app.ts`]);
-      assert.deepStrictEqual(missing.stderr, ['format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `pnpm install --frozen-lockfile`; a fresh worktree has no node_modules.']);
+      assert.deepStrictEqual(missing.verdict.context, Option.some('format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `pnpm install --frozen-lockfile`; a fresh worktree has no node_modules.'));
     });
   });
 
@@ -122,9 +122,12 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
         'src/app.ts',
       );
 
-      assert.deepStrictEqual(outcome.stderr, [
-        `format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run the project's install command (${outcome.root} holds the lockfiles of several package managers (bun.lock, package-lock.json), so harness-kit cannot tell which one the project uses.); a fresh worktree has no node_modules.`,
-      ]);
+      assert.deepStrictEqual(
+        outcome.verdict.context,
+        Option.some(
+          `format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run the project's install command (${outcome.root} holds the lockfiles of several package managers (bun.lock, package-lock.json), so harness-kit cannot tell which one the project uses.); a fresh worktree has no node_modules.`,
+        ),
+      );
     });
   });
 
@@ -165,8 +168,8 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
         'app.ts',
       );
 
-      assert.deepStrictEqual(rails.stderr, []);
-      assert.lengthOf(node.stderr, 1);
+      assert.deepStrictEqual([rails.verdict.context, rails.stderr], [Option.none(), []]);
+      assert.isTrue(Option.isSome(node.verdict.context));
     });
   });
 

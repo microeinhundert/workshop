@@ -7,7 +7,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
 import { runProcess } from '#src/shared/lib/run-process.ts';
 import { signalProcess } from '#src/shared/lib/signal-process.ts';
-import { failingExitSpawner } from '#tests/helpers/failing-exit-spawner.ts';
+import { failingExitSpawner } from '#tests/helpers/stand-in-spawners.ts';
 
 /**
  * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).

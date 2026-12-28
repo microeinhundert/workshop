@@ -2,7 +2,6 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 
 import { bareReferences, type ReferenceScan } from '#src/features/references/model/bare-references.ts';
-import { ReferenceKindSchema } from '#src/features/references/model/references-options.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -11,7 +10,7 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 const SCAN: ReferenceScan = {
   keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
   keyPrefixes: ['RS', 'HAP', 'HAPI'],
-  kinds: ReferenceKindSchema.literals,
+  kinds: ['hash_number', 'owner_repo_number', 'pr_word_number', 'tracker_key'],
 };
 
 /**

@@ -27,6 +27,6 @@ export const holdsExpansion = (parts: readonly (ArithmeticPart | DoubleQuotedPar
 /**
  * Whether a word holds an expansion or a substitution: the shell passes on a word that holds none as its text.
  */
-export const wordExpands = ({ parts }: Word) => {
+export const isExpandedWord = ({ parts }: Word) => {
   return holdsExpansion(parts);
 };

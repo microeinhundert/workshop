@@ -3,6 +3,7 @@ import { Array, Data, type Path } from 'effect';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+import { commandSpan } from '#src/shared/model/printed-text.ts';
 
 /**
  * The checkouts of one repository, as a worktree agent's call sees them: the main checkout, the calling worktree and
@@ -19,7 +20,7 @@ export interface Checkouts {
  * calling worktree, even where git's list misses it, nor any other linked worktree (which usually live below the main
  * checkout, under `.claude/worktrees/`).
  */
-export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktree, worktrees }: Checkouts) => {
+export const isInMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktree, worktrees }: Checkouts) => {
   return (
     liesWithin(path, folder, mainRoot) &&
     !Array.some([worktree, ...worktrees], (linked) => {
@@ -106,13 +107,13 @@ const reaching: (reached: Reached) => string = Reached.$match({
     return `This line leaves the shell in ${folder}, in`;
   },
   Names: ({ command, path }) => {
-    return `\`${command}\` names ${path}, in`;
+    return `${commandSpan(command)} names ${path}, in`;
   },
   Opens: ({ path }) => {
     return `This line writes to or reads ${path}, in`;
   },
   Runs: ({ command }) => {
-    return `\`${command}\` runs in`;
+    return `${commandSpan(command)} runs in`;
   },
 });
 

@@ -124,7 +124,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
   );
 
   it.effect(
-    'P10: an edited file whose formatter is not installed is left as it is, with a note and never a block',
+    'P10: an edited file whose formatter is not installed is left as it is, with a note for the agent once and never a block',
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;
@@ -133,14 +133,21 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
           repository: NODE_FILES,
         });
 
-        const edit = yield* world.run({
+        const edit = {
           ...postToolUseEdit(path.join(world.root, 'src/app.ts')),
           cwd: world.root,
-        });
+        };
 
-        assert.deepStrictEqual(edit, {
+        const first = yield* world.run(edit);
+        const second = yield* world.run(edit);
+        const note = 'format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `pnpm install --frozen-lockfile`; a fresh worktree has no node_modules.';
+
+        assert.deepStrictEqual([first.exitCode, first.stderr], [0, '']);
+        assert.include(first.stdout, `"additionalContext":"${note}"`);
+
+        assert.deepStrictEqual(second, {
           exitCode: 0,
-          stderr: 'format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `pnpm install --frozen-lockfile`; a fresh worktree has no node_modules.',
+          stderr: note,
           stdout: '',
         });
       });

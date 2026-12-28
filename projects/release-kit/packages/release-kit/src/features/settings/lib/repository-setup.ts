@@ -5,7 +5,7 @@ import { personFileLines } from '#src/features/config/model/person-files.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { isActive } from '#src/features/observe/model/deployments.ts';
 import { settleWorkflowCopy } from '#src/features/settings/lib/workflow-copy.ts';
-import { environmentNamed, environmentSetUp, type IntendedEnvironment, intendedEnvironments, intendedProtection, isCustom, isLaneInstance, protectionDiffers, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
+import { environmentNamed, environmentSetUp, type IntendedEnvironment, intendedEnvironments, intendedProtection, isCustom, isLaneInstance, lacksProtection, requiredSecrets } from '#src/features/settings/model/intended-environments.ts';
 import { refChanges } from '#src/features/settings/model/ref-policies.ts';
 import { hasPagesTarget, pagesProblems } from '#src/features/settings/model/settings-drift.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -101,7 +101,7 @@ const settleEnvironment = (environments: readonly Environment[]) => {
     const actual = environmentNamed(environments, intended.name);
     const reviewers = yield* reviewersOf(intended, actual);
     const protection = intendedProtection(intended, reviewers, actual);
-    const differs = protectionDiffers(actual, protection);
+    const differs = lacksProtection(actual, protection);
 
     if (differs) {
       yield* gitHub.putEnvironment(intended.name, protection);

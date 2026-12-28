@@ -2,7 +2,7 @@ import { Array, Boolean, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
-import { type IdentifierNode, isNodeOfType, listContainsNode, parentOfType } from '../../shared/lib/node-types.ts';
+import { type IdentifierNode, isNodeOfType, listsNode, parentOfType } from '../../shared/lib/node-types.ts';
 import { globalReferences, isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -36,7 +36,7 @@ const isSourceOf = (references: References, parent: ESTree.Node, child: ESTree.N
     return false;
   }
 
-  return listContainsNode(Array.drop(parent.arguments, 1), child);
+  return listsNode(Array.drop(parent.arguments, 1), child);
 };
 
 /**

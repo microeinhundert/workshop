@@ -1,5 +1,5 @@
 import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path, Predicate } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
@@ -211,11 +211,27 @@ const folderOf = (call: SessionCall) => {
 };
 
 /**
- * The SHA-256 digest of a text, in hexadecimal: a fixed-length name for state that a text identifies.
+ * What a fingerprint is taken of: a text, or a file's contents as they are.
  */
-const fingerprint = (text: string) => {
+type Fingerprinted = string | Uint8Array;
+
+/**
+ * The bytes a fingerprint is taken of.
+ */
+const contentBytes = (content: Fingerprinted) => {
+  if (Predicate.isString(content)) {
+    return new TextEncoder().encode(content);
+  }
+
+  return content;
+};
+
+/**
+ * The SHA-256 digest of a text or a file's contents, in hexadecimal: a fixed-length name for state they identify.
+ */
+export const fingerprint = (content: Fingerprinted) => {
   return Digest.Digest.use((digest) => {
-    return digest.digestHex(Digest.sha256, new TextEncoder().encode(text));
+    return digest.digestHex(Digest.sha256, contentBytes(content));
   });
 };
 
@@ -262,8 +278,8 @@ const make = Effect.gen(function* () {
     checkout: (folder: string) => {
       return Effect.provideContext(findCheckout(folder), services);
     },
-    fingerprint: (text: string) => {
-      return Effect.provideContext(fingerprint(text), services);
+    fingerprint: (content: Fingerprinted) => {
+      return Effect.provideContext(fingerprint(content), services);
     },
     folder: (call: SessionCall) => {
       return Effect.provideContext(folderOf(call), services);
@@ -292,9 +308,10 @@ const make = Effect.gen(function* () {
  * user is refused with `StateEntryRefused`, never read or written through. An entry made at most once is claimed
  * (`once` for the session, `claim` and `isClaimed` for what every session of a checkout shares, in the kit's folder of
  * its git dir), which the operating system settles between calls at once. It also finds the working copy a folder lies
- * in (`checkout`), fingerprints the texts state is compared by (`fingerprint`) and names the entry a text identifies
- * (`keyed`). Nothing ends a session's state but `sweep`, which removes the state of the other sessions beside the
- * call's that nothing wrote for two weeks and answers how many it removed; the hook runs it at every session start.
+ * in (`checkout`), fingerprints the texts and files state is compared by (`fingerprint`) and names the entry a text
+ * identifies (`keyed`). Nothing ends a session's state but `sweep`, which removes the state of the other sessions
+ * beside the call's that nothing wrote for two weeks and answers how many it removed; the hook runs it at every session
+ * start.
  */
 export class SessionState extends Context.Service<SessionState>()('@microeinhundert/harness-kit/features/session/api/session-state/SessionState', {
   make,

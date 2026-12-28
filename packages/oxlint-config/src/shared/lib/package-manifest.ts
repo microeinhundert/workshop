@@ -21,7 +21,8 @@ const Manifest = Schema.Struct({
 const decodeManifest = Schema.decodeOption(Schema.fromJsonString(Manifest));
 
 /**
- * Whether a JSON value is an object.
+ * Whether a JSON value is an object. A copy of `isJsonObject` of `@microeinhundert/effect-kit`: this package lints that
+ * one, so it cannot import it.
  */
 const isJsonObject = Schema.is(Schema.JsonObject);
 

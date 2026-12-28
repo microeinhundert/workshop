@@ -4,7 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isTextUnchecked } from '../../shared/lib/effect/checked-text.ts';
 import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -16,7 +16,7 @@ const NUMBER_COERCIONS = ['Schema.FiniteFromString', 'Schema.NumberFromString', 
  * Whether a node is, or is inside, another one.
  */
 const isWithin = (outer: ESTree.Node, node: ESTree.Node): boolean => {
-  return listContainsNode([node, ...ancestorsBelowProgram(node)], outer);
+  return listsNode([node, ...ancestorsBelowProgram(node)], outer);
 };
 
 /**

@@ -6,7 +6,7 @@ description: Run the project's own Prettier on each file the agent edits, right 
 **You'll:** format every file the agent edits with your project's Prettier, the moment the edit lands. No formatting noise in diffs, no lint failure at the end of the turn.
 
 <Callout title="Before you start">
-  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Prettier must be installed in the project. This recipe never blocks: `format-on-edit` allows every call and formats once the call is answered.
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Prettier must be installed in the project. This recipe never blocks: `format-on-edit` allows every call, and the edit stands whatever Prettier does.
 </Callout>
 
 ## Add the configuration
@@ -21,27 +21,28 @@ Ask the agent to change a file, such as `src/cart.ts`. When the edit lands, the 
 
 ## If it does not work
 
-A formatter that fails or takes more than 10 seconds only leaves a note; the edit stands. When Prettier is not installed, the file stays as it was and a note says why:
+The edit always stands. When Prettier refuses the file, as on a syntax error, the agent reads what Prettier wrote and can correct the file. A formatter that takes more than 10 seconds is stopped; the agent is not told, and the note is in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log). When Prettier is not installed, the file stays as it was, and the agent is told why at its first edit:
 
-```text title="What the session shows"
+```text title="What the agent reads"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-Run `npm ci`, and the next edit is formatted. If nothing is formatted and no note appears, run `npx harness-kit config check` and `npx harness-kit settings sync`.
+Run `npm ci`, and the next edit is formatted. If nothing is formatted and neither the agent nor Claude Code's debug log says why, run `npx harness-kit config check` and `npx harness-kit settings sync`.
 
 ## Use another formatter
 
-| Preset       | Takes                                |
-| ------------ | ------------------------------------ |
-| `prettier`   | every file                           |
-| `biome`      | files where `biome.json` is          |
-| `oxfmt`      | every file                           |
-| `standardrb` | Ruby files, where `.standard.yml` is |
-| `rubocop`    | Ruby files, where `.rubocop.yml` is  |
-| `gofmt`      | Go files                             |
-| `ruff`       | Python files                         |
+| Preset         | Takes                                                  |
+| -------------- | ------------------------------------------------------ |
+| `prettier`     | every file                                             |
+| `biome`        | the files Biome knows, where a `biome.json` is         |
+| `oxfmt`        | every file                                             |
+| `standardrb`   | Ruby files, where `.standard.yml` is                   |
+| `rubocop`      | Ruby files, where a `.rubocop.yml` is                  |
+| `gofmt`        | Go files                                               |
+| `ruff`         | Python files                                           |
+| `clang-format` | C, C++ and Objective-C files, where `.clang-format` is |
 
-List several: the first that takes the edited file runs. [Formatting](/docs/policies/formatting) shows how to write your own, such as `vp fmt`.
+[Format C++ on every edit](/docs/recipes/format-cpp) walks through `clang-format`. List several: the first that takes the edited file runs, so put one that takes every file last. [Formatting](/docs/policies/formatting) shows how to write your own, such as `vp fmt`.
 
 ## Also format what a command writes
 

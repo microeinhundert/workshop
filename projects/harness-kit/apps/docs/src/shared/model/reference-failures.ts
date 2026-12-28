@@ -14,3 +14,16 @@ export class HarnessKitReferenceMissing extends Schema.TaggedError<
   cause: ServerOnlyCause,
   message: Schema.String,
 }) {}
+
+/**
+ * The `reference.json` of harness-kit's build is not the reference the docs read, as when the build is older than the
+ * kit's sources; its message says what differs and names the build that writes it anew.
+ */
+export class HarnessKitReferenceStale extends Schema.TaggedError<
+  HarnessKitReferenceStale,
+  {
+    readonly brand: unique symbol;
+  }
+>()('HarnessKitReferenceStale', {
+  message: Schema.String,
+}) {}

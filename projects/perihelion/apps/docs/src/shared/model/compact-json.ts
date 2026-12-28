@@ -1,4 +1,5 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, Schema, String } from 'effect';
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
+import { Array, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
 /**
  * How long a line may be, with its indent and what stands before its value: as much as a phone shows of the page's
@@ -29,25 +30,11 @@ interface Container {
 }
 
 /**
- * Whether a value is a list.
- */
-const isList = (value: Schema.Json): value is Schema.JsonArray => {
-  return Array.isArray(value);
-};
-
-/**
- * Whether a value is an object, not a list.
- */
-const isObject = (value: Schema.Json): value is Schema.JsonObject => {
-  return Predicate.isObject(value) && !isList(value);
-};
-
-/**
  * A value as an object or a list, none for a plain one.
  */
 const containerOf = (value: Schema.Json): Option.Option<Container> => {
   return Match.value(value).pipe(
-    Match.when(isObject, (object) => {
+    Match.when(isJsonObject, (object) => {
       return {
         close: '}',
         members: Array.map(Record.toEntries(object), ([key, member]) => {
@@ -59,7 +46,7 @@ const containerOf = (value: Schema.Json): Option.Option<Container> => {
         open: '{',
       };
     }),
-    Match.when(isList, (list) => {
+    Match.when(isJsonArray, (list) => {
       return {
         close: ']',
         members: Array.map(list, (member) => {

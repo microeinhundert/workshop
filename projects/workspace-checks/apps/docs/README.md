@@ -8,6 +8,6 @@ The documentation of [`@microeinhundert/workspace-checks`](../../packages/worksp
 
 ## Development
 
-Lint, the type check and the tests read workspace-checks' types from its build and run its reference tooling, so build it first; turbo does for every task: `npx turbo run lint typecheck test`. The built-site suites read `dist/pages`, which `npm run build` writes, and need Chromium (`npx playwright install --only-shell chromium`, once). A single suite runs from the repository root with `npx vp test run <file> --root projects/workspace-checks/apps/docs`.
+Lint, the type check and the tests read workspace-checks' types from its build and run its reference tooling, so `npm run lint`, `npm run typecheck` and `npm test` build workspace-checks first where its `dist/` is missing or older than its sources. `npm test` then builds the site where `dist/pages` is missing or older than the pages, examples and code it is built from. The built-site suites need Chromium (`npx playwright install --only-shell chromium`, once). A single suite runs from the repository root with `npx vp test run <file> --root projects/workspace-checks/apps/docs`.
 
 [`AGENTS.md`](AGENTS.md) holds how the guides are kept true to the code and how the site is organised.

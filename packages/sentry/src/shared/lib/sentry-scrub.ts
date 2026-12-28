@@ -1,3 +1,4 @@
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Equal, Option, pipe, Predicate, Record, type Schema, Tuple } from 'effect';
 
 import type { OwnWordsByField } from '#src/shared/lib/own-words.ts';
@@ -27,20 +28,6 @@ const NAMED_BY_PROGRAM: readonly string[] = ['attributes', 'contexts', 'data', '
  * level to a scrub would be refused.
  */
 const FIXED_BY_SENTRY: readonly string[] = ['event_id', 'level', 'parent_span_id', 'platform', 'span_id', 'status', 'trace_id'];
-
-/**
- * Whether a JSON value is an array.
- */
-const isJsonArray = (value: Schema.Json): value is Schema.JsonArray => {
-  return Array.isArray(value);
-};
-
-/**
- * Whether a JSON value is an object.
- */
-const isJsonObject = (value: Schema.Json): value is Schema.JsonObject => {
-  return Predicate.isObject(value) && !isJsonArray(value);
-};
 
 /**
  * Whether an entry is what the program says of itself in that field: the very text, or the attribute of a log that

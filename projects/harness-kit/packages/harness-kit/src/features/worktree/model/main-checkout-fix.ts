@@ -4,6 +4,7 @@ import { CommandLine } from 'effect/process';
 
 import type { Checkouts } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
+import { shellProgram, shellWord } from '#src/shared/model/printed-text.ts';
 import type { ScreenedCommand } from '#src/shared/model/screened-commands.ts';
 
 /**
@@ -19,21 +20,49 @@ const isMove = (option: GitOption) => {
 };
 
 /**
- * Words as a command line a shell runs (`CommandLine.join`); as text to read (`CommandLine.display`) for the words
- * `join` cannot write, which only a NUL character makes and parsed shell words never hold.
+ * A word the kit names no word for ({@link shellWord}), as `quoted` writes it all the same. With a line feed or a tab
+ * in it, such as a commit message of several lines, the command still runs as written; an escape or a zero-width
+ * character may not arrive where the fix is read, so there it may not. As text to read (`CommandLine.display`) where it
+ * cannot be quoted, which only a NUL character makes and parsed shell words never hold.
  */
-const runnable = (words: readonly string[]) => {
-  return Result.getOrElse(CommandLine.join(words), () => {
-    return CommandLine.display(words);
+const unprintable = <Failure>(word: string, quoted: Result.Result<string, Failure>) => {
+  return Result.getOrElse(quoted, () => {
+    return CommandLine.display([word]);
   });
 };
 
 /**
- * The `NAME=value` words the line gives the command, its value quoted.
+ * A word behind a command's program as the kit prints one.
+ */
+const argument = (word: string) => {
+  return Option.getOrElse(shellWord(word), () => {
+    return unprintable(word, CommandLine.quote(word));
+  });
+};
+
+/**
+ * Words as a command line a shell runs, the program first.
+ */
+const runnable = (words: readonly string[]) => {
+  const written = Array.map(words, (word, index) => {
+    if (index > 0) {
+      return argument(word);
+    }
+
+    return Option.getOrElse(shellProgram(word), () => {
+      return unprintable(word, CommandLine.join([word]));
+    });
+  });
+
+  return Array.join(written, ' ');
+};
+
+/**
+ * The `NAME=value` words the line gives the command, its value quoted where it needs it.
  */
 const assignments = (command: ScreenedCommand) => {
   return Array.map(Record.toEntries(command.environment), ([name, value]) => {
-    return `${name}=${runnable([value])}`;
+    return `${name}=${argument(value)}`;
   });
 };
 
@@ -85,7 +114,7 @@ export const commandIn = (command: ScreenedCommand, target: string) => {
 
   return Option.match(folderNamingWords(command, target), {
     onNone: () => {
-      return `cd ${runnable([target])} && ${Array.join([...prefix, runnable(command.words)], ' ')}`;
+      return `cd ${argument(target)} && ${Array.join([...prefix, runnable(command.words)], ' ')}`;
     },
     onSome: (words) => {
       return Array.join([...prefix, runnable(words)], ' ');
@@ -105,5 +134,5 @@ export const commandWith = (command: ScreenedCommand, words: readonly string[]) 
  * The `cd` that moves the shell to `target`, as the fix of a line that leaves it in the main checkout says it.
  */
 export const moveTo = (target: string) => {
-  return `cd ${runnable([target])}`;
+  return `cd ${argument(target)}`;
 };

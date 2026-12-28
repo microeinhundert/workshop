@@ -198,7 +198,7 @@ export const printedLines = Effect.map(
 /**
  * Whether a list of lines holds the first given text before the second.
  */
-export const printedBefore = (lines: readonly string[], first: string, second: string) => {
+export const isPrintedBefore = (lines: readonly string[], first: string, second: string) => {
   const firstAt = Array.findFirstIndex(lines, String.includes(first));
   const secondAt = Array.findFirstIndex(lines, String.includes(second));
 
