@@ -21,3 +21,7 @@ Beside its triage role, every issue carries one project label, so one tracker se
 ## Where a ticket runs
 
 A ticket that can only be built on the owner's Mac carries `runs-on-mac`; every other ticket runs in the cloud ([Work tracking](work-tracking.md)).
+
+## Who holds an issue
+
+`in-progress` says that a session holds the issue; an issue assigned to the owner needs the owner ([The loop](loop.md)).

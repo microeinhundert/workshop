@@ -39,6 +39,7 @@ Each topic has one file, which holds its rules in full; the line says when it is
 - **A question about how the code hangs together, or a change to skills, rules, hooks, MCP servers, `turbo.json` or an install, or a design to model-check**: [Tools of an agent](docs/agents/tools.md), CodeGraph first.
 - **Git in a worktree, or an agent's worktree**: [Worktree agents](docs/agents/worktree-agents.md).
 - **Parallel work or a heavy step on the owner's Mac**: [The owner's Mac](docs/agents/owners-mac.md), which carries at most three sessions or agents that build or test.
+- **Being given an issue, asking the owner anything, or telling them anything**: [The loop](docs/agents/loop.md), since the owner works through issues alone: the states, the one signal that an issue needs them, the form of a question, and the dispatcher that starts the sessions.
 - **Reading or writing an issue**: [Issue tracker](docs/agents/issue-tracker.md) (GitHub's REST endpoints through `gh api`) and its [Triage labels](docs/agents/triage-labels.md).
 - **A commit the hook refused or did not check, or a session branch whose pull request has merged**: [Git workflow](docs/agents/git-workflow.md), which goes on without a force push.
 - **A domain term, a glossary or an ADR**: [Domain docs](docs/agents/domain.md), one context per project.
