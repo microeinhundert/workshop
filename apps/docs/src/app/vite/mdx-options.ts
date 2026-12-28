@@ -1,7 +1,7 @@
 import { applyMdxPreset } from 'fumadocs-mdx/config';
 
 import { rehypeCellLabels } from '#src/app/vite/cell-labels.ts';
-import { rehypeCodeBreaks } from '#src/app/vite/code-breaks.ts';
+import { rehypeTableBreaks } from '#src/app/vite/table-breaks.ts';
 import { PACKAGE_MANAGER_TABS } from '#src/shared/model/package-managers.ts';
 
 /**
@@ -38,7 +38,7 @@ export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
         light: 'github-light-high-contrast',
       },
     },
-    rehypePlugins: [rehypeCellLabels, rehypeCodeBreaks],
+    rehypePlugins: [rehypeCellLabels, rehypeTableBreaks],
     remarkNpmOptions: {
       packageManagers: [...PACKAGE_MANAGER_TABS],
       persist: {

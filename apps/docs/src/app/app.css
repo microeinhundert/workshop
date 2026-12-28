@@ -238,7 +238,7 @@ a[data-active] {
 
 /**
  * In a wider one each column keeps the room of a short word, the name of a row stays on one line, and a value breaks only
- * between its parts, where `rehypeCodeBreaks` offers it. The breaks inside a long name serve the sentences of the last
+ * between its parts, where `rehypeTableBreaks` offers it. The breaks inside a long name serve the sentences of the last
  * column alone: every other column keeps a name whole.
  */
 @container (width >= 40rem) {

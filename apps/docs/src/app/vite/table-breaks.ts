@@ -120,4 +120,4 @@ const brokenTables = (node: HtmlNode): HtmlNode => {
  * A rehype plugin that offers the browser a break (`<wbr>`) in the code of a table wherever a reader would break it, so
  * that a value wider than its column never breaks inside a word. A break leaves no character in what a reader copies.
  */
-export const rehypeCodeBreaks = Function.constant(brokenTables);
+export const rehypeTableBreaks = Function.constant(brokenTables);

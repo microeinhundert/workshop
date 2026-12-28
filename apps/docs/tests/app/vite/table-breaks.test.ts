@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Function, Match, Predicate } from 'effect';
 
-import { rehypeCodeBreaks } from '#src/app/vite/code-breaks.ts';
+import { rehypeTableBreaks } from '#src/app/vite/table-breaks.ts';
 import type { HtmlNode } from '#src/shared/model/html-tree.ts';
 
 /**
@@ -75,7 +75,7 @@ const shown = (node: HtmlNode): string => {
   );
 };
 
-describe('rehypeCodeBreaks', () => {
+describe('rehypeTableBreaks', () => {
   it.each([
     {
       code: '{"maxLines":120,"offset":-1,"role":"ready"}',
@@ -128,7 +128,7 @@ describe('rehypeCodeBreaks', () => {
       offered: 'STAGE_·PERMISSIONS',
     },
   ])('offers a break $name', ({ code, offered }) => {
-    const page = rehypeCodeBreaks()(pageWithCell([element('code', [textNode(code)])]));
+    const page = rehypeTableBreaks()(pageWithCell([element('code', [textNode(code)])]));
 
     assert.strictEqual(shown(page), offered);
   });
@@ -159,7 +159,7 @@ describe('rehypeCodeBreaks', () => {
       name: 'a name of 16 characters or fewer',
     },
   ])('leaves $name whole', ({ code }) => {
-    const page = rehypeCodeBreaks()(pageWithCell([element('code', [textNode(code)])]));
+    const page = rehypeTableBreaks()(pageWithCell([element('code', [textNode(code)])]));
 
     assert.strictEqual(shown(page), code);
   });
@@ -167,7 +167,7 @@ describe('rehypeCodeBreaks', () => {
   it('offers a break in code inside another element, and none in the text beside it or in code outside a table', () => {
     const code = element('code', [element('span', [textNode('a,b')])]);
 
-    const page = rehypeCodeBreaks()({
+    const page = rehypeTableBreaks()({
       children: [code, pageWithCell([textNode('one/two '), element('a', [code])])],
       type: 'root',
     });
@@ -185,6 +185,6 @@ describe('rehypeCodeBreaks', () => {
       ]),
     ]);
 
-    assert.deepStrictEqual(rehypeCodeBreaks()(page), page);
+    assert.deepStrictEqual(rehypeTableBreaks()(page), page);
   });
 });
