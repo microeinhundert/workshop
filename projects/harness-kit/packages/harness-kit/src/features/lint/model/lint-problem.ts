@@ -143,9 +143,35 @@ const failedText = (output: string) => {
 };
 
 /**
- * What a run objects to that ended with an exit code other than 0: the linter's findings.
+ * What a run objects to that did not lint, with what became of it (`was ended by SIGSEGV`) and what it wrote until
+ * then.
+ */
+export const brokenProblem = (run: LinterRun, ending: string, output: string): LintProblem => {
+  return {
+    ...saidOf(run, `${ending}, so ${NOT_LINTED}.`, output),
+    ending,
+    step: 'run',
+  };
+};
+
+/**
+ * Whether an exit code other than 0 says that the linter found something, and not that it could not run.
+ */
+const isFindingsExitCode = ({ findingsExitCodes }: Linter, exitCode: number) => {
+  return Option.match(findingsExitCodes, {
+    onNone: Function.constTrue,
+    onSome: Array.contains(exitCode),
+  });
+};
+
+/**
+ * What a run objects to that ended with an exit code other than 0: the linter's findings, or that it could not run.
  */
 export const failedProblem = (run: LinterRun, { exitCode, output }: LinterEnd): LintProblem => {
+  if (!isFindingsExitCode(run.linter, exitCode)) {
+    return brokenProblem(run, `could not run (exit ${exitCode})`, output);
+  }
+
   return {
     ...saidOf(run, `failed (exit ${exitCode})${failedText(output)}`, output),
     ending: `exit ${exitCode}`,
@@ -160,18 +186,6 @@ export const uncheckedProblem = (run: LinterRun, why: string, output: string): L
   return {
     ...saidOf(run, `did not check every file: ${why}:`, output),
     ending: 'left files unchecked',
-    step: 'run',
-  };
-};
-
-/**
- * What a run objects to that gave no exit code, with what became of it (`was ended by SIGSEGV`) and what it wrote until
- * then.
- */
-export const brokenProblem = (run: LinterRun, ending: string, output: string): LintProblem => {
-  return {
-    ...saidOf(run, `${ending}, so ${NOT_LINTED}.`, output),
-    ending,
     step: 'run',
   };
 };

@@ -272,11 +272,12 @@ interface FormatterPresetReference extends ToolReference {
 }
 
 /**
- * A linter preset of `lint-on-stop`, with the shape its findings have, what the project must have for it and the
- * changed files besides its own that run it again after it passed.
+ * A linter preset of `lint-on-stop`, with the shape its findings have, the exit codes that say it found something, what
+ * the project must have for it and the changed files besides its own that run it again after it passed.
  */
 interface LinterPresetReference extends ToolReference {
   readonly findings: FindingReaderName | null;
+  readonly findingsExitCodes: null | readonly number[];
   readonly name: LinterPresetName;
   readonly needs: null | string;
   readonly rerunOn: readonly string[];
@@ -320,6 +321,7 @@ const linterReference = (name: LinterPresetName): LinterPresetReference => {
   return {
     ...toolReference(linter),
     findings: Option.getOrNull(linter.findings),
+    findingsExitCodes: Option.getOrNull(linter.findingsExitCodes),
     name,
     needs: Option.getOrNull(LINTER_PRESETS.get(name).needs),
     rerunOn: linter.rerunOn,

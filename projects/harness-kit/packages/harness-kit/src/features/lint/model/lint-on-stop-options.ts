@@ -40,6 +40,23 @@ const LinterCommandSchema = Schema.NonEmptyArray(
 );
 
 /**
+ * An exit code a program fails with: 0 is a pass, and a system keeps no more than a byte of it.
+ */
+const FailingExitCodeSchema = Schema.Int.check(
+  Schema.isBetween({
+    maximum: 255,
+    minimum: 1,
+  }),
+).annotate({
+  examples: [1],
+});
+
+/**
+ * The exit codes a linter ends with when it found something, one or several.
+ */
+const ExitCodesSchema = Schema.Union([FailingExitCodeSchema, Schema.NonEmptyArray(FailingExitCodeSchema)]);
+
+/**
  * A linter a configuration writes out:
  *
  * - `glob`: the changed files it takes, one glob or several, relative to the folder the Policy works in.
@@ -53,6 +70,8 @@ const LinterCommandSchema = Schema.NonEmptyArray(
  *   ["bundle", "exec"] }`).
  * - `missingHint`: what to do when the program is not installed; `{install}` stands for the project's install command.
  * - `findings`: the shape its findings have (`FINDING_READERS`), by which one it prints several times is shown once.
+ * - `findingsExitCode`: the exit codes it ends with when it found something, one or several. Any other but 0 is then
+ *   answered as a linter that could not run and not as findings to fix.
  * - `rerunOn`: the files that can change its result though it does not take them, one glob or several: a linter that
  *   passed runs again once one of them changed. One that a glob names outright counts though git ignores it.
  */
@@ -61,6 +80,12 @@ const CustomLinterSchema = Schema.Struct({
   findings: Schema.optionalKey(
     FindingReaderNameSchema.annotate({
       description: `How the linter prints its findings, so that one it prints several times is shown once: ${FINDING_READERS_TEXT}. Without it every line is shown.`,
+    }),
+  ),
+  findingsExitCode: Schema.optionalKey(
+    ExitCodesSchema.annotate({
+      description:
+        'The exit codes the linter ends with when it found something, one or several. Any other code but 0 then says that it could not run (a wrong option, a broken configuration), and the agent is told to make it run instead of fixing the files. Without it every code but 0 counts as findings.',
     }),
   ),
   glob: ToolGlobsSchema.annotate({

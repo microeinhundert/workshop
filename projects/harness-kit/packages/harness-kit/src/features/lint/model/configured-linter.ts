@@ -1,4 +1,4 @@
-import { Option, Predicate } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 
 import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-options.ts';
 import { LINTER_PRESETS } from '#src/features/lint/model/linter-presets.ts';
@@ -22,6 +22,7 @@ export const linterOf = (entry: LinterEntry): Linter => {
   return {
     ...writtenTool(entry),
     findings: Option.fromUndefinedOr(entry.findings),
+    findingsExitCodes: Option.map(Option.fromUndefinedOr(entry.findingsExitCode), Array.ensure<number>),
     rerunOn: listOr(entry.rerunOn, []),
   };
 };

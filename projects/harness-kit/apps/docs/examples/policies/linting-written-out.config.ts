@@ -11,6 +11,7 @@ export default defineConfig({
       options: {
         linters: [
           {
+            findingsExitCode: 1,
             glob: 'web/**/*.{ts,tsx}',
             missingHint: 'run {install}',
             rerunOn: 'eslint.config.js',

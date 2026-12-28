@@ -75,6 +75,32 @@ describe('the options of lint-on-stop', () => {
     );
   });
 
+  it.each([
+    {
+      findingsExitCode: 0,
+    },
+    {
+      findingsExitCode: 256,
+    },
+    {
+      findingsExitCode: 1.5,
+    },
+    {
+      findingsExitCode: [],
+    },
+  ])('a configuration refuses $findingsExitCode as the exit code of findings, which no program that found something ends with', ({ findingsExitCode }) => {
+    assert.include(
+      answerToAll([
+        {
+          findingsExitCode,
+          glob: '**/*.ts',
+          run: ['tidy', '{files}'],
+        },
+      ]),
+      'findingsExitCode',
+    );
+  });
+
   it('a configuration refuses an empty list of linters', () => {
     assert.include(answerToAll([]), 'linters');
   });
