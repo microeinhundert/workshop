@@ -3,6 +3,7 @@ import { Duration, Effect, Function, Match, Option, Schedule } from 'effect';
 import { appsAt, putBack, takeOut } from '#src/features/app-update/api/bundle-moves.ts';
 import { type BegunHandOver, claimRecord, dropRecord, findHandOver, type HandOverPlaces } from '#src/features/app-update/api/hand-over-record.ts';
 import { finishHandOver } from '#src/features/app-update/lib/hand-over.ts';
+import { RefusalNotKept } from '#src/features/app-update/model/app-update-failures.ts';
 import type { RunningApp } from '#src/features/app-update/model/app-update-settings.ts';
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
 import { type HandOverRepair, nextRepair } from '#src/features/app-update/model/hand-over-repair.ts';
@@ -97,7 +98,7 @@ const refuse = Effect.fnUntraced(function* (version: VersionNumber) {
 
   if (!isKept) {
     return yield* LibraryUnusable.make({
-      cause: new Error('the refused Version could not be written down'),
+      cause: RefusalNotKept.make({}),
     });
   }
 

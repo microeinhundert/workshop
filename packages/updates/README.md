@@ -152,10 +152,12 @@ class ShelfUpdate extends Context.Service<ShelfUpdate, AppUpdate>()('shelf/Shelf
 const shelfUpdateLayer = (opening: AppOpening) => {
   const openUpdate = openAppUpdate({
     ...settings,
+    applications: Option.some({ home: '/Users/ada/Applications', shared: '/Applications' }),
     onFailed: (failure) => {
       return Effect.logWarning('shelf_update_failed').pipe(Effect.annotateLogs({ reason: failureReason(failure) }));
     },
     opening,
+    quit: quitShelf, // such as Electron's `app.quit()` in an `Effect.sync`
   });
 
   return Layer.effect(ShelfUpdate, openUpdate);
@@ -171,7 +173,8 @@ const runShelf = Effect.gen(function* () {
 ```
 
 - Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Quit where `confirm` says `false`: the old one is on its way.
-- Run `handOver` where the person asks for the newer Version now, and quit within 30 seconds where it says `true`. Otherwise the newer one takes its place at the next start.
+- Run `handOver` where the person asks for the newer Version now. It runs `quit` once the newer one is to open, and the app has 30 seconds to end. Otherwise the newer one takes its place at the next start.
+- Run `move` where the person asks for it, which is only useful while the state names a `move`. It runs `quit` once the copy lies there, and the copy opens by itself where the app ends within 30 seconds. Say what to do by hand where it says `failed` or `taken`.
 - In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
 - Until `confirm` has said `true`, change no file of the person's in a way the old app cannot read. It may have to read them again.
 - Show `changes` as quietly as those of an installation. Where the app cannot be replaced, say why and what the person can do about it.
@@ -199,9 +202,10 @@ This entry can be bundled for a page.
 - `AppUpdate` is the port an app follows its own update through:
   - `changes` streams how far a newer Version of the app is, as an `AppUpdateState`.
   - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
-  - `handOver` has the Version that is ready take the place of the app once it has quit, and gives whether it does. It looks at the app's place and at that Version once more before. `false` means that nothing changes: none is ready any more, or something is in the way, which `onFailed` hears.
+  - `handOver` has the Version that is ready take the place of the app once it has quit, has the app quit, and gives whether it does. It looks at the app's place and at that Version once more before. `false` means that nothing changes: none is ready any more, or something is in the way, which `onFailed` hears.
+  - `move` copies an app that cannot be replaced where it is to the folder of apps its state names, has the copy open once this app has quit, has it quit, and gives what became of that. `moved`: the copy lies there. `taken`: something lies there under the name of the app, which stays as it is, whatever it is. `failed`: the app stays where it is, since no folder takes it any more or something went wrong, which `onFailed` hears. The app that runs is never removed ([How an app moves](#how-an-app-moves)).
 - `AppUpdateState` is the schema of that state: `Off`, `Idle`, `Checking`, `Downloading`, `Unpacking`, `WaitingForRoom` and `Ready` are those of an `UpdateState`, and three things differ:
-  - `NotPossible`: the app cannot be replaced where it is, so nothing is asked for and nothing downloaded. Its `fault` is a `PlaceFault`: `translocated` (macOS opened the app from a random place of its own, since nobody has moved it yet), `read-only` (it is on a volume that takes no changes, such as a disk image), `unwritable` (the account may not change the app or the folder it is in) or `other-volume` (it is on another volume than `folder`).
+  - `NotPossible`: the app cannot be replaced where it is, so nothing is asked for and nothing downloaded. Its `fault` is a `PlaceFault`: `translocated` (macOS opened the app from a random place of its own, since nobody has moved it yet), `read-only` (it is on a volume that takes no changes, such as a disk image), `unwritable` (the account may not change the app or the folder it is in) or `other-volume` (it is on another volume than `folder`). Its `move` is there where the app can move to where it could be replaced: `to` names the folder, `shared` for that of the Mac and `home` for that of the person, and `isUnderWay` says whether it moves right now, up to its end. There is none for an app that lies in one of the two already, nor where neither takes it.
   - `Ready` stays while a still newer Version is looked for and fetched.
   - `SetAside`: `version` did not confirm and `inUse`, the old app, is back in its place. It is said during the first opening since, and by no later one.
 - `InstallFailure` is one of seven, each an error class of its own:
@@ -259,9 +263,11 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
 
   The settings:
   - `app`: the app that runs, as a `RunningApp`: the path of its `bundle`, the `platform`, the number of the `system` it runs on, and its `version`. Without a `bundle` it does nothing and says `Off`.
+  - `applications`: the paths of the two folders of apps the app may move to, `shared` (`/Applications`) and `home` (`~/Applications`). None for an app that does not offer to move: its state then names no `move`, and `move` says `failed`.
   - `folder`: the folder the newer Versions are kept in, for this app alone. It is laid out as that of an installation.
   - `opening`: what `startApp` said, once it said `Open`.
-  - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`. `onFailed` also hears what kept `startApp`, `confirm` or `handOver` from its work.
+  - `quit`: quits the app, and ends as the quit has begun. `handOver` and `move` run it once another app opens as soon as this one has quit, also where whoever asked for that is gone meanwhile, and again each time either is asked for until then.
+  - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`. `onFailed` also hears what kept `startApp`, `confirm`, `handOver` or `move` from its work.
 
 - `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `startApp`, `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
 - `AppManifest` is the service that reads what an app of macOS says of itself in its `Info.plist`. `startApp`, `openAppUpdate` and `appSigningHandler` need it; provide `AppManifest.layerNoDeps`, which starts the Mac's own `plutil`.
@@ -287,6 +293,16 @@ As the app quits, a `/bin/sh` script goes on by itself. It is told every path as
 
 Renaming the file is what decides between the app and the script: only one of them can, so a newer app that confirms is never put back, and one that is put back cannot confirm. Whatever cuts a change short, the next start of either app finds the record and goes on from it.
 
+#### How an app moves
+
+`move` copies the app that runs into `unpacking/` in the `folder` of the update, checks that copy, and puts it into the folder of apps with one rename, so that no half of an app is ever there. A script then waits for the app to quit and opens the copy.
+
+- **The folder** is `shared` where this account may put an app there, and `home` otherwise, which is made where it is missing. Either has to be on the volume of the update's `folder`, or the app could not be replaced there either.
+- **The app that runs stays where it is.** A disk image takes no changes, and of an app that it opened from a random place macOS does not say where it lies. Tell the person that they may delete it.
+- **The copy lacks every extended attribute**, the mark of a download (`com.apple.quarantine`) among them, so macOS opens it without asking again and without a random place. It is put in place only where its signature is whole and its code hash is that of the app that runs, which the person has opened already.
+- **Where something has the app's name there**, it is left alone, whether it is older, newer or running: which of the two to keep is the person's to say. `move` looks before it copies and again right before the rename.
+- **Where the copy could not be opened later**, it is taken back, and `move` says `failed`. A copy that cannot be taken back stays, and the log says so (`moved_copy_left`).
+
 ### `@microeinhundert/updates/signing`
 
 The command line of whoever publishes. It is an entry of its own so that no app carries a command line in its bundle.
@@ -311,7 +327,7 @@ Helpers for the tests of an app.
 - `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one. `nextVersion(install)` gives the Version that a start would run now, and starts nothing.
 - `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands. `WHOLE_SEAL` is an `AppSeal` that finds every signature whole and gives every app the `CODE_HASH`, since a stand-in build has none; `statedManifest(facts)` is an `AppManifest` on which every app says those facts of itself.
 - `macAppOffer(product)` makes what offers a stand-in for a newer build of an app of macOS, which has the `CODE_HASH` and says of itself what its list says of it. `bundledManifest` is the `AppManifest` that reads it.
-- `withUnusedHandOver` runs an effect in which every change of an app that is begun comes to nothing, since a test begins it and does not quit. Its record can be read from the folder meanwhile.
+- `withUnusedHandOver` runs an effect in which every change of an app that is begun comes to nothing, since a test begins it and does not quit. Its record can be read from the folder meanwhile. An app that moves is copied with `cp`, and nothing opens the copy.
 
 ## Limits
 
@@ -328,6 +344,7 @@ Helpers for the tests of an app.
 - An app cannot be changed in one step on a Mac that does not know who made it. Between the two renames nothing lies in the app's place: where the power fails in that moment, the old app waits whole in `aside/`, and opening it there puts it back.
 - A newer app that a person or the Mac ends before it has confirmed is refused like one that crashed. The script cannot tell the two apart.
 - Where the script itself is ended while a newer app has yet to confirm, nobody puts the old one back: the newer one is tried again at each start, and the old one waits in `aside/` until one of them works.
+- Where an app takes over 30 seconds to quit after its move, nothing opens the copy, and the person has to.
 - Another account's app that runs from the same place meanwhile goes on under the newer one's files.
 - Signing compares the minimum system as it is written: `13` and `13.0` differ. An app that updates itself compares the numbers: they are the same.
 - An archive is a `.tar.gz`, unpacked with `/usr/bin/tar` as macOS has it.

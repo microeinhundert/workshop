@@ -63,7 +63,7 @@ const SIZES = LookupTable.make<ButtonPlace, ButtonSize>({
 });
 
 /**
- * What a person can do in a place: the main step first.
+ * What a person can do in a place, in the order of the screen.
  */
 export const ScreenButtons = ({ actions, hands: { busyCommands, onCommand }, place }: ScreenButtonsProps): ReactElement => {
   return (

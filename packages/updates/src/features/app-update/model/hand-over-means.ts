@@ -1,13 +1,23 @@
 import { Context, Duration, Function } from 'effect';
 
 /**
- * How long a change from an app to its newer Version may take, and what opens an app.
+ * How long a change from an app to its newer Version may take, and what opens and copies an app.
  */
 interface HandOverMeansValue {
   /**
    * How long the new app may take to confirm that it works, until the old one is put back.
    */
   readonly confirming: Duration.Duration;
+  /**
+   * The program that copies an app, with its options: it is told the app and the path of the copy after them. The copy
+   * has every file of the app, but not the mark of a download, for which macOS would open it from a place of its own
+   * too. `ditto` leaves that mark out only together with all others, which an app needs none of: where its seal does,
+   * the copy does not pass for whole.
+   */
+  readonly copier: {
+    readonly options: readonly string[];
+    readonly program: string;
+  };
   /**
    * How long no process of the new app may be seen before it counts as ended. The Mac takes a moment to start one.
    */
@@ -33,11 +43,16 @@ interface HandOverMeansValue {
 }
 
 /**
- * How long a change from an app to its newer Version may take, and what opens an app. Only a test sets other ones.
+ * How long a change from an app to its newer Version may take, and what opens and copies an app. Only a test sets other
+ * ones.
  */
 export const HandOverMeans = Context.Reference<HandOverMeansValue>('@microeinhundert/updates/features/app-update/model/hand-over-means/HandOverMeans', {
   defaultValue: Function.constant({
     confirming: Duration.seconds(60),
+    copier: {
+      options: ['--norsrc', '--noextattr', '--noqtn'],
+      program: '/usr/bin/ditto',
+    },
     ended: Duration.seconds(5),
     opener: '/usr/bin/open',
     overdue: Duration.minutes(3),

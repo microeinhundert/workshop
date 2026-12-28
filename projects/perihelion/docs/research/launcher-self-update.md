@@ -131,6 +131,8 @@ What stays open to an accident is the instant between the two renames, one milli
 - **How to see it.** The path is [`…/AppTranslocation/<UUID>/d/Perihelion.app`](https://github.com/apple-oss-distributions/Security/blob/Security-61901.120.67/OSX/libsecurity_translocate/lib/SecTranslocate.h). Sparkle [looks for `/AppTranslocation/`](https://github.com/sparkle-project/Sparkle/blob/2.11.1/Sparkle/SUHost.m#L200-L204) in it, which needs no private call.
 - **What ends it.** Moving the app in the Finder. A `mv` in the Terminal is [said not to](https://mjtsai.com/blog/?p=14842) **[search snippet]**.
 - **Electron can move it.** [`app.moveToApplicationsFolder()`](https://github.com/electron/electron/blob/v45.8.2/docs/api/app.md) copies the app, removes the quarantine from the copy and opens it ([source](https://github.com/electron/electron/blob/v45.8.2/shell/browser/ui/cocoa/electron_bundle_mover.mm)). It does nothing where any folder of the path is called `Applications`, and it asks for an administrator's password where the folder is not writable. Not tried here.
+- **The Launcher moves itself without it.** Electron's call takes no folder, so no test could keep it away from the real `/Applications`, and it knows nothing of `~/Applications`. `@microeinhundert/updates` copies the app instead, checks the copy's seal and that its code hash is the running app's, puts it in place with one rename and opens it once the app has quit.
+- **What removes the quarantine from a copy.** `ditto --noqtn` alone keeps the attribute that lies on the app, and so does `ditto` without a flag. `ditto --norsrc --noextattr --noqtn` leaves it out, and the seal of the copy stays whole **[measured]**.
 
 ### What to check, in this order, and what to say
 
@@ -263,7 +265,7 @@ Today's list ([`version.ts`](../../../../packages/updates/src/features/version-l
 Needs a second Mac, or an account that has never opened the Launcher, and a file a browser downloaded:
 
 1. **The first opening:** the warning, "Open Anyway", the translocated start, and the first update after it.
-2. **`app.moveToApplicationsFolder()`** from a translocated copy and from a disk image, and that the moved copy opens and updates.
+2. **"Move to Applications"** from a really translocated copy, and that the moved copy opens without a question and updates ([the steps](#the-move-tried-by-hand)).
 3. **An update of a copy that was downloaded**, allowed by hand and dragged into `/Applications` in the Finder. [The trial there](#the-packaged-launcher-in-applications) passed with a copy that never had a quarantine, and App Management may treat the other in another way.
 4. **macOS 26 and 27.** Only 15.7.2 was at hand.
 5. **A second account:** an administrator who did not install the app, a person without administrator rights, and two people logged in at once.
@@ -276,5 +278,72 @@ Can be tried on one Mac, but was not, since it touches the person's own settings
 9. **The atomic swap by the Launcher itself.** If it passed in `/Applications`, it would close the instant without an app.
 
 Cannot be tried honestly at all: a power failure between the two renames. The recovery can be tested by building that state by hand.
+
+### The move, tried by hand
+
+**Outcome: open.** "Move to Applications" is built and offered nowhere until a person has tried it on another account of this Mac with a copy a browser downloaded. `OFFERS_MOVE` in the Launcher's `src/app/lib/applications-folders.ts` decides it: set it to `true` for good once every step holds, and leave it `false` otherwise, so that the words that say what to do by hand stay.
+
+**What has been tried** on 28 December 2026, macOS 15.7.2, without a browser, another account or `/Applications`: the packaged Launcher under an identifier of its own, in a folder called like the one macOS makes for translocation, with a stand-in for the Applications folder **[measured]**. A page script pressed the real button.
+
+- The Launcher quit and the copy opened within 4 s, without a question from macOS. Its notice no longer said that it can't update, and `launcher.log` shows that it asked for its Version list.
+- The app had been given `com.apple.quarantine` while it ran. The copy had none, its seal held, and its code hash was the running app's.
+- Pressed again with the copy in place, the Launcher stayed open and said that another Perihelion is already in Applications.
+
+So only what hangs on a real download is open: whether macOS really runs that copy from a random place, whether the Launcher may read and copy itself there, and whether the copy opens without a question on an account that has allowed the first one by hand.
+
+**On your own account**, in `projects/perihelion/apps/launcher`. All of it stays on this Mac: the lists and the archives come from a server on the loopback address, which another account of the same Mac reaches too.
+
+1. Set `OFFERS_MOVE` to `true`, and `version` in `package.json` to `0.1.1`. Commit neither.
+2. Create two keys, and set the three variables with the public keys the commands print:
+
+   ```sh
+   mkdir -p ~/perihelion-trial/files
+   node src/app/cli.ts create-key --private-key ~/perihelion-trial/first.key
+   node src/app/cli.ts create-key --private-key ~/perihelion-trial/spare.key
+   export PERIHELION_STAGE_VERSIONS=http://localhost:8000/stage-versions.json
+   export PERIHELION_LAUNCHER_VERSIONS=http://localhost:8000/launcher-versions.json
+   export PERIHELION_VERSION_KEYS=<the first public key>,<the spare public key>
+   ```
+
+3. Package the newer Launcher and sign it into a list of its own:
+
+   ```sh
+   npm run package
+   mv packaged/perihelion-launcher-0.1.1.tar.gz ~/perihelion-trial/files/
+   node src/app/cli.ts sign-launcher-version --new-list \
+     --private-key ~/perihelion-trial/first.key \
+     --archive ~/perihelion-trial/files/perihelion-launcher-0.1.1.tar.gz \
+     --archive-address http://localhost:8000/perihelion-launcher-0.1.1.tar.gz \
+     --launcher-version 0.1.1 --minimum-system 13.0 --platform darwin-arm64 \
+     --list ~/perihelion-trial/files/launcher-versions.json
+   ```
+
+4. Set `version` back to `0.1.0`, package the Launcher to download, and serve the folder for as long as the trial takes:
+
+   ```sh
+   npm run package
+   mv packaged/perihelion-launcher-0.1.0.tar.gz ~/perihelion-trial/files/
+   python3 -m http.server 8000 --bind 127.0.0.1 --directory ~/perihelion-trial/files
+   ```
+
+5. See that no `Perihelion.app` lies in `/Applications`, then switch to the other account with fast user switching, so that the server runs on.
+
+**On the other account.** Do it as an administrator, who can write to `/Applications`, and again as a person without those rights, whose copy goes to `~/Applications`.
+
+1. Download `http://localhost:8000/perihelion-launcher-0.1.0.tar.gz` with Safari, open it in the Finder, and leave `Perihelion.app` in Downloads. `xattr -p com.apple.quarantine ~/Downloads/Perihelion.app` prints a line.
+2. Open it. macOS stops it: allow it in System Settings, Privacy & Security, "Open Anyway".
+3. The page says that the Stage's download stopped, which is right: there is none on the server. At the top right stands "Launcher can't update". `ps -axo command | grep AppTranslocation` shows the Launcher at a random place. If it shows Downloads instead, the Launcher can update itself there and offers no button: write that down and stop.
+4. Press "Launcher can't update", then "Move to Applications". The notice says "Launcher moving", the window closes, and the Launcher opens again within a few seconds.
+5. Look for each of these, and write down what differs:
+   - macOS asks nothing as the copy opens: no warning, no "Open Anyway", no password.
+   - `ps -axo command | grep Perihelion.app` shows it in `/Applications`, or in `~/Applications`.
+   - `xattr -lr` on the copy shows no `com.apple.quarantine`, and `codesign --verify --deep --strict` prints nothing.
+   - The notice says "New Launcher" with a percentage, then "New Launcher ready": it can update there.
+   - "Restart to update" opens 0.1.1 at the same place, again without a question.
+6. Quit the Launcher, open the copy in Downloads once more and press the button again. It says "Another Perihelion is already in Applications." with what to do, and the one there stays as it is.
+
+**Afterwards**, delete on the other account the two apps and `~/Library/Application Support/Perihelion`. On your own, stop the server, delete `~/perihelion-trial` and undo the two edits. The keys are for the trial alone.
+
+**Write here**: the date, the version of macOS, for each kind of account whether each line of step 5 held, and the exact words of any question macOS asked.
 
 Not found: Apple's own note on translocation ([a forum post](https://developer.apple.com/forums/thread/724969) behind a check for browsers), and any document of Apple's on `com.apple.provenance`.

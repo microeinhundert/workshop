@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
-import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
+import { LauncherNotMoved, LauncherNotReplaced, LauncherPlaceTaken } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import { refusalWords } from '#src/pages/launcher-page/launcher-commands.ts';
@@ -39,6 +39,16 @@ describe('refusalWords', () => {
       failure: Function.constant(LauncherNotReplaced.make({})),
       name: 'a restart without a newer Launcher in its place',
       way: 'It tries again the next time you start the Launcher.',
+    },
+    {
+      failure: Function.constant(LauncherNotMoved.make({})),
+      name: 'a move that failed',
+      way: 'Drag it to Applications yourself, and open it there.',
+    },
+    {
+      failure: Function.constant(LauncherPlaceTaken.make({})),
+      name: 'a move to where another one lies',
+      way: 'Quit this one and open that, or delete that and try again.',
     },
   ])('say what happened, and then how to go on after $name', ({ failure, way }) => {
     return Effect.gen(function* () {

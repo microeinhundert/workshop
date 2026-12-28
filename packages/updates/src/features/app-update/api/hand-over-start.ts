@@ -1,11 +1,11 @@
-import { DETACHED_START_SCRIPT, ownProcessId, PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { DETACHED_START_SCRIPT, ownProcessId, PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Number } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { HandOverPlaces } from '#src/features/app-update/api/hand-over-record.ts';
 import { HAND_OVER_SCRIPT, REOPEN_SCRIPT } from '#src/features/app-update/api/hand-over-script.ts';
+import { runSystem } from '#src/features/app-update/api/system-run.ts';
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
-import { LibraryUnusable } from '#src/features/install/model/install-failures.ts';
 
 /**
  * The name `sh` gives the scripts as `$0`, which is what a list of the processes shows.
@@ -46,19 +46,7 @@ const startDetached = Effect.fnUntraced(function* (script: string, words: readon
     stdin: 'ignore',
   });
 
-  const { exitCode, stderr } = yield* runBoundedProcess(starting, STARTING_DEADLINE).pipe(
-    Effect.mapError((cause) => {
-      return LibraryUnusable.make({
-        cause,
-      });
-    }),
-  );
-
-  if (exitCode !== 0) {
-    return yield* LibraryUnusable.make({
-      cause: new Error(stderr),
-    });
-  }
+  yield* runSystem(starting, STARTING_DEADLINE);
 });
 
 /**

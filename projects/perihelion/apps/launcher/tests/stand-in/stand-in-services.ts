@@ -11,6 +11,7 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
+import { moveRefusalOf } from '#tests/helpers/stuck-launchers.ts';
 
 /**
  * How long the stand-in stays in each state it passes through by itself.
@@ -234,17 +235,18 @@ const standInStage = Effect.gen(function* () {
 });
 
 /**
- * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one as the Launcher does, unless
- * a test wants to see that refused.
+ * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one or moves as the Launcher
+ * does, unless a test wants to see that refused.
  */
 const standInUpdate = Effect.gen(function* () {
   const held = yield* heldSnapshot;
   const { launcherUpdate } = Option.getOrElse(held, Function.constant(BEGINNING));
-  const isRefusing = yield* Config.withDefault(Config.Boolean('STAND_IN_REFUSES_RESTART'), false);
+  const isRefusing = yield* Config.withDefault(Config.Boolean('STAND_IN_REFUSES_TO_QUIT'), false);
   const launcherQuit = yield* LauncherQuit;
 
   return LauncherUpdate.of({
     changes: Stream.succeed(launcherUpdate),
+    move: isRefusing ? moveRefusalOf(launcherUpdate) : launcherQuit,
     pageAnswered: Effect.void,
     restart: isRefusing ? LauncherNotReplaced.make({}) : launcherQuit,
   });

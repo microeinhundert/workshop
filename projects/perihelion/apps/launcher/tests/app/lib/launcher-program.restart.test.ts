@@ -10,7 +10,7 @@ import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-upd
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { type FakeShell, fakeShell } from '#tests/helpers/fake-shell.ts';
-import { type AppLauncher, begunChange, NEWER_LAUNCHER, offeredLauncher, STAND_IN_MAC, statesTo, updateLayer, whileOpen } from '#tests/helpers/launcher-updates.ts';
+import { type AppLauncher, begunChange, misplacedLauncher, NEWER_LAUNCHER, offeredLauncher, STAND_IN_MAC, statesTo, updateLayer, whileOpen } from '#tests/helpers/launcher-updates.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
@@ -28,9 +28,14 @@ const runningStageLayer = ({ record }: FakeShell) => {
 };
 
 /**
+ * The update of a Launcher once it is open.
+ */
+type OpenedUpdate = Deferred.Deferred<LauncherUpdate['Service']>;
+
+/**
  * Asks for the restart once the newer Launcher is ready and the window is there, as a person does.
  */
-const restartOnceReady = Effect.fnUntraced(function* (electron: FakeShell, opened: Deferred.Deferred<LauncherUpdate['Service']>) {
+const restartOnceReady = Effect.fnUntraced(function* (electron: FakeShell, opened: OpenedUpdate) {
   const update = yield* Deferred.await(opened);
 
   yield* statesTo('Ready')(update);
@@ -39,10 +44,22 @@ const restartOnceReady = Effect.fnUntraced(function* (electron: FakeShell, opene
 });
 
 /**
+ * Asks for the move once the Launcher knows that it cannot update where it is and the window is there, as a person
+ * does.
+ */
+const moveOnceStuck = Effect.fnUntraced(function* (electron: FakeShell, opened: OpenedUpdate) {
+  const update = yield* Deferred.await(opened);
+
+  yield* statesTo('NotPossible')(update);
+  yield* doneOnce(electron, 'loaded launcher://app/');
+  yield* update.move;
+});
+
+/**
  * Runs the program in the folder of a Launcher until it ends by itself, and completes the deferred with its update once
  * that is there.
  */
-const ranToEnd = ({ folder, identity }: AppLauncher, electron: FakeShell, opened: Deferred.Deferred<LauncherUpdate['Service']>) => {
+const ranToEnd = ({ folder, identity }: AppLauncher, electron: FakeShell, opened: OpenedUpdate) => {
   const openedLayer = Layer.effectDiscard(
     Effect.flatMap(LauncherUpdate, (update) => {
       return Deferred.succeed(opened, update);
@@ -66,7 +83,7 @@ const hasBegunChange = (launcher: AppLauncher) => {
 
 layer(Layer.provideMerge(STAND_IN_MAC, INSTALL_PLATFORM), {
   excludeTestServices: true,
-})('runLauncher, where a newer Launcher is ready', (it) => {
+})('runLauncher, where another Launcher takes over', (it) => {
   it.effect('has it take the place where a restart is asked for, and quits as its menu does, with the Stage closed', () => {
     return Effect.gen(function* () {
       const launcher = yield* offeredLauncher;
@@ -138,6 +155,25 @@ layer(Layer.provideMerge(STAND_IN_MAC, INSTALL_PLATFORM), {
       const hasBegun = yield* hasBegunChange(launcher);
 
       assert.isFalse(hasBegun);
+    });
+  });
+
+  it.effect('moves to the Applications folder where a person asks for it, and quits as its menu does, with the Stage closed', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { launcher, moved } = yield* misplacedLauncher;
+      const electron = fakeShell(true);
+      const opened = yield* Deferred.make<LauncherUpdate['Service']>();
+
+      yield* Effect.all([ranToEnd(launcher, electron, opened), moveOnceStuck(electron, opened)], {
+        concurrency: 'unbounded',
+        discard: true,
+      });
+
+      const hasMoved = yield* fileSystem.exists(moved);
+
+      deepStrictEqual(electron.deeds(), ['launcher answered', 'loaded launcher://app/', 'window closed', 'launcher closed', 'Stage closed']);
+      assert.isTrue(hasMoved);
     });
   });
 });

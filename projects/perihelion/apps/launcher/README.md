@@ -232,7 +232,15 @@ Your Stage, your answer about reports and everything else in the folder stay as 
 
 One started with `npm run dev` lies in no app and does not update itself.
 
-Two failures of the Stage need a newer Launcher: a Stage that speaks another version of the API, and a list with no Stage for this one. Their pages say how far the newer Launcher is, in the words of the notice, and offer "Restart to update" once it is ready.
+**"Move to Applications"** is built and not offered yet: it waits for a trial with a copy that a browser downloaded, on another account ([the steps](../../docs/research/launcher-self-update.md#the-move-tried-by-hand)). `OFFERS_MOVE` in `src/app/lib/applications-folders.ts` is the one place that decides it. Once it is `true`:
+
+- **The button takes the place of the second line** of the table, wherever the Launcher lies in neither Applications folder and one of them takes it: that of the Mac first, and `~/Applications` for an account that may not change that one.
+- **The Launcher copies itself there**, checks that the copy is whole and the same build, quits as its menu does, which closes a running Stage, and opens there. macOS does not ask again whether to open it, since the copy is what the person has already allowed.
+- **The copy it was opened from stays**, and can be deleted. macOS does not say where that one lies.
+- **Another Perihelion that lies there is never touched**, whether it is older, newer or open. The Launcher says so, with what to do, and stays open.
+- **Where the move fails**, the Launcher stays open too, and says what to do by hand. `launcher.log` says `launcher_update_failed` with the reason.
+
+Two failures of the Stage need a newer Launcher: a Stage that speaks another version of the API, and a list with no Stage for this one. Their pages say how far the newer Launcher is, in the words of the notice, and offer "Restart to update" once it is ready, behind their own button, which stays where it is.
 
 ### Reports
 
@@ -252,7 +260,7 @@ What is sent after a yes:
 
 - **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
 - **Logs**: every line of `launcher.log` from then on.
-- **Traces**: how long it took to open, to install the Stage, to get a newer one or a newer Launcher, to start the Stage until it answers, and each command to it, "Restart to update" too. All of them are sent, since they are few. A look that finds nothing newer or does not reach the source makes none, and neither does what the Launcher asks a running Stage all the time.
+- **Traces**: how long it took to open, to install the Stage, to get a newer one or a newer Launcher, to start the Stage until it answers, and each command to it, "Restart to update" and "Move to Applications" too. All of them are sent, since they are few. A look that finds nothing newer or does not reach the source makes none, and neither does what the Launcher asks a running Stage all the time.
 - **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_CONSENT`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
 
 Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.

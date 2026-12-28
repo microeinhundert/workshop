@@ -1,4 +1,5 @@
 import { Function, Option } from 'effect';
+import { type ReactElement, useState } from 'react';
 import { expect } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
@@ -89,6 +90,56 @@ export const Choice = meta.story({
 
 Choice.test('describes its title by what is read with it', async ({ canvas }) => {
   await expect(canvas.getByRole('heading')).toHaveAccessibleDescription(/^We remove your name and address\. Your files and screen are never sent\. What a report holds:/u);
+});
+
+/**
+ * The buttons of a page that a second one joins once the first is pressed.
+ */
+const JoinedButtons = (): ReactElement => {
+  const [isJoined, setJoined] = useState(false);
+
+  return (
+    <>
+      <Button
+        buttonRef={null}
+        isBusy={false}
+        label="Try again"
+        look="other"
+        onPress={() => {
+          setJoined(true);
+        }}
+        size="normal"
+      />
+      {isJoined && <Button buttonRef={null} isBusy={false} label="Restart to update" look="main" onPress={Function.constVoid} size="normal" />}
+    </>
+  );
+};
+
+/**
+ * With one step, which another joins while the page stands. It comes behind the first, and the first stays as it is, so
+ * that nobody presses the wrong one.
+ */
+export const Joined = meta.story({
+  args: {
+    actions: <JoinedButtons />,
+  },
+});
+
+Joined.test('leaves the first button where it is and as wide as it is', async ({ canvas, userEvent }) => {
+  const first = canvas.getByRole('button', {
+    name: 'Try again',
+  });
+
+  const alone = first.getBoundingClientRect();
+
+  await userEvent.click(first);
+
+  const joining = await canvas.findByRole('button', {
+    name: 'Restart to update',
+  });
+
+  await expect(first.getBoundingClientRect()).toStrictEqual(alone);
+  await expect(joining.getBoundingClientRect().width).toBeCloseTo(alone.width, 0);
 });
 
 /**

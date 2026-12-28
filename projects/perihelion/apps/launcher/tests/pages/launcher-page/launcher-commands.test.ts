@@ -56,6 +56,13 @@ describe('doCommand', () => {
     {
       asked: {
         fields: {},
+        path: '/launcher/move',
+      },
+      command: 'move',
+    },
+    {
+      asked: {
+        fields: {},
         path: '/install/retry',
       },
       command: 'retry',

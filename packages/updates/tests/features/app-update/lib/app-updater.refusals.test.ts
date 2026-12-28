@@ -1,14 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { firstOf } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, MutableRef, Option, Path } from 'effect';
+import { Effect, FileSystem, Function, MutableRef, Option, Path } from 'effect';
 
-import { failureReason } from '#src/features/install/model/failure-reason.ts';
 import { VersionNumber } from '#src/features/version-list/model/version.ts';
 import type { AppFacts } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { SealUnchecked } from '#src/shared/model/seal-failures.ts';
-import { failuresOf, freshEditor, keptEditors, offerEditor, readyEditor, spoil, stateKindsOf, statesOfLook, statesTo, type TestEditor, whileRunning } from '#tests/helpers/editor-updates.ts';
+import { failuresOf, freshEditor, keptEditors, offerEditor, readyEditor, reasonsOf, spoil, stateKindsOf, statesOfLook, statesTo, whileRunning } from '#tests/helpers/editor-updates.ts';
 import { VIEWER } from '#tests/helpers/example-products.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { versionOffer } from '#tests/helpers/offering-source.ts';
@@ -19,13 +18,6 @@ import { BROKEN_SEAL, WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
  * The code hash of another app than the one a list names.
  */
 const OTHER_HASH = 'ffffffffffffffffffffffffffffffffffffffff';
-
-/**
- * Why each update of an editor failed, in words.
- */
-const reasonsOf = ({ failures }: TestEditor) => {
-  return Array.map(MutableRef.get(failures), failureReason);
-};
 
 layer(INSTALL_PLATFORM, {
   excludeTestServices: true,

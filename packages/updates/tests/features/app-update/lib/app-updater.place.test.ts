@@ -90,11 +90,12 @@ const foundOn = Effect.fnUntraced(function* (editor: TestEditor, fileSystem: Fil
 });
 
 /**
- * An editor that cannot be replaced, for this reason.
+ * An editor that cannot be replaced, for this reason, and names no folders it could move to.
  */
 const notPossible = (fault: PlaceFault) => {
   return AppUpdateState.cases.NotPossible.make({
     fault,
+    move: Option.none(),
   });
 };
 

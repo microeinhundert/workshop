@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { AppUpdateState, type PlaceFault, type UpdateState } from '@microeinhundert/updates';
+import type { UpdateState } from '@microeinhundert/updates';
 import { Match, Option, Tuple } from 'effect';
 
 import type { ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
@@ -39,7 +39,7 @@ export interface NoticePart {
  * How far something newer is, in the order in which it is said at a glance where two things are newer at once: what
  * waits for the person, what the person can do, what goes on, and what only is so.
  */
-const STEPS = Tuple.make('waiting', 'restartable', 'downloading', 'unpacking', 'set-aside', 'ready', 'not-possible');
+const STEPS = Tuple.make('waiting', 'restartable', 'movable', 'moving', 'downloading', 'unpacking', 'set-aside', 'ready', 'not-possible');
 
 /**
  * How far something newer is.
@@ -157,7 +157,7 @@ const waitingNotice = (subject: NoticeSubject, { missing, version }: WaitingForR
 /**
  * What the header says of either until it is there, by how far it is: nothing while nothing newer is known of.
  */
-const arrivalNotices = (subject: NoticeSubject) => {
+export const arrivalNotices = (subject: NoticeSubject) => {
   return {
     Checking: Option.none<UpdateNotice>,
     Downloading: (state: Downloading) => {
@@ -177,7 +177,7 @@ const arrivalNotices = (subject: NoticeSubject) => {
 /**
  * The notice of something newer that is there, but for what is to be done with it.
  */
-const readyNotice = (subject: NoticeSubject): Pick<UpdateNotice, 'label' | 'news' | 'subject' | 'value'> => {
+export const readyNotice = (subject: NoticeSubject): Pick<UpdateNotice, 'label' | 'news' | 'subject' | 'value'> => {
   return {
     label: `New ${subject}`,
     news: `A new ${subject} is ready.`,
@@ -194,7 +194,7 @@ const readyNotice = (subject: NoticeSubject): Pick<UpdateNotice, 'label' | 'news
  * What was wrong with something newer that was set aside: a Stage never came up, while a Launcher may have opened and
  * still not have worked.
  */
-const FAULT_WORDS = LookupTable.make<NoticeSubject, string>({
+const SET_ASIDE_WORDS = LookupTable.make<NoticeSubject, string>({
   Launcher: 'didn’t work',
   Stage: 'didn’t start',
 });
@@ -202,8 +202,8 @@ const FAULT_WORDS = LookupTable.make<NoticeSubject, string>({
 /**
  * The notice of something newer that did not work, and of the one that is in use instead.
  */
-const setAsideNotice = (subject: NoticeSubject, { inUse, version }: SetAside): UpdateNotice => {
-  const fault = FAULT_WORDS.get(subject);
+export const setAsideNotice = (subject: NoticeSubject, { inUse, version }: SetAside): UpdateNotice => {
+  const fault = SET_ASIDE_WORDS.get(subject);
 
   return {
     action: Option.none(),
@@ -238,83 +238,4 @@ export const stageUpdateNotice = (update: UpdateState): Option.Option<UpdateNoti
       return Option.some(setAsideNotice('Stage', state));
     },
   });
-};
-
-/**
- * Why the Launcher cannot be replaced where it is, and what a person can do about it.
- */
-const FAULT_DETAILS = LookupTable.make<PlaceFault, readonly string[]>({
-  'other-volume': ['Perihelion is on another disk than your home folder.', 'Move it to the disk of your home folder, and open it there.'],
-  'read-only': ['Perihelion is on a disk that can’t be written to.', 'Move it to the Applications folder, and open it there.'],
-  translocated: ['macOS runs Perihelion from a temporary place.', 'Move it to the Applications folder, and open it there.'],
-  unwritable: ['This account may not change Perihelion.', 'Open it once from the account that put it there.'],
-});
-
-/**
- * The notice of a Launcher that cannot be replaced where it is.
- */
-const notPossibleNotice = (fault: PlaceFault): UpdateNotice => {
-  return {
-    action: Option.none(),
-    details: FAULT_DETAILS.get(fault),
-    label: 'Launcher',
-    news: 'The Launcher can’t update itself where it is.',
-    step: 'not-possible',
-    subject: 'Launcher',
-    value: {
-      kind: 'word',
-      light: 'none',
-      text: 'can’t update',
-    },
-  };
-};
-
-/**
- * The notice of a newer Launcher that is ready, with the button that restarts for it.
- */
-const restartNotice = (version: string, isStageOpen: boolean): UpdateNotice => {
-  return {
-    ...readyNotice('Launcher'),
-    action: Option.some({
-      command: 'restart',
-      label: 'Restart to update',
-      rank: 'main',
-    }),
-    details: [`Launcher ${version} is ready.`, isStageOpen ? 'Restarting closes the Stage.' : 'It opens the next time you start the Launcher.'],
-    step: 'restartable',
-  };
-};
-
-/**
- * What the header says of a newer Launcher, none where there is none that is known of. A Stage that is open closes as
- * the Launcher restarts, and the notice says so.
- */
-export const launcherUpdateNotice = (update: AppUpdateState, isStageOpen: boolean): Option.Option<UpdateNotice> => {
-  return Match.valueTags(update, {
-    ...arrivalNotices('Launcher'),
-    NotPossible: ({ fault }) => {
-      return Option.some(notPossibleNotice(fault));
-    },
-    Ready: ({ version }) => {
-      return Option.some(restartNotice(version, isStageOpen));
-    },
-    SetAside: (state) => {
-      return Option.some(setAsideNotice('Launcher', state));
-    },
-  });
-};
-
-/**
- * How a newer Launcher arrives, while none is known of.
- */
-export const nextLauncherOf = (update: AppUpdateState): string => {
-  if (AppUpdateState.guards.Off(update)) {
-    return 'This build does not update itself.';
-  }
-
-  if (AppUpdateState.guards.Checking(update)) {
-    return 'The Launcher is looking for a newer one.';
-  }
-
-  return 'A newer Launcher arrives by itself.';
 };

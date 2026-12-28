@@ -4,11 +4,10 @@ import { writeFiles } from '@microeinhundert/test-kit';
 import { AppUpdateState, VersionNumber } from '@microeinhundert/updates';
 import type { AppOpening } from '@microeinhundert/updates/mac-app';
 import { INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
-import { Array, Effect, FileSystem, Function, MutableRef, Number, Option, Ref, Stream, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Function, MutableRef, Option, Stream, String, Struct } from 'effect';
 
-import type { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import type { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
-import { type AppLauncher, appLauncher, begunChange, NEWER_LAUNCHER, offeredLauncher, statesOfLook, statesTo, whileOpen } from '#tests/helpers/launcher-updates.ts';
+import { type AppLauncher, appLauncher, begunChange, NEWER_LAUNCHER, offeredLauncher, quitsWhileOpen, statesOfLook, statesTo, whileOpen } from '#tests/helpers/launcher-updates.ts';
 import { PLAIN_OPENING } from '#tests/helpers/this-launcher.ts';
 
 /**
@@ -32,17 +31,6 @@ const launcherOpenedWith = (opening: Partial<AppOpening>) => {
     };
   });
 };
-
-/**
- * Opens a Launcher for as long as the effect runs, and gives how often it was asked to quit meanwhile.
- */
-const quitsWhileOpen = Effect.fnUntraced(function* <Value, Failure, Requirements>(launcher: AppLauncher, use: (update: LauncherUpdate['Service']) => Effect.Effect<Value, Failure, Requirements>) {
-  const quits = yield* Ref.make(0);
-
-  yield* whileOpen(launcher, use, Ref.update(quits, Number.increment));
-
-  return yield* Ref.get(quits);
-});
 
 layer(INSTALL_PLATFORM, {
   excludeTestServices: true,

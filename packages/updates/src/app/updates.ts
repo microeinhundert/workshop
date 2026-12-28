@@ -1,4 +1,4 @@
-export { AppUpdateState, type PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
+export { type ApplicationsPlace, AppUpdateState, type PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
 
 export type { AppUpdate } from '#src/features/app-update/model/app-update.ts';
 

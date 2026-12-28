@@ -9,6 +9,7 @@ import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron'
 import * as build from 'virtual:react-router/server-build';
 
 import manifest from '#package.json' with { type: 'json' };
+import { applicationsFolders, OFFERS_MOVE } from '#src/app/lib/applications-folders.ts';
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { type LauncherShell, runLauncher, type WorkLayer } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
@@ -95,12 +96,15 @@ const PRIVILEGED_SCHEME: CustomScheme = {
 };
 
 /**
- * The Launcher that runs: its version, the app it lies in, the Mac it is on, and where its newer Versions come from.
+ * The Launcher that runs: its version, the app it lies in, the Mac it is on, where its newer Versions come from, and
+ * where it may move to.
  */
 const runningLauncher = Effect.fnUntraced(function* (source: Option.Option<VersionSource>) {
+  const applications = yield* applicationsFolders(app.getPath('home'), OFFERS_MOVE);
   const bundle = yield* runningBundle(app.getPath('exe'), app.isPackaged);
 
   return ThisLauncher.of({
+    applications,
     bundle,
     platform: THIS_PLATFORM,
     source,

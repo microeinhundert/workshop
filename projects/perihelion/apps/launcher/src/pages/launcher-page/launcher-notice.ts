@@ -3,7 +3,8 @@ import { Array, Function, Option, Order, pipe, Predicate, String, Struct } from 
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { launcherUpdateNotice, nextLauncherOf, type NoticePart, stageUpdateNotice, turnOf, type UpdateNotice } from '#src/pages/launcher-page/update-notice.ts';
+import { launcherUpdateNotice, nextLauncherOf } from '#src/pages/launcher-page/launcher-update-notice.ts';
+import { type NoticePart, stageUpdateNotice, turnOf, type UpdateNotice } from '#src/pages/launcher-page/update-notice.ts';
 
 /**
  * What the header says at a glance, and what there is to know beside it.
@@ -136,8 +137,23 @@ const atRest = (state: NoticeState): NoticeWords => {
 /**
  * What is said of something newer, but for its numbers.
  */
-const keyOf = ({ step, subject }: UpdateNotice) => {
+const keyOf = ({ step, subject }: Pick<UpdateNotice, 'step' | 'subject'>) => {
   return `${String.toLowerCase(subject)}-${step}`;
+};
+
+/**
+ * What the part of the notice says, but for its numbers. The words over the button stay while the Launcher moves, and
+ * the button with them, which has the focus of whoever pressed it.
+ */
+const partKeyOf = (update: UpdateNotice) => {
+  if (update.step !== 'moving') {
+    return keyOf(update);
+  }
+
+  return keyOf({
+    step: 'movable',
+    subject: update.subject,
+  });
 };
 
 /**
@@ -154,7 +170,7 @@ const ofUpdates = (updates: readonly [UpdateNotice, ...UpdateNotice[]]): NoticeW
       return {
         action: update.action,
         details: update.details,
-        key: keyOf(update),
+        key: partKeyOf(update),
       };
     }),
     phase: keyOf(first),

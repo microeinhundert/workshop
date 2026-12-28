@@ -193,6 +193,7 @@ const BUTTON_WORKS = LookupTable.make<ScreenCommand, ButtonWork>({
   },
   decline: answering(false),
   flash: sending(flashWarningForm(false)),
+  move: sending(emptyForm('/launcher/move')),
   pause: turning,
   play: turning,
   restart: sending(emptyForm('/launcher/restart')),
@@ -218,7 +219,9 @@ export const doCommand = (work: CommandWork) => {
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
+    LauncherNotMoved: Function.constant(['The Launcher couldn’t move itself.', 'Drag it to Applications yourself, and open it there.']),
     LauncherNotReplaced: Function.constant(['The newer Launcher can’t open right now.', 'It tries again the next time you start the Launcher.']),
+    LauncherPlaceTaken: Function.constant(['Another Perihelion is already in Applications.', 'Quit this one and open that, or delete that and try again.']),
     StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
     StageNotInstalled: Function.constant(['The Stage is no longer on this computer.', 'Close the Launcher and open it again to download it.']),
   });

@@ -6,6 +6,7 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { PageScreen, StageKey, StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
 import { LAUNCHER_ARRIVING, LAUNCHER_CHECKING, LAUNCHER_OFF, LAUNCHER_READY, LAUNCHER_SET_ASIDE } from '#tests/helpers/launcher-notices.ts';
 import { commandsOf, screenWhere, wordsOf } from '#tests/helpers/seen-screens.ts';
+import { LAUNCHER_MOVABLE, launcherStuck } from '#tests/helpers/stuck-launchers.ts';
 
 /**
  * The page of a screen that has to be read.
@@ -70,10 +71,12 @@ describe('launcherScreen where only a newer Launcher helps', () => {
       said: ['Launcher 0.2.0 didn’t work, so it was set aside.', 'Launcher 0.1.0 is in use until a newer one arrives.'],
     },
     {
-      launcherUpdate: AppUpdateState.cases.NotPossible.make({
-        fault: 'translocated',
-      }),
+      launcherUpdate: launcherStuck('translocated'),
       said: ['macOS runs Perihelion from a temporary place.', 'Move it to the Applications folder, and open it there.'],
+    },
+    {
+      launcherUpdate: LAUNCHER_MOVABLE,
+      said: ['macOS runs Perihelion from a temporary place.', 'A copy in the Applications folder can update itself.'],
     },
     {
       launcherUpdate: LAUNCHER_OFF,
@@ -87,12 +90,21 @@ describe('launcherScreen where only a newer Launcher helps', () => {
   it.each([
     {
       actions: [
-        ['restart', 'main'],
         ['start', 'other'],
+        ['restart', 'main'],
       ],
       launcherUpdate: LAUNCHER_READY,
       page: mismatchPage,
-      what: 'the restart before another start of the Stage, once a newer one is ready',
+      what: 'the restart beside another start of the Stage, which keeps its place, once a newer one is ready',
+    },
+    {
+      actions: [
+        ['start', 'other'],
+        ['move', 'main'],
+      ],
+      launcherUpdate: LAUNCHER_MOVABLE,
+      page: mismatchPage,
+      what: 'the move beside another start of the Stage, where none can come without it',
     },
     {
       actions: [['start', 'other']],
@@ -102,12 +114,12 @@ describe('launcherScreen where only a newer Launcher helps', () => {
     },
     {
       actions: [
-        ['restart', 'main'],
         ['retry', 'other'],
+        ['restart', 'main'],
       ],
       launcherUpdate: LAUNCHER_READY,
       page: missingPage,
-      what: 'the restart before another look for a Stage, once a newer one is ready',
+      what: 'the restart beside another look for a Stage, which keeps its place, once a newer one is ready',
     },
     {
       actions: [['retry', 'main']],

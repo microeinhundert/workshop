@@ -2,11 +2,13 @@ import { AppUpdateState } from '@microeinhundert/updates';
 import { Function, Option } from 'effect';
 
 import { failurePage } from '#src/pages/launcher-page/failure-page.ts';
+import { launcherUpdateNotice, nextLauncherOf } from '#src/pages/launcher-page/launcher-update-notice.ts';
 import type { PageScreen, ScreenAction, StageKey } from '#src/pages/launcher-page/screen-parts.ts';
-import { launcherUpdateNotice, nextLauncherOf, type NoticePart } from '#src/pages/launcher-page/update-notice.ts';
+import type { NoticePart } from '#src/pages/launcher-page/update-notice.ts';
 
 /**
- * How far a newer Launcher is, in the words of the header's notice, and the button that opens it once it is ready.
+ * How far a newer Launcher is, in the words of the header's notice, and the button that opens it once it is ready, or
+ * that moves this Launcher to where a newer one can come.
  */
 type NewerLauncher = Pick<NoticePart, 'action' | 'details'>;
 
@@ -32,19 +34,20 @@ const newerLauncher = (update: AppUpdateState): NewerLauncher => {
 };
 
 /**
- * The buttons of a screen that only a newer Launcher helps out of: the one that opens it, once it is ready, and the
- * screen's own beside it, which has the rank given for as long as it is the only one.
+ * The buttons of a screen that only a newer Launcher helps out of: the screen's own, which has the rank given for as
+ * long as it is the only one, and what brings the newer one as soon as something does. That one joins behind it, so
+ * that nobody presses it who meant the other.
  */
 const actionsBeside = ({ action }: NewerLauncher, own: ScreenAction): readonly ScreenAction[] => {
   return Option.match(action, {
     onNone: Function.constant([own]),
-    onSome: (restart) => {
+    onSome: (joining) => {
       return [
-        restart,
         {
           ...own,
           rank: 'other',
         },
+        joining,
       ];
     },
   });

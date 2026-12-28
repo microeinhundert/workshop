@@ -5,10 +5,11 @@ import type { TitleTone } from '#src/shared/ui/title.tsx';
 
 /**
  * What a button of the page does: agrees to reports or declines them, closes the page about them, answers the warning
- * of flashing light, with the flashes as they are or softened, pauses the Show or plays it, restarts the Launcher for a
- * newer one, begins the installation again, or starts the Stage or closes it.
+ * of flashing light, with the flashes as they are or softened, moves the Launcher to where it can update itself, pauses
+ * the Show or plays it, restarts the Launcher for a newer one, begins the installation again, or starts the Stage or
+ * closes it.
  */
-export type ScreenCommand = 'agree' | 'close' | 'decline' | 'flash' | 'pause' | 'play' | 'restart' | 'retry' | 'soften' | 'start' | 'stop';
+export type ScreenCommand = 'agree' | 'close' | 'decline' | 'flash' | 'move' | 'pause' | 'play' | 'restart' | 'retry' | 'soften' | 'start' | 'stop';
 
 /**
  * How much a button asks to be pressed: the step most people take next, of which a screen has one at most, a step
@@ -78,7 +79,8 @@ export const ScreenProgress = Schema.TaggedUnion({
 export type ScreenProgress = typeof ScreenProgress.Type;
 
 /**
- * What every screen has: its buttons, the main one first, its name, and how the Stage shines through the app's name.
+ * What every screen has: its buttons, its name, and how the Stage shines through the app's name. The main button is the
+ * first, but for one that joins the others while the screen stands: it comes last, so that none of them moves.
  */
 interface ScreenBase<Key extends ScreenKey> {
   readonly actions: readonly ScreenAction[];

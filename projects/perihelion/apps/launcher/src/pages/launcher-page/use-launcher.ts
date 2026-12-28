@@ -6,6 +6,7 @@ import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { doCommand, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
+import { isLauncherMoving } from '#src/pages/launcher-page/launcher-update-notice.ts';
 import { type LauncherView, launcherView, type ReportsPlace } from '#src/pages/launcher-page/launcher-view.ts';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
@@ -40,7 +41,7 @@ interface ViewState {
 /**
  * The commands that wait while another one to the Stage, the installation or the Launcher is under way.
  */
-const STAGE_COMMANDS: readonly ScreenCommand[] = ['flash', 'restart', 'retry', 'soften', 'start', 'stop'];
+const STAGE_COMMANDS: readonly ScreenCommand[] = ['flash', 'move', 'restart', 'retry', 'soften', 'start', 'stop'];
 
 /**
  * The commands that wait while an answer is under way.
@@ -103,10 +104,12 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender) =>
 };
 
 /**
- * What works a screen: the page's commands to the Stage, its answers about reports, and the Show.
+ * What works a screen: the page's commands to the Stage, its answers about reports, and the Show. A Launcher that moves
+ * takes no more commands, also once the one that moved it was answered, since it is about to quit.
  */
 interface LauncherControls {
   readonly commands: CommandSender;
+  readonly isMoving: boolean;
   readonly reports: ReportsControl;
   readonly show: ShowPosition;
 }
@@ -131,10 +134,10 @@ const refusalOn = (isAboutReports: boolean, { commands, reports }: LauncherContr
  * What the buttons and the timeline of a screen do.
  */
 const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHands => {
-  const { commands, reports, show } = controls;
+  const { commands, isMoving, reports, show } = controls;
 
   return {
-    busyCommands: Array.appendAll(commands.isBusy ? STAGE_COMMANDS : [], reports.isBusy ? ANSWERS : []),
+    busyCommands: Array.appendAll(commands.isBusy || isMoving ? STAGE_COMMANDS : [], reports.isBusy ? ANSWERS : []),
     onCommand: doCommand({
       answer: reports.answer,
       close: reports.close,
@@ -193,6 +196,7 @@ export const useLauncher = (latest: LauncherSnapshot): Launcher => {
     hands: handsOf(
       {
         commands,
+        isMoving: isLauncherMoving(latest.launcherUpdate),
         reports,
         show,
       },

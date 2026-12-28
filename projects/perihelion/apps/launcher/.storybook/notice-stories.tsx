@@ -1,6 +1,6 @@
 import { Array, Function, pipe, Struct } from 'effect';
 import type { ComponentProps, ReactElement } from 'react';
-import { expect, type screen, waitFor } from 'storybook/test';
+import { expect, type screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { EmptyWindow } from '#.storybook/surroundings.tsx';
 import { Button } from '#src/shared/ui/button.tsx';
@@ -13,10 +13,32 @@ import { Notice } from '#src/shared/ui/notice.tsx';
 type DetailsCanvas = Pick<typeof screen, 'findByRole' | 'queryByRole'>;
 
 /**
+ * Where a story shows a whole screen with its notice.
+ */
+interface NoticeContext {
+  readonly canvasElement: HTMLElement;
+}
+
+/**
  * How what there is to know beside a notice is found: by its name.
  */
 export const DETAILS = {
   name: 'Details',
+};
+
+/**
+ * Opens what there is to know beside the notice of a screen, with the pointer. The notice is the one button of a screen
+ * that opens something.
+ */
+export const openNotice = async ({ canvasElement }: NoticeContext): Promise<void> => {
+  const canvas = within(canvasElement);
+
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      expanded: false,
+    }),
+  );
+  await canvas.findByRole('group', DETAILS);
 };
 
 /**

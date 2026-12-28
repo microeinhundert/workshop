@@ -13,6 +13,7 @@ import { type CommandFailure, StageNotInstalled } from '#src/pages/launcher-page
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LiveLauncher } from '#src/pages/launcher-page/live-launcher.tsx';
 import { type KeptAnswer, MEASURED_SCREENS, type MeasuredScreen } from '#tests/helpers/measured-screens.ts';
+import { moveRefusalOf } from '#tests/helpers/stuck-launchers.ts';
 
 /**
  * Props of {@link HeldLauncher}: the screen, by its name in the list the test of the layout measures.
@@ -112,21 +113,16 @@ const STAGE_ROUTES = [
 ];
 
 /**
- * What answers a restart: it is refused on a screen that a press leads to, and never answered on any other, as by a
- * Launcher that is about to restart.
+ * What answers a command that the Launcher quits for: it is refused on a screen that a press leads to, and never
+ * answered on any other, as by a Launcher that is about to quit.
  */
-const restartRoute = ({ presses }: MeasuredScreen) => {
-  const isRefused = Array.isReadonlyArrayNonEmpty(presses);
+const quittingAction = ({ presses }: MeasuredScreen, failure: () => (typeof CommandFailure)['Type']) => {
+  if (Array.isReadonlyArrayNonEmpty(presses)) {
+    return refusing(failure);
+  }
 
-  return {
-    action: isRefused
-      ? refusing(() => {
-          return LauncherNotReplaced.make({});
-        })
-      : () => {
-          return Effect.runPromise(Effect.never);
-        },
-    path: '/launcher/restart',
+  return () => {
+    return Effect.runPromise(Effect.never);
   };
 };
 
@@ -134,7 +130,21 @@ const restartRoute = ({ presses }: MeasuredScreen) => {
  * What answers every command but that about the reports.
  */
 const commandRoutes = (measured: MeasuredScreen) => {
-  return [...STAGE_ROUTES, restartRoute(measured)];
+  return [
+    ...STAGE_ROUTES,
+    {
+      action: quittingAction(measured, () => {
+        return moveRefusalOf(measured.state().launcherUpdate);
+      }),
+      path: '/launcher/move',
+    },
+    {
+      action: quittingAction(measured, () => {
+        return LauncherNotReplaced.make({});
+      }),
+      path: '/launcher/restart',
+    },
+  ];
 };
 
 /**

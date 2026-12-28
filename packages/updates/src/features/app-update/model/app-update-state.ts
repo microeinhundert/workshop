@@ -21,6 +21,28 @@ export const PlaceFault = Schema.Literals(['other-volume', 'read-only', 'translo
 export type PlaceFault = typeof PlaceFault.Type;
 
 /**
+ * A folder a Mac keeps apps in, where one can be replaced: `shared` is the one of the Mac, which only an administrator
+ * may change, and `home` the one in the home folder of the person.
+ */
+export const ApplicationsPlace = Schema.Literals(['home', 'shared']);
+
+/**
+ * A folder a Mac keeps apps in, where one can be replaced.
+ */
+export type ApplicationsPlace = typeof ApplicationsPlace.Type;
+
+/**
+ * What would have an app replaceable that is not where it is: a copy of it in a folder of apps.
+ */
+const AppMove = Schema.Struct({
+  /**
+   * Whether the app moves now, since the person asked for it. It stays so until the app has quit.
+   */
+  isUnderWay: Schema.Boolean,
+  to: ApplicationsPlace,
+});
+
+/**
  * The states an update of the app has as one of a product it installs does.
  */
 const { Checking, Downloading, Idle, Off, Ready, SetAside, Unpacking, WaitingForRoom } = UpdateState.cases;
@@ -38,6 +60,11 @@ export const AppUpdateState = Schema.Union([
    */
   Schema.TaggedStruct('NotPossible', {
     fault: PlaceFault,
+    /**
+     * What `move` would do about it, none where nothing the app can do would help: it lies in a folder of apps already,
+     * neither of them takes it, or the app names none.
+     */
+    move: Schema.OptionFromOptionalKey(AppMove),
   }),
   Off,
   /**

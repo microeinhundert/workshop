@@ -57,3 +57,12 @@ export const RESTART: ScreenAction = {
   label: 'Restart to update',
   rank: 'main',
 };
+
+/**
+ * The button that moves the Launcher to where it can update itself.
+ */
+export const MOVE: ScreenAction = {
+  command: 'move',
+  label: 'Move to Applications',
+  rank: 'main',
+};

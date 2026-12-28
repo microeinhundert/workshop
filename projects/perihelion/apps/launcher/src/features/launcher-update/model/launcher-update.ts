@@ -1,12 +1,17 @@
 import type { AppUpdate } from '@microeinhundert/updates';
 import { Context, type Effect } from 'effect';
 
-import type { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
+import type { LauncherNotMoved, LauncherNotReplaced, LauncherPlaceTaken } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 
 /**
  * How the Launcher keeps itself current, and what a person can do about it.
  */
 interface LauncherUpdating extends Pick<AppUpdate, 'changes'> {
+  /**
+   * Moves the Launcher to the Applications folder its state names, where it can update itself. This one quits for it,
+   * and the moved one opens by itself. A Stage that runs is closed first. The Launcher stays open where it fails.
+   */
+  readonly move: Effect.Effect<void, LauncherNotMoved | LauncherPlaceTaken>;
   /**
    * Is told that the page has answered, as often as it does: a newer Launcher in the place of the old one has shown
    * then that it works. Where it did so too late, the old one is put back and this one quits.

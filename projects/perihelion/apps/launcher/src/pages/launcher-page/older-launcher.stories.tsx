@@ -8,7 +8,7 @@ import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 /**
  * The two pages that only a newer Launcher helps out of. Over the buttons each says how far that one is, in the words
  * of the header's notice, and offers the restart as soon as it is ready, so that nobody has to look for a Launcher
- * somewhere else.
+ * somewhere else. That button joins behind the page's own one, which stays where it is.
  */
 const meta = preview.meta({
   ...SCREEN_META,
@@ -89,6 +89,22 @@ export const OtherVersionNotReplaceable = meta.story({
 OtherVersionNotReplaceable.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 OtherVersionNotReplaceable.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The Launcher can move to where a newer one comes, and the button behind the page's own one does it. Nothing over the
+ * buttons is longer than these three lines.
+ */
+export const OtherVersionMovable = meta.story({
+  args: {
+    screen: 'a Stage of another version in a Launcher that can move',
+  },
+  name: 'Other version, Launcher movable',
+  tags: ['picture'],
+});
+
+OtherVersionMovable.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+OtherVersionMovable.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
  * Nothing to download fits.

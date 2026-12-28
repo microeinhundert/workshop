@@ -71,10 +71,14 @@
 
   /**
    * Buttons to choose from fill the first column in equal parts, so that the note stands beside them and not away from
-   * them.
+   * them. One that stands alone is as wide as it is beside another, so that another can join it while it stays.
    */
-  & > :not([data-look='quiet'], :only-child) {
+  & > :not([data-look='quiet']) {
     flex: 1 1 0;
+
+    &:only-child {
+      flex: 0 0 calc((100% - var(--space-buttons)) / 2);
+    }
   }
 
   /**

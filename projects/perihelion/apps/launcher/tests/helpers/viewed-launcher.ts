@@ -137,6 +137,16 @@ export const noticeWhile = (update: UpdateState, snapshot = READY, state = UNTOU
 };
 
 /**
+ * What the header says while an update of the Launcher itself is that far.
+ */
+export const noticeOfLauncher = (launcherUpdate: AppUpdateState, snapshot = READY): LauncherNotice => {
+  return noticeOf({
+    ...snapshot,
+    launcherUpdate,
+  });
+};
+
+/**
  * Which screen the page shows, and whether it is a poster or a page.
  */
 export const shown = (snapshot: LauncherSnapshot, state = UNTOUCHED): readonly string[] => {

@@ -2,6 +2,7 @@ import { AppUpdateState, UpdateState, VersionMissing } from '@microeinhundert/up
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { DOWNLOADING_A_THIRD, failed, type HeldScreen, INSTALLED, LOST_WAITING, NEWER_LAUNCHER, NEWER_STAGE, PLAYING, READY, running, updating, updatingLauncher } from '#tests/helpers/held-states.ts';
+import { LAUNCHER_MOVABLE, LAUNCHER_MOVABLE_HOME, LAUNCHER_MOVING, launcherStuck } from '#tests/helpers/stuck-launchers.ts';
 
 /**
  * A newer Launcher that is downloaded.
@@ -28,6 +29,11 @@ const SET_ASIDE = AppUpdateState.cases.SetAside.make({
 });
 
 /**
+ * A Stage that waits to be started, in a Launcher that can move to where it updates itself.
+ */
+export const READY_MOVABLE = updatingLauncher(READY, LAUNCHER_MOVABLE);
+
+/**
  * How far a newer Launcher can be, on the screens a person most often sees it on, and beside a newer Stage.
  */
 export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
@@ -52,12 +58,19 @@ export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
   },
   {
     name: 'a ready Stage in a Launcher that cannot be replaced',
-    state: updatingLauncher(
-      READY,
-      AppUpdateState.cases.NotPossible.make({
-        fault: 'translocated',
-      }),
-    ),
+    state: updatingLauncher(READY, launcherStuck('translocated')),
+  },
+  {
+    name: 'a ready Stage in a Launcher that can move',
+    state: READY_MOVABLE,
+  },
+  {
+    name: 'a playing Show in a Launcher that can move',
+    state: updatingLauncher(PLAYING, LAUNCHER_MOVABLE_HOME),
+  },
+  {
+    name: 'a playing Show in a Launcher that moves',
+    state: updatingLauncher(PLAYING, LAUNCHER_MOVING),
   },
   {
     name: 'a closed Stage while a newer Launcher waits for room',
@@ -78,6 +91,11 @@ const MISMATCHED = running(StageRun.cases.VersionMismatch.make({}));
  * The same while a newer Launcher is ready.
  */
 export const MISMATCHED_READY = updatingLauncher(MISMATCHED, NEWER_READY);
+
+/**
+ * The same in a Launcher that can move to where a newer one comes.
+ */
+export const MISMATCHED_MOVABLE = updatingLauncher(MISMATCHED, LAUNCHER_MOVABLE_HOME);
 
 /**
  * No Stage that fits both this kind of computer and the Launcher.
@@ -104,12 +122,11 @@ export const OLDER_LAUNCHER_SCREENS: readonly HeldScreen[] = [
   },
   {
     name: 'a Stage of another version in a Launcher that cannot be replaced',
-    state: updatingLauncher(
-      MISMATCHED,
-      AppUpdateState.cases.NotPossible.make({
-        fault: 'other-volume',
-      }),
-    ),
+    state: updatingLauncher(MISMATCHED, launcherStuck('other-volume')),
+  },
+  {
+    name: 'a Stage of another version in a Launcher that can move',
+    state: MISMATCHED_MOVABLE,
   },
   {
     name: 'no Stage for this computer',

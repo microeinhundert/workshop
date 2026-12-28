@@ -5,11 +5,10 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer, MutableRef, Path, type PlatformError } from 'effect';
 
 import { AppUpdateState } from '#src/features/app-update/model/app-update-state.ts';
-import { failureReason } from '#src/features/install/model/failure-reason.ts';
 import { VersionNumber } from '#src/features/version-list/model/version.ts';
 import { AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
-import { freshEditor, offerPackaged, stateKindsOf, statesOfLook, statesTo, type TestEditor, whileRunning } from '#tests/helpers/editor-updates.ts';
+import { freshEditor, offerPackaged, reasonsOf, stateKindsOf, statesOfLook, statesTo, type TestEditor, whileRunning } from '#tests/helpers/editor-updates.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { CODESIGN, ran, sealedApp } from '#tests/helpers/sealed-app.ts';
 
@@ -100,7 +99,7 @@ layer(INSTALL_PLATFORM, {
       const states = yield* whileRunning(editor, statesOfLook);
 
       deepStrictEqual(stateKindsOf(states), ['Checking', 'Downloading', 'Unpacking', 'Idle']);
-      deepStrictEqual(Array.map(MutableRef.get(editor.failures), failureReason), ['The seal of Editor.app does not hold: a sealed resource is missing or invalid']);
+      deepStrictEqual(reasonsOf(editor), ['The seal of Editor.app does not hold: a sealed resource is missing or invalid']);
     });
   });
 });

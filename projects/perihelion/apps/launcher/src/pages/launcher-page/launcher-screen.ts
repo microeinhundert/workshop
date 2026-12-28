@@ -104,7 +104,7 @@ const UNPACKING_POSTER: StagePoster = {
 };
 
 /**
- * The poster of an installed Stage.
+ * The poster of an installed Stage. It says whose version it names, since the header may name one of the Launcher.
  */
 const readyPoster = (version: string): StagePoster => {
   return {
@@ -115,7 +115,7 @@ const readyPoster = (version: string): StagePoster => {
       kind: 'lit',
     },
     title: 'The Stage is ready',
-    words: [`Version ${version} opens in its own window.`, 'You play the Show from here.'],
+    words: [`Stage ${version} opens in its own window.`, 'You play the Show from here.'],
   };
 };
 

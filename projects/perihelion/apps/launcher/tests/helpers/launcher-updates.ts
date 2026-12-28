@@ -4,7 +4,7 @@ import { AppUpdateState, VersionNumber } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
 import { AppManifest, type AppOpening, AppSeal } from '@microeinhundert/updates/mac-app';
 import { bundledManifest, macAppOffer, type OfferingSource, offeringSource, PLENTY, roomOf, WHOLE_SEAL, withUnusedHandOver } from '@microeinhundert/updates/testing';
-import { Effect, FileSystem, Layer, MutableRef, Option, Path, Predicate, Stream } from 'effect';
+import { Effect, FileSystem, Layer, MutableRef, Number, Option, Path, Predicate, Ref, Stream } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { launcherUpdateLayerNoDeps } from '#src/features/launcher-update/lib/launcher-updater.ts';
@@ -46,6 +46,7 @@ export const appLauncher = Effect.gen(function* () {
     ...offering,
     folder: yield* temporaryDirectory(),
     identity: ThisLauncher.of({
+      applications: Option.none(),
       bundle: Option.some(path.join(applications, LAUNCHER.bundle)),
       platform: THIS_PLATFORM,
       source: Option.some(offering.source),
@@ -75,6 +76,39 @@ export const offeredLauncher = Effect.gen(function* () {
   });
 
   return launcher;
+});
+
+/**
+ * A Launcher that macOS runs from a temporary place, which may move to a stand-in for the Applications folder, and the
+ * path it would have there.
+ */
+export const misplacedLauncher = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const launcher = yield* appLauncher;
+
+  const root = yield* temporaryDirectory({
+    [`AppTranslocation/5B0F2D3C/d/${LAUNCHER.executable}`]: '#!/bin/sh\n',
+    'Applications/Other.app/Contents/Info.plist': 'another app\n',
+  });
+
+  const shared = path.join(root, 'Applications');
+
+  const misplaced: AppLauncher = {
+    ...launcher,
+    identity: ThisLauncher.of({
+      ...launcher.identity,
+      applications: Option.some({
+        home: path.join(root, 'home', 'Applications'),
+        shared,
+      }),
+      bundle: Option.some(path.join(root, 'AppTranslocation', '5B0F2D3C', 'd', LAUNCHER.bundle)),
+    }),
+  };
+
+  return {
+    launcher: misplaced,
+    moved: path.join(shared, LAUNCHER.bundle),
+  };
 });
 
 /**
@@ -111,6 +145,17 @@ const aroundUpdate = ({ folder, identity, opening }: AppLauncher, quit: Effect.E
 export const whileOpen = <Value, Failure, Requirements>(launcher: AppLauncher, use: (update: LauncherUpdate['Service']) => Effect.Effect<Value, Failure, Requirements>, quit = Effect.void) => {
   return Effect.flatMap(LauncherUpdate, use).pipe(provideBuilt(updateLayer.pipe(Layer.provide(aroundUpdate(launcher, quit)))), withUnusedHandOver);
 };
+
+/**
+ * Opens a Launcher for as long as the effect runs, and gives how often it was asked to quit meanwhile.
+ */
+export const quitsWhileOpen = Effect.fnUntraced(function* <Value, Failure, Requirements>(launcher: AppLauncher, use: (update: LauncherUpdate['Service']) => Effect.Effect<Value, Failure, Requirements>) {
+  const quits = yield* Ref.make(0);
+
+  yield* whileOpen(launcher, use, Ref.update(quits, Number.increment));
+
+  return yield* Ref.get(quits);
+});
 
 /**
  * The states of the update of a Launcher up to the first of this kind, the last one that.

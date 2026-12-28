@@ -3,9 +3,10 @@ import { Array, Effect, FileSystem, MutableRef, Option, Path, Predicate, Record,
 
 import { openAppUpdate } from '#src/features/app-update/lib/app-updater.ts';
 import type { AppOpening } from '#src/features/app-update/model/app-start.ts';
-import type { RunningApp } from '#src/features/app-update/model/app-update-settings.ts';
+import type { ApplicationsFolders, RunningApp } from '#src/features/app-update/model/app-update-settings.ts';
 import { AppUpdateState } from '#src/features/app-update/model/app-update-state.ts';
 import type { AppUpdate } from '#src/features/app-update/model/app-update.ts';
+import { failureReason } from '#src/features/install/model/failure-reason.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import { Platform, VersionNumber } from '#src/features/version-list/model/version.ts';
@@ -56,12 +57,20 @@ interface EditorMac {
  */
 export interface TestEditor extends EditorMac, Omit<OfferingSource, 'source'> {
   readonly app: RunningApp;
+  /**
+   * The folders it may move to, none where a test says nothing of them.
+   */
+  readonly applications: Option.Option<ApplicationsFolders>;
   readonly failures: MutableRef.MutableRef<readonly InstallFailure[]>;
   readonly folder: string;
   /**
    * What the start of the editor gave.
    */
   readonly opening: MutableRef.MutableRef<AppOpening>;
+  /**
+   * How often it was asked to quit. It goes on, since only the test that opened it ends it.
+   */
+  readonly quits: MutableRef.MutableRef<number>;
 }
 
 /**
@@ -94,11 +103,13 @@ export const freshEditor = Effect.gen(function* () {
       system: '15.7.2',
       version: RUNNING,
     },
+    applications: Option.none(),
     failures: MutableRef.make<readonly InstallFailure[]>([]),
     folder: yield* temporaryDirectory(),
     free: MutableRef.make(PLENTY),
     manifest: MutableRef.make(manifest),
     opening: MutableRef.make(PLAIN_OPENING),
+    quits: MutableRef.make(0),
     seal: MutableRef.make(WHOLE_SEAL),
     source: MutableRef.make(Option.some(source)),
   };
@@ -177,6 +188,7 @@ const sealOf = ({ seal }: TestEditor) => {
 export const whileRunning = <Value, Failure, Requirements>(editor: TestEditor, use: (update: AppUpdate) => Effect.Effect<Value, Failure, Requirements>) => {
   const update = openAppUpdate({
     app: editor.app,
+    applications: editor.applications,
     folder: editor.folder,
     onFailed: (failure) => {
       return Effect.sync(() => {
@@ -185,6 +197,9 @@ export const whileRunning = <Value, Failure, Requirements>(editor: TestEditor, u
     },
     opening: MutableRef.get(editor.opening),
     product: EDITOR,
+    quit: Effect.sync(() => {
+      MutableRef.increment(editor.quits);
+    }),
     source: MutableRef.get(editor.source),
   });
 
@@ -241,6 +256,13 @@ export const stateKindsOf = (states: readonly AppUpdateState[]) => {
  */
 export const failuresOf = ({ failures }: TestEditor) => {
   return Array.map(MutableRef.get(failures), Struct.get('_tag'));
+};
+
+/**
+ * Why each update of an editor failed, in the words of a log.
+ */
+export const reasonsOf = ({ failures }: TestEditor) => {
+  return Array.map(MutableRef.get(failures), failureReason);
 };
 
 /**

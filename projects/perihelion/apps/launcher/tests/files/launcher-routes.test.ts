@@ -5,6 +5,7 @@ import { Effect, String } from 'effect';
 import * as answerFlashWarning from '#src/app/http/answer-flash-warning.ts';
 import * as changes from '#src/app/http/changes.ts';
 import * as chooseReports from '#src/app/http/choose-reports.ts';
+import * as moveLauncher from '#src/app/http/move-launcher.ts';
 import * as restartLauncher from '#src/app/http/restart-launcher.ts';
 import * as retryInstall from '#src/app/http/retry-install.ts';
 import * as setTransport from '#src/app/http/set-transport.ts';
@@ -22,6 +23,7 @@ import { buildOf } from '#tests/helpers/server-build.ts';
 const BUILD = buildOf({
   changes,
   'install/retry': retryInstall,
+  'launcher/move': moveLauncher,
   'launcher/restart': restartLauncher,
   'reports/choice': chooseReports,
   'reports/page-fault': takePageFault,
@@ -62,6 +64,10 @@ describe('the routes of the page', () => {
     {
       call: 'restart the Launcher',
       form: formOf('restart'),
+    },
+    {
+      call: 'move the Launcher',
+      form: formOf('move'),
     },
     {
       call: 'stop',
@@ -129,15 +135,26 @@ describe('the routes of the page', () => {
     });
   });
 
-  it.effect('answer a restart for which no newer Launcher can take the place as data', () => {
+  it.effect.each([
+    {
+      failure: 'LauncherNotReplaced',
+      form: formOf('restart'),
+      what: 'a restart for which no newer Launcher can take the place',
+    },
+    {
+      failure: 'LauncherPlaceTaken',
+      form: formOf('move'),
+      what: 'a move to where another Launcher lies',
+    },
+  ])('answer $what as data', ({ failure, form }) => {
     return Effect.gen(function* () {
-      const { status, text } = yield* sentForm(formOf('restart'), {
+      const { status, text } = yield* sentForm(form, {
         install: INSTALLED,
         isRefusing: true,
       });
 
       assert.strictEqual(status, 200);
-      assert.include(text, 'LauncherNotReplaced');
+      assert.include(text, failure);
     });
   });
 

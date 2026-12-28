@@ -1,6 +1,6 @@
 import { Array } from 'effect';
 
-import { MISMATCHED_READY } from '#tests/helpers/held-launcher-screens.ts';
+import { MISMATCHED_MOVABLE, MISMATCHED_READY, READY_MOVABLE } from '#tests/helpers/held-launcher-screens.ts';
 import { HELD_SCREENS } from '#tests/helpers/held-screens.ts';
 import { DOWNLOADING, type HeldStateMaker, LOST, LOST_UNPACKING, LOST_WAITING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-states.ts';
 
@@ -115,6 +115,32 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
       },
     ],
     state: MISMATCHED_READY,
+  },
+  {
+    answer: 'agreed',
+    name: 'a move to where another Launcher lies',
+    presses: [
+      {
+        button: 'Launcher can’t update',
+        shown: 'A copy in the Applications folder can update itself.',
+      },
+      {
+        button: 'Move to Applications',
+        shown: 'Quit this one and open that, or delete that and try again.',
+      },
+    ],
+    state: READY_MOVABLE,
+  },
+  {
+    answer: 'agreed',
+    name: 'a move that failed',
+    presses: [
+      {
+        button: 'Move to Applications',
+        shown: 'Drag it to Applications yourself, and open it there.',
+      },
+    ],
+    state: MISMATCHED_MOVABLE,
   },
   {
     answer: 'none',

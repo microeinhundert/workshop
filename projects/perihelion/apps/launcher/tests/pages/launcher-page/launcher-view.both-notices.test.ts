@@ -1,10 +1,11 @@
 import { describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { AppUpdateState, UpdateState, VersionNumber } from '@microeinhundert/updates';
+import { type AppUpdateState, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Option } from 'effect';
 
 import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import { LAUNCHER_ARRIVING, LAUNCHER_READY, RESTART, STAGE_READY } from '#tests/helpers/launcher-notices.ts';
+import { LAUNCHER_MOVABLE, LAUNCHER_MOVING, launcherStuck } from '#tests/helpers/stuck-launchers.ts';
 import { noticeOf, READY } from '#tests/helpers/viewed-launcher.ts';
 
 /**
@@ -87,11 +88,21 @@ describe('the notice of the header, for a newer Launcher and a newer Stage', () 
     },
     {
       glance: 'New Stage ready',
-      launcherUpdate: AppUpdateState.cases.NotPossible.make({
-        fault: 'translocated',
-      }),
+      launcherUpdate: launcherStuck('translocated'),
       update: STAGE_READY,
       what: 'what is new before what cannot be',
+    },
+    {
+      glance: 'Launcher can’t update',
+      launcherUpdate: LAUNCHER_MOVABLE,
+      update: STAGE_READY,
+      what: 'the Launcher where the person can have it moved',
+    },
+    {
+      glance: 'Launcher moving',
+      launcherUpdate: LAUNCHER_MOVING,
+      update: STAGE_ARRIVING,
+      what: 'the Launcher while it moves',
     },
   ])('says at a glance $what', ({ glance, launcherUpdate, update }) => {
     const notice = noticeOf({

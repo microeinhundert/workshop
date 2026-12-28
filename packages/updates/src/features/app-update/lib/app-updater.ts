@@ -2,6 +2,7 @@ import { Array, Context, Effect, FileSystem, Function, Option, Path, Predicate, 
 import { ChildProcessSpawner } from 'effect/process';
 
 import { askedHandOver, makeReady } from '#src/features/app-update/lib/app-leaving.ts';
+import { askedMove } from '#src/features/app-update/lib/app-moving.ts';
 import { beginTrial } from '#src/features/app-update/lib/app-trial.ts';
 import { recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
@@ -27,6 +28,7 @@ import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import { withDamaged } from '#src/features/install/model/version-history.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
 import type { Version, VersionNumber } from '#src/features/version-list/model/version.ts';
+import { AppSeal } from '#src/shared/api/app-seal.ts';
 
 /**
  * Shows that the disk lacks room for a newer Version.
@@ -196,9 +198,9 @@ const keepLooking = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
- * The services a change is made with, for an app that asks for one without any.
+ * The services a change or a move is made with, for an app that asks for one without any.
  */
-const handOverServices = Effect.map(Effect.context<ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HandOverMeans, Path.Path));
+const handOverServices = Effect.map(Effect.context<AppSeal | ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path>(), Context.pick(AppSeal, ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HandOverMeans, Path.Path));
 
 /**
  * Tells the app why its start could not look after the update, where that is so: no log was open then.
@@ -222,6 +224,7 @@ const withoutUpdate = (confirm: AppUpdate['confirm']): AppUpdate => {
     changes: Stream.succeed(AppUpdateState.cases.Off.make({})),
     confirm,
     handOver: Effect.succeed(false),
+    move: Effect.succeed('failed'),
   };
 };
 
@@ -233,6 +236,7 @@ const withUpdate = (updatable: UpdatableApp, confirm: AppUpdate['confirm'], serv
     changes: SubscriptionRef.changes(updatable.progress).pipe(Stream.map(toldOf), Stream.changes),
     confirm,
     handOver: Effect.provideContext(askedHandOver(updatable), services),
+    move: Effect.provideContext(askedMove(updatable), services),
   };
 };
 

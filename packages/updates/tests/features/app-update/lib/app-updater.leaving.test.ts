@@ -136,6 +136,7 @@ layer(INSTALL_PLATFORM, {
       const record = yield* readJson(path.join(editor.folder, 'hand-over'), 'awaited.json');
 
       assert.isTrue(leaves);
+      assert.strictEqual(MutableRef.get(editor.quits), 1);
       deepStrictEqual(record, {
         bundle,
         version: NEWER_EDITOR,
@@ -155,6 +156,7 @@ layer(INSTALL_PLATFORM, {
 
       assert.isFalse(leaves);
       assertNone(record);
+      assert.strictEqual(MutableRef.get(editor.quits), 0);
     });
   });
 
@@ -194,6 +196,7 @@ layer(INSTALL_PLATFORM, {
         state,
         AppUpdateState.cases.NotPossible.make({
           fault: 'unwritable',
+          move: Option.none(),
         }),
       );
       assertNone(record);
@@ -214,12 +217,13 @@ layer(INSTALL_PLATFORM, {
       leave: givenUp,
       occasion: 'and whoever asked is gone meanwhile',
     },
-  ])('keeps the one it leaves for, also where a still newer one arrives $occasion', ({ leave }) => {
+  ])('quits, and keeps the one it leaves for, also where a still newer one arrives $occasion', ({ leave }) => {
     return Effect.gen(function* () {
       const editor = yield* readyEditor;
       const state = yield* stateAfterNewest(editor, leave);
       const kept = yield* keptEditors(editor);
 
+      assert.strictEqual(MutableRef.get(editor.quits), 1);
       assert.include(kept, NEWER_EDITOR);
       assertSome(
         state,

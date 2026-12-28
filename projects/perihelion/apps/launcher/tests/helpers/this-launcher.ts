@@ -3,12 +3,12 @@ import type { AppOpening } from '@microeinhundert/updates/mac-app';
 import { Array, Effect, Layer, Option, Ref, Stream } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
-import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
+import { LauncherNotReplaced, LauncherPlaceTaken } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 
 /**
- * Where the update of a Launcher writes down what it was told, and whether it refuses to restart.
+ * Where the update of a Launcher writes down what it was told, and whether it refuses to restart or to move.
  */
 interface RecordedUpdate {
   readonly calls: Ref.Ref<readonly string[]>;
@@ -19,6 +19,7 @@ interface RecordedUpdate {
  * A Launcher that lies in no app, and whose build names no place to download from.
  */
 export const PRIVATE_LAUNCHER = ThisLauncher.of({
+  applications: Option.none(),
   bundle: Option.none(),
   platform: THIS_PLATFORM,
   source: Option.none(),
@@ -48,8 +49,15 @@ const refuseRestart = Effect.failSync(() => {
 });
 
 /**
+ * What becomes of a move that is asked for where another Launcher lies already.
+ */
+const refuseMove = Effect.failSync(() => {
+  return LauncherPlaceTaken.make({});
+});
+
+/**
  * The update of a Launcher, which stays as it is and writes down in `calls` what it was told. Where it refuses, no
- * newer Launcher takes its place.
+ * newer Launcher takes its place, and it moves nowhere.
  */
 export const recordedUpdateLayer = ({ calls, isRefusing = false }: RecordedUpdate, state: AppUpdateState = AppUpdateState.cases.Off.make({})) => {
   /**
@@ -63,6 +71,7 @@ export const recordedUpdateLayer = ({ calls, isRefusing = false }: RecordedUpdat
     LauncherUpdate,
     LauncherUpdate.of({
       changes: Stream.succeed(state),
+      move: isRefusing ? refuseMove : told('move the Launcher'),
       pageAnswered: told('the page has answered'),
       restart: isRefusing ? refuseRestart : told('restart the Launcher'),
     }),

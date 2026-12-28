@@ -1,7 +1,7 @@
 import { Function, Option, Predicate } from 'effect';
 
 import type { SetAsideVersion } from '#src/features/app-update/model/app-start.ts';
-import { AppUpdateState, type PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
+import { type ApplicationsPlace, AppUpdateState, type PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
 import type { VersionNumber } from '#src/features/version-list/model/version.ts';
 
@@ -24,6 +24,14 @@ export interface AppProgress {
    */
   readonly fault: Option.Option<PlaceFault>;
   /**
+   * Whether the app moves to another place now.
+   */
+  readonly isMoving: boolean;
+  /**
+   * The folder in which the app could be replaced, none where there is no fault, or no folder that would help.
+   */
+  readonly newPlace: Option.Option<ApplicationsPlace>;
+  /**
    * The newer Version that did not work, where the app found itself back in its place as it was opened.
    */
   readonly setAside: Option.Option<SetAsideVersion>;
@@ -40,6 +48,8 @@ export interface AppProgress {
 export const progressFrom = (setAside: AppProgress['setAside']): AppProgress => {
   return {
     fault: Option.none(),
+    isMoving: false,
+    newPlace: Option.none(),
     setAside,
     staged: Option.none(),
     step: AppUpdateState.cases.Idle.make({}),
@@ -69,10 +79,16 @@ const isQuiet = Predicate.or(AppUpdateState.guards.Checking, AppUpdateState.guar
  * 3. A newer Version is on its way.
  * 4. The last one was set aside.
  */
-export const toldOf = ({ fault, setAside, staged, step }: AppProgress): AppUpdateState => {
+export const toldOf = ({ fault, isMoving, newPlace, setAside, staged, step }: AppProgress): AppUpdateState => {
   const notPossible = Option.map(fault, (known): AppUpdateState => {
     return AppUpdateState.cases.NotPossible.make({
       fault: known,
+      move: Option.map(newPlace, (to) => {
+        return {
+          isUnderWay: isMoving,
+          to,
+        };
+      }),
     });
   });
 

@@ -1,7 +1,8 @@
 import { Effect, FileSystem, Match, Option, Path, type PlatformError, Schema, String } from 'effect';
 
 import { isWithin } from '#src/features/app-update/api/bundle-moves.ts';
-import type { PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
+import type { ApplicationsFolders } from '#src/features/app-update/model/app-update-settings.ts';
+import type { ApplicationsPlace, PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 
 /**
@@ -50,21 +51,21 @@ const writingFault = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * Whether an app is on another volume than the folder its newer Versions are kept in, which is made where there is
- * none.
+ * Whether an app, or a folder one is to be in, is on another volume than the folder its newer Versions are kept in,
+ * which is made where there is none.
  */
-const volumeFault = Effect.fnUntraced(function* (bundle: string, folder: string) {
+const volumeFault = Effect.fnUntraced(function* (place: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   yield* fileSystem.makeDirectory(folder, {
     recursive: true,
   });
 
-  const [app, kept] = yield* Effect.all([fileSystem.stat(bundle), fileSystem.stat(folder)], {
+  const [there, kept] = yield* Effect.all([fileSystem.stat(place), fileSystem.stat(folder)], {
     concurrency: 'unbounded',
   });
 
-  if (app.dev === kept.dev) {
+  if (there.dev === kept.dev) {
     return Option.none<PlaceFault>();
   }
 
@@ -105,4 +106,45 @@ export const findPlaceFault = Effect.fn('findPlaceFault')(function* (bundle: str
   }
 
   return yield* volumeFault(bundle, folder);
+}, orUnusable);
+
+/**
+ * The folders of apps in the order an app moves to them: whoever may change the one of the Mac looks for an app there.
+ */
+const PLACES: readonly ApplicationsPlace[] = ['shared', 'home'];
+
+/**
+ * Whether an app could be replaced in a folder of apps. One that is not there yet is made as the app moves, so the
+ * folder it would lie in is asked in its place.
+ */
+const takesApps = Effect.fnUntraced(function* (applications: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const isThere = yield* fileSystem.exists(applications);
+  const changed = isThere ? applications : path.dirname(applications);
+  const fault = yield* writingFault(changed);
+
+  if (Option.isSome(fault)) {
+    return false;
+  }
+
+  return yield* Effect.map(volumeFault(changed, folder), Option.isNone);
+});
+
+/**
+ * Looks for the folder of apps in which an app could be replaced that cannot where it is. There is none for an app that
+ * lies in one of them already: what is in its way there, another place would not change.
+ */
+export const findNewPlace = Effect.fn('findNewPlace')(function* (bundle: string, folder: string, applications: ApplicationsFolders) {
+  const present = yield* Effect.findFirst(PLACES, (place) => {
+    return isWithin(bundle, applications[place]);
+  });
+
+  if (Option.isSome(present)) {
+    return Option.none<ApplicationsPlace>();
+  }
+
+  return yield* Effect.findFirst(PLACES, (place) => {
+    return takesApps(applications[place], folder);
+  });
 }, orUnusable);

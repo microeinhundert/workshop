@@ -1,7 +1,7 @@
-import { expect, userEvent, within } from 'storybook/test';
+import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
-import { DETAILS } from '#.storybook/notice-stories.tsx';
+import { DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -19,16 +19,7 @@ const meta = preview.meta({
   component: HeldLauncher,
   play: async (context) => {
     await SCREEN_META.play(context);
-
-    const canvas = within(context.canvasElement);
-
-    // The notice is the one button that opens something.
-    await userEvent.hover(
-      canvas.getByRole('button', {
-        expanded: false,
-      }),
-    );
-    await canvas.findByRole('group', DETAILS);
+    await openNotice(context);
   },
   title: 'Screens/Launcher updates',
 });
@@ -94,7 +85,7 @@ BothAtOnce.test('says that the restart closes the Stage, and how far the newer o
 
 /**
  * macOS opened it from a temporary place, where nothing can be replaced. It says so before it downloads anything, with
- * what to do about it.
+ * what to do about it by hand, as long as the Launcher does not offer to move itself.
  */
 export const LauncherNotReplaceable = meta.story({
   args: {

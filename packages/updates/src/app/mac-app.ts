@@ -4,7 +4,7 @@ export { openAppUpdate } from '#src/features/app-update/lib/app-updater.ts';
 
 export { type AppOpening, AppStart, type SetAsideVersion } from '#src/features/app-update/model/app-start.ts';
 
-export type { AppUpdateSettings, RunningApp } from '#src/features/app-update/model/app-update-settings.ts';
+export type { ApplicationsFolders, AppUpdateSettings, RunningApp } from '#src/features/app-update/model/app-update-settings.ts';
 
 export { AppManifest } from '#src/shared/api/app-manifest.ts';
 

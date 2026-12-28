@@ -4,10 +4,15 @@ import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts
 
 /**
  * The means of a change that comes to nothing: the test that begins it runs on, so the script that waits for its end
- * gives it up after a moment, in which the test finds its record, and what would open an app opens none.
+ * gives it up after a moment, in which the test finds its record, and what would open an app opens none. What copies an
+ * app is a program every machine has.
  */
 const UNUSED_MEANS: typeof HandOverMeans.Service = {
   confirming: Duration.seconds(1),
+  copier: {
+    options: ['-R'],
+    program: '/bin/cp',
+  },
   ended: Duration.seconds(1),
   opener: '/bin/echo',
   overdue: Duration.minutes(3),

@@ -1,6 +1,7 @@
 import type { Effect, Option } from 'effect';
 
 import type { AppOpening } from '#src/features/app-update/model/app-start.ts';
+import type { ApplicationsPlace } from '#src/features/app-update/model/app-update-state.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { MacAppProduct } from '#src/features/version-list/model/mac-app.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
@@ -24,10 +25,20 @@ export interface RunningApp {
 }
 
 /**
+ * The path of each folder a Mac keeps apps in: `/Applications`, and `Applications` in the home folder of the person,
+ * which need not be there.
+ */
+export type ApplicationsFolders = { readonly [Place in ApplicationsPlace]: string };
+
+/**
  * What the update of an app is told by the app.
  */
 export interface AppUpdateSettings {
   readonly app: RunningApp;
+  /**
+   * The folders the app may move to where it cannot be replaced, none for an app that does not offer to.
+   */
+  readonly applications: Option.Option<ApplicationsFolders>;
   /**
    * Runs the fetching of a newer Version up to the unpacked and checked one, as a trace of the app's own does. It is
    * run as it is where the app has none, and nothing runs around a look that finds none.
@@ -46,6 +57,11 @@ export interface AppUpdateSettings {
    */
   readonly opening: AppOpening;
   readonly product: MacAppProduct;
+  /**
+   * Quits the app, and ends as the quit has begun. It is run once `handOver` or `move` has another app open as soon as
+   * this one has quit, also where whoever asked for that is gone, and each time either is asked for again until then.
+   */
+  readonly quit: Effect.Effect<void>;
   /**
    * Where newer Versions of the app are downloaded from, none where it was built without a source: it then asks for
    * none.

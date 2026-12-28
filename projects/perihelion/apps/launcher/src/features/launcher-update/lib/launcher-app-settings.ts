@@ -1,5 +1,5 @@
 import type { AppStartSettings } from '@microeinhundert/updates/mac-app';
-import { Effect, Path } from 'effect';
+import { Effect, Path, Struct } from 'effect';
 
 import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
@@ -12,13 +12,13 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 export const launcherAppSettings = Effect.gen(function* () {
   const path = yield* Path.Path;
   const launcherFolder = yield* LauncherFolder;
-  const { source, ...app } = yield* ThisLauncher;
+  const thisLauncher = yield* ThisLauncher;
 
   const settings: AppStartSettings = {
-    app,
+    app: Struct.pick(thisLauncher, ['bundle', 'platform', 'system', 'version']),
     folder: path.join(launcherFolder, 'launcher'),
     product: LAUNCHER,
-    source,
+    source: thisLauncher.source,
   };
 
   return settings;

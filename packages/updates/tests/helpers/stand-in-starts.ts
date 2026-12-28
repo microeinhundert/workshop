@@ -77,10 +77,14 @@ export interface StandInStart {
 const NEWER_BUILD = '1.5.0';
 
 /**
- * How long everything may take in a test.
+ * How long everything may take in a test, and what copies an app on every machine.
  */
-const SHORT_MEANS = {
+export const SHORT_MEANS: Omit<typeof HandOverMeans.Service, 'opener'> = {
   confirming: Duration.seconds(2),
+  copier: {
+    options: ['-R'],
+    program: '/bin/cp',
+  },
   ended: Duration.seconds(1),
   overdue: Duration.minutes(3),
   quitting: Duration.seconds(5),

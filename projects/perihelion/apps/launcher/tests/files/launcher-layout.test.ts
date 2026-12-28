@@ -103,7 +103,7 @@ const openedScreen = Effect.fnUntraced(function* ({ answer, presses, state }: Me
   const { application, page } = yield* openedLauncher(launcherBuild.folder, {
     PERIHELION_SENTRY_DSN: NOWHERE,
     STAND_IN_FOLDER: folder,
-    STAND_IN_REFUSES_RESTART: 'true',
+    STAND_IN_REFUSES_TO_QUIT: 'true',
     STAND_IN_STATE: held,
   });
 
