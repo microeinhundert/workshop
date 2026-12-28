@@ -7,12 +7,6 @@ import { Array, Function, Option, pipe, Record, Result, Schema, String } from 'e
 export const BUILD_STEP = 'tooling/pack/build-if-stale.ts';
 
 /**
- * The scripts that report on the code a package reads: run on a stale build of a kit, each would report on the kit as
- * it was.
- */
-const REPORTING_SCRIPTS: readonly string[] = ['lint', 'test', 'test:coverage', 'typecheck'];
-
-/**
  * The part of a workspace's `turbo.json` that says which tasks run before which.
  */
 const TurboSchema = Schema.fromJsonString(
@@ -49,8 +43,8 @@ export interface StepDeparture {
    */
   readonly buildTask: string;
   /**
-   * Whether the `pre` script runs the kit's step, which the `turbo.json` gives no reason for; otherwise the `turbo.json`
-   * says that the script reads the build, and no step rebuilds a stale one.
+   * Whether the `pre` script runs the kit's step, which the `turbo.json` gives no reason for; otherwise the
+   * `turbo.json` says that the script reads the build, and no step rebuilds a stale one.
    */
   readonly isRebuilt: boolean;
   readonly kit: SteppedKit;
@@ -93,7 +87,7 @@ const withAwaited = (turbo: typeof TurboSchema.Type, tasks: readonly string[]): 
  * The names a workspace's `turbo.json` may give the build of a kit, the usual one first: `<package>#build`, and `build`
  * for its own.
  */
-const buildTasks = (workspace: Workspace, kit: SteppedKit): Array.NonEmptyReadonlyArray<string> => {
+const buildTasks = (workspace: Workspace, kit: SteppedKit): readonly [string, ...string[]] => {
   const named = `${kit.name}#build`;
 
   if (kit.name === workspace.name) {
@@ -104,18 +98,15 @@ const buildTasks = (workspace: Workspace, kit: SteppedKit): Array.NonEmptyReadon
 };
 
 /**
- * The scripts of a workspace that report on its code, with each kit whose build the workspace's `turbo.json` says they
- * read and whose step their `pre` script does not run, or the other way round.
+ * The scripts of a workspace, with each kit whose build the workspace's `turbo.json` says they read and whose step
+ * their `pre` script does not run, or the other way round. A script does not read what it writes itself: a kit's
+ * `build` has no step to rebuild its own.
  */
 export const stepDepartures = (workspace: Workspace, turbo: typeof TurboSchema.Type, kits: readonly SteppedKit[]): readonly StepDeparture[] => {
   const scripts = workspace.manifest.scripts ?? {};
 
-  const written = Array.filter(REPORTING_SCRIPTS, (script) => {
-    return Record.has(scripts, script);
-  });
-
-  return Array.flatMap(written, (script) => {
-    const awaited = withAwaited(turbo, [script]);
+  return Array.flatMap(Record.keys(scripts), (script) => {
+    const awaited = pipe(withAwaited(turbo, [script]), Array.difference([script]));
     const before = pipe(Record.get(scripts, `pre${script}`), Option.getOrElse(Function.constant('')), String.split(' && '));
 
     return Array.filterMap(kits, (kit) => {
