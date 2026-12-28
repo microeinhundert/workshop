@@ -5,11 +5,10 @@ import { Array, Config, Duration, Effect, Function, Match, Schema, Stdio } from 
 import { servedStage, standInState } from '#tests/helpers/playback/stand-in-stage.ts';
 
 /**
- * How the stand-in behaves: as the Stage does, as one that loads for a while first, without ever answering, or deaf to
- * the polite signal to end. Two of them end by themselves before they run: with a fault, or as where a person closes
- * the Stage's own window while it loads.
+ * How the stand-in behaves: as the Stage does, as one that loads for a while first, or deaf to the polite signal to
+ * end. One that never serves is the shell that would have started this.
  */
-const Habit = Schema.Literals(['serving', 'late', 'silent', 'stubborn', 'crashing', 'closing']);
+const Habit = Schema.Literals(['serving', 'late', 'stubborn']);
 
 /**
  * How long a late stand-in is there before it listens.
@@ -40,11 +39,6 @@ const served = Effect.gen(function* () {
 }).pipe(Effect.scoped);
 
 /**
- * Waits for the end of the test, awake, since a process with nothing to wait for would end by itself.
- */
-const idle = Effect.forever(Effect.sleep(Duration.seconds(1)));
-
-/**
  * Behaves as `STAGE_HABIT` says until it is ended. The shell that starts it has written its process id.
  */
 const program = Effect.gen(function* () {
@@ -55,14 +49,9 @@ const program = Effect.gen(function* () {
     Match.when('late', () => {
       return Effect.delay(served, LOADING);
     }),
-    Match.when('silent', Function.constant(idle)),
     Match.when('stubborn', () => {
       return Effect.uninterruptible(served);
     }),
-    Match.when('crashing', () => {
-      return Effect.die('The stand-in crashes before it runs.');
-    }),
-    Match.when('closing', Function.constant(Effect.void)),
     Match.exhaustive,
   );
 });

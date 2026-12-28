@@ -3,7 +3,7 @@ import { DigitsNumberSchema, PROCESS_GRACE, type ProcessRun, runProcess, signalP
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { type InstalledVersion, VersionNumber } from '@microeinhundert/updates';
-import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
+import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -124,6 +124,20 @@ const linesOf = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * What a stand-in does once it has noted its process. Node loads for seconds on a busy machine, so only one that serves
+ * waits for it: the shell itself ends as one that crashes or is closed does, and is silent.
+ */
+const behaviourOf = (habit: StandInHabit, serving: string) => {
+  return Match.value(habit).pipe(
+    Match.when('crashing', Function.constant('exit 1')),
+    Match.when('closing', Function.constant('exit 0')),
+    Match.when('silent', Function.constant('exec sleep 3600')),
+    Match.whenOr('late', 'serving', 'stubborn', Function.constant(serving)),
+    Match.exhaustive,
+  );
+};
+
+/**
  * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
  * has started. The shell writes the id before Node takes its place under the same one, so a busy machine that loads
  * Node slowly holds no test up; the id does not say that Node runs.
@@ -158,7 +172,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
       printf %s "$$" > '${pidFile}'
-      STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
+      ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
     `,
   };
 });
