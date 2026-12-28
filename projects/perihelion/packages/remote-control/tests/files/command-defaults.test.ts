@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, Order, pipe, Result, Schema, String, Tuple } from 'effect';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { Array, Effect, Option, Order, pipe, Schema, String, Tuple } from 'effect';
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
 import { placedFields } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import type { StageFunction } from '#src/shared/model/stage-object.ts';
 import { requireCommandInitials } from '#tests/helpers/cpp-fields.ts';
 import { stageSources } from '#tests/helpers/stage-sources.ts';
 
@@ -98,34 +100,50 @@ const BY_PATH = Order.mapInput(Order.String, ([path]: Fallback) => {
   return path;
 });
 
+/**
+ * How many fields of each command have a default a request can rest on: a reading of the C++ that misses some reads
+ * fewer. They are three of the transport and four of the View, the Desk's own two in `SetTrusses`, each selection's 8
+ * (6 of the panels'), the isStepped, Beats, Width and Transition of every channel, and the 6 of how a use of the
+ * screens shows its picture with the 3 of its crossing.
+ */
+const RESTED = LookupTable.make<StageFunction, number>({
+  GetApi: 0,
+  GetState: 0,
+  NextAct: 0,
+  Release: 0,
+  RemoveColorPresets: 0,
+  RemoveScreenDrawings: 0,
+  RemoveScreenPresets: 0,
+  SetColorPresets: 0,
+  SetFixtures: 203,
+  SetFlashes: 0,
+  SetLasers: 70,
+  SetPixelLines: 0,
+  SetScreenDrawings: 0,
+  SetScreenPresets: 278,
+  SetScreens: 571,
+  SetShow: 0,
+  SetStrobes: 0,
+  SetTransport: 3,
+  SetTrusses: 2,
+  SetView: 4,
+});
+
+/**
+ * The functions that take a command.
+ */
+const COMMANDS = Array.filter(STAGE_FUNCTIONS, ({ takes }) => {
+  return Option.isSome(takes);
+});
+
 layer(NodeServices.layer)('The defaults the client’s schemas give the commands’ fields', (it) => {
-  it.effect('are the values the stage’s structs start with, field for field', () => {
+  it.effect.each(COMMANDS)('are the values the stage’s structs start with, field for field, in $name', ({ name, takes }) => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
+      const stage = yield* Effect.fromResult(requireCommandInitials(sources.commandStructs, name));
+      const client = yield* Effect.fromResult(requireStageFields(Option.getOrThrow(takes)));
 
-      const commands = Array.filter(STAGE_FUNCTIONS, ({ takes }) => {
-        return Option.isSome(takes);
-      });
-
-      const stage = yield* pipe(
-        Array.map(commands, ({ name }) => {
-          return requireCommandInitials(sources.commandStructs, name);
-        }),
-        Result.all,
-        Effect.fromResult,
-      );
-
-      const client = yield* pipe(
-        Array.map(commands, ({ name, takes }) => {
-          return Result.map(requireStageFields(Option.getOrThrow(takes)), (fields) => {
-            return placedFields(fields, `${name}.Command`);
-          });
-        }),
-        Result.all,
-        Effect.fromResult,
-      );
-
-      const initials = Array.map(Array.flatten(stage), ({ initial, path }): Fallback => {
+      const initials = Array.map(stage, ({ initial, path }): Fallback => {
         return Tuple.make(path, requestValue(initial));
       });
 
@@ -133,7 +151,7 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
         return !hasNoDefault(path);
       });
 
-      const ofStructs = Array.filter(Array.flatten(client), ({ path }) => {
+      const ofStructs = Array.filter(placedFields(client, `${name}.Command`), ({ path }) => {
         return !isOfTables(path);
       });
 
@@ -143,10 +161,7 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
         });
       });
 
-      // Seven of the transport and the View, the Desk's own two, each selection's 8 (6 of the panels'), the isStepped,
-      // Beats, Width and Transition of every channel, and the 6 of how a use of the screens shows its picture with the
-      // 3 of its crossing: a reading of the C++ that misses some reads fewer.
-      assert.lengthOf(rested, 1131);
+      assert.strictEqual(rested.length, RESTED.get(name));
       assert.deepStrictEqual(Array.sort(fallbacks, BY_PATH), Array.sort(rested, BY_PATH));
     });
   });

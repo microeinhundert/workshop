@@ -155,20 +155,11 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
 ];
 
 layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => {
-  it.effect('fails with CppUnreadable, naming the file, what it looked for and what it found, for each way it reads the guard', () => {
+  it.effect.each(UNREADABLE_RANGES)('fails with CppUnreadable, naming the file, what it looked for and what it found, where it seeks $failure.sought', ({ change, failure }) => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
 
-      const failures = Array.map(UNREADABLE_RANGES, ({ change }) => {
-        return Result.flip(requireRangeDifferences(changed(sources, change)));
-      });
-
-      deepStrictEqual(
-        failures,
-        Array.map(UNREADABLE_RANGES, ({ failure }) => {
-          return Result.succeed(failure);
-        }),
-      );
+      deepStrictEqual(Result.flip(requireRangeDifferences(changed(sources, change))), Result.succeed(failure));
     });
   });
 

@@ -37,26 +37,99 @@ const COLOURS = [
 const LAYER_PLACES = ['SetScreens.Command.Uses[].Layers[]', 'SetScreens.Command.Uses[].Overrides[]', 'SetScreenPresets.Command.Presets[].Layers[]'];
 
 /**
- * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a
- * new field, a range taken away, every colour's channels widened, the 0 beside a range taken away and a text's longest
- * halved.
+ * A change of the guard's ranges as a change of the stage would make it, what it changes and the differences the check
+ * reads.
  */
-const RANGE_CHANGES: readonly Change[] = [
-  { file: 'commandRanges', from: 'FastestTempo = 300.0', to: 'FastestTempo = 400.0' },
-  { file: 'personality', from: '.FramingTurn = 60.0', to: '.FramingTurn = 50.0' },
+interface RangeChange {
+  readonly change: Change;
+  readonly differences: readonly string[];
+  readonly what: string;
+}
+
+/**
+ * Changes of the guard's ranges, each a test of its own, since each has the whole guard read anew.
+ */
+const RANGE_CHANGES: readonly RangeChange[] = [
   {
-    file: 'commandRanges',
-    from: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)',
-    to: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)); Table.Add(Ranged(TEXT("SetShow.Command.Clock.Swing"), 0.0, 1.0)',
+    change: {
+      file: 'commandRanges',
+      from: 'FastestTempo = 300.0',
+      to: 'FastestTempo = 400.0',
+    },
+    differences: ['SetShow.Command.Clock.Tempo: the stage takes 0 to 400, the client 0 to 300'],
+    what: 'changed constant',
   },
-  { file: 'commandRanges', from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)', to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))' },
-  { file: 'commandRanges', from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));', to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));' },
   {
-    file: 'commandRanges',
-    from: 'RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
-    to: 'Ranged(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+    change: {
+      file: 'personality',
+      from: '.FramingTurn = 60.0',
+      to: '.FramingTurn = 50.0',
+    },
+    differences: [
+      'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Values[]: the stage takes -50 to 50, the client -60 to 60',
+      'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Phaser.Steps[].Value: the stage takes -50 to 50, the client -60 to 60',
+      'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Swing.Steps[].Value: the stage takes -100 to 100, the client -120 to 120',
+    ],
+    what: 'changed personality of the moving head',
   },
-  { file: 'svgLimits', from: 'Characters = 256 * 1024', to: 'Characters = 128 * 1024' },
+  {
+    change: {
+      file: 'commandRanges',
+      from: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)',
+      to: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)); Table.Add(Ranged(TEXT("SetShow.Command.Clock.Swing"), 0.0, 1.0)',
+    },
+    differences: ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
+    what: 'new field',
+  },
+  {
+    change: {
+      file: 'commandRanges',
+      from: 'TEXT("SetShow.Command.Clock.Pulse")',
+      to: 'TEXT("SetShow.Command.Clock.Swing")',
+    },
+    differences: ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field', 'SetShow.Command.Clock.Pulse: the stage takes any number, the client 0 to 1'],
+    what: 'field under another name',
+  },
+  {
+    change: {
+      file: 'commandRanges',
+      from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)',
+      to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))',
+    },
+    differences: ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
+    what: 'range taken away',
+  },
+  {
+    change: {
+      file: 'commandRanges',
+      from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));',
+      to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));',
+    },
+    differences: Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
+      return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
+    }),
+    what: 'wider bound of the colours',
+  },
+  {
+    change: {
+      file: 'commandRanges',
+      from: 'RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+      to: 'Ranged(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+    },
+    differences: Array.cartesianWith(LAYER_PLACES, ['Effects', 'Mask.Effects'], (place, effects) => {
+      return `${place}.${effects}[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
+    }),
+    what: '0 beside a range taken away',
+  },
+  {
+    change: {
+      file: 'svgLimits',
+      from: 'Characters = 256 * 1024',
+      to: 'Characters = 128 * 1024',
+    },
+    differences: ['SetScreenDrawings.Command.Drawings[].Svg: the stage takes a text of 1 to 131072 characters, the client a text of 1 to 262144 characters'],
+    what: 'halved length of a text',
+  },
 ];
 
 /**
@@ -79,39 +152,12 @@ const GROWN_APRON: Change = {
 };
 
 layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
-  it.effect('reads a changed constant, personality, field, range of the guard, bound of the colours or length of a text as a difference', () => {
+  it.effect.each(RANGE_CHANGES)('reads a $what as a difference', ({ change, differences }) => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
+      const read = yield* Effect.fromResult(requireRangeDifferences(changed(sources, change)));
 
-      const differences = yield* Effect.forEach(
-        RANGE_CHANGES,
-        (change) => {
-          return Effect.map(Effect.fromResult(requireRangeDifferences(changed(sources, change))), ({ differences: found }) => {
-            return found;
-          });
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      assert.deepStrictEqual(differences, [
-        ['SetShow.Command.Clock.Tempo: the stage takes 0 to 400, the client 0 to 300'],
-        [
-          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Values[]: the stage takes -50 to 50, the client -60 to 60',
-          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Phaser.Steps[].Value: the stage takes -50 to 50, the client -60 to 60',
-          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Swing.Steps[].Value: the stage takes -100 to 100, the client -120 to 120',
-        ],
-        ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
-        ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
-        Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
-          return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
-        }),
-        Array.cartesianWith(LAYER_PLACES, ['Effects', 'Mask.Effects'], (place, effects) => {
-          return `${place}.${effects}[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
-        }),
-        ['SetScreenDrawings.Command.Drawings[].Svg: the stage takes a text of 1 to 131072 characters, the client a text of 1 to 262144 characters'],
-      ]);
+      assert.deepStrictEqual(read.differences, differences);
     });
   });
 

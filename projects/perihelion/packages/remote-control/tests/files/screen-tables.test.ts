@@ -8,9 +8,10 @@ import { GENERATOR_DEFAULTS } from '#src/shared/model/generator-defaults.ts';
 import { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
 import { type StageField, StageValue } from '#src/shared/model/stage-field.ts';
-import { requireStageFields } from '#src/shared/model/stage-fields.ts';
+import { requireStageFields, type StageStruct } from '#src/shared/model/stage-fields.ts';
 import { effectDefaults, effectRanges, generatorTable, layerStarts } from '#tests/helpers/screen-tables.ts';
 import { stageSources } from '#tests/helpers/stage-sources.ts';
+import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
 import { wireFields, wireNames, wireNumbers } from '#tests/helpers/wire-fields.ts';
 import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
 
@@ -38,6 +39,14 @@ const isPlain = Schema.is(Schema.Union([Schema.String, Schema.Finite, Schema.Boo
  * Every kind of effect: the client's schema beside the wire's.
  */
 const EFFECTS = Array.zip<Schema.Top, Schema.Decoder<unknown>>(ScreenEffect.members, WireScreenEffect.members);
+
+/**
+ * A layer of the screens: the client's schema beside the wire's.
+ */
+const LAYER: StageStruct = {
+  client: ScreenLayer,
+  wire: WireScreenLayer,
+};
 
 /**
  * What the client says the stage takes for each field a request leaves out, none of a field it says nothing for.
@@ -133,12 +142,7 @@ layer(NodeServices.layer)('The client against the stage’s tables of the screen
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
 
-      const fields = yield* Effect.fromResult(
-        requireStageFields({
-          client: ScreenLayer,
-          wire: WireScreenLayer,
-        }),
-      );
+      const fields = yield* Effect.fromResult(requireFieldsOnce(LAYER));
 
       // The stage draws a mask from its layer's own `bIsMaskInverted`, which a request writes as the mask's
       // `bIsInverted`.
@@ -154,12 +158,7 @@ layer(NodeServices.layer)('The client against the stage’s tables of the screen
       const { sources } = yield* stageSources;
       const starts = layerStarts(sources);
 
-      const fields = yield* Effect.fromResult(
-        requireStageFields({
-          client: ScreenLayer,
-          wire: WireScreenLayer,
-        }),
-      );
+      const fields = yield* Effect.fromResult(requireFieldsOnce(LAYER));
 
       const ofMask = Array.flatMap(fields, ({ value, wireName }) => {
         if (wireName !== 'Mask' || !StageValue.$is('Group')(value)) {
