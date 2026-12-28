@@ -66,6 +66,27 @@ A pass resets the count. The person sees a Policy's context on a stop in Claude 
   <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
 </Cards>
 
+## Hold a subagent at its end
+
+A stop check answers for the main agent's stop, which covers what its subagents changed too. [`lint-on-stop`](/docs/policies/linting#lint-before-a-subagent-reports) and [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command) can also hold a subagent before it reports: name its type in their option `subagentTypes`. The same rules hold, for the subagent alone:
+
+- **It is judged only when it changed something itself**, with an editing tool or a commit, in the working copy it ends in. What the main agent or another subagent changed does not count.
+- **It waits only for background agents the subagent launched itself.**
+- **Its blocks are its own.** What a subagent leaves behind when a check lets it go still holds the main agent.
+
+A held subagent is asked to give its whole report again once the check passes, since whoever started it reads only the last one.
+
+The check looks at what was committed since the subagent started, plus uncommitted and untracked files:
+
+- **In a worktree of its own** (`isolation: worktree` in the agent's file) that is the subagent's work and nothing else. The check runs in that worktree.
+- **In a working copy it shares**, git does not tell who changed a file. The check then also takes the uncommitted changes of the main agent and of other subagents there, and what they committed meanwhile. Give such agents a worktree of their own, or a subagent may be held for a file it never touched.
+
+It does not see everything:
+
+- A file the subagent changed by its path in another working copy or another repository is not checked.
+- A subagent that changed files through the shell alone, without a commit, is judged only with `when: 'changed'` or `when: 'always'`.
+- With `claude -p`, a subagent may end while an agent it launched in the background still runs. It is let go, and the main agent's stop checks the work.
+
 ## Which Policies are stop checks
 
 - [`lint-on-stop`](/docs/policies/linting) runs the project's linters on the files that changed.

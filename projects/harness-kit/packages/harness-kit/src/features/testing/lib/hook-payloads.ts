@@ -124,6 +124,7 @@ export const hookInputOf = Match.type<HookEvent>().pipe(
   Match.when('SubagentStop', () => {
     return HookInputSchema.cases.SubagentStop.make({
       ...stopFields(false),
+      agentTranscriptPath: Option.none(),
     });
   }),
   Match.exhaustive,
