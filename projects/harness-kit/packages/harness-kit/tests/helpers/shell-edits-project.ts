@@ -53,11 +53,12 @@ export const editsProject = Effect.fnUntraced(function* (options: Schema.Json = 
 });
 
 /**
- * The first sentence of a note: what the call changed and through what.
+ * What a note says before its last sentence, the step: what the call changed and through what, and what a program may
+ * have changed.
  */
-export const firstSentence = (note: string) => {
+export const withoutStep = (note: string) => {
   return pipe(
-    String.indexOf(note, '. '),
+    String.lastIndexOf(note, '. '),
     Option.match({
       onNone: Function.constant(note),
       onSome: (end) => {
@@ -110,10 +111,19 @@ export const notesOf = (commands: readonly string[], files: Files) => {
 };
 
 /**
- * The first sentence of the note on a call that changed `src/a.ts` alone through the given program.
+ * What the note says, without its step, on a call that changed `src/a.ts` alone, which its line gives the given program
+ * to write.
  */
 export const namesA = (program: string) => {
   return `This Bash call changed a tracked file through \`${program}\`: \`src/a.ts\``;
+};
+
+/**
+ * What the note says, without its step, on a call that changed `src/a.ts` alone, which the given program may have
+ * changed.
+ */
+export const guessesA = (program: string) => {
+  return `A tracked file changed during this Bash call, and \`${program}\` may have changed it: \`src/a.ts\``;
 };
 
 /**
