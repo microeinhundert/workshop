@@ -7,7 +7,7 @@ The five steps are the session's, which for handed-off work is the orchestrator 
 1. **Before the first edit**, find the issue that covers the work or file one (one issue per independently shippable piece, with acceptance criteria as task-list boxes, labelled with its triage role and its project label, `docs/agents/triage-labels.md`). Done when every piece of the planned work has an open issue.
 2. **While working**, keep each issue current: tick an acceptance box once a passing test or check proves it; comment when the plan, scope or approach changes; file a new issue for work found along the way and link it as a sub-issue or blocker, papercuts included (below); add a blocker the moment one appears.
 3. **When the work is done**, push the branch and open the pull request without waiting to be asked. The work is done when:
-   - It is committed on its own branch off `main`.
+   - It is committed on its own branch off `main`, each subject in the form of [Commits](../conventions/commits.md).
    - The gates of the changed files pass, as the package's `README.md` ("Development") or `AGENTS.md` scopes them, and `npm run -s test:coverage` passes in every package whose source or tests changed (it holds the 90% thresholds of CI's `Coverage` job, which `npm run check` does not apply).
    - **A ticket runs its own checks; a batch is gated once.** A subagent that builds a ticket runs the **ticket's checks**: the tests of what it changed (a file, a filter, or the package's suite where it has nothing narrower), the format, lint and type checks of the files it changed, and `workspace:check`. The **batch gate** is every gate of this list, run once on the merged tip of the tickets merged since the last one: before each push, and at the end of a sitting. A project's `AGENTS.md` says what each is for its tools. A batch gate that fails goes back to the agent whose files the failure names; where it names none, the batch's merges are gated one by one until it does.
    - **Every check's time is written down.** A report gives each check's last line with how long it ran (`time <command>`), and the session notes the batch gate's times on the pull request's issue: what is slow is then read off, and the slowest gets a ticket.
@@ -16,9 +16,10 @@ The five steps are the session's, which for handed-off work is the orchestrator 
    - The `effect-auditor` findings are fixed, a subagent's Effect changes included ([Delegation](delegation.md) says who runs the audit).
 
    The pull request:
+   - Its title has [the form of a commit's subject](../conventions/commits.md), since a squash merge makes it the subject on `main`.
    - Its body ends with a line for every issue it touches (the PR body follows the `pr` skill where the session has it): `Closes #<n>` for one it completes, its papercuts and sub-issues included, and `Part of #<n>: <what is still missing>` for one it does not. An issue of which nothing is missing takes `Closes`: with `Part of`, GitHub leaves it open.
    - Comment on each touched issue with what was built, the tests that cover it and a link to the pull request.
-   - CI checks every pull request, and the `main` ruleset requires its `Tasks`, `Coverage` and `Workflows` jobs to pass and every change to `main` to arrive by a pull request.
+   - CI checks every pull request, and the `main` ruleset requires its `Tasks`, `Coverage` and `Workflows` jobs to pass and every change to `main` to arrive by a pull request. A workflow of its own checks the title in its job `Title`, on every push and every edit. Correct a wrong title by editing it: the same run started again reads the old one.
    - The owner merges into `main`; an agent may merge a pull request into any other branch ([Commands and permissions](commands-and-permissions.md)).
    - Done when the pull request is open and every issue links to it.
 

@@ -64,7 +64,7 @@ layer(SCENARIO_SERVICES)('the release-pr stage: follow-on releases', (it) => {
       assert.deepStrictEqual(opened, [
         {
           body: `Merging this pull request releases gadgets with follow-on releases only: no hand-written changeset of gadgets is pending, so it ships nothing but the followed releases its changelog entries link. release-kit rewrites it from the default branch on every run while gadgets has pending changesets or followed releases.\n\n## @acme/gadgets 2.0.1\n\n### Patch Changes\n\n${followsLine('1.3.0')}`,
-          title: 'Release gadgets (follow-on only): @acme/gadgets 2.0.1',
+          title: 'chore(release): gadgets (follow-on only): @acme/gadgets 2.0.1',
         },
       ]);
       assert.deepStrictEqual(facts.changesets, []);
@@ -207,7 +207,7 @@ layer(SCENARIO_SERVICES)('the release-pr stage: follow-on releases', (it) => {
         Array.map(opened, (pullRequest) => {
           return pullRequest.title;
         }),
-        ['Release gadgets (follow-on only): @acme/gadgets 2.0.1'],
+        ['chore(release): gadgets (follow-on only): @acme/gadgets 2.0.1'],
       );
       assert.include(opened[0]?.body, `### Patch Changes\n\n${followsLine('1.3.0')}\n${followsLine('1.3.1')}`);
     });
@@ -216,12 +216,12 @@ layer(SCENARIO_SERVICES)('the release-pr stage: follow-on releases', (it) => {
   it.effect.each<JoinedCase>([
     {
       expected: `### Minor Changes\n\n- Gadgets glow.\n\n### Patch Changes\n\n${followsLine('1.3.0')}`,
-      title: 'Release gadgets: @acme/gadgets 2.1.0',
+      title: 'chore(release): gadgets: @acme/gadgets 2.1.0',
       type: 'minor',
     },
     {
       expected: `### Patch Changes\n\n- Gadgets glow.\n${followsLine('1.3.0')}`,
-      title: 'Release gadgets: @acme/gadgets 2.0.1',
+      title: 'chore(release): gadgets: @acme/gadgets 2.0.1',
       type: 'patch',
     },
   ])('joins a hand-written $type changeset to the follow-on, its bump winning and its entry first', ({ expected, title, type }) => {

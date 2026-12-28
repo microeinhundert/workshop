@@ -122,7 +122,7 @@ npx release-kit setup --config release.config.ts
 ### Release a version
 
 1. Open a pull request that changes `@acme/widgets` and adds a changeset (`npx changeset`), then merge it. For a package that is not on npm yet, set `version` in its `package.json` to `0.0.0` and make the changeset a `minor` one: the release pull request then releases it as `0.1.0`.
-2. The release workflow opens the release pull request `Release widgets: @acme/widgets 1.4.0`, with the new version and changelog. Merge it when you want to ship.
+2. The release workflow opens the release pull request `chore(release): widgets: @acme/widgets 1.4.0`, with the new version and changelog. Merge it when you want to ship.
 3. The workflow verifies the merge commit, builds the tarball, stages it on npm under `latest`, tags it `@acme/widgets@1.4.0` and drafts its GitHub Release. The run's summary lists the version as awaiting approval, with the commands that approve and reject it.
 4. Approve it from your machine:
 

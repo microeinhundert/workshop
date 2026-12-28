@@ -36,8 +36,8 @@ const manifestIn = Effect.fn('manifestIn')(function* (folder: string) {
  */
 export interface ReadOptions {
   /**
-   * The topmost folder the repository root is looked for in (itself included), so no folder above it is read; none
-   * climbs to the file system's root.
+   * The topmost folder the repository root is looked for in (itself included), so no folder above it is read; without
+   * one the search ends at the top of the git checkout, or outside a checkout at the file system's root.
    */
   readonly ceiling?: string;
   readonly nameless: 'drop' | 'fail';
