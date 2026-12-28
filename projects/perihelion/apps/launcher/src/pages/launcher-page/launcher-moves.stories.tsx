@@ -1,5 +1,5 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
 import { coversNameAlone, DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
@@ -74,7 +74,10 @@ Movable.test('is reached and pressed with the keyboard, takes one press, and kee
 
   await step('Enter presses it, and it can’t be pressed again', async () => {
     await pressKeys('{Enter}');
-    await expect(move).toHaveAttribute('aria-disabled', 'true');
+    // The router says that the command is under way at its next drawing, which the browser's own key does not wait for.
+    await waitFor(async () => {
+      await expect(move).toHaveAttribute('aria-disabled', 'true');
+    });
     await expect(move).toHaveFocus();
   });
 });
