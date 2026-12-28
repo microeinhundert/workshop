@@ -9,6 +9,7 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H 'Content-Type: applicat
 
 Remote Control calls the stage actor's own functions (`GetApi` names the API's version) and reads its state, and answers 403 to anything else, to a property write and to a command with a field it does not take or a number outside its range, naming the field (ADR 0037, `Source/Perihelion/Private/Stage/RemoteControlGuard.h`).
 
+- **Only a run that draws serves it.** Remote Control does not start under `-nullrhi`, so a session can only be recorded by a run that draws. The engine's module returns before it starts a server where the program can never render (`FApp::CanEverRender()`, [the research note](../research/unreal-5.9-on-apple-silicon.md)), so `unreal:test`, `unreal:generate` and a direct `-game -nullrhi` command answer on neither port.
 - **Through the client.** `npm run unreal:remote -- <command>` (`-- <command> --help` lists a flag for every field):
   - `get-api` prints the API's version and the stage's own WebSocket messages, `get-state` prints the stage's state as JSON, and `watch` prints it each time the stage pushes it; every command but `get-api` and `info` refuses a stage whose API has another version than the client's, naming both: build the stage again and restart it;
   - `set-view --view crane`, `set-transport --time 16.25` and `next-act` move the View and the transport;

@@ -17,7 +17,10 @@ Read and measured on 28 December 2026. Sources are the engine's own, under `/Use
 - `USoundWave` draws two identifiers at random as it is written: `CompressedDataGuid`, in `InvalidateCompressedData`, and that of the bulk data that holds the samples. The Generator sets the first from the package's path and a hash of the samples, and the second as it does for its other bulk data (`GeneratorContext.cpp`). **Measured:** two runs write the same bytes, and other samples give another identifier.
 - The compressed form has to change with the samples, since the engine's cache of derived data is keyed by that identifier; a fixed one would play an old sound.
 - **PCM, whole in memory** (`ESoundAssetCompressionType::PCM`, `ESoundWaveLoadingBehavior::ForceInline`). The engine's own choice, Bink Audio, loses a little and is streamed; a short sound that has to start on its sample gains nothing by either.
-- Its samples are read at play through `FSoundWaveProxyPlayer`; `FSoundWaveProxyReader` is deprecated since 5.8.
+- Its samples are read once, into memory, where the Opening's cues are built, through `FSoundWaveProxyPlayer` (`SoundClips::Of`).
+  - **The engine marks that class as internal** (`UE_INTERNAL`, `<R>/Engine/Classes/Sound/SoundWaveProxyPlayer.h`): it may change or go in any release, and on the Mac the mark is a deprecation, so the compiler and the lint both report its use.
+  - **It is still the one to use.** The reader before it, `FSoundWaveProxyReader`, is deprecated since 5.8 with the words "Use FSoundWaveProxyPlayer instead." (`SoundWaveProxyReader.h`), and the engine has no third reader of a sound asset's samples outside a playing source: the engine's own word for what replaces the public class is the internal one.
+  - **So the stage uses it at one place and silences the report there**, with the reason beside it. The next engine version is the moment to read both headers again: where the mark is gone, so is the silencing, and where the class is, `SoundClips::Of` is the one function to write anew, which the Spec SoundClip holds to the samples the Generator wrote.
 
 ## One source, not one sound for each cue
 
