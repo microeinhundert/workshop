@@ -1,8 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { git } from '@microeinhundert/git/testing';
+import { writeFiles } from '@microeinhundert/test-kit';
+import { Array, Effect, Option } from 'effect';
 
+import { bashAfter, bashBefore, formatOutcome } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { A_CHANGED, type Files, firstSentence, namesA, NONE, notesOf, noteText } from '#tests/helpers/shell-edits-project.ts';
+import { A_CHANGED, editsProject, type Files, firstSentence, namesA, NONE, notesOf, noteText } from '#tests/helpers/shell-edits-project.ts';
 
 layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (it) => {
   it.effect('says nothing of what a formatter wrote on a line that also runs sed or awk without an in-place flag', () => {
@@ -160,6 +163,51 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
       );
 
       assert.deepStrictEqual(Array.map(notes, firstSentence), Array.replicate(namesA('sed'), 7));
+    });
+  });
+
+  it.effect('names a file edited in place by the name git mv then gives it', () => {
+    return Effect.gen(function* () {
+      const project = yield* editsProject();
+      const command = 'sed -i s/1/2/ src/a.ts && git mv src/a.ts src/b.ts';
+
+      yield* formatOutcome(project, bashBefore(project.root, command));
+      yield* writeFiles(project.root, A_CHANGED);
+      yield* git(project.root, ['mv', 'src/a.ts', 'src/b.ts']);
+      const { verdict } = yield* formatOutcome(project, bashAfter(project.root, command));
+
+      assert.deepStrictEqual(Option.map(verdict.context, firstSentence), Option.some('This Bash call changed a tracked file through `sed`: `src/b.ts`'));
+    });
+  });
+
+  it.effect('names a file a stream editor edited, in place or through a copy, that git mv then moves onto it', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          'sed -i s/1/2/ src/b.ts && git mv -f src/b.ts src/a.ts',
+          'sed s/1/2/ src/a.ts > tmp.ts && git add tmp.ts && git mv -f tmp.ts src/a.ts',
+          'sed -i s/1/2/ src/b.ts && git -C src mv -kv b.ts a.ts',
+          'sed -i s/1/2/ out/a.ts && git mv -f out/a.ts src',
+          'sed -i s/1/2/ src/b.ts && git -C "$(git rev-parse --show-toplevel)" mv src/b.ts src/a.ts',
+          'sed -i s/1/2/ src/b.ts && git --git-dir=../.git --work-tree=.. mv src/b.ts src/a.ts',
+          'sed -i s/1/2/ src/b.ts; GIT_WORK_TREE=.. git mv src/b.ts src/a.ts',
+          'sed -i s/1/2/ src/b.ts; git ls-files src | xargs -I% git mv % src/a.ts',
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.replicate(namesA('sed'), 8));
+    });
+  });
+
+  it.effect('says nothing of what a formatter wrote on a line where git mv moves another file, or none', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        ['sed -i s/1/2/ notes.md && git mv notes.md docs.md && npx vp fmt src', 'sed -i s/1/2/ src/b.ts && git mv -nf src/b.ts src/a.ts; npx vp fmt src', 'sed -i s/1/2/ src/b.ts && git add src/b.ts src/a.ts; npx vp fmt src'],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(notes, [NONE, NONE, NONE]);
     });
   });
 
