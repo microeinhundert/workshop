@@ -17,3 +17,7 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 ## Project labels
 
 Beside its triage role, every issue carries one project label, so one tracker serves unrelated projects: `project:<project>` for work inside `projects/<project>/` (`GLOSSARY-MAP.md` lists the projects), or `project:shared` for the shared packages, tooling, CI and the repository's structure. A new project adds its label (`gh api repos/{owner}/{repo}/labels -f name=project:<project>`) with its folder.
+
+## Where a ticket runs
+
+A ticket that can only be built on the owner's Mac carries `runs-on-mac`; every other ticket runs in the cloud ([Work tracking](work-tracking.md)).

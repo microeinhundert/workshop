@@ -37,6 +37,7 @@ These forms work in a cloud session too; `gh pr checks`, which waits for the che
 - **Read its checks**: `gh api R/commits/<sha>/check-runs --jq '.check_runs[] | {id, name, status, conclusion}'`, the commit by its full id.
 - **Read a failed job's log**: `gh api --allow-escape-sequences R/actions/jobs/<id>/logs`, the id being the check's.
 - **Run the failed jobs again**: `gh api --method POST R/actions/runs/<run id>/rerun-failed-jobs`; the check's `details_url` names the run.
+- **Wait for its merge** on the Mac, as one command in the Bash tool's `run_in_background`, which reports when the pull request is merged or closed, or after a day: `i=0; until [ "$(gh api R/pulls/<n> --jq .state)" = closed ] || [ $i -ge 720 ]; do sleep 120; i=$((i+1)); done; gh api R/pulls/<n> --jq '{state, merged}'`. Start it again where it ran out.
 - **Merge it** into a branch other than `main`: `gh api -X PUT R/pulls/<n>/merge -f merge_method=squash`, with the path written out ([Commands and permissions](commands-and-permissions.md), "Merging").
 
 ## Pull requests as a triage surface
