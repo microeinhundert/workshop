@@ -32,13 +32,13 @@ layer(NodeServices.layer)('the release-pr stage', (it) => {
           body: facts.pullRequests[0]?.body ?? '',
           head: 'changeset-release/widgets',
           number: 1,
-          title: 'Release widgets: @acme/widgets 1.3.0',
+          title: 'chore(release): widgets: @acme/widgets 1.3.0',
         },
       ]);
       assert.include(facts.pullRequests[0]?.body, 'Widgets fold flat.');
       assert.deepStrictEqual(facts.branches['changeset-release/widgets'], {
         changesets: [],
-        message: 'Release widgets: @acme/widgets 1.3.0',
+        message: 'chore(release): widgets: @acme/widgets 1.3.0',
         parent: RELEASED_COMMIT,
         workspaces: {
           '@acme/widgets': {
@@ -66,7 +66,7 @@ layer(NodeServices.layer)('the release-pr stage', (it) => {
       const facts = yield* factsOf(world);
       assert.lengthOf(facts.pullRequests, 1);
       assert.strictEqual(facts.pullRequests[0]?.number, 1);
-      assert.strictEqual(facts.pullRequests[0]?.title, 'Release widgets: @acme/widgets 2.0.0');
+      assert.strictEqual(facts.pullRequests[0]?.title, 'chore(release): widgets: @acme/widgets 2.0.0');
       assert.include(facts.pullRequests[0]?.body, 'Widgets come round.');
       assert.strictEqual(facts.branches['changeset-release/widgets']?.workspaces['@acme/widgets']?.version, '2.0.0');
     });

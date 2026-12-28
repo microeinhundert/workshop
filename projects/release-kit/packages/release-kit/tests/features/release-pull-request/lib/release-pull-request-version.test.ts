@@ -56,7 +56,7 @@ layer(NodeServices.layer)('Release pull request version', (it) => {
       const changesets = yield* existing(files.root, ['.changeset/brave-cats.md', '.changeset/calm-dogs.md', '.changeset/quiet-owls.md']);
       const pullRequest = Option.getOrThrow(versioned.pullRequest);
 
-      assert.deepStrictEqual([pullRequest.branch, pullRequest.title], ['changeset-release/widgets', 'Release widgets: @acme/widgets 1.1.0']);
+      assert.deepStrictEqual([pullRequest.branch, pullRequest.title], ['changeset-release/widgets', 'chore(release): widgets: @acme/widgets 1.1.0']);
       assert.include(pullRequest.body, '## @acme/widgets 1.1.0\n\n### Minor Changes');
       assert.deepInclude(widgets, {
         version: '1.1.0',
@@ -98,7 +98,7 @@ layer(NodeServices.layer)('Release pull request version', (it) => {
       const left = yield* fileSystem.readDirectory(path.join(files.root, '.changeset')).pipe(Effect.orDie);
       const pullRequest = Option.getOrThrow(versioned.pullRequest);
 
-      assert.strictEqual(pullRequest.title, 'Release gadgets: @acme/gadgets 2.0.1');
+      assert.strictEqual(pullRequest.title, 'chore(release): gadgets: @acme/gadgets 2.0.1');
       assert.match(changelog, /## 2\.0\.1\n\n### Patch Changes\n\n- [0-9a-f]{7}: Gadgets click\.\n- Follows \[`@acme\/widgets` 1\.0\.1\]\(https:\/\/github\.com\/acme\/widgets\/releases\/tag\/%40acme%2Fwidgets%401\.0\.1\)\./u);
       assert.sameMembers(left, ['README.md', 'brave-cats.md', 'config.json']);
     });

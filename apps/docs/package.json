@@ -15,6 +15,7 @@
     "./mdx": "./src/app/mdx.ts",
     "./reference-generator": "./src/app/reference-generator.ts",
     "./testing": "./tests/helpers/testing.ts",
+    "./ui": "./src/app/ui.ts",
     "./virtual-docs-site": "./src/app/virtual-docs-site.d.ts",
     "./vite": "./src/app/vite.ts"
   },
@@ -34,6 +35,7 @@
     "@microeinhundert/git": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/site-look": "*",
+    "@microeinhundert/storybook": "*",
     "@microeinhundert/workspaces": "*",
     "@react-router/dev": "8.5.4",
     "@tailwindcss/vite": "4.3.5",

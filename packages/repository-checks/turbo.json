@@ -8,13 +8,13 @@
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     },
     "test": {
-      "description": "Runs every suite; the suites import workspace-checks from its build, and one runs the root's check:agent script.",
+      "description": "Runs every suite; the suites import workspace-checks from its build, and run the root's check:agent script and its commit hook with the script that switches it on, beside the reference of the commit format.",
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/scripts/check-agent.sh"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.githooks/**", "$TURBO_ROOT$/scripts/check-agent.sh", "$TURBO_ROOT$/scripts/switch-on-hooks.sh", "$TURBO_ROOT$/docs/conventions/commits.md"]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/scripts/check-agent.sh"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.githooks/**", "$TURBO_ROOT$/scripts/check-agent.sh", "$TURBO_ROOT$/scripts/switch-on-hooks.sh", "$TURBO_ROOT$/docs/conventions/commits.md"]
     },
     "typecheck": {
       "description": "Type-checks the package, which imports workspace-checks by its name and so reads its types from the declarations its build writes into its dist/.",
