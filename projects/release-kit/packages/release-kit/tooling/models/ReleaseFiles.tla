@@ -162,7 +162,7 @@ Attached(v, f) == IF CountsWhole THEN asset[v][f] = "whole" ELSE asset[v][f] # "
 Lacking(v) == {f \in Files : ~Attached(v, f)}
 \* What the release job attaches of it (`FileRelease.files`); the rest is awaited from a person.
 Buildable(v) == Lacking(v) \ PersonFiles
-Released(v) == dep[v] \in {"success", "inactive"}                      \* releasedOnce
+Released(v) == dep[v] \in {"success", "inactive"}                      \* haveReleased
 \* Whether npm holds the version back from its release (`npmPublished`).
 OnNpm(v) == ~Npm \/ npm[v] = "published"
 HeldOnNpm(v) == GateAsksNpm /\ ~OnNpm(v)

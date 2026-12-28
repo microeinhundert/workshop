@@ -2,7 +2,7 @@ import { Array, Effect, Option, pipe, Result } from 'effect';
 
 import { branchPullRequest } from '#src/features/forge/lib/branch-pull-request.ts';
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
-import { listed } from '#src/features/git/model/branch-conventions.ts';
+import { isListed } from '#src/features/git/model/branch-conventions.ts';
 import { deployBranchesWith } from '#src/features/project/lib/deploy-branches.ts';
 import { checkedOutBranch, commitOf, countBeyond, sharedBranchesAt } from '#src/features/pull-request/api/branch-refs.ts';
 import { type BranchRequest, currencyReason, currencyState, owedCurrency } from '#src/features/pull-request/model/pull-request-currency.ts';
@@ -81,7 +81,7 @@ const openPullRequest = Effect.fnUntraced(function* (touch: Touch, options: PrCu
 const sharedOrDeploy = Effect.fnUntraced(function* (touch: Touch, options: PrCurrentOptions, deploy: readonly string[]) {
   const shared = yield* sharedBranchesAt(touch.root, options);
 
-  return listed(shared, touch.branch) || listed(deploy, touch.branch);
+  return isListed(shared, touch.branch) || isListed(deploy, touch.branch);
 });
 
 /**

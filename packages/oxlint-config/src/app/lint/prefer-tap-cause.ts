@@ -139,7 +139,7 @@ const statementsAround = ({ parent }: ESTree.IfStatement): readonly ESTree.Node[
 /**
  * Whether some statements hold a node of a type that belongs to the function a branch is in, not to one nested in them.
  */
-const holdOwn = (references: References, branch: ESTree.IfStatement, statements: readonly ESTree.Node[]) => {
+const holdsOwn = (references: References, branch: ESTree.IfStatement, statements: readonly ESTree.Node[]) => {
   return (type: ESTree.Node['type']): boolean => {
     return Array.some(statements, (statement) => {
       return holdsNode(statement, references.sourceCode.visitorKeys, (node) => {
@@ -173,7 +173,7 @@ const followsItsExit = (references: References, exit: Variable, branch: ESTree.I
 
   const between = Array.drop(Array.dropWhile(before, Predicate.not(isDeclaration)), 1);
 
-  return !holdOwn(references, branch, between)('YieldExpression');
+  return !holdsOwn(references, branch, between)('YieldExpression');
 };
 
 /**
@@ -196,7 +196,7 @@ const isTapped = (references: References, exit: Variable, branch: ESTree.IfState
 
   const effects = handsOnInside ? Array.dropRight(statements, 1) : statements;
 
-  if (Array.isReadonlyArrayEmpty(effects) || holdOwn(references, branch, effects)('ReturnStatement')) {
+  if (Array.isReadonlyArrayEmpty(effects) || holdsOwn(references, branch, effects)('ReturnStatement')) {
     return false;
   }
 

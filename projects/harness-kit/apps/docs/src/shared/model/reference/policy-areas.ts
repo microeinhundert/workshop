@@ -31,7 +31,13 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     title: 'Formatting',
   },
   {
-    guards: 'a turn that ends with failing lint, unsaved work or an incomplete hand-off',
+    guards: 'a turn that ends with changed files the project’s linters object to',
+    guide: 'policies/linting',
+    policies: ['lint-on-stop'],
+    title: 'Linting',
+  },
+  {
+    guards: 'a turn that ends with failing tests, unsaved work or an incomplete hand-off',
     guide: 'policies/stop-checks-and-hand-off',
     policies: ['stop-command', 'work-saved', 'pull-request', 'references', 'status-sync', 'tracker-fields'],
     title: 'Stop checks and hand-off',

@@ -13,7 +13,7 @@ import { variableDeclarator } from '../../shared/lib/variable-bindings.ts';
 /**
  * Whether a type is written the same as another one, ignoring whitespace and wrapping parentheses.
  */
-const typesHaveSameSyntax = (sourceText: string, left: ESTree.TSType, right: ESTree.TSType): boolean => {
+const haveSameSyntax = (sourceText: string, left: ESTree.TSType, right: ESTree.TSType): boolean => {
   /**
    * Source text of a type without whitespace.
    */
@@ -125,7 +125,7 @@ const widenedBinding = (variable: Variable, sourceCode: SourceCode): Option.Opti
  */
 const restatesKnownType = (sourceText: string, binding: WidenedBinding, assertedType: ESTree.TSType): boolean => {
   return Option.exists(binding.evidence.type, (knownType) => {
-    return typesHaveSameSyntax(sourceText, knownType, assertedType);
+    return haveSameSyntax(sourceText, knownType, assertedType);
   });
 };
 
@@ -133,7 +133,7 @@ const restatesKnownType = (sourceText: string, binding: WidenedBinding, asserted
  * Whether an assertion narrows a widened binding back to a type its known value already had. After a top type any
  * non-broad assertion recreates evidence; after `object` or an open record, only object or narrower record types do.
  */
-const assertionIsNarrower = (sourceText: string, binding: WidenedBinding, assertedType: ESTree.TSType): boolean => {
+const isNarrowerAssertion = (sourceText: string, binding: WidenedBinding, assertedType: ESTree.TSType): boolean => {
   if (Option.isSome(broadTypeKind(assertedType))) {
     return false;
   }
@@ -154,7 +154,7 @@ const assertionIsNarrower = (sourceText: string, binding: WidenedBinding, assert
  * Whether an assertion sits in the function flow of a widening binding and narrows the type the binding erased.
  */
 const narrowsInBoundary = (sourceText: string, assertion: TypeAssertion, binding: WidenedBinding): boolean => {
-  return enclosingBoundary(assertion) === binding.boundary && assertionIsNarrower(sourceText, binding, assertion.typeAnnotation);
+  return enclosingBoundary(assertion) === binding.boundary && isNarrowerAssertion(sourceText, binding, assertion.typeAnnotation);
 };
 
 /**

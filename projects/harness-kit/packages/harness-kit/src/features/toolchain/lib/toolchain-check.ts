@@ -1,5 +1,5 @@
 import { isConfigRelative } from '@microeinhundert/kit-foundation';
-import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
@@ -9,8 +9,8 @@ import { sessionFolder } from '#src/features/project/api/repository-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
-import { findProgram, nearestPinFile, pinFileAt, searchPath, versionOutput } from '#src/features/toolchain/api/installed-tools.ts';
-import { isBlocking, type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema, type VersionCommand, versionCommands } from '#src/features/toolchain/model/toolchain-options.ts';
+import { isInstalled, nearestPinFile, pinFileAt, versionOutput } from '#src/features/toolchain/api/installed-tools.ts';
+import { type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema, type VersionCommand, versionCommands } from '#src/features/toolchain/model/toolchain-options.ts';
 import { installedVersion, pinnedVersion, versionVerdict } from '#src/features/toolchain/model/version-pin.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
@@ -33,10 +33,8 @@ export const overrideIsOn = (settings: ToolchainSettings): Effect.Effect<boolean
 /**
  * The context naming a required tool that is not installed, with its hint; none when it is installed.
  */
-const missingTool = Effect.fnUntraced(function* (tool: RequiredTool, pathValue: Option.Option<string>) {
-  const found = yield* findProgram(tool.name, pathValue);
-
-  if (Option.isSome(found)) {
+const missingTool = Effect.fnUntraced(function* (tool: RequiredTool) {
+  if (yield* isInstalled(tool.name)) {
     return Option.none<string>();
   }
 
@@ -126,14 +124,13 @@ const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, check: PinChe
 });
 
 /**
- * What a pin is checked with: the session's folder, whether the override is on, the `PATH` and the settings.
+ * What a pin is checked with: the session's folder, whether the override is on and the settings.
  */
 interface PinCheck {
   readonly configFolder: Option.Option<string>;
   readonly cwd: string;
   readonly entryId: PolicyId;
   readonly override: boolean;
-  readonly pathValue: Option.Option<string>;
   readonly settings: ToolchainSettings;
 }
 
@@ -147,7 +144,7 @@ const withoutFullStop: (hint: string) => string = String.replace(/\.$/u, '');
  * through, or only the hint of a pin that does not block.
  */
 const consequence = (pin: ToolPin, check: PinCheck, expected: string): string => {
-  if (!isBlocking(pin)) {
+  if (!pin.blocking) {
     return pipe(
       Option.fromUndefinedOr(pin.hint),
       Option.map((hint) => {
@@ -183,8 +180,8 @@ interface PinFinding {
 /**
  * The version a version command prints: none when it exits with anything but 0 or prints none.
  */
-const printedVersion = Effect.fnUntraced(function* (command: VersionCommand, pathValue: Option.Option<string>) {
-  const output = yield* versionOutput(command, pathValue);
+const printedVersion = Effect.fnUntraced(function* (command: VersionCommand) {
+  const output = yield* versionOutput(command);
 
   return Option.flatMap(output, installedVersion);
 });
@@ -193,9 +190,9 @@ const printedVersion = Effect.fnUntraced(function* (command: VersionCommand, pat
  * The version the first of the given version commands that exits 0 and prints one gives, the later ones left unrun;
  * none when no command does.
  */
-const firstVersion = (commands: readonly VersionCommand[], pathValue: Option.Option<string>) => {
+const firstVersion = (commands: readonly VersionCommand[]) => {
   return Effect.findFirstFilter(commands, (command) => {
-    return Effect.map(printedVersion(command, pathValue), Result.fromOption(Function.constVoid));
+    return Effect.map(printedVersion(command), Result.fromOption(Function.constVoid));
   });
 };
 
@@ -221,7 +218,7 @@ interface PinReading {
  */
 const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck, reading: PinReading) {
   const { commands, expected } = reading;
-  const installed = yield* firstVersion(commands, check.pathValue);
+  const installed = yield* firstVersion(commands);
 
   if (Option.isNone(installed)) {
     return Option.some<PinFinding>({
@@ -230,7 +227,7 @@ const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCh
     });
   }
 
-  return Match.value(versionVerdict(pin.match ?? 'exact', installed.value, expected.version)).pipe(
+  return Match.value(versionVerdict(pin.match, installed.value, expected.version)).pipe(
     Match.when('same', () => {
       return Option.none<PinFinding>();
     }),
@@ -242,7 +239,7 @@ const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCh
     }),
     Match.when('different', () => {
       return Option.some<PinFinding>({
-        record: isBlocking(pin) && !check.override,
+        record: pin.blocking && !check.override,
         text: `${pin.name} ${installed.value} is installed, but ${expected.source} pins ${pin.name} ${expected.version}.${consequence(pin, check, expected.version)}`,
       });
     }),
@@ -253,11 +250,11 @@ const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCh
 /**
  * The version commands of a pin whose program is installed.
  */
-const installedCommands = (pin: ToolPin, pathValue: Option.Option<string>) => {
+const installedCommands = (pin: ToolPin) => {
   return Effect.filter(
     versionCommands(pin),
     (command) => {
-      return Effect.map(findProgram(Array.headNonEmpty(command), pathValue), Option.isSome);
+      return isInstalled(Array.headNonEmpty(command));
     },
     {
       concurrency: 1,
@@ -271,7 +268,7 @@ const installedCommands = (pin: ToolPin, pathValue: Option.Option<string>) => {
  */
 const pinFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck) {
   const expected = yield* expectedVersion(pin, check);
-  const commands = yield* installedCommands(pin, check.pathValue);
+  const commands = yield* installedCommands(pin);
 
   if (Option.isNone(expected) || !Array.isReadonlyArrayNonEmpty(commands)) {
     return Option.none<PinFinding>();
@@ -311,18 +308,11 @@ const checkPin = Effect.fnUntraced(function* (input: HookInput, pin: ToolPin, ch
  * pin does not block) and each version command that printed no version.
  */
 export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input: HookInput, settings: ToolchainSettings, entry: ConstructedEntry) {
-  const pathValue = yield* searchPath;
   const override = yield* overrideIsOn(settings);
 
-  const missing = yield* Effect.forEach(
-    settings.required,
-    (tool) => {
-      return missingTool(tool, pathValue);
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  const missing = yield* Effect.forEach(settings.required, missingTool, {
+    concurrency: 1,
+  });
 
   const pins = yield* Effect.forEach(
     settings.pins,
@@ -332,7 +322,6 @@ export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input
         cwd: input.cwd,
         entryId: entry.id,
         override,
-        pathValue,
         settings,
       });
     },
@@ -351,7 +340,7 @@ export const standingSkews = Effect.fn('standingSkews')(function* (input: HookIn
   const sessionState = yield* SessionState;
 
   const records = yield* Effect.forEach(
-    Array.filter(settings.pins, isBlocking),
+    Array.filter(settings.pins, Struct.get('blocking')),
     (pin) => {
       return sessionState.read(input, skewRecordName(entryId, pin));
     },

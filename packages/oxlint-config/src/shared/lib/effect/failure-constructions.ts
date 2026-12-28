@@ -214,14 +214,14 @@ interface Asked {
 /**
  * Whether there are nodes, and each of them satisfies a condition.
  */
-const holdOnEach = (nodes: readonly ESTree.Node[], condition: Predicate.Predicate<ESTree.Node>): boolean => {
+const holdsOnEach = (nodes: readonly ESTree.Node[], condition: Predicate.Predicate<ESTree.Node>): boolean => {
   return Array.isReadonlyArrayNonEmpty(nodes) && Array.every(nodes, condition);
 };
 
 /**
  * Whether one of some nodes satisfies a condition.
  */
-const holdOnOne = (nodes: readonly ESTree.Node[], condition: Predicate.Predicate<ESTree.Node>): boolean => {
+const holdsOnOne = (nodes: readonly ESTree.Node[], condition: Predicate.Predicate<ESTree.Node>): boolean => {
   return Array.some(nodes, condition);
 };
 
@@ -258,7 +258,7 @@ const isFailureGiven = (references: References, node: Construction, { helpers, o
     return false;
   }
 
-  const holds = onEach ? holdOnEach : holdOnOne;
+  const holds = onEach ? holdsOnEach : holdsOnOne;
 
   /**
    * Whether a value is a failure or holds one.

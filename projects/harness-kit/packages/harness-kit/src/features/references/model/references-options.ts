@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
 
@@ -8,7 +8,7 @@ import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
  * A kind of reference a reply may hold: a tracker key (`T-12`), a number (`#32`), a number of another repository
  * (`team/app#12`) or a pull request named in words (`PR 12`, `pull request 12`).
  */
-export const ReferenceKindSchema = Schema.Literals(['hash_number', 'owner_repo_number', 'pr_word_number', 'tracker_key']);
+const ReferenceKindSchema = Schema.Literals(['hash_number', 'owner_repo_number', 'pr_word_number', 'tracker_key']);
 
 /**
  * A kind of reference a reply may hold.
@@ -31,16 +31,16 @@ export const ReferencesOptionsSchema = Schema.Struct({
     .pipe(Schema.optionalKey),
   kinds: ReferenceKindSchema.pipe(Schema.Array)
     .annotate({
-      description: 'The kinds of reference it looks for; all four when absent.',
+      description: 'The kinds of reference it looks for.',
     })
-    .pipe(Schema.optionalKey),
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(ReferenceKindSchema.literals))),
   ruleDoc: Schema.NonEmptyString.annotate({
     description: 'A document the refusal names for how references are written.',
     examples: ['docs/references.md'],
   }).pipe(Schema.optionalKey),
   when: StopWhenSchema.annotate({
-    description: 'When the check runs: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file; `always`, at every stop; `touched` when absent.',
-  }).pipe(Schema.optionalKey),
+    description: 'When the check runs: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file; `always`, at every stop.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'touched'>('touched'))),
 });
 
 /**

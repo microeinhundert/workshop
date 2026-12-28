@@ -1,20 +1,20 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Lint runs before the agent ends a turn that changed code, and the turn goes on until it passes.
+ * ESLint runs on the files the agent changed when it ends its turn, and the turn goes on until they pass.
  */
 export default defineConfig({
   policies: [
     {
       id: 'lint',
       options: {
-        require: {
-          file: 'node_modules/.bin/eslint',
-          hint: 'npm ci',
-        },
-        run: 'npm run --silent lint',
+        linters: [
+          {
+            preset: 'eslint',
+          },
+        ],
       },
-      use: 'stop-command',
+      use: 'lint-on-stop',
     },
   ],
 });

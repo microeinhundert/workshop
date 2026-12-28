@@ -5,7 +5,7 @@ import { Duration, Effect, Layer, Option, Redacted } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { addBreadcrumb, captureException, captureMessage, flush, layerSwitch, type SentryOptions, SentrySwitch, traceHeaders, withIsolationScope } from '#src/app/sentry.ts';
-import { countOf, makeRecordingSentry, sentText, TEST_DSN } from '#tests/helpers/recording-sentry.ts';
+import { countOf, holdsText, makeRecordingSentry, TEST_DSN } from '#tests/helpers/recording-sentry.ts';
 
 /**
  * The options every test switches on: every trace and every log is sent.
@@ -82,10 +82,10 @@ describe('the switch', () => {
     return Effect.gen(function* () {
       const { sent } = yield* runWithSwitch(Effect.andThen(turnOn, report('after')));
 
-      assert.isTrue(sentText(sent, '"value":"error after"'));
-      assert.isTrue(sentText(sent, '"message":"breadcrumb after"'));
-      assert.isTrue(sentText(sent, '"value":"log after"'));
-      assert.isTrue(sentText(sent, '"transaction":"span after"'));
+      assert.isTrue(holdsText(sent, '"value":"error after"'));
+      assert.isTrue(holdsText(sent, '"message":"breadcrumb after"'));
+      assert.isTrue(holdsText(sent, '"value":"log after"'));
+      assert.isTrue(holdsText(sent, '"transaction":"span after"'));
     });
   });
 
@@ -99,8 +99,8 @@ describe('the switch', () => {
         }),
       );
 
-      assert.isTrue(sentText(sent, 'after'));
-      assert.isFalse(sentText(sent, 'before'));
+      assert.isTrue(holdsText(sent, 'after'));
+      assert.isFalse(holdsText(sent, 'before'));
     });
   });
 
@@ -185,8 +185,8 @@ describe('the switch', () => {
         ),
       );
 
-      assert.isFalse(sentText(sent, '"message":"first"'));
-      assert.isTrue(sentText(sent, '"message":"second"'));
+      assert.isFalse(holdsText(sent, '"message":"first"'));
+      assert.isTrue(holdsText(sent, '"message":"second"'));
     });
   });
 

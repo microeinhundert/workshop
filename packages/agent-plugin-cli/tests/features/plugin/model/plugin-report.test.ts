@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import type { PluginReport } from '#src/features/plugin/model/plugin-check.ts';
-import { allValid, type CheckedPlugin, diagnosticLine, invalidMessage, isValid, jsonOutput, summaryLine, textOutput } from '#src/features/plugin/model/plugin-report.ts';
+import { areAllValid, type CheckedPlugin, diagnosticLine, invalidMessage, isValid, jsonOutput, summaryLine, textOutput } from '#src/features/plugin/model/plugin-report.ts';
 import { failure, warning } from '#src/shared/model/diagnostic.ts';
 
 /**
@@ -122,9 +122,9 @@ describe('plugin report', () => {
   });
 
   it('judges every plugin', () => {
-    assert.isTrue(allValid([checked(reportWith([])), checked(reportWith([WARNING]))], false));
-    assert.isFalse(allValid([checked(reportWith([])), checked(reportWith([ERROR]))], false));
-    assert.isTrue(allValid([], true));
+    assert.isTrue(areAllValid([checked(reportWith([])), checked(reportWith([WARNING]))], false));
+    assert.isFalse(areAllValid([checked(reportWith([])), checked(reportWith([ERROR]))], false));
+    assert.isTrue(areAllValid([], true));
   });
 
   it('joins the folder and the file of a diagnostic, trimming trailing slashes', () => {

@@ -73,7 +73,7 @@ The kit never blocks a tool call because it cannot work. Each case below ends in
 <Accordions>
 <Accordion title="A Policy that fails or runs out of time">
 
-It follows its **fail mode**. `closed` refuses the call and names the Policy and the problem; `open` lets it through and logs a `policy_failed_open` line on standard error. Every built-in Policy has a sensible default, which an entry's `failMode` can change.
+It follows its **fail mode**. `closed` refuses the call and names the Policy and the problem; `open` lets it through and logs a `policy_failed_open` line. When the call goes through, the agent is not told; the line is in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log). Every built-in Policy has a sensible default, which an entry's `failMode` can change.
 
 </Accordion>
 <Accordion title="The hook crashes">

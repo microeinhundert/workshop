@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { afterEdit, editedIn, formatConfig, formatOutcome, formatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -40,9 +40,49 @@ layer(SESSION_STATE_LAYER)('format-on-edit presets', (it) => {
 
       assert.deepStrictEqual(outcome.calls, [
         `gofmt in ${project.root}: -w ${project.root}/main.go`,
-        `ruff in ${project.root}: format ${project.root}/tool.py`,
+        `ruff in ${project.root}: format --force-exclude ${project.root}/tool.py`,
         `biome in ${project.root}: format --write --files-ignore-unknown=true --no-errors-on-unmatched ${project.root}/site/app.ts`,
       ]);
+    });
+  });
+
+  it.effect('the Biome preset runs where any of the files Biome reads its configuration from is', () => {
+    return Effect.gen(function* () {
+      const config = formatConfig([
+        {
+          preset: 'biome',
+        },
+      ]);
+
+      const outcomes = yield* Effect.forEach(
+        ['biome.jsonc', '.biome.json', '.biome.jsonc'],
+        (marker) => {
+          return afterEdit(
+            config,
+            {
+              files: {
+                'app.ts': '',
+                [marker]: '{}\n',
+              },
+              inRepository: ['node_modules/.bin/biome'],
+            },
+            'app.ts',
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const calls = Array.map(outcomes, (outcome) => {
+        return outcome.calls;
+      });
+
+      const expected = Array.map(outcomes, ({ root }) => {
+        return [`biome in ${root}: format --write --files-ignore-unknown=true --no-errors-on-unmatched ${root}/app.ts`];
+      });
+
+      assert.deepStrictEqual(calls, expected);
     });
   });
 
@@ -94,6 +134,66 @@ layer(SESSION_STATE_LAYER)('format-on-edit presets', (it) => {
       const outcome = yield* formatOutcome(project, editedIn(project.root, 'web/app.ts'));
 
       assert.deepStrictEqual(outcome.calls, [`prettier in ${project.root}: --write --ignore-unknown --log-level warn ${project.root}/web/app.ts`]);
+    });
+  });
+
+  it.effect('a whenFile of several names has the formatter take a file where the folder holds any one of them, for a preset and a formatter written out', () => {
+    return Effect.gen(function* () {
+      const config = formatConfig([
+        {
+          preset: 'prettier',
+          whenFile: ['.prettierrc', '.prettierrc.json'],
+        },
+        {
+          glob: '**/*.ts',
+          run: ['tidy', '{file}'],
+          whenFile: ['tidy.json', 'config/tidy.json'],
+        },
+      ]);
+
+      const programs = {
+        inRepository: ['node_modules/.bin/prettier'],
+        onPath: ['tidy'],
+      };
+
+      const prettier = yield* afterEdit(
+        config,
+        {
+          ...programs,
+          files: {
+            '.prettierrc.json': '{}\n',
+            'app.ts': '',
+          },
+        },
+        'app.ts',
+      );
+
+      const tidy = yield* afterEdit(
+        config,
+        {
+          ...programs,
+          files: {
+            'app.ts': '',
+            'config/tidy.json': '{}\n',
+          },
+        },
+        'app.ts',
+      );
+
+      const neither = yield* afterEdit(
+        config,
+        {
+          ...programs,
+          files: {
+            'app.ts': '',
+          },
+        },
+        'app.ts',
+      );
+
+      assert.deepStrictEqual(prettier.calls, [`prettier in ${prettier.root}: --write --ignore-unknown --log-level warn ${prettier.root}/app.ts`]);
+      assert.deepStrictEqual(tidy.calls, [`tidy in ${tidy.root}: ${tidy.root}/app.ts`]);
+      assert.deepStrictEqual([neither.calls, neither.stderr], [[], []]);
     });
   });
 });

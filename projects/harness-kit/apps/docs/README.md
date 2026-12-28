@@ -4,7 +4,7 @@ The documentation of harness-kit ([`@microeinhundert/harness-kit`](../../package
 
 ## Usage
 
-`npm run dev` serves the site with hot reload. `npm run build` writes the sub-site, laid out as Pages serves it, into `dist/pages/`, with `dist/project.json` beside it for the shell's assembler. Both first generate the reference pages from the kit's build (`dist/reference.json`), so build the kit first in a fresh checkout, or run them through turbo.
+`npm run dev` serves the site with hot reload. `npm run build` writes the sub-site, laid out as Pages serves it, into `dist/pages/`, with `dist/project.json` beside it for the shell's assembler. Both first generate the reference pages from the kit's build (`dist/reference.json`), and before that build the kit where its build is missing or older than its sources, and say so. A server that runs does not follow a later change to the kit: start it again.
 
 ## Development
 

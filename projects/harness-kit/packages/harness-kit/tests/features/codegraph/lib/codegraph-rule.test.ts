@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect
 import { TestClock } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
+import type { CodeGraphOptionsSchema } from '#src/features/codegraph/model/codegraph-options.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { bareRoot, codeGraphStarted, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 import { installScript, managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
@@ -14,7 +14,7 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 /**
  * Runs the Policy at a session start in the given folder, and returns the context it adds.
  */
-const startIn = (cwd: string, options: CodeGraphOptions = {}) => {
+const startIn = (cwd: string, options: typeof CodeGraphOptionsSchema.Encoded = {}) => {
   return sessionStartContext(CODEGRAPH_CONSTRUCTOR, cwd, options);
 };
 

@@ -1,7 +1,7 @@
 import { Array, Effect, Option, pipe, Record, Schema, String } from 'effect';
 
-import { CREDENTIALS_FIX, failedRun, type NpmRun, succeeded } from '#src/shared/api/npm-cli.ts';
-import { npmAttempt, type NpmContext, refusedCredentials, unreadableOutput } from '#src/shared/api/npm-context.ts';
+import { CREDENTIALS_FIX, failedRun, hasSucceeded, type NpmRun } from '#src/shared/api/npm-cli.ts';
+import { isCredentialRefusal, npmAttempt, type NpmContext, unreadableOutput } from '#src/shared/api/npm-context.ts';
 import { packumentOf } from '#src/shared/api/npm-registry.ts';
 import { type NpmCommandFailed, type NpmUnavailable, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import { type RegistryVersion, type StagedPublish, type StageId, StageIdSchema, type Tarball } from '#src/shared/model/npm-records.ts';
@@ -39,7 +39,7 @@ const stagedShasum = Effect.fnUntraced(function* (context: NpmContext, stageId: 
   const doing = `reading staged publish ${stageId}`;
 
   const run = yield* npmAttempt(context, ['stage', 'view', stageId, '--json'], (ended) => {
-    if (!succeeded(ended)) {
+    if (!hasSucceeded(ended)) {
       return Effect.fail(failedRun(doing, ended, CREDENTIALS_FIX));
     }
 
@@ -59,11 +59,11 @@ const stagedVersion = Effect.fnUntraced(function* (context: NpmContext, name: st
   const doing = `listing the staged versions of ${name}`;
 
   const listing = yield* npmAttempt(context, ['stage', 'list', name, '--json'], (run) => {
-    if (succeeded(run)) {
+    if (hasSucceeded(run)) {
       return Effect.asSome(Effect.mapError(decodeStageList(run.stdout), unreadableOutput(doing)));
     }
 
-    if (refusedCredentials(run)) {
+    if (isCredentialRefusal(run)) {
       return Effect.succeedNone;
     }
 
@@ -120,7 +120,7 @@ export const registryVersion = (context: NpmContext) => {
 /**
  * Whether npm refused a publish because the registry holds the version.
  */
-const versionTaken = (run: NpmRun) => {
+const isVersionTaken = (run: NpmRun) => {
   return (
     Option.exists(run.code, (code) => {
       return code === 'EPUBLISHCONFLICT' || code === 'E409';
@@ -153,11 +153,11 @@ export const stagePublish = (context: NpmContext) => {
     const doing = `staging ${tarball.name}@${tarball.version}`;
 
     const run = yield* npmAttempt(context, ['stage', 'publish', tarball.file, '--tag', distTag, '--json'], (ended): Effect.Effect<NpmRun, NpmCommandFailed | NpmUnavailable | VersionAlreadyExists> => {
-      if (succeeded(ended)) {
+      if (hasSucceeded(ended)) {
         return Effect.succeed(ended);
       }
 
-      if (versionTaken(ended)) {
+      if (isVersionTaken(ended)) {
         return Effect.fail(
           VersionAlreadyExists.make({
             packageName: tarball.name,
@@ -192,7 +192,7 @@ export const publishDryRun = (context: NpmContext) => {
     const doing = `rehearsing the publish of ${tarball.name}@${tarball.version}`;
 
     yield* npmAttempt(context, ['publish', tarball.file, '--tag', distTag, '--dry-run'], (ended) => {
-      if (!succeeded(ended)) {
+      if (!hasSucceeded(ended)) {
         return Effect.fail(failedRun(doing, ended, 'Make `npm publish --dry-run` of the tarball succeed (its manifest, files and dist-tag), then run the dry run again.'));
       }
 

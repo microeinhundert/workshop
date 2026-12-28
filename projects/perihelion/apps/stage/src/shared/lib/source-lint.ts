@@ -1,9 +1,10 @@
-import { Array, Console, Effect, Function, Option } from 'effect';
+import { Array, Console, Effect, Option } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { StageProject } from '#src/shared/api/stage-project.ts';
 import { analysisUnits } from '#src/shared/lib/analysis-database.ts';
-import { filesToCheck, lookBack } from '#src/shared/lib/changed-units.ts';
+import { filesToCheck, holdsBuiltStage, lookBack } from '#src/shared/lib/changed-units.ts';
 import { readyStage } from '#src/shared/lib/stage-readiness.ts';
 import { analyseUnits, type TidySetup, type UnitFailure, type UnitsOutcome } from '#src/shared/lib/unit-analysis.ts';
 import { fixUnits } from '#src/shared/lib/unit-fixes.ts';
@@ -11,16 +12,13 @@ import { counted } from '#src/shared/model/counted.ts';
 import { LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
 import { type LintFinding, printedFinding, sortedFindings, type UnitFindings } from '#src/shared/model/lint-finding.ts';
 import { isSafelyFixed } from '#src/shared/model/lint-fixes.ts';
+import { lintCommandLine, type LintRequest } from '#src/shared/model/lint-request.ts';
 import { failedScopeInWords, type LintScope, scopeInWords } from '#src/shared/model/lint-selection.ts';
 
 /**
- * What a lint is asked for: to apply the fixes of the safely fixed checks first, and the commit since which to check
- * only what has changed, none for the whole of `Source/`.
+ * What a lint that passes without a built stage prints where the checkout holds none.
  */
-interface LintRequest {
-  readonly shouldFix: boolean;
-  readonly since: Option.Option<string>;
-}
+const NOT_BUILT = 'nothing checked: this checkout holds no built stage, which `npm run unreal:build` makes';
 
 /**
  * The translation units of a lint as it ends, how many of the project's they are, and the commit it looked back to,
@@ -65,14 +63,12 @@ const fixHint = (findings: readonly LintFinding[], since: Option.Option<string>)
     return '';
   }
 
-  const flags = Option.match(since, {
-    onNone: Function.constant('--fix'),
-    onSome: (base) => {
-      return `--fix --since ${base}`;
-    },
+  const fix = lintCommandLine({
+    shouldFix: true,
+    since,
   });
 
-  return `; \`npm run unreal:lint -- ${flags}\` fixes ${fixable.length} of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out`;
+  return `; \`${fix}\` fixes ${fixable.length} of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out`;
 };
 
 /**
@@ -143,24 +139,45 @@ const reportUnits = Effect.fnUntraced(function* ({ failed, scope, since, units }
 });
 
 /**
- * Analyses the project's C++ with clang-tidy, in the checks of its `.clang-tidy`, over the compile database the build
- * tool writes, every translation unit to its end, and prints every finding; with `since`, only the units a change since
- * that commit reaches (`filesToCheck`), and none where it reaches none; with `shouldFix`, applies the fixes of the
- * safely fixed checks first and prints what is left, and the findings of a unit whose fixes clang-tidy refused. Fails
- * with `LintUnitsFailed` where a unit failed or its fixes were refused, after printing the findings of the units it
- * finished, with `LintFindingsReported` where anything is found, and with `SourceGitUnanswered` where git cannot tell
- * what has changed: before the build tool starts where it knows no such commit.
+ * Whether the checkout holds no built stage, for a lint that passes there: asked of the checkout alone, never of the
+ * engine, Xcode or clang-tidy, which a host without a built stage may lack.
  */
-export const lintSources = Effect.fn('lintSources')(function* ({ shouldFix, since }: LintRequest) {
+const isUnbuilt = Effect.gen(function* () {
+  const { buildFiles } = yield* StageProject;
+  const isBuilt = yield* holdsBuiltStage(buildFiles);
+
+  return !isBuilt;
+});
+
+/**
+ * What every lint needs of its host: the engine and the project ({@link readyStage}), and clang-tidy.
+ */
+const readyLint = Effect.gen(function* () {
   const { engine, stage } = yield* readyStage;
 
   const clangTidy = yield* Effect.flatMap(ClangTidy, ({ find }) => {
     return find;
   });
 
+  return {
+    clangTidy,
+    engine,
+    stage,
+  };
+});
+
+/**
+ * Checks what a lint is asked to of the project's C++, and fixes it where it is asked to.
+ */
+const lintUnits = Effect.fnUntraced(function* ({ atMost, shouldFix, since }: LintRequest) {
+  const { clangTidy, engine, stage } = yield* readyLint;
   const lookedBack = yield* lookBack(stage.root, since);
   const { database, units } = yield* analysisUnits(engine, stage);
-  const files = yield* filesToCheck(stage.root, units, lookedBack);
+
+  const files = yield* filesToCheck(stage.root, units, {
+    atMost,
+    lookedBack,
+  });
 
   if (Array.isReadonlyArrayEmpty(files)) {
     return;
@@ -186,4 +203,25 @@ export const lintSources = Effect.fn('lintSources')(function* ({ shouldFix, sinc
     },
     clangTidy.version,
   );
+});
+
+/**
+ * Analyses the project's C++ with clang-tidy, in the checks of its `.clang-tidy`, over the compile database the build
+ * tool writes, every translation unit to its end, and prints every finding; with `since`, only the units a change since
+ * that commit reaches (`filesToCheck`), and none where it reaches none; with `shouldFix`, applies the fixes of the
+ * safely fixed checks first and prints what is left, and the findings of a unit whose fixes clang-tidy refused; with
+ * `shouldPassUnbuilt`, passes before anything starts where the checkout holds no built stage. Fails with
+ * `LintUnitsFailed` where a unit failed or its fixes were refused, after printing the findings of the units it
+ * finished, with `LintFindingsReported` where anything is found, with `LintLimitExceeded` before it analyses a unit
+ * where it would check more than `atMost`, and with `SourceGitUnanswered` where git cannot tell what has changed:
+ * before the build tool starts where it knows no such commit.
+ */
+export const lintSources = Effect.fn('lintSources')(function* (request: LintRequest) {
+  const shouldPass = yield* Effect.when(isUnbuilt, Effect.succeed(request.shouldPassUnbuilt));
+
+  if (Option.contains(shouldPass, true)) {
+    return yield* Console.log(NOT_BUILT);
+  }
+
+  return yield* lintUnits(request);
 });

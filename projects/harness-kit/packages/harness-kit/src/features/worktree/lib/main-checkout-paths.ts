@@ -1,11 +1,11 @@
 import { spend } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, HashMap, Option, Path, Result, String } from 'effect';
-import { CommandLine } from 'effect/process';
 
 import { ownFileAt, type Placing } from '#src/features/worktree/lib/main-checkout-places.ts';
 import { Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { commandWith, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { namedPath } from '#src/features/worktree/model/named-path.ts';
+import { shownWords } from '#src/shared/model/printed-text.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
@@ -124,7 +124,7 @@ const namingMainCheckout = Effect.fnUntraced(function* (commands: readonly Scree
     return {
       fix: commandWith(command, wordsInWorktree(command, namings)),
       reached: Reached.Names({
-        command: CommandLine.display(command.words),
+        command: Array.join(shownWords(command.words), ' '),
         path: Array.headNonEmpty(namings).path,
       }),
     };

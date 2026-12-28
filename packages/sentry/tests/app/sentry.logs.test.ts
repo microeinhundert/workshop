@@ -4,7 +4,7 @@ import { TestClock } from 'effect/testing';
 
 import { captureMessage } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
-import { countOf, layerOverSentry, makeRecordingSentry, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+import { countOf, holdsText, layerOverSentry, makeRecordingSentry, runWithSentry } from '#tests/helpers/recording-sentry.ts';
 
 /**
  * Closes the layer while a message is still on its way to a stand-in Sentry that answers after a second, and writes a
@@ -52,10 +52,10 @@ describe('the logger', () => {
         environment: 'test',
       });
 
-      assert.isTrue(sentText(sent, '"type":"log"'));
-      assert.isTrue(sentText(sent, '"body":"cart_expired"'));
-      assert.isTrue(sentText(sent, '"level":"warn"'));
-      assert.isTrue(sentText(sent, '"route"'));
+      assert.isTrue(holdsText(sent, '"type":"log"'));
+      assert.isTrue(holdsText(sent, '"body":"cart_expired"'));
+      assert.isTrue(holdsText(sent, '"level":"warn"'));
+      assert.isTrue(holdsText(sent, '"route"'));
     });
   });
 
@@ -63,9 +63,9 @@ describe('the logger', () => {
     return Effect.gen(function* () {
       const { sent } = yield* runWithSentry(Effect.logInfo('cart_opened').pipe(Effect.andThen(captureMessage('checkout started'))));
 
-      assert.isFalse(sentText(sent, '"type":"log"'));
-      assert.isTrue(sentText(sent, '"message":"cart_opened"'));
-      assert.isTrue(sentText(sent, '"category":"log"'));
+      assert.isFalse(holdsText(sent, '"type":"log"'));
+      assert.isTrue(holdsText(sent, '"message":"cart_opened"'));
+      assert.isTrue(holdsText(sent, '"category":"log"'));
     });
   });
 
@@ -96,8 +96,8 @@ describe('the logger', () => {
         }),
       );
 
-      assert.isFalse(sentText(value.sent, 'cart_expired'));
-      assert.isTrue(sentText(value.sent, '"formatted":"checkout started"'));
+      assert.isFalse(holdsText(value.sent, 'cart_expired'));
+      assert.isTrue(holdsText(value.sent, '"formatted":"checkout started"'));
       assert.sameMembers([...logged], ['before_breadcrumb', 'before_send_log']);
     });
   });
@@ -116,7 +116,7 @@ describe('the logger', () => {
         enableLogs: true,
       });
 
-      assert.isTrue(sentText(sent, '"span_id"'));
+      assert.isTrue(holdsText(sent, '"span_id"'));
     });
   });
 

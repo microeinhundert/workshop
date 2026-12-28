@@ -8,7 +8,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 - **Names are checked.** `tests/shared/model/docs-names.docs.test.ts` fails when a guide or the package's README names a `release-kit` command, flag or configuration key path the code lacks. The package README is read from the installed package (`tests/helpers/docs-files.ts`), so it must exist.
 - **No internal names.** `tests/files/docs-internal-names.test.ts` fails when a page, example or generated page names a monorepo package other than `@microeinhundert/release-kit`, or a path into it; `tests/files/built-site.internal-names.test.ts` does the same for the built site.
 - **Examples compile.** Every `examples/**/*.ts` is a `release.config.ts` written against `defineConfig`, covered by the type check.
-- **The built site** is checked by the shell's suites. `tests/files/docs-contribution.test.ts` registers the ones that drive no browser; the three that do (axe, phone widths, "Copy Markdown") have a test file each so that CI's shards can spread them. The suites that read `dist/pages` need `npm run build` first.
+- **The built site** is checked by the shell's suites. `tests/files/docs-contribution.test.ts` registers the ones that drive no browser; the three that do (axe, phone widths, "Copy Markdown") have a test file each so that CI's shards can spread them. The suites that read `dist/pages` need a current build: `npm test` makes it, a run of one suite with `npx vp test` needs `npm run build` first.
 
 ## The guides
 

@@ -59,6 +59,6 @@ describe('house/no-structural-node-compare message', () => {
     const message = messageOf(noStructuralNodeCompare, 'structuralNodeCompare');
 
     assert.include(message, 'containsNode');
-    assert.include(message, 'listContainsNode');
+    assert.include(message, 'listsNode');
   });
 });

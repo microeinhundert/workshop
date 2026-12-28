@@ -4,6 +4,7 @@ import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-con
 import type { BuiltInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
 import { EXTERNAL_POLICY_CONSTRUCTOR } from '#src/features/hook/lib/external-policy-constructor.ts';
+import { LINT_ON_STOP } from '#src/features/lint/lib/lint-on-stop-constructor.ts';
 import { NEW_FILE } from '#src/features/paths/lib/new-file-constructor.ts';
 import { PLUGIN_FRESHNESS_CONSTRUCTOR } from '#src/features/plugins/lib/plugin-freshness-constructor.ts';
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
@@ -38,6 +39,7 @@ export const BUILT_IN_CONSTRUCTORS = [
   PLUGIN_FRESHNESS_CONSTRUCTOR,
   RULES_CONSTRUCTOR,
   STOP_COMMAND_CONSTRUCTOR,
+  LINT_ON_STOP,
   WORK_SAVED_CONSTRUCTOR,
   PULL_REQUEST_CONSTRUCTOR,
   REFERENCES_CONSTRUCTOR,

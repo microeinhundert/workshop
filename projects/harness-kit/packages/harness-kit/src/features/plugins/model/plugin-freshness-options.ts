@@ -1,8 +1,8 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { type Duration, Option, Schema } from 'effect';
+import { Duration, Effect, Option, Schema } from 'effect';
 
-import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { SESSION_START_DEADLINE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
  * The options of the plugin-freshness Policy, as a configuration writes them. Each option's meaning and default are on
@@ -10,11 +10,11 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
  * the docs site's option tables render.
  */
 export const PluginFreshnessOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How long the check may take, in milliseconds, before it says why it could not finish (6000 when absent).',
-    }),
-  ),
+  deadlineMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'How long the check may take, in milliseconds, before it says why it could not finish.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(Duration.toMillis(SESSION_START_DEADLINE)))),
   plugins: Schema.optionalKey(
     Schema.Array(Schema.NonEmptyString).annotate({
       description: 'The installed plugins to check, each a plugin name (`core`, in every marketplace) or `<plugin>@<marketplace>`; every installed plugin when absent.',
@@ -29,7 +29,7 @@ export const PluginFreshnessOptionsSchema = Schema.Struct({
 export type PluginFreshnessOptions = typeof PluginFreshnessOptionsSchema.Type;
 
 /**
- * The plugin-freshness options with their defaults filled in; the plugins only where the options name some.
+ * The plugin-freshness options as the Policy uses them; the plugins only where the options name some.
  */
 export interface PluginFreshnessSettings {
   readonly deadline: Duration.Duration;
@@ -37,11 +37,11 @@ export interface PluginFreshnessSettings {
 }
 
 /**
- * The settings for the given options, defaults filled in.
+ * The settings for the given options.
  */
 export const pluginFreshnessSettings = (options: PluginFreshnessOptions): PluginFreshnessSettings => {
   return {
-    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
+    deadline: Duration.millis(options.deadlineMillis),
     plugins: Option.fromUndefinedOr(options.plugins),
   };
 };

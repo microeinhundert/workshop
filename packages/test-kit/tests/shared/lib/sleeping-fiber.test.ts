@@ -87,7 +87,7 @@ it.effect('waits for the next timer of a fiber the clock woke, which work held u
     const open = yield* Deferred.make<void>();
     const ended = yield* Deferred.make<void>();
 
-    const fiber = yield* Effect.sleep(Duration.minutes(1)).pipe(Effect.andThen(Deferred.await(open)), Effect.andThen(Effect.sleep(Duration.minutes(1))), Effect.andThen(Deferred.succeed(ended, undefined)), (twice) => {
+    const fiber = yield* Deferred.await(open).pipe(Effect.delay(Duration.minutes(1)), Effect.andThen(Deferred.succeed(ended, undefined).pipe(Effect.delay(Duration.minutes(1)))), (twice) => {
       return forkUntilSleeping(twice, Duration.minutes(1));
     });
 
@@ -111,7 +111,7 @@ it.effect('waits for the next timer of a fiber the clock woke, which work held u
 it.effect('leaves out a timer of the effect from before the clock woke it, whose rest is as short as the one waited for', () => {
   return Effect.gen(function* () {
     const open = yield* Deferred.make<void>();
-    const polling = Effect.sleep(Duration.seconds(1)).pipe(Effect.andThen(Deferred.await(open)), Effect.andThen(Effect.sleep(Duration.seconds(1))));
+    const polling = Deferred.await(open).pipe(Effect.delay(Duration.seconds(1)), Effect.andThen(Effect.sleep(Duration.seconds(1))));
 
     // The deadline has half a second left once the clock moved on, while the fiber stands at the gate.
     const fiber = yield* polling.pipe(Effect.timeoutOption(Duration.millis(1500)), (bounded) => {
@@ -133,7 +133,7 @@ it.effect('leaves out a timer the effect opened after the last wait, but before 
   return Effect.gen(function* () {
     const open = yield* Deferred.make<void>();
     const late = Deferred.await(open).pipe(Effect.andThen(Effect.sleep(Duration.seconds(1))));
-    const polling = Effect.sleep(Duration.seconds(1)).pipe(Effect.andThen(Effect.never));
+    const polling = Effect.delay(Effect.never, Duration.seconds(1));
 
     const fiber = yield* Effect.all([polling, late], {
       concurrency: 2,
@@ -154,7 +154,7 @@ it.effect('leaves out a timer the effect opened after the last wait, but before 
 
 it.effect('counts a timer the effect opened while the clock was still moving on', () => {
   return Effect.gen(function* () {
-    const fiber = yield* forkUntilSleeping(Effect.sleep(Duration.seconds(1)).pipe(Effect.andThen(Effect.sleep(Duration.seconds(1))), Effect.as('done')), Duration.seconds(1));
+    const fiber = yield* forkUntilSleeping(Effect.sleep(Duration.seconds(1)).pipe(Effect.delay(Duration.seconds(1)), Effect.as('done')), Duration.seconds(1));
 
     // The second timer opens at one second, on the way to one and a half.
     yield* TestClock.adjust(Duration.millis(1500));
@@ -251,7 +251,7 @@ it.effect('takes no other wait of the effect for a sleep', () => {
 it.effect('returns once a fiber ended rather than sleep again, and not before', () => {
   return Effect.gen(function* () {
     const ended = yield* Deferred.make<void>();
-    const fiber = yield* forkUntilSleeping(Effect.sleep(Duration.minutes(1)).pipe(Effect.andThen(realWork), Effect.andThen(Deferred.succeed(ended, undefined))), Duration.minutes(1));
+    const fiber = yield* forkUntilSleeping(realWork.pipe(Effect.delay(Duration.minutes(1)), Effect.andThen(Deferred.succeed(ended, undefined))), Duration.minutes(1));
 
     yield* TestClock.adjust(Duration.minutes(1));
 

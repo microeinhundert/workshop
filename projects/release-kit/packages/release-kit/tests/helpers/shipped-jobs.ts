@@ -199,7 +199,7 @@ export const jobsBefore = (jobs: ShippedJobs, key: string): readonly string[] =>
  * Whether every comparison of a form in a condition holds of the given values by their name; a condition with none
  * passes.
  */
-const comparisonsHold = (condition: string, comparison: RegExp, values: { readonly [Name in string]: string }) => {
+const holdsEveryComparison = (condition: string, comparison: RegExp, values: { readonly [Name in string]: string }) => {
   return pipe(
     condition,
     String.matchAll(comparison),
@@ -215,8 +215,8 @@ const comparisonsHold = (condition: string, comparison: RegExp, values: { readon
 /**
  * Whether every comparison of an `if` with a plan output holds; one comparing none passes.
  */
-export const outputsStart = (condition: string, outputs: PlanOutputs) => {
-  return comparisonsHold(condition, OUTPUT_COMPARISON, outputs);
+export const startsOnOutputs = (condition: string, outputs: PlanOutputs) => {
+  return holdsEveryComparison(condition, OUTPUT_COMPARISON, outputs);
 };
 
 /**
@@ -271,7 +271,7 @@ export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, ke
     },
   );
 
-  return Boolean.every([letsStart(condition, before), outputsStart(condition, outputs), comparisonsHold(condition, RESULT_COMPARISON, outcomes)]);
+  return Boolean.every([letsStart(condition, before), startsOnOutputs(condition, outputs), holdsEveryComparison(condition, RESULT_COMPARISON, outcomes)]);
 });
 
 /**

@@ -1,6 +1,6 @@
 ---
 title: Stop checks and hand-off
-description: stop-command, work-saved and the hand-off checks keep the agent working until lint passes, the work is saved and the pull request and issue tell the truth.
+description: stop-command, work-saved and the hand-off checks keep the agent working until the tests pass, the work is saved and the pull request and issue tell the truth.
 ---
 
 Make "done" from an agent mean done: the checks pass, the work is committed and pushed, and the pull request and issue tell the truth. These Policies check that when the agent tries to end its turn, and keep it going with the reason and the fix: <Decision kind="deny">block-stop</Decision>
@@ -21,6 +21,8 @@ The first two entries need only git; the hand-off checks need a [forge](/docs/ad
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks.config.ts</include>
 
+To lint before the agent stops, use [`lint-on-stop`](/docs/policies/linting): it knows the common linters by name and gives each the files that changed.
+
 <Cards>
   <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
   <Card title="Recipe: Jira status synced with the pull request" href="/docs/recipes/status-sync" />
@@ -28,22 +30,25 @@ The first two entries need only git; the hand-off checks need a [forge](/docs/ad
 
 ## `stop-command`
 
-Runs a command, typically lint or tests, scoped to what the session changed, and blocks the stop when it fails. Fails closed, with a 5-minute timeout.
+Runs a command, typically the tests, scoped to what the session changed, and blocks the stop when it fails. Fails closed, with a 5-minute timeout. For a linter, use [`lint-on-stop`](/docs/policies/linting) unless a task runner starts it for you.
 
 Changed means committed since the base, plus uncommitted, plus untracked. The base is the commit the session started on, which fills in `{diff_base}`. The full output is kept in the session state and named in the message:
 
 ```text title="What the agent reads"
-`npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` failed (exit 1). Fix these issues:
+`npx turbo run test --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` failed (exit 1). Fix these issues:
 
-src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
+FAIL src/cart.test.ts > total > adds the prices
+AssertionError: expected 3 to equal 5
 
-The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
-Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
+The full output is in /work/repository/.git/harness-kit/session-1/stop-output/tests.log.
+Fix: Fix these issues, then end the turn again; `npx turbo run test --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
 ```
 
 By default it runs only for a session that holds a [Touch](/docs/concepts/sessions-and-stop-checks). Set `when: 'changed'` to run it also when `git status` shows a changed file that `whenChanged` covers, as when files changed through the shell alone, or `when: 'always'` to run it at every stop (the changes since the diff base still decide whether the command runs).
 
 <Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
+
+A command that still runs when the time is up is stopped, and the agent reads which one and how long it had: ``The stop check `npm test` did not finish in the 4m 55s it had, so nothing was measured.`` Give it more time with the entry's `timeoutMillis`, then run `npx harness-kit settings sync`.
 
 **Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed. A check that has blocked 3 times in a row since it last passed lets the next state through, with the note [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up) quotes.
 

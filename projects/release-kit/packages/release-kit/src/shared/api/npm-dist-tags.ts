@@ -1,7 +1,7 @@
 import { Effect, String } from 'effect';
 
-import { failedRun, succeeded } from '#src/shared/api/npm-cli.ts';
-import { npmAttempt, type NpmContext, refusedCredentials } from '#src/shared/api/npm-context.ts';
+import { failedRun, hasSucceeded } from '#src/shared/api/npm-cli.ts';
+import { isCredentialRefusal, npmAttempt, type NpmContext } from '#src/shared/api/npm-context.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 
 /**
@@ -18,11 +18,11 @@ export const addDistTag = (context: NpmContext) => {
   return Effect.fn('Npm.addDistTag')(function* (name: string, version: string, distTag: string) {
     const doing = `moving the dist-tag ${distTag} of ${name} to ${version}`;
     yield* npmAttempt(context, ['dist-tag', 'add', `${name}@${version}`, distTag], (run) => {
-      if (succeeded(run)) {
+      if (hasSucceeded(run)) {
         return Effect.void;
       }
 
-      if (refusedCredentials(run)) {
+      if (isCredentialRefusal(run)) {
         return Effect.fail(
           NpmCommandFailed.make({
             fix: DIST_TAG_FIX,

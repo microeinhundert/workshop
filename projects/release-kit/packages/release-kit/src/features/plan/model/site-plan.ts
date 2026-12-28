@@ -5,7 +5,7 @@ import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import { laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedSite, ObservedState } from '#src/features/observe/model/observed-state.ts';
 import { requireRequestedSiteDeploy } from '#src/features/plan/model/deploy-request.ts';
-import { finishedIn, intendedVersion, type LaneOfTarget, rejectedIn } from '#src/features/plan/model/lane-history.ts';
+import { intendedVersion, isFinishedIn, isRejectedIn, type LaneOfTarget } from '#src/features/plan/model/lane-history.ts';
 import { heldNotice, trainNotice } from '#src/features/plan/model/plan-notices.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
@@ -54,7 +54,7 @@ export const NO_SITES: SitePlan = {
 /**
  * Whether a published GitHub Release on a site's tag carries its site build whole, so that the release is finished.
  */
-const releaseFinished = (site: ObservedSite) => {
+const hasFinishedRelease = (site: ObservedSite) => {
   const asset = siteAssetName(site.workspace, site.version);
 
   return Array.some(site.releases, (release) => {
@@ -151,14 +151,14 @@ const releaseOf = (state: ObservedState, site: ObservedSite, deploy: SiteDeploy)
  * otherwise deploy over it; none where the lane takes it. Only a manual run rolls a lane back.
  */
 const notDeployed = (site: ObservedSite, history: LaneOfTarget, lane: string): Option.Option<SitePlan> => {
-  if (rejectedIn(site.deployments, history, site.version)) {
+  if (isRejectedIn(site.deployments, history, site.version)) {
     return Option.some({
       ...NO_SITES,
       notices: [`${site.workspace} ${site.version} was rejected for \`${lane}\`, so it is never deployed there.`],
     });
   }
 
-  if (finishedIn(site.deployments, history, site.version)) {
+  if (isFinishedIn(site.deployments, history, site.version)) {
     return Option.some(NO_SITES);
   }
 
@@ -191,7 +191,7 @@ const planSite = (config: ReleaseConfig, state: ObservedState) => {
 
     const deploy = deployOfRelease(config, site, lane);
 
-    if (Option.isSome(site.tag.commit) && releaseFinished(site)) {
+    if (Option.isSome(site.tag.commit) && hasFinishedRelease(site)) {
       return {
         ...NO_SITES,
         siteDeploys: [deploy],

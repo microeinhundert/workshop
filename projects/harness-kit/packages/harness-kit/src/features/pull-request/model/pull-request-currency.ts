@@ -168,7 +168,7 @@ const namesHead = (named: string, headSha: string) => {
  * Whether a verdict line says ready at the given head: the ready word, then a head of at least 7 characters the
  * pull request's head starts with.
  */
-const readyAt = (line: string, headSha: string, options: PrCurrentOptions) => {
+const saysReadyAt = (line: string, headSha: string, options: PrCurrentOptions) => {
   const words = String.split(line, ' ');
 
   const head = Option.filter(Array.get(words, 1), (named) => {
@@ -203,7 +203,7 @@ const saysReady = (body: string, headSha: string, options: PrCurrentOptions) => 
   return Option.match(Option.fromUndefinedOr(options.finishPattern), {
     onNone: () => {
       return Option.exists(verdictLine(body, options.finishMarker), (line) => {
-        return readyAt(line, headSha, options);
+        return saysReadyAt(line, headSha, options);
       });
     },
     onSome: (pattern) => {

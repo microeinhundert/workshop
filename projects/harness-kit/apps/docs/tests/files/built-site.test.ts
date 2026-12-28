@@ -102,7 +102,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const newFile = yield* servedText('docs/reference/policies/new-file/');
 
       assert.include(newFile, 'The step that clears a refusal');
-      assert.include(newFile, 'timestampWithinMinutes');
+      assert.include(visibleText(newFile), 'timestampWithinMinutes');
       assert.notInclude(guide, 'The step that clears a refusal');
       assert.include(guide, `href="${below('docs/reference/policies/new-file')}"`);
     });

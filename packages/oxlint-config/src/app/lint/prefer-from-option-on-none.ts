@@ -83,7 +83,7 @@ const isFailureMapStep = (references: References, node: ESTree.Node) => {
  * Whether a pipe maps the failure of a bare conversion right after it: the value converted and the first step a map,
  * or a conversion step followed by a map.
  */
-const pipeMapsConversion = (references: References, call: ESTree.CallExpression) => {
+const mapsConversionInPipe = (references: References, call: ESTree.CallExpression) => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
     const pairs = Array.zip(Array.prepend(steps, value), steps);
 
@@ -160,7 +160,7 @@ const inlineFunction = (node: ESTree.Node) => {
 /**
  * Whether an `onNone` case only fails: an inline function of no parameters returning `Effect.fail(…)`.
  */
-const onlyFails = (references: References, node: ESTree.Node) => {
+const failsOnly = (references: References, node: ESTree.Node) => {
   return Option.exists(inlineFunction(node), (lambda) => {
     if (Array.isReadonlyArrayNonEmpty(lambda.params)) {
       return false;
@@ -197,7 +197,7 @@ const succeedsWith = (references: References, name: string) => {
  * Whether an `onSome` case only succeeds with the value: `Effect.succeed` itself, or an inline function returning
  * `Effect.succeed` of its one parameter.
  */
-const onlySucceeds = (references: References, node: ESTree.Node) => {
+const succeedsOnly = (references: References, node: ESTree.Node) => {
   if (isReferenceTo(references, unwrapSyntax(node), SUCCEED)) {
     return true;
   }
@@ -237,7 +237,7 @@ const caseNamed = (cases: ESTree.ObjectExpression, name: string) => {
  */
 const convertsByHand = (references: References, cases: ESTree.ObjectExpression) => {
   const failing = Option.exists(caseNamed(cases, 'onNone'), (node) => {
-    return onlyFails(references, node);
+    return failsOnly(references, node);
   });
 
   if (!failing) {
@@ -245,7 +245,7 @@ const convertsByHand = (references: References, cases: ESTree.ObjectExpression) 
   }
 
   return Option.exists(caseNamed(cases, 'onSome'), (node) => {
-    return onlySucceeds(references, node);
+    return succeedsOnly(references, node);
   });
 };
 
@@ -287,7 +287,7 @@ export const preferFromOptionOnNone = defineRule({
           return;
         }
 
-        if (!mapsConversion(references, node) && !pipeMapsConversion(references, node)) {
+        if (!mapsConversion(references, node) && !mapsConversionInPipe(references, node)) {
           return;
         }
 

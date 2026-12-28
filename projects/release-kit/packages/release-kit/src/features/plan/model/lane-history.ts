@@ -1,6 +1,6 @@
 import { Array, Option, Predicate, Result } from 'effect';
 
-import { isOpen, newestState, succeededOnce } from '#src/features/observe/model/deployments.ts';
+import { hasSucceeded, isOpen, newestState } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
@@ -26,7 +26,7 @@ const inLane = (deployments: readonly Deployment[], { environment, workspace }: 
  * A lane's intended release for a target: the version of its newest Deployment that succeeded, none where none did.
  */
 export const intendedVersion = (deployments: readonly Deployment[], lane: LaneOfTarget) => {
-  return Array.findFirst(inLane(deployments, lane), succeededOnce).pipe(
+  return Array.findFirst(inLane(deployments, lane), hasSucceeded).pipe(
     Option.map((deployment) => {
       return deployment.payload.version;
     }),
@@ -40,7 +40,7 @@ export const intendedVersion = (deployments: readonly Deployment[], lane: LaneOf
  */
 export const intendedFiles = (deployments: readonly Deployment[], lane: LaneOfTarget) => {
   const released = Array.filterMap(inLane(deployments, lane), (deployment) => {
-    if (!succeededOnce(deployment)) {
+    if (!hasSucceeded(deployment)) {
       return Result.failVoid;
     }
 
@@ -68,7 +68,7 @@ const ofVersion = (deployments: readonly Deployment[], lane: LaneOfTarget, versi
  * Whether a Deployment failed without a recorded rejection: a dist-tag move that did not go through, which a later run
  * deploys afresh.
  */
-const failedPlainly = (deployment: Deployment) => {
+const hasFailedPlainly = (deployment: Deployment) => {
   return Option.contains(newestState(deployment), 'failure') && !recordsRejection([deployment], deployment.payload.target, deployment.payload.version);
 };
 
@@ -76,21 +76,21 @@ const failedPlainly = (deployment: Deployment) => {
  * Whether a Deployment of a version in a lane is finished (succeeded, superseded or rejected), so that a promotion
  * never deploys it there again; an open one is a deployment still to finish, and a plain failure one to try again.
  */
-export const finishedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
-  return Array.some(ofVersion(deployments, lane, version), Predicate.and(Predicate.not(isOpen), Predicate.not(failedPlainly)));
+export const isFinishedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
+  return Array.some(ofVersion(deployments, lane, version), Predicate.and(Predicate.not(isOpen), Predicate.not(hasFailedPlainly)));
 };
 
 /**
  * Whether a version was once current on a lane: one of its Deployments there succeeded.
  */
-export const onceCurrent = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
-  return Array.some(ofVersion(deployments, lane, version), succeededOnce);
+export const hasBeenCurrent = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
+  return Array.some(ofVersion(deployments, lane, version), hasSucceeded);
 };
 
 /**
  * Whether a Deployment of a version in a lane records its rejection there.
  */
-export const rejectedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
+export const isRejectedIn = (deployments: readonly Deployment[], lane: LaneOfTarget, version: string) => {
   return recordsRejection(ofVersion(deployments, lane, version), lane.workspace, version);
 };
 

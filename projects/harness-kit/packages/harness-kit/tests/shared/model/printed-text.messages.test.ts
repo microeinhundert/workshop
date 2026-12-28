@@ -1,11 +1,16 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Function, Option, Result } from 'effect';
+import { Array, Function, Option, Result } from 'effect';
 
 import { ownPlace } from '#src/features/config/model/config-place.ts';
+import { refusalNotes } from '#src/features/format/model/format-refusal.ts';
+import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { linterOf } from '#src/features/lint/model/configured-linter.ts';
+import { lintAnswer } from '#src/features/lint/model/lint-answer.ts';
+import { failedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
 import { PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
-import { editedNote } from '#src/features/shell-edits/model/shell-edits.ts';
+import { editedNote } from '#src/features/shell-edits/model/edited-note.ts';
 import { owedStatusReason } from '#src/features/status-sync/model/status-sync.ts';
 import { failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
 import { gapFixes } from '#src/features/tracker-fields/model/gap-fixes.ts';
@@ -14,6 +19,7 @@ import { SprintIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields } from '#src/shared/model/protocol-failures.ts';
 import { issueOf, pullRequestOf } from '#tests/helpers/hand-off-checks.ts';
 import { assertNameShown, HOSTILE_FOLDER, HOSTILE_NAME } from '#tests/helpers/hostile-name.ts';
+import { blockText } from '#tests/helpers/stop-answers.ts';
 
 /**
  * A run of a stop command in the hostile folder.
@@ -63,6 +69,32 @@ const MISSING_FILE = missingFileObjection(RUN, {
   hint: 'npm ci',
 });
 
+/**
+ * A linter of the hostile folder.
+ */
+const LINTER = linterOf({
+  glob: '**/*',
+  run: ['tidy', '{files}'],
+});
+
+/**
+ * What the linter objects to that ran on a file of the hostile name.
+ */
+const LINT_PROBLEM = failedProblem(
+  {
+    command: ['tidy', HOSTILE_NAME],
+    limits: {
+      maxLineChars: 80,
+      maxLines: 5,
+    },
+    linter: LINTER,
+  },
+  {
+    exitCode: 1,
+    output: 'boom',
+  },
+);
+
 describe('the messages of the kit that name a path, a branch or an issue', () => {
   it.each([
     {
@@ -81,12 +113,34 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
           output: 'boom',
         },
         {
-          dedupe: 'none',
           maxLineChars: 80,
           maxLines: 5,
         },
       ).fix,
       what: 'failedObjection',
+    },
+    {
+      says: blockText(
+        lintAnswer(
+          {
+            id: PolicyIdSchema.make('lint'),
+            log: `${HOSTILE_FOLDER}/lint.log`,
+            root: HOSTILE_FOLDER,
+          },
+          [
+            {
+              answer: 'blocks',
+              linter: LINTER,
+              problems: [LINT_PROBLEM],
+            },
+          ],
+        ),
+      ),
+      what: 'lintAnswer',
+    },
+    {
+      says: LINT_PROBLEM.report,
+      what: 'failedProblem',
     },
     {
       says: editedNote(
@@ -98,6 +152,24 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
       ),
       what: 'editedNote',
     },
+    ...Array.map(
+      refusalNotes(
+        Array.makeBy(4, () => {
+          return {
+            exitCode: 1,
+            file: HOSTILE_NAME,
+            output: '',
+            program: 'tidy',
+          };
+        }),
+      ),
+      (says, index) => {
+        return {
+          says,
+          what: `note ${index + 1} of refusalNotes`,
+        };
+      },
+    ),
     {
       says: managerRefusal(Option.some(`${HOSTILE_NAME}@1`), []),
       what: 'the refusal of a package manager',

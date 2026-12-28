@@ -1,18 +1,5 @@
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Function, Predicate, Record, Schema, SchemaTransformation, String } from 'effect';
-
-/**
- * Whether a value is a list.
- */
-const isList = (value: Schema.Json): value is Schema.JsonArray => {
-  return Array.isArray(value);
-};
-
-/**
- * Whether a value is an object.
- */
-const isObject = (value: Schema.Json): value is Schema.JsonObject => {
-  return Predicate.isObject(value);
-};
 
 /**
  * Whether nothing is in an object but the flag of a channel, which says how its values are laid out and nothing where
@@ -29,11 +16,11 @@ const isUnsaid = (value: Schema.JsonObject) => {
  * without values.
  */
 const isLeftOut = (value: Schema.Json) => {
-  if (isList(value)) {
+  if (isJsonArray(value)) {
     return Array.isReadonlyArrayEmpty(value);
   }
 
-  if (isObject(value)) {
+  if (isJsonObject(value)) {
     return isUnsaid(value);
   }
 
@@ -76,11 +63,11 @@ const spokenFields = (fields: Schema.JsonObject): Schema.JsonObject => {
  * What the stage reports of the screens' content as a command would give it: without what stands for a field left out.
  */
 const spokenOnly = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) {
+  if (isJsonArray(value)) {
     return Array.map(value, spokenOnly);
   }
 
-  if (isObject(value)) {
+  if (isJsonObject(value)) {
     return spokenFields(Record.map(value, spokenOnly));
   }
 

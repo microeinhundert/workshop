@@ -4,7 +4,8 @@
  */
 export interface BundleConfig {
   /**
-   * What to do about a bundle that is missing or built from other sources, appended to the reason the guard gives.
+   * What to do about a bundle that is missing or built from other sources, as the tests that stop on it end their
+   * message.
    */
   readonly buildAdvice: string;
   /**

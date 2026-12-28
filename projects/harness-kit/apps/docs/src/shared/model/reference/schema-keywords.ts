@@ -1,19 +1,6 @@
-import { type JsonRecord, type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/generators';
+import { type Keywords, keywordsOf, resolve, type SchemaDocument } from '@microeinhundert/docs/generators';
+import { isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Option, pipe, Predicate, Record, type Schema } from 'effect';
-
-/**
- * Whether a JSON value is an object, not a list or `null`.
- */
-export const isJsonObject = (value: Schema.Json): value is JsonRecord => {
-  return Predicate.isObject(value);
-};
-
-/**
- * Whether a JSON value is a list.
- */
-export const isJsonArray = (value: Schema.Json): value is readonly Schema.Json[] => {
-  return Array.isArray(value);
-};
 
 /**
  * The types a JSON Schema's `type` names: the one it names, or each it lists.

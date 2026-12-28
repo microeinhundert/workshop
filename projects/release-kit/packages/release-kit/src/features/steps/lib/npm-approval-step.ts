@@ -5,7 +5,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { newestState, npmHandle } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
-import { onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
+import { hasBeenCurrent, isRejectedIn } from '#src/features/plan/model/lane-history.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { closeFilesDeployments } from '#src/features/steps/lib/files-rejection.ts';
 import { advance, historyOf, laneDeployments, markRejected, openOrNewAmong, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
@@ -73,7 +73,7 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
   const deployments = yield* laneDeployments(config, release);
   const history = historyOf(config, release);
 
-  if (rejectedIn(deployments, history, release.version) || onceCurrent(deployments, history, release.version)) {
+  if (isRejectedIn(deployments, history, release.version) || hasBeenCurrent(deployments, history, release.version)) {
     return;
   }
 

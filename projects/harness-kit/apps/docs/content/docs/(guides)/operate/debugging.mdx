@@ -9,7 +9,7 @@ description: Find out why a call was refused or let through, with config check, 
 
 - harness-kit is installed and the hook entries are in `.claude/settings.json` ([quick start](/docs/getting-started/quick-start)).
 - For a real session you can restart Claude Code with an environment variable set.
-- `config check` changes nothing, and `explain` runs the built-in Policies as a dry run, so they are safe to run anywhere; `explain` still runs your own Policies' code and the command of a `stop-command`.
+- `config check` changes nothing, and `explain` runs the built-in Policies as a dry run, so they are safe to run anywhere; `explain` still runs your own Policies' code, the command of a `stop-command` and the linters of `lint-on-stop`.
 
 </Callout>
 
@@ -64,7 +64,7 @@ Fix: Generate it with bin/rails generate migration <name>.
 
 A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
 
-`explain` is a dry run of the kit: it records no session state, the built-in Policies start nothing and write no file (`codegraph` runs no sync, `rules` copies nothing), the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run. What it cannot hold back is code of your own: a Policy you wrote runs as written, and a `stop-command` runs its command, since the result is its answer. The kit's internal `touches` Policy runs too but is not listed.
+`explain` is a dry run of the kit: it records no session state, the built-in Policies start nothing and write no file (`codegraph` runs no sync, `rules` copies nothing), the tracker refuses every write, and the Policies that act after the decision, such as `format-on-edit`, do not run. What it cannot hold back is code of your own: a Policy you wrote runs as written, a `stop-command` runs its command and `lint-on-stop` its linters, since the result is their answer. The kit's internal `touches` Policy runs too but is not listed.
 
 ## What happened in a real session?
 
@@ -77,9 +77,17 @@ timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided 
 
 The log never reaches the agent, and a log that cannot be written is dropped without changing the answer.
 
+### Claude Code's debug log
+
+Claude Code has a debug log of its own. What a hook that exits with 0 writes to standard error is there, and the agent never reads it. To get that log, do one of these:
+
+- Start Claude Code with `claude --debug`. It writes the log to `~/.claude/debug/<session-id>.txt` and prints none of it in the terminal.
+- Start it with `claude --debug-file <path>` to choose the file.
+- In a running session, type `/debug`. It turns the log on and names the file.
+
 ## Why did it behave this way?
 
-- **A call went through that should not have, and you see `policy_failed_open` on standard error.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
+- **A call went through that should not have, and the debug log holds `policy_failed_open`.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. The agent is not told: the line is in [Claude Code's debug log](#claude-codes-debug-log), and in [the kit's](#what-happened-in-a-real-session) when that is on. Fix the cause, or raise the entry's `timeoutMillis`.
 - **A call is refused and no Policy decided it.** A `permissions` rule did: Claude Code refuses a call a deny rule matches. Look in `.claude/settings.json` for the rule, and in your configuration for where it comes from ([Permissions and the sandbox](/docs/policies/permissions)).
 - **Claude Code asks you about a command.** An `ask` rule matched it, or Claude Code's own permission mode does.
 - **A rule did not catch a command.** A `Bash` rule matches the text of a command, so `sh -c '…'` does not match it.

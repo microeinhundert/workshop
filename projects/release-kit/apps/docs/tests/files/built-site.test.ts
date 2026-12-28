@@ -43,7 +43,7 @@ layer(builtSiteLayer)('The release-kit site built for GitHub Pages', (it) => {
       assert.include(cli, 'id="release-kit-job-publish"');
       assert.include(configuration, '<title>Configuration | release-kit</title>');
       assert.include(configuration, 'id="top-level-keys"');
-      assert.include(configuration, 'outputDirectory');
+      assert.include(visibleText(configuration), 'outputDirectory');
     });
   });
 

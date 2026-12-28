@@ -33,7 +33,10 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 
 ## Tables
 
-A table of three columns or more stands on a phone as a record per row: `app.css` stacks the cells, and `rehypeCellLabels` gives each the head of its column as its label, except the first and a column of sentences (`SENTENCE_HEADS`: add a head whose cells read without it). `phoneWidthSuite` fails on a table that is cut at a phone's or a laptop's width, so a project's stylesheet sets a column's least width only from `40rem` up.
+- **A table goes by the width of its own box**, never of the window: beside the sidebar a tablet leaves it less than a wide phone does. `app.css` makes the box a container, so a rule for tables, a project's stylesheet included, asks `@container (width >= 40rem)`.
+- **Below `40rem`** a table of three columns or more stands as a record per row: `app.css` stacks the cells, and `rehypeCellLabels` gives each the head of its column as its label, except the first and a column of sentences (`SENTENCE_HEADS`: add a head whose cells read without it).
+- **Code breaks where a reader would break it, and so does a long name in a text**, such as the title of a page a link leads to: `rehypeTableBreaks` writes a `<wbr>` at each such place, and `app.css` hides the breaks a table has no need of (`name-break`, `number-break`, and `short-name-break` everywhere but on the narrowest phone). A value or a name that has no place to break makes its column as wide as itself, so a new kind of one gets its break there, never an `overflow-wrap`.
+- **`phoneWidthSuite` fails on a table that is cut**, or whose code breaks inside a word, at the phones', a tablet's or a laptop's width. It measures a table with its letters set a little wider, since the same font is drawn some pixels wider on Linux than on macOS: a table that only just fits fails on both.
 
 ## Tests
 

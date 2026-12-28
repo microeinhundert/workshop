@@ -10,8 +10,8 @@ import { ShellEditsOptionsSchema } from '#src/features/shell-edits/model/shell-e
  * call and, after it, tells the agent which tracked files the call changed through code (a program of `editors`, such
  * as `python3`, `node` or `sed`, or a redirection onto the file), with the step to edit them with the Edit and Write
  * tools instead. It reads what the working copy shows: a file git ignores or does not track (a build's outputs, an
- * install) is never named, nor what a formatter, git or a package manager changed on a line without an editor. It
- * refuses nothing, and fails open.
+ * install) is never named, nor what a formatter, git or a package manager changed on a line without an editor, or with
+ * a stream editor that only filters. It refuses nothing, and fails open.
  */
 export const SHELL_EDITS_CONSTRUCTOR = builtInConstructor({
   afterVerdict: ({ shellEditsMark }, _options, entry) => {

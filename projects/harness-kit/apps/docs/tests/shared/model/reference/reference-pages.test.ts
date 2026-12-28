@@ -108,6 +108,10 @@ layer(NodeServices.layer)('referencePages', (it) => {
         return preset.name;
       });
 
+      const toolPresets = Array.map([...reference.presets.formatter, ...reference.presets.linter], (preset) => {
+        return preset.name;
+      });
+
       assert.includeMembers(names, ['external', 'keep-awake', 'stop-command', 'rules']);
 
       const unpaged = yield* Effect.filter(
@@ -123,9 +127,9 @@ layer(NodeServices.layer)('referencePages', (it) => {
       assert.deepStrictEqual(unpaged, []);
       assert.include(index, '[`stop-command`](/docs/reference/policies/stop-command)');
       assert.includeMembers(permissionPresets, ['GIT_SAFETY', 'KUBECTL_READ_ONLY', 'PUBLISHING']);
-      assert.deepStrictEqual(withoutHeading(presets, '###', permissionPresets), []);
+      assert.includeMembers(toolPresets, ['prettier', 'eslint']);
+      assert.deepStrictEqual(withoutHeading(presets, '###', [...permissionPresets, ...toolPresets]), []);
       assert.include(presets, "'Bash(git reset --hard*)'");
-      assert.include(presets, '| `prettier` |');
       assert.notInclude(presets, 'GIT_CONVENTIONS');
     });
   });

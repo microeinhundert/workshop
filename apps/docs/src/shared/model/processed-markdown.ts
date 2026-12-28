@@ -47,7 +47,7 @@ interface BlockLine {
 /**
  * Whether two lines belong to the same block.
  */
-const sameBlock = (self: BlockLine, that: BlockLine): boolean => {
+const isSameBlock = (self: BlockLine, that: BlockLine): boolean => {
   return self.block === that.block;
 };
 
@@ -100,7 +100,7 @@ const keptBlocks = (source: string) => {
     Array.flatten(scanned),
     Array.match({
       onEmpty: Array.empty<Array.NonEmptyArray<BlockLine>>,
-      onNonEmpty: Array.groupWith(sameBlock),
+      onNonEmpty: Array.groupWith(isSameBlock),
     }),
     Array.map((block) => {
       return Array.join(

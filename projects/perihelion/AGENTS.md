@@ -36,6 +36,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 - **Nothing goes to the internet**, and what listens stays on the loopback address. No proof of a report runs against sentry.io.
 - **The docs follow the stage** in the same change: its API, its behaviour and its look.
 - **One saturating step at a time**: `unreal:build` and `unreal:lint` each take every core of the Mac.
+- **The harness lays out the C++, C# and shaders you write**, and at a session's stop checks what changed in them; a subagent runs those checks itself ([Gates](docs/agents/gates.md)).
 - **A failing `git` or other `/usr/bin` tool** can mean that Xcode's license is not accepted: report it and stop ([Gates](docs/agents/gates.md)).
 
 ## Read before you act

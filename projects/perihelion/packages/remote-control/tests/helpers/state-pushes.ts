@@ -1,4 +1,5 @@
-import { Array, Predicate, Record, type Schema } from 'effect';
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
+import { Array, Record, type Schema } from 'effect';
 
 import { STATE_PUSH_TYPE } from '#src/shared/model/stage-object.ts';
 import { UNSAID_CHANNELS } from '#tests/helpers/reported-screens.ts';
@@ -10,28 +11,14 @@ import { UNSAID_CHANNELS } from '#tests/helpers/reported-screens.ts';
 const LEFT_OUT: readonly Schema.Json[] = ['', [], {}, ...UNSAID_CHANNELS];
 
 /**
- * Whether a value is a list.
- */
-const isList = (value: Schema.Json): value is Schema.JsonArray => {
-  return Array.isArray(value);
-};
-
-/**
- * Whether a value is an object.
- */
-const isObject = (value: Schema.Json): value is Schema.JsonObject => {
-  return Predicate.isObject(value);
-};
-
-/**
  * A value of the state as a push writes it below the state's own fields.
  */
 const pushedValue = (value: Schema.Json): Schema.Json => {
-  if (isList(value)) {
+  if (isJsonArray(value)) {
     return Array.map(value, pushedValue);
   }
 
-  if (!isObject(value)) {
+  if (!isJsonObject(value)) {
     return value;
   }
 

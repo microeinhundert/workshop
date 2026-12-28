@@ -1,17 +1,13 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { projectPolicies, protectedProject, type SessionVariables } from '#tests/helpers/protected-project.ts';
-
-/**
- * Read, write and execute for the owner, read and execute for everyone else.
- */
-const EXECUTABLE_MODE = 0o755;
+import { EXECUTABLE_MODE, loggedCalls } from '#tests/helpers/recorded-programs.ts';
 
 /**
  * A repository whose configuration formats edited files, with stand-in formatters that record each call.
@@ -132,22 +128,6 @@ export interface FormatOutcome {
 }
 
 /**
- * The formatter calls the log holds, one per line; none when nothing ran.
- */
-const formatterCalls = Effect.fnUntraced(function* (log: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const exists = yield* fileSystem.exists(log);
-
-  if (!exists) {
-    return Array.empty<string>();
-  }
-
-  const text = yield* fileSystem.readFileString(log);
-
-  return pipe(text, String.trimEnd, String.split('\n'));
-});
-
-/**
  * Reads what the Policies printed on standard error: one text per print.
  */
 const decodePrinted = Schema.decodeUnknownEffect(Schema.Array(Schema.String));
@@ -163,7 +143,7 @@ export const formatOutcome = Effect.fn('formatOutcome')(function* (project: Form
   const verdict = yield* dispatchHook(list.policies, call);
   const after = yield* Effect.flatMap(TestConsole.errorLines, decodePrinted);
   const stderr = Array.drop(after, before.length);
-  const calls = yield* formatterCalls(project.log);
+  const calls = yield* loggedCalls(project.log);
 
   const outcome: FormatOutcome = {
     calls,
@@ -205,18 +185,6 @@ export const afterEdit = Effect.fnUntraced(function* (config: Schema.Json, files
     ...outcome,
     root: project.root,
   };
-});
-
-/**
- * Writes an executable script with the given body as a program on the project's `PATH`.
- */
-export const writeProgram = Effect.fnUntraced(function* (project: FormatProject, name: string, script: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const program = path.join(project.bin, name);
-
-  yield* fileSystem.writeFileString(program, script);
-  yield* fileSystem.chmod(program, EXECUTABLE_MODE);
 });
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, Result, Struct } from 'effect';
 
 import { carries, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
+import { haveReleased, laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedFile, ObservedFiles, ObservedFilesVersion, RemovedFiles } from '#src/features/observe/model/observed-state.ts';
 import { lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
@@ -167,7 +167,7 @@ const unseenVersion = ({ tag, version }: ObservedFilesVersion) => {
  */
 const unfinishedLine = (source: StatusSource, target: Pick<ObservedFiles, 'deployments' | 'workspace'>) => {
   return (observed: ObservedFilesVersion): Option.Option<string> => {
-    if (observed.rejected || releasedOnce(target.deployments, observed.version)) {
+    if (observed.rejected || haveReleased(target.deployments, observed.version)) {
       return Option.none();
     }
 

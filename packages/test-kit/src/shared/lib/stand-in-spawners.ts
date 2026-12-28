@@ -130,7 +130,7 @@ export const withoutShell = Effect.updateService(ChildProcessSpawner.ChildProces
  * interrupts its caller during that pause, once the process runs.
  */
 export const pausingSpawner = (pause: Duration.Duration) => {
-  return pause.pipe(Effect.sleep, Effect.andThen(Effect.never), lastingExit, (exit) => {
+  return Effect.never.pipe(Effect.delay(pause), lastingExit, (exit) => {
     return standInSpawner(exit);
   });
 };

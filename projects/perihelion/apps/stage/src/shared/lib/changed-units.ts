@@ -1,12 +1,14 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, FileSystem, Function, HashMap, HashSet, Option, Path, type PlatformError, Predicate, String, Tuple } from 'effect';
 
+import { hasCompiledSource } from '#src/shared/api/build-files.ts';
 import { lastWritten } from '#src/shared/api/file-times.ts';
 import type { AnalysisUnit } from '#src/shared/lib/analysis-database.ts';
 import { filesChangedSince, sharedCommit } from '#src/shared/lib/source-git.ts';
 import { includedFiles } from '#src/shared/model/dependency-file.ts';
 import { IncludesUnreadable } from '#src/shared/model/lint-failures.ts';
-import { decidesEveryUnit, everyUnit, type IncludesNote, type NotedUnit, selectionInWords, unitsToCheck } from '#src/shared/model/lint-selection.ts';
+import { type AskedUnits, requireWithinLimit } from '#src/shared/model/lint-request.ts';
+import { allInWords, decidesEveryUnit, everyUnit, type IncludesNote, noneReachedInWords, type NotedUnit, reachedInWords, unitsToCheck } from '#src/shared/model/lint-selection.ts';
 
 /**
  * How many files are read or looked at at once.
@@ -25,6 +27,22 @@ const BUILD_FOLDER = 'Intermediate';
 interface LookBack {
   readonly base: string;
   readonly commit: string;
+}
+
+/**
+ * A lint of what has changed since a commit, with the most translation units it may check, none for any number.
+ */
+interface ReachAsked extends LookBack {
+  readonly atMost: Option.Option<number>;
+}
+
+/**
+ * Which translation units a lint is asked to check: those a change since a commit reaches, or all of them where it
+ * looks back to none, and the most it may check, none for any number.
+ */
+interface UnitsAsked {
+  readonly atMost: Option.Option<number>;
+  readonly lookedBack: Option.Option<LookBack>;
 }
 
 /**
@@ -156,6 +174,14 @@ const reachedUnits = Effect.fnUntraced(function* (root: string, units: readonly 
 });
 
 /**
+ * Whether the checkout holds a built stage as a lint of a change needs one: a build has written, for one source at
+ * least, what the source includes. Fails with `IncludesUnreadable` where the build's folder cannot be read.
+ */
+export const holdsBuiltStage = Effect.fn('holdsBuiltStage')((buildFiles: string) => {
+  return hasCompiledSource(buildFiles).pipe(orUnreadable(buildFiles));
+});
+
+/**
  * The commit a lint looks back to, none where it looks back to none. Fails with `SourceGitUnanswered` where git knows
  * no such commit, or none it shares with `HEAD`.
  */
@@ -173,23 +199,66 @@ export const lookBack = Effect.fn('lookBack')(function* (root: string, since: Op
 });
 
 /**
- * The source files of the translation units to check: all of them where the lint looks back to no commit, else those
- * the change since then reaches, telling how many of how many they are and why those, or that there is none. What has
- * changed is asked here, right before the dependency files are read: a file changed and built between the two would
- * count neither as changed nor as newer than what names it. Fails with `SourceGitUnanswered` where git cannot tell.
+ * The source files of the translation units the change since a commit reaches, held to the most units the lint may
+ * check: tells how many of how many they are and why those, or that there is none. What has changed is asked here,
+ * right before the dependency files are read: a file changed and built between the two would count neither as changed
+ * nor as newer than what names it.
  */
-export const filesToCheck = Effect.fn('filesToCheck')(function* (root: string, units: readonly AnalysisUnit[], lookedBack: Option.Option<LookBack>) {
-  if (Option.isNone(lookedBack)) {
-    return Array.map(units, ({ file }) => {
-      return file;
+const reachedFiles = Effect.fnUntraced(function* (root: string, units: readonly AnalysisUnit[], { atMost, base, commit }: ReachAsked) {
+  const changed = yield* filesChangedSince(root, commit);
+  const { files, reasons, total } = yield* reachedUnits(root, units, changed);
+
+  if (!Array.isReadonlyArrayNonEmpty(reasons)) {
+    yield* Console.log(noneReachedInWords(total, base));
+
+    return files;
+  }
+
+  const inWords = reachedInWords(
+    {
+      files,
+      reasons,
+      total,
+    },
+    base,
+  );
+
+  const asked: AskedUnits = {
+    count: files.length,
+    inWords,
+    root,
+    since: Option.some(base),
+  };
+
+  yield* Effect.fromResult(requireWithinLimit(asked, atMost));
+  yield* Console.log(`checking ${inWords}`);
+
+  return files;
+});
+
+/**
+ * The source files of the translation units to check: all of them where the lint looks back to no commit, else those
+ * the change since then reaches ({@link reachedFiles}). Fails with `LintLimitExceeded` where they are more than the
+ * lint may check, and with `SourceGitUnanswered` where git cannot tell what has changed.
+ */
+export const filesToCheck = Effect.fn('filesToCheck')(function* (root: string, units: readonly AnalysisUnit[], { atMost, lookedBack }: UnitsAsked) {
+  if (Option.isSome(lookedBack)) {
+    return yield* reachedFiles(root, units, {
+      ...lookedBack.value,
+      atMost,
     });
   }
 
-  const { base, commit } = lookedBack.value;
-  const changed = yield* filesChangedSince(root, commit);
-  const selection = yield* reachedUnits(root, units, changed);
+  const asked: AskedUnits = {
+    count: units.length,
+    inWords: allInWords(units.length),
+    root,
+    since: Option.none(),
+  };
 
-  yield* Console.log(selectionInWords(selection, base));
+  yield* Effect.fromResult(requireWithinLimit(asked, atMost));
 
-  return selection.files;
+  return Array.map(units, ({ file }) => {
+    return file;
+  });
 });

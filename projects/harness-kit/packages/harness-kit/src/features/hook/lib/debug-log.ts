@@ -7,7 +7,7 @@ import { debugEnabled } from '#src/shared/lib/debug-switch.ts';
 
 /**
  * Effect's default logger without debug lines, which only the debug log takes: the command line logs through it, so
- * a debug log stays off standard error, which the agent reads.
+ * a debug log stays off standard error, which the agent reads when a hook refuses.
  */
 export const CONSOLE_LOGGER = Logger.make((options: Logger.Options<unknown>) => {
   if (LogLevel.isGreaterThan(options.logLevel, 'Debug')) {

@@ -18,7 +18,7 @@ export const SOURCING = ['.', 'source'];
 /**
  * Whether every wrapper of a command runs what it wraps in the current shell.
  */
-export const inCurrentShell = (unwrapped: Unwrapped) => {
+export const isInCurrentShell = (unwrapped: Unwrapped) => {
   return Array.every(unwrapped.wrappers, ({ argv }) => {
     return Option.exists(Array.head(argv), (program) => {
       return Array.contains(CURRENT_SHELL_WRAPPERS, programName(program));
@@ -54,7 +54,7 @@ export const evaluatesHere = (unwrapped: Unwrapped) => {
     return Option.contains(Array.head(argv), 'eval');
   });
 
-  return evaluates && inCurrentShell(unwrapped);
+  return evaluates && isInCurrentShell(unwrapped);
 };
 
 /**

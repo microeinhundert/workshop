@@ -8,7 +8,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { KEEP_AWAKE_TIMEOUT } from '#src/features/power/model/keep-awake-options.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
-import { answering, CAFFEINATE, keepAwakeWorld, keepAwakeWorldWith, LINT_BLOCK, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';
+import { answering, CAFFEINATE, keepAwakeWorld, keepAwakeWorldWith, LINT_BLOCK, NO_COMMAND, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
@@ -32,7 +32,7 @@ layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
 
   it.effect('without a configured command a prompt starts the first default the machine has, capped at an hour', () => {
     return Effect.gen(function* () {
-      const world = yield* keepAwakeWorld(['systemd-inhibit'], {});
+      const world = yield* keepAwakeWorld(['systemd-inhibit'], NO_COMMAND);
 
       yield* world.dispatch(promptIn(world.root, 'session-1'), []);
       const seen = yield* world.observe('session-1');
@@ -43,7 +43,7 @@ layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
 
   it.effect('a prompt on a machine without the keep-awake command starts nothing, writes no PID file and prints nothing', () => {
     return Effect.gen(function* () {
-      const world = yield* keepAwakeWorld([], {});
+      const world = yield* keepAwakeWorld([], NO_COMMAND);
 
       const verdict = yield* world.dispatch(promptIn(world.root, 'session-1'), []);
       const seen = yield* world.observe('session-1');
