@@ -20,6 +20,7 @@ import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/pu
 import { REACT_DOCTOR_CONSTRUCTOR } from '#src/features/workspace/lib/react-doctor-constructor.ts';
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
+import { STALE_BUILDS_CONSTRUCTOR } from '#src/features/workspace/lib/stale-builds-constructor.ts';
 import { SUPPRESSION_REASONS_CONSTRUCTOR } from '#src/features/workspace/lib/suppression-reasons-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
 import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
@@ -30,6 +31,7 @@ import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/works
 const CONSTRUCTORS: readonly CheckConstructor[] = [
   PRIMITIVE_MAP_CONSTRUCTOR,
   COVERAGE_SCRIPTS_CONSTRUCTOR,
+  STALE_BUILDS_CONSTRUCTOR,
   CI_COVERS_CHECK_CONSTRUCTOR,
   PINNED_ACTIONS_CONSTRUCTOR,
   SAVED_CACHE_KEYS_CONSTRUCTOR,

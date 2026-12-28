@@ -1,0 +1,160 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { CheckIdSchema } from '@microeinhundert/workspace-checks';
+import { Array, Effect } from 'effect';
+
+import { STALE_BUILDS_CONSTRUCTOR } from '#src/features/workspace/lib/stale-builds-constructor.ts';
+import { newViolations } from '#tests/helpers/new-violations.ts';
+
+/**
+ * A step that builds the kit of the fixture, from the docs app beside it.
+ */
+const KIT_STEP = 'node ../kit/tooling/pack/build-if-stale.ts';
+
+/**
+ * A repository with a kit that builds itself where it is stale, a library that has no such step, and a docs app with
+ * the given scripts and `turbo.json`.
+ */
+const repositoryWith = ({ scripts, turbo }: { readonly scripts: { readonly [Name in string]: string }; readonly turbo: string }) => {
+  return {
+    'package.json': {
+      name: 'root',
+      workspaces: ['packages/*'],
+    },
+    'packages/docs/package.json': {
+      name: '@demo/docs',
+      scripts,
+    },
+    'packages/docs/turbo.json': turbo,
+    'packages/kit/package.json': {
+      name: '@demo/kit',
+    },
+    'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
+    'packages/library/package.json': {
+      name: '@demo/library',
+      scripts: {
+        lint: 'house-lint',
+      },
+    },
+    'packages/library/turbo.json': '{ "tags": ["library"] }',
+  };
+};
+
+layer(NodeServices.layer)('Stale builds', (it) => {
+  it.effect("reports a script that reads a kit's build with no step before it that rebuilds a stale one", () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(
+        STALE_BUILDS_CONSTRUCTOR,
+        repositoryWith({
+          scripts: {
+            lint: 'house-lint',
+            pretypecheck: KIT_STEP,
+            typecheck: 'tsc',
+          },
+          turbo: '{ "tasks": { "lint": { "dependsOn": ["@demo/kit#build"] }, "typecheck": { "dependsOn": ["@demo/kit#build"] } } }',
+        }),
+      );
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('stale-builds'),
+          fix: 'Give packages/docs/package.json a `prelint` script that runs `node ../kit/tooling/pack/build-if-stale.ts`, joined with ` && ` to any other step.',
+          message: '`npm run lint` in packages/docs reads the build of @demo/kit, as its turbo.json says, but nothing rebuilds a stale one before it, so it reports on the package as it was last built.',
+          subject: 'packages/docs lint @demo/kit',
+        },
+      ]);
+    });
+  });
+
+  it.effect("reports a kit's own script that reads its own build", () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(STALE_BUILDS_CONSTRUCTOR, {
+        'package.json': {
+          name: 'root',
+          workspaces: ['packages/*'],
+        },
+        'packages/kit/package.json': {
+          name: '@demo/kit',
+          scripts: {
+            pretest: 'node tooling/pack/build-if-stale.ts',
+            test: 'vp test',
+            typecheck: 'tsc',
+          },
+        },
+        'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
+        'packages/kit/turbo.json': '{ "tasks": { "test": { "dependsOn": ["build"] }, "typecheck": { "dependsOn": ["$TURBO_EXTENDS$", "build"] } } }',
+      });
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('stale-builds'),
+          fix: 'Give packages/kit/package.json a `pretypecheck` script that runs `node tooling/pack/build-if-stale.ts`, joined with ` && ` to any other step.',
+          message: '`npm run typecheck` in packages/kit reads the build of @demo/kit, as its turbo.json says, but nothing rebuilds a stale one before it, so it reports on the package as it was last built.',
+          subject: 'packages/kit typecheck @demo/kit',
+        },
+      ]);
+    });
+  });
+
+  it.effect("reports a script that reads a kit's build through the tasks of its own package, which may wait for each other", () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(
+        STALE_BUILDS_CONSTRUCTOR,
+        repositoryWith({
+          scripts: {
+            test: 'vp test',
+          },
+          turbo: '{ "tasks": { "build": { "dependsOn": ["generate"] }, "generate": { "dependsOn": ["build", "@demo/kit#build"] }, "test": { "dependsOn": ["build"] } } }',
+        }),
+      );
+
+      assert.deepStrictEqual(
+        Array.map(violations, ({ subject }) => {
+          return subject;
+        }),
+        ['packages/docs test @demo/kit'],
+      );
+    });
+  });
+
+  it.effect('passes a step among others, the build of a package without such a step, and a task that is no script of the package', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(
+        STALE_BUILDS_CONSTRUCTOR,
+        repositoryWith({
+          scripts: {
+            lint: 'house-lint',
+            pretest: `node prepare.ts && ${KIT_STEP}`,
+            test: 'vp test',
+          },
+          turbo: '{ "tasks": { "lint": { "dependsOn": ["@demo/library#build", "build"] }, "test": { "dependsOn": ["@demo/kit#build"] }, "typecheck": { "dependsOn": ["@demo/kit#build"] } } }',
+        }),
+      );
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it.effect('reports a turbo.json it cannot read', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(
+        STALE_BUILDS_CONSTRUCTOR,
+        repositoryWith({
+          scripts: {
+            lint: 'house-lint',
+          },
+          turbo: '{ "tasks": { /* the kit first */ } }',
+        }),
+      );
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('stale-builds'),
+          fix: 'Write packages/docs/turbo.json as plain JSON, with the tasks each task waits for as the list `dependsOn`, and what a comment would say in the `description` of its task.',
+          message: 'packages/docs/turbo.json is not plain JSON that lists what its tasks wait for, so the builds they read are not known.',
+          subject: 'packages/docs/turbo.json',
+        },
+      ]);
+    });
+  });
+});

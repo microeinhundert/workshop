@@ -13,8 +13,10 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
+    "prelint": "node ../../packages/workspace-checks/tooling/pack/build-if-stale.ts",
     "pretest": "node ../../packages/workspace-checks/tooling/pack/build-if-stale.ts && node ../../../../apps/docs/src/app/build-if-stale.ts",
     "pretest:coverage": "node ../../packages/workspace-checks/tooling/pack/build-if-stale.ts && node ../../../../apps/docs/src/app/build-if-stale.ts",
+    "pretypecheck": "node ../../packages/workspace-checks/tooling/pack/build-if-stale.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
