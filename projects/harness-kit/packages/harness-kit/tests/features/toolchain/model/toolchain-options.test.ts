@@ -118,4 +118,30 @@ describe('toolchain options', () => {
 
     assert.deepStrictEqual(loosenings, Option.some([]));
   });
+
+  it('a local pin that writes the defaults of its fields out, or leaves out those the central one writes, loosens nothing', () => {
+    const bare: WrittenOptions = {
+      pins: [
+        {
+          expect: '1.4.8',
+          name: 'tracker-cli',
+          versionCommand: ['tracker-cli', '--version'],
+        },
+      ],
+    };
+
+    const writtenOut: WrittenOptions = {
+      pins: [
+        {
+          blocking: true,
+          expect: '1.4.8',
+          match: 'exact',
+          name: 'tracker-cli',
+          versionCommand: ['tracker-cli', '--version'],
+        },
+      ],
+    };
+
+    assert.deepStrictEqual([looseningsOf(bare, writtenOut), looseningsOf(writtenOut, bare)], [Option.some([]), Option.some([])]);
+  });
 });

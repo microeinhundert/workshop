@@ -108,9 +108,21 @@ describe('argvTargets', () => {
     it.each([
       {
         args: ['-0777pi', '-e', 's/a/b/', 'one.json'],
-        name: 'takes the operands of an edit in place, the program of -e among them',
+        name: 'takes every operand of an edit in place for a file when -e gives the program, which is none',
         program: 'perl',
-        want: ['s/a/b/', 'one.json'],
+        want: ['one.json'],
+      },
+      {
+        args: ['-i', '-pE', 's/a/b/', '-e', 's/c/d/', '--', 'one.json', 'two.json'],
+        name: 'reads neither the program of -E nor a second one of -e as a file',
+        program: 'perl',
+        want: ['one.json', 'two.json'],
+      },
+      {
+        args: ['-pi.bak', 'fix.pl', 'one.json'],
+        name: 'takes the first operand for the script when no -e gives a program',
+        program: 'perl',
+        want: ['one.json'],
       },
       {
         args: ['-MList::Util=sum', '-ne', 'print', 'one.json'],
@@ -122,7 +134,13 @@ describe('argvTargets', () => {
         args: ['-W', '-i.bak', '-ne', 'print', 'one.json'],
         name: 'reads the option after a bare -W, whose level only its own word holds',
         program: 'ruby',
-        want: ['print', 'one.json'],
+        want: ['one.json'],
+      },
+      {
+        args: ['-E', 'ascii', '-pi', 'fix.rb', 'one.json'],
+        name: 'takes the first operand for the script beside -E, which names an encoding and no program',
+        program: 'ruby',
+        want: ['one.json'],
       },
       {
         args: ['report.rb', '-i', 'one.json'],

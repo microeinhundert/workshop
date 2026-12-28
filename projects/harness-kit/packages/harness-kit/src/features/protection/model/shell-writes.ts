@@ -84,9 +84,10 @@ const redirectionWrites = (redirections: readonly WritingRedirection[], location
 /**
  * The files a Bash command run from `location` would write (`ShellWrites`), from one walk of its syntax tree: through
  * redirections (`>`, `>>`, `&>`, `>|`, also in substitutions, groups and the scripts of `sh -c` and `eval`), `tee`, an
- * in-place edit (`sed -i`, `perl -pi`), a copy or move (`cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`), a removal
- * (`rm`, `shred`), a change of a file's size, times, mode or owner (`truncate`, `touch`, `chmod`, `chown`, `chgrp`) and
- * a list `find` writes (`-fprint`, `-fls`). Text the parser cannot read completely gives what it recovered.
+ * in-place edit (`sed -i`, `perl -pi`, `awk -i inplace`), a copy or move (`cp`, `mv`, `install`, `rsync`, `ln`, `dd
+ * of=`), a removal (`rm`, `shred`), a change of a file's size, times, mode or owner (`truncate`, `touch`, `chmod`,
+ * `chown`, `chgrp`) and a list `find` writes (`-fprint`, `-fls`). Text the parser cannot read completely gives what it
+ * recovered.
  */
 export const shellWrites = (command: string, location: Location): ShellWrites => {
   const walk = commandLineWalk(parse(command).script, location);

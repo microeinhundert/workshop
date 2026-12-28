@@ -84,77 +84,154 @@ const ruleList = (rule: Option.Option<PolicyRule>, list: (built: PolicyRule) => 
 };
 
 /**
- * The JSON Schema of a constructor's options, read for its options' schemas.
+ * A JSON Schema's keywords, by name.
  */
-const decodeOptionsJsonSchema = Schema.decodeUnknownOption(
-  Schema.StructWithRest(
-    Schema.Struct({
-      properties: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
-    }),
-    [Schema.Record(Schema.String, Schema.Unknown)],
-  ),
-);
+type SchemaKeywords = { readonly [Keyword in string]: Schema.Json };
 
 /**
- * The value an entry that leaves an option out gets, as an entry would write it: the option's Schema alone decodes an
- * empty object to it (`withDecodingDefaultKey`) and encodes it back; none for an option without a default.
+ * Reads a JSON Schema as its keywords.
+ */
+const decodeKeywords = Schema.decodeUnknownOption(Schema.JsonObject);
+
+/**
+ * Whether a JSON value is an object: a JSON Schema, JSON Schemas by name, or the options of an entry.
+ */
+const isKeywords = (value: Schema.Json | undefined): value is SchemaKeywords => {
+  return Predicate.isObject(value);
+};
+
+/**
+ * Whether a keyword's value is a list, as `anyOf` holds one of JSON Schemas.
+ */
+const isJsonList = (value: Schema.Json | undefined): value is readonly Schema.Json[] => {
+  return Array.isArray(value);
+};
+
+/**
+ * The value an entry that leaves an option, or a field inside one, out gets, as an entry would write it: the option's
+ * Schema alone decodes an empty object to it (`withDecodingDefaultKey`) and encodes it back; none for an option without
+ * a default.
  */
 const optionDefault = (signature: SchemaAST.PropertySignature) => {
   const alone = Schema.make<Schema.Codec<Schema.Json, Schema.Json>>(new SchemaAST.Objects([signature], []));
   const decodeAlone = Schema.decodeOption(alone);
   const encodeAlone = Schema.encodeOption(alone);
 
-  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.flatMap(Option.liftPredicate(Predicate.isObject)), Option.flatMap(Record.get(String(signature.name))));
+  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.filter(isKeywords), Option.flatMap(Record.get(String(signature.name))));
 };
 
 /**
- * The defaults of a constructor's options by name: those its options Schema decodes an empty object to.
+ * Adds the defaults inside a type to the JSON Schema generated from it.
  */
-const optionDefaults = (options: Schema.Top) => {
-  if (!SchemaAST.isObjects(options.ast)) {
-    return {};
+type AddDefaults = (type: SchemaAST.AST, schema: Schema.Json) => Schema.Json;
+
+/**
+ * The JSON Schema of a struct's field with the default an entry that leaves it out gets, none for a field without one.
+ */
+const withOwnDefault = (signature: SchemaAST.PropertySignature, field: Schema.Json): Schema.Json => {
+  const value = optionDefault(signature);
+
+  if (Option.isNone(value) || !isKeywords(field)) {
+    return field;
   }
 
-  return Record.fromEntries(
-    Array.filterMap(options.ast.propertySignatures, (signature) => {
-      return Result.fromOption(
-        Option.map(optionDefault(signature), (value) => {
-          return Tuple.make(String(signature.name), value);
-        }),
-        Function.constVoid,
-      );
-    }),
-  );
+  return Struct.assign(field, {
+    default: value.value,
+  });
 };
 
 /**
- * The JSON Schema of a constructor's options, each option with its description (its Schema's `description`
- * annotation) and the default an entry that leaves it out gets, which the Schema holds as a decoding default rather
- * than as an annotation, so it cannot drift from what the kit decodes.
+ * The JSON Schemas of a struct's fields, each with its default and those inside it.
+ */
+const fieldsWithDefaults = (struct: SchemaAST.Objects, fields: SchemaKeywords, inside: AddDefaults) => {
+  const signatures = Record.fromIterableWith(struct.propertySignatures, (signature) => {
+    return Tuple.make(String(signature.name), signature);
+  });
+
+  return Record.map(fields, (field, name) => {
+    return Option.match(Record.get(signatures, name), {
+      onNone: Function.constant(field),
+      onSome: (signature) => {
+        return withOwnDefault(signature, inside(signature.type, field));
+      },
+    });
+  });
+};
+
+/**
+ * The keywords of a list's JSON Schema that hold those of its entries, with the defaults inside them: `prefixItems` for
+ * the entries it must have, such as the first of a non-empty list, and `items` for the others.
+ */
+const entriesWithDefaults = (list: SchemaAST.Arrays, { items, prefixItems }: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
+  return Record.getSomes({
+    items: Option.zipWith(Array.head(list.rest), Option.fromUndefinedOr(items), inside),
+    prefixItems: Option.map(Option.liftPredicate(prefixItems, isJsonList), (entries) => {
+      return Array.zipWith(list.elements, entries, inside);
+    }),
+  });
+};
+
+/**
+ * The keywords of a JSON Schema that hold others, with the defaults inside them, as its type has them: a struct's
+ * fields, a list's entries, and each way of writing a value that has several (`anyOf`). A union whose JSON Schema lists
+ * other alternatives than its type is left as it is, since neither says which belongs to which. The values of a record,
+ * a union of exactly one alternative (`oneOf`) and a definition a `$ref` names are left as they are too: no option has
+ * a default in one.
+ */
+const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
+  const { anyOf, properties } = keywords;
+
+  if (SchemaAST.isObjects(type) && isKeywords(properties)) {
+    return {
+      properties: fieldsWithDefaults(type, properties, inside),
+    };
+  }
+
+  if (SchemaAST.isArrays(type)) {
+    return entriesWithDefaults(type, keywords, inside);
+  }
+
+  if (SchemaAST.isUnion(type) && isJsonList(anyOf) && anyOf.length === type.types.length) {
+    return {
+      anyOf: Array.zipWith(type.types, anyOf, inside),
+    };
+  }
+
+  return {};
+};
+
+/**
+ * A JSON Schema with the defaults of the fields inside it, found by walking it beside the type it was generated from
+ * ({@link keywordsWithDefaults} says where to).
+ */
+const withDefaults: AddDefaults = (type, schema) => {
+  if (!isKeywords(schema)) {
+    return schema;
+  }
+
+  return Struct.assign(schema, keywordsWithDefaults(type, schema, withDefaults));
+};
+
+/**
+ * The JSON Schema of a constructor's options, each option, and each field of an option's value or of its entries, with
+ * its description (its Schema's `description` annotation) and the default an entry that leaves it out gets, which the
+ * Schema holds as a decoding default rather than as an annotation, so it cannot drift from what the kit decodes.
  */
 const optionsReference = (options: Schema.Top): StandaloneJsonSchema => {
   const schema = standaloneSchema(options);
-  const defaults = optionDefaults(options);
 
-  return Option.match(decodeOptionsJsonSchema(schema), {
-    onNone: Function.constant(schema),
-    onSome: (read) => {
-      return {
-        ...schema,
-        properties: Record.map(read.properties, (option, name) => {
-          return Option.match(Record.get(defaults, name), {
-            onNone: Function.constant(option),
-            onSome: (value) => {
-              return {
-                ...option,
-                default: value,
-              };
-            },
-          });
-        }),
-      };
-    },
-  });
+  const defaulted: Partial<StandaloneJsonSchema> = pipe(
+    decodeKeywords(schema),
+    Option.map((keywords) => {
+      return keywordsWithDefaults(options.ast, keywords, withDefaults);
+    }),
+    Option.getOrElse(Record.empty),
+  );
+
+  return {
+    ...schema,
+    ...defaulted,
+  };
 };
 
 /**

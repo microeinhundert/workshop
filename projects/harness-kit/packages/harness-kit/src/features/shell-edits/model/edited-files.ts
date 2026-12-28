@@ -2,7 +2,7 @@ import { programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Result, String, Struct } from 'effect';
 
 import { replacesFiles } from '#src/features/protection/model/copy-targets.ts';
-import { streamEdit } from '#src/features/protection/model/stream-edits.ts';
+import { onlyFilters } from '#src/features/protection/model/stream-edits.ts';
 import { resolvedPath } from '#src/shared/model/resolved-path.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
@@ -123,10 +123,10 @@ const programsOf = (line: EditingLine) => {
 };
 
 /**
- * Whether a program only filters, as its arguments say (`streamEdit`), so it writes no file itself.
+ * Whether a program writes no file itself, since it only filters.
  */
-const onlyFilters = ({ args, program }: RunProgram) => {
-  return Option.contains(streamEdit(program, args), 'filter');
+const writesNoFile = ({ args, program }: RunProgram) => {
+  return onlyFilters(program, args);
 };
 
 /**
@@ -160,7 +160,7 @@ const mayWriteAnyFile = (placesFilters: boolean): Predicate.Predicate<RunProgram
     return Predicate.not(writesKnownFiles);
   }
 
-  return pipe(Predicate.not(writesKnownFiles), Predicate.and(Predicate.not(onlyFilters)));
+  return pipe(Predicate.not(writesKnownFiles), Predicate.and(Predicate.not(writesNoFile)));
 };
 
 /**

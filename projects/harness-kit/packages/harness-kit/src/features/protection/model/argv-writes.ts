@@ -3,7 +3,7 @@ import { Array, Option, pipe, Result, String } from 'effect';
 
 import { COPYING_PROGRAMS, copyTargets, movedSources } from '#src/features/protection/model/copy-targets.ts';
 import { operandsOf } from '#src/features/protection/model/operand-words.ts';
-import { SED_GRAMMAR, SED_SCRIPT_OPTIONS, streamEdit } from '#src/features/protection/model/stream-edits.ts';
+import { filesInPlace } from '#src/features/protection/model/stream-edits.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
@@ -67,14 +67,9 @@ const SUBTRACTED_MODE = /^-[rwxXst]+$/u;
 const REFERENCE = '--reference';
 
 /**
- * The stream editors whose `-i` edits their files in place.
+ * The stream editors that edit their files in place where an option says so (`sed -i`, `perl -pi`, `awk -i inplace`).
  */
-const STREAM_EDITORS = ['gsed', 'sed'];
-
-/**
- * The interpreters whose `-i` (alone or in a cluster such as `-pi`) edits their files in place.
- */
-const IN_PLACE_INTERPRETERS = ['perl', 'ruby'];
+const STREAM_EDITORS = ['awk', 'gawk', 'gsed', 'perl', 'ruby', 'sed'];
 
 /**
  * A file a command names to write, as written, with the form that writes it.
@@ -175,43 +170,6 @@ const ddTargets = (args: readonly string[]) => {
 };
 
 /**
- * Whether a program edits the files it is given in place (`streamEdit`).
- */
-const editsInPlace = (program: string, args: readonly string[]) => {
-  return Option.contains(streamEdit(program, args), 'in-place');
-};
-
-/**
- * The operands of an interpreter that edits files in place; none of one that does not.
- */
-const interpreterTargets = (args: readonly string[], program: string) => {
-  if (!editsInPlace(program, args)) {
-    return Array.empty<string>();
-  }
-
-  return operandsOf(args);
-};
-
-/**
- * The files a stream editor edits in place: its operands, the script among them unless `-e` or `-f` gives it, in which
- * case their values are no operands; the empty suffix of BSD `sed -i ''` is none either.
- */
-const streamEditorTargets = (args: readonly string[], program: string) => {
-  if (!editsInPlace(program, args)) {
-    return Array.empty<string>();
-  }
-
-  const { operands, options } = readArguments(args, SED_GRAMMAR);
-  const files = Array.filter(operands, String.isNonEmpty);
-
-  if (Array.isReadonlyArrayNonEmpty(optionsNamed(options, SED_SCRIPT_OPTIONS))) {
-    return files;
-  }
-
-  return Array.drop(files, 1);
-};
-
-/**
  * The files a program writes from its arguments, and whether it removes or moves them away; one entry per kind of
  * program.
  */
@@ -293,12 +251,9 @@ const WRITING_PROGRAMS: readonly {
   {
     programs: STREAM_EDITORS,
     removal: false,
-    targets: streamEditorTargets,
-  },
-  {
-    programs: IN_PLACE_INTERPRETERS,
-    removal: false,
-    targets: interpreterTargets,
+    targets: (args, program) => {
+      return filesInPlace(program, args);
+    },
   },
 ];
 
