@@ -49,7 +49,9 @@ const CHECKS = unindent`
  * Whether the new app runs is read off the processes of the Mac, by the path each was started with, and never off what
  * `open` answers: that is 0 for one that crashed too. The Mac may take its time to start one, so the new app counts as
  * ended only after a process of it was seen, and only one that no old app was in the way of: an app that is opened
- * while another one runs goes at once, and the old one has the new one opened again as it gives way.
+ * while another one runs goes at once, and the old one has the new one opened again as it gives way. A new app that
+ * crashes between two looks is thus waited for until its time is up. To count it as ended sooner would refuse one that
+ * works and that the Mac is slow to start (`HandOverImpatient.cfg`).
  *
  * Where the system refuses a move, the record says so, and the old app is opened wherever it lies then: that one tells
  * the person, and goes back into its place by itself.

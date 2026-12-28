@@ -20,7 +20,7 @@ layer(COMMAND_PLATFORM, {
       const { message } = yield* Effect.flip(Effect.provideService(runSignViewer(args), AppSeal, BROKEN_SEAL));
       const isWritten = yield* fileSystem.exists(list);
 
-      assert.include(message, `${archive} holds a Viewer.app whose seal does not hold: a sealed resource is missing or invalid.`);
+      assert.include(message, `The seal of Viewer.app in ${archive} does not hold: a sealed resource is missing or invalid.`);
       assert.include(message, `tar --no-xattrs --no-mac-metadata -czf 'viewer 1.4.0.tar.gz' 'Viewer.app'`);
       assert.isFalse(isWritten);
     });

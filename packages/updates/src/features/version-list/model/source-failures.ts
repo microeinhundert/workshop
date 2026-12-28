@@ -15,6 +15,24 @@ export class SourceFault extends Schema.TaggedError<
 }) {}
 
 /**
+ * No trusted key has signed the Version list as it is. It is a failure apart from the other faults of a list, since
+ * whoever signs lists can name the key that has.
+ */
+export class ListUnsigned extends Schema.TaggedError<
+  ListUnsigned,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ListUnsigned', {
+  message: Schema.String,
+}) {}
+
+/**
+ * Whether this package found a fault itself and said it in words, which name no address and no folder.
+ */
+export const isWordedFault = Schema.is(Schema.Union([ListUnsigned, SourceFault]));
+
+/**
  * The Version list is not to be trusted: no trusted key has signed it, it is of another product, it is older than one
  * that was accepted before, or it is no list.
  */

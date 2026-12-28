@@ -119,17 +119,21 @@ const awaitRetry = ({ retries, state }: Installation) => {
 };
 
 /**
- * Attempts to have a Version until one attempt does, and keeps it current from then on.
+ * A product as its Versions are installed here.
  */
-const installAndUpdate = Effect.fnUntraced(function* <Listed extends Version>(installation: Installation, settings: InstallSettings<Listed>) {
-  const { onFailed, product, recordFile } = settings;
-
-  const stored: StoredProduct<Listed> = {
+const storedProduct = <Listed extends Version>({ product, recordFile }: InstallSettings<Listed>): StoredProduct<Listed> => {
+  return {
     executableOf: product.executableOf,
     inspect: Function.constant(Effect.void),
     record: versionRecord(product, recordFile),
   };
+};
 
+/**
+ * Attempts to have a Version until one attempt does, and keeps it current from then on.
+ */
+const installAndUpdate = Effect.fnUntraced(function* <Listed extends Version>(installation: Installation, settings: InstallSettings<Listed>, stored: StoredProduct<Listed>) {
+  const { onFailed } = settings;
   const obtainVersion = versionObtainer(installation, settings, stored);
   const keepUpdated = versionUpdater(installation, settings, stored);
   const isListRead = yield* obtainVersion().pipe(attempted(onFailed, 'install'), Effect.tapError(awaitRetry(installation)), Effect.eventually);
@@ -187,8 +191,9 @@ const makeInstallation = Effect.fnUntraced(function* <Listed extends Version>({ 
  */
 export const openVersionInstall = Effect.fnUntraced(function* <Listed extends Version>(settings: InstallSettings<Listed>) {
   const installation = yield* makeInstallation(settings);
+  const stored = storedProduct(settings);
 
-  yield* Effect.all([installAndUpdate(installation, settings), removeOutdated(installation)], {
+  yield* Effect.all([installAndUpdate(installation, settings, stored), removeOutdated(installation, stored)], {
     concurrency: 'unbounded',
     discard: true,
   }).pipe(Effect.provideService(LibraryFolder, settings.folder), Effect.forkScoped);

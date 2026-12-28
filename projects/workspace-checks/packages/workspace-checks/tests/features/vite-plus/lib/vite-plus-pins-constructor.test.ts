@@ -112,6 +112,29 @@ layer(NodeServices.layer)('vite-plus-pins', (it) => {
     });
   });
 
+  it.effect('reports a repository whose vite-plus is not installed, naming the install', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'package.json': {
+          name: 'root',
+          workspaces: ['packages/*'],
+        },
+        'workspace-checks.config.json': pinsConfig(),
+      });
+
+      const run = yield* runConfig(root);
+
+      assert.deepStrictEqual(run.newViolations, [
+        {
+          entry: CheckIdSchema.make('pins'),
+          fix: `Install the repository's dependencies: \`npm ci --prefix ${root}\`.`,
+          message: 'node_modules/vite-plus/package.json is not there, so the pins of the installed vite-plus cannot be read: the dependencies are not installed.',
+          subject: 'node_modules/vite-plus/package.json',
+        },
+      ]);
+    });
+  });
+
   it.effect('reads a ./ path of an extended configuration from its own folder', () => {
     return Effect.gen(function* () {
       const violations = yield* pinFindings(

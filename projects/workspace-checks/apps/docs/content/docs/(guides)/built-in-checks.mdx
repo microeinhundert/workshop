@@ -88,4 +88,4 @@ Reports an MCP server that Claude Code's and Codex's configurations declare diff
 
 ### `vite-plus-pins`
 
-Reports a manifest whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root `overrides` without `vite` and `vitest`, each naming the file, the field, the spec it holds and the spec to set. It reads the installed vite-plus, so run it after the dependencies are installed: on a fresh clone it fails the run. Option: `vitePlus`, the path of vite-plus's `package.json` (`node_modules/vite-plus/package.json` by default).
+Reports a manifest whose `vite` alias, `vitest` override or `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root `overrides` without `vite` and `vitest`, each naming the file, the field, the spec it holds and the spec to set. It reads the installed vite-plus, so run it after the dependencies are installed: on a fresh clone it reports the missing manifest alone, with the install to run (`npm ci --prefix <root>`). Option: `vitePlus`, the path of vite-plus's `package.json` (`node_modules/vite-plus/package.json` by default).

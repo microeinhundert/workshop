@@ -1,5 +1,5 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, type Predicate, Schema } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, type Predicate, Schema, Struct } from 'effect';
 
 import { archiveFile, discardArchive } from '#src/features/install/api/arriving-archive.ts';
 import { checkRoom } from '#src/features/install/api/disk-room.ts';
@@ -38,23 +38,44 @@ export interface StoredProduct<Listed extends Version> {
 }
 
 /**
- * The Version a folder among the installed ones holds, none where it holds no whole one.
+ * A folder among the installed Versions: its name, and what its record says it holds, none where that says nothing
+ * readable.
  */
-const versionIn = Effect.fnUntraced(function* <Listed extends Version>({ executableOf, record }: StoredProduct<Listed>, folder: string) {
+interface VersionFolder<Listed extends Version> {
+  readonly number: VersionNumber;
+  readonly recorded: Option.Option<Listed>;
+}
+
+/**
+ * The folders of the installed Versions, whether they fit and are whole or not, none where nothing was ever installed.
+ * What stands beside them under another name than the number its record holds is no Version, whatever it holds: a copy
+ * that a person made of one would be taken for the Version itself, whose folder may be gone. A folder without a
+ * readable record counts as one, or a broken installation that is never fetched again would stay for good.
+ */
+const versionFolders = Effect.fnUntraced(function* <Listed extends Version>({ record }: StoredProduct<Listed>) {
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const version = yield* record.read(folder);
+  const { versions } = yield* libraryFolders;
+  const names = yield* fileSystem.readDirectory(versions).pipe(absentWhenMissing, Effect.map(Option.getOrElse(Array.empty<string>)));
 
-  if (Option.isNone(version)) {
-    return Option.none<Listed>();
-  }
+  const folders = yield* Effect.forEach(
+    Array.filter(names, isVersionNumber),
+    (number) => {
+      return Effect.map(record.read(path.join(versions, number)), (recorded): VersionFolder<Listed> => {
+        return {
+          number,
+          recorded,
+        };
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
-  const isWhole = yield* holdsFile(path.join(folder, CONTENT_FOLDER), executableOf(version.value));
-
-  if (!isWhole) {
-    return Option.none<Listed>();
-  }
-
-  return version;
+  return Array.filter(folders, ({ number, recorded }) => {
+    return Option.isNone(recorded) || recorded.value.version === number;
+  });
 });
 
 /**
@@ -83,37 +104,32 @@ const installedAs = Effect.fnUntraced(function* <Listed extends Version>({ execu
 });
 
 /**
- * The numbers of the installed Versions, whether they fit and are whole or not, none where nothing was ever installed.
- * What stands beside them under another name is no Version, whatever it holds: a copy of one that a person made would
- * be taken for the Version itself, whose folder may be gone.
+ * The numbers of the installed Versions, whether they fit and are whole or not.
  */
-export const installedNumbers = Effect.fn('installedNumbers')(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const { versions } = yield* libraryFolders;
-  const names = yield* fileSystem.readDirectory(versions).pipe(absentWhenMissing, Effect.map(Option.getOrElse(Array.empty<string>)));
+export const installedNumbers = Effect.fn('installedNumbers')(function* <Listed extends Version>(stored: StoredProduct<Listed>) {
+  const folders = yield* versionFolders(stored);
 
-  return Array.filter(names, isVersionNumber);
+  return Array.map(folders, Struct.get('number'));
 });
 
 /**
  * The whole ones among the installed Versions, each as its record says what its list said of it.
  */
 export const readInstalled = Effect.fn('readInstalled')(function* <Listed extends Version>(stored: StoredProduct<Listed>) {
-  const path = yield* Path.Path;
-  const { versions } = yield* libraryFolders;
-  const numbers = yield* installedNumbers();
+  const folders = yield* versionFolders(stored);
+  const recorded = Array.map(folders, Struct.get('recorded'));
 
-  const whole = yield* Effect.forEach(
-    numbers,
-    (number) => {
-      return versionIn(stored, path.join(versions, number));
-    },
+  return yield* Effect.filter(
+    Array.getSomes(recorded),
+    Effect.fnUntraced(function* (version) {
+      const content = yield* contentFolder(version.version);
+
+      return yield* holdsFile(content, stored.executableOf(version));
+    }),
     {
       concurrency: 1,
     },
   );
-
-  return Array.getSomes(whole);
 }, orUnusable);
 
 /**

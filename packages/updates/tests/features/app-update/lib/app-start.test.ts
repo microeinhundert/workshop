@@ -8,7 +8,7 @@ import type { HandOverStage } from '#src/features/app-update/model/hand-over-sta
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { CHANGED, placed, PLAIN, READY } from '#tests/helpers/known-starts.ts';
 import { buildsOf, recordsOf } from '#tests/helpers/stand-in-apps.ts';
-import { leftHandOver, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
+import { leftHandOver, type StandInStart, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
 import { BROKEN_SEAL } from '#tests/helpers/whole-seal.ts';
 
 layer(INSTALL_PLATFORM, {
@@ -53,6 +53,48 @@ layer(INSTALL_PLATFORM, {
         version: '1.5.0',
       });
       deepStrictEqual(builds, placed(READY));
+    });
+  });
+
+  it.effect.each<{
+    readonly from: Partial<Pick<StandInStart, 'from'>>;
+    readonly where: string;
+  }>([
+    {
+      from: {},
+      where: 'where it can be replaced',
+    },
+    {
+      from: {
+        from: '/private/var/folders/xy/AppTranslocation/5B0F2D3C/d/Editor.app',
+      },
+      where: 'where it still has to move',
+    },
+  ])('removes what a move that was cut short has left, $where', ({ from }) => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const places = yield* leftHandOver({
+        builds: {
+          bundle: '1.4.0',
+        },
+      });
+
+      yield* writeFiles(places.folder, {
+        'moving/Editor.app/Contents/build': '1.4.0\n',
+      });
+
+      const start = yield* startedStandIn({
+        ...from,
+        places,
+        version: '1.4.0',
+      });
+
+      const isLeft = yield* fileSystem.exists(path.join(places.folder, 'moving'));
+
+      deepStrictEqual(start, PLAIN);
+      assert.isFalse(isLeft);
     });
   });
 

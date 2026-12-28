@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Schema, String } from 'effect';
+import { overridingFileSystem, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect, Exit, FileSystem, Path, Schema, String } from 'effect';
 import { Signature } from 'effect/crypto';
 
 import { COMMAND_PLATFORM, createdKey, runCreateKey } from '#tests/helpers/command-platform.ts';
@@ -44,11 +45,42 @@ layer(COMMAND_PLATFORM, {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file, privateText } = yield* createdKey;
-      const { message } = yield* Effect.flip(runCreateKey(['--private-key', file]));
+      const { errorText } = yield* printedBy(Effect.flip(runCreateKey(['--private-key', file])));
       const kept = yield* fileSystem.readFileString(file);
 
-      assert.strictEqual(message, `${file} exists already. Name a file that does not, so that no key is lost`);
+      assert.strictEqual(String.trim(errorText), `ERROR\n  ${file} exists already. Name a file that does not, so that no key is lost`);
       assert.strictEqual(String.trim(kept), privateText);
+    });
+  });
+
+  it.effect('makes no folder for a key', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const folder = yield* temporaryDirectory();
+      const missing = path.join(folder, 'keys');
+      const { errorText } = yield* printedBy(Effect.flip(runCreateKey(['--private-key', path.join(missing, 'key')])));
+
+      assert.strictEqual(String.trim(errorText), `ERROR\n  ${missing} does not exist. Make the folder first, or name a file in one that does`);
+    });
+  });
+
+  it.effect('leaves a fault of its own to be reported with its trace', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* temporaryDirectory();
+
+      const faulty = overridingFileSystem(fileSystem, {
+        writeFile: () => {
+          return Effect.die('a fault');
+        },
+      });
+
+      const running = Effect.provideService(runCreateKey(['--private-key', path.join(folder, 'key')]), FileSystem.FileSystem, faulty);
+      const { errorText, value } = yield* printedBy(Effect.exit(running));
+
+      assert.isTrue(Exit.hasDies(value));
+      assert.strictEqual(errorText, '');
     });
   });
 });

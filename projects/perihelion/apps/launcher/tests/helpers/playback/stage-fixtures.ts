@@ -1,13 +1,12 @@
-import { NodeSocketServer } from '@effect/platform-node';
+import { NodeSocket, NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, type ProcessRun, runProcess, signalProcess, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { type InstalledVersion, VersionNumber } from '@microeinhundert/updates';
-import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
+import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
-import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
@@ -125,12 +124,23 @@ const linesOf = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * What a stand-in does once it has noted its process. Node loads for seconds on a busy machine, so only one that serves
+ * waits for it: the shell itself ends as one that crashes or is closed does, and is silent.
+ */
+const behaviourOf = (habit: StandInHabit, serving: string) => {
+  return Match.value(habit).pipe(
+    Match.when('crashing', Function.constant('exit 1')),
+    Match.when('closing', Function.constant('exit 0')),
+    Match.when('silent', Function.constant('exec sleep 3600')),
+    Match.whenOr('late', 'serving', 'stubborn', Function.constant(serving)),
+    Match.exhaustive,
+  );
+};
+
+/**
  * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
- * has started.
- *
- * The script writes the id itself and then becomes the program, so the id does not say that Node runs. Written by the
- * program, it would never come where Node loads for longer than the Launcher waits for a silent Stage before it ends
- * it.
+ * has started. The shell writes the id before Node takes its place under the same one, so a busy machine that loads
+ * Node slowly holds no test up; the id does not say that Node runs.
  */
 export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -162,7 +172,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
       printf '%s' $$ > '${pidFile}'
-      STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
+      ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
     `,
   };
 });
@@ -233,17 +243,19 @@ export const startedStage = Effect.fnUntraced(function* (options: StandInOptions
 /**
  * Waits until a program listens at the endpoint: a stand-in has its process id a while before it does.
  */
-const listening = (endpoint: RemoteEndpoint) => {
-  return isPortAnswering(endpoint).pipe(
-    Effect.repeat({
-      schedule: Schedule.spaced(Duration.millis(50)),
-      until: (isAnswering: boolean) => {
-        return isAnswering;
-      },
-    }),
-    inRealTime('the stand-in listening', STATE_WAIT),
-  );
-};
+const listening = Effect.fnUntraced(
+  function* ({ host, webSocketPort }: RemoteEndpoint) {
+    const socket = yield* NodeSocket.makeNet({
+      host,
+      port: webSocketPort,
+    });
+
+    yield* Effect.asVoid(Socket.readerBytes(socket));
+  },
+  Effect.scoped,
+  Effect.retry(Schedule.spaced(Duration.millis(50))),
+  inRealTime('the stand-in listening', STATE_WAIT),
+);
 
 /**
  * Waits until a stand-in has ended, and fails the test then: with its exit code and what it said, or with the signal

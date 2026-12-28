@@ -1,6 +1,7 @@
 import { Effect, FileSystem, Path, type PlatformError } from 'effect';
 
 import { libraryFolders } from '#src/features/install/api/library-folders.ts';
+import { diskReason } from '#src/features/install/model/disk-reason.ts';
 import type { VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
@@ -20,10 +21,10 @@ export const clearFolder = Effect.fnUntraced(function* (folder: string) {
  * is usable either way.
  */
 export const orLeft = <Requirements>(removal: Effect.Effect<void, PlatformError.PlatformError, Requirements>) => {
-  return Effect.catchTag(removal, 'PlatformError', ({ reason }) => {
+  return Effect.catch(removal, (error) => {
     return Effect.logDebug('library_not_cleared').pipe(
       Effect.annotateLogs({
-        reason: reason._tag,
+        reason: diskReason(error),
       }),
     );
   });

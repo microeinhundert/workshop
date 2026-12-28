@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, ByteSize, Option } from 'effect';
+import { Array, ByteSize, Option, pipe, String } from 'effect';
 
 import { lowDiskContext, staleBaseContext } from '#src/features/worktree/model/worktree-health.ts';
 
@@ -33,6 +33,40 @@ describe('Worktree health', () => {
 
       assert.include(context, `check the base before installing dependencies here: ${forward}, which`);
       assert.notInclude(context, '\n');
+    });
+
+    it.each([
+      {
+        behind: true,
+        command: 'merge --ff-only',
+        what: 'the fast-forward of a worktree that is behind',
+      },
+      {
+        behind: false,
+        command: 'rebase its commits',
+        what: 'the rebase of a worktree that has diverged',
+      },
+    ])('says that a base the brief names holds, before it names $what', ({ behind, command }) => {
+      const context = staleBaseContext('/work/a', {
+        behind,
+        current: false,
+        head: 'c0ffee00',
+        mainHead: 'deadbeef',
+        mainRoot: '/work/main',
+        worktree: true,
+      });
+
+      const given = pipe(context, String.indexOf('If your brief names the base to build from (a branch or a commit), keep it and change nothing here'));
+      const named = pipe(context, String.indexOf(command));
+
+      const givenFirst = Option.flatMap(given, (start) => {
+        return Option.map(named, (after) => {
+          return start < after;
+        });
+      });
+
+      assert.deepStrictEqual(givenFirst, Option.some(true));
+      assert.include(context, 'Only if the worktree is meant to build on the session tip');
     });
   });
 

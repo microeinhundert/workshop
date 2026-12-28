@@ -1,13 +1,13 @@
 import { absentWhenMissing, thrownText, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Array, Effect, Equal, FileSystem, Function, Option, type Result, Schema } from 'effect';
+import { Array, Effect, Equal, FileSystem, Function, Match, Option, Path, type Result, Schema } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
 import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
 import { readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
-import { refused } from '#src/features/version-list/model/signing-failures.ts';
-import { SourceFault } from '#src/features/version-list/model/source-failures.ts';
+import { refused, refusedFolder } from '#src/features/version-list/model/signing-failures.ts';
+import { isWordedFault, ListUnsigned } from '#src/features/version-list/model/source-failures.ts';
 import type { VersionList } from '#src/features/version-list/model/version-list.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
@@ -39,20 +39,34 @@ export const orRefusedList = <Value>(file: string, result: Result.Result<Value, 
 };
 
 /**
- * Whether this package found the fault itself, and said it in words.
+ * Fails where the folder of a list's file is not there. Ask before an archive is checked, which takes minutes.
  */
-const isSourceFault = Schema.is(SourceFault);
+export const checkFolder = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.dirname(file);
+  const isThere = yield* fileSystem.exists(folder);
+
+  if (!isThere) {
+    return yield* refusedFolder(folder)(undefined);
+  }
+});
 
 /**
- * Why a list is refused, as a sentence.
+ * Why a list is refused, in sentences, and what to do where it only lacks a signature by a key that is known here: no
+ * key makes a list of another product, or a file that is none, one to go on with.
  */
-const reasonOf = (cause: unknown) => {
-  if (isSourceFault(cause)) {
-    return cause.message;
-  }
-
-  return `${thrownText(cause)}.`;
-};
+const reasonOf = Match.type<unknown>().pipe(
+  Match.when(Schema.is(ListUnsigned), ({ message }) => {
+    return `${message} Where another key has signed it, name that public key with --current-key`;
+  }),
+  Match.when(isWordedFault, ({ message }) => {
+    return message;
+  }),
+  Match.orElse((cause) => {
+    return `${thrownText(cause)}.`;
+  }),
+);
 
 /**
  * The text of a list's file, none where there is no file.
@@ -86,7 +100,7 @@ const currentListReader = <Listed extends Version>(product: Product<Listed>) => 
     return Effect.transposeOption(
       Option.map(text, (signed) => {
         return Effect.mapError(verifyList(signed, publicKeys), ({ cause }) => {
-          return refused(`${file} is no list to go on with. ${reasonOf(cause)} Where another key has signed it, name that public key with --current-key`)(cause);
+          return refused(`${file} is no list to go on with. ${reasonOf(cause)}`)(cause);
         });
       }),
     );

@@ -6,6 +6,7 @@ import { noCopiedCheckId } from '../no-copied-check-id.ts';
 import { noDurationString } from '../no-duration-string.ts';
 import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
+import { noForeverOverDelay } from '../no-forever-over-delay.ts';
 import { noForkInLayer } from '../no-fork-in-layer.ts';
 import { noGlobalThis } from '../no-global-this.ts';
 import { noIgnoredTimeoutOption } from '../no-ignored-timeout-option.ts';
@@ -29,6 +30,7 @@ import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUncheckedNumberText } from '../no-unchecked-number-text.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
+import { noUnknownSystemErrorTag } from '../no-unknown-system-error-tag.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedFolderWalk } from '../no-untyped-folder-walk.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
@@ -67,6 +69,10 @@ export const effectBanApiRules: RuleTable = {
   'no-effect-promise': {
     level: 'error',
     rule: noEffectPromise,
+  },
+  'no-forever-over-delay': {
+    level: 'error',
+    rule: noForeverOverDelay,
   },
   'no-fork-in-layer': {
     level: 'error',
@@ -170,6 +176,10 @@ export const effectBanApiRules: RuleTable = {
   'no-unit-named-span-constant': {
     level: 'error',
     rule: noUnitNamedSpanConstant,
+  },
+  'no-unknown-system-error-tag': {
+    level: 'error',
+    rule: noUnknownSystemErrorTag,
   },
   'no-unsafe-effect-apis': {
     level: [

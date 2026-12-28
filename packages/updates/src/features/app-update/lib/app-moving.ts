@@ -140,7 +140,7 @@ const showingMove = (updatable: UpdatableApp) => {
  * that fails, and is told why. One that is about to quit for another moves no more.
  */
 export const askedMove = (updatable: UpdatableApp) => {
-  const { folder, onFailed } = updatable.settings;
+  const { folder, onFailed, quit } = updatable.settings;
 
   return Effect.uninterruptibleMask((restore) => {
     const moving = moveApp(updatable, restore).pipe(Effect.provideService(LibraryFolder, folder), attempted(onFailed, 'update'), Effect.catch(Function.constant(Effect.succeed<MoveOutcome>('failed'))), showingMove(updatable));
@@ -151,7 +151,7 @@ export const askedMove = (updatable: UpdatableApp) => {
         const outcome: MoveOutcome = isLeaving ? 'moved' : yield* moving;
         const leaves = outcome === 'moved';
 
-        yield* Effect.when(quitFor(updatable), Effect.succeed(leaves));
+        yield* Effect.when(quitFor(quit), Effect.succeed(leaves));
 
         return Tuple.make(outcome, leaves);
       }),

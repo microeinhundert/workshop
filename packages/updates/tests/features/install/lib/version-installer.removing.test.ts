@@ -140,12 +140,38 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('neither starts nor removes what stands beside them under another name, a whole Version either', () => {
+  it.effect('leaves a copy that a person made of one where it is, also under a name that is a number too', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { app } = yield* readyToUpdate;
+      const old = yield* pathIn(app, 'versions', '1.0.0');
+      const copy = yield* pathIn(app, 'versions', '1.0.0-copy');
+
+      yield* fileSystem.copy(old, copy);
+      yield* opened(
+        app,
+        Effect.fnUntraced(function* (install) {
+          yield* statesToEnd(install);
+          yield* startViewer(install);
+          yield* untilOnlyLeft(app, ['1.0.0-copy', NEWER]);
+        }),
+      );
+    });
+  });
+
+  it.effect.each([
+    {
+      name: `${NEWER} copy`,
+    },
+    {
+      name: `${NEWER}-copy`,
+    },
+  ])('neither starts nor removes a whole Version that stands beside them as $name, nor any other file', ({ name }) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { app } = yield* readyToUpdate;
       const newer = yield* pathIn(app, 'versions', NEWER);
-      const copy = yield* pathIn(app, 'versions', `${NEWER} copy`);
+      const copy = yield* pathIn(app, 'versions', name);
       const settings = yield* pathIn(app, 'versions', '.DS_Store');
 
       // Nothing puts the newer one back in its place.
@@ -169,7 +195,7 @@ layer(INSTALL_PLATFORM, {
       ).pipe(Effect.provideService(FileSystem.FileSystem, watching));
 
       deepStrictEqual(started, [['1.0.0'], ['1.0.0']]);
-      deepStrictEqual(looks, Array.replicate(['.DS_Store', '1.0.0', `${NEWER} copy`], 3));
+      deepStrictEqual(looks, Array.replicate(['.DS_Store', '1.0.0', name], 3));
     });
   });
 

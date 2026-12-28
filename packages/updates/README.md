@@ -173,10 +173,10 @@ const runShelf = Effect.gen(function* () {
 }).pipe(Effect.provide([AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
 ```
 
-- Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Quit where `confirm` says `false`: the old one is on its way.
+- Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Where `confirm` says `false`, the old one is on its way, and `confirm` has run `quit`: begin nothing more.
 - Run `handOver` where the person asks for the newer Version now. It runs `quit` once the newer one is to open, and the app has 30 seconds to end. Otherwise the newer one takes its place at the next start.
 - Run `move` where the person asks for it, which is only useful while the state names a `move`. It runs `quit` once the copy lies there, and the copy opens by itself where the app ends within 30 seconds. Say what to do by hand where it says `failed` or `taken`.
-- In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
+- In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `node:original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
 - Until `confirm` has said `true`, change no file of the person's in a way the old app cannot read. It may have to read them again.
 - Show `changes` as quietly as those of an installation. Where the app cannot be replaced, say why and what the person can do about it.
 
@@ -202,7 +202,7 @@ This entry can be bundled for a page.
   - It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
 - `AppUpdate` is the port an app follows its own update through:
   - `changes` streams how far a newer Version of the app is, as an `AppUpdateState`.
-  - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
+  - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late, which is asked to quit. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
   - `handOver` has the Version that is ready take the place of the app once it has quit, has the app quit, and gives whether it does. It looks at the app's place and at that Version once more before. `false` means that nothing changes: none is ready any more, or something is in the way, which `onFailed` hears.
   - `hasMoved` is whether `move` has opened this app, which is so for that one opening. Tell the person then that they may delete the app they had opened before.
   - `move` copies an app that cannot be replaced where it is to the folder of apps its state names, has the copy open once this app has quit, has it quit, and gives what became of that. `moved`: the copy lies there. `taken`: something lies there under the name of the app, which stays as it is, whatever it is. `failed`: the app stays where it is, since no folder takes it any more or something went wrong, which `onFailed` hears. The app that runs is never removed ([How an app moves](#how-an-app-moves)).
@@ -271,7 +271,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
   - `args`: the words the app was started with, such as `process.argv`. An app that `move` has opened finds there that it has moved.
   - `folder`: the folder the newer Versions are kept in, for this app alone. It is laid out as that of an installation.
   - `opening`: what `startApp` said, once it said `Open`.
-  - `quit`: quits the app, and ends as the quit has begun. `handOver` and `move` run it once another app opens as soon as this one has quit, also where whoever asked for that is gone meanwhile, and again each time either is asked for until then.
+  - `quit`: quits the app, and ends as the quit has begun. `handOver` and `move` run it once another app opens as soon as this one has quit, and `confirm` where the old app is put back, also where whoever asked for that is gone meanwhile, and again each time one of them is asked for until then.
   - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`. `onFailed` also hears what kept `startApp`, `confirm`, `handOver` or `move` from its work.
 
 - `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `startApp`, `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
@@ -301,7 +301,7 @@ Renaming the file is what decides between the app and the script: only one of th
 
 #### How an app moves
 
-`move` copies the app that runs into `unpacking/` in the `folder` of the update, checks that copy, and puts it into the folder of apps with one rename, so that no half of an app is ever there. A script then waits for the app to quit and opens the copy.
+`move` copies the app that runs into `moving/` in the `folder` of the update, checks that copy, and puts it into the folder of apps with one rename, so that no half of an app is ever there. A script then waits for the app to quit and opens the copy.
 
 - **The folder** is `shared` where this account may put an app there, and `home` otherwise, which is made where it is missing. Either has to be on the volume of the update's `folder`, or the app could not be replaced there either.
 - **The app that runs stays where it is.** A disk image takes no changes, and of an app that it opened from a random place macOS does not say where it lies. Tell the person that they may delete it: `hasMoved` of the app that opens there is true, for that one opening. The script opens the copy with the word `--moved-here` for it, and nothing is kept.
@@ -321,7 +321,7 @@ The command line of whoever publishes. It is an entry of its own so that no app 
 - Both signing handlers need `AppSeal`, and `appSigningHandler` needs `AppManifest` too, which are in [`@microeinhundert/updates/mac-app`](#microeinhundertupdatesmac-app), beside Effect's `FileSystem`, `Path`, `ChildProcessSpawner` and `Signature`.
 - `fileSha256(file)` hashes a file piece by piece, as a list names an archive.
 
-The commands change a list only as it was signed: by the key they sign with, or by the one that `--current-key` names, which is how a list goes over to the spare key. They sign it under its next number and say which key they used, by its public key. A file that does not exist is refused, unless `--new-list` begins the first list. A Version that is listed is never replaced, and a list that another command changes meanwhile is not written.
+The commands change a list only as it was signed: by the key they sign with, or by the one that `--current-key` names, which is how a list goes over to the spare key. They sign it under its next number and say which key they used, by its public key. A file that does not exist is refused, unless `--new-list` begins the first list. A Version that is listed is never replaced, and a list that another command changes meanwhile is not written. A command that refuses says why in a sentence, writes nothing and ends with a failure.
 
 ### `@microeinhundert/updates/testing`
 

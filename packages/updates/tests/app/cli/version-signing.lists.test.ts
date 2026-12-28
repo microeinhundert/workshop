@@ -1,10 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { printedBy } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Path, String, Struct } from 'effect';
 
+import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
+import { readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
+import { PLAYER } from '#tests/helpers/example-products.ts';
 import { furtherArguments, removalArguments, runRemoveViewer, runSignViewer, viewerArguments, viewerListIn } from '#tests/helpers/signing-runs.ts';
 import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
@@ -141,7 +144,33 @@ layer(COMMAND_PLATFORM, {
 
       const { after, before, message } = yield* refusalOf(list, args);
 
-      assert.include(message, `${list} is no list to go on with. SchemaError(Expected a valid JSON string). `);
+      assert.strictEqual(message, `${list} is no list to go on with. SchemaError(Expected a valid JSON string).`);
+      assert.strictEqual(after, before);
+    });
+  });
+
+  it.effect('takes no list of another product, and says of which it is and nothing of keys', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { key, list } = yield* begunList;
+      const signingKey = yield* readSigningKey(key.file);
+
+      const ofPlayer = yield* listSigner(PLAYER)(signingKey, {
+        sequence: 1,
+        versions: [],
+      });
+
+      yield* fileSystem.writeFileString(list, ofPlayer);
+
+      const args = yield* furtherArguments({
+        key: key.file,
+        list,
+        version: '1.5.0',
+      });
+
+      const { after, before, message } = yield* refusalOf(list, args);
+
+      assert.strictEqual(message, `${list} is no list to go on with. The list is of another product. It names invalid.example.player.`);
       assert.strictEqual(after, before);
     });
   });
@@ -237,6 +266,28 @@ layer(COMMAND_PLATFORM, {
 
       assert.strictEqual(message, `${other} does not exist. Name the list that is published, or begin the first one with --new-list`);
       assert.isFalse(isWritten);
+    });
+  });
+
+  it.effect('begins no list in a folder that is not there, and says so before it checks the archive', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { file: key } = yield* createdKey;
+      const { args, list } = yield* viewerArguments(key);
+      const folder = path.join(path.dirname(list), 'missing');
+
+      const elsewhere = Array.map(args, (arg) => {
+        if (arg !== list) {
+          return arg;
+        }
+
+        return path.join(folder, 'list.json');
+      });
+
+      const seal = yield* sealDuring(Effect.die('the archive was checked'));
+      const { message } = yield* Effect.flip(Effect.provideService(runSignViewer(elsewhere), AppSeal, seal));
+
+      assert.strictEqual(message, `${folder} does not exist. Make the folder first, or name a file in one that does`);
     });
   });
 

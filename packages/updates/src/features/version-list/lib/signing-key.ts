@@ -1,8 +1,8 @@
-import { Effect, FileSystem, Schema } from 'effect';
+import { Effect, FileSystem, Path, Schema } from 'effect';
 import { type CryptoError, Signature } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
 
-import { refused } from '#src/features/version-list/model/signing-failures.ts';
+import { refused, refusedFolder } from '#src/features/version-list/model/signing-failures.ts';
 
 /**
  * The mode of the file that holds a private key: its owner alone reads and writes it.
@@ -21,6 +21,7 @@ const decodeKey = Schema.decodeEffect(Schema.Trim.pipe(Schema.decodeTo(Schema.Ui
  */
 export const createSigningKey = Effect.fn('createSigningKey')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const signature = yield* Signature.Signature;
   const { privateKey, publicKey } = yield* signature.generateKeyPair(Signature.ed25519);
   const privateBytes = yield* Signature.toBytes(privateKey);
@@ -32,8 +33,13 @@ export const createSigningKey = Effect.fn('createSigningKey')(function* (file: s
       mode: PRIVATE_MODE,
     })
     .pipe(
-      Effect.catchReason('PlatformError', 'AlreadyExists', (reason) => {
-        return Effect.fail(refused(`${file} exists already. Name a file that does not, so that no key is lost`)(reason));
+      Effect.catchReasons('PlatformError', {
+        AlreadyExists: (reason) => {
+          return Effect.fail(refused(`${file} exists already. Name a file that does not, so that no key is lost`)(reason));
+        },
+        NotFound: (reason) => {
+          return Effect.fail(refusedFolder(path.dirname(file))(reason));
+        },
       }),
     );
 

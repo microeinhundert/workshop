@@ -47,8 +47,45 @@ ruleTester.run('house/no-stale-file-system-stand-in', noStaleFileSystemStandIn, 
       ],
       name: 'a derived method given to make',
     },
+    {
+      code: "import { FileSystem } from 'effect'; const failing = FileSystem.make({ ...fileSystem, remove: () => Effect.fail(refused) });",
+      errors: [
+        {
+          message: '`FileSystem.make` rebuilds the derived methods here for nothing: none of them reads `remove`, so those the spread holds are as good. Write the object alone: `FileSystem.FileSystem.of({ ...fileSystem, … })`.',
+        },
+      ],
+      name: 'a make over a spread whose override no derived method reads',
+    },
+    {
+      code: "import { FileSystem } from 'effect'; const failing = FileSystem.make({ ...fileSystem, remove: removed, rename: renamed });",
+      errors: [
+        {
+          data: {
+            methods: 'remove` and `rename',
+          },
+          messageId: 'needless',
+        },
+      ],
+      name: 'a make over a spread with two such overrides',
+    },
   ],
   valid: [
+    {
+      code: "import { FileSystem } from 'effect'; const failing = FileSystem.make({ ...fileSystem, readFile: () => Effect.fail(refused), remove: removed });",
+      name: 'a make over a spread that replaces a method a derived one reads, which make rebuilds',
+    },
+    {
+      code: "import { FileSystem } from 'effect'; const scripted = FileSystem.make({ ...METHODS, remove: removed });",
+      name: 'a make over another object, which is no file system yet',
+    },
+    {
+      code: "import { FileSystem } from 'effect'; const scripted = FileSystem.make({ ...fileSystem, ...overrides, remove: removed });",
+      name: 'a make over a second spread, which may hold a method a derived one reads',
+    },
+    {
+      code: "import { FileSystem } from 'effect'; const scripted = FileSystem.make({ ...fileSystem, [method]: scripted, remove: removed });",
+      name: 'a make over a computed key, which may be a method a derived one reads',
+    },
     {
       code: "import { overridingFileSystem } from '@microeinhundert/test-kit'; const failing = overridingFileSystem(fileSystem, { readFile: () => Effect.fail(refused) });",
       name: 'the kit’s helper',

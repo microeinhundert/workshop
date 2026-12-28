@@ -93,7 +93,7 @@ layer(NodeServices.layer)('Stack detection', (it) => {
         'clusters/production/kustomization.yaml': '',
       });
 
-      const unreadable = FileSystem.make({
+      const unreadable = FileSystem.FileSystem.of({
         ...fileSystem,
         readDirectory: () => {
           return Effect.fail(

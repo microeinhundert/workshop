@@ -1,5 +1,6 @@
-import { Effect, Function, Match, Option, Ref, Struct } from 'effect';
+import { Effect, Function, Match, Option, Ref } from 'effect';
 
+import { clearCopy } from '#src/features/app-update/api/app-copy.ts';
 import { findPlaceFault } from '#src/features/app-update/api/app-place.ts';
 import { isWithin, plainPath } from '#src/features/app-update/api/bundle-moves.ts';
 import { type BegunHandOver, findHandOver, handOverPlaces } from '#src/features/app-update/api/hand-over-record.ts';
@@ -8,17 +9,17 @@ import { awaitMoved, type PassingRepair, repairFor, takeStep } from '#src/featur
 import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
 import { keepOnly, recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
-import { listedNow, unlessTakenBack } from '#src/features/app-update/lib/taken-back.ts';
+import { isStillListed, listedNow, logTakenBack } from '#src/features/app-update/lib/taken-back.ts';
 import { type AppOpening, AppStart } from '#src/features/app-update/model/app-start.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
 import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
 import type { HandOverStage } from '#src/features/app-update/model/hand-over-stage.ts';
+import type { StoredProduct } from '#src/features/install/api/installed-versions.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
-import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 
 /**
  * What a start is told of the app, as its update is.
@@ -74,18 +75,15 @@ const giveWay = (place: string) => {
  * The kept newer Version where nothing says that it was taken back. One that was is removed. The list the app accepted
  * last holds where the source gives none to trust, so no network ever keeps an app from opening or from changing over.
  */
-const stillOffered = Effect.fnUntraced(function* (product: StartingApp['product'], source: VersionSource, kept: MacAppVersion) {
-  const listed = yield* listedNow(product, source);
-
-  if (Option.isNone(listed)) {
+const stillOffered = Effect.fnUntraced(function* (stored: StoredProduct<MacAppVersion>, kept: MacAppVersion, listed: Option.Option<readonly MacAppVersion[]>) {
+  if (Option.isNone(listed) || isStillListed(kept, listed.value)) {
     return Option.some(kept);
   }
 
-  const named = yield* unlessTakenBack(Option.some(kept), listed.value);
+  yield* logTakenBack(kept);
+  yield* keepOnly(stored, Option.none());
 
-  yield* keepOnly(Option.map(named, Struct.get('version')));
-
-  return named;
+  return Option.none<MacAppVersion>();
 });
 
 /**
@@ -105,15 +103,19 @@ const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, s
   return yield* Option.match(kept, {
     onNone: Function.constant(Effect.succeedNone),
     onSome: (version) => {
-      return stillOffered(product, source.value, version);
+      return Effect.flatMap(listedNow(product, source.value), (listed) => {
+        return stillOffered(stored, version, listed);
+      });
     },
   });
 });
 
 /**
- * Has a kept newer Version take the place of the app that starts, where there is one and it can.
+ * Has a kept newer Version take the place of the app that starts, where there is one and it can. What a move that was
+ * cut short has left goes first, wherever the app lies: the one that was to move is still where it cannot be replaced.
  */
 const changeOver = Effect.fnUntraced(function* (starting: StartingApp) {
+  yield* clearCopy();
   const newer = yield* keptNewer(starting);
 
   if (Option.isNone(newer)) {

@@ -3,8 +3,9 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { firstOf } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Function, MutableRef, Option, Path } from 'effect';
 
-import type { AppFacts } from '#src/shared/api/app-manifest.ts';
+import { type AppFacts, AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
+import { ManifestBroken, ManifestUnread } from '#src/shared/model/manifest-failures.ts';
 import { SealUnchecked } from '#src/shared/model/seal-failures.ts';
 import { failuresOf, freshEditor, keptEditors, offerEditor, readyEditor, reasonsOf, spoil, stateKindsOf, statesOfLook, statesTo, takeEditorsBack, whileRunning } from '#tests/helpers/editor-updates.ts';
 import { VIEWER } from '#tests/helpers/example-products.ts';
@@ -86,6 +87,46 @@ layer(INSTALL_PLATFORM, {
       deepStrictEqual(stateKindsOf(states), ['Checking', 'Downloading', 'Unpacking', 'Idle']);
       deepStrictEqual(kept, []);
       assert.isFalse(isUnpacked);
+      deepStrictEqual(failuresOf(editor), [failure]);
+      deepStrictEqual(reasonsOf(editor), [reason]);
+    });
+  });
+
+  it.effect.each([
+    {
+      failure: 'ArchiveDamaged',
+      reason: 'What Editor.app says of itself cannot be read: the file is no list of keys',
+      unread: ManifestBroken.make({
+        cause: undefined,
+        message: 'the file is no list of keys',
+      }),
+      what: 'that says nothing readable of itself',
+    },
+    {
+      failure: 'LibraryUnusable',
+      reason: 'ManifestUnread',
+      unread: ManifestUnread.make({
+        cause: undefined,
+        message: 'not run',
+      }),
+      what: 'of which the machine could not be asked what it says',
+    },
+  ])('is one $what, of which nothing is kept', ({ failure, reason, unread }) => {
+    return Effect.gen(function* () {
+      const editor = yield* freshEditor;
+
+      const manifest = AppManifest.of({
+        read: () => {
+          return Effect.fail(unread);
+        },
+      });
+
+      yield* offerEditor(editor);
+      MutableRef.set(editor.manifest, manifest);
+      yield* whileRunning(editor, statesOfLook);
+      const kept = yield* keptEditors(editor);
+
+      deepStrictEqual(kept, []);
       deepStrictEqual(failuresOf(editor), [failure]);
       deepStrictEqual(reasonsOf(editor), [reason]);
     });

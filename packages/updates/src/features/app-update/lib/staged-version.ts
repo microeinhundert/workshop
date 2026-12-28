@@ -13,8 +13,8 @@ import type { VersionNumber } from '#src/features/version-list/model/version.ts'
 /**
  * Removes every kept Version but the given one.
  */
-export const keepOnly = Effect.fn('keepOnly')(function* (staged: Option.Option<VersionNumber>) {
-  const numbers = yield* installedNumbers();
+export const keepOnly = Effect.fn('keepOnly')(function* (stored: StoredProduct<MacAppVersion>, staged: Option.Option<VersionNumber>) {
+  const numbers = yield* installedNumbers(stored);
 
   const others = Array.filter(numbers, (number) => {
     return !Option.contains(staged, number);
@@ -69,6 +69,7 @@ export const recallStaged = Effect.fn('recallStaged')(function* (stored: StoredP
   });
 
   yield* keepOnly(
+    stored,
     Option.map(staged, ({ version }) => {
       return version;
     }),

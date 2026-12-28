@@ -72,15 +72,9 @@ const openUpdate = Effect.gen(function* () {
   });
 
   /**
-   * Has the Launcher go on where its page has answered in time, and quits it where the old one is put back.
+   * Has the Launcher go on where its page has answered in time. The update quits it where the old one is put back.
    */
-  const pageAnswered = Effect.gen(function* () {
-    const goesOn = yield* confirm;
-
-    if (!goesOn) {
-      yield* launcherQuit;
-    }
-  });
+  const pageAnswered = Effect.asVoid(confirm);
 
   return LauncherUpdate.of({
     changes,

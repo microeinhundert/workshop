@@ -71,7 +71,7 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
 
           return Effect.fail(
             PlatformError.systemError({
-              _tag: 'Unknown',
+              _tag: 'PermissionDenied',
               method: 'readFile',
               module: 'FileSystem',
             }),
@@ -82,7 +82,7 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
       const { logLines, value } = yield* printedBy(Effect.provideService(openedToLook(app), FileSystem.FileSystem, failing));
 
       assertSome(value.shown, SHOWN);
-      deepStrictEqual(logLines, [lineOf('PlatformError')]);
+      deepStrictEqual(logLines, [lineOf('PermissionDenied')]);
     });
   });
 });

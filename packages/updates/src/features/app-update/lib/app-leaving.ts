@@ -1,9 +1,10 @@
-import { Effect, Function, Option, Struct, SubscriptionRef, SynchronizedRef } from 'effect';
+import { Effect, Function, Option, Struct, SubscriptionRef, SynchronizedRef, Tuple } from 'effect';
 
 import { plainPath } from '#src/features/app-update/api/bundle-moves.ts';
 import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
 import type { Restore } from '#src/features/app-update/lib/restore.ts';
 import { inspectKept, keepOnly } from '#src/features/app-update/lib/staged-version.ts';
+import { logTakenBack } from '#src/features/app-update/lib/taken-back.ts';
 import { canReplace, quitFor, show, type UpdatableApp } from '#src/features/app-update/lib/updatable-app.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
@@ -11,23 +12,42 @@ import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
 
 /**
- * Has a Version that has arrived be the one that is ready, or none where the one before it was taken back, and removes
- * that one. Nothing changes any more once that one is to take the place of the app.
+ * Shows which Version is ready, or that none is, and removes every other one.
  */
-export const makeReady = (updatable: UpdatableApp, staged: Option.Option<MacAppVersion>) => {
-  return SynchronizedRef.updateEffect(
-    updatable.isLeaving,
-    Effect.fnUntraced(function* (isLeaving) {
-      if (!isLeaving) {
-        yield* show(updatable, {
-          staged,
-        });
-        yield* keepOnly(Option.map(staged, Struct.get('version')));
-      }
+const haveReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged: Option.Option<MacAppVersion>) {
+  yield* show(updatable, {
+    staged,
+  });
+  yield* keepOnly(updatable.stored, Option.map(staged, Struct.get('version')));
+});
 
-      return isLeaving;
+/**
+ * Changes which Version is ready, unless the one that is ready is to take the place of the app: nothing changes any
+ * more then. It says whether the change was made.
+ */
+const unlessLeaving = <Failure, Requirements>({ isLeaving }: UpdatableApp, change: Effect.Effect<void, Failure, Requirements>) => {
+  return SynchronizedRef.modifyEffect(
+    isLeaving,
+    Effect.fnUntraced(function* (leaves) {
+      const changed = yield* Effect.when(change, Effect.succeed(!leaves));
+
+      return Tuple.make(Option.isSome(changed), leaves);
     }),
   );
+};
+
+/**
+ * Has a Version that has arrived be the one that is ready, and removes the one before it.
+ */
+export const makeReady = (updatable: UpdatableApp, arrived: MacAppVersion) => {
+  return unlessLeaving(updatable, haveReady(updatable, Option.some(arrived)));
+};
+
+/**
+ * Lets the Version go that is ready, since its owner has taken it back, and says whether it went.
+ */
+export const letGo = (updatable: UpdatableApp, takenBack: MacAppVersion) => {
+  return unlessLeaving(updatable, Effect.andThen(logTakenBack(takenBack), haveReady(updatable, Option.none())));
 };
 
 /**
@@ -78,7 +98,7 @@ const handOver = Effect.fnUntraced(function* (updatable: UpdatableApp, restore: 
  * begins no other change.
  */
 export const askedHandOver = (updatable: UpdatableApp) => {
-  const { folder, onFailed } = updatable.settings;
+  const { folder, onFailed, quit } = updatable.settings;
 
   return Effect.uninterruptibleMask((restore) => {
     const handing = handOver(updatable, restore).pipe(Effect.provideServiceEffect(LibraryFolder, orUnusable(plainPath(folder))), attempted(onFailed, 'update'), Effect.catch(Function.constant(Effect.succeed(false))));
@@ -88,7 +108,7 @@ export const askedHandOver = (updatable: UpdatableApp) => {
       Effect.fnUntraced(function* (isLeaving) {
         const leaves = isLeaving || (yield* handing);
 
-        yield* Effect.when(quitFor(updatable), Effect.succeed(leaves));
+        yield* Effect.when(quitFor(quit), Effect.succeed(leaves));
 
         return leaves;
       }),

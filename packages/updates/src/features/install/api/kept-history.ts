@@ -2,6 +2,7 @@ import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit'
 import { Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 
 import { libraryFolders } from '#src/features/install/api/library-folders.ts';
+import { diskReason } from '#src/features/install/model/disk-reason.ts';
 import { EMPTY_HISTORY, VersionHistory } from '#src/features/install/model/version-history.ts';
 
 /**
@@ -35,10 +36,10 @@ export const readHistory = Effect.fn('readHistory')(
       onSome: decodeHistory,
     });
   },
-  Effect.catch(({ _tag }) => {
+  Effect.catch((error) => {
     return Effect.logWarning('version_history_not_read').pipe(
       Effect.annotateLogs({
-        reason: _tag,
+        reason: diskReason(error),
       }),
       Effect.as(EMPTY_HISTORY),
     );
@@ -63,10 +64,10 @@ export const keepHistory = Effect.fn('keepHistory')(
 
     return true;
   },
-  Effect.catch(({ _tag }) => {
+  Effect.catch((error) => {
     return Effect.logWarning('version_history_not_kept').pipe(
       Effect.annotateLogs({
-        reason: _tag,
+        reason: diskReason(error),
       }),
       Effect.as(false),
     );

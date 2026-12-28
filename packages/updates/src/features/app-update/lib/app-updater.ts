@@ -1,12 +1,12 @@
 import { Array, Context, Effect, FileSystem, Function, Option, Path, Predicate, Ref, Stream, SubscriptionRef, SynchronizedRef } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { askedHandOver, makeReady } from '#src/features/app-update/lib/app-leaving.ts';
+import { askedHandOver, letGo, makeReady } from '#src/features/app-update/lib/app-leaving.ts';
 import { askedMove } from '#src/features/app-update/lib/app-moving.ts';
 import { beginTrial } from '#src/features/app-update/lib/app-trial.ts';
 import { recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
-import { unlessTakenBack } from '#src/features/app-update/lib/taken-back.ts';
+import { isStillListed } from '#src/features/app-update/lib/taken-back.ts';
 import { canReplace, show, type UpdatableApp } from '#src/features/app-update/lib/updatable-app.ts';
 import { type AppProgress, progressFrom, toldOf } from '#src/features/app-update/model/app-progress.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
@@ -93,7 +93,7 @@ const newerFetcher = (updatable: UpdatableApp) => {
     );
 
     yield* aroundFetch(fetching);
-    yield* makeReady(updatable, Option.some(listed));
+    yield* makeReady(updatable, listed);
   });
 };
 
@@ -118,16 +118,17 @@ const findStaged = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
- * The Version that is ready where the list still names it. One that was taken back is let go.
+ * The Version that is ready once the list was read. One that was taken back is let go, unless it is to take the place
+ * of the app: it stays the one that is ready then, so that no other archive of its number is unpacked over it.
  */
 const stillReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged: AppProgress['staged'], listed: readonly MacAppVersion[]) {
-  const named = yield* unlessTakenBack(staged, listed);
-
-  if (Option.isSome(staged) && Option.isNone(named)) {
-    yield* makeReady(updatable, named);
+  if (Option.isNone(staged) || isStillListed(staged.value, listed)) {
+    return staged;
   }
 
-  return named;
+  const isGone = yield* letGo(updatable, staged.value);
+
+  return Option.filter(staged, Function.constant(!isGone));
 });
 
 /**

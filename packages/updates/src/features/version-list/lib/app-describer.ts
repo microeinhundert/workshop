@@ -3,7 +3,7 @@ import { Effect, Option, Path, Schema, Struct } from 'effect';
 import { describeArchive, type PackedArchive } from '#src/features/version-list/lib/archive-describer.ts';
 import { wordDifferences } from '#src/features/version-list/model/app-facts.ts';
 import { type MacAppProduct, MacAppVersion, type NamedAppVersion } from '#src/features/version-list/model/mac-app.ts';
-import { refused } from '#src/features/version-list/model/signing-failures.ts';
+import { refused, refusedVersion } from '#src/features/version-list/model/signing-failures.ts';
 import { AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 
@@ -90,6 +90,6 @@ export const appDescriber = (product: MacAppProduct) => {
       }),
     });
 
-    return yield* readVersion(Struct.assign(named, described));
+    return yield* Effect.mapError(readVersion(Struct.assign(named, described)), refusedVersion(archive.file));
   });
 };

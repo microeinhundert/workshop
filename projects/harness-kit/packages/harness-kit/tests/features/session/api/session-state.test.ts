@@ -23,7 +23,7 @@ const callIn = (cwd: string, sessionId = 'session-1') => {
 const lstatSeenAs = Effect.fnUntraced(function* (seen: (path: string, info: FileSystem.File.Info) => FileSystem.File.Info) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return FileSystem.make({
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     lstat: (path) => {
       return Effect.map(fileSystem.lstat(path), (info) => {

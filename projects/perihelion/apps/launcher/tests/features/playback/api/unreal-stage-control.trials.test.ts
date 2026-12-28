@@ -6,6 +6,7 @@ import type { InstalledVersion } from '@microeinhundert/updates';
 import { Array, Duration, Effect, Ref } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { hungProgram } from '#tests/helpers/playback/hung-program.ts';
 import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 import { CASE_TIMEOUT, controlAt, runWhere, standIn, startedElsewhere } from '#tests/helpers/playback/stage-fixtures.ts';
 
@@ -210,6 +211,23 @@ describe(
           const words = yield* heard;
 
           assert.deepStrictEqual(words, []);
+        });
+      });
+
+      it.effect('is nothing where a program that hangs is on the port', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn();
+
+          yield* hungProgram(stage.endpoint);
+
+          const { heard, stageControl } = yield* tried(stage);
+
+          yield* runWhere(stageControl, StageRun.guards.PortTaken);
+          const words = yield* heard;
+          const hasRun = yield* stage.hasRun;
+
+          assert.deepStrictEqual(words, []);
+          assert.isFalse(hasRun);
         });
       });
     });

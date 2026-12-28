@@ -2,7 +2,7 @@ import type { FileTree } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Schema } from 'effect';
 
 import { type AppFacts, AppManifest } from '#src/shared/api/app-manifest.ts';
-import { ManifestUnread } from '#src/shared/model/manifest-failures.ts';
+import { ManifestBroken } from '#src/shared/model/manifest-failures.ts';
 
 /**
  * What the `Info.plist` of a stand-in holds: JSON, which any machine reads, where that of a real app has a form only a
@@ -49,7 +49,7 @@ export const bundledManifest = Effect.map(FileSystem.FileSystem, (fileSystem) =>
         return yield* decodeManifest(text);
       },
       Effect.mapError((cause) => {
-        return ManifestUnread.make({
+        return ManifestBroken.make({
           cause,
           message: 'the stand-in says nothing of itself',
         });

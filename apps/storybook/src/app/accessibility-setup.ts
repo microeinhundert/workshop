@@ -10,14 +10,14 @@ import { emulateInBrowser } from '#src/shared/lib/test-browser.ts';
 import { walkedFocus } from '#src/shared/lib/walked-focus.ts';
 import { focusFaults, hiddenStops } from '#src/shared/model/focus-walk.ts';
 import { featuresOf, type MediaFeatures, SYSTEM_FEATURES } from '#src/shared/model/media-features.ts';
-import { spokenTwice } from '#src/shared/model/spoken-twice.ts';
+import { type Spoken, spokenTwice } from '#src/shared/model/spoken-twice.ts';
 import { ownStoryId, type StoryNote, type TestedStory } from '#src/shared/model/tested-story.ts';
 
 /**
  * What ran after a story, as the shell reads it.
  */
 interface StoryRun {
-  readonly heard: readonly string[];
+  readonly heard: readonly Spoken[];
   readonly note: StoryNote;
   readonly story: TestedStory;
 }
@@ -97,23 +97,60 @@ const isShown = (story: TestedStory | undefined, task: TestContext['task']): sto
 };
 
 /**
- * Compares what a screen reader is given of a story, and what it read out by itself, with what is kept.
+ * The file that keeps what a screen reader is given of a story.
  */
-const expectKept = async (id: StoryContext['id'], tree: string, heard: readonly string[]) => {
-  const said = Array.map(heard, (words) => {
+const keptFile = (id: StoryContext['id']) => {
+  return `${server.config.root}/tests/accessibility/${id}.txt`;
+};
+
+/**
+ * What a screen reader is given of a story, and what it read out by itself, as it is kept.
+ */
+const givenText = (tree: string, heard: readonly Spoken[]) => {
+  const said = Array.map(heard, ({ words }) => {
     return `# read out by itself: ${words}\n`;
   });
 
-  await expect(`${tree}\n${Array.join(said, '')}`).toMatchFileSnapshot(`${server.config.root}/tests/accessibility/${id}.txt`);
+  return `${tree}\n${Array.join(said, '')}`;
+};
+
+/**
+ * What is kept of a story, none where nothing is yet.
+ */
+const keptOf = async (id: StoryContext['id']) => {
+  // A file that is not there fails the read, which is the answer here.
+  return await commands
+    .readFile(keptFile(id))
+    .then(Option.some<string>)
+    .catch(Option.none<string>);
+};
+
+/**
+ * Compares what a screen reader is given of a story with what is kept. A story with nothing wrong keeps it for the
+ * first time and takes an `--update`. One with something wrong is only read against what is kept: nothing is written
+ * for it, since that would keep what its repair changes.
+ */
+const expectKept = async (id: StoryContext['id'], given: string, faults: readonly string[]) => {
+  if (!Array.isReadonlyArrayNonEmpty(faults)) {
+    await expect(given).toMatchFileSnapshot(keptFile(id));
+
+    return;
+  }
+
+  const kept = await keptOf(id);
+
+  if (Option.isSome(kept)) {
+    expect(given, `what a screen reader is given of the story differs from what is kept in tests/accessibility/${id}.txt`).toBe(kept.value);
+  }
 };
 
 /**
  * Looks into the accessibility of each story once it has passed, and compares what a screen reader is given of it with
- * what is kept.
+ * what is kept. One run tells both, what is wrong and what has changed.
  */
 afterEach(async ({ signal, story, task }) => {
   const heard = Option.match(MutableRef.get(listener), {
-    onNone: Array.empty<string>,
+    onNone: Array.empty<Spoken>,
     onSome: ({ stop }) => {
       return stop();
     },
@@ -137,11 +174,13 @@ afterEach(async ({ signal, story, task }) => {
     signal,
   });
 
-  expect(faults, `the accessibility of the story:\n${Array.join(faults, '\n')}\n`).toHaveLength(0);
+  // Soft, so that the same run goes on to what is kept and tells both: a second run of every story for a changed text
+  // costs minutes.
+  expect.soft(faults, `the accessibility of the story:\n${Array.join(faults, '\n')}\n`).toHaveLength(0);
 
   const own = ownStoryId(task.meta);
 
   if (Option.isSome(own)) {
-    await expectKept(own.value, tree, heard);
+    await expectKept(own.value, givenText(tree, heard), faults);
   }
 });

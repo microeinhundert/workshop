@@ -3,7 +3,7 @@ import { Signature } from 'effect/crypto';
 import { Base64 } from 'effect/encoding';
 
 import type { Product } from '#src/features/version-list/model/product.ts';
-import { SourceFault, VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
+import { ListUnsigned, SourceFault, VersionListUntrusted } from '#src/features/version-list/model/source-failures.ts';
 import { listBytes, ListedProduct, SignedVersionList, type VersionList, versionListOf } from '#src/features/version-list/model/version-list.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
@@ -76,13 +76,17 @@ export const listVerifier = <Listed extends Version>({ identifier, version }: Pi
     const signed = yield* Effect.mapError(decodeSigned(text), untrusted);
 
     if (!(yield* Effect.mapError(isTrusted(signed, publicKeys), untrusted))) {
-      return yield* refusedList('No trusted key has signed the list as it is.');
+      return yield* untrusted(
+        ListUnsigned.make({
+          message: 'No trusted key has signed the list as it is.',
+        }),
+      );
     }
 
     const { product } = yield* Effect.mapError(decodeProduct(signed.list), untrusted);
 
     if (product !== identifier) {
-      return yield* refusedList('The list is of another product.');
+      return yield* refusedList(`The list is of another product. It names ${product}.`);
     }
 
     const list: VersionList<Listed> = yield* Effect.mapError(decodeList(signed.list), untrusted);

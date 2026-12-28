@@ -88,6 +88,7 @@ layer(INSTALL_PLATFORM, {
       const record = yield* heldBy(editor, 'hand-over');
 
       deepStrictEqual(answers, [true, true, true]);
+      assert.strictEqual(MutableRef.get(editor.quits), 0);
       assertNone(aside);
       assertNone(record);
       deepStrictEqual(failuresOf(editor), []);
@@ -109,6 +110,7 @@ layer(INSTALL_PLATFORM, {
       const record = yield* heldBy(editor, 'hand-over');
 
       assert.isFalse(goesOn);
+      assert.strictEqual(MutableRef.get(editor.quits), 1);
       assertSome(aside, ['Editor.app']);
       assertSome(record, ['returning.json']);
     });
