@@ -18,7 +18,8 @@ export interface ShowPosition {
   readonly release: () => void;
   readonly seconds: number;
   /**
-   * Plays the paused Show, or pauses the playing one, at the moment the timeline shows.
+   * Plays the paused Show, or pauses the playing one: where the person moved the timeline to, if the Stage is not there
+   * yet, and otherwise where it stands.
    */
   readonly turn: () => void;
 }

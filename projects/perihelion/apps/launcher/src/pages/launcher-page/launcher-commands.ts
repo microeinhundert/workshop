@@ -1,8 +1,8 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { outcomeOf, type RouteOutcome } from '@microeinhundert/effect-router';
-import { Function, Match, Schema, SchemaTransformation } from 'effect';
+import { Function, Match, Option, Record, Schema, SchemaTransformation } from 'effect';
 
-import type { Transport } from '#src/features/playback/model/stage-control.ts';
+import type { TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { CommandFailure } from '#src/pages/launcher-page/launcher-failures.ts';
 import type { ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 
@@ -39,17 +39,12 @@ const FormBoolean = Schema.Literals(['true', 'false']).pipe(
 const FormNumber = Schema.String.check(Schema.isStringFinite()).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString));
 
 /**
- * What the page sends to play, pause or seek.
+ * What the page sends to play, pause or seek: a moment only where the Show is to go to one.
  */
 export const TransportForm = Schema.Struct({
   isPlaying: FormBoolean,
-  seconds: FormNumber,
+  seconds: Schema.optionalKey(FormNumber),
 });
-
-/**
- * The fields of the form that plays, pauses or seeks.
- */
-type TransportFields = (typeof TransportForm)['Encoded'];
 
 /**
  * What the page sends to answer the warning of flashing light.
@@ -86,11 +81,11 @@ export interface CommandForm {
 /**
  * The form that plays, pauses or seeks the Show.
  */
-export const transportForm = ({ isPlaying, seconds }: Transport): CommandForm => {
-  const fields: TransportFields = {
-    isPlaying: `${isPlaying}`,
-    seconds: `${seconds}`,
-  };
+export const transportForm = ({ isPlaying, seconds }: TransportMove): CommandForm => {
+  const fields = Record.getSomes({
+    isPlaying: Option.some(`${isPlaying}`),
+    seconds: Option.map(Option.fromUndefinedOr(seconds), String),
+  });
 
   return {
     fields,

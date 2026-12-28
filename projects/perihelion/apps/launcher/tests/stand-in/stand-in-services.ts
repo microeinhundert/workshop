@@ -4,7 +4,7 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
-import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
+import { StageControl, type TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
@@ -146,19 +146,24 @@ const goNowhere = () => {
 };
 
 /**
- * What goes to a moment of the Show, which only plays once the warning is answered. It takes a step to, as a busy Stage
- * does, and tells where the Show is meanwhile.
+ * What plays the Show, which only plays once the warning is answered, or holds it, and goes to a moment first where one
+ * is named. It takes a step to, as a busy Stage does, and tells where the Show is meanwhile.
  */
 const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
-  return ({ isPlaying, seconds }: Transport) => {
-    const gone = SubscriptionRef.set(
-      run,
-      StageRun.cases.Running.make({
-        isFlashWarningGiven: true,
-        isPlaying,
-        seconds,
-      }),
-    );
+  return ({ isPlaying, seconds }: TransportMove) => {
+    const gone = SubscriptionRef.updateSome(run, (current) => {
+      if (!StageRun.guards.Running(current)) {
+        return Option.none();
+      }
+
+      return Option.some(
+        StageRun.cases.Running.make({
+          isFlashWarningGiven: true,
+          isPlaying,
+          seconds: seconds ?? current.seconds,
+        }),
+      );
+    });
 
     return Effect.delay(gone, STEP);
   };

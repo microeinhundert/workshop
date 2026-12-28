@@ -19,6 +19,15 @@ export interface Transport {
 }
 
 /**
+ * What the transport does from now on: whether it plays, and the moment of the Show it jumps to first. Without one it
+ * stays where it is, in the Opening too; a jump to any moment ends the Opening.
+ */
+export interface TransportMove {
+  readonly isPlaying: boolean;
+  readonly seconds?: number;
+}
+
+/**
  * A Stage on this machine that can be started.
  */
 export interface StageProgram {
@@ -41,7 +50,7 @@ interface StageControlPort {
    * What the Stage does, now and from now on.
    */
   readonly changes: Stream.Stream<StageRun>;
-  readonly setTransport: (transport: Transport) => Effect.Effect<void, StageCommandRefused>;
+  readonly setTransport: (move: TransportMove) => Effect.Effect<void, StageCommandRefused>;
   /**
    * Starts the Stage. It does nothing while the Stage is starting or runs.
    */

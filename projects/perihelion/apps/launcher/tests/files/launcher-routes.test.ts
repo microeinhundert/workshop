@@ -141,6 +141,12 @@ describe('the routes of the page', () => {
         seconds: 32.5,
       }),
     },
+    {
+      call: 'playing: true where it stands',
+      form: transportForm({
+        isPlaying: true,
+      }),
+    },
   ])('tell the Stage "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
       const { status, told } = yield* sentForm(form, {

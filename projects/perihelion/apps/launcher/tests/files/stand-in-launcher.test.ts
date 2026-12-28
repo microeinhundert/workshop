@@ -36,6 +36,17 @@ const soughtWhilePlaying = (page: Page) => {
 };
 
 /**
+ * Waits until the page asks to play, pause or seek: gives the form it sends.
+ */
+const transportAsked = Effect.fnUntraced(function* (page: Page) {
+  const request = yield* Effect.promise(() => {
+    return page.waitForRequest(/\/show\/transport/u);
+  });
+
+  return request.postData();
+});
+
+/**
  * Starts the ready Stage, answers its warning, and waits until its Show plays.
  */
 const played = Effect.fnUntraced(function* (page: Page) {
@@ -120,8 +131,13 @@ layer(NodeServices.layer, {
 
         assert.isAtLeast(Number.ReducerMin.combineAll(moments), SOUGHT, 'the timeline fell back behind where it was moved to');
 
-        yield* pressed(page, 'Pause');
+        const [pause] = yield* Effect.all([transportAsked(page), pressed(page, 'Pause')], {
+          concurrency: 'unbounded',
+        });
+
         yield* screenShown(page, 'The Show is paused');
+
+        assert.strictEqual(pause, 'isPlaying=false', 'a pause named a moment, which would end an Opening');
 
         const apart = yield* Effect.promise(() => {
           return timelineOf(page).evaluate(knobFromLight);

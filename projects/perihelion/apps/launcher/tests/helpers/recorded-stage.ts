@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Ref, Stream } from 'effect';
+import { Effect, Function, Layer, Option, Ref, Stream } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
@@ -53,6 +53,18 @@ const stageInstallLayer = ({ calls, install }: RecordedStage) => {
 };
 
 /**
+ * Where a move of the transport ends, in words.
+ */
+const placeOf = (seconds: number | undefined): string => {
+  return Option.match(Option.fromUndefinedOr(seconds), {
+    onNone: Function.constant('where it stands'),
+    onSome: (sought) => {
+      return `at ${sought}`;
+    },
+  });
+};
+
+/**
  * A Stage that only writes down what it is told, or refuses it.
  */
 const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
@@ -83,7 +95,7 @@ const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
       },
       changes: Stream.succeed(StageRun.cases.Stopped.make({})),
       setTransport: ({ isPlaying, seconds }) => {
-        return command(`playing: ${isPlaying} at ${seconds}`);
+        return command(`playing: ${isPlaying} ${placeOf(seconds)}`);
       },
       start: ({ executable, version }) => {
         return record(`start ${executable} ${version}`);

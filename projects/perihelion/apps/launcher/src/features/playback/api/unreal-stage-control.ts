@@ -1,11 +1,11 @@
-import { StageEndpoint, type StageRemote, TransportSeconds } from '@microeinhundert/perihelion-remote-control';
+import { StageEndpoint, type StageRemote, StageTransport } from '@microeinhundert/perihelion-remote-control';
 import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
 import { isRunFailure, runStage, type StageBoard } from '#src/features/playback/api/stage-session.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
-import { type FlashAnswer, StageControl, type StageProgram, type Transport } from '#src/features/playback/model/stage-control.ts';
+import { type FlashAnswer, StageControl, type StageProgram, type TransportMove } from '#src/features/playback/model/stage-control.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -13,9 +13,9 @@ import { traced } from '#src/shared/lib/launcher-trace.ts';
 import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 
 /**
- * Reads a moment as one the transport takes, which refuses a number that is none.
+ * Reads a move as one the transport takes, which refuses a moment that is no number.
  */
-const decodeSeconds = Schema.decodeEffect(TransportSeconds);
+const decodeTransport = Schema.decodeEffect(StageTransport);
 
 /**
  * Whether the Stage starts or runs.
@@ -54,20 +54,15 @@ const answerFlashWarningOn = (board: StageBoard) => {
 };
 
 /**
- * Moves the transport, at the rate the Stage plays at.
+ * Moves the transport. Its rate is left out, so it stays as it is.
  */
 const setTransportOn = (board: StageBoard) => {
-  return Effect.fnUntraced(function* ({ isPlaying, seconds }: Transport) {
+  return Effect.fnUntraced(function* (move: TransportMove) {
     yield* commanded(board, (stageRemote) => {
       return Effect.gen(function* () {
-        const moment = yield* decodeSeconds(seconds);
-        const { rate } = yield* stageRemote.state;
+        const command = yield* decodeTransport(move);
 
-        yield* stageRemote.setTransport({
-          isPlaying,
-          rate,
-          seconds: moment,
-        });
+        yield* stageRemote.setTransport(command);
       });
     });
   }, traced('show.transport'));
