@@ -217,7 +217,7 @@ The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New L
 
 **A new build counts as working once its page has answered**, which is when the page asks the Launcher for what it is to show. Only then is the old app deleted. Until then the new build looks for no update of its own.
 
-**One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. `launcher.log` begins anew with each start, so it says nothing of the build that failed.
+**One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. What the build that failed logged is in `launcher.previous.log`, until the Launcher is opened again.
 
 **One that macOS doesn't let into the Launcher's place is set aside too.** The old app stays or goes back, opens, and says once that the new build couldn't be put in place. The next newer one is tried.
 
@@ -299,7 +299,7 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 - `stage/accepted-list.json` holds the number of the newest Version list it has accepted. It refuses every older one.
 - `launcher/` holds the same for newer builds of the Launcher itself. During a change to one, `launcher/aside/` holds the old app and `launcher/hand-over/` how far the change is. Leave both alone: they are gone once the new build works.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
-- `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
+- `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew and keeps the one before as `launcher.previous.log`. Nothing older is kept.
 
 ### Quitting
 
