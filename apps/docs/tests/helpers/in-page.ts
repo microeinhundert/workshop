@@ -100,6 +100,67 @@ export const measureCutOff = (): readonly string[] => {
 };
 
 /**
+ * The code in the page's tables that breaks inside a word, as it stands with a `⏎` where it does: between two letters
+ * or digits, or between one and the quote beside it. A name may break before a capital, as `setColour⏎Presets` does.
+ */
+export const measureSplitWords = (): readonly string[] => {
+  /**
+   * The characters below a node, each with the top of the line it stands on.
+   */
+  const charactersOf = (
+    node: Node,
+  ): readonly {
+    readonly text: string;
+    readonly top: number;
+  }[] => {
+    if (!(node instanceof Text)) {
+      return [...node.childNodes].flatMap(charactersOf);
+    }
+
+    return node.data.split('').map((text, index) => {
+      const range = document.createRange();
+
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+
+      return {
+        text,
+        top: range.getBoundingClientRect().top,
+      };
+    });
+  };
+
+  /**
+   * Whether two characters stand inside one word, where a reader breaks nothing.
+   */
+  const isInWord = (pair: string): boolean => {
+    return /[\p{L}\p{N}]["'\p{L}\p{N}]|["'][\p{L}\p{N}]/u.test(pair) && !/[\p{Ll}\p{N}]\p{Lu}/u.test(pair);
+  };
+
+  return [...document.querySelectorAll('.prose table code')].flatMap((code) => {
+    const characters = charactersOf(code);
+
+    const shown = characters
+      .map(({ text, top }, index) => {
+        const previous = characters[index - 1];
+
+        if (previous === undefined || top <= previous.top || !isInWord(previous.text + text)) {
+          return text;
+        }
+
+        return `⏎${text}`;
+      })
+      .join('');
+
+    if (!shown.includes('⏎')) {
+      return [];
+    }
+
+    return [shown];
+  });
+};
+
+/**
  * A box on the screen, by its edges, in CSS pixels.
  */
 export interface ScreenBox {

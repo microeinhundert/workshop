@@ -6,7 +6,7 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
-import { cutOffProblems, PHONE_WIDTHS, READING_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
+import { PHONE_WIDTHS, scopedWidthContext, TABLE_WIDTHS, tableProblems, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
@@ -16,7 +16,8 @@ const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
  * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
- * the viewport, and on a table cut at a phone's or a laptop's width: every page the docs source lists must be built.
+ * the viewport, and on a table that is cut, or whose code breaks inside a word, at a phone's, a tablet's or a laptop's
+ * width: every page the docs source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.
@@ -49,8 +50,8 @@ export const phoneWidthSuite = () => {
       PAGES_TIMEOUT,
     );
 
-    it.effect.each(READING_WIDTHS)(
-      'shows every column of every table, and the whole command of the landing page, without scrolling sideways, at $width px',
+    it.effect.each(TABLE_WIDTHS)(
+      'shows every column of every table, no word of its code broken, and the whole command of the landing page, without scrolling sideways, at $width px',
       ({ width }) => {
         return Effect.gen(function* () {
           const { paths } = yield* selectedPagePaths;
@@ -61,7 +62,7 @@ export const phoneWidthSuite = () => {
           const problems = yield* Effect.forEach(
             paths,
             (path) => {
-              return cutOffProblems(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), path);
+              return tableProblems(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), path);
             },
             {
               concurrency: 4,

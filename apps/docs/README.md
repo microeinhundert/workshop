@@ -29,7 +29,7 @@ The suites that drive a browser take most of the run, so each gets a test file o
 
 - `accessibilitySuite()` runs axe on every built page, and on the page for an address without one.
 - `copyMarkdownSuite()` clicks "Copy Markdown" on every docs page and compares what it copied.
-- `phoneWidthSuite()` fails on a page wider than a phone, and on a table cut at a phone's or a laptop's width.
+- `phoneWidthSuite()` fails on a page wider than a phone, and on a table that is cut, or whose code breaks inside a word, at a phone's, a tablet's or a laptop's width.
 - `keyboardFocusSuite(docsPath)` goes with the tab key through the landing page and the one docs page it is given (`'docs/getting-started'`), a page with tabs of code and links, and fails on a stop the site's focus ring does not mark.
 
 They run against the project's `dist/pages`, so the project's `pretest` and `pretest:coverage` scripts run `node ../../../../apps/docs/src/app/build-if-stale.ts`, which writes the generated pages and builds the site where it is missing or older than what it is built from, and leaves a current one alone. A run of `npx vp test` alone does not build: the suites then fail with the command that does. They need Chromium (`npx playwright install --only-shell chromium`, once). `DOCS_PAGES` limits the first three to the pages whose path holds one of its comma-separated entries (`DOCS_PAGES=getting-started npx vp test run <file>`), so a change to one page checks that page alone, in seconds instead of minutes; a filter that matches no page fails, and the suites then no longer require every page of the docs source to be built.

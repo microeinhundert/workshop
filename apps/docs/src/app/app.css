@@ -164,13 +164,28 @@ a[data-active] {
 }
 
 /**
- * A phone has no room for a table of three columns or more: each row stands as a record of its own, its name first,
- * then its values, each after the head of its column (`rehypeCellLabels`), then what it says. The heads stay for a
- * screen reader. A narrower table breaks a long name instead of scrolling sideways.
+ * A table goes by the width of its own box, not of the window: beside the sidebar a tablet leaves it less than a wide
+ * phone does.
  */
-@media (width < 40rem) {
+.prose div:has(> table) {
+  container-type: inline-size;
+}
+
+/**
+ * A narrow table has no room for three columns or more: each row stands as a record of its own, its name first, then
+ * its values, each after the head of its column (`rehypeCellLabels`), then what it says. The heads stay for a screen
+ * reader. In a table of two columns a name is as wide as it needs to be, as long as it leaves the other column the larger
+ * half. A part that is still too long, with nothing to break at, breaks anywhere instead of scrolling sideways.
+ */
+@container (width < 40rem) {
   .prose table code {
     overflow-wrap: anywhere;
+  }
+
+  .prose table:not(:has(th:nth-child(3))) td:first-child code {
+    display: inline-block;
+    width: max-content;
+    max-width: 40cqi;
   }
 
   .prose table:has(th:nth-child(3)) {
@@ -222,18 +237,30 @@ a[data-active] {
 }
 
 /**
- * On a wider screen a long value breaks inside its column, which keeps the room of a short word, so that no table is
- * wider than the page.
+ * In a wider one each column keeps the room of a short word, the name of a row stays on one line, and a value breaks only
+ * between its parts, where `rehypeCodeBreaks` offers it. The breaks inside a long name serve the sentences of the last
+ * column alone: every other column keeps a name whole.
  */
-@media (width >= 40rem) {
-  .prose table:has(th:nth-child(3)) {
-    & :is(th, td):not(:first-child) {
-      min-width: 5.5rem;
-    }
+@container (width >= 40rem) {
+  .prose table:has(th:nth-child(3)) :is(th, td):not(:first-child) {
+    min-width: 5.5rem;
+  }
 
-    & td:not(:first-child) code {
-      overflow-wrap: anywhere;
-    }
+  .prose td:first-child > code {
+    white-space: nowrap;
+  }
+
+  .prose td:not(:nth-child(n + 3):last-child) .name-break {
+    display: none;
+  }
+}
+
+/**
+ * With more room still, a number stays beside its key.
+ */
+@container (width >= 48rem) {
+  .prose .number-break {
+    display: none;
   }
 }
 
