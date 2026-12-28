@@ -53,7 +53,7 @@ export const usePause = (length: Duration.Duration): Pause => {
 
       MutableRef.set(waiting, Option.some(controller));
 
-      const pause = Effect.sleep(length).pipe(Effect.andThen(Effect.sync(then)));
+      const pause = Effect.delay(Effect.sync(then), length);
 
       Effect.runFork(pause, {
         signal: controller.signal,
