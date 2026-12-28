@@ -19,6 +19,11 @@ args = ["-y", "effect-mcp@0.1.16"]
 command = "sh"
 args = ["-c", "exec \"$(git rev-parse --show-toplevel)/node_modules/.bin/codegraph\" serve --mcp --no-telemetry"]
 
+# Storybook: the parts, their props and their stories, from the running Storybook of the main checkout (`npm run storybook`
+# there), which alone takes this port. A worktree's own is asked on the command line (docs/agents/tools.md).
+[mcp_servers.storybook-main-checkout]
+url = "http://127.0.0.1:8112/mcp"
+
 # Unreal Editor: the MCP server of the engine's own Model Context Protocol plugin (Unreal Engine 5.9), which serves the
 # running editor's toolsets. It answers only while an editor runs with `-ModelContextProtocolStartServer -ModelContextProtocolPort=8111`.
 [mcp_servers.unreal-editor]

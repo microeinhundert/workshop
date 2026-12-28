@@ -15,7 +15,8 @@ const failedIn = (label: string, failure: Error): Error => {
     });
   }
 
-  failure.stack = pipe(failure.stack ?? '', String.replace(failure.message, message));
+  // A `$` in the text to put in would be read as a sign for what is replaced.
+  failure.stack = pipe(failure.stack ?? '', String.replace(failure.message, pipe(message, String.replaceAll('$', '$$$$'))));
   failure.message = message;
 
   return failure;
