@@ -46,9 +46,10 @@ const CONTROLS = /[^\P{C}\n\t]/gu;
 const FAILED_TASKS = /^\s*Failed:\s+(?<tasks>\S.*)$/mu;
 
 /**
- * The line that names a failed test, with the name of its Vitest project where the package has several.
+ * The line that names a failed test, with the name of its Vitest project where the package has several: between two
+ * spaces on a coloured ground, or between bars.
  */
-const FAILED_TEST = /^\s*FAIL\s+(?:(?<project>\S.*?)\s{2,})?(?<file>\S+) > (?<name>\S.*?)\s*$/u;
+const FAILED_TEST = /^\s*FAIL\s+(?:(?<project>\|[^|]+\||\S.*?(?=\s\s))\s+)?(?<file>\S+) > (?<name>\S.*?)\s*$/u;
 
 /**
  * Vitest's count over the errors of what failed: the tests, and the suites, which a hook of theirs or a file that does

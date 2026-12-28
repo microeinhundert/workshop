@@ -122,7 +122,7 @@ const testLines = (test: FailedTest) => {
   const project = Option.match(test.project, {
     onNone: Function.constant(''),
     onSome: (name) => {
-      return `[${name}] `;
+      return `[${pipe(name, String.replaceAll('|', ''))}] `;
     },
   });
 

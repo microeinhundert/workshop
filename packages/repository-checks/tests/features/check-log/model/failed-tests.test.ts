@@ -76,6 +76,12 @@ const ERRORS: readonly PrintedError[] = [
     reason: 'ProcessUnfinished: had not finished after 15s',
   },
   {
+    error: ['TimeoutError: locator.elementHandle: Timeout 5000ms exceeded.', 'Call log:'],
+    kind: 'code-limit',
+    name: "a wait of Playwright's",
+    reason: 'TimeoutError: locator.elementHandle: Timeout 5000ms exceeded.',
+  },
+  {
     error: ['WaitTimedOut: http://127.0.0.1:1/: gave up waiting for the page after 15s'],
     kind: 'code-limit',
     name: 'a wait for a page',
@@ -117,7 +123,7 @@ describe('failedTasksIn', () => {
   });
 
   it('gives tests that share one error its reason each, and tells the Vitest project of each', () => {
-    const [task] = suiteWith([failedTests(2), ' FAIL   stories (chromium)  src/a.stories.tsx > one', ' FAIL   suites  tests/b.test.ts > two > three', 'TestTimeoutError: Test timed out in 5000ms.']);
+    const [task] = suiteWith([failedTests(2), ' FAIL   stories (chromium)  src/a.stories.tsx > one', ' FAIL  |suites| tests/b.test.ts > two > three', 'TestTimeoutError: Test timed out in 5000ms.']);
 
     assert.deepStrictEqual(task?.tests, [
       {
@@ -133,7 +139,7 @@ describe('failedTasksIn', () => {
         kind: 'vitest-limit',
         logged: [],
         name: 'two > three',
-        project: Option.some('suites'),
+        project: Option.some('|suites|'),
         reason: 'TestTimeoutError: Test timed out in 5000ms.',
       },
     ]);
