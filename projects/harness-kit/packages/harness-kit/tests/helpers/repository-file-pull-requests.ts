@@ -37,7 +37,7 @@ export const FILE_PULL_REQUEST_ANSWERS: readonly PullRequestAnswers[] = [
   },
   {
     ...plain(FILE_PULL_REQUESTS.missingFilesPage),
-    files: Option.some([page(['docs/conventions.md', 'docs/machine-setup.md'])]),
+    files: Option.some([page(['docs/machine-setup.md', 'docs/research.md'])]),
     pullRequest: pullRequest(FILE_PULL_REQUESTS.missingFilesPage, {
       files: 3,
     }),

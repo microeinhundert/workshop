@@ -231,8 +231,8 @@ export default defineConfig({
       },
       {
         file: 'projects/harness-kit/packages/harness-kit/tests/helpers/repository-guarded-paths.ts',
-        projects: ['workspace-checks'],
-        reason: "The fixture of the suites that run the repository's own harness configuration: a path for each place its `merge-target` Policy guards, workspace-checks among them, and the paths near one.",
+        projects: ['release-kit', 'workspace-checks'],
+        reason: "The fixture of the suites that run the repository's own harness configuration: a path for each place its `merge-target` Policy guards, release-kit and workspace-checks among them, and the paths near one.",
       },
       {
         file: 'projects/workspace-checks/packages/workspace-checks/',

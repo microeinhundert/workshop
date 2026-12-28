@@ -27,7 +27,7 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **One watch command either way**: `gh pr checks <number> --watch --fail-fast` in the Bash tool's `run_in_background`, started after each push. With Auto-fix it is there for the green run, which Auto-fix does not report. Once it is green, the waiter of [Issue tracker](issue-tracker.md#a-tickets-own-pull-request) reports the merge. Leave the app's `auto_archive_on_close` off: it would end the session at the merge, before step 7.
    - **A conflict** with the base is resolved on your branch with the `reconcile` skill, then pushed.
    - **A review comment** is answered like a failure: fix what holds, say why for what does not, push and wait again.
-   - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed. `Coverage` is missing until the tests are through, since GitHub adds that job only then: wait again. Where no check is listed at all, CI has not started yet, or the pull request conflicts with its base and never will: merge the base into your branch (but never into that of a [release pull request](#a-low-risk-pull-request)).
+   - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed, and into `main` `Title` too, which `main` requires beside them. `Coverage` is missing until the tests are through, since GitHub adds that job only then: wait again. Where no check is listed at all, CI has not started yet, or the pull request conflicts with its base and never will: merge the base into your branch (but never into that of a [release pull request](#a-low-risk-pull-request)).
    - **Red**: read the failed job's log, fix it, push and wait again, at most three rounds; after the third, you are [blocked](#when-to-ask). A failure your change cannot reach is run again once and filed as a papercut.
    - **A wrong title** is corrected by editing it: the job `Title`, run again by hand, reads the old one.
 6. **Merge and close**, once it is green. A merge of yours is squashed, in the form [Commands and permissions](commands-and-permissions.md) gives.
@@ -44,16 +44,16 @@ A ticket's session merges its own pull request into `main` when both of these ho
 
 **The `merge-target` Policy finds it low-risk**, by what GitHub answers when you run the merge:
 
-- **Tested as it will land**: `Tasks`, `Coverage`, `Workflows` and `Title` passed on its head commit, and its branch holds `main`'s tip.
+- **Tested as it will land**: `Tasks`, `Coverage`, `Workflows` and `Title` passed on its head commit, and its branch holds `main`'s tip. The branch is compared with `main` before the merge, not at it, so two merges at the same moment can land untested together; the run on `main` is what catches it.
 - **Small**: it changes 1 to 15 files and at most 300 lines, added and deleted ones together.
 - **Unopposed**: no reviewer's last word asks for changes.
-- **Unguarded**: it changes no file that instructs an agent, decides what one may do or checks its work, none that says what is installed or released, and none that CI cannot run. `LOW_RISK` in `tooling/harness/low-risk-merge.ts` lists the paths; a file moved out of one counts too.
+- **Unguarded**: it changes no file that instructs an agent (the conventions and the MCP servers too), decides what one may do or checks its work (the settings of a check and what one passes over too), none that says what is installed or released (the release tool and the packages it is built from too), and none that CI cannot run. `LOW_RISK` in `tooling/harness/low-risk-merge.ts` lists the paths; a file moved out of one counts too.
 - **No release**: a release pull request, on `changeset-release/<name>`, is always the owner's. The release workflow opens it and rewrites its branch, and no check ever runs on it: push nothing to it, wait for no check there, and hand it over as the `releasing` skill ([Releases](../conventions/releases.md)) says.
 
 **You find nothing against it**, in what no Policy sees:
 
 - **Nothing in it is judged by eye**, such as an interface, a scene or a picture.
-- **It was reviewed with fresh context**, by Claude Code's own `code-review` skill, and no finding is left.
+- **It was reviewed with fresh context**, by Claude Code's own `code-review` skill, and no finding is left. The review covers the head commit that the merge names, a clean merge of `main` on top of it apart.
 
 A refusal names the first rule that is broken. Where the branch is behind `main` or a check has yet to pass, mend that, wait for green and merge the new head commit. Where it is any other rule, the pull request is the owner's.
 

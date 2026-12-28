@@ -162,7 +162,7 @@ export const plain = (number: number): PullRequestAnswers => {
   return {
     checkRuns: checkRuns(PASSED_CHECKS),
     comparison: behindBy(0),
-    files: Option.some([page(['docs/conventions.md'])]),
+    files: Option.some([page(['docs/machine-setup.md'])]),
     number,
     pullRequest: pullRequest(number),
     reviews: reviewed([]),

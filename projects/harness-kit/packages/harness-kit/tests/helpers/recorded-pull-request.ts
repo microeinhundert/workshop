@@ -93,9 +93,10 @@ export const RECORDED = {
 /**
  * What GitHub answered for a pull request of this repository on 28 December 2026, each answer whole in the fields
  * around those the `merge-target` Policy reads and not cut down by any filter, so that the Policy's own `jq` filters
- * run over it. Three things are other than recorded, so that every rule but the last holds and the answer shows each
- * filter's work: the commit is no longer behind `main`, a review stands where there was none, and the three files are
- * two changed in place and one renamed out of a guarded folder, on two pages.
+ * run over it. Four things are other than recorded, so that every rule but the last holds and the answer shows each
+ * filter's work: the commit is no longer behind `main`, a review stands where there was none, the three files are two
+ * changed in place and one renamed out of a guarded folder, on two pages, and the first of them stands under the name
+ * of an unguarded file, the recorded one being guarded since.
  */
 export const RECORDED_ANSWERS: PullRequestAnswers = {
   checkRuns: Option.some({
@@ -109,7 +110,7 @@ export const RECORDED_ANSWERS: PullRequestAnswers = {
     total_commits: 2,
   }),
   files: Option.some([
-    [changed('docs/conventions.md', 11, 0), changed('docs/machine-setup.md', 8, 0)],
+    [changed('docs/research.md', 11, 0), changed('docs/machine-setup.md', 8, 0)],
     [
       {
         ...changed('docs/tools.md', 19, 1),
