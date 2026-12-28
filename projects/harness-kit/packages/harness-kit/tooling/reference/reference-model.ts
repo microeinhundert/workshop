@@ -1,5 +1,6 @@
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { commandReferences } from '@microeinhundert/kit-foundation/command-reference';
-import { Array, Duration, Effect, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 import { PROTOCOL_CONTRACTS } from '#src/app/cli/protocol-command.ts';
@@ -94,20 +95,6 @@ type SchemaKeywords = { readonly [Keyword in string]: Schema.Json };
 const decodeKeywords = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
- * Whether a JSON value is an object: a JSON Schema, JSON Schemas by name, or the options of an entry.
- */
-const isKeywords = (value: Schema.Json | undefined): value is SchemaKeywords => {
-  return Predicate.isObject(value);
-};
-
-/**
- * Whether a keyword's value is a list, as `anyOf` holds one of JSON Schemas.
- */
-const isJsonList = (value: Schema.Json | undefined): value is readonly Schema.Json[] => {
-  return Array.isArray(value);
-};
-
-/**
  * The value an entry that leaves an option, or a field inside one, out gets, as an entry would write it: the option's
  * Schema alone decodes an empty object to it (`withDecodingDefaultKey`) and encodes it back; none for an option without
  * a default.
@@ -117,7 +104,7 @@ const optionDefault = (signature: SchemaAST.PropertySignature) => {
   const decodeAlone = Schema.decodeOption(alone);
   const encodeAlone = Schema.encodeOption(alone);
 
-  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.filter(isKeywords), Option.flatMap(Record.get(String(signature.name))));
+  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.filter(isJsonObject), Option.flatMap(Record.get(String(signature.name))));
 };
 
 /**
@@ -131,7 +118,7 @@ type AddDefaults = (type: SchemaAST.AST, schema: Schema.Json) => Schema.Json;
 const withOwnDefault = (signature: SchemaAST.PropertySignature, field: Schema.Json): Schema.Json => {
   const value = optionDefault(signature);
 
-  if (Option.isNone(value) || !isKeywords(field)) {
+  if (Option.isNone(value) || !isJsonObject(field)) {
     return field;
   }
 
@@ -165,7 +152,7 @@ const fieldsWithDefaults = (struct: SchemaAST.Objects, fields: SchemaKeywords, i
 const entriesWithDefaults = (list: SchemaAST.Arrays, { items, prefixItems }: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
   return Record.getSomes({
     items: Option.zipWith(Array.head(list.rest), Option.fromUndefinedOr(items), inside),
-    prefixItems: Option.map(Option.liftPredicate(prefixItems, isJsonList), (entries) => {
+    prefixItems: Option.map(Option.liftPredicate(prefixItems, isJsonArray), (entries) => {
       return Array.zipWith(list.elements, entries, inside);
     }),
   });
@@ -181,7 +168,7 @@ const entriesWithDefaults = (list: SchemaAST.Arrays, { items, prefixItems }: Sch
 const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, inside: AddDefaults): SchemaKeywords => {
   const { anyOf, properties } = keywords;
 
-  if (SchemaAST.isObjects(type) && isKeywords(properties)) {
+  if (SchemaAST.isObjects(type) && isJsonObject(properties)) {
     return {
       properties: fieldsWithDefaults(type, properties, inside),
     };
@@ -191,7 +178,7 @@ const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, ins
     return entriesWithDefaults(type, keywords, inside);
   }
 
-  if (SchemaAST.isUnion(type) && isJsonList(anyOf) && anyOf.length === type.types.length) {
+  if (SchemaAST.isUnion(type) && isJsonArray(anyOf) && anyOf.length === type.types.length) {
     return {
       anyOf: Array.zipWith(type.types, anyOf, inside),
     };
@@ -205,7 +192,7 @@ const keywordsWithDefaults = (type: SchemaAST.AST, keywords: SchemaKeywords, ins
  * ({@link keywordsWithDefaults} says where to).
  */
 const withDefaults: AddDefaults = (type, schema) => {
-  if (!isKeywords(schema)) {
+  if (!isJsonObject(schema)) {
     return schema;
   }
 
