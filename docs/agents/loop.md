@@ -40,7 +40,7 @@ A label is both the instruction to the agents and the status for the owner ([Tri
   Several open decisions go into one comment, each with its own recommendation and options. Then the label `needs-info` takes the place of `ready-for-agent` and `in-progress`, the issue is assigned to the owner, and the session ends.
 
 - **Silence means wait.** A product decision is never assumed, and a question is never asked again or chased.
-- **"Ready to merge"** is one comment with the pull request, what changes for users, the decisions made and what is unverified, with the issue assigned to the owner.
+- **"Ready to merge"** is one comment with the pull request, what changes for users, the decisions made and what is unverified, with the issue assigned to the owner. It names the order too: the other pull requests that wait for the owner and change a file this one changes ([Issue tracker](issue-tracker.md#a-tickets-own-pull-request)), and which of them to merge first, the older one unless one builds on the other.
 
 ## What a session does with an issue
 
@@ -56,14 +56,16 @@ A session that was given an issue reads it, its parent and their comments, and t
 Two scheduled tasks start the sessions, one in the cloud and one on the owner's Mac, each every hour with a fresh session and the same instruction: to follow this section. A run that finds nothing to do ends without writing anything.
 
 1. **Read the tracker once**: the open issues with their labels, assignees and blockers ([Issue tracker](issue-tracker.md)), and the sessions that run (`list_sessions`).
-2. **Find what can move**, in this order:
+2. **Look at `main` first.** Where the latest run of CI on `main` failed and no open issue names that run, file one (`ready-for-agent`, with the failed job, the lines of its log that say why, and the pull request merged last) and start its session before anything else, whatever the caps say: two green pull requests can break `main` together, and everything built from then on stands on it.
+3. **Find what can move**, in this order:
    - a `needs-info` issue with a comment of the owner after the question: take the assignment and `needs-info` off, and put `ready-for-agent` on;
    - an issue the owner wrote that has no triage label, or `needs-triage`;
    - a `ready-for-agent` issue with no open blocker and without `in-progress`.
-3. **Keep to your machine.** The cloud's run leaves every issue with `runs-on-mac`; the Mac's run takes only those.
-4. **Start a session for each**, oldest first, up to the cap: in the cloud **three** sessions that hold an issue at once, on the Mac what [The owner's Mac](owners-mac.md) carries. Put `in-progress` on the issue before you start its session ([Work tracking](work-tracking.md#starting-a-tickets-session)). Where no tool of yours starts a session, take the oldest one yourself and leave the rest for the next run.
-5. **Restart what stalled, once.** An `in-progress` issue whose session no longer runs, that has no open pull request with a check still running, and that was quiet for two hours gets a new session, with a line in its `## Session` comment that says so. One that stalls a second time is asked about as a question: what happened, twice, and what you recommend.
-6. **Clear what sessions left behind.** A session that is idle while its issue is closed, or `needs-info`, has ended without archiving itself: archive it, and on the Mac remove a worktree whose branch is merged ([Worktree agents](worktree-agents.md), "Disk"). Never one that still runs.
-7. **End**, archiving yourself ([Work tracking](work-tracking.md), step 7). Nothing is reported where nothing needs the owner.
+4. **Keep to your machine.** The cloud's run leaves every issue with `runs-on-mac`; the Mac's run takes only those.
+5. **Start a session for each**, oldest first, up to the cap: in the cloud **three** sessions that hold an issue at once, on the Mac what [The owner's Mac](owners-mac.md) carries. Put `in-progress` on the issue before you start its session ([Work tracking](work-tracking.md#starting-a-tickets-session)). Where no tool of yours starts a session, take the oldest one yourself and leave the rest for the next run.
+   - **At five pull requests into `main` that wait for the owner, begin nothing new**: no session for a new issue, and none for a ticket of a spec that has no ticket closed or `in-progress` yet. What is begun is finished: answered questions, the remaining tickets of a spec under way, a failed `main`. More pull requests than the owner merges only pile up and conflict.
+6. **Restart what stalled, once.** An `in-progress` issue whose session no longer runs, that has no open pull request with a check still running, and that was quiet for two hours gets a new session, with a line in its `## Session` comment that says so. One that stalls a second time is asked about as a question: what happened, twice, and what you recommend.
+7. **Clear what sessions left behind.** A session that is idle while its issue is closed, or `needs-info`, has ended without archiving itself: archive it, and on the Mac remove a worktree whose branch is merged ([Worktree agents](worktree-agents.md), "Disk"). Never one that still runs.
+8. **End**, archiving yourself ([Work tracking](work-tracking.md), step 7). Nothing is reported where nothing needs the owner.
 
 The caps bound what a batch of issues can cost, and the owner changes them here. A session that finishes still starts the next free ticket of its spec itself ([Work tracking](work-tracking.md), step 7), so the dispatcher is what catches the rest: a new issue, an answer, a stall.
