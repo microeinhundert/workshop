@@ -12,7 +12,8 @@ The `impeccable` skill's launcher (`.agents/skills/impeccable/scripts/impeccable
 
 ## Rules
 
-The vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](../../.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`, and the repository's own [`.agents/rules/effect-ui.md`](../../.agents/rules/effect-ui.md): read it before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, to build on the `@effect/ui-kit` component it names, or the primitive the project's UI package wraps it in.
+- The vendored [`.agents/rules/cloudflare-workers.md`](../../.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`: for an application that runs on Cloudflare Workers.
+- The repository's own [`.agents/rules/effect-ui.md`](../../.agents/rules/effect-ui.md): read it before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, to build on the `@effect/ui-kit` component it names, or the primitive the project's UI package wraps it in.
 
 ## MCP servers
 

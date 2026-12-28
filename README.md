@@ -1,6 +1,6 @@
 # Workshop
 
-One monorepo of agent-built projects on one stack: Effect 4 on Node.js and Cloudflare Workers, built with Vite+ and run by [Turborepo](https://turborepo.dev). Every project owns one folder under [`projects/`](projects/); everything outside the project folders is shared and names no project. [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects and their glossaries.
+One monorepo of agent-built projects on one stack: Effect 4 on Node.js, built with Vite+ and run by [Turborepo](https://turborepo.dev). Every project owns one folder under [`projects/`](projects/); everything outside the project folders is shared and names no project. [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects and their glossaries.
 
 ## Workspaces
 
