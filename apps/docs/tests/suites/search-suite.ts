@@ -26,13 +26,21 @@ interface DocsSearch {
 }
 
 /**
- * Opens the search of a page by its shortcut and types the words into the field that takes the focus.
+ * What holds in the page once the search has answered its shortcut, which the check itself sends as an event of its own
+ * and not as a press of the keyboard. The page listens for
+ * the shortcut only some time after React hydrated its first node, so one press after that can be lost, and a second
+ * one would close a search the first had opened. The listener cancels the event it answers, so the check, repeated
+ * until it holds, opens the search exactly once.
+ */
+const SHORTCUT_ANSWERED = "!window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ctrlKey: true, key: 'k' }))";
+
+/**
+ * Opens the search of a page by its shortcut and types the words into the field once it has the focus.
  */
 const searchFor = Effect.fnUntraced(function* (page: Page, words: string) {
-  yield* hydrated(page, page.url());
-
-  yield* Effect.promise(() => {
-    return page.keyboard.press('ControlOrMeta+k');
+  yield* hydrated(page, page.url(), {
+    awaited: 'the search to answer its shortcut',
+    ready: SHORTCUT_ANSWERED,
   });
 
   yield* waitedInTime({
