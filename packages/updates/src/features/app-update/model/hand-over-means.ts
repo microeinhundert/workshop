@@ -3,7 +3,7 @@ import { Context, Duration, Function } from 'effect';
 /**
  * How long a change from an app to its newer Version may take, and what opens an app.
  */
-export interface HandOverMeansValue {
+interface HandOverMeansValue {
   /**
    * How long the new app may take to confirm that it works, until the old one is put back.
    */

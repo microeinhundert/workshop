@@ -5,7 +5,7 @@ import type { HandOverStage } from '#src/features/app-update/model/hand-over-sta
 /**
  * What an app that starts finds of a change that has begun.
  */
-export interface FoundHandOver {
+interface FoundHandOver {
   /**
    * Whether the old app lies where it waits meanwhile.
    */

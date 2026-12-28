@@ -1,12 +1,12 @@
 import { Duration, Effect } from 'effect';
 
-import { HandOverMeans, type HandOverMeansValue } from '#src/features/app-update/model/hand-over-means.ts';
+import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
 
 /**
  * The means of a change that comes to nothing: the test that begins it runs on, so the script that waits for its end
  * gives it up after a moment, in which the test finds its record, and what would open an app opens none.
  */
-const UNUSED_MEANS: HandOverMeansValue = {
+const UNUSED_MEANS: typeof HandOverMeans.Service = {
   confirming: Duration.seconds(1),
   ended: Duration.seconds(1),
   opener: '/bin/echo',
