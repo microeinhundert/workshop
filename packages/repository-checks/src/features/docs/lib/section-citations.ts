@@ -210,6 +210,83 @@ export const sectionCitations = (text: string): readonly SectionReference[] => {
 };
 
 /**
+ * A section named by a quotation: the quoted text, the document as written before it (empty where none is), whether
+ * that is the target of a link, and the line.
+ */
+export interface QuotedSection {
+  readonly isLink: boolean;
+  readonly line: number;
+  readonly section: string;
+  readonly target: string;
+}
+
+/**
+ * A document, as the target of a link or as a path, with a quotation behind a comma or in parentheses right after it.
+ */
+const QUOTED_AFTER_DOCUMENT = /(?:\]\(([^)\s#]+\.mdx?)\)|([\w@.-][\w@./-]*\.mdx?)`?)(?:,? \(|, )["“]([^"”]+)["”]/gu;
+
+/**
+ * A quotation alone in parentheses that starts as a heading does, with a capital letter.
+ */
+const QUOTED_ALONE = /\(["“](\p{Lu}[^"”]*)["”]\)/gu;
+
+/**
+ * The quotations of a line that stand right after a document.
+ */
+const quotedAfterDocument = ({ line, text }: ProseLine): readonly QuotedSection[] => {
+  return pipe(
+    text,
+    String.matchAll(QUOTED_AFTER_DOCUMENT),
+    Array.fromIterable,
+    Array.map(([, link, path, section]) => {
+      return {
+        isLink: Predicate.isNotUndefined(link),
+        line,
+        section: section ?? '',
+        target: link ?? path ?? '',
+      };
+    }),
+  );
+};
+
+/**
+ * The quotations of a line that stand alone in parentheses, as links to the document itself.
+ */
+const quotedAlone = ({ line, text }: ProseLine): readonly QuotedSection[] => {
+  return pipe(
+    text,
+    String.replaceAll(CODE_SPAN, ''),
+    String.matchAll(QUOTED_ALONE),
+    Array.fromIterable,
+    Array.map(([, section]) => {
+      return {
+        isLink: true,
+        line,
+        section: section ?? '',
+        target: '',
+      };
+    }),
+  );
+};
+
+/**
+ * The quotations of a document that may name a section by its heading's text: one right after a document, which may be
+ * a section of it, and one alone in parentheses, which may be a section of the document itself.
+ */
+export const quotedSections = (text: string): readonly QuotedSection[] => {
+  return Array.flatMap(proseLines(text), (prose) => {
+    return Array.appendAll(quotedAfterDocument(prose), quotedAlone(prose));
+  });
+};
+
+/**
+ * Whether a document has a heading of a text, read as its anchor is made: without upper case, punctuation and markup.
+ */
+export const hasHeading = (text: string, heading: string): boolean => {
+  return Array.contains(headingAnchors(proseLines(text)), slug(heading));
+};
+
+/**
  * Follows one segment of a relative path from a folder: `..` goes up, `.` and an empty segment stay.
  */
 const followSegment = (segments: readonly string[], segment: string): readonly string[] => {

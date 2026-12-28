@@ -29,7 +29,7 @@ Operating release-kit in this repository (the release pull request, a failed run
 
 ## Read before you act
 
-Each topic has one file, which holds its rules in full. Read it before the first step it covers, a subagent included.
+Each topic has one file, which holds its rules in full. Read it before the first step it covers.
 
 - **Adding or moving code**: [Where new code goes](docs/agents/where-new-code-goes.md), the rules of each slice: configuration, planning, steps, settings, approval, commands and the shipped workflow.
 - **A change to a job, a step, an artifact or a concurrency group**: [How the reusable workflow's jobs agree](docs/agents/reusable-workflow.md), and the model that changes with it.

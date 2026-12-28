@@ -40,7 +40,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 ## Read before you act
 
-Each topic has one file, which holds its rules in full. Read it before the first step it covers, a subagent included.
+Each topic has one file, which holds its rules in full. Read it before the first step it covers.
 
 - **Any C++, C# or HLSL**: [Conventions](CONVENTIONS.md), a short core that holds for every change and an index that says when the reference of each topic is due.
 - **The first engine run or build, a failed one, or its log**: [Engine runs](docs/agents/engine-runs.md), what each command needs and leaves, what a change has to build and generate, and the engine's own skills.

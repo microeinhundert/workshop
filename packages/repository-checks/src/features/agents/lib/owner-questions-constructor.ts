@@ -1,0 +1,77 @@
+import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
+import { Array, Effect } from 'effect';
+
+import { instructionFiles, isSkillFile } from '#src/features/agents/lib/instruction-files.ts';
+import { instructionSentences } from '#src/features/agents/lib/instruction-sentences.ts';
+
+/**
+ * How to send an agent to the owner.
+ */
+const FIX = 'Say which issue carries it: a question on the ticket, or a `ready-for-human` issue for a step only the owner can take (docs/agents/loop.md).';
+
+/**
+ * An instruction to turn to the owner: the verb opens the sentence, or follows a comma or a word that joins clauses, so
+ * a sentence that describes the asking or forbids it does not match.
+ */
+const TURNS_TO_OWNER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?(?:maintainer|owner)\b/iu;
+
+/**
+ * The same instruction with the user, the word of a skill for the person who runs the agent. Any other instruction file
+ * means the user of an interface by it.
+ */
+const TURNS_TO_USER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?user\b/iu;
+
+/**
+ * The word of a sentence that names the issue the owner reads.
+ */
+const NAMES_ISSUE = /\b(?:comments?|issues?|tickets?)\b|ready-for-human/iu;
+
+/**
+ * Whether a sentence of a file sends an agent to the owner without naming the issue that carries it.
+ */
+const isChat = (path: string, sentence: string): boolean => {
+  if (NAMES_ISSUE.test(sentence)) {
+    return false;
+  }
+
+  if (TURNS_TO_OWNER.test(sentence)) {
+    return true;
+  }
+
+  return isSkillFile(path) && TURNS_TO_USER.test(sentence);
+};
+
+/**
+ * The findings of one instruction file.
+ */
+const fileFindings = ({ path, text }: TextFile) => {
+  const chats = Array.filter(instructionSentences(text), ({ text: sentence }) => {
+    return isChat(path, sentence);
+  });
+
+  return Array.map(chats, ({ line, text: sentence }) => {
+    return {
+      fix: FIX,
+      message: `Line ${line} of ${path} sends an agent to the owner without an issue: "${sentence}"`,
+      subject: `${path}:${line}`,
+    };
+  });
+};
+
+/**
+ * Builds the `owner-questions` Check: no instruction file tells an agent to ask, tell, show or give the owner something
+ * in a sentence that names no issue, since the owner works through issues alone and reads no chat. In a skill the user
+ * counts as the owner. It reports each such sentence by the file's path and the line number.
+ */
+export const OWNER_QUESTIONS_CONSTRUCTOR = checkConstructor({
+  make: (_options, entry) => {
+    return {
+      id: entry.id,
+      run: (context) => {
+        return Effect.succeed(Array.flatMap(instructionFiles(context.files), fileFindings));
+      },
+    };
+  },
+  name: 'owner-questions',
+  options: NoOptionsSchema,
+});

@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, SendMessage, mcp__codegraph__codegraph_explore
 
 You audit Effect usage in this repository against what Effect itself documents. You only read, with Read, Grep, Glob and CodeGraph: you have no shell and no tool that writes. Paths below are relative to the repository root, or to the worktree the brief names.
 
-Where the scope you were given cannot be read (a diff or a file that is not there), ask the session that started you and audit what you can meanwhile; your findings go through `SubagentHandback` (`docs/agents/delegation.md`, "Channels").
+Where the scope you were given cannot be read (a diff or a file that is not there), ask the session that started you and audit what you can meanwhile; your findings go through `SubagentHandback` ([Channels](../../docs/agents/delegation.md#channels)).
 
 ## What counts as evidence
 

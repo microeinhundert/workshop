@@ -41,7 +41,7 @@ These forms work in a cloud session too; `gh pr checks`, which waits for the che
 - **Run the failed jobs again**: `gh api --method POST R/actions/runs/<run id>/rerun-failed-jobs`; the check's `details_url` names the run.
 - **The files it changes**: `gh api --paginate R/pulls/<n>/files --jq '.[].filename'`. **The pull requests into `main` that are open**: `gh api --paginate 'R/pulls?state=open&base=main' --jq '.[] | {number, title, created_at}'`. **The latest run of CI on `main`**: `gh api 'R/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1' --jq '.workflow_runs[0] | {id, conclusion, head_sha, html_url}'`.
 - **Wait for its merge** on the Mac, as one command in the Bash tool's `run_in_background`, which reports when the pull request is merged or closed, or after a day: `i=0; until [ "$(gh api R/pulls/<n> --jq .state)" = closed ] || [ $i -ge 720 ]; do sleep 120; i=$((i+1)); done; gh api R/pulls/<n> --jq '{state, merged}'`. Start it again where it ran out.
-- **Merge it** into a branch other than `main`: `gh api -X PUT R/pulls/<n>/merge -f merge_method=squash`, with the path written out ([Commands and permissions](commands-and-permissions.md), "Merging").
+- **Merge it** into a branch other than `main`: `gh api -X PUT R/pulls/<n>/merge -f merge_method=squash`, with the path written out, as [Commands and permissions](commands-and-permissions.md) says of merging.
 
 ## Pull requests as a triage surface
 

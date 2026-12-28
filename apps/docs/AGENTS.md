@@ -1,10 +1,10 @@
 # @microeinhundert/docs: agent instructions
 
-These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app needs from the shell is the [`README.md`](README.md). The next section holds for every project's docs app; the rest is for changing the shell.
+These add to the root [`AGENTS.md`](../../AGENTS.md). The next section holds for every project's docs app; the rest is for changing the shell.
 
 ## What every project's docs hold to
 
-A docs app's own `AGENTS.md` adds what is true of its site alone.
+A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs into the shell (the contribution module, `vite.config.ts`, the base path, the shared suites) is the [README](README.md).
 
 - **Two tabs.** The guides (`content/docs/(guides)/`, written by hand, in the order a newcomer learns) and the API reference (`content/docs/reference/`), and nothing outside them. A guide links to the reference rather than repeating it.
 - **The reference is generated and not committed.** It comes from the code (the command tree, the configuration's JSON Schema with each key's `description`), and `npm run build` and `npm run dev` generate it first. What it should say better is changed in the code.

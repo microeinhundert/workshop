@@ -20,4 +20,4 @@
 
 ## Citing a section
 
-- A section is cited, in code and in documents alike, as a Markdown link with its anchor (`docs/conventions/effect.md#codecs` in a comment, from the repository root; `[Codecs](../docs/conventions/effect.md#codecs)` in a document, relative to it), never by its heading's text in quotes: the `section-citations` Check of [`@microeinhundert/repository-checks`](../../packages/repository-checks/README.md) fails on an anchor no heading of the cited document makes, so a renamed section fails at every citation that still names the old one.
+- A section is cited, in code and in documents alike, as a Markdown link with its anchor (`docs/conventions/effect.md#codecs` in a comment, from the repository root; `[Codecs](../docs/conventions/effect.md#codecs)` in a document, relative to it), never by its heading's text in quotes: the `section-citations` Check of [`@microeinhundert/repository-checks`](../../packages/repository-checks/README.md) fails on an anchor no heading of the cited document makes, so a renamed section fails at every citation that still names the old one, and on a heading's text in quotes, which no renaming would fail.

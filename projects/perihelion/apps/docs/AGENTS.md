@@ -1,6 +1,6 @@
 # Perihelion docs: agent instructions
 
-These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the project's [`AGENTS.md`](../../AGENTS.md). How a docs app plugs into the shell (the contribution module, `vite.config.ts`, the base path, the shared suites) is the shell's [README](../../../../apps/docs/README.md), and [what every project's docs hold to](../../../../apps/docs/AGENTS.md#what-every-projects-docs-hold-to) its `AGENTS.md`: read that before you change a page, an example or a generator.
+These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md), the project's [`AGENTS.md`](../../AGENTS.md) and [what every project's docs hold to](../../../../apps/docs/AGENTS.md#what-every-projects-docs-hold-to), read before any change here.
 
 ## What keeps the docs true to the stage
 
