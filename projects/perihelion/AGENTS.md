@@ -33,12 +33,11 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 - **The engine runs through the workspace's `unreal:*` scripts**, one run at a time on the host's engine line, and unattended ones in agent mode.
 - **A zero exit is not success.** Read the run's result file, and generate until it ends clean before you test.
-- **Nothing goes to the internet**, and what listens stays on the loopback address. No proof of a report runs against sentry.io.
+- **The engine phones home and listens on every interface unless its switches say otherwise**: a direct engine command takes the ones [Engine runs](docs/agents/engine-runs.md) lists.
 - **The docs follow the stage's look too**: beside a page's words and its example, its picture ([Updating the docs with the stage](apps/docs/docs/agents/updating-with-the-stage.md)).
 - **What needs the owner's Mac.** A ticket that changes `<Stage>/Source/`, `Shaders/` or `Config/`, or that runs the engine, runs there and carries the label `runs-on-mac`; one for the Launcher, the command line or the docs alone needs no engine and runs in the cloud. A worktree with a built stage costs 11 GiB and a full build, so a spec's tickets that build the stage block each other in a row, and each removes its worktree at its end.
 - **One saturating step at a time**: `unreal:build` and `unreal:lint` each take every core of the Mac.
 - **The harness lays out the C++, C# and shaders you write**, and at a session's stop checks what changed in them; a subagent runs those checks itself ([Gates](docs/agents/gates.md)).
-- **A failing `git` or other `/usr/bin` tool** can mean that Xcode's license is not accepted, a step of the owner's ([Gates](docs/agents/gates.md)).
 
 ## Read before you act
 
