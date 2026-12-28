@@ -41,7 +41,7 @@ Known.test('says how far it is', async ({ canvas }) => {
     name: 'Downloading the Stage',
   });
 
-  await expect(progress).toHaveAttribute('value', '0.42');
+  await expect(progress).toHaveAttribute('aria-valuetext', '42%');
 });
 
 /**
@@ -55,5 +55,5 @@ export const Unknown = meta.story({
 });
 
 Unknown.test('says only that it goes on', async ({ canvas }) => {
-  await expect(canvas.getByRole('progressbar')).not.toHaveAttribute('value');
+  await expect(canvas.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
 });
