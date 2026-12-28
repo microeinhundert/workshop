@@ -321,7 +321,7 @@ The command line of whoever publishes. It is an entry of its own so that no app 
 - Both signing handlers need `AppSeal`, and `appSigningHandler` needs `AppManifest` too, which are in [`@microeinhundert/updates/mac-app`](#microeinhundertupdatesmac-app), beside Effect's `FileSystem`, `Path`, `ChildProcessSpawner` and `Signature`.
 - `fileSha256(file)` hashes a file piece by piece, as a list names an archive.
 
-The commands change a list only as it was signed: by the key they sign with, or by the one that `--current-key` names, which is how a list goes over to the spare key. They sign it under its next number and say which key they used, by its public key. A file that does not exist is refused, unless `--new-list` begins the first list. A Version that is listed is never replaced, and a list that another command changes meanwhile is not written.
+The commands change a list only as it was signed: by the key they sign with, or by the one that `--current-key` names, which is how a list goes over to the spare key. They sign it under its next number and say which key they used, by its public key. A file that does not exist is refused, unless `--new-list` begins the first list. A Version that is listed is never replaced, and a list that another command changes meanwhile is not written. A command that refuses says why in a sentence, writes nothing and ends with a failure.
 
 ### `@microeinhundert/updates/testing`
 

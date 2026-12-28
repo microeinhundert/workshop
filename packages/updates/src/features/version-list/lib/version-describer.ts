@@ -2,6 +2,7 @@ import { Effect, Function, Schema, Struct } from 'effect';
 
 import { describeArchive, type PackedArchive } from '#src/features/version-list/lib/archive-describer.ts';
 import type { NamedVersion, Product } from '#src/features/version-list/model/product.ts';
+import { refusedVersion } from '#src/features/version-list/model/signing-failures.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
@@ -23,6 +24,6 @@ export const versionDescriber = <Listed extends Version>(product: Product<Listed
       inspect: findNothing,
     });
 
-    return yield* readVersion(Struct.assign(named, described));
+    return yield* Effect.mapError(readVersion(Struct.assign(named, described)), refusedVersion(archive.file));
   });
 };

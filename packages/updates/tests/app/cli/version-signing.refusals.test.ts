@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path, String } from 'effect';
 
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
 import { runSignViewer, viewerArguments } from '#tests/helpers/signing-runs.ts';
@@ -58,10 +58,10 @@ layer(COMMAND_PLATFORM, {
         program: 'Viewer.app/Other',
       });
 
-      const { message } = yield* Effect.flip(runSignViewer(args));
+      const { errorText } = yield* printedBy(Effect.flip(runSignViewer(args)));
       const isWritten = yield* fileSystem.exists(list);
 
-      assert.strictEqual(message, `${archive} holds no Viewer.app/Other`);
+      assert.strictEqual(String.trim(errorText), `ERROR\n  ${archive} holds no Viewer.app/Other`);
       assert.isFalse(isWritten);
     });
   });
@@ -84,14 +84,14 @@ layer(COMMAND_PLATFORM, {
       const fileSystem = yield* FileSystem.FileSystem;
       const { file } = yield* createdKey;
 
-      const { args, list } = yield* viewerArguments(file, {
+      const { archive, args, list } = yield* viewerArguments(file, {
         protocol: '0',
       });
 
-      const { message } = yield* Effect.flip(runSignViewer(args));
+      const { errorText } = yield* printedBy(Effect.flip(runSignViewer(args)));
       const isWritten = yield* fileSystem.exists(list);
 
-      assert.include(message, 'protocol');
+      assert.strictEqual(String.trim(errorText), `ERROR\n  ${archive} cannot be signed with what the command was told of it: Expected a value greater than 0\n  at ["protocol"]`);
       assert.isFalse(isWritten);
     });
   });
