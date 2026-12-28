@@ -6,7 +6,8 @@ description: Run your project's linter on the files the agent changed when it en
 **You'll:** run ESLint on the files the agent changed whenever it wants to stop. A failing file keeps it working, with the problems in front of it.
 
 <Callout title="Before you start">
-  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Your project needs ESLint installed and an `eslint.config.js`. For another linter, see [Use another linter](#use-another-linter).
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Your project needs ESLint 8.51 or later installed and an `eslint.config.js`; an `.eslintrc` file is not enough. For another linter, see [Use another
+  linter](#use-another-linter).
 </Callout>
 
 ## Add the configuration
@@ -63,6 +64,7 @@ Replace `eslint` with the preset of your linter, or list several. All of them ru
 
 - **The agent is held up because `node_modules/.bin/eslint` is missing.** Run `npm ci`, or ask the agent to. The stop is held on purpose, so that a missing linter is never taken for a clean one.
 - **The agent reads that ESLint found no `eslint.config.*` file.** The linter runs in the folder that holds `harness.config.ts`. Put ESLint's configuration there. To skip ESLint where there is none, write `whenFile: 'eslint.config.js'` beside `preset`.
+- **The agent reads `Invalid option '--warn-ignored'`.** Your project configures ESLint with an `.eslintrc` file, or its ESLint is older than 8.51, and the preset works with neither. Move to an `eslint.config.js`, or [write the linter out](/docs/policies/linting#write-a-linter-out) without that option.
 - **The agent is blocked again and again.** A linter holds it up once for the same files, and again once one of them changes and still fails; after 3 times in a row that linter lets it stop. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
 
 <Accordions>

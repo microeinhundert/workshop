@@ -10,7 +10,7 @@ import { formatterOf } from '#src/features/format/model/configured-formatter.ts'
 import { type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { linterOf } from '#src/features/lint/model/configured-linter.ts';
 import { FINDING_READERS, type FindingReaderName } from '#src/features/lint/model/finding-readers.ts';
-import { type LinterPresetName, LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
+import { LINTER_PRESETS, type LinterPresetName, LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import type { CommandPrefix, ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
@@ -272,12 +272,13 @@ interface FormatterPresetReference extends ToolReference {
 }
 
 /**
- * A linter preset of `lint-on-stop`, with the shape its findings have and the changed files besides its own that run it
- * again after it passed.
+ * A linter preset of `lint-on-stop`, with the shape its findings have, what the project must have for it and the
+ * changed files besides its own that run it again after it passed.
  */
 interface LinterPresetReference extends ToolReference {
   readonly findings: FindingReaderName | null;
   readonly name: LinterPresetName;
+  readonly needs: null | string;
   readonly rerunOn: readonly string[];
 }
 
@@ -320,6 +321,7 @@ const linterReference = (name: LinterPresetName): LinterPresetReference => {
     ...toolReference(linter),
     findings: Option.getOrNull(linter.findings),
     name,
+    needs: Option.getOrNull(LINTER_PRESETS.get(name).needs),
     rerunOn: linter.rerunOn,
   };
 };

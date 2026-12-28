@@ -100,6 +100,14 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
+  it.effect('shows what a linter preset needs of the project, for those alone that need something', () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+
+      assert.include(text, '| Linter | What the project needs |\n| --- | --- |\n| `xlint` | an `x.json` that names its files |\n\n');
+    });
+  });
+
   it.effect('gives a Policy no area holds its own page, listed under "Other", with no guide to link', () => {
     return Effect.gen(function* () {
       const pages = yield* referencePages(REFERENCE_FIXTURE);

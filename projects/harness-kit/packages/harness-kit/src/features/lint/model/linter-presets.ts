@@ -44,16 +44,29 @@ const ANY_FILE = ['**/*'];
 const RUBY_SETTINGS = ['**/*.{yaml,yml}', '**/.rubocop', '**/Gemfile.lock'];
 
 /**
+ * A linter the kit knows by name.
+ */
+interface LinterPreset extends Linter {
+  /**
+   * What the project must have for the linter to check it, where a file the linter is skipped without (`whenFiles`)
+   * does not say it: none for a linter that needs nothing more. The reference of the presets prints it.
+   */
+  readonly needs: Option.Option<string>;
+}
+
+/**
  * The linters the kit knows, by name. Each fails on what the project calls an error, corrects no file, and passes over
  * a changed file the project tells it to ignore: the flags that make it so are part of its command
  * (`docs/research/linter-commands.md` of the project says why each is there). ESLint and Oxlint name no file they need,
- * and Ruff none either: each has several names for its configuration, and ESLint says itself where it finds none.
+ * and Ruff none either: each has several names for its configuration, and ESLint says itself where it finds none or
+ * one of the old form, which a skip would hide.
  */
-export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
+export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   biome: {
     findings: Option.none(),
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
+    needs: Option.none(),
     rerunOn: ANY_FILE,
     run: ['node_modules/.bin/biome', 'lint', '--files-ignore-unknown=true', '--no-errors-on-unmatched', FILES_PLACEHOLDER],
     whenFiles: BIOME_MARKERS,
@@ -63,6 +76,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.some('clang-tidy'),
     globs: CPP_SOURCE_GLOBS,
     missingHint: CLANG_TIDY_HINT,
+    needs: Option.some('a compile database (`compile_commands.json`) in the folder of a source or one above it'),
     rerunOn: [...CPP_HEADER_GLOBS, ...CPP_MODULE_GLOBS, '**/.clang-tidy', '**/compile_commands.json', '**/compile_flags.txt'],
     run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', FILES_PLACEHOLDER],
     whenFiles: ['.clang-tidy'],
@@ -72,6 +86,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.none(),
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
+    needs: Option.some('ESLint 8.51 or later with a flat configuration (`eslint.config.js`); with an `.eslintrc` file ESLint refuses the command'),
     rerunOn: ANY_FILE,
     run: ['node_modules/.bin/eslint', '--no-warn-ignored', FILES_PLACEHOLDER],
     whenFiles: [],
@@ -82,6 +97,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.none(),
     globs: GO_GLOBS,
     missingHint: Option.some('install Go'),
+    needs: Option.none(),
     rerunOn: ['**/go.mod', '**/go.sum', '**/go.work', '**/*.{c,h,s}'],
     run: ['go', 'vet', './...'],
     whenFiles: ['go.mod'],
@@ -91,6 +107,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.none(),
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
+    needs: Option.none(),
     rerunOn: ANY_FILE,
     run: ['node_modules/.bin/oxlint', '--no-error-on-unmatched-pattern', FILES_PLACEHOLDER],
     whenFiles: [],
@@ -100,6 +117,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.none(),
     globs: RUBY_GLOBS,
     missingHint: rubyHint('rubocop'),
+    needs: Option.none(),
     rerunOn: RUBY_SETTINGS,
     run: ['rubocop', '--force-exclusion', FILES_PLACEHOLDER],
     whenFiles: RUBOCOP_MARKERS,
@@ -109,6 +127,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.none(),
     globs: PYTHON_GLOBS,
     missingHint: RUFF_HINT,
+    needs: Option.none(),
     rerunOn: ['**/*.toml'],
     // `fix` and `fix-only` of a project's configuration each make a plain `ruff check` correct files.
     run: ['ruff', 'check', '--no-fix', '--no-fix-only', '--force-exclude', FILES_PLACEHOLDER],
@@ -119,6 +138,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.none(),
     globs: RUBY_GLOBS,
     missingHint: rubyHint('standard'),
+    needs: Option.none(),
     rerunOn: RUBY_SETTINGS,
     run: ['standardrb', '--no-fix', '--force-exclusion', FILES_PLACEHOLDER],
     whenFiles: STANDARD_MARKERS,
@@ -129,6 +149,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, Linter>({
     findings: Option.some('tsc'),
     globs: ['**/*.{ts,mts,cts,tsx}'],
     missingHint: NODE_PACKAGE_HINT,
+    needs: Option.some('a `tsconfig.json` that names the files to check; one that only lists `references` has nothing checked'),
     rerunOn: ['**/*.{cjs,js,json,jsx,mjs}', '**/bun.lock', '**/pnpm-lock.yaml', '**/yarn.lock'],
     run: ['node_modules/.bin/tsc', '--noEmit', '--pretty', 'false'],
     whenFiles: ['tsconfig.json'],

@@ -6,7 +6,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 import { runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
-import { failingExitSpawner } from '#tests/helpers/failing-exit-spawner.ts';
+import { failingExitSpawner } from '#tests/helpers/stand-in-spawners.ts';
 
 /**
  * How long a case gets before it counts as a hang.

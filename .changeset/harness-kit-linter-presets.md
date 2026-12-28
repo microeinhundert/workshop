@@ -2,7 +2,7 @@
 '@microeinhundert/harness-kit': minor
 ---
 
-`lint-on-stop` knows eight more linters by name: `{ preset: 'biome' }`, `'eslint'`, `'go-vet'`, `'oxlint'`, `'rubocop'`, `'ruff'`, `'standardrb'` and `'tsc'`. Each brings its command, the files it takes and what to do when it is missing. None corrects a file, and a changed file your project tells the tool to ignore does not hold the turn. `go-vet` and `tsc` check the project once when one of their files changed, and `rubocop` and `standardrb` run behind `bundle exec` where a `Gemfile.lock` is.
+`lint-on-stop` knows eight more linters by name: `{ preset: 'biome' }`, `'eslint'`, `'go-vet'`, `'oxlint'`, `'rubocop'`, `'ruff'`, `'standardrb'` and `'tsc'`. Each brings its command, the files it takes and what to do when it is missing. None corrects a file, and a changed file your project tells the tool to ignore does not hold the turn. `go-vet` and `tsc` check the project once when one of their files changed, and `rubocop` and `standardrb` run behind `bundle exec` where a `Gemfile.lock` is. `eslint` needs ESLint 8.51 or later with an `eslint.config.js`: write the linter out for a project that still has an `.eslintrc` file. The presets reference lists what each linter needs of your project.
 
 The presets `rubocop`, `ruff` and `standardrb` of `format-on-edit` leave a file alone that your project excludes. Until now they formatted it after an edit.
 

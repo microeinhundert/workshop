@@ -75,11 +75,13 @@ const timedOut = (after: Duration.Duration) => {
  * in one place.
  *
  * It reads both outputs to their end, so a process that exits and leaves a child holding a pipe runs into the deadline.
- * With `readUntil: 'exit'` the exit of the process ends the run, with what that wrote, for a command the caller did not
- * choose (a project's formatter, linter or test command), which may leave a program behind. What it left in its process
- * group (a background job of a script) is stopped before the call ends, as at the deadline; only a program in a group
- * of its own, as a daemon has, runs on. The pipe that one holds may keep this program's event loop alive, so a command
- * line that reads so ends its process itself (`exitProcess` of `@microeinhundert/kit-foundation`).
+ * With `readUntil: 'exit'` the exit of the process ends the run, with everything that wrote, for a command the caller
+ * did not choose (a project's formatter, linter or test command), which may leave a program behind. An output is read
+ * on after the exit until it has been quiet for a quarter of a second, for two seconds at most where the program left
+ * behind goes on writing to it. What the process left in its process group (a background job of a script) is stopped
+ * before the call ends, as at the deadline; only a program in a group of its own, as a daemon has, runs on. The pipe
+ * that one holds may keep this program's event loop alive, so a command line that reads so ends its process itself
+ * (`exitProcess` of `@microeinhundert/kit-foundation`).
  *
  * Several runs that share one deadline are each given the time left until it (`timeLeft`), and none is started once
  * that is zero, since a deadline of zero may start the command before it stops it.

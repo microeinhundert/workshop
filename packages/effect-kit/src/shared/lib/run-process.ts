@@ -1,6 +1,6 @@
 // @node-only: runs or signals a child process, which only Node can.
 
-import { Duration, Effect, Predicate, Stream } from 'effect';
+import { Duration, Effect, Function, Number, Predicate, Ref, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -38,27 +38,54 @@ export interface ProcessReading {
 }
 
 /**
- * How long the outputs of a process that has exited are still read where something else holds them open. What the
- * process itself wrote is in the pipe then and takes a turn or two of the event loop to arrive; it is several short
- * waits and not one, since the timer of one wait may fire before the pipe is read where the loop was held up.
+ * The time between two looks at whether an output of a process that has exited still brings something.
  */
-const LAST_OUTPUT = Effect.sleep(Duration.millis(50)).pipe(
-  Effect.repeat({
-    times: 4,
-  }),
-);
+const LOOK_INTERVAL = Duration.millis(50);
 
 /**
- * An output of the given process as far as the caller reads it: to its end, or until the process has exited, whichever
- * comes first. The bytes are cut and not the text, so what a character cut in two reads as does not depend on what
- * holds the output open.
+ * How many looks in a row find nothing new before an output counts as read to where the process left it.
+ */
+const QUIET_LOOKS = 5;
+
+/**
+ * How many looks an output gets at most, which only one that another program goes on writing to uses up. What the
+ * process itself wrote is in the pipe and in Node's buffers when it exits, no more than these hold, and the event loop
+ * reads from the pipe between any two looks, so this many reads have passed all of it.
+ */
+const MOST_LOOKS = 40;
+
+/**
+ * Waits until an output has been quiet for {@link QUIET_LOOKS} looks in a row, or has had {@link MOST_LOOKS}. The given
+ * count is that of the quiet looks since the output last brought something, whose reader sets it back to none. It
+ * counts looks and not time, since the timer of one long wait may fire before the pipe is read where the event loop was
+ * held up.
+ */
+const untilQuiet = (quietLooks: Ref.Ref<number>) => {
+  return Ref.updateAndGet(quietLooks, Number.increment).pipe(
+    Effect.delay(LOOK_INTERVAL),
+    Effect.repeat({
+      times: MOST_LOOKS - 1,
+      until: Number.isGreaterThanOrEqualTo(QUIET_LOOKS),
+    }),
+  );
+};
+
+/**
+ * An output of the given process as far as the caller reads it: to its end, or until the process has exited and the
+ * output is quiet, whichever comes first. The bytes are cut and not the text, so what a character cut in two reads as
+ * does not depend on what holds the output open.
  */
 const readOutput = (handle: ChildProcessSpawner.ChildProcessHandle, stream: ProcessOutput, readUntil: ReadUntil) => {
   if (readUntil !== 'exit') {
     return stream;
   }
 
-  return Stream.interruptWhen(stream, Effect.andThen(handle.exitStatus, LAST_OUTPUT));
+  return Ref.make(0).pipe(
+    Effect.map((quietLooks) => {
+      return stream.pipe(Stream.tap(Function.constant(Ref.set(quietLooks, 0))), Stream.interruptWhen(Effect.andThen(handle.exitStatus, untilQuiet(quietLooks))));
+    }),
+    Stream.unwrap,
+  );
 };
 
 /**
