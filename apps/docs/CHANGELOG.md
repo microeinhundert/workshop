@@ -1,5 +1,31 @@
 # @microeinhundert/docs
 
+## 0.1.6
+
+### Patch Changes
+
+- 9420a3b: On a phone, the commands and answers in a landing page's demo break between their words, so a package name or a file name is no longer cut in two where a line has room for it.
+- 53f4aa0: release-kit's docs say which dependency updates need no changeset, and how to release a security fix at once, on the page "The pull request check".
+- 2e8af26: On a page that failed to load, "Load it again" is a link to the page's own address, so it can be opened in a new tab or copied. On a phone, a short page is as tall as what the browser's bars leave of the screen, and no longer scrolls by their height.
+- 15fa2a9: Every page marks what the keyboard is on with one ring in the project's accent: clear of the edge, round, never cut off, and never drawn after a click. The opening of a landing page with a picture behind it gives the picture the whole width and the room above the words, and Perihelion's shows its stage as it looks now.
+
+  A table of three columns or more reads on a phone as one record per row, and none is cut at a laptop's width. An address without a page, below the docs too, answers with a page that says so and leads on, as does a page that fails to load. A search without a result says what to try, code that is wider than its box fades at the edge it goes on beyond, a landing page's command shows whole on a phone, and its texts set what they quote between backticks as code.
+- cedb0d4: harness-kit's page on formatting names every configuration file its `oxfmt` preset formats by, the `oxfmt.config.ts` and `oxfmt.config.mts` it left out among them, and shows how a Vite+ project gives the preset the `fmt` block of its `vite.config.ts`.
+- ca7f18a: The sites run on Fumadocs 17. Code is coloured by its new highlighter, so some colours in the examples change: a command's name is purple, and brackets and commas are quiet. The keyboard shows where it is in the sidebar's list of pages with the same ring as everywhere else.
+- 7ed586b: The Launcher's stories in the Storybook show its timeline as it works now, and name for an agent what each of its parts is for: a key that is held down moves it on and is let go of once, as it comes up, and the steps of a screen reader move the Show a moment after the last one.
+- 3a94ff3: A page can show a screen of an app as it is now, live from the Storybook, in the page's light or dark. It loads as you come near it and moves nothing, and where it cannot load, a sentence with a link stands in its place. Perihelion's docs show the Launcher so: its question about reports, its page for turning them on or off, and its warning of flashing lights.
+- 15fa2a9: The site gains the docs of Perihelion at `/perihelion/`: how to program the stage's lights and screens, its Remote Control over HTTP and WebSocket, the typed client and the command line, with a reference generated from the client's schemas. A project's landing page now says in its own words what its install command, its highlights and its demo are, and may show its picture across the whole opening.
+- cedb0d4: harness-kit's presets reference gives every formatter and linter preset a section of its own: the command on one line, ready to copy, and below it only what applies to that preset. The two wide tables broke a command in the middle of a word.
+- 5afc492: release-kit's docs gain the page "Files" at `/release-kit/docs/targets/files`: how to attach programs, archives and other files to a GitHub Release, from the configuration to the published release, with four examples. The pages on the workflow, approval, status and troubleshooting cover them too.
+- 9420a3b: release-kit's docs show release pull requests with their new titles, such as `chore(release): widgets: @acme/widgets 1.4.0`.
+- e50ee9c: The site gains the Storybook at `/storybook/`: the interface of every project, each part in all its states, to look at and to try. It begins with the design system of Perihelion's Launcher: its tokens, its parts and all of its screens. The first page lists it below the projects.
+- cedb0d4: A long value in a table breaks where you would break it, after a comma, a slash or the bar between two choices, and no longer in the middle of a word. On a tablet, a table of three columns or more reads as one record per row, as it does on a phone, instead of running off its edge. On a small phone, a long name in a table of two columns breaks between its words, so both columns stay in view.
+- 5bbe08d: In the stories of Perihelion's Launcher the keyboard reaches the buttons of a poster from left to right, in the order they stand.
+- 5bbe08d: The Storybook looks like the rest of the site, light or dark as your system is, and its name leads back to the site. The stories get the room: the panel is closed until you open it, and a screen is shown whole in a small window, too.
+- 7444b16: Storybook: the panel you opened and the width you gave the list stay as they are when your system changes between light and dark
+- 5bbe08d: Storybook: the way back to the site at the top of the list lines up with the search field below it, and its name stands out from the entries
+- 5bbe08d: On the Storybook's pages a part stands in a box as high as the part itself, and no text is too pale to read. A test that a page cannot run by itself is no longer listed as failed.
+
 ## 0.1.5
 
 ### Patch Changes
