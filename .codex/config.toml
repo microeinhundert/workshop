@@ -13,6 +13,17 @@ url = "https://docs.mcp.cloudflare.com/mcp"
 command = "npx"
 args = ["-y", "effect-mcp@0.1.16"]
 
+# Chrome DevTools by Google: how fast a page loads and runs, in a browser without a window and with a profile of its own.
+# It sends Google neither usage statistics nor the addresses of the pages it measures.
+[mcp_servers.chrome-devtools]
+command = "env"
+args = ["CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1", "npx", "-y", "chrome-devtools-mcp@1.17.0", "--headless", "--isolated", "--no-usage-statistics", "--no-performance-crux"]
+
+# Sentry: the reports of errors, read only (`--skills=inspect`). It starts once the owner has signed in (docs/agents/tools.md).
+[mcp_servers.sentry]
+command = "env"
+args = ["SENTRY_CLI_NO_TELEMETRY=1", "npx", "-y", "@sentry/mcp-server@4.9.0", "--skills=inspect"]
+
 # CodeGraph: a local index of the repository's symbols, calls and imports (`.codegraph/`, built with `npx codegraph init`).
 # Runs the pinned root devDependency directly; `npx` would trip the root devEngines check under an older npm.
 [mcp_servers.codegraph]
