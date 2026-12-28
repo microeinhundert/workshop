@@ -50,7 +50,7 @@ A bare `"Index": 3` is refused, so a slip never goes unnoticed. These are writte
 - a list, such as `Fixtures` or `Framing`;
 - the `Index` of `SetTrusses` and `SetLasers`.
 
-`SetTransport`, `SetView`, `Release` and `SetScreenDrawings` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
+`SetTransport` repeats the name of `Seconds` and `Rate`, and its `bIsPlaying` is plain. `SetView`, `Release` and `SetScreenDrawings` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
 
 In `SetScreens` and `SetScreenPresets` only the values of a layer and its effects repeat their name, such as `Blend` and `Beats`; the rest is plain. There, empty means left out: an empty list, an empty name and an empty object count as if you had not written them, and so does a number or a truth value that is the field's own default. That is why you can [send a picture back](/docs/remote-control/state#what-the-state-leaves-out) as the state gives it.
 

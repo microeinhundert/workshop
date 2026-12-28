@@ -60,17 +60,16 @@ namespace Perihelion
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
 	{
-		const double Seconds = Wrapped(Command.Seconds);
-		const bool bIsJump = Seconds != Transport.Seconds;
+		const double Seconds = Command.Seconds ? Wrapped(*Command.Seconds) : Transport.Seconds;
+		const bool bIsJump = Command.Seconds && (OpeningSeconds || Seconds != Transport.Seconds);
 		bIsFrozen = false;
 		bWaitsToPlay = false;
-		Transport.Seconds = Seconds;
-		Transport.bIsPlaying = Command.bIsPlaying;
-		Transport.Rate = Command.Rate;
+		Transport = {.Seconds = Seconds, .bIsPlaying = Command.bIsPlaying, .Rate = Command.Rate.Get(Transport.Rate)};
 
 		if (bIsJump)
 		{
 			OpeningSeconds.Reset();
+			bIsNameDue = false;
 			PreRoll();
 		}
 		else
@@ -106,7 +105,7 @@ namespace Perihelion
 
 	bool FDesk::IsNameDue() const
 	{
-		return OpeningSeconds && *OpeningSeconds >= Opening::NameRingBeat * 60.0 / Score::Tempo;
+		return bIsNameDue;
 	}
 
 	void FDesk::SkipOpening()
@@ -322,6 +321,7 @@ namespace Perihelion
 	{
 		Transport.Seconds = Moment.Seconds;
 		OpeningSeconds = Moment.OpeningSeconds;
+		bIsNameDue = false;
 		PreRoll();
 		LookAheadAnew();
 		++Changes;
@@ -409,6 +409,8 @@ namespace Perihelion
 		const FShowMoment After = Before.At(Before.Position() + Moved);
 		Transport.Seconds = After.Seconds;
 		OpeningSeconds = After.OpeningSeconds;
+		constexpr double NameSeconds = Opening::NameRingBeat * 60.0 / Score::Tempo;
+		bIsNameDue |= Before.IsOpening() && Before.Position() < NameSeconds && After.Position() >= NameSeconds;
 		++Changes;
 
 		return Moved;

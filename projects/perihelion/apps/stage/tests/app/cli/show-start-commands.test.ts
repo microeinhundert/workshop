@@ -57,6 +57,27 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('start-show counts a name’s letters composed, as the stage does, and refuses a name with nothing to see', () => {
+    return Effect.gen(function* () {
+      // The Mac writes a file's name so: 61 letters, each of two characters.
+      const inPieces = pipe('e\u0301', String.repeat(61));
+      const blank = '\u200d\u3164';
+      const taken = yield* againstStage(['start-show', '--artist', inPieces], 200, {});
+      const refused = yield* againstStage(['start-show', '--artist', blank], 200, {});
+
+      assert.lengthOf(taken.bodies, 1);
+      assertFailure(
+        refused.result,
+        flagRefused(START_SHOW, {
+          expected: 'Expected something to see, not only white space or characters that show nothing by themselves',
+          option: 'artist',
+          value: blank,
+        }),
+      );
+      assert.deepStrictEqual(refused.bodies, []);
+    });
+  });
+
   it.effect('start-show names the announcement by its ID, and refuses a path before it asks the stage anything', () => {
     return Effect.gen(function* () {
       const named = yield* againstStage(['start-show', '--announcement', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'], 200, {});

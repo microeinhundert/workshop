@@ -52,7 +52,7 @@ const SESSION_TEXT = unindent`
     "setPixelLines": {"Command": {"Lines": [{"Line": {"Line": 3}, "From": {"From": 20}, "To": {"To": 40}, "Parameters": {"Level": {"Level": 0.2}, "Color": {"Color": {"R": 0, "G": 0.4, "B": 1}}}}]}},
     "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05}}}}},
     "setStrobes": {"Command": {"Strobes": [{"Row": {"Row": 0}, "Parameters": {"Intensity": {"Intensity": 1}, "Mode": {"Mode": "Flash"}, "Rate": {"Rate": 2}, "FlashSeconds": {"FlashSeconds": 0.04}}}]}},
-    "setTransport": {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}},
+    "setTransport": {"Command": {"Seconds": {"Seconds": 16.25}, "bIsPlaying": false, "Rate": {"Rate": 1}}},
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},
     "setTrussesAnswer": {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}},
     "setView": {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}},

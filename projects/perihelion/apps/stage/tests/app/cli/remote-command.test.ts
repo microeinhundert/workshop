@@ -36,7 +36,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
       const view = yield* againstStage(['set-view', '--view', 'crane', '--zoom', '1.5'], 200, {});
-      const transport = yield* againstStage(['set-transport', '--time', '16.25'], 200, {});
+      const transport = yield* againstStage(['set-transport', '--time', '16.25', '--rate', '1'], 200, {});
 
       assert.deepStrictEqual(view.urls, ['http://127.0.0.1:30010/remote/object/call']);
       assert.deepStrictEqual(view.bodies, [stageCallOf('SetView', session.setView)]);
@@ -241,38 +241,6 @@ layer(NodeServices.layer, {
           message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
         }),
       );
-    });
-  });
-
-  it.effect('set-transport moves to any moment, the stage wrapping it into the Score, at a rate up to 8', () => {
-    return Effect.gen(function* () {
-      const moved = yield* againstStage(['set-transport', '--time', '95', '--rate', '8', '--playing'], 200, {});
-      const tooFast = yield* againstStage(['set-transport', '--time', '0', '--rate', '9'], 200, {});
-
-      assert.deepStrictEqual(moved.bodies, [
-        stageCallOf('SetTransport', {
-          Command: {
-            bIsPlaying: true,
-            Rate: 8,
-            Seconds: 95,
-          },
-        }),
-      ]);
-      assertFailure(
-        tooFast.result,
-        CliError.ShowHelp.make({
-          commandPath: ['remote', 'set-transport'],
-          errors: [
-            CliError.InvalidValue.make({
-              expected: 'Expected 0 to 8',
-              kind: 'flag',
-              option: 'rate',
-              value: '9',
-            }),
-          ],
-        }),
-      );
-      assert.deepStrictEqual(tooFast.bodies, []);
     });
   });
 

@@ -175,10 +175,7 @@ void APerihelionStage::BeginPlay()
 
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 
-	FPerihelionTransport Transport;
-	Transport.Seconds = Switches.Seconds.Get(Transport.Seconds);
-	Transport.bIsPlaying = !Switches.bIsPaused;
-	Desk->SetTransport(Transport);
+	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
 
 	Names = MakeShared<FOpeningNames>();
 
@@ -362,12 +359,19 @@ void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
 
 void APerihelionStage::StartOpening(const double From, const FStringView Artist, const FString& Announcement)
 {
-	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), Names ? Names->Own() : nullptr, Announcement);
+	TSharedPtr<const FWallName> Name;
 
-	if (Names)
+	if (Names && Artist.IsEmpty())
+	{
+		Names->GiveUp();
+		Name = Names->Own();
+	}
+	else if (Names)
 	{
 		Names->Draw(FString(Artist));
 	}
+
+	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), MoveTemp(Name), Announcement);
 }
 
 void APerihelionStage::LetNameLand()

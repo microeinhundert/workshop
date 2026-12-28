@@ -93,6 +93,14 @@ public:
 	Perihelion::FStageMoment Moment() const;
 
 	/**
+	 * The frame the stage showed last.
+	 */
+	const Perihelion::FShowFrame& ShownFrame() const
+	{
+		return Frame;
+	}
+
+	/**
 	 * The presets and the drawings the desk holds and the uses that show them, by which the guard knows the names a
 	 * command may use and what one stored anew would have the LED panels draw. It holds until the desk's next command.
 	 */
@@ -136,8 +144,8 @@ public:
 	void Freeze();
 
 	/**
-	 * Moves the transport to a moment and sets whether and how fast it plays. In the opening it stands at 0, so a
-	 * command that names 0 holds the opening or plays it on, and one that names another moment ends it.
+	 * Sets whether and how fast the show plays, and jumps to a moment where the command names one, which ends the
+	 * opening. Without a moment the show, or the opening before it, holds where it is or plays on from there.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTransport(const FPerihelionTransport& Command);
@@ -269,13 +277,14 @@ private:
 	/**
 	 * Starts the show from a moment of its opening, seconds from the opening's start, with an artist's name on the
 	 * wall, or the stage's own where that is empty, and the announcement of an ID, or none where that is. It waits for
-	 * no name: the stage's own stands in for the artist's until that is drawn (`LetNameLand`).
+	 * no name: the opening shows none until the artist's is drawn (`LetNameLand`).
 	 */
 	void StartOpening(double From, FStringView Artist, const FString& Announcement = FString());
 
 	/**
-	 * Hands the desk the name of the last opening once it is drawn. One that is not drawn when the opening comes to
-	 * where its pictures follow from the name is given up, and the stage's own stands.
+	 * Hands the desk the name of the last opening once it is drawn. One that is not drawn when the opening has played
+	 * up to where its pictures follow from the name (`Perihelion::FDesk::IsNameDue`) is given up for the stage's own;
+	 * after a skip it comes in when it is drawn.
 	 */
 	void LetNameLand();
 
@@ -337,7 +346,7 @@ private:
 
 	/** The transport's moment, seconds, from 0 up to 90: read-only over Remote Control. */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
-	double Seconds = FPerihelionTransport().Seconds;
+	double Seconds = FPerihelionTransport::LaunchSeconds;
 
 	/** The view shown: read-only over Remote Control. */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))

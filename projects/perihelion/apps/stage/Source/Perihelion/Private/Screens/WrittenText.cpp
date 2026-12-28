@@ -27,4 +27,27 @@ namespace Perihelion::WrittenText
 	{
 		return u_hasBinaryProperty(static_cast<UChar32>(Character), UCHAR_DEFAULT_IGNORABLE_CODE_POINT) != 0;
 	}
+
+	bool IsGap(const uint32 Character)
+	{
+		const UChar32 Point = static_cast<UChar32>(Character);
+
+		return u_isUWhiteSpace(Point) != 0 || u_charType(Point) == U_CONTROL_CHAR;
+	}
+
+	bool IsBlank(const FStringView Text)
+	{
+		for (int32 Place = 0; Place < Text.Len();)
+		{
+			UChar32 Character = 0;
+			U16_NEXT(Text.GetData(), Place, Text.Len(), Character);
+
+			if (const uint32 Point = static_cast<uint32>(Character); !IsGap(Point) && !ShowsNothing(Point))
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
 }

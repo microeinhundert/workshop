@@ -359,7 +359,7 @@ void FSoftenedFlashesSpec::Define()
 			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlashCount::Swing);
 		});
 
-		It(TEXT("plays everything else as the show that flashes does, and every head but the struck ones at the same light"), [this]() {
+		It(TEXT("plays everything else as the show that flashes does, and every head but the struck ones at the same light, over the loop and across its end"), [this]() {
 			FDesk Soft;
 			FDesk Flashing;
 			Soft.SetFlashes(Softened());
@@ -371,8 +371,10 @@ void FSoftenedFlashesSpec::Define()
 
 			int32 StruckHeads = 0;
 			int32 StruckLines = 0;
+			// Well into the next loop, whose first beat takes over from the last act's.
+			constexpr double PastTheEnd = 15.0;
 
-			for (int32 Step = 0; Step * Frame < Score::LoopSeconds; ++Step)
+			for (int32 Step = 0; Step * Frame < Score::LoopSeconds + PastTheEnd; ++Step)
 			{
 				Soft.Advance(Frame);
 				Flashing.Advance(Frame);
@@ -412,6 +414,7 @@ void FSoftenedFlashesSpec::Define()
 				}
 			}
 
+			TestTrue(FString::Printf(TEXT("%.2f s of the next loop were played"), Soft.Seconds()), Soft.Seconds() > PastTheEnd - 1.0 && Soft.Seconds() < PastTheEnd + 1.0);
 			TestTrue(TEXT("The struck heads are softened"), StruckHeads > 100);
 			TestTrue(TEXT("The struck lines are softened"), StruckLines > 100);
 		});

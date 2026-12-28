@@ -1,6 +1,6 @@
 import { Duration, Schema } from 'effect';
 
-import { between, upToLength } from '#src/shared/model/measure-range.ts';
+import { between, upToComposedLength } from '#src/shared/model/measure-range.ts';
 
 /**
  * How long the Opening lasts: 14 bars at 128 BPM, 26.25 seconds, whatever the rate the Show plays at.
@@ -13,9 +13,15 @@ export const OPENING_LENGTH = Duration.millis(26_250);
 export const LONGEST_ARTIST_NAME = 120;
 
 /**
- * An artist's name as the LED wall shows it, 1 to 120 characters in any script.
+ * An artist's name as the LED wall shows it, 1 to 120 characters in any script once it is composed, of which one at
+ * least is to be seen: neither white space nor a control, nor one that shows nothing by itself, as a joiner does.
  */
-export const ArtistName = Schema.String.check(upToLength(LONGEST_ARTIST_NAME)).pipe(Schema.brand('ArtistName'));
+export const ArtistName = Schema.String.check(
+  upToComposedLength(LONGEST_ARTIST_NAME),
+  Schema.isPattern(/[^\p{White_Space}\p{Cc}\p{Default_Ignorable_Code_Point}]/u, {
+    expected: 'something to see, not only white space or characters that show nothing by themselves',
+  }),
+).pipe(Schema.brand('ArtistName'));
 
 /**
  * An artist's name as the LED wall shows it.
@@ -67,7 +73,8 @@ export const ShowStart = Schema.Struct({
     description: 'The ID of the announcement that goes with the Opening, as the Launcher gives it. The Stage takes no path and no address. Left out, there is none.',
   }).pipe(Schema.optionalKey),
   artist: ArtistName.annotate({
-    description: 'Whose name the Opening shows on the LED wall, as it is written there. Left out, the wall shows the Stage’s own name, PERIHELION. A name of white space alone counts as left out.',
+    description:
+      'Whose name the Opening shows on the LED wall, as it is written there. Left out, the wall shows the Stage’s own name, PERIHELION. A name needs at least one character that can be seen. An accent counts with its letter, however the name writes it.',
   }).pipe(Schema.optionalKey),
   hasOpening: Schema.Boolean.annotate({
     default: true,

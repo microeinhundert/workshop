@@ -42,12 +42,11 @@ static void Play(Perihelion::FDesk& Desk, const double Seconds)
 }
 
 /**
- * Has a desk hold or play on from where it stands, as a client that knows its state does.
+ * Has a desk hold or play on from where it stands.
  */
 static void SetPlaying(Perihelion::FDesk& Desk, const bool bIsPlaying)
 {
-	const FPerihelionStageState State = Desk.State();
-	Desk.SetTransport({.Seconds = State.Seconds, .bIsPlaying = bIsPlaying, .Rate = State.Rate});
+	Desk.SetTransport({.bIsPlaying = bIsPlaying});
 }
 
 /**
@@ -221,10 +220,48 @@ void FDeskOpeningSpec::Define()
 			SetPlaying(Desk, false);
 			Play(Desk, 3.0);
 			TestOpening(TEXT("Held"), Desk, 16.25);
+			TestFalse(TEXT("It stands"), Desk.State().bIsPlaying);
+
+			SetPlaying(Desk, false);
+			Play(Desk, 1.0);
+			TestOpening(TEXT("Held again"), Desk, 16.25);
 
 			SetPlaying(Desk, true);
 			Play(Desk, 1.0);
 			TestOpening(TEXT("Played on"), Desk, 15.25);
+
+			SetPlaying(Desk, true);
+			Play(Desk, 1.0);
+			TestOpening(TEXT("Played on again"), Desk, 14.25);
+		});
+
+		It(TEXT("holds the show where it stands by a hold that comes after the hand-over, with the hit ringing on, and plays it on from there"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 26.0});
+			Play(Desk, 0.5);
+			SetPlaying(Desk, false);
+			Play(Desk, 1.0);
+			TestShow(TEXT("Held late"), Desk, 0.25);
+			TestEqual(TEXT("The hit where it was"), Desk.Targets().Show.OpeningSeconds.Get(0.0), 26.5, Millisecond);
+
+			SetPlaying(Desk, true);
+			Play(Desk, 1.0);
+			TestShow(TEXT("Played on"), Desk, 1.25);
+			TestEqual(TEXT("The hit rings on"), Desk.Targets().Show.OpeningSeconds.Get(0.0), 27.5, Millisecond);
+		});
+
+		It(TEXT("keeps the rate it is given none beside, and takes a new one without a jump"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport({.Seconds = 40.0, .Rate = 0.5});
+			SetPlaying(Desk, false);
+			SetPlaying(Desk, true);
+			Desk.SetTransport({.Seconds = 30.0});
+			Play(Desk, 1.0);
+			TestShow(TEXT("At half the pace still"), Desk, 30.5);
+
+			Desk.SetTransport({.Rate = 2.0});
+			Play(Desk, 1.0);
+			TestShow(TEXT("At twice the pace from there"), Desk, 32.5);
 		});
 
 		It(TEXT("leaves the opening for good with a jump to a moment of the show or to the next act"), [this]() {
@@ -242,42 +279,26 @@ void FDeskOpeningSpec::Define()
 			TestShow(TEXT("Played on"), Desk, 2.25);
 		});
 
-		It(TEXT("takes the show's start for where the opening stands: it holds the opening or plays it on, by the loop's end too, and ends it never"), [this]() {
+		It(TEXT("ends the opening, and the hit that rings on in the show, by a jump to the show's start or to the loop's end, as by any other"), [this]() {
 			for (const double Seconds : {0.0, 90.0})
 			{
-				FDesk Desk;
-				Desk.StartShow({.OpeningSeconds = 0.0});
-				Play(Desk, 10.0);
-				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = true});
-				Play(Desk, 1.0);
-				TestOpening(*FString::Printf(TEXT("%.0f named while it plays"), Seconds), Desk, 15.25);
+				for (const bool bIsPlaying : {true, false})
+				{
+					// In the opening, and in the show it has led into.
+					for (const double From : {10.0, 26.25})
+					{
+						FDesk Desk;
+						Desk.StartShow({.OpeningSeconds = From});
+						Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = bIsPlaying});
+						const FString What = FString::Printf(TEXT("%.0f from %.2f, playing %d"), Seconds, From, bIsPlaying);
+						TestShow(*What, Desk, 0.0);
+						TestFalse(What + TEXT(": a hit rings"), Desk.Targets().Show.OpeningSeconds.IsSet());
 
-				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = false});
-				Play(Desk, 1.0);
-				TestOpening(*FString::Printf(TEXT("Held at %.0f"), Seconds), Desk, 15.25);
-				TestFalse(TEXT("It stands"), Desk.State().bIsPlaying);
-
-				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = false});
-				Play(Desk, 1.0);
-				TestOpening(*FString::Printf(TEXT("%.0f named while it stands"), Seconds), Desk, 15.25);
-
-				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = true});
-				Play(Desk, 1.0);
-				TestOpening(*FString::Printf(TEXT("Played on at %.0f"), Seconds), Desk, 14.25);
+						Play(Desk, 1.0);
+						TestShow(*(What + TEXT(", a second on")), Desk, bIsPlaying ? 1.0 : 0.0);
+					}
+				}
 			}
-		});
-
-		It(TEXT("moves the show back to its start, without the opening, by a hold that names 0 and comes after the hand-over"), [this]() {
-			FDesk Desk;
-			Desk.StartShow({.OpeningSeconds = 26.0});
-			const double Read = Desk.State().Seconds;
-			Play(Desk, 0.5);
-			TestTrue(TEXT("The hit rings on"), Desk.Targets().Show.OpeningSeconds.IsSet());
-
-			Desk.SetTransport({.Seconds = Read, .bIsPlaying = false});
-			Play(Desk, 1.0);
-			TestShow(TEXT("Held late"), Desk, 0.0);
-			TestFalse(TEXT("The hit rings on still"), Desk.Targets().Show.OpeningSeconds.IsSet());
 		});
 
 		It(TEXT("plays no opening by a jump to the show's start, a hold, a resume or the loop starting over"), [this]() {
@@ -371,6 +392,32 @@ void FDeskOpeningSpec::Define()
 		TestTrue(TEXT("Due as it does"), Desk.IsNameDue());
 	});
 
+	It(TEXT("has no name due where a skip, a jump or a start leads past the moment the opening would have played up to"), [this]() {
+		FDesk Desk;
+		Desk.StartShow({.OpeningSeconds = 0.0});
+		Play(Desk, 1.0);
+		Desk.SkipOpening();
+		Play(Desk, 0.5);
+		TestOpening(TEXT("Skipped"), Desk, 0.4);
+		TestFalse(TEXT("Due after a skip"), Desk.IsNameDue());
+		Play(Desk, 1.0);
+		TestFalse(TEXT("Due in the show after it"), Desk.IsNameDue());
+
+		Desk.StartShow({.OpeningSeconds = 20.0});
+		Play(Desk, 0.5);
+		TestFalse(TEXT("Due after a start beyond it"), Desk.IsNameDue());
+
+		Desk.StartShow({.OpeningSeconds = 15.9});
+		Play(Desk, 0.1);
+		Desk.SetTransport({.Seconds = 30.0});
+		TestFalse(TEXT("Due after a jump into the show"), Desk.IsNameDue());
+
+		Desk.StartShow({.OpeningSeconds = 15.9});
+		Play(Desk, 0.1);
+		Desk.StartShow({.OpeningSeconds = 0.0});
+		TestFalse(TEXT("Due in the next opening from its start"), Desk.IsNameDue());
+	});
+
 	It(TEXT("shows a moment the same played to and jumped to, in the opening and in the beats it rings on"), [this]() {
 		TestReached(false);
 	});
@@ -433,6 +480,9 @@ void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
 		{
 			TestEqual(FString::Printf(TEXT("%.1f s: the same light of panel group %d"), Moment, Group), LightOf(One, Group), LightOf(Other, Group), Apart);
 		}
+
+		// By its colours too, where no swell stands between a picture and what is shown of it.
+		TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), bIsSoftened || One.Picture.Mean().Equals(Other.Picture.Mean(), 1e-4f));
 	}
 }
 
@@ -590,6 +640,56 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			}
 
 			TestTrue(TEXT("Some are held back"), Told > 0);
+		});
+
+		It(TEXT("counts the hit in what it tells: as many flashes as five seconds may have pass without it, and not behind it"), [this]() {
+			FPerihelionStrobes Flashing;
+			FPerihelionStrobe& Field = Flashing.Strobes.AddDefaulted_GetRef();
+			Field.Parameters.Intensity = 1.0;
+			Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
+			Field.Parameters.Rate = 1.0;
+
+			// The heads and the pixel lines stay dark, so the screens and the field are all that strikes.
+			FPerihelionFixtures Dark;
+
+			for (int32 Id = 0; Id < FixtureCount; ++Id)
+			{
+				FPerihelionFixture& Head = Dark.Fixtures.AddDefaulted_GetRef();
+				Head.Id = Id;
+				Head.Parameters.Dimmer = FPerihelionNumbers::Hard(0.0);
+			}
+
+			FPerihelionPixelLines Unlit;
+			Unlit.Lines.AddDefaulted_GetRef().Parameters.Level = 0.0;
+
+			// The field flashes this long after the show's first beat, when the hit has died down, and each second from
+			// there. With the hit that is a flash too many within five seconds of it, and without it none.
+			constexpr double First = 0.8;
+			constexpr double PastFifth = First + 4.1;
+
+			for (const bool bHasOpening : {false, true})
+			{
+				FDesk Desk;
+				Desk.SetFixtures(Dark);
+				Desk.SetPixelLines(Unlit);
+
+				if (bHasOpening)
+				{
+					// The devices run through the opening: a second before the first of those flashes is another.
+					Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds + First - 1.0});
+				}
+				else
+				{
+					Desk.StartShow({});
+					Play(Desk, First);
+				}
+
+				Desk.SetStrobes(Flashing);
+				Desk.AwaitForecast();
+				TestEqual(FString::Printf(TEXT("Told, with the hit %d"), bHasOpening), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack, bHasOpening);
+				Play(Desk, PastFifth - Desk.State().Seconds + Desk.State().OpeningSecondsLeft);
+				TestEqual(FString::Printf(TEXT("Held back, with the hit %d: %d"), bHasOpening, Desk.State().FlashesHeldBack), Desk.State().FlashesHeldBack > 0, bHasOpening);
+			}
 		});
 	});
 }

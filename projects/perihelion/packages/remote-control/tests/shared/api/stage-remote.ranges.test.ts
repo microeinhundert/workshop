@@ -45,7 +45,7 @@ describe('Stage remote ranges of the show and the transport', () => {
         "Screens": {"WallLevel": {"WallLevel": 0.035}}
       }}`);
 
-      const expectedTransport = yield* readJson('{"Command": {"Seconds": 95, "bIsPlaying": true, "Rate": 8}}');
+      const expectedTransport = yield* readJson('{"Command": {"Seconds": {"Seconds": 95}, "bIsPlaying": true, "Rate": {"Rate": 8}}}');
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetShow', expectedShow), stageCallOf('SetTransport', expectedTransport)]);
     });

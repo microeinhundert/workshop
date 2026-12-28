@@ -1,10 +1,10 @@
 import { describe, it } from '@effect/vitest';
-import { assertFailure } from '@effect/vitest/utils';
-import { Result, Schema } from 'effect';
+import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
+import { Array, Result, Schema, SchemaRepresentation } from 'effect';
 
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { FixtureIndex } from '#src/shared/model/fixtures-command.ts';
-import { atLeast, between, upToLength } from '#src/shared/model/measure-range.ts';
+import { atLeast, between, upToComposedLength, upToComposedLengthReviver, upToLength } from '#src/shared/model/measure-range.ts';
 import { Tempo } from '#src/shared/model/show-measures.ts';
 
 /**
@@ -46,6 +46,27 @@ describe('Measure range', () => {
       }),
       'Expected 1 to 8 characters',
     );
+  });
+
+  it('counts a text composed where asked to, says so in its document, and is restored as the same check from its representation', () => {
+    const name = Schema.String.check(upToComposedLength(2));
+    const texts = ['e', 'e\u0301', 'e\u0301e\u0301', '', 'eee', 'e\u0301ee'];
+
+    const restored = SchemaRepresentation.fromRepresentation(SchemaRepresentation.toRepresentation(name.ast), {
+      revivers: [upToComposedLengthReviver],
+    });
+
+    deepStrictEqual(Array.map(texts, Schema.is(name)), [true, true, true, false, false, false]);
+    deepStrictEqual(Array.map(texts, Schema.is(restored)), [true, true, true, false, false, false]);
+    deepStrictEqual(Schema.toJsonSchemaDocument(name).schema, {
+      allOf: [
+        {
+          maxComposedLength: 2,
+          minLength: 1,
+        },
+      ],
+      type: 'string',
+    });
   });
 
   it('words the client’s measures by their ranges, both ends included', () => {

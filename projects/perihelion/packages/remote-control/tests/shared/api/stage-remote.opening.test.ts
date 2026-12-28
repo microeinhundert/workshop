@@ -1,11 +1,20 @@
 import { assert, describe, it } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
-import { Array, Effect, pipe, Schema, String } from 'effect';
+import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
+import { Array, Effect, pipe, Result, Schema, String } from 'effect';
 
 import { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
+
+/**
+ * The artist's name decoded from a text, failing with the message of its refusal.
+ */
+const requireName = (name: string) => {
+  return Result.mapError(Schema.decodeResult(ArtistName)(name), ({ message }) => {
+    return message;
+  });
+};
 
 describe('Stage remote opening', () => {
   it.effect('starts the Show with its Opening and the artist’s name as it is written', () => {
@@ -98,5 +107,20 @@ describe('Stage remote opening', () => {
     const longest = pipe('x', String.repeat(LONGEST_ARTIST_NAME));
 
     assert.deepStrictEqual([isName('x'), isName(longest), isName(''), isName(`${longest}x`)], [true, true, false, false]);
+  });
+
+  // The names the stage's own Spec of its guard takes and refuses.
+  it('counts a name’s letters composed, as the stage does, and refuses a name with nothing to see in words of its own', () => {
+    const inPieces = 'e\u0301';
+    const almost = pipe('a', String.repeat(LONGEST_ARTIST_NAME - 1));
+
+    const taken = [pipe(inPieces, String.repeat(61)), pipe(inPieces, String.repeat(LONGEST_ARTIST_NAME)), String.concat(almost, inPieces), ' \u200dK\u3164 '];
+    assert.deepStrictEqual(Array.filter(taken, Schema.is(ArtistName)), taken);
+
+    assertFailure(requireName(`${almost}a${inPieces}`), 'Expected 1 to 120 characters');
+
+    Array.forEach([' ', '\u00a0\u3000', '\t\n', '\u200d\u3164', ' \ufeff\u{e0041}'], (nothing) => {
+      assertFailure(requireName(nothing), 'Expected something to see, not only white space or characters that show nothing by themselves');
+    });
   });
 });

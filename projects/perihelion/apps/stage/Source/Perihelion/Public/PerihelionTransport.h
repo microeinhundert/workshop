@@ -5,9 +5,10 @@
 #include "PerihelionTransport.generated.h"
 
 /**
- * Where the show stands on its timeline and how it moves on: the command of `APerihelionStage::SetTransport`. The
- * timeline is 90 s long (six acts of 32 beats at 128 BPM) and loops. Its defaults are the stage's opening: 2.8 s in,
- * playing in real time.
+ * Whether the show plays, from which moment on its timeline and how fast: the command of
+ * `APerihelionStage::SetTransport`. The timeline is 90 s long (six acts of 32 beats at 128 BPM) and loops. The moment
+ * and the rate stay as they are where they are left out, so a command without a moment holds the show or the opening
+ * where it is, or plays it on from there.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionTransport
@@ -15,21 +16,27 @@ struct PERIHELION_API FPerihelionTransport
 	GENERATED_BODY()
 
 	/**
-	 * The moment on the timeline, seconds, from 0 up to 90; a value outside is wrapped into it.
+	 * The moment a stage that nobody moved stands at as it launches, seconds.
 	 */
-	UPROPERTY()
-	double Seconds = 2.8;
+	static constexpr double LaunchSeconds = 2.8;
 
 	/**
-	 * Whether the show plays on from that moment; false holds it there.
+	 * The moment on the timeline to jump to, seconds, from 0 up to 90; a value outside is wrapped into it. A jump ends
+	 * the opening, one to 0 too.
+	 */
+	UPROPERTY()
+	TOptional<double> Seconds;
+
+	/**
+	 * Whether the show, or the opening before it, plays on; false holds it.
 	 */
 	UPROPERTY()
 	bool bIsPlaying = true;
 
 	/**
 	 * How fast the show plays, a multiple of real time, 0 to 8: 1 plays the built-in show at its 128 BPM, so a track at
-	 * 120 BPM plays it in time at 120 / 128.
+	 * 120 BPM plays it in time at 120 / 128. The stage launches at 1.
 	 */
 	UPROPERTY()
-	double Rate = 1.0;
+	TOptional<double> Rate;
 };

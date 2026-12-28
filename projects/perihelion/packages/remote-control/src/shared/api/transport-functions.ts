@@ -35,7 +35,7 @@ export const TRANSPORT_FUNCTIONS: readonly StageFunctionReference[] = [
   {
     answers: Option.none(),
     description:
-      'Moves the transport to a moment of the Score, and sets whether the Show plays on from there and how fast. In the Opening the transport stands at 0, so 0 pauses the Opening or plays it on, and any other moment ends it. SkipOpening is the way to the Show’s first beat.',
+      'Holds the transport or plays it on, and moves it to a moment of the Score where one is given. Without a moment it stays where it is, in the Opening or in the Show, which is how a client pauses and resumes. A moment is a jump into the Show and ends an Opening that plays.',
     name: 'SetTransport',
     operation: 'setTransport',
     takes: Option.some({

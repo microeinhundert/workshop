@@ -1,9 +1,10 @@
-import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
-import { Array, Console, Effect, Function, Schema } from 'effect';
+import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageTransport, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
+import { Array, Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { colourPresetCommands } from '#src/app/cli/colour-preset-commands.ts';
 import { flashesCommand } from '#src/app/cli/flashes-command.ts';
+import { given } from '#src/app/cli/given-flag.ts';
 import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
 import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
@@ -128,41 +129,63 @@ const setViewCommand = Command.make(
 ).pipe(Command.withDescription('Show the stage from a View'));
 
 /**
- * What `set-transport` is given: the moment, whether the Show plays on from it, and how fast.
+ * What the flags say about the transport, written as the client's command with only what they name.
  */
-interface TransportFlags extends ConnectionFlags {
-  readonly playing: boolean;
-  readonly rate: Rate;
-  readonly time: TransportSeconds;
-}
-
-/**
- * Moves the transport to a moment of the Score, held or playing.
- */
-const setTransport = Effect.fn('setTransport')(function* ({ playing, rate, time, webSocket }: TransportFlags) {
-  yield* onStage(webSocket, (stageRemote) => {
-    return stageRemote.setTransport({
-      isPlaying: playing,
-      rate,
-      seconds: time,
-    });
-  });
-  yield* Console.log(`moved to ${time} s`);
+const TransportChoice = Schema.Struct({
+  isPlaying: Schema.toType(StageTransport.fields.isPlaying),
+  rate: given(Rate),
+  seconds: given(TransportSeconds),
 });
 
 /**
- * `remote set-transport`: moves the transport to a moment, playing or held.
+ * Writes what the flags say as the client's command.
+ */
+const transportOf = Schema.encodeEffect(TransportChoice);
+
+/**
+ * What the transport did, as a person reads it.
+ */
+const transportLine = ({ isPlaying, seconds }: typeof TransportChoice.Type) => {
+  if (Option.isSome(seconds)) {
+    return `moved to ${seconds.value} s`;
+  }
+
+  if (isPlaying) {
+    return 'playing on from where it stood';
+  }
+
+  return 'held where it stands';
+};
+
+/**
+ * Holds the transport or plays it on, where it stands or from a moment of the Score.
+ */
+const setTransport = Effect.fn('setTransport')(function* ({ webSocket, ...choice }: ConnectionFlags & typeof TransportChoice.Type) {
+  const command = yield* transportOf(choice).pipe(Effect.orDie);
+
+  yield* onStage(webSocket, (stageRemote) => {
+    return stageRemote.setTransport(command);
+  });
+  yield* Console.log(transportLine(choice));
+});
+
+/**
+ * `remote set-transport`: holds the transport or plays it on, where it stands or from a moment.
  */
 const setTransportCommand = Command.make(
   'set-transport',
   {
-    playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Play on from the moment instead of holding it')),
-    rate: schemaFlag(Primitive.Finite, 'rate', Rate).pipe(Flag.withDefault(Rate.make(1)), Flag.withDescription('How fast it plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM')),
-    time: schemaFlag(Primitive.Finite, 'time', TransportSeconds).pipe(Flag.withMetavar('seconds'), Flag.withDescription('The moment of the Score in seconds; the stage wraps a moment outside 0 to 90 into the loop')),
+    isPlaying: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Play on instead of holding')),
+    rate: schemaFlag(Primitive.Finite, 'rate', Rate).pipe(Flag.optional, Flag.withDescription('How fast the Show plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM. The rate stays as it is where none is given')),
+    seconds: schemaFlag(Primitive.Finite, 'time', TransportSeconds).pipe(
+      Flag.optional,
+      Flag.withMetavar('seconds'),
+      Flag.withDescription('The moment of the Score to jump to, in seconds; the stage wraps a moment outside 0 to 90 into the loop. A jump ends an Opening that plays. The transport stays where it is where none is given, in the Opening or in the Show'),
+    ),
     webSocket: webSocketFlag,
   },
   setTransport,
-).pipe(Command.withDescription('Move the transport to a moment of the Score, held unless --playing'));
+).pipe(Command.withDescription('Hold the transport, or play it on with --playing, where it stands or from a moment of the Score'));
 
 /**
  * What `release` is given: the channels to release, every channel where none is named.

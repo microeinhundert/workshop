@@ -7,6 +7,7 @@
 #include "Screens/WallNames.h"
 #include "Stage/OpeningNames.h"
 #include "Svg/SvgDrawing.h"
+#include "Tests/HeardLog.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -28,9 +29,19 @@ static FBox2D BoxOf(TConstArrayView<Perihelion::ScreenText::FStageDrawingSegment
 static FBox2D LetterOf(const Perihelion::FSvgDrawing& Drawing, int32 Letter);
 
 /**
+ * The name that was asked for, once a worker has drawn it: `FOpeningNames::Wait` would draw it on this thread.
+ */
+static TSharedPtr<const Perihelion::FWallName> Drawn(Perihelion::FOpeningNames& Names);
+
+/**
  * Checks that a name's drawing has so many letters and lies in its box, and answers with it.
  */
 Perihelion::FSvgDrawing TestName(const FString& Artist, int32 Letters);
+
+/**
+ * Checks that two drawings of a name have the same lines in the same box.
+ */
+void TestAlike(const FString& What, const Perihelion::FSvgDrawing& One, const Perihelion::FSvgDrawing& Other);
 
 END_DEFINE_SPEC(FWallNamesSpec)
 
@@ -70,6 +81,29 @@ FBox2D FWallNamesSpec::LetterOf(const Perihelion::FSvgDrawing& Drawing, const in
 	}
 
 	return BoxOf(Segments);
+}
+
+TSharedPtr<const Perihelion::FWallName> FWallNamesSpec::Drawn(Perihelion::FOpeningNames& Names)
+{
+	TSharedPtr<const Perihelion::FWallName> Name = Names.Take();
+
+	for (int32 Look = 0; Look < 2000 && !Name && Names.IsAwaited(); ++Look)
+	{
+		FPlatformProcess::Sleep(0.005f);
+		Name = Names.Take();
+	}
+
+	return Name;
+}
+
+void FWallNamesSpec::TestAlike(const FString& What, const Perihelion::FSvgDrawing& One, const Perihelion::FSvgDrawing& Other)
+{
+	if (TestEqual(What + TEXT(": lines"), One.Segments.Num(), Other.Segments.Num()))
+	{
+		const FBox2D Box = BoxOf(One.Segments);
+		const FBox2D Beside = BoxOf(Other.Segments);
+		TestTrue(What + TEXT(": the same box"), Box.Min.Equals(Beside.Min, 1e-4) && Box.Max.Equals(Beside.Max, 1e-4));
+	}
 }
 
 Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const int32 Letters)
@@ -170,13 +204,7 @@ void FWallNamesSpec::Define()
 		 * Checks that a name in pieces, as a file's name on the Mac is copied, comes out as the one that is typed.
 		 */
 		const auto TestPieces = [this](const TCHAR* const Pieces, const TCHAR* const Whole, const int32 Letters) {
-			const FSvgDrawing InPieces = TestName(Pieces, Letters);
-			const FSvgDrawing AsTyped = TestName(Whole, Letters);
-
-			if (TestEqual(FString::Printf(TEXT("\"%s\": lines"), Whole), InPieces.Segments.Num(), AsTyped.Segments.Num()))
-			{
-				TestTrue(FString::Printf(TEXT("\"%s\": the same box"), Whole), BoxOf(InPieces.Segments).GetSize().Equals(BoxOf(AsTyped.Segments).GetSize(), 1e-4));
-			}
+			TestAlike(FString::Printf(TEXT("\"%s\""), Whole), TestName(Pieces, Letters), TestName(Whole, Letters));
 		};
 
 		TestPieces(TEXT("Beyonce\u0301"), TEXT("Beyonc\u00e9"), 7);
@@ -199,8 +227,7 @@ void FWallNamesSpec::Define()
 		for (const UTF32CHAR Nothing : {U'\U000e0100', U'\U000e01ef', U'\ufe00', U'\ufe0f', U'\u180b', U'\u180d', U'\u200d', U'\u200e', U'\u2066', U'\u00ad', U'\u034f', U'\u3164', U'\U000e0041'})
 		{
 			const FUTF32ToTCHAR Written(&Nothing, 1);
-			const FSvgDrawing Selected = TestName(TEXT("\u8fbb") + FString(Written.Length(), Written.Get()) + TEXT("\u9326"), 2);
-			TestEqual(FString::Printf(TEXT("Lines with U+%04X"), static_cast<uint32>(Nothing)), Selected.Segments.Num(), Kanji.Segments.Num());
+			TestAlike(FString::Printf(TEXT("With U+%04X"), static_cast<uint32>(Nothing)), TestName(TEXT("\u8fbb") + FString(Written.Length(), Written.Get()) + TEXT("\u9326"), 2), Kanji);
 		}
 	});
 
@@ -254,28 +281,40 @@ void FWallNamesSpec::Define()
 		}
 	});
 
-	It(TEXT("draws an artist's name after the stage's own and beside the game, hands each out once, and gives up one that another takes the place of"), [this]() {
+	It(TEXT("has the stage's own name at once, and draws an artist's on a worker's thread and hands it out once"), [this]() {
+		const FHeardLog Log;
 		FOpeningNames Names;
+		TestTrue(TEXT("The stage's own, of ten letters"), Names.Own() && Names.Own()->Drawing->Names.Num() == 10);
 		TestFalse(TEXT("One is awaited at first"), Names.IsAwaited());
 
-		Names.Draw(FString::ChrN(WallNames::Longest, TEXT('\u9b31')));
 		Names.Draw(TEXT("Ada"));
 		TestTrue(TEXT("One is awaited"), Names.IsAwaited());
-		Names.Wait();
-
-		const TSharedPtr<const FWallName> Ada = Names.Take();
-		TestTrue(TEXT("The last one asked for, of three letters"), Ada && Ada->Drawing->Names.Num() == 3);
+		const TSharedPtr<const FWallName> Ada = Drawn(Names);
+		TestTrue(TEXT("Ada, of three letters"), Ada && Ada->Drawing->Names.Num() == 3);
+		const TArray<uint32> Threads = Log.ThreadsOf(TEXT("of 3 letters"));
+		TestTrue(TEXT("Drawn once, and not by the game's thread"), Threads.Num() == 1 && Threads[0] != GGameThreadId);
 		TestFalse(TEXT("One is awaited still"), Names.IsAwaited());
 		TestFalse(TEXT("It is there again"), Names.Take().IsValid());
 
-		Names.Draw(TEXT("Ada"));
-		Names.GiveUp();
-		Names.Wait();
-		TestFalse(TEXT("One that was given up"), Names.Take().IsValid());
-
 		Names.Draw({});
-		Names.Wait();
-		TestTrue(TEXT("The stage's own where there is no artist"), Names.Own().IsValid() && Names.Take() == Names.Own());
+		TestTrue(TEXT("The stage's own where there is no artist"), Drawn(Names) == Names.Own());
+	});
+
+	It(TEXT("leaves off drawing a name that is given up, or that another takes the place of"), [this]() {
+		const FHeardLog Log;
+		const FString Dense = FString::ChrN(WallNames::Longest, TEXT('\u9b31'));
+		FOpeningNames Names;
+		Names.Draw(Dense);
+		TestTrue(TEXT("A dense name, of 120 letters"), Drawn(Names).IsValid() && Log.ThreadsOf(TEXT("of 120 letters")).Num() == 1);
+
+		Names.Draw(Dense);
+		Names.GiveUp();
+		TestFalse(TEXT("One is awaited that was given up"), Names.IsAwaited());
+		Names.Draw(Dense);
+		Names.Draw(TEXT("Ada"));
+		const TSharedPtr<const FWallName> Ada = Drawn(Names);
+		TestTrue(TEXT("The last one asked for, of three letters"), Ada && Ada->Drawing->Names.Num() == 3);
+		TestEqual(TEXT("Dense names drawn to their end"), Log.ThreadsOf(TEXT("of 120 letters")).Num(), 1);
 	});
 }
 

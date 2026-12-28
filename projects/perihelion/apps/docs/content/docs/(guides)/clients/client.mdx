@@ -73,7 +73,7 @@ The client writes a request for you, so its commands are shorter:
 | `{"R": 1, "G": 0, "B": 0}`  | `{ red, green, blue }`                  |
 | `{"Preset": "Accent"}`      | `{ preset: PresetName.make('Accent') }` |
 
-`setTransport` and `setView` want every field, where a request may leave some out for the Stage to fill with its defaults. In the other commands you leave out what you do not set, as in a request.
+`setView` wants every field, and `setTransport` always wants `isPlaying`, where a request may leave them out for the Stage to fill with its defaults. Everything else you leave out when you do not set it, as in a request.
 
 A channel takes a value by itself, `{ values }` for [a spread](/docs/lights/selection-rules), or `{ phaser }` and `{ swing }` for [a movement](/docs/lights/phasers).
 

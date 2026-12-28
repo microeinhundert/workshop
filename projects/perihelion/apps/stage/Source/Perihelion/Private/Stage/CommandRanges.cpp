@@ -7,7 +7,6 @@
 #include "LaserBeams.h"
 #include "Score.h"
 #include "Screens/ScreenPanels.h"
-#include "Screens/WallNames.h"
 #include "ShowFrame.h"
 #include "Stage/ScreenLimits.h"
 #include "Svg/SvgLimits.h"
@@ -252,6 +251,14 @@ namespace Perihelion::CommandRanges
 		FDeclared FreeText(const FString& Pattern, const int32 Longest)
 		{
 			return {Pattern, FBound(TInPlaceType<FFreeText>(), FFreeText{Longest})};
+		}
+
+		/**
+		 * A field that holds an artist's name.
+		 */
+		FDeclared ArtistName(const FString& Pattern)
+		{
+			return {Pattern, FBound(TInPlaceType<FArtistName>())};
 		}
 
 		/**
@@ -516,7 +523,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
 				Ranged(TEXT("SetShow.Command.Effects.ConfettiPieces"), 0.0, MostConfetti),
 
-				FreeText(TEXT("StartShow.Command.Artist"), WallNames::Longest),
+				ArtistName(TEXT("StartShow.Command.Artist")),
 				Digest(TEXT("StartShow.Command.Announcement")),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),

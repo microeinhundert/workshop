@@ -24,6 +24,8 @@
 #include "SmoothedMotion.h"
 #include "Stage/OpeningNames.h"
 #include "Svg/SvgDrawing.h"
+#include "Tests/HeardLog.h"
+#include "Tests/HeldWorkers.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -216,7 +218,52 @@ void DefineName();
  */
 void DefineOnTheStage();
 
+/**
+ * A start of the show with the name that takes the longest to draw, of 120 letters.
+ */
+static FPerihelionShowStart ByDenseName();
+
+/**
+ * The seconds of one frame, within which the rig takes a step.
+ */
+static constexpr float FrameSeconds = 1.0f / 30.0f;
+
+/**
+ * Has the stage tick where it stands until the name it awaits has landed, and for one frame more, which shows it.
+ */
+void LetNameLand() const;
+
+/**
+ * Checks that the stage shows the name of `ByDenseName`.
+ */
+void TestDenseName(const TCHAR* When);
+
 END_DEFINE_SPEC(FOpeningSpec)
+
+FPerihelionShowStart FOpeningSpec::ByDenseName()
+{
+	FPerihelionShowStart Command;
+	Command.Artist = FString::ChrN(Perihelion::WallNames::Longest, TEXT('\u9b31'));
+
+	return Command;
+}
+
+void FOpeningSpec::LetNameLand() const
+{
+	for (int32 Look = 0; Look < 2000 && Stage->OpeningNames()->IsAwaited(); ++Look)
+	{
+		FPlatformProcess::Sleep(0.005f);
+		Stage->Tick(0.0f);
+	}
+
+	Stage->Tick(FrameSeconds);
+}
+
+void FOpeningSpec::TestDenseName(const TCHAR* const When)
+{
+	const TSharedPtr<const Perihelion::FWallName> Name = Stage->ShownFrame().Show.Screens.OpeningName;
+	TestTrue(FString::Printf(TEXT("%s: the artist's name, of 120 letters"), When), Name && Name->Drawing->Names.Num() == Perihelion::WallNames::Longest);
+}
 
 void FOpeningSpec::Define()
 {
@@ -726,11 +773,15 @@ void FOpeningSpec::DefineOnTheStage()
 		BeforeEach([this]() {
 			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OpeningSpec"));
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			World->InitializeActorsForPlay(FURL());
 			Stage = World->SpawnActor<APerihelionStage>();
 			Stage->DispatchBeginPlay();
 		});
 
 		AfterEach([this]() {
+			// Ends its play, which gives back its routes, its camera and the names' worker before the world goes.
+			Stage->Destroy();
+			TestNull(TEXT("The names after the stage's play"), Stage->OpeningNames());
 			GEngine->DestroyWorldContext(World);
 			World->DestroyWorld(false);
 			World = nullptr;
@@ -756,20 +807,79 @@ void FOpeningSpec::DefineOnTheStage()
 		});
 
 		It(TEXT("starts without drawing the artist's name, and takes it once a worker has"), [this]() {
-			FPerihelionShowStart Command;
-			Command.Artist = FString::ChrN(WallNames::Longest, TEXT('\u9b31'));
+			const FHeardLog Log;
+			FHeldWorkers Workers;
+			FPerihelionShowStart Command = ByDenseName();
 			Stage->StartShow(Command);
 			TestTrue(TEXT("The name is awaited as the call returns"), Stage->OpeningNames()->IsAwaited());
 			TestTrue(TEXT("The opening plays"), Stage->GetState().Phase == EPerihelionPhase::Opening);
+			Stage->Tick(FrameSeconds);
+			TestFalse(TEXT("The opening shows a name before it is drawn"), Stage->ShownFrame().Show.Screens.OpeningName.IsValid());
 
-			Stage->OpeningNames()->Wait();
-			Stage->Tick(0.0f);
-			TestFalse(TEXT("It is awaited a frame after it is drawn"), Stage->OpeningNames()->IsAwaited());
+			Workers.LetGo();
+			LetNameLand();
+			TestDenseName(TEXT("As it is drawn"));
+			const TArray<uint32> Threads = Log.ThreadsOf(TEXT("of 120 letters"));
+			TestTrue(TEXT("Drawn once, and not by the game's thread"), Threads.Num() == 1 && Threads[0] != GGameThreadId);
 
 			Stage->StartShow(Command);
 			Command.bHasOpening = false;
 			Stage->StartShow(Command);
 			TestFalse(TEXT("One is awaited in a show without an opening"), Stage->OpeningNames()->IsAwaited());
+		});
+
+		It(TEXT("shows the artist's name after a skip that comes before it is drawn, in the rest of the opening and in the show"), [this]() {
+			const FHeardLog Log;
+			FHeldWorkers Workers;
+			Stage->StartShow(ByDenseName());
+			Stage->SkipOpening({});
+			Stage->Tick(FrameSeconds);
+			TestTrue(TEXT("The name is awaited past the moment it would have been due"), Stage->OpeningNames()->IsAwaited());
+			TestFalse(TEXT("Another stands in for it"), Stage->ShownFrame().Show.Screens.OpeningName.IsValid());
+
+			Workers.LetGo();
+			LetNameLand();
+			TestTrue(TEXT("The opening plays still"), Stage->GetState().Phase == EPerihelionPhase::Opening);
+			TestDenseName(TEXT("In the rest of the opening"));
+
+			// A frame counts for half a second at most.
+			Stage->Tick(0.5f);
+			Stage->Tick(0.5f);
+			TestTrue(TEXT("The show plays"), Stage->GetState().Phase == EPerihelionPhase::Show);
+			TestDenseName(TEXT("In the show"));
+			TestEqual(TEXT("Names said to be late"), Log.ThreadsOf(TEXT("not drawn in time")).Num(), 0);
+		});
+
+		It(TEXT("shows its own name, and says so, where an opening has played to the moment of the name without the artist's"), [this]() {
+			AddExpectedMessagePlain(TEXT("The artist's name was not drawn in time"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			const FHeldWorkers Workers;
+			Stage->StartShow(ByDenseName());
+
+			for (int32 Half = 0; Half < 31; ++Half)
+			{
+				Stage->Tick(0.5f);
+			}
+
+			TestTrue(TEXT("The artist's name is awaited until then"), Stage->OpeningNames()->IsAwaited());
+			Stage->Tick(0.5f);
+			Stage->Tick(FrameSeconds);
+			TestFalse(TEXT("It is awaited after it"), Stage->OpeningNames()->IsAwaited());
+			TestTrue(TEXT("The stage's own"), Stage->ShownFrame().Show.Screens.OpeningName == Stage->OpeningNames()->Own());
+		});
+
+		It(TEXT("takes the artist's name after a jump into the show that comes before it is drawn, and calls it late by no word"), [this]() {
+			const FHeardLog Log;
+			FHeldWorkers Workers;
+			Stage->StartShow(ByDenseName());
+			Stage->SetTransport({.Seconds = 30.0});
+			Stage->Tick(FrameSeconds);
+			TestTrue(TEXT("The name is awaited still"), Stage->OpeningNames()->IsAwaited());
+
+			Workers.LetGo();
+			LetNameLand();
+			TestFalse(TEXT("The name is awaited once it is drawn"), Stage->OpeningNames()->IsAwaited());
+			TestFalse(TEXT("The show beyond the hit shows one"), Stage->ShownFrame().Show.Screens.OpeningName.IsValid());
+			TestEqual(TEXT("Names said to be late"), Log.ThreadsOf(TEXT("not drawn in time")).Num(), 0);
 		});
 	});
 }

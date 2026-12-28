@@ -46,7 +46,7 @@ Every field of the programmer's commands is optional (a `TOptional` in C++, but 
 
 An object opens the optional (lines 436 to 441, which mark it unset) and reads its one value into it whatever that value is named (lines 288 to 298), so the guard holds the strictest reading of the one form the engine takes and refuses any other inner name (`Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {"Intensity": <value>}, not {"Value": ...}.`); the case of the name is free.
 
-A request preprocessor sees the request as `const`, so no stage code can rewrite a bare value before Remote Control reads it. The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
+A request preprocessor sees the request as `const`, so no stage code can rewrite a bare value before Remote Control reads it. The `bIsPlaying` of `SetTransport`, the fields of `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
 
 ### Channels
 
@@ -69,6 +69,8 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 What each function takes is the docs' API reference. This is what a change to the stage has to keep beyond it.
 
 ### SetTransport
+
+Without `Seconds` the transport stays where it is, in the Opening or in the Show, and without `Rate` it keeps its rate, so a hold and a resume name neither. A pause that arrives after the hand-over to the Show therefore pauses the Show where it stands. `Seconds` with any value, 0 and 90 included, is a jump into the Show and ends an Opening. `bIsPlaying` left out is `true`.
 
 Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing and spinning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a flame burns out; a laser's figure stands, since the eye sees the mean of its scans. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
 

@@ -238,8 +238,8 @@ layer(PrintedCommandLine.layer, {
       const fixtures = yield* textOf(pages, 'set-fixtures.mdx');
       const release = yield* textOf(pages, 'release.mdx');
 
-      assert.match(transport, /\| `Rate` \| 0 to 8 \| `1` \|/u);
-      assert.match(transport, /\| `Seconds` \| any number \| `2\.8` \|/u);
+      assert.match(transport, /\| `Rate` \| 0 to 8 \| nothing \|/u);
+      assert.match(transport, /\| `Seconds` \| any number \| nothing \|/u);
       assert.match(transport, /\| `bIsPlaying` \| `true` or `false` \| `true` \|/u);
       assert.match(view, /\| `View` \| \[a value of `View`\]\(#values-of-view\) \| `"Floor"` \|/u);
       assert.match(view, /\| `InCrowd` \|/u);

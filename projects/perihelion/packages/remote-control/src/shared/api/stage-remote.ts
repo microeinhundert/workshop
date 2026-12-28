@@ -144,7 +144,7 @@ const encodeViewCommand = commandEncoder(WireViewCommand);
 const encodeFlashes = commandEncoder(WireFlashes);
 
 /**
- * Moves the transport to a moment of the Score, held or playing (`SetTransport`).
+ * Holds the transport or plays it on, where it stands or from a moment of the Score (`SetTransport`).
  */
 const setTransportOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setTransport', functionSpan('SetTransport'))(function* (transport: StageTransport) {

@@ -49,6 +49,15 @@ void FLaunchSwitchesSpec::Define()
 		TestEqual(TEXT("Opening of no artist"), Generic.OpeningSeconds.Get(-1.0), 18.5);
 		TestTrue(TEXT("No artist"), Generic.Artist.IsEmpty());
 
+		// What a request may not start the show with is no artist's name here either.
+		for (const FString& Artist : {FString(TEXT("\u200d\u3164")), FString::ChrN(121, TEXT('a'))})
+		{
+			const FString Switch = FString::Printf(TEXT("-PerihelionArtist=%s"), *Artist);
+			const FLaunchSwitches Refused = FLaunchSwitches::Parse(*Switch);
+			TestTrue(FString::Printf(TEXT("No artist of %s"), *Switch), Refused.Artist.IsEmpty());
+			TestEqual(FString::Printf(TEXT("Unreadable of %s"), *Switch), Refused.Unreadable, TArray<FString>{Switch});
+		}
+
 		for (const TCHAR* const Unreadable : {TEXT("-PerihelionOpening=soon"), TEXT("-PerihelionOpening=-3")})
 		{
 			TestFalse(FString::Printf(TEXT("Opening of %s"), Unreadable), FLaunchSwitches::Parse(Unreadable).OpeningSeconds.IsSet());

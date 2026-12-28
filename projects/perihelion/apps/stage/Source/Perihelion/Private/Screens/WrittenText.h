@@ -18,4 +18,14 @@ namespace Perihelion::WrittenText
 	 * (`Default_Ignorable_Code_Point`), which a joiner, a mark of direction and a choice of a variant have.
 	 */
 	bool ShowsNothing(uint32 Character);
+
+	/**
+	 * Whether a character is white space (Unicode's `White_Space`) or a control character, which stand for a gap.
+	 */
+	bool IsGap(uint32 Character);
+
+	/**
+	 * Whether a text has nothing to see: every character of it is a gap or shows nothing by itself, or there is none.
+	 */
+	bool IsBlank(FStringView Text);
 }

@@ -7,6 +7,7 @@ import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
+import { Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { LaserCue } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
@@ -99,9 +100,14 @@ export const WireLaserCue = Schema.Literals(['Sheet', 'Split', 'Off', 'Orbit']).
 const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes', 'PixelLines', 'Screens']).transform(ProgrammerChannel.literals);
 
 /**
- * `FPerihelionTransport`, the command of `SetTransport`.
+ * `FPerihelionTransport`, the command of `SetTransport`, its moment and its rate each a `TOptional`.
  */
-export const WireTransport = StageTransport.pipe(
+export const WireTransport = StageTransport.mapFields(
+  Struct.evolve({
+    rate: Function.constant(deskOptional('Rate', Rate)),
+    seconds: Function.constant(deskOptional('Seconds', TransportSeconds)),
+  }),
+).pipe(
   Schema.encodeKeys({
     isPlaying: 'bIsPlaying',
     rate: 'Rate',

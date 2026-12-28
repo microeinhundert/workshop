@@ -84,9 +84,11 @@ const requireList = ({ client, name, wire }: NamedNodes, readValue: ReadValue): 
 const requireText = (nodes: NamedNodes): ValueRead => {
   return Result.map(requireWords(nodes), (words) => {
     if (Array.isReadonlyArrayEmpty(words)) {
+      const composed = nodes.client.allOf?.[0];
+
       return StageValue.Text({
-        least: Option.fromUndefinedOr(nodes.client.minLength),
-        most: Option.fromUndefinedOr(nodes.client.maxLength),
+        least: Option.fromUndefinedOr(nodes.client.minLength ?? composed?.minLength),
+        most: Option.fromUndefinedOr(nodes.client.maxLength ?? composed?.maxComposedLength),
         pattern: Option.fromUndefinedOr(nodes.client.pattern),
       });
     }

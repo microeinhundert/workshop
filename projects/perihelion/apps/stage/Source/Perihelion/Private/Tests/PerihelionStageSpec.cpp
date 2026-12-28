@@ -12,6 +12,7 @@
 #include "PerihelionApi.h"
 #include "PerihelionStage.h"
 #include "PerihelionStageState.h"
+#include "Screens/WallNames.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/Names.h"
@@ -149,6 +150,10 @@ static FString ApiDescription()
 		{
 			Bound = FString::Printf(TEXT("a text of %d characters at most"), Text->Longest);
 		}
+		else if (Declared.Bound.IsType<Perihelion::CommandRanges::FArtistName>())
+		{
+			Bound = FString::Printf(TEXT("an artist's name of %d characters at most, composed, with something to see"), Perihelion::WallNames::Longest);
+		}
 		else if (Declared.Bound.IsType<Perihelion::CommandRanges::FDigest>())
 		{
 			Bound = FString::Printf(TEXT("%d small hexadecimal digits"), Perihelion::CommandRanges::FDigest::Digits);
@@ -234,7 +239,7 @@ static TOptional<FString> ApiFingerprintError()
 		{7, 0x4740C6DBu},
 		{8, 0x2BC77E64u},
 		{9, 0xF17FDC80u},
-		{10, 0xAABA68ECu},
+		{10, 0x6285F091u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

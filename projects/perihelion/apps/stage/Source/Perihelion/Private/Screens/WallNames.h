@@ -36,9 +36,15 @@ namespace Perihelion
 namespace Perihelion::WallNames
 {
 	/**
-	 * The longest name an artist may have, characters.
+	 * The longest name an artist may have, characters of its composed form (`WrittenText::Composed`).
 	 */
 	inline constexpr int32 Longest = 120;
+
+	/**
+	 * Why a text may not be an artist's name, as words to go on with after what holds it; none where it may. Its
+	 * composed form has 1 to `Longest` characters, and there is something to see among them.
+	 */
+	TOptional<FString> WhyNoName(FStringView Text);
 
 	/**
 	 * What stands on the wall where no artist is known, or none of its letters can be set.

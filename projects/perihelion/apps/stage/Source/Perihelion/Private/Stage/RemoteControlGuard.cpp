@@ -30,6 +30,7 @@
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
 #include "PerihelionStage.h"
+#include "Screens/WallNames.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/DrawingMessage.h"
@@ -478,6 +479,23 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			return {};
+		}
+
+		/**
+		 * Why a value may not stand for an artist's name: it is no text, or one the wall has no name in.
+		 */
+		TOptional<FRefusal> RefusalOfArtistName(const FJsonValue& Value, const FString& Path)
+		{
+			FString Text;
+
+			if (Value.Type != EJson::String || !Value.TryGetString(Text))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not a string."), KindOf(Value)));
+			}
+
+			const TOptional<FString> Why = WallNames::WhyNoName(Text);
+
+			return Why ? Refused(Path, *Why) : TOptional<FRefusal>();
 		}
 
 		/**
@@ -1024,6 +1042,11 @@ namespace Perihelion::RemoteControlGuard
 				if (Declared && Declared->Bound.IsType<CommandRanges::FDigest>())
 				{
 					return RefusalOfDigest(Value, Path);
+				}
+
+				if (Declared && Declared->Bound.IsType<CommandRanges::FArtistName>())
+				{
+					return RefusalOfArtistName(Value, Path);
 				}
 
 				return Text ? RefusalOfText(Value, Path, *Text) : RefusalOfName(Value, Path, Pattern, Presets);

@@ -1,25 +1,27 @@
 #include "Stage/OpeningNames.h"
 
+#include "Logging/StructuredLog.h"
+
+#include "Stage/StageLog.h"
+#include "Svg/SvgDrawing.h"
+
 namespace Perihelion
 {
 	FOpeningNames::FOpeningNames()
 	{
-		OwnWork->Task = UE::Tasks::Launch(TEXT("OpeningNames.Own"), [this, Work = OwnWork]() {
-			Work->Name = WallNames::NameOf(WallNames::StagesOwn, Typefaces, Work->bIsGivenUp);
-		}, UE::Tasks::ETaskPriority::BackgroundNormal);
-		Last = OwnWork->Task;
+		const std::atomic<bool> bIsGivenUp = false;
+		StagesOwn = WallNames::NameOf(WallNames::StagesOwn, Typefaces, bIsGivenUp);
 	}
 
 	FOpeningNames::~FOpeningNames()
 	{
-		OwnWork->bIsGivenUp = true;
 		GiveUp();
 		Wait();
 	}
 
 	TSharedPtr<const FWallName> FOpeningNames::Own() const
 	{
-		return OwnWork->Task.IsCompleted() ? OwnWork->Name : nullptr;
+		return StagesOwn;
 	}
 
 	void FOpeningNames::Draw(FString Artist)
@@ -28,8 +30,14 @@ namespace Perihelion
 		Asked = MakeShared<FWork>();
 		// Each waits for the one before it: FreeType reads a typeface for one thread at a time.
 		Asked->Task = UE::Tasks::Launch(TEXT("OpeningNames"), [this, Work = Asked, Artist = MoveTemp(Artist)]() {
+			const double Start = FPlatformTime::Seconds();
 			const TSharedPtr<const FWallName> Name = WallNames::NameOf(Artist, Typefaces, Work->bIsGivenUp);
-			Work->Name = Name ? Name : OwnWork->Name;
+			Work->Name = Name ? Name : StagesOwn;
+
+			if (Name)
+			{
+				UE_LOGFMT(LogPerihelionStage, Log, "Drew an artist's name of {Letters} letters in {Milliseconds} ms.", Name->Drawing->Names.Num(), FMath::RoundToInt32(1000.0 * (FPlatformTime::Seconds() - Start)));
+			}
 		}, UE::Tasks::Prerequisites(Last), UE::Tasks::ETaskPriority::BackgroundNormal);
 		Last = Asked->Task;
 	}

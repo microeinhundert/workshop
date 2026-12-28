@@ -1,6 +1,8 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Equivalence, type JsonSchema, Option, Predicate, Schema, SchemaAST, SchemaRepresentation, String } from 'effect';
 
+import { upToComposedLengthReviver } from '#src/shared/model/measure-range.ts';
+
 /**
  * The JSON type of the kinds of schema whose checks say something else for another type.
  */
@@ -29,16 +31,23 @@ const isSameNode = Array.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
  * Whether the representation of a check is that of a text that is not empty and has a most characters
  * (`Schema.isBetweenLength` from 1). Its document says the same two numbers and is marked as taking more, since JSON
  * Schema counts code points and the check UTF-16 code units: the reference words them as characters. From 2 on the
- * document halves the least, so that it says another number than the check.
+ * document halves the least, so that it says another number than the check. The same of a text counted once it is
+ * composed ({@link upToComposedLengthReviver}), whose document says its most in a keyword the reference reads.
  */
 const isUpToLength = Schema.is(
-  Schema.Struct({
-    id: Schema.Literal(SchemaRepresentation.isBetweenLengthReviver.id),
-    payload: Schema.Struct({
-      maximum: Schema.Natural,
-      minimum: Schema.Literal(1),
+  Schema.Union([
+    Schema.Struct({
+      id: Schema.Literal(SchemaRepresentation.isBetweenLengthReviver.id),
+      payload: Schema.Struct({
+        maximum: Schema.Natural,
+        minimum: Schema.Literal(1),
+      }),
     }),
-  }),
+    Schema.Struct({
+      id: Schema.Literal(upToComposedLengthReviver.id),
+      payload: upToComposedLengthReviver.payloadSchema,
+    }),
+  ]),
 );
 
 /**

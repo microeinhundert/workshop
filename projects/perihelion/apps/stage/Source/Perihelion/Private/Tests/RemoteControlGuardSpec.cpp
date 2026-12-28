@@ -510,7 +510,8 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Values\": [-180]}, \"Dimmer\": {}, \"Color\": {\"Values\": [{\"R\": 1, \"G\": 0, \"B\": 0.5}]}}}, "
 												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Values\": [55]}}}]}}"));
 			TestTaken(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Crane\", \"Yaw\": 4000, \"Pitch\": -75, \"Zoom\": 7}}"));
-			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": -12.5, \"bIsPlaying\": false, \"Rate\": 0}}"));
+			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": {\"Seconds\": -12.5}, \"bIsPlaying\": false, \"Rate\": {\"Rate\": 0}}}"));
+			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"bIsPlaying\": false}}"));
 			TestTaken(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 6, \"Parameters\": {\"Tilt\": {\"Tilt\": 45}}}], \"Flown\": [{\"Index\": 19, \"Parameters\": {\"Travel\": {\"Travel\": 1}}}]}}"));
 			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Act\": 5}}, \"Screens\": {\"Look\": {\"Look\": \"Rings\"}}, \"Effects\": {\"JetMask\": {\"JetMask\": 63}}}}"));
 			TestTaken(TEXT("Release"), TEXT("{\"Command\": {\"Channels\": [\"Fixtures\", \"Lasers\"]}}"));
@@ -521,6 +522,7 @@ void FRemoteControlGuardSpec::Define()
 		It(TEXT("refuse an optional field as a bare value, the form Remote Control would drop without a word"), [this]() {
 			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": 1}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity is optional"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Bar\": 4}}}}"), TEXT("Command.Clock.Act is optional"));
+			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": 40}}"), TEXT("Command.Seconds is optional"));
 			TestRefusedField(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": 1}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity"));
 		});
 
@@ -575,11 +577,11 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Flown\": [{\"Index\": 19, \"Parameters\": {\"Height\": {\"Height\": -1}}}]}}"), TEXT("Command.Flown[0].Parameters.Height is -1"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"Zoom\": 0.5}}"), TEXT("Command.Zoom is 0.5"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"WallLevel\": {\"WallLevel\": 1.2}}}}"), TEXT("Command.Screens.WallLevel is 1.2"));
-			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Rate\": -1}}"), TEXT("Command.Rate is -1"));
+			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Rate\": {\"Rate\": -1}}}"), TEXT("Command.Rate is -1"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}}"), TEXT("Command.Palette.Primary.R is 2"));
 		});
 
-		It(TEXT("start the show with any artist's name of a length the wall takes, and refuse one that is empty or longer"), [this]() {
+		It(TEXT("start the show with any artist's name of a length the wall takes, counted in whole letters, and refuse one that is empty, longer or shows nothing"), [this]() {
 			/**
 			 * A start of the show with an artist.
 			 */
@@ -592,8 +594,31 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("StartShow"), By(TEXT("初音ミク & Björk, \u0641\u064a\u0631\u0648\u0632")));
 			TestTaken(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest, TEXT('a'))));
 			TestTaken(TEXT("SkipOpening"), TEXT("{\"Command\": {}}"));
+			TestTaken(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest - 1, TEXT('a')) + TEXT("e\u0301")));
 			TestRefusedField(TEXT("StartShow"), By(FString()), TEXT("Command.Artist"));
-			TestRefusedField(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest + 1, TEXT('a'))), TEXT("Command.Artist"));
+
+			// The same names, taken and refused, as the client's own test of it has.
+			for (const int32 Letters : {61, WallNames::Longest})
+			{
+				FString InPieces;
+
+				for (int32 Letter = 0; Letter < Letters; ++Letter)
+				{
+					InPieces += TEXT("e\u0301");
+				}
+
+				TestTaken(TEXT("StartShow"), By(InPieces));
+			}
+
+			TestTaken(TEXT("StartShow"), By(TEXT(" \u200dK\u3164 ")));
+			TestRefused(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest + 1, TEXT('a'))), TEXT("Command.Artist holds 121 characters; it takes 1 to 120."));
+			TestRefused(TEXT("StartShow"), By(FString::ChrN(WallNames::Longest, TEXT('a')) + TEXT("e\u0301")), TEXT("Command.Artist holds 121 characters; it takes 1 to 120."));
+
+			for (const TCHAR* const Nothing : {TEXT(" "), TEXT("\u00a0\u3000"), TEXT("\\t\\n"), TEXT("\u200d\u3164"), TEXT(" \ufeff\U000e0041")})
+			{
+				TestRefused(TEXT("StartShow"), By(Nothing), TEXT("Command.Artist holds nothing to see"));
+			}
+
 			TestRefused(TEXT("StartShow"), TEXT("{\"Command\": {\"Artist\": \"Ada\"}}"), TEXT("Command.Artist is optional"));
 			TestRefused(TEXT("StartShow"), TEXT("{\"Command\": {\"Seconds\": 4}}"), TEXT("Command.Seconds is no field of PerihelionShowStart"));
 		});
@@ -736,7 +761,7 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse a number that is not finite, a fraction for a whole number and the wrong kind of value"), [this]() {
-			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": 1e999}}"), TEXT("Command.Seconds is not a finite number"));
+			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": {\"Seconds\": 1e999}}}"), TEXT("Command.Seconds is not a finite number"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 1.5}]}}"), TEXT("Command.Lasers[0].Index is 1.5"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"Pitch\": \"up\"}}"), TEXT("Command.Pitch is a string"));
 			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"bIsPlaying\": 1}}"), TEXT("Command.bIsPlaying is a number"));

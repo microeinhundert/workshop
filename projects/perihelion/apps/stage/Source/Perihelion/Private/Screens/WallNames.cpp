@@ -240,7 +240,7 @@ namespace Perihelion::WallNames
 
 				for (const FStringView Letter : LettersOf(Written))
 				{
-					if (FChar::IsWhitespace(Letter[0]) || FChar::IsControl(Letter[0]))
+					if (WrittenText::IsGap(CodeOf(Letter)))
 					{
 						Kept += TEXT(" ");
 					}
@@ -692,6 +692,23 @@ namespace Perihelion::WallNames
 
 			return FMath::GetMappedRangeValueClamped(FVector2D(InsideRing * Eclipse::RingRadius, WidestReach), FVector2D(Eclipse::RingRadius, WidestRing), Reach);
 		}
+	}
+
+	TOptional<FString> WhyNoName(const FStringView Text)
+	{
+		const FString Name = WrittenText::Composed(Text);
+
+		if (Name.IsEmpty() || Name.Len() > Longest)
+		{
+			return FString::Printf(TEXT(" holds %d characters; it takes 1 to %d."), Name.Len(), Longest);
+		}
+
+		if (WrittenText::IsBlank(Name))
+		{
+			return FString(TEXT(" holds nothing to see, only white space or characters that show nothing by themselves."));
+		}
+
+		return {};
 	}
 
 	FNameTypefaces::FNameTypefaces()

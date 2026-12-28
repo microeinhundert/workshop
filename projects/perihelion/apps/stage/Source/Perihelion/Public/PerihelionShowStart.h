@@ -21,8 +21,9 @@ struct PERIHELION_API FPerihelionShowStart
 	bool bHasOpening = true;
 
 	/**
-	 * Whose name the opening shows on the LED wall, 1 to 120 characters, as it is written there. Without one, or with
-	 * one of nothing but white space, the wall shows the stage's own name.
+	 * Whose name the opening shows on the LED wall, as it is written there: 1 to 120 characters, a letter and its
+	 * marks counted as the one Unicode has for them, with something to see among them. Without one, the wall shows the
+	 * stage's own name.
 	 */
 	UPROPERTY()
 	TOptional<FString> Artist;

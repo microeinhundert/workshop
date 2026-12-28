@@ -228,7 +228,9 @@ namespace Perihelion
 		{
 			const double Share = Last.Flashes[Light] * Limit.Passed(Light);
 			const double Level = Last.Levels[Light];
+			const double Unheld = Last.Flashes[Light] * Level;
 			Most[Light] = bIsFrameNew ? Share * Level : FMath::Max(Most[Light], Share * Level);
+			MostUnheld[Light] = bIsFrameNew ? Unheld : FMath::Max(MostUnheld[Light], Unheld);
 			Shown[Light] = Level > 0.0 ? FMath::Min(Most[Light] / Level, 1.0) : Share;
 		}
 
@@ -312,8 +314,9 @@ namespace Perihelion
 	{
 		for (int32 Light = FirstGroup; Light < LightCount; ++Light)
 		{
-			// What a swell holds back is not the limit's.
-			if (Limit.Passed(Light) < 1.0 && Shown[Light] < Last.Flashes[Light])
+			// Both over the frame's steps, and neither more than the last of them asks for, which is all a frame shows.
+			// A swell keeps both back alike.
+			if (Most[Light] < FMath::Min(MostUnheld[Light], Last.Levels[Light]))
 			{
 				return true;
 			}

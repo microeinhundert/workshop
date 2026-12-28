@@ -2,6 +2,8 @@
 
 #include "Misc/Parse.h"
 
+#include "Screens/WallNames.h"
+
 namespace Perihelion
 {
 	namespace
@@ -86,7 +88,17 @@ namespace Perihelion
 		}
 
 		// A name may hold a comma, which ends a value unless it is told not to.
-		FParse::Value(CommandLine, ArtistSwitch, Switches.Artist, false);
+		if (FString Artist; FParse::Value(CommandLine, ArtistSwitch, Artist, false))
+		{
+			if (!WallNames::WhyNoName(Artist))
+			{
+				Switches.Artist = Artist;
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), ArtistSwitch, *Artist));
+			}
+		}
 
 		if (FParse::Value(CommandLine, ViewSwitch, View))
 		{

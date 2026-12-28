@@ -29,7 +29,7 @@ npm run unreal:remote -- start-show --artist "Nova Kestrel"
 </Tab>
 </Tabs>
 
-The wall shows the name as you write it, in capitals only where you type them. A long name goes over several lines. Leave `Artist` out and the wall shows the Stage's own name, PERIHELION.
+The wall shows the name as you write it, in capitals only where you type them. A long name goes over several lines. Leave `Artist` out and the wall shows the Stage's own name, PERIHELION. The Stage refuses a name with nothing to see, such as spaces alone.
 
 <Callout title="A letter the Stage cannot set" type="warn">
   The Stage has letters for Latin, Cyrillic, Greek, Arabic, Thai, Chinese, Japanese and Korean names. It leaves any other out, such as an emoji or a Hebrew letter, and its log says which. Where none is left, the wall shows PERIHELION.
@@ -47,17 +47,16 @@ Only `StartShow` plays the Opening. A jump with `SetTransport`, a pause and the 
 
 ## Pause it
 
-While the Opening plays, the transport stands at the Show's start: `Seconds` 0. So a `SetTransport` that names second 0 moves nothing. It pauses the Opening where it is:
+A `SetTransport` without `Seconds` holds the Opening where it is, and with `--playing` plays it on from there:
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-transport --time 0
+npm run unreal:remote -- set-transport
+npm run unreal:remote -- set-transport --playing
 ```
 
-With `--playing` it plays on from there. Any other second ends the Opening and jumps to that moment of the Show.
+[Pause and play on](/docs/lights/transport-and-views#pause-and-play-on) works the same way in the Show. So you need not know which of the two plays.
 
-<Callout title="A pause just before the first beat" type="warn">
-  A pause that names second 0 and arrives after the Show has begun is a jump back to the Show's start. The Show stands there, and the Opening does not come back. Start it again with `StartShow`.
-</Callout>
+Give a second and you jump into the Show at that moment, which ends the Opening. That holds for second 0 too.
 
 ## Skip it
 

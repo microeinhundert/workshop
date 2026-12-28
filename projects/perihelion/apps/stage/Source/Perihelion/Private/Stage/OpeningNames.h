@@ -9,15 +9,15 @@
 namespace Perihelion
 {
 	/**
-	 * The names the openings put on the LED wall, from when a show is started until each is drawn. Setting a name and
-	 * making its drawing can take longer than a frame may, so a worker thread does it, one name after another, and no
-	 * call waits for it. The game thread asks for them and takes them.
+	 * The names the openings put on the LED wall. The stage's own is there from the start. An artist's can take longer
+	 * to set and draw than a frame may, so a worker thread does it, one name after another, and no call waits for it.
+	 * The game thread asks for them and takes them.
 	 */
 	class FOpeningNames : public FNoncopyable
 	{
 	public:
 		/**
-		 * Opens the typefaces, once for all names, and begins to draw the stage's own name.
+		 * Opens the typefaces, once for all names, and draws the stage's own name.
 		 */
 		FOpeningNames();
 
@@ -27,7 +27,8 @@ namespace Perihelion
 		~FOpeningNames();
 
 		/**
-		 * The stage's own name (`WallNames::StagesOwn`), which stands where there is no other; null until it is drawn.
+		 * The stage's own name (`WallNames::StagesOwn`), which stands where there is no other. It is null only on a
+		 * stage whose typefaces were not generated, which the log says.
 		 */
 		TSharedPtr<const FWallName> Own() const;
 
@@ -53,7 +54,7 @@ namespace Perihelion
 		TSharedPtr<const FWallName> Take();
 
 		/**
-		 * Waits until everything asked for is drawn.
+		 * Waits until everything asked for is drawn, and draws what no worker has begun itself.
 		 */
 		void Wait() const;
 
@@ -80,14 +81,14 @@ namespace Perihelion
 		};
 
 		/**
-		 * The typefaces, which one task at a time reads.
+		 * The typefaces, which one thread at a time reads.
 		 */
 		const WallNames::FNameTypefaces Typefaces;
 
 		/**
-		 * The stage's own name, drawn before any other.
+		 * What `Own` answers.
 		 */
-		const TSharedRef<FWork> OwnWork = MakeShared<FWork>();
+		TSharedPtr<const FWallName> StagesOwn;
 
 		/**
 		 * The artist's name asked for last; none where it was taken or given up.
@@ -95,7 +96,7 @@ namespace Perihelion
 		TSharedPtr<FWork> Asked;
 
 		/**
-		 * The task that ends after all others.
+		 * The task that ends after all others; none before the first.
 		 */
 		UE::Tasks::FTask Last;
 	};

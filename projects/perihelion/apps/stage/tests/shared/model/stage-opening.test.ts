@@ -22,7 +22,7 @@ layer(NodeServices.layer)('The opening of the stage', (it) => {
 
       assert.strictEqual(OPENING_VIEW, 'floor');
       assert.include(viewCommand, 'EPerihelionView View = EPerihelionView::Floor;');
-      assert.include(transport, `double Seconds = ${OPENING_SECOND};`);
+      assert.include(transport, `double LaunchSeconds = ${OPENING_SECOND};`);
     });
   });
 });

@@ -60,7 +60,7 @@ namespace Perihelion
 		int32 HeldBack() const;
 
 		/**
-		 * Whether the limit lets less of the light of any group of LED panels pass than the last step asked for.
+		 * Whether the frame shows any group of LED panels with less light than it would without the limit.
 		 */
 		bool AreScreensHeldBack() const;
 
@@ -175,8 +175,13 @@ namespace Perihelion
 		TStaticArray<double, LightCount> Most = TStaticArray<double, LightCount>(InPlace, 0.0);
 
 		/**
-		 * The same as a share of what the last step asked of it, which is what the frame shows it at: where a cue
-		 * brightened the light within the frame, what it gave before says nothing about what passes now.
+		 * The most each would have shown in the same steps without the limit, in its shares.
+		 */
+		TStaticArray<double, LightCount> MostUnheld = TStaticArray<double, LightCount>(InPlace, 0.0);
+
+		/**
+		 * What each showed as a share of what the last step asked of it, which is what the frame shows it at: where a
+		 * cue brightened the light within the frame, what it gave before says nothing about what passes now.
 		 */
 		TStaticArray<double, LightCount> Shown = TStaticArray<double, LightCount>(InPlace, 1.0);
 

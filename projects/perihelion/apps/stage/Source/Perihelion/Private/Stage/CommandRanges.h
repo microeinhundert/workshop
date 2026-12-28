@@ -163,9 +163,16 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
+	 * The bound of a field that holds an artist's name for the LED wall (`WallNames::WhyNoName`).
+	 */
+	struct FArtistName
+	{
+	};
+
+	/**
 	 * What a field may take.
 	 */
-	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName, FFreeText, FDigest>;
+	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName, FFreeText, FDigest, FArtistName>;
 
 	/**
 	 * What the table declares for a field.

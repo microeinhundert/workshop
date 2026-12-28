@@ -40,6 +40,23 @@ layer(NodeServices.layer)('Capture command opening', (it) => {
     });
   });
 
+  it.effect('capture refuses a name with nothing to see, as start-show does, before anything runs', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['capture', '--opening', '20', '--artist', '\u200d\u3164']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        flagRefused(['stage', 'capture'], {
+          expected: 'Expected something to see, not only white space or characters that show nothing by themselves',
+          option: 'artist',
+          value: '\u200d\u3164',
+        }),
+      );
+      assert.deepStrictEqual(lines, []);
+    });
+  });
+
   it.effect('capture refuses a name the engine’s command line would cut short, before anything runs', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['capture', '--opening', '20', '--artist', 'A$AP "Rocky"']);

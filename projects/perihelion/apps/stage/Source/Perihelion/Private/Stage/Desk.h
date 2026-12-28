@@ -57,9 +57,9 @@ namespace Perihelion
 		static constexpr double LongestStepSeconds = 0.5;
 
 		/**
-		 * Moves the transport to a moment and sets whether and how fast it plays. A moment it stands at already is no
-		 * move, so the show's start, where it stands all through the opening, holds the opening or plays it on, and any
-		 * other moment ends it.
+		 * Sets whether and how fast the show plays, and jumps to a moment where it is given one, which ends the
+		 * opening. Without a moment, the opening or the show holds where it is or plays on from there, and without a
+		 * rate it keeps the one it has. A moment the show stands at already is no jump.
 		 */
 		void SetTransport(const FPerihelionTransport& Command);
 
@@ -77,8 +77,9 @@ namespace Perihelion
 		void NameOpening(TSharedPtr<const FWallName> Name);
 
 		/**
-		 * Whether the opening has come to where its pictures follow from its name (`Opening::NameRingBeat`), so that
-		 * another would be seen to take its place.
+		 * Whether the opening, since it was last started or skipped on, has played up to where its pictures follow from
+		 * its name (`Opening::NameRingBeat`). One that was started or skipped to a later moment has not: its name may
+		 * come in there still.
 		 */
 		bool IsNameDue() const;
 
@@ -441,9 +442,35 @@ namespace Perihelion
 		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, double DeviceSeconds) const;
 
 		/**
+		 * Where the show is, whether it plays and how fast.
+		 */
+		struct FTransport
+		{
+			/**
+			 * The moment on its timeline, seconds, from 0 up to 90.
+			 */
+			double Seconds = FPerihelionTransport::LaunchSeconds;
+
+			/**
+			 * Whether it, or the opening before it, plays on.
+			 */
+			bool bIsPlaying = true;
+
+			/**
+			 * How fast it plays, a multiple of real time.
+			 */
+			double Rate = 1.0;
+		};
+
+		/**
 		 * The transport.
 		 */
-		FPerihelionTransport Transport;
+		FTransport Transport;
+
+		/**
+		 * What `IsNameDue` says.
+		 */
+		bool bIsNameDue = false;
 
 		/**
 		 * How long ago the opening began, seconds (`FShowMoment::OpeningSeconds`).
