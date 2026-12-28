@@ -238,13 +238,15 @@ const quotedAfterDocument = ({ line, text }: ProseLine): readonly QuotedSection[
     text,
     String.matchAll(QUOTED_AFTER_DOCUMENT),
     Array.fromIterable,
-    Array.map(([, link, path, section]) => {
-      return {
-        isLink: Predicate.isNotUndefined(link),
-        line,
-        section: section ?? '',
-        target: link ?? path ?? '',
-      };
+    Array.flatMap((match) => {
+      return Option.toArray(
+        Option.all({
+          isLink: Option.some(Predicate.isNotUndefined(match[1])),
+          line: Option.some(line),
+          section: Option.fromUndefinedOr(match[3]),
+          target: Option.fromUndefinedOr(match[1] ?? match[2]),
+        }),
+      );
     }),
   );
 };
@@ -258,13 +260,15 @@ const quotedAlone = ({ line, text }: ProseLine): readonly QuotedSection[] => {
     String.replaceAll(CODE_SPAN, ''),
     String.matchAll(QUOTED_ALONE),
     Array.fromIterable,
-    Array.map(([, section]) => {
-      return {
-        isLink: true,
-        line,
-        section: section ?? '',
-        target: '',
-      };
+    Array.flatMap((match) => {
+      return Option.toArray(
+        Option.all({
+          isLink: Option.some(true),
+          line: Option.some(line),
+          section: Option.fromUndefinedOr(match[1]),
+          target: Option.some(''),
+        }),
+      );
     }),
   );
 };

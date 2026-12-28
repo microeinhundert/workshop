@@ -1,4 +1,4 @@
-import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
+import { checkConstructor, type Finding, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
 import { Array, Effect, HashMap, HashSet, Option, pipe, String, Tuple } from 'effect';
 
 import { hasHeading, linkedDocument, type QuotedSection, quotedSections, sectionAnchors, sectionCitations, sectionLinks, type SectionReference } from '#src/features/docs/lib/section-citations.ts';
@@ -9,15 +9,6 @@ import { pathsFromAbove } from '#src/shared/lib/paths-from-above.ts';
  * How to repair a citation whose section is gone.
  */
 const FIX = 'Cite a section by its anchor, the GitHub slug of its heading (lower case, punctuation removed, spaces as hyphens): `<path from the repository root>#<anchor>` in code, a Markdown link in a document. After renaming a heading, update what cites it.';
-
-/**
- * A violation of the Check, without its entry.
- */
-interface Finding {
-  readonly fix: string;
-  readonly message: string;
-  readonly subject: string;
-}
 
 /**
  * The text of a file the Check reads, by its path.

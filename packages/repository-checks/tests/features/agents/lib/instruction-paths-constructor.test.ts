@@ -61,7 +61,7 @@ layer(NodeServices.layer)('Instruction paths', (it) => {
         'AGENTS.md': unindent`
           # Instructions
 
-          Read \`docs/conventions/tests.md\`, \`docs/conventions/\`, \`docs/conventions/tests.md#tests\`, \`docs/conventions/tests.md:1\`, \`projects/<project>/AGENTS.md\`, \`projects/*/docs/**\` and \`docs/conventions/<topic>.md\`.
+          Read \`docs/conventions/tests.md\`, \`docs/conventions/\`, \`docs/conventions/tests.md#tests\`, \`docs/conventions/tests.md:1\`, \`docs/conventions/tests.md:1-12\`, \`projects/<project>/AGENTS.md\`, \`projects/*/docs/**\` and \`docs/conventions/<topic>.md\`.
 
           Not \`docs/internals/of-another-repository.md\`, \`packages/gone/src/gone.ts\` or \`docs/agents/{a,b}.md\`.
         `,

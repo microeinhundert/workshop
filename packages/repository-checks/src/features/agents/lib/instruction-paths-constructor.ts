@@ -2,7 +2,7 @@ import { checkConstructor, type CheckContext, NoOptionsSchema } from '@microeinh
 import { Array, Effect, HashSet, Option, pipe, String } from 'effect';
 
 import { instructionFiles } from '#src/features/agents/lib/instruction-files.ts';
-import { isPathMatched } from '#src/features/agents/lib/path-placeholders.ts';
+import { fillsPlaceholders } from '#src/features/agents/lib/path-placeholders.ts';
 import { foldersAbove, pathsFromAbove } from '#src/shared/lib/paths-from-above.ts';
 import { proseLines } from '#src/shared/lib/prose-lines.ts';
 
@@ -14,9 +14,9 @@ import { proseLines } from '#src/shared/lib/prose-lines.ts';
 const INSTRUCTION_PATH = /`((?:projects\/[^\s/`]+\/)?(?:\.agents|\.github|docs\/(?:adr|agents|conventions))(?:[./][^\s`]*)?|projects\/[^\s/`]+\/(?:AGENTS\.md|docs\/[^\s`]*))`/gu;
 
 /**
- * What follows a path without being part of it: a section, a line, the slash of a folder.
+ * What follows a path without being part of it: a section, a line or a range of lines, the slash of a folder.
  */
-const PATH_TAIL = /(?:#.*|:\d+|\/)$/u;
+const PATH_TAIL = /(?:#.*|:\d+(?:-\d+)?|\/)$/u;
 
 /**
  * A part of a path that stands for several: braces, a variable or an ellipsis, which the Check does not judge.
@@ -33,12 +33,7 @@ const FIX = 'Name a path that exists, from the repository root or from a folder 
  */
 const isTracked = (tracked: HashSet.HashSet<string>, from: string, path: string): boolean => {
   return Array.some(pathsFromAbove(from, path), (candidate) => {
-    return (
-      HashSet.has(tracked, candidate) ||
-      HashSet.some(tracked, (known) => {
-        return isPathMatched(candidate, known);
-      })
-    );
+    return HashSet.has(tracked, candidate) || HashSet.some(tracked, fillsPlaceholders(candidate));
   });
 };
 

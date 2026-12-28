@@ -31,14 +31,14 @@ const SENTENCE_END = /(?<=[.!?:;])\s+/u;
  * The number of the last line of a document's frontmatter, 0 for a document without one.
  */
 const frontmatterEnd = (text: string): number => {
-  const [first, ...rest] = String.split(text, '\n');
+  const lines = String.split(text, '\n');
 
-  if (first !== FRONTMATTER_FENCE) {
+  if (Array.headNonEmpty(lines) !== FRONTMATTER_FENCE) {
     return 0;
   }
 
   return pipe(
-    Array.findFirstIndex(rest, (line) => {
+    Array.findFirstIndex(Array.tailNonEmpty(lines), (line) => {
       return line === FRONTMATTER_FENCE;
     }),
     Option.match({

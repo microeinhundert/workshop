@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { isPathMatched } from '#src/features/agents/lib/path-placeholders.ts';
+import { fillsPlaceholders } from '#src/features/agents/lib/path-placeholders.ts';
 
 describe('Path placeholders', () => {
   it.each([
@@ -17,11 +17,23 @@ describe('Path placeholders', () => {
       written: 'projects/<project>/docs/**',
     },
     {
+      path: 'docs/adr/0043-one-record.md',
+      written: 'docs/adr/<number>-<title>.md',
+    },
+    {
+      path: 'projects/kit/docs/agents/gates.md',
+      written: 'projects/<project>/docs/**/*.md',
+    },
+    {
+      path: '.agents/skills/kit/SKILL.md',
+      written: '.*/skills/<skill>/SKILL.md',
+    },
+    {
       path: 'docs/tests.md',
       written: 'docs/tests.md',
     },
   ])('fills $written with $path', ({ path, written }) => {
-    assert.isTrue(isPathMatched(written, path));
+    assert.isTrue(fillsPlaceholders(written)(path));
   });
 
   it.each([
@@ -42,10 +54,18 @@ describe('Path placeholders', () => {
       written: 'projects/<project>/docs/**',
     },
     {
+      path: 'docs/adr/readme.md',
+      written: 'docs/adr/<number>-<title>.md',
+    },
+    {
+      path: 'projects/kit/docs/agents/gates.md',
+      written: 'projects/<project>/docs/**/gone.md',
+    },
+    {
       path: 'docs/test.md',
       written: 'docs/tests.md',
     },
   ])('does not fill $written with $path', ({ path, written }) => {
-    assert.isFalse(isPathMatched(written, path));
+    assert.isFalse(fillsPlaceholders(written)(path));
   });
 });

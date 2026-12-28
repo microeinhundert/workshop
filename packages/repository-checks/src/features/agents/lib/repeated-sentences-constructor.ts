@@ -47,7 +47,7 @@ const placedSentences = (files: readonly TextFile[]): readonly Placed[] => {
  * The finding for the places of one sentence, a failure where they all lie in one file.
  */
 const requireRepeated = (placed: readonly [Placed, ...Placed[]]) => {
-  const [first] = placed;
+  const first = Array.headNonEmpty(placed);
 
   const isInOneFile = Array.every(placed, ({ path }) => {
     return path === first.path;
