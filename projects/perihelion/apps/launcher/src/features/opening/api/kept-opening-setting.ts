@@ -1,83 +1,30 @@
-import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Context, Effect, FileSystem, Layer, Option, Path, Schema, Semaphore, SubscriptionRef } from 'effect';
+import { Context, Effect, FileSystem, Function, Layer, Option, Path, Schema, Semaphore, Struct, SubscriptionRef } from 'effect';
 
 import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
 import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
+import { keptFile } from '#src/shared/api/kept-file.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
- * The file that keeps the setting.
+ * The setting as it is kept.
  */
-const SETTING_FILE = 'opening.json';
-
-/**
- * What the file holds.
- */
-const KeptSetting = Schema.fromJsonString(
+const keptSetting = keptFile(
+  'opening.json',
   Schema.Struct({
     isPlayed: Schema.Boolean,
   }),
 );
 
 /**
- * Reads what the file holds.
+ * Whether the Opening plays: as the person chose, and it does where nobody has.
  */
-const decodeSetting = Schema.decodeEffect(KeptSetting);
-
-/**
- * Writes what the file holds.
- */
-const encodeSetting = Schema.encodeEffect(KeptSetting);
-
-/**
- * The path of the file in the Launcher's folder.
- */
-const settingFile = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const launcherFolder = yield* LauncherFolder;
-
-  return path.join(launcherFolder, SETTING_FILE);
-});
-
-/**
- * Whether the Opening plays: as the person chose, and it does where nobody has. A file that cannot be read counts as
- * that too, and is logged.
- */
-const readSetting = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const file = yield* settingFile;
-  const text = yield* absentWhenMissing(fileSystem.readFileString(file));
-
-  if (Option.isNone(text)) {
-    return true;
-  }
-
-  const { isPlayed } = yield* decodeSetting(text.value);
-
-  return isPlayed;
-}).pipe(
-  Effect.catch(({ _tag }) => {
-    return Effect.logWarning('opening_setting_unreadable').pipe(Effect.annotateLogs('reason', _tag), Effect.as(true));
+const readSetting = Effect.map(
+  keptSetting.read,
+  Option.match({
+    onNone: Function.constTrue,
+    onSome: Struct.get('isPlayed'),
   }),
 );
-
-/**
- * Keeps whether the Opening plays.
- */
-const writeSetting = Effect.fnUntraced(function* (isPlayed: boolean) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const launcherFolder = yield* LauncherFolder;
-  const file = yield* settingFile;
-
-  const text = yield* encodeSetting({
-    isPlayed,
-  });
-
-  yield* fileSystem.makeDirectory(launcherFolder, {
-    recursive: true,
-  });
-  yield* writeFileAtomic(file, text);
-});
 
 /**
  * Opens the setting as it was kept. It carries out one choice after the other, each to its end, so that the file holds
@@ -93,7 +40,11 @@ const openSetting = Effect.gen(function* () {
     changes: SubscriptionRef.changes(setting),
     choose: (isPlayed) => {
       return SubscriptionRef.set(setting, isPlayed).pipe(
-        Effect.andThen(writeSetting(isPlayed)),
+        Effect.andThen(
+          keptSetting.write({
+            isPlayed,
+          }),
+        ),
         Effect.mapError((cause) => {
           return OpeningNotKept.make({
             cause,

@@ -1,7 +1,7 @@
 import { Cause, Context, Effect, FileSystem, Function, Option, Path, Predicate, Semaphore, SubscriptionRef } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
-import { forgetChoice, type KeptChoice, readChoice, writeChoice } from '#src/features/reports/api/kept-choice.ts';
+import { type KeptChoice, keptChoice } from '#src/features/reports/api/kept-choice.ts';
 import { ReportService } from '#src/features/reports/model/report-service.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import { ConsentIdSchema, REPORTS_STANDING, type ReportsStanding } from '#src/features/reports/model/reports-standing.ts';
@@ -33,18 +33,20 @@ const newConsentId = SecureRandom.SecureRandom.use(({ uuidV4 }) => {
 const identified = Effect.gen(function* () {
   const consentId = yield* newConsentId;
 
-  yield* writeChoice({
-    areSent: true,
-    consentId,
-  }).pipe(
-    Effect.catch(({ _tag }) => {
-      return Effect.logWarning('reports_consent_unkept').pipe(Effect.annotateLogs('reason', _tag));
-    }),
-    // A disk with an error of its own is a defect to what writes the file, and no reason not to open.
-    Effect.catchDefect((defect) => {
-      return Effect.logWarning('reports_consent_unkept').pipe(Effect.annotateLogs('cause', Cause.pretty(Cause.die(defect))));
-    }),
-  );
+  yield* keptChoice
+    .write({
+      areSent: true,
+      consentId,
+    })
+    .pipe(
+      Effect.catch(({ _tag }) => {
+        return Effect.logWarning('reports_consent_unkept').pipe(Effect.annotateLogs('reason', _tag));
+      }),
+      // A disk with an error of its own is a defect to what writes the file, and no reason not to open.
+      Effect.catchDefect((defect) => {
+        return Effect.logWarning('reports_consent_unkept').pipe(Effect.annotateLogs('cause', Cause.pretty(Cause.die(defect))));
+      }),
+    );
 
   return REPORTS_STANDING.Agreed({
     consentId,
@@ -74,7 +76,7 @@ const standingAfter = ({ areSent, consentId }: KeptChoice): Effect.Effect<Report
  * What the Launcher goes by as it opens.
  */
 export const keptStanding = Effect.gen(function* () {
-  const kept = yield* readChoice;
+  const kept = yield* keptChoice.read;
 
   if (Option.isNone(kept)) {
     return REPORTS_STANDING.Unasked();
@@ -92,7 +94,7 @@ const agree = Effect.fnUntraced(function* (standing: StandingRef) {
   const current = yield* SubscriptionRef.get(standing);
   const consentId = REPORTS_STANDING.$is('Agreed')(current) ? current.consentId : yield* newConsentId;
 
-  yield* writeChoice({
+  yield* keptChoice.write({
     areSent: true,
     consentId,
   });
@@ -126,15 +128,17 @@ const decline = Effect.fnUntraced(function* (standing: StandingRef) {
 
   yield* SubscriptionRef.update(standing, declinedFrom);
   yield* turnOff;
-  yield* writeChoice({
-    areSent: false,
-  }).pipe(
-    Effect.catch(Function.constant(forgetChoice)),
-    // A defect too, such as an error of the disk's own: a yes from before may then still be there.
-    Effect.tapCause(() => {
-      return SubscriptionRef.set(standing, REPORTS_STANDING.DeclinedUnkept());
-    }),
-  );
+  yield* keptChoice
+    .write({
+      areSent: false,
+    })
+    .pipe(
+      Effect.catch(Function.constant(keptChoice.forget)),
+      // A defect too, such as an error of the disk's own: a yes from before may then still be there.
+      Effect.tapCause(() => {
+        return SubscriptionRef.set(standing, REPORTS_STANDING.DeclinedUnkept());
+      }),
+    );
   yield* SubscriptionRef.set(standing, REPORTS_STANDING.Declined());
 });
 
