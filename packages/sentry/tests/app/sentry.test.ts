@@ -3,7 +3,7 @@ import { Array, Cause, Duration, Effect, Option } from 'effect';
 
 import { addBreadcrumb, captureCause, captureException, captureMessage, flush, SentryUserIdSchema, withContext, withExtra, withFingerprint, withIsolationScope, withLevel, withTags, withUser } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
-import { countOf, runWithSentry, sentText, TEST_ENVELOPE_URL } from '#tests/helpers/recording-sentry.ts';
+import { countOf, holdsText, runWithSentry, TEST_ENVELOPE_URL } from '#tests/helpers/recording-sentry.ts';
 import { PaymentDeclined, QuotaReached, RetryPlanned } from '#tests/helpers/stand-in-failures.ts';
 
 describe('sentry', () => {
@@ -16,9 +16,9 @@ describe('sentry', () => {
         assert.strictEqual(sent.length, 1);
         assert.strictEqual(sent[0]?.url, TEST_ENVELOPE_URL);
         assert.include(sent[0]?.auth, 'sentry_key=abc123');
-        assert.isTrue(sentText(sent, '"type":"event"'));
-        assert.isTrue(sentText(sent, '"type":"TypeError"'));
-        assert.isTrue(sentText(sent, '"handled":true'));
+        assert.isTrue(holdsText(sent, '"type":"event"'));
+        assert.isTrue(holdsText(sent, '"type":"TypeError"'));
+        assert.isTrue(holdsText(sent, '"handled":true'));
       });
     });
 
@@ -67,8 +67,8 @@ describe('sentry', () => {
       return Effect.gen(function* () {
         const { sent } = yield* runWithSentry(QuotaReached.make({}).pipe(Cause.fail, captureCause));
 
-        assert.isTrue(sentText(sent, '"type":"QuotaReached"'));
-        assert.isTrue(sentText(sent, '"level":"warning"'));
+        assert.isTrue(holdsText(sent, '"type":"QuotaReached"'));
+        assert.isTrue(holdsText(sent, '"level":"warning"'));
       });
     });
 
@@ -77,8 +77,8 @@ describe('sentry', () => {
         const cause = Cause.fail(PaymentDeclined.make({})).pipe(Cause.combine(Cause.die(RetryPlanned.make({}))));
         const { sent } = yield* runWithSentry(captureCause(cause));
 
-        assert.isTrue(sentText(sent, '"type":"PaymentDeclined"'));
-        assert.isTrue(sentText(sent, '"level":"error"'));
+        assert.isTrue(holdsText(sent, '"type":"PaymentDeclined"'));
+        assert.isTrue(holdsText(sent, '"level":"error"'));
       });
     });
 
@@ -86,7 +86,7 @@ describe('sentry', () => {
       return Effect.gen(function* () {
         const { sent } = yield* runWithSentry(RetryPlanned.make({}).pipe(Effect.withErrorReporting, Effect.ignore));
 
-        assert.isTrue(sentText(sent, '"level":"info"'));
+        assert.isTrue(holdsText(sent, '"level":"info"'));
       });
     });
 
@@ -94,7 +94,7 @@ describe('sentry', () => {
       return Effect.gen(function* () {
         const { sent } = yield* runWithSentry(captureCause(Cause.die(new TypeError('x is undefined'))));
 
-        assert.isTrue(sentText(sent, '"level":"error"'));
+        assert.isTrue(holdsText(sent, '"level":"error"'));
       });
     });
 
@@ -135,16 +135,16 @@ describe('sentry', () => {
           },
         );
 
-        assert.isTrue(sentText(sent, '"formatted":"checkout started"'));
-        assert.isTrue(sentText(sent, '"region":"eu"'));
-        assert.isTrue(sentText(sent, '"route":"/checkout"'));
-        assert.isTrue(sentText(sent, '"id":"user-1"'));
-        assert.isTrue(sentText(sent, '"level":"warning"'));
-        assert.isTrue(sentText(sent, '"attempt":2'));
-        assert.isTrue(sentText(sent, '"cart":{"items":3}'));
-        assert.isTrue(sentText(sent, '"fingerprint":["checkout"]'));
-        assert.isTrue(sentText(sent, '"environment":"test"'));
-        assert.isTrue(sentText(sent, '"release":"site@1.0.0"'));
+        assert.isTrue(holdsText(sent, '"formatted":"checkout started"'));
+        assert.isTrue(holdsText(sent, '"region":"eu"'));
+        assert.isTrue(holdsText(sent, '"route":"/checkout"'));
+        assert.isTrue(holdsText(sent, '"id":"user-1"'));
+        assert.isTrue(holdsText(sent, '"level":"warning"'));
+        assert.isTrue(holdsText(sent, '"attempt":2'));
+        assert.isTrue(holdsText(sent, '"cart":{"items":3}'));
+        assert.isTrue(holdsText(sent, '"fingerprint":["checkout"]'));
+        assert.isTrue(holdsText(sent, '"environment":"test"'));
+        assert.isTrue(holdsText(sent, '"release":"site@1.0.0"'));
       });
     });
 
@@ -166,7 +166,7 @@ describe('sentry', () => {
           }).pipe(Effect.andThen(captureMessage('checkout started'))),
         );
 
-        assert.isTrue(sentText(sent, '"message":"cart opened"'));
+        assert.isTrue(holdsText(sent, '"message":"cart opened"'));
       });
     });
 
@@ -178,7 +178,7 @@ describe('sentry', () => {
           }).pipe(withIsolationScope, Effect.andThen(captureMessage('checkout started'))),
         );
 
-        assert.isFalse(sentText(sent, '"message":"cart opened"'));
+        assert.isFalse(holdsText(sent, '"message":"cart opened"'));
       });
     });
 
@@ -209,10 +209,10 @@ describe('sentry', () => {
           },
         );
 
-        assert.isFalse(sentText(sent, '"message":"first"'));
-        assert.isTrue(sentText(sent, '"message":"second"'));
-        assert.isTrue(sentText(sent, '"message":"third"'));
-        assert.isFalse(sentText(sent, '"message":"secret"'));
+        assert.isFalse(holdsText(sent, '"message":"first"'));
+        assert.isTrue(holdsText(sent, '"message":"second"'));
+        assert.isTrue(holdsText(sent, '"message":"third"'));
+        assert.isFalse(holdsText(sent, '"message":"secret"'));
       });
     });
 
@@ -228,9 +228,9 @@ describe('sentry', () => {
       return Effect.gen(function* () {
         const { sent } = yield* runWithSentry(PaymentDeclined.make({}).pipe(Effect.withErrorReporting, Effect.ignore));
 
-        assert.isTrue(sentText(sent, '"type":"PaymentDeclined"'));
-        assert.isTrue(sentText(sent, '"handled":false'));
-        assert.isTrue(sentText(sent, '"level":"error"'));
+        assert.isTrue(holdsText(sent, '"type":"PaymentDeclined"'));
+        assert.isTrue(holdsText(sent, '"handled":false'));
+        assert.isTrue(holdsText(sent, '"level":"error"'));
       });
     });
 
@@ -238,7 +238,7 @@ describe('sentry', () => {
       return Effect.gen(function* () {
         const { sent } = yield* runWithSentry(QuotaReached.make({}).pipe(Effect.withErrorReporting, Effect.ignore));
 
-        assert.isTrue(sentText(sent, '"level":"warning"'));
+        assert.isTrue(holdsText(sent, '"level":"warning"'));
       });
     });
 
@@ -248,11 +248,11 @@ describe('sentry', () => {
         const { sent } = yield* runWithSentry(cause.pipe(Effect.failCause, Effect.withErrorReporting, Effect.exit));
 
         const crash = Array.filter(sent, (envelope) => {
-          return sentText([envelope], '"type":"TypeError"');
+          return holdsText([envelope], '"type":"TypeError"');
         });
 
         assert.lengthOf(crash, 1);
-        assert.isTrue(sentText(crash, '"level":"error"'));
+        assert.isTrue(holdsText(crash, '"level":"error"'));
       });
     });
 

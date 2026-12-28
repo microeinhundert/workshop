@@ -61,7 +61,7 @@ const fieldValue = (issue: IssueDetails, name: string) => {
 /**
  * Whether an issue is in an active sprint.
  */
-const inActiveSprint = (issue: IssueDetails) => {
+const isInActiveSprint = (issue: IssueDetails) => {
   const sprints = pipe(fieldValue(issue, 'sprint'), Option.flatMap(decodeSprints), Option.getOrElse(Array.empty<Sprint>));
 
   return Array.some(sprints, (sprint) => {
@@ -122,7 +122,7 @@ const lacksSprint = (issue: IssueDetails, fields: RequiredFields) => {
     return false;
   }
 
-  return requires(fields, issueKeyProject(issue.key), 'sprint') && !inActiveSprint(issue);
+  return requires(fields, issueKeyProject(issue.key), 'sprint') && !isInActiveSprint(issue);
 };
 
 /**

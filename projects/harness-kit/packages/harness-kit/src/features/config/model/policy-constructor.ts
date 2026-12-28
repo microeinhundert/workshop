@@ -1,5 +1,5 @@
 import { entryConstructor } from '@microeinhundert/kit-foundation';
-import { type Duration, type FileSystem, Function, Option, type Path, Predicate, Result, type Schema } from 'effect';
+import { type Duration, type FileSystem, Function, Option, type Path, Result, type Schema } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
@@ -35,6 +35,11 @@ export interface ConstructedEntry {
    */
   readonly configFolder: Option.Option<string>;
   /**
+   * The fail mode of the entry's Policy, which a rule reads only to answer for itself what the dispatcher would answer
+   * by it: a command that did not finish.
+   */
+  readonly failMode: FailMode;
+  /**
    * The entry's id, which a stop check keys its marker by (`stopCheck`).
    */
   readonly id: PolicyId;
@@ -43,16 +48,22 @@ export interface ConstructedEntry {
    * Policy's allow items in its allow file).
    */
   readonly override: Option.Option<PolicyOverride>;
+  /**
+   * The timeout of the entry's Policy, which a rule reads only to end what it runs before the dispatcher ends the rule.
+   */
+  readonly timeout: Duration.Duration;
 }
 
 /**
  * The entry `requireRule` builds a rule for: the id is the constructor's name when none is given, as in a test of the
- * rule alone, and the override and the configuration's folder none.
+ * rule alone, the fail mode and the timeout the constructor's, and the override and the configuration's folder none.
  */
 export interface RuleEntry {
   readonly configFolder?: string;
+  readonly failMode?: FailMode;
   readonly id?: PolicyId;
   readonly override?: PolicyOverride;
+  readonly timeout?: Duration.Duration;
 }
 
 /**
@@ -94,7 +105,7 @@ export interface PolicyConstructor<Options = unknown> {
    */
   readonly requireOptions: (options: Schema.Json) => Result.Result<void, Schema.SchemaError>;
   /**
-   * Decodes the entry's options and builds the Policy's rule from them and the entry's `id` and `override`
+   * Decodes the entry's options and builds the Policy's rule from them and the entry's other fields
    * ({@link RuleEntry}).
    */
   readonly requireRule: (options: Schema.Json, entry?: RuleEntry) => Result.Result<PolicyRule, Schema.SchemaError>;
@@ -121,7 +132,7 @@ export interface PolicyConstructorDefinition<Options> {
    */
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
   /**
-   * Builds the Policy's rule from decoded options and the entry's `id` and `override` ({@link ConstructedEntry}).
+   * Builds the Policy's rule from decoded options and the entry's other fields ({@link ConstructedEntry}).
    */
   readonly make: (options: Options, entry: ConstructedEntry) => PolicyRule;
   readonly name: PolicyConstructorName;
@@ -141,16 +152,25 @@ export interface PolicyConstructorDefinition<Options> {
 }
 
 /**
- * The `requireRule` of a constructor: decodes written options and builds the rule from them and the entry's id (the
- * constructor's name when none is given) and override.
+ * The timeout of a constructor's Policy for decoded options: the one it derives from them, else its own.
+ */
+const derivedTimeout = <Options>({ timeout, timeoutOf = Function.constant(timeout) }: PolicyConstructorDefinition<Options>, options: Options) => {
+  return timeoutOf(options);
+};
+
+/**
+ * The `requireRule` of a constructor: decodes written options and builds the rule from them and the entry, whose id is
+ * the constructor's name when it gives none, and whose fail mode and timeout are then the constructor's.
  */
 const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>, decodeOptions: (options: Schema.Json) => Result.Result<Options, Schema.SchemaError>): PolicyConstructor['requireRule'] => {
   return (options, entry = {}) => {
     return Result.map(decodeOptions(options), (decoded) => {
       return definition.make(decoded, {
         configFolder: Option.fromUndefinedOr(entry.configFolder),
+        failMode: entry.failMode ?? definition.failMode,
         id: entry.id ?? PolicyIdSchema.make(definition.name),
         override: Option.fromUndefinedOr(entry.override),
+        timeout: entry.timeout ?? derivedTimeout(definition, decoded),
       });
     });
   };
@@ -164,7 +184,6 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>, 
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor<Options> => {
   const generic = entryConstructor(definition);
   const { decodeOptions } = generic;
-  const { timeoutOf } = definition;
 
   return {
     decodeOptions,
@@ -178,13 +197,11 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
     },
     requireRule: ruleBuilder(definition, decodeOptions),
     timeoutFor: (options) => {
-      if (Predicate.isUndefined(timeoutOf)) {
-        return definition.timeout;
-      }
-
       return Result.match(decodeOptions(options), {
         onFailure: Function.constant(definition.timeout),
-        onSuccess: timeoutOf,
+        onSuccess: (decoded) => {
+          return derivedTimeout(definition, decoded);
+        },
       });
     },
   };

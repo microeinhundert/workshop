@@ -5,7 +5,7 @@ import type { VersionReference } from '#src/features/approval/model/version-refe
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { declaredFiles } from '#src/features/observe/lib/observe-files.ts';
 import { releaseDeployments } from '#src/features/observe/lib/observe-project.ts';
-import { deploymentOf, heldByNpm, isFilesDeployment } from '#src/features/observe/model/deployments.ts';
+import { deploymentOf, isFilesDeployment, isHeldByNpm } from '#src/features/observe/model/deployments.ts';
 import { requireVersionLane } from '#src/features/plan/model/files-version-lane.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { filesTargetOf, pagesTargetOf } from '#src/features/plan/model/release-lanes.ts';
@@ -144,7 +144,7 @@ export const filesVersionOf = Effect.fn('filesVersionOf')(function* (config: Rel
 
   return yield* versionInLane(config, reference, {
     deployment,
-    held: !isDeclared && heldByNpm(deployments, workspace)(version),
+    held: !isDeclared && isHeldByNpm(deployments, workspace)(version),
     release: release.value,
   });
 });

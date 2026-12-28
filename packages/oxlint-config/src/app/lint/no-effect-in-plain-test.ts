@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { listContainsNode } from '../../shared/lib/node-types.ts';
+import { listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest/vitest-scoped-tests.ts';
@@ -93,7 +93,7 @@ const isPlainTestCallback = (references: References, callback: ESTree.Node): boo
     return false;
   }
 
-  if (!listContainsNode(parent.arguments, callback)) {
+  if (!listsNode(parent.arguments, callback)) {
     return false;
   }
 

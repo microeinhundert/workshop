@@ -41,10 +41,10 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages', (it) =
       assert.include(cli, 'id="exit-codes"');
       assert.include(configuration, '<title>Configuration | workspace-checks</title>');
       assert.include(configuration, 'id="top-level-keys"');
-      assert.include(configuration, 'consumptionPoints');
+      assert.include(visibleText(configuration), 'consumptionPoints');
       assert.include(checks, '<title>Built-in Checks | workspace-checks</title>');
       assert.include(checks, 'id="broken-link"');
-      assert.include(checks, 'skillsLock');
+      assert.include(visibleText(checks), 'skillsLock');
     });
   });
 

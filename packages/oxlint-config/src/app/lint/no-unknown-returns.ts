@@ -2,7 +2,7 @@ import { Array, HashSet, Option, Predicate } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { type FunctionSignature, functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
-import { createTypeAliasEnvironment, type ResolvedTypeMatcher, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedType, type ResolvedTypeMatcher, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Promise types whose settled value counts as the returned value.
@@ -35,7 +35,7 @@ export const noUnknownReturns = defineRule({
      * Reports a return type annotation that resolves to `unknown` or a promise of it.
      */
     const checkReturnType = ({ returnType }: FunctionSignature) => {
-      if (Predicate.isNullish(returnType) || !resolvedTypeMatches(returnType.typeAnnotation, environment, UNKNOWN_RESULT)) {
+      if (Predicate.isNullish(returnType) || !matchesResolvedType(returnType.typeAnnotation, environment, UNKNOWN_RESULT)) {
         return;
       }
 

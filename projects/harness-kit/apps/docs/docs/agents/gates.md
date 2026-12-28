@@ -1,6 +1,8 @@
 # The gates run through the package scripts
 
-A bare `vp lint` stops with "needs the effecttsgo plugin", because the type-aware rules load only under `effect-tsgo --tsrs-lint`, which `npm run lint` adds. Lint, the type check and the tests read harness-kit's types and `dist/reference.json` from the kit's build, so build the kit first in a fresh checkout, or let turbo do it. `npm test` reads `dist/pages`, which `npm run build` writes under the same `DOCS_BASE_PATH`.
+A bare `vp lint` stops with "needs the effecttsgo plugin", because the type-aware rules load only under `effect-tsgo --tsrs-lint`, which `npm run lint` adds. Lint and the type check read harness-kit's types from the kit's build, so `npm run lint` and `npm run typecheck` first build the kit where its build is missing or older than its sources, and say so.
+
+`npm test` builds what it reads and what is missing or older than its sources: the kit, whose build writes `dist/reference.json`, then the site in `dist/pages`, under the `DOCS_BASE_PATH` of the run. A current build it leaves alone. `npx vp test` builds neither: on an older site the built-site suites fail with `SiteNotBuilt`, and on a reference of another shape than the docs read the run stops, each naming the command that builds it. A reference that is older but reads the same goes unnoticed there, so build the kit after changing it.
 
 A suite also runs from the repository root, as a worktree agent that cannot `cd` runs it: `npx vp test <file> --root projects/harness-kit/apps/docs`. `vite.config.ts` sets Vite's `root` to this directory, where React Router finds its configuration, and the test run's setup (the shell's `generated-pages-setup.ts`) makes it the working directory the suites read `content/`, `examples/` and `dist/` from.
 

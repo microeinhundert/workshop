@@ -213,18 +213,18 @@ const settledBy = (plan: ReleasePlan, workspace: string): readonly LaneSettled[]
   /**
    * Whether a settled version is the target's.
    */
-  const ours = (entry: LaneSettled) => {
+  const isOfTarget = (entry: LaneSettled) => {
     return entry.workspace === workspace;
   };
 
   const approvals = pipe(
-    Array.filter(plan.approved, ours),
+    Array.filter(plan.approved, isOfTarget),
     Array.sortWith((entry) => {
       return entry.version;
     }, VersionOrder),
   );
 
-  return Array.appendAll(approvals, Array.filter(plan.deploys, ours));
+  return Array.appendAll(approvals, Array.filter(plan.deploys, isOfTarget));
 };
 
 /**

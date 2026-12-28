@@ -6,7 +6,7 @@ import { identifierName } from '../identifier-name.ts';
 import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References, typeReferences } from '../references.ts';
 import { returnedExpressions } from '../returned-expressions.ts';
 import { isImportBinding } from '../scope.ts';
-import { createTypeAliasEnvironment, resolvedTypeMatches, type TypeAliasEnvironment } from '../type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedType, type TypeAliasEnvironment } from '../type-alias-resolution.ts';
 
 /**
  * What a rule run reads names and types through: the references to the `effect` package for values and for types, the
@@ -89,7 +89,7 @@ const DATA_FIRST_ARITIES: readonly (readonly [string, number])[] = [
  * alias of the module (`type DeployResult = Result.Result<Deploy, Refused>`).
  */
 export const isResultType = (scope: Scope, type: ESTree.TSType): boolean => {
-  return resolvedTypeMatches(type, scope.typeAliases, (resolved) => {
+  return matchesResolvedType(type, scope.typeAliases, (resolved) => {
     return Match.value(resolved).pipe(
       Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
         return isReferenceTo(scope.typeReferences, typeName, RESULT_TYPES);
@@ -130,7 +130,7 @@ const isForeignName = (scope: Scope, typeName: ESTree.TSTypeName): boolean => {
  * module than `effect`: an alias declared there may be a `Result`, which a rule linting one file cannot see.
  */
 export const isForeignType = (scope: Scope, type: ESTree.TSType): boolean => {
-  return resolvedTypeMatches(type, scope.typeAliases, (resolved) => {
+  return matchesResolvedType(type, scope.typeAliases, (resolved) => {
     return Match.value(resolved).pipe(
       Match.discriminator('type')('TSTypeReference', ({ typeName }) => {
         return isForeignName(scope, typeName);

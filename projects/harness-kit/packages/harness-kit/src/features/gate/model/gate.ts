@@ -1,4 +1,4 @@
-import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
+import { DigitsNumberSchema, isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 /**
@@ -142,16 +142,6 @@ export const GatesConfigSchema = Schema.Struct({
 export type GatesConfig = typeof GatesConfigSchema.Type;
 
 /**
- * Whether a JSON value is an array.
- */
-const isJsonArray = Schema.is(Schema.Array(Schema.Json));
-
-/**
- * A JSON value as an object; none for any other value.
- */
-const asJsonObject = Schema.decodeUnknownOption(Schema.JsonObject);
-
-/**
  * Reads the index of an array's element from the key of a path; none for any other key.
  */
 const decodeIndex = Schema.decodeOption(DigitsNumberSchema);
@@ -166,7 +156,7 @@ const childAt = (value: Schema.Json, key: string): Option.Option<Schema.Json> =>
     });
   }
 
-  return Option.flatMap(asJsonObject(value), (object) => {
+  return Option.flatMap(Option.liftPredicate(value, isJsonObject), (object) => {
     return Record.get(object, key);
   });
 };
@@ -194,12 +184,12 @@ export const withDerived = (gates: readonly Gate[], derived: readonly Gate[]) =>
   /**
    * Whether two gates run the same command line.
    */
-  const sameRun = (first: Gate, second: Gate) => {
+  const isSameRun = (first: Gate, second: Gate) => {
     return first.run === second.run;
   };
 
-  const added = Array.filter(Array.dedupeWith(derived, sameRun), (gate) => {
-    return !Array.containsWith(sameRun)(gates, gate);
+  const added = Array.filter(Array.dedupeWith(derived, isSameRun), (gate) => {
+    return !Array.containsWith(isSameRun)(gates, gate);
   });
 
   return Array.appendAll(gates, added);

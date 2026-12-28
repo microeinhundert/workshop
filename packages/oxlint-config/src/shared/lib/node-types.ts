@@ -12,7 +12,7 @@ export const containsNode = Option.containsWith(Equivalence.strictEqual<ESTree.N
 /**
  * Whether a list holds the given node itself, by identity, for the same reasons as `containsNode`.
  */
-export const listContainsNode = Array.containsWith(Equivalence.strictEqual<ESTree.Node>());
+export const listsNode = Array.containsWith(Equivalence.strictEqual<ESTree.Node>());
 
 /**
  * The syntax-tree node of a type.

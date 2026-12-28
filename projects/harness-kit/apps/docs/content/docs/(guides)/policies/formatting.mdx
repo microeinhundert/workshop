@@ -5,14 +5,15 @@ description: format-on-edit formats each file the agent edits with the project's
 
 Get every file the agent edits formatted by your project's formatter, so diffs stay clean and lint does not fail at the end of the turn. `format-on-edit` runs the formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
 
-<Callout title="Never blocking">It allows every call and formats once the call is answered.</Callout>
+<Callout title="Never blocking">It allows every call, and an edit stands whatever the formatter does.</Callout>
 
 <Callout title="API reference">The defaults and every option, with its type: [`format-on-edit`](/docs/reference/policies/format-on-edit).</Callout>
 
 ## Format edited files
 
 <Callout type="warn" title="Vite+ projects">
-  A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
+  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`. To make it format as `vp fmt` does, export that block from a file `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a formatter
+  that runs `vp fmt`, as the example does.
 </Callout>
 
 Name the formatters your project uses. The first one that takes the edited file runs:
@@ -23,17 +24,41 @@ The formatter must be installed first: a program below `node_modules/` needs `np
 
 <Cards>
   <Card title="Recipe: format every edited file" href="/docs/recipes/format-edited-files" />
+  <Card title="Recipe: format C++ on every edit" href="/docs/recipes/format-cpp" />
 </Cards>
 
 ## What the agent reads
 
-Nothing: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`, and the formatter's output and exit code are ignored.
+Nothing where the formatter exits with 0: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`.
 
-When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
+A formatter that exits with another code, as on a file it cannot parse, tells the agent so. The edit stands, and the agent reads the first lines of what the formatter wrote as <Decision kind="context" />:
 
-```text title="What the session shows"
+```text title="What the agent reads"
+format-on-edit: node_modules/.bin/vp exited with code 2 on `src/cart.ts`, so the file may not be formatted. The edit stands. What node_modules/.bin/vp wrote:
+
+  x Unexpected token
+   ,-[src/cart.ts:2:13]
+ 1 | export const total = (a, b) => {
+ 2 |   return a +;
+   :             ^
+ 3 | };
+   `----
+Error occurred when checking code style in the above files.
+```
+
+After a `Bash` call that wrote several such files, it reads this for the first three and the names of the rest.
+
+When the program is not installed, the agent is told once in a session for each program and each working copy, with what to do about it:
+
+```text title="What the agent reads"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
+
+The agent is not told any other note. They are in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log):
+
+- a program that is still missing at a later edit
+- a formatter that cannot start, that a signal ends, or that outlasts `deadlineMillis` (10 seconds)
+- a `Bash` call that wrote more files than `shellWritesLimit`
 
 A file in a linked worktree of the repository (`git worktree`) is formatted there, by the formatter installed in that worktree and with its configuration, wherever the session started.
 
@@ -46,7 +71,7 @@ A generator, a script or a heredoc writes files the edit tools never see. Set `s
 - A file that was already changed before the call and the call did not touch is left alone, and so is a file git ignores.
 - A call that runs in a linked worktree of the repository (`git worktree`) is judged there: the worktree's files are formatted, in the worktree, and what other sessions change in the main checkout meanwhile is left alone.
 - Nothing is formatted while a merge, a rebase or a cherry-pick is in progress.
-- At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted and a note names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
+- At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted, and a note in Claude Code's debug log names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
 - The mark is kept in the session's state, one per Policy, folder it works in and tool call. So `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark, and a Policy limited by `stack` or `whenFile` formats in every folder a command writes in. Outside a git working copy nothing is marked or formatted.
 
 ## Turn it off
@@ -61,7 +86,14 @@ An agent that rewrites a file with `python3`, `sed -i` or `printf … > file` sk
 
 <Callout title="API reference">The defaults and every option, with its type: [`shell-edits`](/docs/reference/policies/shell-edits).</Callout>
 
-It judges by what the working copy the call ran in shows, so an agent in a linked worktree never hears of what other sessions change in the main checkout. A file git ignores or does not track (a build's outputs, an install) is never named. On a line that runs none of `editors` (interpreters, stream editors and `tee` by default), only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
+It judges by what the working copy the call ran in shows, so an agent in a linked worktree never hears of what other sessions change in the main checkout. A file git ignores or does not track (a build's outputs, an install) is never named.
+
+What the line runs decides which of the changed files are named:
+
+- **An editor** (one of `editors`, by default interpreters and stream editors) has every tracked file the call changed named.
+- **A stream editor that only filters** does not count: `sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`. It counts all the same where the line also writes into a file and moves or copies one (`sed … a.ts > tmp && mv tmp a.ts`).
+- **`tee` and `sponge`**, which are among the default `editors`, write only the files they are given, so of the changed files only those are named.
+- **Without an editor**, only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
 
 The agent reads <Decision kind="context" />:
 
@@ -73,32 +105,40 @@ This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's
 
 What it still gets wrong:
 
-- A line that runs an editor is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`).
+- A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `tee src/*.ts`).
+- A file that a filter's own program names (`sed 'w a.ts'`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable (`sed $FLAGS …`) are not seen.
 - An editor started by another program (`npm run codemod`, `npx jscodeshift`) is not seen, unless its name is in `editors`.
 - A file another process changed while the call ran (a second agent in the same checkout, a watcher) counts as the call's.
 - A file the command changed in another checkout than the one it ran in is not seen, such as one of the main checkout edited by its absolute path from a worktree.
 
 ## Choose and write formatters
 
-`formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file.
+`formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file, or one of them where it names several.
 
-| Preset       | Runs                                                                | Takes                                                      |
-| ------------ | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `prettier`   | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                                 |
-| `biome`      | `node_modules/.bin/biome format --write`                            | where `biome.json` is                                      |
-| `oxfmt`      | `node_modules/.bin/oxfmt --write`                                   | every file; reads only `.oxfmtrc.json` or `.oxfmtrc.jsonc` |
-| `standardrb` | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                       |
-| `rubocop`    | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where `.rubocop.yml` is                        |
-| `gofmt`      | `gofmt -w`                                                          | Go files                                                   |
-| `ruff`       | `ruff format`                                                       | Python files                                               |
+| Preset         | Runs                                                                | Takes                                                  |
+| -------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                             |
+| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is         |
+| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file                                             |
+| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                   |
+| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                  |
+| `gofmt`        | `gofmt -w`                                                          | Go files                                               |
+| `ruff`         | `ruff format`                                                       | Python files                                           |
+| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
 
-A preset's `glob` and `whenFile` can be replaced in the entry. To write a formatter out:
+`oxfmt` reads `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`, and formats with its defaults where your project has none of them.
+
+No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
+
+Write `glob` or `whenFile` beside `preset` to replace the preset's own. Standard needs no configuration, but its preset does not run without a `.standard.yml`: name a file your project has instead, as in `{ preset: 'standardrb', whenFile: 'Gemfile' }`. Do the same where a tool's configuration is not in the Policy's folder.
+
+To write a formatter out:
 
 | Option        | What it does                                                                           |
 | ------------- | -------------------------------------------------------------------------------------- |
 | `run`         | the program and its arguments; one must hold `{file}`, the edited file's absolute path |
 | `glob`        | one glob or a list, relative to the Policy's folder, of the files it takes             |
-| `whenFile`    | a file the folder must hold for it to take a file                                      |
+| `whenFile`    | a file the folder must hold for it to take a file, or a list of which it must hold one |
 | `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file          |
 | `missingHint` | what to do when the program is missing                                                 |
 
@@ -106,5 +146,5 @@ A preset's `glob` and `whenFile` can be replaced in the entry. To write a format
 
 ## Related
 
-- [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` does not format, since formatting happens after the answer.
+- [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` does not format, since formatting happens after the decision.
 - [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

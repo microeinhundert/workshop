@@ -6,7 +6,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { bareReferences, type ReferenceScan } from '#src/features/references/model/bare-references.ts';
 import { transcriptReply } from '#src/features/references/model/final-reply.ts';
-import { ReferenceKindSchema, type ReferencesOptions } from '#src/features/references/model/references-options.ts';
+import type { ReferencesOptions } from '#src/features/references/model/references-options.ts';
 import type { Objection, StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -70,7 +70,7 @@ const keyPattern = Effect.gen(function* () {
  * What the scan looks for: tracker keys only where prefixes are known, so the tracker is asked only then.
  */
 const referenceScan = Effect.fnUntraced(function* (options: ReferencesOptions) {
-  const kinds = options.kinds ?? ReferenceKindSchema.literals;
+  const { kinds } = options;
   const prefixes = Array.contains(kinds, 'tracker_key') ? yield* keyPrefixes(options) : [];
 
   const scan: ReferenceScan = {

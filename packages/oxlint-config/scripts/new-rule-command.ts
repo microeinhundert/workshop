@@ -2,7 +2,7 @@ import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect
 import { Argument, Command, Flag } from 'effect/cli';
 
 import { isRuleName } from '../src/features/rule-scaffold/lib/rule-name.ts';
-import { type NewRule, registerRule, registryHasRoom, registryParts, RuleArea, RuleLevel } from '../src/features/rule-scaffold/lib/rule-registry.ts';
+import { hasRoomForRule, type NewRule, registerRule, registryParts, RuleArea, RuleLevel } from '../src/features/rule-scaffold/lib/rule-registry.ts';
 import { ruleModule, ruleSuite } from '../src/features/rule-scaffold/lib/rule-templates.ts';
 import { RuleNotScaffolded } from './new-rule-failures.ts';
 
@@ -108,7 +108,7 @@ const readRegistries = Effect.fn('readRegistries')(function* (files: RuleFiles) 
 const registryWithRoom = (registries: readonly Registry[], request: ScaffoldRequest) => {
   return Option.match(
     Array.findFirst(registries, ({ source }) => {
-      return registryHasRoom(source, request);
+      return hasRoomForRule(source, request);
     }),
     {
       onNone: () => {

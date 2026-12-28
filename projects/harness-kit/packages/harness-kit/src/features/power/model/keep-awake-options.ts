@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Duration, Schema } from 'effect';
+import { Duration, Effect, Schema } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
@@ -44,11 +44,9 @@ export const KeepAwakeOptionsSchema = Schema.Struct({
       description: 'The keep-awake command, its program and arguments; when absent, the first the machine has of `caffeinate -i -t 3600` and `systemd-inhibit --what=idle … sleep 3600`.',
     })
     .pipe(Schema.optionalKey),
-  rearmOnStopBlock: Schema.optionalKey(
-    Schema.Boolean.annotate({
-      description: 'Whether a stop that a stop check blocks keeps the machine awake for the turn that goes on (`true` when absent); `false` releases it at every stop.',
-    }),
-  ),
+  rearmOnStopBlock: Schema.Boolean.annotate({
+    description: 'Whether a stop that a stop check blocks keeps the machine awake for the turn that goes on; `false` releases it at every stop.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
 });
 
 /**

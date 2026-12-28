@@ -176,7 +176,7 @@ const rankOf = Standing.$match({
 /**
  * Whether a standing is a role the asked role takes an issue back from, as `regressFrom` lists.
  */
-const regressed = (standing: Standing, wanted: BoardRole, options: StatusSyncOptions) => {
+const isRegressed = (standing: Standing, wanted: BoardRole, options: StatusSyncOptions) => {
   const from = Option.getOrElse(Record.get(options.regressFrom, wanted.role), Array.empty<string>);
 
   return Standing.$match(standing, {
@@ -216,7 +216,7 @@ export const owedRole = (issue: IssueStage, options: StatusSyncOptions): Option.
       const behind = rankOf(standing) < wanted.rank;
 
       return Option.liftPredicate(wanted, () => {
-        return behind || regressed(standing, wanted, options);
+        return behind || isRegressed(standing, wanted, options);
       });
     });
   });

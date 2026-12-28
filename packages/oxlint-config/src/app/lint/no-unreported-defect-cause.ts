@@ -104,7 +104,7 @@ const isNotCall = (call: ESTree.CallExpression) => {
 /**
  * Whether an earlier step of the `pipe` a handler call is a step of observes the cause.
  */
-const reportedInPipe = (references: References, call: ESTree.CallExpression): boolean => {
+const isReportedInPipe = (references: References, call: ESTree.CallExpression): boolean => {
   return pipe(
     Option.fromNullishOr(call.parent),
     Option.filter(isNodeOfType('CallExpression')),
@@ -124,7 +124,7 @@ const reportedInPipe = (references: References, call: ESTree.CallExpression): bo
 /**
  * Whether the effect a handler call is given first observes the cause: an observer, or a `pipe` with one.
  */
-const reportedInEffect = (references: References, call: ESTree.CallExpression): boolean => {
+const isReportedInEffect = (references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(Array.head(call.arguments), (effect) => {
     const unwrapped = unwrapSyntax(effect);
 
@@ -145,8 +145,8 @@ const reportedInEffect = (references: References, call: ESTree.CallExpression): 
 /**
  * Whether an observer of the cause runs before the handler call.
  */
-const reportedBefore = (references: References, call: ESTree.CallExpression): boolean => {
-  return reportedInPipe(references, call) || reportedInEffect(references, call);
+const isReportedBefore = (references: References, call: ESTree.CallExpression): boolean => {
+  return isReportedInPipe(references, call) || isReportedInEffect(references, call);
 };
 
 /**
@@ -231,7 +231,7 @@ export const noUnreportedDefectCause = defineRule({
             return ignoresDefect(references, handler);
           });
 
-        if (ignored && !reportedBefore(references, node)) {
+        if (ignored && !isReportedBefore(references, node)) {
           context.report({
             messageId: 'ignoredDefect',
             node,
@@ -244,7 +244,7 @@ export const noUnreportedDefectCause = defineRule({
           return readsOnlyTypedFailure(references, node, found);
         });
 
-        if (readsOnlyTyped && !reportedBefore(references, node)) {
+        if (readsOnlyTyped && !isReportedBefore(references, node)) {
           context.report({
             messageId: 'unreportedDefect',
             node,

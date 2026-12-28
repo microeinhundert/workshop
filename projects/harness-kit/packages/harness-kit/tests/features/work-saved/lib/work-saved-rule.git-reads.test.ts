@@ -31,8 +31,10 @@ layer(SESSION_STATE_LAYER)('work-saved rule on injected git reads', (it) => {
 
       const rule = workSavedRuleWith(options, {
         configFolder: Option.none(),
+        failMode: WORK_SAVED_CONSTRUCTOR.failMode,
         id: PolicyIdSchema.make('work-saved'),
         override: Option.none(),
+        timeout: WORK_SAVED_CONSTRUCTOR.timeoutFor({}),
       });
 
       const failure = yield* rule(stop).pipe(Effect.provideService(GitReads, SILENT_GIT), placedAt(root), Effect.flip);

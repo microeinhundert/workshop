@@ -1,4 +1,4 @@
-import { absentWhenMissing } from '@microeinhundert/effect-kit';
+import { absentWhenMissing, filesBelow } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, HashMap, Option, Path, type PlatformError, String, Tuple } from 'effect';
 
 import { lastWritten } from '#src/shared/api/file-times.ts';
@@ -14,6 +14,13 @@ const RESPONSE_FILE_END = '.rsp';
  * the compile database does not.
  */
 const MAKEFILE_END = 'Makefile.bin';
+
+/**
+ * How the name of the dependency file of a source ends, which the compiler writes as it compiles the source, and
+ * nothing else does: neither the run that writes the compile database, which starts no compiler, nor clang-tidy, whose
+ * commands leave its flags out. That of a precompiled header, which comes first in a build, ends otherwise.
+ */
+const DEPENDENCY_FILE_END = '.cpp.d';
 
 /**
  * What the build tool adds to the name of a response file it replaces: the version before stays there.
@@ -39,21 +46,26 @@ interface BuildTimes {
 }
 
 /**
- * The files below the build's folder, none before the first build.
+ * The files below the build's folder, none before the first build. A folder in it that a build removes as they are
+ * listed counts as empty, and those of the others are still found.
  */
-const filesBelow = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const builtFiles = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
-
-  const listed = yield* absentWhenMissing(
-    fileSystem.readDirectory(folder, {
-      recursive: true,
-    }),
-  );
+  const listed = yield* absentWhenMissing(filesBelow(folder));
 
   return Array.map(Option.getOrElse(listed, Array.empty<string>), (name) => {
     return path.join(folder, name);
   });
+});
+
+/**
+ * Whether a build has compiled a source into the build's folder, as the dependency file tells that the compiler wrote
+ * with it: false before the first build, whatever a lint has left there.
+ */
+export const hasCompiledSource = Effect.fn('hasCompiledSource')(function* (folder: string) {
+  const files = yield* builtFiles(folder);
+
+  return Array.some(files, String.endsWith(DEPENDENCY_FILE_END));
 });
 
 /**
@@ -84,7 +96,7 @@ const timesOf = Effect.fnUntraced(function* (files: readonly string[]) {
  * When the response files and the makefiles below the build's folder were last written.
  */
 const buildTimes = Effect.fnUntraced(function* (folder: string) {
-  const files = yield* filesBelow(folder);
+  const files = yield* builtFiles(folder);
 
   const times: BuildTimes = {
     makefiles: yield* timesOf(Array.filter(files, String.endsWith(MAKEFILE_END))),

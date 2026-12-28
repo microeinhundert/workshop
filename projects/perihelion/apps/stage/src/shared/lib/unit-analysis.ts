@@ -7,8 +7,8 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
- * How many translation units clang-tidy analyses at once: one per performance core of the M2 Max, which analyses the
- * stage's three hundred units in about eleven minutes so.
+ * How many translation units clang-tidy analyses at once: one per performance core of the M2 Max. A lint of the stage
+ * then takes about 20 seconds to start and 2.0 to 2.6 seconds a unit on a quiet Mac.
  */
 const LINT_CONCURRENCY = 8;
 

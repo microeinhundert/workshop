@@ -23,8 +23,8 @@ interface PretestBuild<Failure = never, Services = never> {
  * does nothing when it is current, so `npm run test` neither fails on a stale `dist/` nor rebuilds a current one (the
  * turbo `test` task builds first, and finds it current). A rebuild's output is collected, not written, so that it does
  * not bury the test results below it: one line, led by the kit's name and printed before the build starts
- * (`announceRebuild`), says it rebuilds, for which package's step and what the check found (the first source that
- * differs from what the bundle was built from), and a failure carries the output.
+ * (`announceRebuild`), says that it builds, before which package's script and what the check found (the first source
+ * that differs from what the bundle was built from), and a failure carries the output.
  */
 export const buildIfStale = Effect.fn('buildIfStale')(function* <Failure = never, Services = never>(config: BundleConfig, step: PretestBuild<Failure, Services>) {
   const sources = yield* bundledSources(step.packageRoot, config);

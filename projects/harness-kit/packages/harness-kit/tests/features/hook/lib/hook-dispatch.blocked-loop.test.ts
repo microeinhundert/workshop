@@ -50,7 +50,7 @@ const holdLoop = Effect.sync(() => {
  * Gives the other run its answer once the loop is free again, from a fiber of its own.
  */
 const answerLater = (answer: Deferred.Deferred<void>) => {
-  return ANSWER_AFTER.pipe(Effect.sleep, Effect.andThen(Deferred.succeed(answer, undefined)), Effect.forkDetach);
+  return Deferred.succeed(answer, undefined).pipe(Effect.delay(ANSWER_AFTER), Effect.forkDetach);
 };
 
 /**
@@ -59,7 +59,7 @@ const answerLater = (answer: Deferred.Deferred<void>) => {
  */
 const busy = (answer: Deferred.Deferred<void>) => {
   return () => {
-    return Effect.sleep(Duration.millis(2)).pipe(Effect.andThen(holdLoop), Effect.andThen(answerLater(answer)), Effect.andThen(Effect.sleep(Duration.seconds(1))), Effect.as(ALLOW));
+    return holdLoop.pipe(Effect.delay(Duration.millis(2)), Effect.andThen(answerLater(answer)), Effect.andThen(Effect.sleep(Duration.seconds(1))), Effect.as(ALLOW));
   };
 };
 
@@ -68,7 +68,7 @@ const busy = (answer: Deferred.Deferred<void>) => {
  */
 const holdingThenDone = (answer: Deferred.Deferred<void>) => {
   return () => {
-    return Effect.sleep(Duration.millis(2)).pipe(Effect.andThen(holdLoop), Effect.andThen(answerLater(answer)), Effect.as(ALLOW));
+    return holdLoop.pipe(Effect.delay(Duration.millis(2)), Effect.andThen(answerLater(answer)), Effect.as(ALLOW));
   };
 };
 

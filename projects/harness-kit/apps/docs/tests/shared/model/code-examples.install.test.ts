@@ -54,11 +54,12 @@ interface CommandLine {
 }
 
 /**
- * Runs a command in the given folder with the given environment beside the test run's, and returns its exit code and
- * what it wrote; its standard input is empty.
+ * Runs a command in the given folder with the given environment beside the test run's, and returns what it wrote; its
+ * standard input is empty. Where the command fails, the case ends there, with the command and all it wrote: what comes
+ * next would only miss what the command did not do.
  */
-const runIn = (folder: string, { args, command }: CommandLine, env: Environment) => {
-  return runProcess(
+const succeedIn = Effect.fn('succeedIn')(function* (folder: string, { args, command }: CommandLine, env: Environment) {
+  const run = yield* runProcess(
     ChildProcess.make(command, args, {
       cwd: folder,
       env,
@@ -67,7 +68,13 @@ const runIn = (folder: string, { args, command }: CommandLine, env: Environment)
       stdin: 'ignore',
     }),
   );
-};
+
+  const line = Array.join([command, ...args], ' ');
+
+  assert.strictEqual(run.exitCode, 0, `\`${line}\` ended with ${run.exitCode}:\n${run.stderr}\n${run.stdout}`);
+
+  return run;
+});
 
 /**
  * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes
@@ -81,7 +88,7 @@ const makeInstallFixture = Effect.gen(function* () {
   const dist = yield* harnessKitDist;
   const kitFolder = path.dirname(dist);
 
-  const pack = yield* runIn(
+  yield* succeedIn(
     kitFolder,
     {
       args: ['pack', '--ignore-scripts', '--pack-destination', folder],
@@ -99,7 +106,6 @@ const makeInstallFixture = Effect.gen(function* () {
 
   const tarballs = Array.filter(files, String.endsWith('.tgz'));
 
-  assert.strictEqual(pack.exitCode, 0, pack.stderr);
   assert.lengthOf(tarballs, 1);
 
   const tarball = yield* fileSystem.readFile(path.join(folder, ...tarballs));
@@ -223,7 +229,7 @@ const installKit = Effect.fn('installKit')(function* (project: string, origin: s
   yield* fileSystem.writeFileString(path.join(project, '.npmrc'), `@microeinhundert:registry=${registry}\n`);
   yield* fileSystem.writeFileString(path.join(project, 'package.json'), '{ "name": "fixture", "private": true, "type": "module" }\n');
 
-  return yield* runIn(
+  return yield* succeedIn(
     project,
     {
       args: [path.resolve(INSTALLATION, 'install.sh')],
@@ -281,7 +287,7 @@ layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeService
         const install = yield* installKit(project, origin, cache);
         const environment = installEnvironment(project, cache);
 
-        const sync = yield* runIn(
+        yield* succeedIn(
           project,
           {
             args: ['harness-kit', 'settings', 'sync'],
@@ -290,7 +296,7 @@ layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeService
           environment,
         );
 
-        const check = yield* runIn(
+        const check = yield* succeedIn(
           project,
           {
             args: ['harness-kit', 'config', 'check'],
@@ -302,9 +308,7 @@ layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeService
         const settings = yield* fileSystem.readFileString(path.join(project, '.claude', 'settings.json'));
         const sent = yield* Ref.get(requests);
 
-        assert.strictEqual(install.exitCode, 0, install.stderr);
         assert.include(install.stdout, manifest.version);
-        assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
         assert.include(check.stdout, 'holds the hook entries and permission rules the configuration needs');
         assert.include(settings, 'node_modules/@microeinhundert/harness-kit/dist/cli.mjs');
         assert.isNotEmpty(sent);
@@ -329,9 +333,8 @@ layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeService
           () => {
             return Effect.gen(function* () {
               const project = yield* fileSystem.makeTempDirectoryScoped();
-              const install = yield* installKit(project, origin, cache);
 
-              assert.strictEqual(install.exitCode, 0, install.stderr);
+              yield* installKit(project, origin, cache);
 
               return yield* Ref.getAndSet(requests, []);
             });

@@ -1,7 +1,8 @@
+import { isJsonObject } from '@microeinhundert/effect-kit';
 import { STAGE_FUNCTIONS, type StageFieldFailure, type StageStruct } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Option, Record, Result, Schema, Tuple } from 'effect';
 
-import { type ExampleCall, isJsonObject } from '#tests/helpers/examples.ts';
+import type { ExampleCall } from '#tests/helpers/examples.ts';
 import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
 
 /**

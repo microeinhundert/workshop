@@ -1,7 +1,7 @@
 import { Array, Option, Result, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { releasedOnce } from '#src/features/observe/model/deployments.ts';
+import { haveReleased } from '#src/features/observe/model/deployments.ts';
 import type { ObservedState } from '#src/features/observe/model/observed-state.ts';
 import type { FilesInLane } from '#src/features/plan/model/files-version.ts';
 import { releasesFiles, requireObservedLane } from '#src/features/plan/model/release-lanes.ts';
@@ -29,7 +29,7 @@ const publishedWithoutFiles = (config: ReleaseConfig, { targets }: ObservedState
     }
 
     return Array.filter(observed.published, (version) => {
-      return releasedOnce(observed.deployments, version);
+      return haveReleased(observed.deployments, version);
     });
   });
 

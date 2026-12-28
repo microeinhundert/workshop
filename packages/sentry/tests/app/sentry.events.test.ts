@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { captureEvent, withTags } from '#src/app/sentry.ts';
-import { runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+import { holdsText, runWithSentry } from '#tests/helpers/recording-sentry.ts';
 
 describe('sentry', () => {
   describe('captureEvent', () => {
@@ -38,11 +38,11 @@ describe('sentry', () => {
         );
 
         assert.isTrue(Option.isSome(value));
-        assert.isTrue(sentText(sent, '"type":"TypeError"'));
-        assert.isTrue(sentText(sent, '"handled":false'));
-        assert.isTrue(sentText(sent, '"function":"render"'));
-        assert.isTrue(sentText(sent, '"level":"error"'));
-        assert.isTrue(sentText(sent, '"surface":"widget"'));
+        assert.isTrue(holdsText(sent, '"type":"TypeError"'));
+        assert.isTrue(holdsText(sent, '"handled":false'));
+        assert.isTrue(holdsText(sent, '"function":"render"'));
+        assert.isTrue(holdsText(sent, '"level":"error"'));
+        assert.isTrue(holdsText(sent, '"surface":"widget"'));
       });
     });
 
@@ -57,7 +57,7 @@ describe('sentry', () => {
           }),
         );
 
-        assert.isTrue(sentText(sent, '"level":"warning"'));
+        assert.isTrue(holdsText(sent, '"level":"warning"'));
       });
     });
 

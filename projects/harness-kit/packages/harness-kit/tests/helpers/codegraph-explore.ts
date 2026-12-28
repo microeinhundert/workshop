@@ -2,7 +2,7 @@ import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhunder
 import { Effect, Match, Option, Record } from 'effect';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
+import type { CodeGraphOptionsSchema } from '#src/features/codegraph/model/codegraph-options.ts';
 import { CODEGRAPH_EXPLORE_TOOL } from '#src/features/codegraph/model/codegraph-refusals.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
@@ -62,7 +62,7 @@ export const mainCheckout = temporaryDirectory({
  * Runs the Policy with the given options on a call of codegraph_explore from an agent in `cwd`, in a session started
  * in `project`, and returns its answer ({@link answerOf}).
  */
-export const exploreWith = (options: CodeGraphOptions) => {
+export const exploreWith = (options: typeof CodeGraphOptionsSchema.Encoded) => {
   return Effect.fnUntraced(function* (project: string, cwd: string, projectPath: Option.Option<string>) {
     const rule = yield* Effect.fromResult(CODEGRAPH_CONSTRUCTOR.requireRule(options));
 

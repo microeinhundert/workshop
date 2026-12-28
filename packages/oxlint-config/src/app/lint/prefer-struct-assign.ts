@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { globalTypeName } from '../../shared/lib/readonly-wrappers.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
-import { createTypeAliasEnvironment, resolvedTypeMatchesThrough } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedTypeThrough } from '../../shared/lib/type-alias-resolution.ts';
 import { variableTypeAnnotation } from '../../shared/lib/variable-bindings.ts';
 
 /**
@@ -15,7 +15,7 @@ const KEY_KEEPING_WRAPPERS = HashSet.make('Readonly');
  * Whether a type is `Partial<…>`, also through a type alias of the file or inside `Readonly<…>`.
  */
 const isPartial = (context: Context, type: ESTree.TSType): boolean => {
-  return resolvedTypeMatchesThrough(
+  return matchesResolvedTypeThrough(
     type,
     {
       environment: createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys),

@@ -1,10 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Function, Option, Result } from 'effect';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { Effect, FileSystem, Function, Result } from 'effect';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
-import { afterEdit, editedIn, formatConfig, formatOutcome, tidyProject, writeProgram } from '#tests/helpers/format-project.ts';
+import { afterEdit, editedIn, formatConfig, formatOutcome, tidyProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
@@ -124,24 +123,34 @@ layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
     });
   });
 
-  it.effect('a formatter that fails is ignored: the call is allowed and nothing is written', () => {
+  it.effect('a file whose name holds `$$` or `$&` reaches the formatter under its own name', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject();
+      const name = 'price$$list$&.ts';
+
+      yield* writeFiles(project.root, {
+        [name]: '',
+      });
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, name));
+
+      assert.deepStrictEqual(outcome.calls, [`tidy in ${project.root}: ${project.root}/${name}`]);
+    });
+  });
+
+  it.effect('a file whose name starts with `@` or a dash reaches the formatter by its absolute path, so it is read as no response file and no option', () => {
     return Effect.gen(function* () {
       const project = yield* tidyProject();
 
-      yield* writeProgram(
-        project,
-        'tidy',
-        unindent`
-          #!/bin/sh
-          echo 'cannot parse' >&2
-          exit 1
-        `,
-      );
+      yield* writeFiles(project.root, {
+        '--fix.ts': '',
+        '@types.ts': '',
+      });
 
-      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts'));
+      yield* formatOutcome(project, editedIn(project.root, '--fix.ts'));
+      const outcome = yield* formatOutcome(project, editedIn(project.root, '@types.ts'));
 
-      assert.deepStrictEqual(outcome.stderr, []);
-      assert.isTrue(Option.isNone(outcome.verdict.denial) && Option.isNone(outcome.verdict.stopBlock));
+      assert.deepStrictEqual(outcome.calls, [`tidy in ${project.root}: ${project.root}/--fix.ts`, `tidy in ${project.root}: ${project.root}/@types.ts`]);
     });
   });
 

@@ -1,14 +1,31 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Option, Schema, Tuple } from 'effect';
+import { Option, Schema } from 'effect';
 
-import { FILE_PLACEHOLDER, type Formatter, INSTALL_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
+import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
+import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
+import {
+  BIOME_MARKERS,
+  BUNDLE_EXEC,
+  CLANG_FORMAT_HINT,
+  CPP_HEADER_GLOBS,
+  CPP_MODULE_GLOBS,
+  CPP_SOURCE_GLOBS,
+  GO_GLOBS,
+  NODE_PACKAGE_HINT,
+  PYTHON_GLOBS,
+  RUBOCOP_MARKERS,
+  RUBY_GLOBS,
+  rubyHint,
+  RUFF_HINT,
+  STANDARD_MARKERS,
+} from '#src/features/project-tool/model/tool-ecosystems.ts';
 
 /**
  * The formatters the kit knows by name.
  */
-export const FormatterPresetNameSchema = Schema.Literals(['biome', 'gofmt', 'oxfmt', 'prettier', 'rubocop', 'ruff', 'standardrb']);
+export const FormatterPresetNameSchema = Schema.Literals(['biome', 'clang-format', 'gofmt', 'oxfmt', 'prettier', 'rubocop', 'ruff', 'standardrb']);
 
 /**
  * The name of a formatter the kit knows.
@@ -16,82 +33,67 @@ export const FormatterPresetNameSchema = Schema.Literals(['biome', 'gofmt', 'oxf
 export type FormatterPresetName = typeof FormatterPresetNameSchema.Type;
 
 /**
- * The Ruby files Standard and RuboCop take.
+ * The formatters the kit knows, by name. The program of each Node formatter is the project's own, found in its package
+ * manager's module folders, and its hint names that manager's install command. RuboCop, Ruff and Standard format a file
+ * named on their command line though the project excludes it, unless a flag forces the exclusion.
  */
-const RUBY_GLOBS = ['**/*.rb', '**/*.rake', '**/*.gemspec', '**/Gemfile', '**/Rakefile', '**/config.ru'];
-
-/**
- * Bundler's prefix, which runs a Ruby formatter at the version the lockfile pins.
- */
-const BUNDLE_EXEC = Option.some({
-  file: 'Gemfile.lock',
-  prefix: Tuple.make('bundle', 'exec'),
-});
-
-/**
- * What the note says when a formatter installed with the project's Node packages is missing.
- */
-const NODE_PACKAGE_HINT = Option.some(`run ${INSTALL_PLACEHOLDER}; a fresh worktree has no node_modules`);
-
-/**
- * What the note says when a Ruby formatter is missing and no lockfile pins it.
- */
-const rubyHint = (gem: string) => {
-  return Option.some(`add ${gem} to the Gemfile and run \`bundle install\`, or \`gem install ${gem}\``);
-};
-
-/**
- * The formatters the kit knows, by name. The program of each Node formatter is the project's own, found in its
- * package manager's module folders, and its hint names that manager's install command.
- */
-export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, Formatter>({
+export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTool>({
   biome: {
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     run: ['node_modules/.bin/biome', 'format', '--write', '--files-ignore-unknown=true', '--no-errors-on-unmatched', FILE_PLACEHOLDER],
-    whenFile: Option.some('biome.json'),
+    whenFiles: BIOME_MARKERS,
+    wrapIf: Option.none(),
+  },
+  'clang-format': {
+    globs: [...CPP_SOURCE_GLOBS, ...CPP_HEADER_GLOBS, ...CPP_MODULE_GLOBS],
+    missingHint: CLANG_FORMAT_HINT,
+    // Where no `.clang-format` covers a file, as where an entry replaces `whenFile`, clang-format would write LLVM's
+    // style.
+    run: ['clang-format', '-i', '--fallback-style=none', FILE_PLACEHOLDER],
+    whenFiles: ['.clang-format'],
     wrapIf: Option.none(),
   },
   gofmt: {
-    globs: ['**/*.go'],
+    globs: GO_GLOBS,
     missingHint: Option.some('install Go, which brings gofmt'),
     run: ['gofmt', '-w', FILE_PLACEHOLDER],
-    whenFile: Option.none(),
+    whenFiles: [],
     wrapIf: Option.none(),
   },
   oxfmt: {
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     run: ['node_modules/.bin/oxfmt', '--write', '--no-error-on-unmatched-pattern', FILE_PLACEHOLDER],
-    whenFile: Option.none(),
+    whenFiles: [],
     wrapIf: Option.none(),
   },
   prettier: {
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     run: ['node_modules/.bin/prettier', '--write', '--ignore-unknown', '--log-level', 'warn', FILE_PLACEHOLDER],
-    whenFile: Option.none(),
+    whenFiles: [],
     wrapIf: Option.none(),
   },
   rubocop: {
     globs: RUBY_GLOBS,
     missingHint: rubyHint('rubocop'),
-    run: ['rubocop', '--autocorrect', FILE_PLACEHOLDER],
-    whenFile: Option.some('.rubocop.yml'),
+    run: ['rubocop', '--autocorrect', '--force-exclusion', FILE_PLACEHOLDER],
+    whenFiles: RUBOCOP_MARKERS,
     wrapIf: BUNDLE_EXEC,
   },
   ruff: {
-    globs: ['**/*.py', '**/*.pyi'],
-    missingHint: Option.some('install Ruff, such as with `uv tool install ruff` or `pipx install ruff`'),
-    run: ['ruff', 'format', FILE_PLACEHOLDER],
-    whenFile: Option.none(),
+    globs: PYTHON_GLOBS,
+    missingHint: RUFF_HINT,
+    run: ['ruff', 'format', '--force-exclude', FILE_PLACEHOLDER],
+    whenFiles: [],
     wrapIf: Option.none(),
   },
   standardrb: {
     globs: RUBY_GLOBS,
     missingHint: rubyHint('standard'),
-    run: ['standardrb', '--fix', FILE_PLACEHOLDER],
-    whenFile: Option.some('.standard.yml'),
+    run: ['standardrb', '--fix', '--force-exclusion', FILE_PLACEHOLDER],
+    whenFiles: STANDARD_MARKERS,
     wrapIf: BUNDLE_EXEC,
   },
 });

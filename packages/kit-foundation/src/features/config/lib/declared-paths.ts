@@ -1,3 +1,4 @@
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Option, Path, pipe, Predicate, Record, type Schema, String } from 'effect';
 
 import type { LooseningResolvers } from '#src/features/config/model/entry-constructor.ts';
@@ -42,20 +43,6 @@ export const resolveDeclaredPath = Effect.fnUntraced(function* (file: string, ba
 });
 
 /**
- * Whether a JSON value is an array.
- */
-const isJsonArray = (json: Schema.Json): json is Schema.JsonArray => {
-  return Array.isArray(json);
-};
-
-/**
- * Whether a JSON value is an object; `Predicate.isObject` leaves arrays out.
- */
-const isJsonObject = (json: Schema.Json): json is Schema.JsonObject => {
-  return Predicate.isObject(json);
-};
-
-/**
  * Every path in a JSON value that starts with `./` or `../`, at any depth.
  */
 const relativeFiles = (value: Schema.Json): readonly string[] => {
@@ -88,7 +75,7 @@ const optionFiles = (options: Schema.Json | undefined): readonly string[] => {
 /**
  * Whether two folders are the same folder, as the loader names them.
  */
-const sameFolderName = (central: string, local: string) => {
+const isSameFolderName = (central: string, local: string) => {
   return central === local;
 };
 
@@ -115,7 +102,7 @@ export interface OverriddenOptions {
  * options alone cannot show. A path the extended entry does not name is left to the constructor's own comparison.
  */
 export const relativeFileLoosenings = (options: OverriddenOptions, folders: DeclaringFolders): readonly string[] => {
-  const sameFolder = Option.getOrElse(Option.zipWith(folders.central, folders.local, sameFolderName), Function.constTrue);
+  const sameFolder = Option.getOrElse(Option.zipWith(folders.central, folders.local, isSameFolderName), Function.constTrue);
 
   if (sameFolder) {
     return [];

@@ -100,7 +100,7 @@ type PlaceFields = KindFields & ScopeFields;
 /**
  * Whether an entry runs everywhere: it gives none of `stack`, `whenFile` and `projectKind`.
  */
-const unscoped = (fields: PlaceFields) => {
+const isUnscoped = (fields: PlaceFields) => {
   return Predicate.isUndefined(fields.stack ?? fields.whenFile ?? fields.projectKind);
 };
 
@@ -119,7 +119,7 @@ const SAME_KINDS = Option.makeEquivalence(Array.makeEquivalence(String.Equivalen
 /**
  * Whether two entries run in the same place.
  */
-const sameScope = (central: PlaceFields, local: PlaceFields) => {
+const isSameScope = (central: PlaceFields, local: PlaceFields) => {
   const sameFile = central.whenFile === local.whenFile;
   const sameStack = central.stack === local.stack;
 
@@ -155,7 +155,7 @@ const kindPlace = (local: KindFields) => {
  * it adds or changes runs the Policy in fewer places. Dropping the scope runs it everywhere, which tightens it.
  */
 export const scopeLoosenings = (central: PlaceFields, local: PlaceFields) => {
-  if (unscoped(local) || sameScope(central, local)) {
+  if (isUnscoped(local) || isSameScope(central, local)) {
     return Array.empty<string>();
   }
 
