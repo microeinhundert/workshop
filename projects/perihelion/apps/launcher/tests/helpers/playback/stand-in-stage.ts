@@ -56,6 +56,25 @@ const decodeTransport = Schema.decodeUnknownEffect(
 );
 
 /**
+ * The fields of a `SetTransport` command: the moment and the rate, each left out or inside an object of its own name.
+ */
+const decodeMove = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    bIsPlaying: Schema.Boolean,
+    Rate: Schema.optionalKey(
+      Schema.Struct({
+        Rate: Schema.Finite,
+      }),
+    ),
+    Seconds: Schema.optionalKey(
+      Schema.Struct({
+        Seconds: Schema.Finite,
+      }),
+    ),
+  }),
+);
+
+/**
  * The fields of a `SetFlashes` command, each inside an object of its own name, as an optional field is written.
  */
 const decodeFlashes = Schema.decodeUnknownEffect(
@@ -158,6 +177,21 @@ const setFlashes = Effect.fnUntraced(function* (stage: StandInState, command: Sc
 });
 
 /**
+ * Moves the transport as the stage does: where no moment or no rate is named, it stays as it is.
+ */
+const setTransport = Effect.fnUntraced(function* (stage: StandInState, command: Schema.JsonObject) {
+  const { bIsPlaying, Rate, Seconds } = yield* decodeMove(command);
+
+  yield* change(stage, {
+    ...Rate,
+    ...Seconds,
+    bIsPlaying,
+  });
+
+  return {};
+});
+
+/**
  * Closes every connection from the server's side while the process runs on, which the stand-in does for `NextAct`.
  */
 const dropConnections = Effect.fnUntraced(function* (stage: StandInState) {
@@ -210,7 +244,7 @@ const called = (stage: StandInState, functionName: string, command: Schema.JsonO
       return setFlashes(stage, command);
     }),
     Match.when('SetTransport', () => {
-      return Effect.as(change(stage, command), {});
+      return setTransport(stage, command);
     }),
     Match.when('NextAct', () => {
       return dropConnections(stage);
