@@ -5,7 +5,6 @@ import { Array, Duration } from '@microeinhundert/harness-kit/effect';
 
 import { esModuleCommandDecision } from './tooling/harness/es-module-commands.ts';
 import { mergeTargetDecision } from './tooling/harness/merge-target.ts';
-import { verifierDecision } from './tooling/harness/verifier-commands.ts';
 import { worktreeStashDecision } from './tooling/harness/worktree-stash.ts';
 
 /**
@@ -16,8 +15,8 @@ const MODULES_RULE = 'Edit(/tooling/harness/**)';
 
 /**
  * The deny rules of `GIT_SAFETY` that refuse every merge of a pull request, whatever branch it merges into; the
- * `merge-target` Policy refuses only a merge into `main` instead. The auto-merge and GraphQL rules stay, since their
- * target cannot be read from the command.
+ * `merge-target` Policy decides each merge by its target instead, and refuses one into `main` unless the pull request
+ * is low-risk. The auto-merge and GraphQL rules stay, since their target cannot be read from the command.
  */
 const MERGE_RULES = ['Bash(gh pr merge*)', 'Bash(gh api *pulls/*/merge*)'];
 
@@ -143,9 +142,12 @@ const RELEASE_CHECK = 'MICROEINHUNDERT_SOURCE=true node projects/release-kit/pac
  *   editing the modules of `tooling/harness/`. The sync adds its own deny rules for this file, the settings and the
  *   kit's state.
  * - A merge of a pull request passes only as one plain command that names its number, and only when GitHub says it
- *   merges into a branch other than `main` (`merge-target`): a merge into `main` is the owner's.
- * - The `verifier` agent runs only its checks, read-only git, `tail` and `node -v`, in the checkout it runs from or the
- *   folder the command names (`verifier-commands`), since permission rules apply to every agent alike.
+ *   merges into a branch other than `main`, or into `main` as a low-risk pull request: its required checks passed on
+ *   its head commit, its branch holds `main`'s tip, it changes a file and is small, no review asks for changes, it
+ *   changes no guarded file and it is no release pull request (`merge-target`; `LOW_RISK` of `low-risk-merge.ts`
+ *   holds the limits and the guarded paths). A merge into `main` names that head commit (`--match-head-commit <sha>`,
+ *   or `-f sha=<sha>`), so that GitHub merges what the Policy read and nothing pushed after it. Every other merge
+ *   into `main` is the owner's.
  * - A Bash command that runs CommonJS (`node -p`, `require` in an inline `node -e`, a `.cjs` file) is refused, with the
  *   part of the line that does (`es-module-commands`): the repository writes ES modules only.
  * - A Bash command that changes the stash in a linked worktree is refused, also behind a `cd` into one
@@ -169,10 +171,6 @@ export default defineConfig({
   },
   policies: [
     bashPolicy('merge-target', 'closed', mergeTargetDecision),
-    {
-      ...bashPolicy('verifier-commands', 'closed', verifierDecision),
-      agentTypes: ['verifier'],
-    },
     bashPolicy('es-module-commands', 'open', esModuleCommandDecision),
     bashPolicy('worktree-stash', 'open', worktreeStashDecision),
     kitPolicy('codegraph'),
