@@ -1,5 +1,6 @@
-import { Console, Effect, FileSystem, Option, Schema } from 'effect';
+import { Console, Effect, FileSystem, Function, Option, pipe, Schema } from 'effect';
 
+import { readRunLog } from '#src/shared/api/engine-log.ts';
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { dropMarkers, type RunFiles, runFilesOf, writingInto } from '#src/shared/api/run-files.ts';
 import { logLine } from '#src/shared/model/bad-end.ts';
@@ -56,13 +57,13 @@ const readEngineResult = Effect.fnUntraced(function* (file: string) {
 
 /**
  * Runs an agent-mode run of the engine, whose turn it is, with its log and its result file where the given files are,
- * for a caller that reads the log of a failed run too, and passes on the result, since a run that exits with 0 may
- * still have failed: succeeds with it, and fails with `EngineRunUnclean` where the engine does not call the run ok,
- * naming the reason, or it logged an error, naming the count of each category and the first errors. A run that did not
- * exit with 0 fails as under `runEngine`, once a line on standard error has named its log, since such a failure prints
- * nothing of its own. Leaves the result file without its markers, which only the log keeps.
+ * and passes on the result, since a run that exits with 0 may still have failed: succeeds with it, and fails with
+ * `EngineRunUnclean` where the engine does not call the run ok, naming the reason, or it logged an error, naming the
+ * count of each category and the first errors. A run that did not exit with 0 fails as under `runEngine`, once a line
+ * on standard error has named its log, since such a failure prints nothing of its own. Leaves the result file without
+ * its markers, which only the log keeps.
  */
-export const runEngineInto = Effect.fn('runEngineInto')(function* (run: EngineRun, files: RunFiles) {
+const runEngineInto = Effect.fn('runEngineInto')(function* (run: EngineRun, files: RunFiles) {
   yield* runEngine(writingInto(run, files)).pipe(
     Effect.tapErrorTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut'], () => {
       return Console.error(logLine(files.log));
@@ -89,4 +90,30 @@ export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: En
     log: files.log,
     result,
   };
+});
+
+/**
+ * Fails with what the log of a failed run tells of it, and with the run's own failure where the log tells nothing or
+ * cannot be read.
+ */
+const failAsLogged = Effect.fnUntraced(function* <Failure, Told>(failure: Failure, file: string, toldBy: (log: string) => Option.Option<Told>) {
+  const log = yield* Effect.option(readRunLog(file));
+
+  return yield* pipe(log, Option.flatMap(toldBy), Option.getOrElse(Function.constant(failure)), Effect.fail);
+});
+
+/**
+ * Runs an agent-mode run of the engine as {@link runEngineInto} does, with a log and a result file of its own, for a
+ * run whose log may tell why it failed, such as the errors of the shader compiler: where it ended badly, fails with
+ * what `toldBy` reads out of the log, and as {@link runEngineInto} does where
+ * that is nothing. A run that may still go on (`EngineRunUnfinished`) says so whatever its log holds.
+ */
+export const runEngineExplained = Effect.fn('runEngineExplained')(function* <Told>(run: EngineRun, toldBy: (log: string) => Option.Option<Told>) {
+  const files = yield* runFilesOf(run);
+
+  yield* runEngineInto(run, files).pipe(
+    Effect.catchTag(['EngineResultUnreadable', 'EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut', 'EngineRunUnclean'], (failure) => {
+      return failAsLogged(failure, files.log, toldBy);
+    }),
+  );
 });
