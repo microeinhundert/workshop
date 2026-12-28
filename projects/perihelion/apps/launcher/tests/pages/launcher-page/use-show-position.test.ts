@@ -53,14 +53,31 @@ interface Asked {
 }
 
 /**
+ * A Show that plays at a moment.
+ */
+const playingAt = (seconds: number): Transport => {
+  return {
+    isPlaying: true,
+    seconds,
+  };
+};
+
+/**
+ * A Show that is paused at a moment.
+ */
+const pausedAt = (seconds: number): Transport => {
+  return {
+    isPlaying: false,
+    seconds,
+  };
+};
+
+/**
  * A paused Show at its beginning.
  */
 const PAUSED: Said = {
   isThere: true,
-  transport: {
-    isPlaying: false,
-    seconds: 0,
-  },
+  transport: pausedAt(0),
 };
 
 /**
@@ -68,10 +85,15 @@ const PAUSED: Said = {
  */
 const PLAYING: Said = {
   isThere: true,
-  transport: {
-    isPlaying: true,
-    seconds: 1,
-  },
+  transport: playingAt(1),
+};
+
+/**
+ * Moves the timeline to a moment and lets go of it there.
+ */
+const moved = ({ hold, release }: ShowPosition, moment: number) => {
+  hold(moment);
+  release(moment);
 };
 
 /**
@@ -160,12 +182,7 @@ describe('useShowPosition', () => {
 
       const commands = yield* asked;
 
-      assert.deepStrictEqual(commands, [
-        {
-          isPlaying: true,
-          seconds: 40,
-        },
-      ]);
+      assert.deepStrictEqual(commands, [playingAt(40)]);
     });
   });
 
@@ -174,9 +191,9 @@ describe('useShowPosition', () => {
       const { answer, asked, say, show } = yield* mounted;
 
       say(PAUSED);
-      show().release(10);
-      show().release(20);
-      show().release(30);
+      moved(show(), 10);
+      moved(show(), 20);
+      moved(show(), 30);
 
       const before = yield* asked;
 
@@ -188,22 +205,8 @@ describe('useShowPosition', () => {
 
       const last = yield* asked;
 
-      assert.deepStrictEqual(before, [
-        {
-          isPlaying: false,
-          seconds: 10,
-        },
-      ]);
-      assert.deepStrictEqual(after, [
-        {
-          isPlaying: false,
-          seconds: 10,
-        },
-        {
-          isPlaying: false,
-          seconds: 30,
-        },
-      ]);
+      assert.deepStrictEqual(before, [pausedAt(10)]);
+      assert.deepStrictEqual(after, [pausedAt(10), pausedAt(30)]);
       assert.deepStrictEqual(last, after);
     });
   });
@@ -213,20 +216,14 @@ describe('useShowPosition', () => {
       const { answer, asked, say, show } = yield* mounted;
 
       say(PAUSED);
-      show().release(10);
+      moved(show(), 10);
       show().turn();
-      show().release(30);
+      moved(show(), 30);
       yield* answer;
 
       const commands = yield* asked;
 
-      assert.deepStrictEqual(
-        Array.last(commands),
-        Option.some({
-          isPlaying: true,
-          seconds: 30,
-        }),
-      );
+      assert.deepStrictEqual(Array.last(commands), Option.some(playingAt(30)));
     });
   });
 
@@ -237,17 +234,11 @@ describe('useShowPosition', () => {
       say(PAUSED);
       show().turn();
       yield* answer;
-      show().release(30);
+      moved(show(), 30);
 
       const commands = yield* asked;
 
-      assert.deepStrictEqual(
-        Array.last(commands),
-        Option.some({
-          isPlaying: true,
-          seconds: 30,
-        }),
-      );
+      assert.deepStrictEqual(Array.last(commands), Option.some(playingAt(30)));
     });
   });
 
@@ -262,17 +253,56 @@ describe('useShowPosition', () => {
         ...PAUSED,
         isRefused: true,
       });
-      show().release(30);
+      moved(show(), 30);
 
       const commands = yield* asked;
 
-      assert.deepStrictEqual(
-        Array.last(commands),
-        Option.some({
-          isPlaying: false,
-          seconds: 30,
-        }),
-      );
+      assert.deepStrictEqual(Array.last(commands), Option.some(pausedAt(30)));
+    });
+  });
+
+  it.live('takes a moment that was not let go of yet with the Show as it plays, and asks for it once', () => {
+    return Effect.gen(function* () {
+      const { answer, asked, say, show } = yield* mounted;
+
+      say(PAUSED);
+      show().hold(40);
+      yield* settled;
+      show().turn();
+      yield* answer;
+      show().release(40);
+
+      const once = yield* asked;
+
+      moved(show(), 50);
+
+      const twice = yield* asked;
+
+      assert.deepStrictEqual(once, [playingAt(40)]);
+      assert.deepStrictEqual(Array.last(twice), Option.some(playingAt(50)));
+    });
+  });
+
+  it.live('keeps the timeline nowhere where a hand lets go of a Show that is gone', () => {
+    return Effect.gen(function* () {
+      const { asked, say, show } = yield* mounted;
+
+      say(PAUSED);
+      show().hold(40);
+      yield* settled;
+
+      const { release } = show();
+
+      say({
+        ...PAUSED,
+        isThere: false,
+      });
+      release(40);
+
+      const commands = yield* asked;
+
+      assert.lengthOf(commands, 0);
+      assert.strictEqual(show().seconds, 0);
     });
   });
 
@@ -281,8 +311,8 @@ describe('useShowPosition', () => {
       const { answer, asked, say, show } = yield* mounted;
 
       say(PAUSED);
-      show().release(10);
-      show().release(20);
+      moved(show(), 10);
+      moved(show(), 20);
       say({
         isThere: false,
         transport: PAUSED.transport,

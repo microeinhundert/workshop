@@ -140,7 +140,12 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // React makes what a component keeps as it renders, before any runtime.
     files: ['src/pages/launcher-page/use-move-queue.ts'],
     rules: {
-      'house/no-unsafe-effect-apis': 'off',
+      'house/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['Semaphore.makeUnsafe'],
+        },
+      ],
     },
   },
   {
@@ -186,11 +191,17 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vitest runs a global setup where `import.meta.resolve` is not supported, so Electron's package is found through
-    // Node, and only Node's process says which system this is.
+    // Only Node's process says which system this is.
     files: ['tests/helpers/electron.ts'],
     rules: {
       'eslint/no-restricted-globals': ['error', ...restrictedGlobalsBut('process')],
+    },
+  },
+  {
+    // Only `createRequire` finds a package in a global setup, where Vitest does not support `import.meta.resolve`, and
+    // from where another package asks for it.
+    files: ['tests/files/one-library.test.ts', 'tests/helpers/electron.ts'],
+    rules: {
       'import/no-nodejs-modules': [
         'error',
         {
@@ -204,18 +215,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['tests/helpers/server-build.ts'],
     rules: {
       'typescript/no-deprecated': 'off',
-    },
-  },
-  {
-    // Only `createRequire` finds a package from where another one asks for it.
-    files: ['tests/files/one-library.test.ts'],
-    rules: {
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:module'],
-        },
-      ],
     },
   },
   {

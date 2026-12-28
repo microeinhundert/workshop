@@ -15,6 +15,10 @@ export interface TimelineGrip {
 interface PressedKey {
   readonly code: string;
   readonly key: string;
+  /**
+   * Whether it was down before and only repeats.
+   */
+  readonly repeat: boolean;
 }
 
 /**
@@ -38,16 +42,24 @@ export const isHeld = ({ keys, pointer }: TimelineGrip): boolean => {
 };
 
 /**
- * A key goes down.
+ * Whether a key only changes what another one does.
  */
-export const withKey = ({ code, key }: PressedKey) => {
+const isModifier = ({ key }: PressedKey): boolean => {
+  return Array.contains(MODIFIERS, key);
+};
+
+/**
+ * A key goes down. One that repeats without having gone down is the one that was held, under another code: an arrow is
+ * Home while Fn is down, and may be itself again once Fn has come up.
+ */
+export const withKey = (pressed: PressedKey) => {
   return (grip: TimelineGrip): TimelineGrip => {
-    if (Array.contains(MODIFIERS, key)) {
+    if (isModifier(pressed) || HashSet.has(grip.keys, pressed.code)) {
       return grip;
     }
 
     return Struct.assign(grip, {
-      keys: HashSet.add(grip.keys, code),
+      keys: HashSet.add(pressed.repeat ? NO_GRIP.keys : grip.keys, pressed.code),
     });
   };
 };
@@ -62,14 +74,19 @@ export const withoutKeys = (grip: TimelineGrip): TimelineGrip => {
 };
 
 /**
- * A key comes up. A Mac tells of no other key that comes up while Command is down, so all of them have as it does.
+ * A key comes up. All of them have where it was not held, since it may be one that was, under another code
+ * ({@link withKey}), and where it is Command, since a Mac tells of no other key that comes up while that is down.
  */
-export const withoutKey = ({ code, key }: PressedKey) => {
+export const withoutKey = (lifted: PressedKey) => {
   return (grip: TimelineGrip): TimelineGrip => {
-    if (key !== 'Meta') {
+    if (HashSet.has(grip.keys, lifted.code)) {
       return Struct.assign(grip, {
-        keys: HashSet.remove(grip.keys, code),
+        keys: HashSet.remove(grip.keys, lifted.code),
       });
+    }
+
+    if (isModifier(lifted) && lifted.key !== 'Meta') {
+      return grip;
     }
 
     return withoutKeys(grip);

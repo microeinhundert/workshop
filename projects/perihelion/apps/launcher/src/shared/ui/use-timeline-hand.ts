@@ -1,5 +1,5 @@
 import { Duration, MutableRef, Option, Predicate } from 'effect';
-import type { DOMAttributes, RefObject } from 'react';
+import { type DOMAttributes, type RefObject, useEffect, useEffectEvent } from 'react';
 
 import { useLatest } from '#src/shared/lib/use-latest.ts';
 import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
@@ -50,7 +50,7 @@ const BETWEEN_STEPS = Duration.millis(300);
 
 /**
  * The moment a hand has moved a timeline to: gives what moves it on, and what ends the movement and tells of it where
- * there was one. Nobody is told anything of a timeline that is gone, whose element this was.
+ * there was one. A timeline that is gone, whose element this was, moves no more.
  */
 const useMovement = (listener: TimelineListener, elementRef: RefObject<Element | null>) => {
   const latest = useLatest(listener);
@@ -62,7 +62,7 @@ const useMovement = (listener: TimelineListener, elementRef: RefObject<Element |
   const end = (tell: (listening: TimelineListener, moment: number) => void) => {
     const moment = MutableRef.getAndSet(moved, Option.none());
 
-    if (Option.isSome(moment) && Predicate.isNotNull(elementRef.current)) {
+    if (Option.isSome(moment)) {
       tell(MutableRef.get(latest), moment.value);
     }
   };
@@ -149,9 +149,9 @@ const lineProps = ({ grasp, letGo, loosen }: HandChanges): LineProps => {
     onKeyUp: ({ nativeEvent }) => {
       loosen(withoutKey(nativeEvent));
     },
-    onPointerDownCapture: ({ altKey, button, ctrlKey, metaKey, pointerId }) => {
-      // The library moves the timeline with no other press.
-      if (button === 0 && !altKey && !ctrlKey && !metaKey) {
+    onPointerDownCapture: ({ button, pointerId }) => {
+      // The library moves the knob with no other button, whatever key is held with it.
+      if (button === 0) {
         grasp(withPointer(pointerId));
       }
     },
@@ -203,9 +203,25 @@ const released = ({ onRelease }: TimelineListener, moment: number) => {
 };
 
 /**
+ * Does something as the component goes.
+ */
+const useLeave = (onLeave: () => void) => {
+  const leave = useEffectEvent(onLeave);
+
+  useEffect(() => {
+    return () => {
+      leave();
+    };
+  }, []);
+};
+
+/**
  * Follows a hand on a timeline, whose element this is, and tells once where it let go: when the last key and the
  * pointer that held it are up. The library tells of an end after every repeat of a key, and with the handlers of the
  * render in which a pointer was pressed, so its own is not used.
+ *
+ * A step that still waits as the timeline goes is let go of, since the person chose its moment. What a key or a pointer
+ * still held is taken away.
  */
 export const useTimelineHand = (listener: TimelineListener, elementRef: RefObject<Element | null>): TimelineHand => {
   const { end, move } = useMovement(listener, elementRef);
@@ -214,6 +230,10 @@ export const useTimelineHand = (listener: TimelineListener, elementRef: RefObjec
 
   const changes = handChanges(grip, pause, () => {
     end(released);
+  });
+
+  useLeave(() => {
+    end(grip.isHeld() ? cancelled : released);
   });
 
   return {

@@ -8,7 +8,7 @@ import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 /**
  * Where the Show is to go from where it is, or from where it was told to go before.
  */
-type ShowMove = (from: Transport) => Transport;
+export type ShowMove = (from: Transport) => Transport;
 
 /**
  * What takes the moves of a Show to its Stage.
@@ -51,7 +51,8 @@ interface DoneMove {
 
 /**
  * Where the Show is: where the Stage says it is, but played or not as it was told to until the Stage says anything new.
- * A move that was refused changed nothing.
+ * A move that is known to be refused changed nothing. A refusal the page has not shown yet as the next move goes is not
+ * known: that one plays the Show, or not, as the refused one was to.
  */
 const whereItIs = ({ isRefused, transport }: MoveQueue, done: Option.Option<DoneMove>): Transport => {
   const untold = Option.filter(done, ({ said }) => {
