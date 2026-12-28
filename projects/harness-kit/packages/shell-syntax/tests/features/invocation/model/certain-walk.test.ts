@@ -236,10 +236,13 @@ describe('certainWalk', () => {
 
   it('gives the commands of one script the same wrapper, however many words it has', () => {
     const wrappers = Array.flatMap(certainly("env A=1 B=2 sh -c 'a; b'").commands, Struct.get('wrappers'));
+    const [first, second] = Array.splitAt(wrappers, 2);
 
-    assert.strictEqual(wrappers.length, 4);
-    assert.strictEqual(wrappers[0], wrappers[2]);
-    assert.strictEqual(wrappers[1], wrappers[3]);
+    const areSame = Array.zipWith(first, second, (left, right) => {
+      return left === right;
+    });
+
+    assert.deepStrictEqual(areSame, [true, true]);
   });
 
   it(

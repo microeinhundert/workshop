@@ -1,11 +1,6 @@
-import { Array, pipe, String } from 'effect';
+import { pipe, String } from 'effect';
 
 import { expandsInText } from '#src/features/invocation/model/expanded-text.ts';
-
-/**
- * The parentheses of an arithmetic expansion: `$((…))`.
- */
-const PARENTHESES = /^\$\(\(|\)\)$/gu;
 
 /**
  * An operator that compares, whose `=` assigns nothing: `==`, `!=`, `<=`, `>=`, but not the end of `<<=`.
@@ -13,38 +8,21 @@ const PARENTHESES = /^\$\(\(|\)\)$/gu;
 const COMPARISON = /[=!]=|(?<![<>])[<>]=/gu;
 
 /**
- * What parts the expressions of arithmetic: a comma, and the `;` of a `for` header.
+ * An assignment to a variable the arithmetic names itself, as far as its operator: `i =`, `i +=`, `i++`, `--i`. A name
+ * right beside an expansion or a quote is only a part of one (`$N`, `${N}E`, `HO$N`).
  */
-const BETWEEN_EXPRESSIONS = /[,;]/u;
+const NAMED_ASSIGNMENT = /(?<![\w$})\]`'"])[A-Za-z_]\w*\s*(?:(?:[-+*/%&|^]|<<|>>)?=|\+\+|--)|(?:\+\+|--)\s*[A-Za-z_]\w*(?![\w$`'"])/gu;
 
 /**
- * An operator that assigns, in an expression without those that compare.
+ * An operator that assigns, in arithmetic without those that compare.
  */
 const ASSIGNING = /[=]|\+\+|--/u;
 
 /**
- * An expression that assigns one variable, which it names: `i = $n`, `i += $n`, `i++`, `--i`.
- */
-const NAMED_TARGET = /^\s*(?:[A-Za-z_]\w*\s*(?:(?:[-+*/%&|^]|<<|>>)?=(?:(?!\+\+|--)[^=])*|(?:\+\+|--)\s*)|(?:\+\+|--)\s*[A-Za-z_]\w*\s*)$/u;
-
-/**
- * Whether an expression assigns nothing, or one variable, which it names.
- */
-const namesTarget = (expression: string) => {
-  return !ASSIGNING.test(expression) || NAMED_TARGET.test(expression);
-};
-
-/**
  * Whether arithmetic, as the line wrote it, may assign a variable whose name an expansion gives (`$N = 1`, `++$N`): it
- * holds an expansion beside an assignment that is not plainly to a variable it names. An expansion is taken to give a
+ * holds an expansion, and an assignment that is not plainly to a variable it names. An expansion is taken to give a
  * number or a name, and no assignment of its own.
  */
 export const mayAssignHidden = (text: string) => {
-  const inner = pipe(text, String.replace(PARENTHESES, ''));
-
-  if (!expandsInText(inner)) {
-    return false;
-  }
-
-  return !pipe(inner, String.replace(COMPARISON, ' '), String.split(BETWEEN_EXPRESSIONS), Array.every(namesTarget));
+  return expandsInText(text) && ASSIGNING.test(pipe(text, String.replaceAll(COMPARISON, ' '), String.replaceAll(NAMED_ASSIGNMENT, ' ')));
 };

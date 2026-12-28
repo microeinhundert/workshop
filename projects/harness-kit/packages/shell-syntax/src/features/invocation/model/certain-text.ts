@@ -28,6 +28,11 @@ const printsPlainly: TextReader['printsPlainly'] = (program, args) => {
 };
 
 /**
+ * Whether a part of a word is one the shell splits: a variable, or text beside it, without quotes.
+ */
+const isUnquoted = Predicate.or(Predicate.isTagged('Literal'), Predicate.isTagged('Parameter'));
+
+/**
  * The text a part expands to, given whether bash and zsh expand it apart: the value the walk knows, else what the line
  * wrote, marked as left over (`leftOver`).
  */
@@ -64,8 +69,8 @@ const certainPart = (part: AnyPart, isApart: boolean, lookup: VariableLookup): s
 
 /**
  * How the words and heredocs of a shell read once it expanded them, as far as bash and zsh expand them alike: an
- * expansion without a value, one they read apart and an unquoted parameter they split apart stay as the line wrote
- * them, each marked as left over, so that no word of a script they are written into (`sh -c "ls '$F' $X:r"`) is known.
+ * expansion without a value, one they read apart and an unquoted text they split apart stay as the line wrote them,
+ * each marked as left over, so that no word of a script they are written into (`sh -c "ls '$F' $X:r"`) is known.
  */
 export const certainReader = (lookup: VariableLookup, shell: Shell): TextReader => {
   return {
@@ -84,12 +89,16 @@ export const certainReader = (lookup: VariableLookup, shell: Shell): TextReader 
       });
     },
     printsPlainly,
-    wordText: ({ parts }) => {
-      return pipe(
-        Array.map(partsReadApart(parts), ([part, isApart]) => {
-          const isSplit = Predicate.isTagged(part, 'Parameter') && splitsApart(part, lookup, shell);
+    wordText: (word) => {
+      const isSplit = splitsApart(word, lookup, shell);
 
-          return certainPart(part, isApart || isSplit, lookup);
+      return pipe(
+        Array.map(partsReadApart(word.parts), ([part, isApart]) => {
+          if (isUnquoted(part) && isSplit(part)) {
+            return leftOver(part.text);
+          }
+
+          return certainPart(part, isApart, lookup);
         }),
         Array.join(''),
       );

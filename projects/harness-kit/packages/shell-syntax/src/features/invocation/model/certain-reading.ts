@@ -146,34 +146,28 @@ const assignsAlone = ({ assignments, words }: SimpleCommand) => {
 };
 
 /**
- * An expansion that assigns its variable whatever it held, in zsh alone: `${name::=value}`.
+ * The start of an expansion that zsh alone may take for an assignment: one that replaces whatever its variable held
+ * (`${name::=value}`), and one behind a sign or flags (`${=name:=value}`, `${(P)name::=value}`).
  */
-const REPLACING_EXPANSION = /^\$\{\w+::=/u;
+const ZSH_EXPANSION = /^\$\{(?:\W|\w+::=)/u;
 
 /**
- * Whether an expansion may assign a variable whose name the walk does not read: one with a sign or flags before the
- * name (`${=name:=value}`, `${(P)name::=value}`, `${!name:=value}`). It looks for an `=` and no further, so it may
+ * Whether an expansion may assign a variable in a way zsh alone has. It looks for an `=` and no further, so it may
  * answer yes for one that assigns nothing (`${@:-a=b}`), never the reverse.
  */
-const assignsHidden = ({ text }: Parameter) => {
-  return /^\$\{\W/u.test(text) && pipe(text, String.includes('='));
+const assignsInZsh = ({ text }: Parameter) => {
+  return ZSH_EXPANSION.test(text) && pipe(text, String.includes('='));
 };
 
 /**
- * The shell after the expansions of a command that zsh takes for assignments.
+ * The shell after the expansions of a command that zsh alone may take for assignments, which leave no variable known.
  */
 const afterZshExpansions = (shell: Shell, command: SimpleCommand) => {
-  const parameters = commandParameters(command);
-
-  if (Array.some(parameters, assignsHidden)) {
+  if (Array.some(commandParameters(command), assignsInZsh)) {
     return withoutAnyValue(shell);
   }
 
-  const replaced = Array.filter(parameters, ({ text }) => {
-    return REPLACING_EXPANSION.test(text);
-  });
-
-  return withoutValues(shell, Array.map(replaced, Struct.get('name')));
+  return shell;
 };
 
 /**

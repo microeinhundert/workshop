@@ -1,4 +1,4 @@
-import { pipe, String } from 'effect';
+import { pipe, type Predicate, String } from 'effect';
 
 import type { Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
@@ -19,10 +19,15 @@ export const leftOver = (text: string) => {
 };
 
 /**
+ * Whether a text holds one that is left over.
+ */
+export const isMarked: Predicate.Predicate<string> = String.includes(MARK);
+
+/**
  * Whether a word of a script holds an expansion of the shell around it.
  */
 export const holdsLeftOver = (word: Word) => {
-  return pipe(wordText(word), String.includes(MARK));
+  return pipe(wordText(word), isMarked);
 };
 
 /**

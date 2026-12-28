@@ -76,10 +76,8 @@ describe('readCommandLine', () => {
 
   it.effect('says where it does not know what bash and zsh read apart', () => {
     return Effect.gen(function* () {
-      yield* expectCommands(`B=main; git push origin $B:refs/heads/main \${B}:refs/heads/main $B:develop`, [
-        '/work/repository$ git push origin <$B:refs/heads/main> main:refs/heads/main main:develop',
-      ]);
-      yield* expectCommands('IFS=:; X=a:b; ls $X "$X"', ['/work/repository$ ls <$X> a:b']);
+      yield* expectCommands(`B=main; git push origin $B:refs/heads/main \${B}:refs/heads/main $B:develop`, ['/work/repository$ git push origin <$B:refs/heads/main> main:refs/heads/main main:develop']);
+      yield* expectCommands('IFS=:; X=a:b; B=main; ls $X "$X" $B:x', ['/work/repository$ ls <$X> a:b <$B:x>']);
       yield* expectWrites('T=v1; ls > "$T[1]"; IFS=1; ls > $T; ls > "$T"', [UNKNOWN, UNKNOWN, '/work/repository/v1']);
     });
   });

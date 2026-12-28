@@ -17,7 +17,7 @@ describe('certainWalk where bash and zsh read a line apart', () => {
   it('knows no value of a parameter zsh reads a modifier or a subscript into', () => {
     assert.deepStrictEqual(commandsOf('B=main; git push origin $B:refs/heads/main'), ['/work/repo$ git push origin <$B:refs/heads/main>']);
     assert.deepStrictEqual(commandsOf(`X=ab; echo "$X[1]" "$X:u" "$X[$X]" $X:gs/a/b/ "a\${X}$X:h"`), [`/work/repo$ echo <$X[1]> <$X:u> <$X[$X]> <$X:gs/a/b/> <a\${X}$X:h>`]);
-    assert.deepStrictEqual(commandsOf('X=ab; echo "$Xé" "$X–"'), ['/work/repo$ echo <$Xé> ab–']);
+    assert.deepStrictEqual(commandsOf(`X=ab; echo "$Xé" $X– $é "\${X}–" "$X"–`), ['/work/repo$ echo <$Xé> <$X–> <$é> ab– ab–']);
     assert.deepStrictEqual(lsFolders('D=/srv/app.d; cd $D:r; ls'), [UNKNOWN]);
     assert.deepStrictEqual(filesOf('T=v1; ls > out-$T:latest; ls > "out-$T[1]"'), [UNKNOWN, UNKNOWN]);
   });
@@ -102,7 +102,12 @@ describe('certainWalk where bash and zsh read a line apart', () => {
   it('knows no home folder of a tilde where it is empty or a pattern', () => {
     assert.deepStrictEqual(commandsOf('unset HOME; ls ~ ~/a; D=~/a; ls "$D"; export D=~; ls "$D"'), ['/work/repo$ unset HOME', '/work/repo$ ls <~> <~/a>', '/work/repo$ ls <$D>', '/work/repo$ export <D=~>', '/work/repo$ ls <$D>']);
     assert.deepStrictEqual(commandsOf('HOME=\'/r*\'; ls ~ ~/a; D=~; ls "$D"'), ['/work/repo$ ls <~> <~/a>', '/work/repo$ ls /r*']);
-    assert.deepStrictEqual(commandsOf("HOME='/a b'; ls ~ ~/a"), ['/work/repo$ ls /a b /a b/a']);
+    assert.deepStrictEqual(commandsOf("HOME='/a b'; X=x; ls ~ ~/a ~/$X"), ['/work/repo$ ls /a b /a b/a <~/$X>']);
+  });
+
+  it('knows no word whose tilde or equals sign zsh reads behind a value that is empty or ends in a colon', () => {
+    assert.deepStrictEqual(commandsOf(`X=; F=a; ls $X~/a "$X"~ ""=ls $X$X~ $F~ $F=ls $X'~' a:~`), [`/work/repo$ ls <$X~/a> <$X~> <=ls> <$X$X~> a~ a=ls ~ a:~`]);
+    assert.deepStrictEqual(commandsOf('X=; C=b:; Y=$X~/a; Z=$C~/a; export W=$X=ls; ls "$Y" "$Z" "$W"'), ['/work/repo$ export <W=$X=ls>', '/work/repo$ ls <$Y> <$Z> <$W>']);
   });
 
   it('knows an unquoted parameter only where no separator of the line may split it', () => {
@@ -113,6 +118,18 @@ describe('certainWalk where bash and zsh read a line apart', () => {
     assert.deepStrictEqual(commandsOf('X=a:b; test -f x && IFS=:; ls $X'), ['/work/repo$ test -f x', '/work/repo$ ls <$X>']);
     assert.deepStrictEqual(commandsOf('unset IFS; X="a b"; Y=a:b; ls $X $Y'), ['/work/repo$ unset IFS', '/work/repo$ ls <$X> a:b']);
     assert.deepStrictEqual(commandsOf('IFS=,; X=a:b; Y=$X; export Z=$X; ls $X "$Y" "$Z"'), ['/work/repo$ export Z=a:b', '/work/repo$ ls a:b a:b a:b']);
+  });
+
+  it('knows no word of an unquoted parameter whose other text holds a separator, at which bash splits it too', () => {
+    assert.deepStrictEqual(commandsOf('IFS=:; X=ab; ls $X:main a:$X "$X":main $X":main" $X\\:main a:b'), ['/work/repo$ ls <$X:main> <a:$X> ab:main ab:main ab:main a:b']);
+    assert.deepStrictEqual(commandsOf('IFS=/; X=x; ls ~/$X ~/a'), ['/work/repo$ ls <~/$X> /home/agent/a']);
+    assert.deepStrictEqual(filesOf('IFS=-; X=x; ls > out-$X; ls > out-"$X"'), [UNKNOWN, '/work/repo/out-x']);
+    assert.deepStrictEqual(commandsOf('IFS=:; X=ab; eval ls $X:main "$X:main"'), ['/work/repo$ [eval] ls <ab:main> ab:main']);
+    assert.deepStrictEqual(commandsOf('IFS=:; X=cd; eval $X:/srv "; ls"'), ['/work/repo$ [eval] <cd:/srv>', '?$ [eval] ls']);
+    assert.deepStrictEqual(commandsOf('IFS=:; X=ab; Y=$X:main; export Z=$X:main; ls "$Y" "$Z"'), ['/work/repo$ export <Z=$X:main>', '/work/repo$ ls ab:main ab:main']);
+    assert.deepStrictEqual(lsFolders('IFS=M; X=x; export HOME=$X; cd; ls'), [UNKNOWN]);
+    assert.deepStrictEqual(commandsOf('IFS=/; X=x; eval "ls ~/$X"; eval ls ~/$X'), ['/work/repo$ [eval] ls /home/agent/x', '/work/repo$ [eval] ls <~/x>']);
+    assert.deepStrictEqual(commandsOf('IFS=h; X=x; eval ls ~/$X'), ['/work/repo$ [eval] ls <~/x>']);
   });
 
   it('knows no unquoted parameter after what may have set the separators out of sight', () => {
@@ -138,6 +155,7 @@ describe('certainWalk where bash and zsh read a line apart', () => {
     assert.deepStrictEqual(lsFolders(`(( \${N:-HOM}E = 2 )); cd; ls`), [UNKNOWN]);
     assert.deepStrictEqual(lsFolders('(( i = $n, $N[0] = 2 )); cd; ls'), [UNKNOWN]);
     assert.deepStrictEqual(lsFolders('((i = ++$N)); cd; ls'), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders('((++HO$N)); cd; ls'), [UNKNOWN]);
     assert.deepStrictEqual(lsFolders('eval "((++$N))"; cd; ls'), [UNKNOWN]);
     assert.deepStrictEqual(lsFolders('((i = $i + 1, i <<= $n, i++)); cd; ls'), ['/home/agent']);
     assert.deepStrictEqual(lsFolders('for ((i = $n; i <= $N; i += 2)); do cd; ls; done'), ['/home/agent']);

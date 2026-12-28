@@ -9,17 +9,18 @@ import { Escaped, Literal } from '#src/features/syntax/model/word-parts.ts';
 export type AnyPart = DoubleQuotedPart | WordPart;
 
 /**
- * What zsh takes for more of a parameter without braces right before it: a subscript (`$X[1]`), a modifier by its first
- * letter (`$X:r`, `$X:gs/a/b/`) and a letter or digit of the name, which it reads beyond ASCII too (`$Xé`). Before any
- * other character (`$X:main`, `$X:8080`) the parameter ends, as in bash.
+ * What a shell takes for more of a parameter without braces right before it. zsh: a subscript (`$X[1]`) and a modifier
+ * by its first letter (`$X:r`, `$X:gs/a/b/`). Either: a character beyond ASCII, which zsh reads into the name where it
+ * is a letter (`$Xé`), and bash by its first byte alone, as the locale has it (`$X–`). Before any other character
+ * (`$X:main`, `$X:8080`) the parameter ends in both.
  */
-const CONTINUING = /^(?:\[|[\w\p{L}\p{M}\p{N}]|:[gwf]*[aAcehlPqQrstu&FW])/u;
+const CONTINUING = /^(?:\[|\P{ASCII}|:[gwf]*[aAcehlPqQrstu&FW])/u;
 
 /**
  * A dollar sign that bash leaves as text and zsh reads: a parameter behind a sign (`$=X`, `$~X`, `$^X`, `$+X`) or with
  * a name beyond ASCII; and the arithmetic of `$[…]`, which both shells read and the lexer takes for text.
  */
-const READ_DOLLAR = /\$(?:[=~^[]|\+?[\w\p{L}\p{M}\p{N}])/u;
+const READ_DOLLAR = /\$(?:[=~^[]|\+?(?:\w|\P{ASCII}))/u;
 
 /**
  * Whether a part is unquoted or double-quoted text.
