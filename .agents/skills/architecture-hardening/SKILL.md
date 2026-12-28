@@ -200,9 +200,8 @@ Each wave is one issue, with its acceptance criteria as task-list boxes and a tr
 
 ### Verification
 
-Run, and report the exact output:
+Run the ticket's checks of `docs/agents/work-tracking.md`, and these where they apply, and report the exact output; CI runs the root check on the wave's pull request:
 
-- `npm run check` (format, lint with type-checking, tests, boundaries);
 - `npx turbo run build --filter=<package>`;
 - the formal task, once it exists;
 - `npm run test:browser` from the application's folder, for any change visible in the UI.
