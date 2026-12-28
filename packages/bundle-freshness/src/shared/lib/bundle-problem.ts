@@ -34,11 +34,11 @@ const changedSources = Effect.fn('changedSources')(function* (root: string, conf
 
   return Option.match(built, {
     onNone: () => {
-      return Option.some(`dist is not current, run build: ${SOURCE_HASHES_FILE}, which says what it was built from, is missing, ${config.buildAdvice}`);
+      return Option.some(`${SOURCE_HASHES_FILE}, which says what it was built from, is missing`);
     },
     onSome: (hashes) => {
       return Option.map(changedSource(hashes, current), (file) => {
-        return `dist is not current, run build: ${file} differs from what ${config.entry} was built from, ${config.buildAdvice}`;
+        return `${file} differs from what ${config.entry} was built from`;
       });
     },
   });
@@ -81,13 +81,14 @@ interface BundleCheck<Failure = never, Services = never> {
 /**
  * What is wrong with the bundle of the package at `root`, given what it bundles (`bundledSources`): nothing, or that it
  * is not built or was built from other sources than the current ones (compared by content, the first file that differs
- * named), with what to do about it; a bundle it cannot read fails.
+ * named), as a clause without a full stop; a bundle it cannot read fails. What to do about it is the reader's to say: a
+ * step that builds next needs no advice (`announceRebuild`), and a test that stops does (`bundleProblemText`).
  */
 export const bundleProblem = Effect.fn('bundleProblem')(function* <Failure = never, Services = never>(root: string, config: BundleConfig, check: BundleCheck<Failure, Services>) {
   const bundle = yield* bundleInfo(root, config);
 
   if (Option.isNone(bundle)) {
-    return Option.some(`${config.entry} is not built, ${config.buildAdvice}`);
+    return Option.some(`${config.entry} is not built`);
   }
 
   const changed = yield* changedSources(root, config, check.sources);

@@ -33,7 +33,7 @@ export const BUNDLE: BundleConfig = {
 | `shared/lib/bundle-setup.ts`        | The build and the stale-bundle text of a kit's Vitest global setup                                                                      |
 | `shared/lib/bundle-global-setup.ts` | A kit's Vitest global setup (`bundleGlobalSetup`), which hands the tests `staleBundle`                                                  |
 | `shared/lib/kit-programs.ts`        | A kit's build and `pretest` step as main programs (`runPackBuild`, `pretestProgram`, `runKitProgram`)                                   |
-| `shared/lib/rebuild-notice.ts`      | The line printed before a rebuild: the kit, the package and npm step that need it, and what the check found (`announceRebuild`)         |
+| `shared/lib/rebuild-notice.ts`      | The line printed before a rebuild: the kit, the script that waits, what it needs the kit for and what is wrong (`announceRebuild`)      |
 | `shared/lib/run-build.ts`           | Runs the build command, passing the lock's token on                                                                                     |
 | `shared/lib/build-lock*.ts`         | The build lock                                                                                                                          |
 | `shared/model/pack-failures.ts`     | `PackFailed`, `BundledWorkspaceMissing` and `withBuildFailureReport`                                                                    |

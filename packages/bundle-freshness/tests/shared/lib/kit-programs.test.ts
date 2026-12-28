@@ -103,7 +103,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
         }),
       );
 
-      assert.include(printed.logText, 'stand-in: rebuilding the stale bundle');
+      assert.include(printed.logText, 'stand-in: building the kit before ');
       assert.include(printed.logText, 'src/app/cli.ts differs from what dist/cli.mjs was built from');
     });
   });
