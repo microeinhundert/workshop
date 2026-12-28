@@ -106,7 +106,9 @@ It is the voice Vyrmathrax of the open speech model Phonon 31m ([why these](../.
 - `http://127.0.0.1:<port>/<ID>/greeting.wav` is "Ladies and gentlemen."
 - `http://127.0.0.1:<port>/<ID>/welcome.wav` is the rest, or the generic words.
 
-Both are WAV files of 24 kHz, 16 bits and one channel. The ID is 64 hexadecimal digits, and the same words have the same one at every start. A request for an announcement that is still being made is answered once it is there. Anything else is refused, with 404 where the address can be read at all: another path, an ID nobody was given, an announcement that could not be made, and a request a web page makes.
+Both are WAV files of 24 kHz, 16 bits and one channel. The ID is 64 hexadecimal digits, and the same words have the same one at every start. A request for an announcement that is still being made is answered once it is there. Anything else is refused, with 404 where the address can be read at all: another path, an ID nobody was given, an announcement that could not be made or was given up, and a request a web page makes.
+
+The voice makes one announcement at a time. Those that are asked for meanwhile wait, and of these only the last is made: a person who tries several names waits for one, not for all of them.
 
 **When there is no voice.** Nothing waits for it. `launcher.log` then has a line `announcement_failed` with the reason, or `announcements_not_served` where no port could be opened, in which case the Stage gets no variable.
 

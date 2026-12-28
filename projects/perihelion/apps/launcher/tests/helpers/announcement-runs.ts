@@ -1,4 +1,5 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Layer, Option, Ref, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
@@ -6,7 +7,7 @@ import { TestClock } from 'effect/testing';
 
 import { spokenAnnouncementsLayer } from '#src/features/announcement/lib/spoken-announcements.ts';
 import type { VoiceFailed, VoiceMissing } from '#src/features/announcement/model/announcement-failures.ts';
-import type { AnnouncementId, AnnouncementSounds, AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
+import type { AnnouncementSounds, AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';

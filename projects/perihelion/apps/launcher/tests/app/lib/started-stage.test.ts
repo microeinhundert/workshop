@@ -1,9 +1,9 @@
 import { assert, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Function, Layer, String } from 'effect';
 
 import { startedStageLayer } from '#src/app/lib/started-stage.ts';
-import { AnnouncementId } from '#src/features/announcement/model/announcement.ts';
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';

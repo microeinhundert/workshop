@@ -1,10 +1,10 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Layer, Option, Ref, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 
 import { serveAnnouncements } from '#src/features/announcement/api/announcement-server.ts';
-import { AnnouncementId } from '#src/features/announcement/model/announcement.ts';
 import { answerFor } from '#tests/helpers/announcement-runs.ts';
 
 /**

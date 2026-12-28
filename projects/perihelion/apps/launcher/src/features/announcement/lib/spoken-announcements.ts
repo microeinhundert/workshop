@@ -1,12 +1,13 @@
 import { thrownText } from '@microeinhundert/effect-kit';
-import { Array, Cause, Context, Effect, Fiber, FiberMap, FileSystem, Function, Layer, Match, Option, Path, pipe, Schema, Semaphore } from 'effect';
+import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
+import { Array, Cause, Context, Effect, Fiber, FiberMap, FileSystem, Function, Layer, Match, MutableRef, Option, Path, pipe, Schema, Semaphore } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { serveAnnouncements } from '#src/features/announcement/api/announcement-server.ts';
 import { isKept, keep, readKept } from '#src/features/announcement/api/kept-announcements.ts';
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
 import { AnnouncementFailure, type AnnouncementNotKept, VoiceFailed } from '#src/features/announcement/model/announcement-failures.ts';
-import { AnnouncementId, type AnnouncementPart, type AnnouncementWords, announcementWords } from '#src/features/announcement/model/announcement.ts';
+import { type AnnouncementPart, type AnnouncementWords, announcementWords } from '#src/features/announcement/model/announcement.ts';
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { VOICE_VERSION } from '#src/features/announcement/model/voice-files.ts';
@@ -89,16 +90,30 @@ const make = Effect.fnUntraced(function* (id: AnnouncementId, words: Announcemen
 });
 
 /**
- * Makes an announcement in its turn, unless it is kept already, which waits for no other. Whatever becomes of it, the
- * log says so and nothing else ends with it.
+ * What the announcements wait in: turns with the one voice, and which announcement was asked for last.
+ */
+interface VoiceQueue {
+  readonly latest: MutableRef.MutableRef<Option.Option<AnnouncementId>>;
+  readonly turns: Semaphore.Semaphore;
+}
+
+/**
+ * Makes an announcement in its turn, unless it is kept already, which waits for no other, or another was asked for as
+ * it waited, which gives it up without a word. Where it fails, the log says so and nothing else ends with it.
  */
 const bring = Effect.fnUntraced(
-  function* (turns: Semaphore.Semaphore, id: AnnouncementId, words: AnnouncementWords) {
+  function* ({ latest, turns }: VoiceQueue, id: AnnouncementId, words: AnnouncementWords) {
     if (yield* isKept(id)) {
       return;
     }
 
-    yield* turns.withPermit(make(id, words));
+    // Looked at as the turn comes: one that is asked for again while it waits is made after all. Nothing may wait between
+    // this look and the end of `bring`, or one asked for again just then would find this still running and be lost.
+    const isWanted = Effect.sync(() => {
+      return Option.contains(MutableRef.get(latest), id);
+    });
+
+    yield* make(id, words).pipe(Effect.when(isWanted), turns.withPermits(1));
   },
   Effect.tapCauseIf(Cause.hasDies, reportCrash),
   Effect.catchDefect(crashed),
@@ -142,14 +157,19 @@ const servedTo = Effect.fnUntraced(
 );
 
 /**
- * Opens the announcements for the scope. They are made one after the other, since the voice needs much memory; closing
- * the scope breaks off the one that is being made.
+ * Opens the announcements for the scope. They are made one after the other, since the voice needs much memory, and of
+ * those that wait only the one asked for last; closing the scope breaks off the one that is being made.
  */
 const openAnnouncements = Effect.gen(function* () {
   const services = yield* Effect.map(Effect.context<AnnouncementServices | Digest.Digest>(), Context.pick(AnnouncerVoice, Digest.Digest, FileSystem.FileSystem, LauncherFolder, Path.Path));
   const making = yield* FiberMap.make<AnnouncementId>();
   const run = yield* FiberMap.runtime(making)<AnnouncementServices>();
-  const turns = yield* Semaphore.make(1);
+
+  const queue: VoiceQueue = {
+    latest: MutableRef.make(Option.none()),
+    turns: yield* Semaphore.make(1),
+  };
+
   const find = findIn(making);
 
   const stageVariables = yield* servedTo((id, part) => {
@@ -163,7 +183,9 @@ const openAnnouncements = Effect.gen(function* () {
 
       // Unlike `FiberMap.run`, this does not break off who asks as the Launcher quits.
       yield* Effect.sync(() => {
-        return run(id, bring(turns, id, words), {
+        MutableRef.set(queue.latest, Option.some(id));
+
+        return run(id, bring(queue, id, words), {
           onlyIfMissing: true,
         });
       });

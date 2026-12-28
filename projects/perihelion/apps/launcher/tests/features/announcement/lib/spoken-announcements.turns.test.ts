@@ -30,13 +30,14 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
             startImmediately: true,
           });
 
-          const second = yield* announce(artist('Justice'));
+          yield* announce(artist('Justice'));
 
           // Each is read from the disk and served, which gives the others time to do what they should not.
           yield* announceAll(['Kept', 'Kept', 'Kept']);
 
           const isAnswered = yield* Deferred.isDone(answered);
           const voices = yield* Ref.get(speaking);
+          const second = yield* announce(artist('Justice'));
 
           yield* Deferred.succeed(goOn, undefined);
 
@@ -61,6 +62,57 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       assert.strictEqual(value.first.text, 'Please welcome... Daft Punk!');
       assert.strictEqual(value.second.text, 'Please welcome... Justice!');
       assert.lengthOf(spoken, 2);
+    });
+  });
+
+  it.effect('gives up a name that still waits for the voice once another is asked for, and makes it where it is asked for again', () => {
+    return Effect.gen(function* () {
+      const folder = yield* launcherFolder;
+      const started = yield* Deferred.make<void>();
+      const goOn = yield* Deferred.make<void>();
+
+      const { spoken, value } = yield* announcing(
+        folder,
+        Effect.gen(function* () {
+          const { announce } = yield* Announcements;
+          const first = yield* announce(artist('Daft Punk'));
+
+          yield* Deferred.await(started);
+
+          const givenUp = yield* announce(artist('Justice'));
+
+          yield* announce(artist('Moderat'));
+
+          const last = yield* announce(artist('Bicep'));
+
+          yield* Deferred.succeed(goOn, undefined);
+
+          const answers = {
+            first: yield* heard(first, 'welcome'),
+            givenUp: yield* heard(givenUp, 'welcome'),
+            last: yield* heard(last, 'welcome'),
+          };
+
+          yield* announce(artist('Justice'));
+
+          return {
+            ...answers,
+            again: yield* heard(givenUp, 'welcome'),
+          };
+        }),
+        Effect.fnUntraced(function* (words) {
+          yield* Deferred.succeed(started, undefined);
+          yield* Deferred.await(goOn);
+
+          return soundsOf(words);
+        }),
+      );
+
+      assert.deepStrictEqual(spoken, ['Please welcome... Daft Punk!', 'Please welcome... Bicep!', 'Please welcome... Justice!']);
+      assert.strictEqual(value.first.text, 'Please welcome... Daft Punk!');
+      assert.strictEqual(value.givenUp.status, 404);
+      assert.strictEqual(value.last.text, 'Please welcome... Bicep!');
+      assert.strictEqual(value.again.text, 'Please welcome... Justice!');
     });
   });
 

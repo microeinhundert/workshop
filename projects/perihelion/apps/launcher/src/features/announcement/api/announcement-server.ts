@@ -1,11 +1,12 @@
 import { createServer } from 'node:http';
 
 import { NodeHttpServer } from '@effect/platform-node';
+import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { Context, Effect, Function, Layer, Option, Schema, String } from 'effect';
 import { Headers, HttpRouter, HttpServer, HttpServerError, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { NetAddress } from 'effect/net';
 
-import { AnnouncementId, AnnouncementPart } from '#src/features/announcement/model/announcement.ts';
+import { AnnouncementPart } from '#src/features/announcement/model/announcement.ts';
 
 /**
  * The address of this machine for itself, which no other machine reaches.

@@ -1,7 +1,7 @@
+import type { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { Context, type Effect, type Option } from 'effect';
 
 import type { AnnouncedArtist } from '#src/features/announcement/model/announced-artist.ts';
-import type { AnnouncementId } from '#src/features/announcement/model/announcement.ts';
 
 /**
  * The announcements of the Opening.
@@ -9,8 +9,9 @@ import type { AnnouncementId } from '#src/features/announcement/model/announceme
 interface AnnouncementsPort {
   /**
    * Has an artist announced, or the generic words said where none is known: gives at once what the Stage asks for the
-   * announcement by, and has it made in the background unless it is kept from before. It never fails and never waits:
-   * where no announcement comes about, the log says why and the Stage finds none.
+   * announcement by, and has it made in the background unless it is kept from before. One that still waits for the
+   * voice is given up for the next, so of several only the last asked for is made for sure. It never fails and
+   * never waits: where an announcement cannot be made, the log says why and the Stage finds none.
    */
   readonly announce: (artist: Option.Option<AnnouncedArtist>) => Effect.Effect<AnnouncementId>;
   /**
