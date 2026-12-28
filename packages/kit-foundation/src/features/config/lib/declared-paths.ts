@@ -1,3 +1,4 @@
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Option, Path, pipe, Predicate, Record, type Schema, String } from 'effect';
 
 import type { LooseningResolvers } from '#src/features/config/model/entry-constructor.ts';
@@ -40,20 +41,6 @@ export const resolveDeclaredPath = Effect.fnUntraced(function* (file: string, ba
 
   return path.resolve(base.fallback, file);
 });
-
-/**
- * Whether a JSON value is an array.
- */
-const isJsonArray = (json: Schema.Json): json is Schema.JsonArray => {
-  return Array.isArray(json);
-};
-
-/**
- * Whether a JSON value is an object; `Predicate.isObject` leaves arrays out.
- */
-const isJsonObject = (json: Schema.Json): json is Schema.JsonObject => {
-  return Predicate.isObject(json);
-};
 
 /**
  * Every path in a JSON value that starts with `./` or `../`, at any depth.

@@ -59,6 +59,12 @@ A whole number of at least 0 written as decimal digits, as a program prints a co
 
 All three work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
 
+### isJsonArray and isJsonObject
+
+`isJsonArray(value)` and `isJsonObject(value)`: whether a `Schema.Json` value, or the `undefined` a missing key reads as, is an array or an object. An array and `null` are no object. Use them wherever code walks a JSON value: `Array.isArray` without a type argument leaves the readonly array in what is left where it answers no, and `Predicate.isObject` narrows to a record of unknown values. To read a key, lift the value, `Option.liftPredicate(value, isJsonObject)`, and pass it to `Record.get`, which refuses the `Schema.JsonObject` that an `if` narrows to.
+
+Both look at the outermost value alone, since a `Schema.Json` holds JSON all the way down; a value typed `unknown` is decoded with `Schema.Json` first. Both are in both entries.
+
 ### LookupTable
 
 A static table read by a key that is not a literal. `Record.get` infers its key type from the record, so an exact-key table (`as const`, `satisfies`) rejects a `string` key, and a table annotated as a dictionary loses its keys and the value type of each key. `LookupTable` keeps both and reads by any string.
