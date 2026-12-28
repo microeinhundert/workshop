@@ -7,7 +7,7 @@ Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.t
 ## Principles
 
 - Schema is the single source of truth: derive types with `typeof S.Type` / `typeof S.Encoded` (or the class itself), never duplicate an interface.
-- Decode untrusted input once, where it enters (HTTP body, R2 object, provider response, form data); pass owned types inward.
+- Decode untrusted input once, where it enters (HTTP body, stored object, provider response, form data); pass owned types inward.
 - Build decoders once at module scope (`const decodeUser = Schema.decodeUnknownEffect(User)`), not per call.
 - Inside effects use `*Effect` decoders (typed `SchemaError`); in pure `require*` code use `*Result`; `*Sync` only in tests or at foreign boundaries that already throw.
 
@@ -93,7 +93,7 @@ const label = Job.match(job, {
   - Where such a value needs an annotation (a parameter, a field), name the open dictionary of [the conventions](../../../../docs/conventions/types-and-data.md#types-without-a-schema), `type JsonFields = { readonly [Key in string]: Schema.Json }` (or `Record.ReadonlyRecord<string, Schema.Json>`), which a decoded `Schema.JsonObject` is assigned to and the keyed functions accept; never `typeof Schema.JsonObject.Type`, which effect-tsgo's `unnecessaryTypeofType` suggestion (an error of the type check and of lint, as `effecttsgo/unnecessary-typeof-type`) rewrites to the interface, which breaks those calls.
   - The diagnostic stays on for every other `typeof X.Type`, where the named type is the same type.
 - JSON-safe codec for non-JSON types (Dates, BigInts, Uint8Arrays): `Schema.toCodecJson(S)`.
-- Form data: `Schema.fromFormData(Schema.toCodecStringTree(S))` turns `FormData` (with bracket paths like `b[c]`) into typed values (probed with `Schema.Int`). Prefer it over `HttpServerRequest.schemaBodyForm`, which needs `FileSystem`/`Path` (absent on Workers).
+- Form data: `Schema.fromFormData(Schema.toCodecStringTree(S))` turns `FormData` (with bracket paths like `b[c]`) into typed values (probed with `Schema.Int`). Prefer it over `HttpServerRequest.schemaBodyForm`, which needs `FileSystem`/`Path` (a browser and Workers have neither).
 - URL search params: `Schema.RecordFromUrlParams.pipe(Schema.decodeTo(S))` decodes `UrlParams` (from `Url.urlParams(url)` of `effect/http`) into a flat record, a repeated key as a non-empty array and every key literal; it is what `HttpIncomingMessage.schemaBodyUrlParams` uses, and `HttpServerRequest.schemaSearchParams` decodes the same flat record for a request's query, bounding `S`'s Encoded to `Record<string, string | ReadonlyArray<string> | undefined>`. It is `@stability unstable`. `Schema.fromURLSearchParams(S)` (stable) instead parses bracket and dot paths (`b[c]`, `b[]`) into nested values and takes the platform's `URLSearchParams`, which `no-restricted-globals` bans in favour of `UrlParams`; flat query schemas use `RecordFromUrlParams`. `Schema.JsonFromUrlParamsField` reads one JSON field.
 - Bytes/text: `Schema.StringFromBase64`, `Schema.StringFromBase64Url`, `Schema.StringFromHex`, `Schema.StringFromUriComponent`.
 
