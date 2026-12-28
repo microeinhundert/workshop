@@ -10,6 +10,8 @@ import { Lines } from '#src/shared/ui/lines.tsx';
  *
  * - Give each sentence a line of its own, or break a short text where its thought does.
  * - Never break a text to make it fit: a line without room breaks once more by itself, evenly.
+ *
+ * @summary Breaks a text where its thought does, inside a part of text; a screen takes those parts instead.
  */
 const meta = preview.meta({
   args: {

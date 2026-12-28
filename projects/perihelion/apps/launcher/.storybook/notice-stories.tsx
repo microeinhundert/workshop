@@ -4,7 +4,7 @@ import { expect, type screen, userEvent, waitFor, within } from 'storybook/test'
 
 import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import { EmptyWindow } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 import { Notice } from '#src/shared/ui/notice.tsx';
 
@@ -46,7 +46,7 @@ export const DETAILS_OVER_LEAD = {
 /**
  * The line that stands beside a notice.
  */
-const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
+const LINK = <ButtonCommand buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
 
 /**
  * A notice where it stands on every screen, in a window with nothing else in it.

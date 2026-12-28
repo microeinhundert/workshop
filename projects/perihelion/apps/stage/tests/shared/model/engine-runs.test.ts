@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Duration, Option, pipe, Predicate, String } from 'effect';
 
 import { screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -74,6 +74,22 @@ describe('Engine runs', () => {
       '-ExitTimeout=3600',
       '-NoProgressTimeout=600',
     ]);
+  });
+
+  it('globalShadersRun has the engine’s commandlet compile the global shaders for the Mac without a renderer, in agent mode', () => {
+    assert.deepStrictEqual(globalShadersRun(STAND_IN_ENGINE, STAGE).args, [
+      '/stage/Perihelion.uproject',
+      '-notraceserver',
+      '-culture=en',
+      ...OFFLINE,
+      '-run=CookGlobalShaders',
+      '-platform=Mac',
+      '-AgentMode',
+      '-nullrhi',
+      '-ExitTimeout=3600',
+      '-NoProgressTimeout=600',
+    ]);
+    assert.strictEqual(globalShadersRun(STAND_IN_ENGINE, STAGE).command, STAND_IN_ENGINE.editorCommandLine);
   });
 
   it("editorRun opens the project in the editor with Epic's MCP server on the port the repository's MCP configuration names", () => {

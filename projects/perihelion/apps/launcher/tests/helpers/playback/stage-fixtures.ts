@@ -171,7 +171,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
     script: unindent`
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
-      printf %s "$$" > '${pidFile}'
+      printf '%s' $$ > '${pidFile}'
       ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
     `,
   };
@@ -275,7 +275,7 @@ const endedEarly = Effect.fnUntraced(function* <Failure extends Error>(running: 
 });
 
 /**
- * A stand-in as a test starts it outside the layer.
+ * A stand-in as {@link startedElsewhere} starts it.
  */
 interface StageElsewhere<Failure> {
   readonly endpoint: RemoteEndpoint;

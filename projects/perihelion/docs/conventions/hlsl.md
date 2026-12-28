@@ -1,6 +1,6 @@
 # HLSL
 
-The shaders of `Shaders/` and the HLSL texts of the C++ that builds the materials follow the conventions of the C++ wherever the language allows, so a reader moves between the two without changing habits; where the engine forces another form, the rule says so. `npm run -s shaders` holds both to what a tool can see of them, and fails on any problem it lists.
+The shaders of `Shaders/` and the HLSL texts of the C++ that builds the materials follow the conventions of the C++ wherever the language allows, so a reader moves between the two without changing habits; where the engine forces another form, the rule says so. `npm run -s shaders` holds both to what a tool can see of them, and fails on any problem it lists. It compiles nothing: `npm run unreal:global-shaders` and `npm run unreal:generate` do ([Gates](../agents/gates.md)).
 
 ## The file and its includes
 

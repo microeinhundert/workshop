@@ -21,6 +21,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
     buildFiles: path.join(root, 'Intermediate/Build'),
     captures: path.join(root, 'Saved/Agent'),
     content: path.join(root, 'Content'),
+    cookedShaders: path.join(root, 'Saved/CookGlobalShaders'),
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
     engineLine,
     firstRunContent: path.join(root, 'Saved/Generator/FirstRun'),
@@ -31,6 +32,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
     root,
     runFiles: path.join(root, 'Saved/Logs/Runs'),
     savedList: path.join(root, 'Saved/Generated.txt'),
+    shaders: path.join(root, 'Shaders'),
     sources: path.join(root, 'Source'),
   };
 
