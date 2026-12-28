@@ -113,6 +113,11 @@ export default defineConfig({
         reason: "The generated hook settings run the harness kit's bin, which the root consumes for its own hooks.",
       },
       {
+        file: '.codex/config.toml',
+        projects: ['perihelion'],
+        reason: "The Sentry server's address of the one project it may read, which is all of the organisation an agent sees.",
+      },
+      {
         file: '.github/workflows/docs.yml',
         projects: ['release-kit'],
         reason: "The docs release's thin workflow: it calls release-kit's reusable workflow and builds release-kit's command line before each job.",
@@ -141,6 +146,11 @@ export default defineConfig({
         file: '.github/workflows/workspace-checks-release.yml',
         projects: ['release-kit', 'workspace-checks'],
         reason: "workspace-checks' release workflow, named after the project; it calls release-kit's reusable workflow with workspace-checks' release configuration and builds release-kit's command line before each job.",
+      },
+      {
+        file: '.mcp.json',
+        projects: ['perihelion'],
+        reason: "The Sentry server's address of the one project it may read, which is all of the organisation an agent sees.",
       },
       {
         file: 'docs/agents/repository-structure.md',
