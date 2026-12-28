@@ -25,6 +25,8 @@ const NEWS = LookupTable.make<CopyOutcome, string>({
 
 /**
  * A small button that copies a text, and whose word then says for a while whether it has.
+ *
+ * What a screen reader is told is made by hand, as `Status` is: the library has no part for it.
  */
 export const CopyButton = ({ copy, text }: CopyButtonProps): ReactElement => {
   const { copy: press, outcome } = useCopy(copy, text);

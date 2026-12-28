@@ -204,7 +204,7 @@ const NOT_REFUSED_YET = {
   render: RefusingNotice,
 };
 
-WithAButton.test('shows a refusal to a person who has gone on meanwhile, until they press something else', NOT_REFUSED_YET, async ({ canvas, step }) => {
+WithAButton.test('shows a refusal to a person who has gone on meanwhile, until they press something else', NOT_REFUSED_YET, async ({ canvas, step, userEvent }) => {
   const button = canvas.getByRole('button', RESTARTING);
 
   await step('Escape hides the details', async () => {
@@ -219,7 +219,7 @@ WithAButton.test('shows a refusal to a person who has gone on meanwhile, until t
   });
 
   await step('a press on something else hides them', async () => {
-    await fireEvent.pointerDown(document.body);
+    await userEvent.click(canvas.getByRole('banner'));
     await hidden(canvas);
   });
 });

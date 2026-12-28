@@ -1,5 +1,6 @@
 import { Array } from 'effect';
 import { Fragment, type ReactElement, type ReactNode, useId } from 'react';
+import { Button } from 'react-aria-components/Button';
 
 import { CopyButton } from '#src/shared/ui/copy-button.tsx';
 import { Lines } from '#src/shared/ui/lines.tsx';
@@ -165,6 +166,8 @@ const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetails
  * What stands in the header on every screen: a word or a number with a label, and what there is to know beside it under
  * the pointer, with the keyboard on it or on them, and after a tap. What became of a press on a button in them is shown
  * also to a person who has gone on meanwhile.
+ *
+ * What a screen reader is told is made by hand, as `Status` is: the library has no part for it.
  */
 export const Notice = ({ copy, label, light, news, parts, phase, value, versions }: NoticeProps): ReactElement => {
   const anchor = useId();
@@ -173,17 +176,17 @@ export const Notice = ({ copy, label, light, news, parts, phase, value, versions
     return Array.isReadonlyArrayNonEmpty(refusal);
   });
 
-  const { buttonRef, hideAfterFocus, hideAfterPointer, isShown, meetPointer, show, showUnderPointer } = useDetails(isRefused);
+  const { aroundProps, aroundRef, buttonRef, isShown, show } = useDetails(isRefused);
 
   const partIds = Array.map(parts, (_, place) => {
     return partIdIn(anchor, place);
   });
 
   return (
-    <div className="notice" onBlur={hideAfterFocus} onFocus={show} onPointerEnter={meetPointer} onPointerLeave={hideAfterPointer} onPointerMove={showUnderPointer}>
-      <button aria-describedby={Array.join([...partIds, `${anchor}-versions`], ' ')} aria-expanded={isShown} className="notice-button" onClick={show} ref={buttonRef} type="button">
+    <div {...aroundProps} className="notice" ref={aroundRef}>
+      <Button aria-describedby={Array.join([...partIds, `${anchor}-versions`], ' ')} aria-expanded={isShown} className="notice-button" onFocus={show} onPress={show} ref={buttonRef}>
         <NoticeWords key={phase} label={label} light={light} value={value} />
-      </button>
+      </Button>
       <NoticeDetails anchor={anchor} copy={copy} isShown={isShown} parts={parts} versions={versions} />
       {Array.map(news, (text, place) => {
         return (
