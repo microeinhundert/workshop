@@ -88,7 +88,7 @@ const stillOffered = Effect.fnUntraced(function* (stored: StoredProduct<MacAppVe
 
 /**
  * The kept newer Version that can take the place of the app that starts, none where there is none or it cannot. The
- * source is asked only where there is one. What a move that was cut short has left goes first.
+ * source is asked only where there is one.
  */
 const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, source }: StartingApp) {
   const fault = yield* findPlaceFault(bundle, folder);
@@ -97,7 +97,6 @@ const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, s
     return Option.none<MacAppVersion>();
   }
 
-  yield* clearCopy();
   const stored = yield* storedApp(product);
   const kept = yield* recallStaged(stored, app);
 
@@ -112,9 +111,11 @@ const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, s
 });
 
 /**
- * Has a kept newer Version take the place of the app that starts, where there is one and it can.
+ * Has a kept newer Version take the place of the app that starts, where there is one and it can. What a move that was
+ * cut short has left goes first, wherever the app lies: the one that was to move is still where it cannot be replaced.
  */
 const changeOver = Effect.fnUntraced(function* (starting: StartingApp) {
+  yield* clearCopy();
   const newer = yield* keptNewer(starting);
 
   if (Option.isNone(newer)) {
