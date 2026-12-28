@@ -13,6 +13,8 @@ import { ButtonCommand } from '#src/shared/ui/button.tsx';
  * - `quiet` for a way out. It has no frame, so it needs the room a frame would take.
  * - The label begins with what happens, and says it alone: "Play with softened flashes", not "OK".
  * - While its command is under way it is busy: it keeps its place and the focus. It is never taken away or disabled.
+ *
+ * @summary Starts a command, one for each thing a person can do now; to load another page, take the button link.
  */
 const meta = preview.meta({
   args: {

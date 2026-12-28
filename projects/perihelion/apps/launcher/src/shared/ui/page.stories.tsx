@@ -20,6 +20,8 @@ import { Title } from '#src/shared/ui/title.tsx';
  * - Its two columns begin below the P and the second E of the name, and nothing begins anywhere else but the facts,
  *   halfway between.
  * - It has three groups with one space between them. The window's height never takes from it: the name below does.
+ *
+ * @summary A screen to read and decide on before a person presses; where they only watch, take the poster.
  */
 const meta = preview.meta({
   args: {

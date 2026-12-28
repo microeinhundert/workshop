@@ -149,7 +149,7 @@ Higher contrast and reduced motion can be switched on in the toolbar. Forced col
 Add one where the same thing is needed on a second screen, or where a thing has states of its own. Don't add one for a look that a part has already, for a single place on a single screen, or for a space: that is a token.
 
 1. Write the part and its stylesheet in `src/shared/ui/`. Every colour, size, stroke and duration is a token. One that is missing is added to `tokens.css`, under a comment that names it and, after a colon, says what it is for.
-2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
+2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, with a last line `@summary` that says what it is for and when to take it or another, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
 3. Give the tag `picture` to the one story that says most about it, run the stories, and look at the picture before you commit it.
 
 A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts` or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.

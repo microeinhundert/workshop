@@ -12,6 +12,8 @@ import { Timeline } from '#src/shared/ui/timeline.tsx';
  * - It is there only while there is a Show to move, and always lies over the name with the same part.
  * - It tells of every moment on the way, and once when the hand lets go: only then is the Stage asked.
  * - The arrow keys move it as well as a pointer does. A key that is held down is let go of once, as it comes up.
+ *
+ * @summary Moves the Show to another moment, while there is a Show; to only tell of work, take the hidden progress.
  */
 const meta = preview.meta({
   args: {

@@ -25,6 +25,8 @@ const STEP = <ButtonCommand buttonRef={null} isBusy={false} label="Start it agai
  * - At its left stands what goes on, with the step on from there: only while a page about something else is shown.
  * - At its right stands the way to a page of its own: only while no such page is.
  * - It does not grow with the window, as little as the window's own buttons do.
+ *
+ * @summary Keeps what goes on elsewhere, or the way to a page of its own, within reach over every screen.
  */
 const meta = preview.meta({
   args: {

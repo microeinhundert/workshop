@@ -11,6 +11,8 @@ import { HiddenProgress } from '#src/shared/ui/hidden-progress.tsx';
  *
  * - Every screen whose name shows work has one, with the words of its title.
  * - Leave the part out where nobody knows how long the work takes.
+ *
+ * @summary Tells a screen reader of work that only the light in the name shows; for a Show, take the timeline.
  */
 const meta = preview.meta({
   args: {

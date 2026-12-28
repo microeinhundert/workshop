@@ -40,6 +40,8 @@ const PAGE = (
  *   never read through each other.
  * - Nothing of the one that goes can be pressed or read out any more.
  * - What may be out of date is dimmed, but only once that has lasted two seconds.
+ *
+ * @summary Holds the header, the name and one screen, and changes that screen; there is one, round everything.
  */
 const meta = preview.meta({
   args: {

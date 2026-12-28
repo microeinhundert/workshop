@@ -17,6 +17,8 @@ import { Title } from '#src/shared/ui/title.tsx';
  * - What can be done stands beside the title: one slab, or a quiet way out, or both. There are never two slabs.
  * - What became of a refused press takes the place of the sentences, so that nothing else moves.
  * - The name over it carries the state. The story leaves its room empty.
+ *
+ * @summary A screen to watch while something goes on; where there is something to know first, take the page.
  */
 const meta = preview.meta({
   args: {
