@@ -1,5 +1,6 @@
 #include "PerihelionStage.h"
 
+#include "AudioDevice.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CineCameraActor.h"
 #include "CineCameraComponent.h"
@@ -19,6 +20,9 @@
 
 #include "Capture/RenderedSize.h"
 #include "Hall/WorkingLightPart.h"
+#include "HallSound/HallSoundComponent.h"
+#include "HallSound/OpeningCues.h"
+#include "HallSound/SoundConductor.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "Light/RigLightsPart.h"
@@ -178,6 +182,7 @@ void APerihelionStage::BeginPlay()
 	Desk->SetTransport({.Seconds = Switches.Seconds, .bIsPlaying = !Switches.bIsPaused});
 
 	Names = MakeShared<FOpeningNames>();
+	OpenSound();
 
 	if (Switches.OpeningSeconds)
 	{
@@ -248,6 +253,14 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 	// Answers whoever still waits, and ends once no drawing is being built.
 	Drawings.Reset();
 	Names.Reset();
+	Conductor.Reset();
+
+	if (Sound)
+	{
+		Sound->Close();
+		Sound->DestroyComponent();
+		Sound = nullptr;
+	}
 
 	if (Camera)
 	{
@@ -264,7 +277,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 
 	LetDrawingsLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
-	Desk->Advance(DeltaSeconds);
+	Desk->Advance(Conductor ? Conductor->Follow(*Desk, DeltaSeconds) : DeltaSeconds);
 	LetNameLand();
 	ShowFrame();
 	PlaceCamera();
@@ -372,6 +385,22 @@ void APerihelionStage::StartOpening(const double From, const FStringView Artist,
 	}
 
 	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), MoveTemp(Name), Announcement);
+}
+
+void APerihelionStage::OpenSound()
+{
+	const FAudioDevice* const Device = GetWorld()->GetAudioDeviceRaw();
+
+	if (!Device || (!IsWatched(*GetWorld()) && !Device->IsNonRealtime()))
+	{
+		return;
+	}
+
+	Sound = NewObject<UPerihelionHallSoundComponent>(this, TEXT("HallSound"), RF_Transient);
+	Sound->SetupAttachment(GetRootComponent());
+	Sound->RegisterComponent();
+	Sound->Open();
+	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load());
 }
 
 void APerihelionStage::LetNameLand()

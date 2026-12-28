@@ -1,0 +1,152 @@
+#include "HallSound/HallSoundComponent.h"
+
+#include "AudioDevice.h"
+#include "Sound/ReverbEffect.h"
+#include "Sound/SoundAttenuation.h"
+
+#include "HallSound/HallAcoustics.h"
+#include "HallSound/HallSoundGenerator.h"
+#include "HallSound/OutputLatency.h"
+#include "StageSpace.h"
+
+namespace
+{
+	/**
+	 * The name the engine knows the hall's reverberation by.
+	 */
+	const FName HallTag(TEXT("PerihelionHall"));
+
+	/**
+	 * The decay time that has the engine's reverberation ring for `Perihelion::HallAcoustics::DecaySeconds`, seconds:
+	 * its plate rings longer than the time it is given, by what the samples show.
+	 */
+	constexpr float PlateDecay = 1.5f;
+
+	/**
+	 * How the PA's sound falls off, and how much of it is sent to the hall's reverberation.
+	 */
+	FSoundAttenuationSettings PaAttenuation()
+	{
+		using namespace Perihelion;
+
+		FSoundAttenuationSettings Settings;
+		Settings.bAttenuate = true;
+		Settings.bSpatialize = true;
+		Settings.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
+		Settings.FalloffMode = ENaturalSoundFalloffMode::Hold;
+		Settings.dBAttenuationAtMax = static_cast<float>(HallAcoustics::FarDecibels);
+		Settings.AttenuationShape = EAttenuationShape::Sphere;
+		Settings.AttenuationShapeExtents = FVector(HallAcoustics::FullWithin * StageSpace::CentimetresPerMetre, 0.0, 0.0);
+		Settings.FalloffDistance = static_cast<float>(HallAcoustics::FallsOver * StageSpace::CentimetresPerMetre);
+		Settings.StereoSpread = static_cast<float>(HallAcoustics::PaWidth() * StageSpace::CentimetresPerMetre);
+		Settings.bEnableReverbSend = true;
+		Settings.ReverbSendMethod = EReverbSendMethod::Manual;
+		Settings.ManualReverbSendLevel = static_cast<float>(HallAcoustics::HallShare);
+
+		return Settings;
+	}
+}
+
+UPerihelionHallSoundComponent::UPerihelionHallSoundComponent(const FObjectInitializer& Initializer) : Super(Initializer)
+{
+	using namespace Perihelion;
+
+	NumChannels = FSoundTimeline::Channels;
+	bAlwaysPlay = true;
+	bAllowSpatialization = true;
+	bOverrideAttenuation = true;
+	AttenuationOverrides = PaAttenuation();
+	SetRelativeLocation(StageSpace::Position(HallAcoustics::PaCentre()));
+}
+
+void UPerihelionHallSoundComponent::Open()
+{
+	using namespace Perihelion;
+
+	FAudioDevice* const Device = GetAudioDevice();
+
+	if (!Device)
+	{
+		return;
+	}
+
+	Reverb = NewObject<UReverbEffect>(this);
+	Reverb->bBypassEarlyReflections = true;
+	Reverb->DecayTime = PlateDecay;
+	Reverb->DecayHFRatio = static_cast<float>(HallAcoustics::HeightsDecay);
+	Reverb->LateDelay = static_cast<float>(HallAcoustics::AnswerSeconds);
+	Reverb->Gain = 1.0f;
+	Reverb->LateGain = 1.0f;
+	Device->ActivateReverbEffect(Reverb, HallTag, 1.0f, 1.0f, 0.0f);
+	Start();
+}
+
+void UPerihelionHallSoundComponent::Close()
+{
+	Stop();
+	StartedAt.Reset();
+
+	if (FAudioDevice* const Device = GetAudioDevice(); Device && Reverb)
+	{
+		Device->DeactivateReverbEffect(HallTag);
+	}
+
+	Reverb = nullptr;
+}
+
+void UPerihelionHallSoundComponent::Play(const TConstArrayView<Perihelion::FSoundCue> Cues, const double Seconds)
+{
+	using namespace Perihelion;
+
+	const FAudioDevice* const Device = GetAudioDevice();
+
+	if (!Device)
+	{
+		return;
+	}
+
+	const int32 SampleRate = FMath::RoundToInt32(Device->GetSampleRate());
+	FSoundOrder Order{.Run = ++Run, .bPlays = true, .Seconds = Seconds};
+
+	for (const FSoundCue& Cue : Cues)
+	{
+		Order.Cues.Add({.Clip = SoundClips::AtRate(Cue.Clip, SampleRate), .Seconds = Cue.Seconds, .Gain = Cue.Gain});
+	}
+
+	Line->Orders.Enqueue(MoveTemp(Order));
+	StartedAt = Seconds;
+	Latency = OutputLatency::OfEngine(*Device) + (Device->IsNonRealtime() ? 0.0 : OutputLatency::OfHardware());
+}
+
+void UPerihelionHallSoundComponent::Silence()
+{
+	if (StartedAt)
+	{
+		Line->Orders.Enqueue({.Run = Run});
+		StartedAt.Reset();
+	}
+}
+
+TOptional<double> UPerihelionHallSoundComponent::Heard() const
+{
+	const FAudioDevice* const Device = GetAudioDevice();
+
+	if (!Device || !StartedAt)
+	{
+		return {};
+	}
+
+	Line->Readings.SwapReadBuffers();
+	const Perihelion::FSoundReading Reading = Line->Readings.Read();
+	const double Clock = Device->IsNonRealtime() ? Device->GetAudioClock() : Device->GetInterpolatedAudioClock();
+	const double Moment = Reading.Moment + (Clock - Latency - Reading.Clock);
+
+	return Reading.Run == Run && Moment > *StartedAt ? Moment : TOptional<double>();
+}
+
+ISoundGeneratorPtr UPerihelionHallSoundComponent::CreateSoundGenerator(const FSoundGeneratorInitParams& Parameters)
+{
+	const FAudioDevice* const Device = GetAudioDevice();
+
+	return Device ? MakeShared<Perihelion::FHallSoundGenerator, ESPMode::ThreadSafe>(Parameters, *Device, Line) : ISoundGeneratorPtr();
+}

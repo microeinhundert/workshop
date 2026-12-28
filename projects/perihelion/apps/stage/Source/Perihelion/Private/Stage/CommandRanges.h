@@ -160,6 +160,11 @@ namespace Perihelion::CommandRanges
 		 * How many digits it has, no more and no fewer.
 		 */
 		static constexpr int32 Digits = 64;
+
+		/**
+		 * Whether a text is such a digest.
+		 */
+		static bool IsOne(FStringView Text);
 	};
 
 	/**

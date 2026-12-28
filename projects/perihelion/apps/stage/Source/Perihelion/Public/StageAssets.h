@@ -14,7 +14,7 @@ namespace Perihelion::VenueLayout
  * runtime parts that load it, so the two cannot drift apart. An asset lives at `/Game/Generated/<Kind>/<Name>` (its
  * package) with an object of the same name inside; the map at `/Game/Maps/Stage`. The names follow Unreal's prefixes:
  * `SM_` a static mesh, `M_` a material, `MI_` a material instance, `MPC_` a parameter collection, `T_` and `VT_` a
- * texture and a volume texture, `FF_` a typeface.
+ * texture and a volume texture, `FF_` a typeface, `S_` a sound.
  */
 namespace Perihelion::StageAssets
 {
@@ -43,6 +43,16 @@ namespace Perihelion::StageAssets
 	 * The package of a typeface brought in from its file, `/Game/Generated/Typefaces/<Name>`.
 	 */
 	PERIHELION_API FString TypefacePath(FStringView Name);
+
+	/**
+	 * The package of a generated sound, `/Game/Generated/Sounds/<Name>`.
+	 */
+	PERIHELION_API FString SoundPath(FStringView Name);
+
+	/**
+	 * One beat of the heart that is heard as the opening begins.
+	 */
+	inline constexpr const TCHAR* HeartSound = TEXT("S_Heart");
 
 	/**
 	 * The object path of the asset in a package, `<Package>.<Name>`, which `LoadObject` and soft references take.

@@ -70,6 +70,7 @@ namespace Perihelion
 		{
 			OpeningSeconds.Reset();
 			bIsNameDue = false;
+			++JumpCount;
 			PreRoll();
 		}
 		else
@@ -322,6 +323,7 @@ namespace Perihelion
 		Transport.Seconds = Moment.Seconds;
 		OpeningSeconds = Moment.OpeningSeconds;
 		bIsNameDue = false;
+		++JumpCount;
 		PreRoll();
 		LookAheadAnew();
 		++Changes;
@@ -419,6 +421,11 @@ namespace Perihelion
 	uint64 FDesk::Revision() const
 	{
 		return Changes;
+	}
+
+	uint32 FDesk::Jumps() const
+	{
+		return JumpCount;
 	}
 
 	double FDesk::Seconds() const

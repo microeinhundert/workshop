@@ -1,5 +1,7 @@
 #include "Stage/CommandRanges.h"
 
+#include "Algo/AllOf.h"
+
 #include "Backdrop.h"
 #include "ConfettiFall.h"
 #include "FixturePersonality.h"
@@ -610,6 +612,18 @@ namespace Perihelion::CommandRanges
 
 			return Declared;
 		}
+	}
+
+	bool FDigest::IsOne(const FStringView Text)
+	{
+		/**
+		 * Whether a character is one of its digits.
+		 */
+		const auto IsDigit = [](const TCHAR Character) {
+			return (Character >= TEXT('0') && Character <= TEXT('9')) || (Character >= TEXT('a') && Character <= TEXT('f'));
+		};
+
+		return Text.Len() == Digits && Algo::AllOf(Text, IsDigit);
 	}
 
 	const FDeclared* Find(const FStringView Pattern)

@@ -366,6 +366,16 @@ The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
   | 6    | 71.6 to 80.2        | (−8.5, 11.4)    | the finale                                   |
   | 7    | 83 to 87.4          | (−9.5, 9)       | the last bars, sinking                       |
 
+### (i) Sound
+
+Only the Opening sounds (decision 27). `HallAcoustics.h` holds these numbers.
+
+- **From where:** the PA of section 1(c), as one stereo sound at the middle of its cabinets, whose two channels stand as far apart as the inner arrays, 26.7 m.
+- **To where:** the camera of the View that is on; nothing else listens.
+- **On the way:** full level within 20 m of the PA, then falling, to −6 dB at 100 m, and no softer beyond. An array throws its sound far and the walls hold it.
+- **What the hall adds, in one setting** (`HallShare`): .3 of a sound's level goes to the hall's reverberation. It answers after 60 ms, falls by 60 dB in 3.4 s, a full arena's with a roof and walls of steel, and its heights fall in .6 of that.
+- **The heart:** a skin struck once, .7 s long, peaking at .7 of full scale. It beats with the star's light on every stroke of the Opening's first nine beats, the second stroke of a pair at .6 of the first. On the floor, 20 m from the stage's front, its loudest sample is 7 dB under full scale, the hall's share included, which leaves room for what plays over it.
+
 ## 2. How it is built
 
 The engine's own system for each job (ADR 0038); the files are the code's to decide, and a package's entry in section 3 names what it owns.
@@ -387,6 +397,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
   - **Confetti** (`ConfettiAir.usf`): each piece's place is worked out in steps of a tenth of a second from the shot on, over a map of the ground drawn from the ray-traced scene, and the engine draws those in the picture as lit, solid slips, each bent over more quads the larger it is seen, through a vertex factory of the stage's own.
 - **Crowd and performer.** People designed in code (decision 22): forms meshed by GeometryCore's marching cubes, cloth hung by Chaos, hair grown as locks, all skinned to the engine's mannequin's skeleton with a jaw, eyes and lids added. The crowd is instanced skinned meshes on the GPU's animation tracks, out of ray tracing; the people near the lens and the performer are skeletal meshes posed on the CPU.
 - **Cameras and image.** Each View is a cine camera with real lens values (focal length and sensor from the design's field of view); its sensitivity, shutter and aperture expose the picture and set its depth of field (decision 18); the post-process volume sets bloom, lens flares, grain, vignette and tone mapping, one for all.
+- **Sound.** The engine's audio mixer: one procedural source at the PA (`UPerihelionHallSoundComponent`) under its attenuation, and its own reverberation for the hall; the engine puts the listener at the View's camera (decision 27).
 - **Randomness.** `FRandomStream` with fixed seeds wherever variety is wanted (crowd, dust, sparks), so every run is the same and the result has the design's density and variety.
 - **Stage actor, director and Remote Control.** `APerihelionStage` owns every stage part (`UPerihelionStagePart`, found by class) and shows them one frame each tick; a director chooses between the built-in show and Remote Control. Remote Control reaches only the stage actor's functions (ADR 0037), each taking one struct in the desk's vocabulary, in the stage plan's metres and degrees. The command line holds a View and moment (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), so captures are deterministic: `-PerihelionPaused` is a capture's hold, which freezes the rig's devices with the moment (`FDesk::Freeze`), where a desk's hold over Remote Control lets them run on in real time.
 - **The kernel every package builds on**: `GeneratorStep` and `GeneratorContext` (steps run in order: Textures 150, Materials 200, Meshes 300, Crowd 400, Map 900, and a step a package registers), `MeshAssetWriter`, `MaterialAssetWriter`, `StageSpace`, `StagePart`, `StageAssets`, `ShowParameters` and `Finish`.
@@ -683,5 +694,14 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
         | `DroidSansFallback.ttf`         | Chinese, Japanese, Korean | 3,939,852 | Apache 2.0, stated in the font. Google 2006                                                       |
 
     - **When the voice speaks.** The greeting ("Ladies and gentlemen.") starts on beat 28, as the light narrows to a crescent, and has 3.75 s. The welcome starts on beat 36, a bar before the name, so that the artist is named as it rises, and has 8.9 s until all is dark. `StartShow` names the announcement by its ID, and `FDesk::Announcement` holds it for as long as the Opening plays.
-    - **What a sound keys to.** The beats above stand in `Opening.h`, and the desk's state holds the Opening's own seconds (`FShowState::OpeningSeconds`), which run on without a step into the Show after it.
+    - **What a sound keys to.** The beats above stand in `Opening.h`, and the desk's state holds the Opening's own seconds (`FShowState::OpeningSeconds`), which run on without a step into the Show after it. How sound and light keep together is decision 27.
     - **Held by** `Perihelion.Opening`, `Perihelion.DeskOpening`, `Perihelion.WallNames` and `Perihelion.PerihelionStage`. How it looks is held by no test.
+27. **The stage sounds, and its light follows its sound (#3074, #3076).** The Opening is the first thing on the stage that is heard; its numbers are in [section 1(i)](#i-sound), and what the engine does and does not do for it, with the measurements, is in [`research/stage-sound.md`](research/stage-sound.md).
+    - **The sound's clock leads.** While an Opening plays with its sound, the desk moves on to the moment that is heard, by the audio device's own clock less the way to the loudspeaker. Small differences are taken out a tenth a frame, so no movement jerks; after a frame that took long the light goes to the sound at once. It never goes back. A Show has no sound yet and runs on the world's time, and so does an Opening from the hit on, whose sound rings out in real time whatever the Show's rate.
+    - **The light waits for the sound, and not for long.** The Opening holds its first moment until its sound is heard, a few hundredths of a second. A sound that does not come within .6 s, or stops, is given up, the log says so, and the Opening plays on in silence.
+    - **What the desk does, the sound does.** A hold silences it and a resume starts it at the moment the light stands at; a skip and a jump into the Opening start it at the new moment; a jump into the Show ends it. Each start and end within a sound is faded over 10 ms, so none clicks, and the hall rings on.
+    - **Laid out as cues, rendered by one source.** An Opening's sound is a list of clips, each with its second and its gain, played by one source that never stops and is silent between runs. So any moment sounds as if it had been played to, and a run starts within two blocks of the device. A clip is a sound the Generator wrote or a WAV file fetched into memory; both play alike.
+    - **Generated sounds are assets.** `HeartSynth` computes the samples and the Generator's step `Sounds` saves them uncompressed, as `S_Heart`, byte for byte alike in two runs.
+    - **A sound from outside comes by an ID** (ADR 0040). The stage builds the address itself, on the loopback address and the port the Launcher hands it as it starts it (`PERIHELION_ANNOUNCEMENTS_PORT`), and asks for nothing that is no ID: no path, no address. A redirection, a file that is no 16-bit WAV and one longer than 30 s are refused.
+    - **Heard behind the Launcher.** The engine mutes an app that is not in front; the stage plays on.
+    - **Held by** `Perihelion.SoundTimeline`, `Perihelion.HallSound`, `Perihelion.SoundConductor`, `Perihelion.StageSound`, `Perihelion.SoundClip`, `Perihelion.AnnouncementFetch` and `Perihelion.SoundWriter`, on samples the engine renders without a loudspeaker. How it sounds is held by no test.

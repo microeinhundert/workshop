@@ -228,6 +228,21 @@ namespace Perihelion
 		uint64 Revision() const;
 
 		/**
+		 * The moment the desk is at.
+		 */
+		FShowMoment Now() const;
+
+		/**
+		 * Whether that moment moves with the mechanics' time.
+		 */
+		bool IsShowMoving() const;
+
+		/**
+		 * How often the moment was set rather than played up to, which whatever plays along has to follow at once.
+		 */
+		uint32 Jumps() const;
+
+		/**
 		 * The transport's moment, seconds, from 0 up to the score's 90; 0 while the opening plays.
 		 */
 		double Seconds() const;
@@ -309,11 +324,6 @@ namespace Perihelion
 		FDesk();
 
 	private:
-		/**
-		 * The moment the desk is at.
-		 */
-		FShowMoment Now() const;
-
 		/**
 		 * Jumps to a moment, which plays on or stands as the transport does.
 		 */
@@ -397,11 +407,6 @@ namespace Perihelion
 		double Pace() const;
 
 		/**
-		 * Whether that moment moves with the mechanics' time.
-		 */
-		bool IsShowMoving() const;
-
-		/**
 		 * Has what the stage shows follow a command: the heads and hoists take its targets with the mechanics' next
 		 * step, so a programmed value moves from where one is and how it moves.
 		 */
@@ -466,6 +471,11 @@ namespace Perihelion
 		 * The transport.
 		 */
 		FTransport Transport;
+
+		/**
+		 * What `Jumps` counts.
+		 */
+		uint32 JumpCount = 0;
 
 		/**
 		 * What `IsNameDue` says.

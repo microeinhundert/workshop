@@ -1,0 +1,86 @@
+#pragma once
+
+#include "Components/SynthComponent.h"
+
+#include "HallSound/SoundLine.h"
+
+#include "HallSoundComponent.generated.h"
+
+class UReverbEffect;
+
+/**
+ * The sound of the hall: the PA, which plays cues of the opening from any of its moments, heard from where the View's
+ * camera stands and with what the hall adds to it (`Perihelion::HallAcoustics`). It is one sound that runs for as long
+ * as the stage plays and is silent between two runs, so a run starts within a block of the audio device's and the
+ * moment it stands at can be read from that device's clock.
+ */
+UCLASS()
+class UPerihelionHallSoundComponent : public USynthComponent
+{
+	GENERATED_BODY()
+
+public:
+	/**
+	 * Hangs the sound at the PA and sets how it falls off and what the hall adds.
+	 */
+	explicit UPerihelionHallSoundComponent(const FObjectInitializer& Initializer);
+
+	/**
+	 * Opens the PA, silent, on the audio device of the world it is registered in, and has the hall answer it.
+	 */
+	void Open();
+
+	/**
+	 * Closes the PA and the hall.
+	 */
+	void Close();
+
+	/**
+	 * Plays cues from a moment of the opening on, seconds, in place of what plays.
+	 */
+	void Play(TConstArrayView<Perihelion::FSoundCue> Cues, double Seconds);
+
+	/**
+	 * Ends what plays; the hall rings out.
+	 */
+	void Silence();
+
+	/**
+	 * The moment of the opening that is heard now, seconds: what the listener hears, not what is being rendered ahead.
+	 * None while nothing plays, and none until the first of a run is heard.
+	 */
+	TOptional<double> Heard() const;
+
+protected:
+	/**
+	 * What renders the sound.
+	 */
+	ISoundGeneratorPtr CreateSoundGenerator(const FSoundGeneratorInitParams& Parameters) override;
+
+private:
+	/**
+	 * How the hall answers.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UReverbEffect> Reverb;
+
+	/**
+	 * The way to and from the thread that renders the sound.
+	 */
+	TSharedRef<Perihelion::FSoundLine> Line = MakeShared<Perihelion::FSoundLine>();
+
+	/**
+	 * The number of the last run that was started.
+	 */
+	uint32 Run = 0;
+
+	/**
+	 * The moment that run started at, seconds; none while nothing plays.
+	 */
+	TOptional<double> StartedAt;
+
+	/**
+	 * How long a rendered sound takes to be heard, seconds, asked as a run starts.
+	 */
+	double Latency = 0.0;
+};

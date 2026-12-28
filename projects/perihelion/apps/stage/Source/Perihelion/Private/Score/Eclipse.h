@@ -48,6 +48,28 @@ namespace Perihelion::Eclipse
 	};
 
 	/**
+	 * One stroke of the heart the point of light beats like.
+	 */
+	struct FStroke
+	{
+		/**
+		 * The beat it falls on.
+		 */
+		double Beat = 0.0;
+
+		/**
+		 * How strong it is, a share of the first stroke's.
+		 */
+		double Strength = 1.0;
+	};
+
+	/**
+	 * Every stroke the point beats, in order: two every two beats, ever weaker as the fall begins, until the light no
+	 * longer beats. What is heard of the heart keys to them, as the light does.
+	 */
+	TArray<FStroke> Strokes();
+
+	/**
 	 * What stands where at a beat of the opening, and of the show it led into while it rings on, with a ring of a
 	 * radius round the name.
 	 */

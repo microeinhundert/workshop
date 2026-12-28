@@ -59,13 +59,41 @@ namespace Perihelion::Eclipse
 		}
 
 		/**
-		 * The point's pulse at a beat, 0 to 1: a heart's two strokes every two beats.
+		 * How many beats lie between one pair of the heart's strokes and the next.
+		 */
+		constexpr double PairBeats = 2.0;
+
+		/**
+		 * How many beats after the first stroke of a pair the second falls.
+		 */
+		constexpr double SecondStrokeBeats = 0.45;
+
+		/**
+		 * How strong the second is, a share of the first.
+		 */
+		constexpr double SecondStrokeStrength = 0.6;
+
+		/**
+		 * The beat the light no longer beats from.
+		 */
+		constexpr double StillBeat = Opening::FallBeat + 3.0;
+
+		/**
+		 * The point's pulse at a beat, 0 to 1: the heart's two strokes.
 		 */
 		double PulseAt(const double Beat)
 		{
-			const double Since = 2.0 * FMath::Frac(0.5 * Beat);
+			const double Since = PairBeats * FMath::Frac(Beat / PairBeats);
 
-			return StrokeAt(Since) + 0.6 * StrokeAt(Since - 0.45);
+			return StrokeAt(Since) + SecondStrokeStrength * StrokeAt(Since - SecondStrokeBeats);
+		}
+
+		/**
+		 * How much of the pulse the light keeps at a beat, 1 to 0: less and less as the fall begins.
+		 */
+		double BeatingAt(const double Beat)
+		{
+			return 1.0 - Envelope::Fade(Beat, Opening::FallBeat - 1.0, StillBeat);
 		}
 
 		/**
@@ -76,7 +104,7 @@ namespace Perihelion::Eclipse
 		{
 			constexpr double Arrived = ArrivedRadius / BodyRatio;
 			const double Fallen = 1.0 - FMath::Pow(1.0 - Envelope::SoftFade(Beat, 1.0, Opening::DiscBeat + 2.0), 1.35);
-			const double Beating = 1.0 + 0.8 * PulseAt(Beat) * (1.0 - Envelope::Fade(Beat, Opening::FallBeat - 1.0, Opening::FallBeat + 3.0));
+			const double Beating = 1.0 + 0.8 * PulseAt(Beat) * BeatingAt(Beat);
 			const double Falling = Beating * PointRadius * FMath::Pow(Arrived / PointRadius, Fallen);
 			const double Held = FMath::Lerp(Falling, Ring / BodyRatio, Envelope::SoftFade(Beat, Opening::NameRingBeat, Opening::NameBeat + 1.0));
 			const double Freed = 0.4 * (1.0 - FMath::Exp(-1.2 * FMath::Max(Beat - Opening::Beats, 0.0)));
@@ -99,6 +127,22 @@ namespace Perihelion::Eclipse
 			Moment.BodyRadius = ArrivedRadius / Distance;
 			Moment.Body = Side * Moment.BodyRadius * FVector2D(FMath::Cos(Angle), FMath::Sin(Angle));
 		}
+	}
+
+	TArray<FStroke> Strokes()
+	{
+		TArray<FStroke> All;
+		const int32 Pairs = FMath::CeilToInt32(StillBeat / PairBeats);
+
+		for (int32 Pair = 0; Pair < Pairs; ++Pair)
+		{
+			const double First = Pair * PairBeats;
+			const double Second = First + SecondStrokeBeats;
+			All.Add({.Beat = First, .Strength = BeatingAt(First)});
+			All.Add({.Beat = Second, .Strength = SecondStrokeStrength * BeatingAt(Second)});
+		}
+
+		return All;
 	}
 
 	FMoment At(const double Beat, const double Ring)

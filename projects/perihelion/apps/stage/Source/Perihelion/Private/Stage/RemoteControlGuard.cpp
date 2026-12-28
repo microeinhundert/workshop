@@ -1,7 +1,6 @@
 #include "Stage/RemoteControlGuard.h"
 
 #include "Algo/Accumulate.h"
-#include "Algo/AllOf.h"
 #include "Algo/AnyOf.h"
 #include "Algo/Transform.h"
 #include "Backends/JsonStructDeserializerBackend.h"
@@ -514,14 +513,7 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Path, FString::Printf(TEXT(" is %s, not a string."), KindOf(Value)));
 			}
 
-			/**
-			 * Whether a character is a digit of it.
-			 */
-			const auto IsDigit = [](const TCHAR Character) {
-				return (Character >= TEXT('0') && Character <= TEXT('9')) || (Character >= TEXT('a') && Character <= TEXT('f'));
-			};
-
-			if (Text.Len() != FDigest::Digits || !Algo::AllOf(FStringView(Text), IsDigit))
+			if (!FDigest::IsOne(Text))
 			{
 				return Refused(Path, FString::Printf(TEXT(" is no ID: %d digits, 0 to 9 and a to f."), FDigest::Digits));
 			}

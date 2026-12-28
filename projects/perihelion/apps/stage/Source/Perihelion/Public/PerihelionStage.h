@@ -36,6 +36,7 @@
 
 class ACineCameraActor;
 class UMaterialParameterCollection;
+class UPerihelionHallSoundComponent;
 class UPerihelionLightReach;
 class UPerihelionScreenCanvas;
 class UPerihelionStagePart;
@@ -47,6 +48,7 @@ namespace Perihelion
 	class FDrawingQueue;
 	class FFlashWarningHost;
 	class FOpeningNames;
+	class FSoundConductor;
 	class FStateSubscriptions;
 	struct FLaunchSwitches;
 	struct FStoredPresets;
@@ -295,6 +297,12 @@ private:
 	void PrepareFlashes(const Perihelion::FLaunchSwitches& Switches);
 
 	/**
+	 * Opens the PA where someone may hear it: in a run that is watched, and where the world's sound is rendered into a
+	 * file or a check instead of an output. A capture and a bench stay silent, and their light keeps the world's time.
+	 */
+	void OpenSound();
+
+	/**
 	 * Stores the drawings on the desk that were built since the last tick, and answers whoever sent them.
 	 */
 	void LetDrawingsLand();
@@ -337,6 +345,12 @@ private:
 	/** The cine camera the player watches through, which the stage spawns at play and owns. */
 	UPROPERTY(Transient)
 	TObjectPtr<ACineCameraActor> Camera;
+
+	/**
+	 * The hall's sound, while the stage plays where it is heard; null elsewhere.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UPerihelionHallSoundComponent> Sound;
 
 	/**
 	 * The show's parameter collection, found at play; null where the Generator has not written it.
@@ -384,6 +398,11 @@ private:
 	 * The names of the openings, while the stage plays.
 	 */
 	TSharedPtr<Perihelion::FOpeningNames> Names;
+
+	/**
+	 * What keeps the sound and the desk together, for as long as there is one.
+	 */
+	TSharedPtr<Perihelion::FSoundConductor> Conductor;
 
 	/**
 	 * What takes such a command from a WebSocket client, while the stage plays.

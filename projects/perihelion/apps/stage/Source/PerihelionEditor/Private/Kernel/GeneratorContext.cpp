@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/FileManager.h"
+#include "IO/IoHash.h"
 #include "Logging/StructuredLog.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
@@ -32,6 +33,7 @@
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSystem.h"
 #include "Serialization/EditorBulkData.h"
+#include "Sound/SoundWave.h"
 #include "UObject/AssetRegistryTagsContext.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
@@ -452,6 +454,17 @@ namespace Perihelion
 		}
 
 		/**
+		 * A sound keeps its samples in bulk data, and the engine finds what it compressed of them under a GUID that is
+		 * drawn at random with every change: it derives from the path and the samples.
+		 */
+		void StabiliseSound(USoundWave& Wave)
+		{
+			const FSharedBuffer Samples = Wave.RawData.GetPayload().Get();
+			Wave.CompressedDataGuid = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/CompressedData/%s"), *Wave.GetPathName(), *LexToString(FIoHash::HashBuffer(Samples.GetView()))));
+			SetStableBulkDataId(Wave.RawData.RawData, Wave, TEXT("RawData"));
+		}
+
+		/**
 		 * A skeletal mesh's source bulk data, as a static mesh's: an identity in the editor's bulk data registry, while
 		 * the mesh's derived data keys on the payload's hash.
 		 */
@@ -596,6 +609,11 @@ namespace Perihelion
 		{
 			Texture->SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *Texture->GetPathName())));
 			SetStableBulkDataId(Texture->Source.*PerihelionTextureSourceBulkData, *Texture, TEXT("Source"));
+		}
+
+		if (USoundWave* const Wave = Cast<USoundWave>(&Asset))
+		{
+			StabiliseSound(*Wave);
 		}
 
 		if (UNiagaraSystem* const System = Cast<UNiagaraSystem>(&Asset))
