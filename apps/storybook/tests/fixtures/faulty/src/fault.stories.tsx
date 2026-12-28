@@ -197,6 +197,15 @@ export const Renamed = meta.story({
 });
 
 /**
+ * The focus goes from right to left, and what is kept of it names other buttons.
+ */
+export const TurnedAndRenamed = meta.story({
+  render: () => {
+    return <Pair className="turned" />;
+  },
+});
+
+/**
  * Presses the button with the focus, and compares what is said then.
  */
 const says = async (status: HTMLElement, words: string) => {

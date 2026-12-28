@@ -97,6 +97,13 @@ const isShown = (story: TestedStory | undefined, task: TestContext['task']): sto
 };
 
 /**
+ * The file that keeps what a screen reader is given of a story.
+ */
+const keptFile = (id: StoryContext['id']) => {
+  return `${server.config.root}/tests/accessibility/${id}.txt`;
+};
+
+/**
  * Compares what a screen reader is given of a story, and what it read out by itself, with what is kept.
  */
 const expectKept = async (id: StoryContext['id'], tree: string, heard: readonly string[]) => {
@@ -104,12 +111,38 @@ const expectKept = async (id: StoryContext['id'], tree: string, heard: readonly 
     return `# read out by itself: ${words}\n`;
   });
 
-  await expect(`${tree}\n${Array.join(said, '')}`).toMatchFileSnapshot(`${server.config.root}/tests/accessibility/${id}.txt`);
+  await expect(`${tree}\n${Array.join(said, '')}`).toMatchFileSnapshot(keptFile(id));
+};
+
+/**
+ * Whether anything is kept of a story yet.
+ */
+const isKept = async (id: StoryContext['id']) => {
+  try {
+    await commands.readFile(keptFile(id));
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Whether a story is compared with what is kept: one with nothing wrong always, which keeps it for the first time, and
+ * one with something wrong where it is kept already.
+ */
+const isCompared = async (id: StoryContext['id'], faults: readonly string[]) => {
+  if (Array.isReadonlyArrayNonEmpty(faults)) {
+    return await isKept(id);
+  }
+
+  return true;
 };
 
 /**
  * Looks into the accessibility of each story once it has passed, and compares what a screen reader is given of it with
- * what is kept.
+ * what is kept. One run tells both, what is wrong and what has changed; of a story with something wrong nothing is
+ * kept for the first time, since that would keep what its repair changes.
  */
 afterEach(async ({ signal, story, task }) => {
   const heard = Option.match(MutableRef.get(listener), {
@@ -137,11 +170,13 @@ afterEach(async ({ signal, story, task }) => {
     signal,
   });
 
-  expect(faults, `the accessibility of the story:\n${Array.join(faults, '\n')}\n`).toHaveLength(0);
+  // Soft, so that the same run goes on to what is kept and tells both: a second run of every story for a changed text
+  // costs minutes.
+  expect.soft(faults, `the accessibility of the story:\n${Array.join(faults, '\n')}\n`).toHaveLength(0);
 
   const own = ownStoryId(task.meta);
 
-  if (Option.isSome(own)) {
+  if (Option.isSome(own) && (await isCompared(own.value, faults))) {
     await expectKept(own.value, tree, heard);
   }
 });

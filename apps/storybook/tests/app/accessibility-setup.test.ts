@@ -96,7 +96,7 @@ layer(NodeServices.layer, {
     'is looked into for all of them, without a line of the workspace’s own',
     () => {
       return Effect.gen(function* () {
-        const { Refused: refused = '', Renamed: renamed = '', Small: small = '', Stopped: stopped = '', ...others } = yield* failures;
+        const { Refused: refused = '', Renamed: renamed = '', Small: small = '', Stopped: stopped = '', 'Turned And Renamed': both = '', ...others } = yield* failures;
 
         assert.deepStrictEqual(Record.map(others, faultsIn), {
           Bare: ['"Bare" does not show that it has the focus (0 pixels change)', 'in forced colours, "Bare" does not show that it has the focus (0 pixels change)'],
@@ -118,6 +118,9 @@ layer(NodeServices.layer, {
         assert.include(stopped, 'In the step "the next one says it, too": ');
         assert.include(refused, 'In the step "a button is looked for by a name CSS cannot read": ');
         assert.include(renamed, 'mismatched');
+        // One run tells both: what is wrong with the story, and that what is kept of it has changed.
+        assert.include(both, '"Second" has the focus after "First" and stands before it in the window');
+        assert.include(both, 'mismatched');
       });
     },
     {
