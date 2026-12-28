@@ -8,7 +8,8 @@ export const QUOTED_NAME = /'([A-Z][A-Za-z]*\.[A-Za-z]\w*)'/gu;
 
 /**
  * The quoted names that are no member of the installed Effect on purpose: a prefix a rule matches (`Effect.run` for
- * `runPromise`, `runFork`), a type, or a global of the language that shares a module's name.
+ * `runPromise`, `runFork`), a type, a class a rule follows through `new` (the helper tables hold functions alone), or a
+ * global of the language that shares a module's name.
  */
 export const NOT_MEMBERS = HashSet.make(
   'Array.NonEmptyReadonlyArray',
@@ -16,6 +17,7 @@ export const NOT_MEMBERS = HashSet.make(
   'Effect.fork',
   'Effect.run',
   'Option.Option',
+  'PlatformError.SystemError',
   'Predicate.Predicate',
   'Predicate.Refinement',
   'Record.ReadonlyRecord',
