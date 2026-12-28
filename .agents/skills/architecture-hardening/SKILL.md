@@ -135,7 +135,7 @@ Keep the map in a comment on the issue. It covers:
 
 `codegraph_explore` answers most of these in one call each. Ask it before you grep.
 
-In parallel, run `effect-auditor` in hardening mode on the same scope. For `codebase`, give it the applications first. Its hardening section audits the Effect side of items 2 to 6:
+In parallel, run the `effect-auditor` in hardening mode on the same scope. For `codebase`, give it the applications first. Its hardening section audits the Effect side of items 2 to 6:
 
 - state and ownership;
 - shared mutable state;
@@ -197,7 +197,7 @@ The host can be overloaded. Rerun a single timeout before you call it a failure,
 
 ### Review
 
-Every change to Effect code goes to `effect-auditor` in hardening mode, scoped to the wave's diff. It runs no git, so write the diff to a file and tell it the wave's target property, for example "hardening, property 6, the diff in `<scratchpad>/wave-3.diff`, the files in `<worktree>`".
+Every change to Effect code goes to the `effect-auditor` in hardening mode, scoped to the wave's diff. It runs no git, so write the diff to a file and tell it the wave's target property, for example "hardening, property 6, the diff in `<scratchpad>/wave-3.diff`, the files in `<worktree>`".
 
 - Fix each finding that does not hold or holds only partly.
 - Check every claim against the installed source, because the auditor can be wrong.

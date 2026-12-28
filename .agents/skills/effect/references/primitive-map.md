@@ -1,6 +1,6 @@
 # Primitive map: where to look before hand-writing
 
-A map from the task a piece of code performs to the modules of the installed Effect packages that may already do it. Use it before writing a helper, a loop or a re-implementation, and when reviewing one (`effect-auditor`). It points; it is not evidence. The authority is the installed source and documentation, which the search procedure below reads.
+A map from the task a piece of code performs to the modules of the installed Effect packages that may already do it. Use it before writing a helper, a loop or a re-implementation, and when reviewing one, as the `effect-auditor` does. It points; it is not evidence. The authority is the installed source and documentation, which the search procedure below reads.
 
 Installed: `effect@4.2.2`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.2.2`, `@effect/platform-node@4.2.2` (with `@effect/platform-node-shared`) and `@effect/ai-anthropic@4.2.2`.
 

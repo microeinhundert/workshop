@@ -46,7 +46,7 @@ A commit ends with the attribution line of the session that writes it: Claude Co
 
 ## The Effect audit
 
-Every change that writes or changes Effect code, in any package and whoever wrote it, is reviewed by `effect-auditor`, scoped to that change's diff, and its findings that do not hold or hold partially are fixed in the same change. A session runs it on its own diff before it commits, and on a `worker`'s commit before it pushes, sending the findings back to that `worker`, resumed.
+Every change that writes or changes Effect code, in any package and whoever wrote it, is reviewed by the `effect-auditor`, scoped to that change's diff, and its findings that do not hold or hold partially are fixed in the same change. A session runs it on its own diff before it commits, and on a `worker`'s commit before it pushes, sending the findings back to that `worker`, resumed.
 
 The audit runs at most twice on one change, which bounds its cost and not the code's quality:
 

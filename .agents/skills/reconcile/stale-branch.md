@@ -91,7 +91,7 @@ Done when the log ends with `Tasks: <n> successful, <n> total`. What depends on 
 
 ## 6. Review
 
-Run `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold.
+Run the `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold.
 
 ## 7. Ship
 

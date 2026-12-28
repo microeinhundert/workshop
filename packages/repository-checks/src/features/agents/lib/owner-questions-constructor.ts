@@ -1,5 +1,5 @@
 import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
-import { Array, Effect } from 'effect';
+import { Array, Effect, pipe, String } from 'effect';
 
 import { instructionFiles, isSkillFile } from '#src/features/agents/lib/instruction-files.ts';
 import { instructionSentences } from '#src/features/agents/lib/instruction-sentences.ts';
@@ -22,15 +22,28 @@ const TURNS_TO_OWNER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|h
 const TURNS_TO_USER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?user\b/iu;
 
 /**
- * The word of a sentence that names the issue the owner reads.
+ * What the owner hears about, up to the next comma: an issue in it is the matter and not what carries it.
  */
-const NAMES_ISSUE = /\b(?:comments?|issues?|tickets?)\b|ready-for-human/iu;
+const MATTER = /(?<=\b(?:maintainer|owner|user)\b.*)\b(?:about|how|if|that|what|whether|which|who|why)\b[^,]*/giu;
+
+/**
+ * The words that make an issue carry what the owner hears: it is on the issue or in a comment, or the issue is opened
+ * for or assigned to them. "The comment on the issue" is a thing and carries nothing.
+ */
+const CARRIED_BY_ISSUE = /(?<!\b(?:an?|its|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comments?|questions?)\s)\b(?:in|on|through)\s(?:an?|its|one|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comment|issue|ticket)\b|\bready-for-human\b|\bassigned to\b/iu;
+
+/**
+ * Whether a sentence names the issue that carries what it tells the owner.
+ */
+const isCarriedByIssue = (sentence: string): boolean => {
+  return CARRIED_BY_ISSUE.test(pipe(sentence, String.replaceAll(MATTER, '')));
+};
 
 /**
  * Whether a sentence of a file sends an agent to the owner without naming the issue that carries it.
  */
 const isChat = (path: string, sentence: string): boolean => {
-  if (NAMES_ISSUE.test(sentence)) {
+  if (isCarriedByIssue(sentence)) {
     return false;
   }
 
@@ -60,8 +73,8 @@ const fileFindings = ({ path, text }: TextFile) => {
 
 /**
  * Builds the `owner-questions` Check: no instruction file tells an agent to ask, tell, show or give the owner something
- * in a sentence that names no issue, since the owner works through issues alone and reads no chat. In a skill the user
- * counts as the owner. It reports each such sentence by the file's path and the line number.
+ * in a sentence that names no issue to carry it, since the owner works through issues alone and reads no chat. In a
+ * skill the user counts as the owner. It reports each such sentence by the file's path and the line number.
  */
 export const OWNER_QUESTIONS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

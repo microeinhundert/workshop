@@ -28,6 +28,13 @@ const MARKS = /[*`]/gu;
 const SENTENCE_END = /(?<=[.!?:;])\s+/u;
 
 /**
+ * A text with each Markdown link read as its text.
+ */
+export const linksAsText = (text: string): string => {
+  return pipe(text, String.replaceAll(LINK, '$1'));
+};
+
+/**
  * The number of the last line of a document's frontmatter, 0 for a document without one.
  */
 const frontmatterEnd = (text: string): number => {
@@ -71,7 +78,7 @@ export const instructionSentences = (text: string): readonly ProseLine[] => {
     return pipe(
       content,
       String.replace(LINE_MARKER, ''),
-      String.replaceAll(LINK, '$1'),
+      linksAsText,
       String.replaceAll(MARKS, ''),
       String.split(SENTENCE_END),
       Array.filterMap((sentence) => {
