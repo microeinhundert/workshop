@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { scopedBrowser } from '@microeinhundert/test-kit/browsers';
+import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
-import { cutOffProblems, PHONE_WIDTHS, READING_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
+import { cutOffProblems, PHONE_WIDTHS, READING_WIDTHS, scopedWidthContext, splitWordProblems, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
@@ -16,7 +16,8 @@ const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
  * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
- * the viewport, and on a table cut at a phone's or a laptop's width: every page the docs source lists must be built.
+ * the viewport, on a table cut at a phone's or a laptop's width, and on a word of the landing page's code that breaks
+ * on a phone though a line holds it: every page the docs source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.
@@ -72,6 +73,21 @@ export const phoneWidthSuite = () => {
         });
       },
       PAGES_TIMEOUT,
+    );
+
+    it.effect.each(PHONE_WIDTHS)(
+      'breaks no word of the landing page’s code that a line holds, at $width px',
+      ({ width }) => {
+        return Effect.gen(function* () {
+          const browser = yield* scopedBrowser;
+          const context = yield* scopedWidthContext(browser, width);
+          const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+          const problems = yield* splitWordProblems(context, pipe(origin, String.concat(SITE_BASE)));
+
+          assert.deepStrictEqual(problems, []);
+        });
+      },
+      BROWSER_CASE_TIMEOUT,
     );
   });
 };

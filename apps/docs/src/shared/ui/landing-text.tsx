@@ -45,26 +45,27 @@ export const LandingText = ({ text }: LandingTextProps): ReactElement => {
 };
 
 /**
- * Where a word of a command parts from its value: after an equals sign.
+ * Where a word of a line of code parts from its value: after an equals sign.
  */
 const VALUE_STARTS = /(?<=[=])/u;
 
 /**
- * Where a name in a command may break when a line does not hold it: after a slash.
+ * Where a name in a line of code may break when a line does not hold it: after a slash.
  */
 const NAME_BREAKS = /(?<=[/])/u;
 
 /**
- * Props of {@link CommandName}: a stretch of a command without a space.
+ * Props of {@link CodeName}: a stretch of a line of code without a space.
  */
-interface CommandNameProps {
+interface CodeNameProps {
   readonly name: string;
 }
 
 /**
- * A stretch of a command that goes to the next line whole, and breaks after a slash only where no line holds it.
+ * A stretch of a line of code that goes to the next line whole. Where no line holds it, it breaks after a slash, and
+ * inside a piece between two slashes only where no line holds that piece either.
  */
-const CommandName = ({ name }: CommandNameProps): ReactElement => {
+const CodeName = ({ name }: CodeNameProps): ReactElement => {
   return (
     <span className="inline-block max-w-full">
       {inOrder(
@@ -72,7 +73,7 @@ const CommandName = ({ name }: CommandNameProps): ReactElement => {
           return (
             <span>
               {index === 0 ? null : <wbr />}
-              <span className="whitespace-nowrap">{piece}</span>
+              <span className="inline-block max-w-full wrap-anywhere">{piece}</span>
             </span>
           );
         }),
@@ -82,25 +83,25 @@ const CommandName = ({ name }: CommandNameProps): ReactElement => {
 };
 
 /**
- * Props of {@link CommandText}: the command.
+ * Props of {@link CodeText}: the line of code.
  */
-interface CommandTextProps {
-  readonly command: string;
+interface CodeTextProps {
+  readonly text: string;
 }
 
 /**
- * A command that wraps where a reader would break it, so that all of it shows on a phone. It holds no line break, so
- * what is copied is the command as it is.
+ * A line of code, a command or what one prints, that wraps where a reader would break it, so that all of it shows on a
+ * phone. It holds no line break, so what is copied is the line as it is.
  */
-export const CommandText = ({ command }: CommandTextProps): ReactElement => {
+export const CodeText = ({ text }: CodeTextProps): ReactElement => {
   return inOrder(
-    Array.map(String.split(command, ' '), (word, place) => {
+    Array.map(String.split(text, ' '), (word, place) => {
       return (
         <span>
           {place === 0 ? '' : ' '}
           {inOrder(
             Array.map(String.split(word, VALUE_STARTS), (name) => {
-              return <CommandName name={name} />;
+              return <CodeName name={name} />;
             }),
           )}
         </span>

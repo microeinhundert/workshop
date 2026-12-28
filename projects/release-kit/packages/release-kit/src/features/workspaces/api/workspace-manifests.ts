@@ -4,12 +4,12 @@ import { Effect, Path, Predicate } from 'effect';
 import { WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
 
 /**
- * The failure of a lookup that found no `package.json` in the folder it started from or above it.
+ * The failure of a lookup that found no `package.json` in the folder it started from or above it within its checkout.
  */
 const notFound = ({ from }: ManifestFolderMissing) => {
   return WorkspaceNotFound.make({
     fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${from} inside it.`,
-    message: `No \`package.json\` was found in ${from} or any folder above it.`,
+    message: `No \`package.json\` was found in ${from} or any folder above it within its git checkout.`,
   });
 };
 
@@ -25,7 +25,7 @@ const unreadable = (error: { readonly message: string }) => {
 
 /**
  * The repository root at or above a folder, which must hold one, read from the root manifest alone (`repositoryRoot` of
- * `@microeinhundert/workspaces`). The search climbs to the file system's root, or stops at `ceiling` where a test gives
+ * `@microeinhundert/workspaces`). The search never leaves the git checkout, and stops at `ceiling` where a test gives
  * one.
  */
 export const rootOf = Effect.fn('rootOf')(function* (folder: string, ceiling?: string) {
