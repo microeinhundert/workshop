@@ -45,7 +45,9 @@ A Launcher finds the Versions of the Stage in a signed Version list, and downloa
 
    Keep both private keys out of the repository, and a copy of each in a safe place. A Launcher trusts only the keys it was built with, and one of them has to sign the list: a lost or stolen key is changed for the spare one ([Change to the spare key](#change-to-the-spare-key)), but once both are lost, everyone needs a new Launcher.
 
-2. **Pack the Stage**: check the signature of the packaged Unreal app, and pack it from the folder it lies in, under a name with its version:
+2. **Pack the Stage.** This starts from `Perihelion.app`, the Stage as an app that opens without Unreal Engine. The repository has no command that makes one yet: those of the [Stage's workspace](../stage/README.md) all run it from the project, with the engine. Where you make one with Unreal's own packaging, never pass `-CrashReporter`: it would put the engine's crash window into the app, which sends its reports to Epic ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)).
+
+   Check the app's signature, and pack it from the folder it lies in, under a name with its version:
 
    ```sh
    codesign --verify --deep --strict Perihelion.app
