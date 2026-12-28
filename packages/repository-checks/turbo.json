@@ -8,11 +8,13 @@
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
     },
     "test": {
-      "description": "Runs every suite; the suites import workspace-checks from its build.",
-      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
+      "description": "Runs every suite; the suites import workspace-checks from its build, and one runs the root's check:agent script.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/scripts/check-agent.sh"]
     },
     "test:coverage": {
-      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"]
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/workspace-checks#build"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/scripts/check-agent.sh"]
     },
     "typecheck": {
       "description": "Type-checks the package, which imports workspace-checks by its name and so reads its types from the declarations its build writes into its dist/.",

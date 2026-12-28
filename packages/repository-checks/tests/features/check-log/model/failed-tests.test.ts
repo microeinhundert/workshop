@@ -1,0 +1,195 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array } from 'effect';
+
+import { failedTasksIn, type FailureKind } from '#src/features/check-log/model/failed-tests.ts';
+import { checkLog, failedTests, red } from '#tests/helpers/check-logs.ts';
+
+/**
+ * What the log of a failed suite with these lines tells of it.
+ */
+const suiteWith = (lines: readonly string[]) => {
+  return failedTasksIn(
+    checkLog([
+      {
+        folder: '/repo/packages/kit',
+        lines,
+        task: '@house/kit#test',
+      },
+    ]),
+  );
+};
+
+/**
+ * The words of an error, as Vitest prints them, and what they tell.
+ */
+interface PrintedError {
+  readonly error: readonly string[];
+  readonly kind: FailureKind;
+  readonly name: string;
+  readonly reason: string;
+}
+
+/**
+ * What a test ends with: each limit in the words it has in a log, and assertions that quote such words.
+ */
+const ERRORS: readonly PrintedError[] = [
+  {
+    error: ['TestTimeoutError: Test timed out in 5000ms.'],
+    kind: 'vitest-limit',
+    name: 'the limit of a test',
+    reason: 'TestTimeoutError: Test timed out in 5000ms.',
+  },
+  {
+    error: ['HookTimeoutError: Hook timed out in 10000ms.'],
+    kind: 'vitest-limit',
+    name: 'the limit of a hook',
+    reason: 'HookTimeoutError: Hook timed out in 10000ms.',
+  },
+  {
+    error: ['TestTimeoutError: ', 'Click to debug the error in Storybook', '', 'Test timed out in 15000ms.'],
+    kind: 'vitest-limit',
+    name: 'the limit of a story, named further down',
+    reason: 'Test timed out in 15000ms.',
+  },
+  {
+    error: ['Unknown Error: the stand-in did not end within 25s of real time'],
+    kind: 'code-limit',
+    name: 'a wait for a process to end',
+    reason: 'Unknown Error: the stand-in did not end within 25s of real time',
+  },
+  {
+    error: ['ProcessUnfinished: had not finished after 15s'],
+    kind: 'code-limit',
+    name: 'a wait for a process to finish',
+    reason: 'ProcessUnfinished: had not finished after 15s',
+  },
+  {
+    error: ['WaitTimedOut: http://127.0.0.1:1/: gave up waiting for the page after 15s'],
+    kind: 'code-limit',
+    name: 'a wait for a page',
+    reason: 'WaitTimedOut: http://127.0.0.1:1/: gave up waiting for the page after 15s',
+  },
+  {
+    error: ["AssertionError: expected 'it did not end within 25s' to equal ''"],
+    kind: 'other',
+    name: 'an assertion that quotes the words of a wait',
+    reason: "AssertionError: expected 'it did not end within 25s' to equal ''",
+  },
+  {
+    error: ['AssertionError: expected 1 to equal 2', 'Test timed out in 5000ms.'],
+    kind: 'other',
+    name: 'an assertion whose text goes on with the words of a limit',
+    reason: 'AssertionError: expected 1 to equal 2',
+  },
+];
+
+describe('failedTasksIn', () => {
+  it.each(ERRORS)('tells $name as $kind', ({ error, kind, reason }) => {
+    const [task] = suiteWith([failedTests(1), '', ` ${red('FAIL')}  tests/a.test.ts > a > b`, ...error, ' ❯ tests/a.test.ts:3:1']);
+
+    assert.deepStrictEqual(task, {
+      folder: '/repo/packages/kit',
+      isAccountedFor: true,
+      task: '@house/kit#test',
+      tests: [
+        {
+          file: 'tests/a.test.ts',
+          kind,
+          name: 'a > b',
+          reason,
+        },
+      ],
+    });
+  });
+
+  it('gives tests that share one error its reason each, and leaves out the name of a Vitest project', () => {
+    const [task] = suiteWith([failedTests(2), ' FAIL   stories (chromium)  src/a.stories.tsx > one', ' FAIL   suites  tests/b.test.ts > two > three', 'TestTimeoutError: Test timed out in 5000ms.']);
+
+    assert.deepStrictEqual(task?.tests, [
+      {
+        file: 'src/a.stories.tsx',
+        kind: 'vitest-limit',
+        name: 'one',
+        reason: 'TestTimeoutError: Test timed out in 5000ms.',
+      },
+      {
+        file: 'tests/b.test.ts',
+        kind: 'vitest-limit',
+        name: 'two > three',
+        reason: 'TestTimeoutError: Test timed out in 5000ms.',
+      },
+    ]);
+  });
+
+  it('counts a test that failed twice once, by the failure that is no limit', () => {
+    const [task] = suiteWith([failedTests(1), ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.', ' ❯ tests/a.test.ts:3:1', ' FAIL  tests/a.test.ts > a', 'AssertionError: left behind']);
+
+    assert.isTrue(task?.isAccountedFor);
+    assert.deepStrictEqual(task.tests, [
+      {
+        file: 'tests/a.test.ts',
+        kind: 'other',
+        name: 'a',
+        reason: 'AssertionError: left behind',
+      },
+    ]);
+  });
+
+  it.each([
+    {
+      lines: [failedTests(2)],
+      name: 'fewer tests are named than Vitest counts',
+    },
+    {
+      lines: [failedTests(1), '⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯'],
+      name: 'a file did not load',
+    },
+    {
+      lines: [failedTests(1), '⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯'],
+      name: 'an error was thrown outside every test',
+    },
+    {
+      lines: [failedTests(1), '⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯'],
+      name: 'a promise was rejected outside every test',
+    },
+    {
+      lines: ['Killed'],
+      name: 'the run ended before Vitest counted',
+    },
+  ])('does not account for a task where $name', ({ lines }) => {
+    const [task] = suiteWith([...lines, ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.']);
+
+    assert.isFalse(task?.isAccountedFor);
+  });
+
+  it('does not account for a task that runs no tests, and keeps the lines of tasks apart', () => {
+    const tasks = failedTasksIn(
+      checkLog([
+        {
+          folder: '/repo/packages/kit',
+          lines: ['src/a.ts(1,1): error TS2322'],
+          task: '@house/kit#typecheck',
+        },
+        {
+          folder: '/repo/packages/kit',
+          lines: [failedTests(1), ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
+          task: '@house/kit#test',
+        },
+      ]),
+    );
+
+    assert.deepStrictEqual(
+      Array.map(tasks, ({ isAccountedFor, task, tests }) => {
+        return [task, isAccountedFor, tests.length];
+      }),
+      [
+        ['@house/kit#typecheck', false, 0],
+        ['@house/kit#test', true, 1],
+      ],
+    );
+  });
+
+  it('tells no task where the log names none', () => {
+    assert.deepStrictEqual(failedTasksIn('npm error Missing script: "check"\n'), []);
+  });
+});
