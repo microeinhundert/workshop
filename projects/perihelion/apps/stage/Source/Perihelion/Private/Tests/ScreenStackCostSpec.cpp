@@ -142,6 +142,41 @@ void FScreenStackCostSpec::Define()
 		TestEqual(TEXT("Twice in three parts"), Count(Layer), 6 * Cost());
 	});
 
+	It(TEXT("counts a posterised layer three times, however often it is posterised, and not its mask"), [this]() {
+		using enum EPerihelionScreenEffectKind;
+		FPerihelionScreenLayer Layer;
+		Layer.Name = TEXT("Haze");
+		Layer.Generator = EPerihelionScreenGenerator::Smoke;
+		Layer.Effects = {Of(Posterise)};
+		TestEqual(TEXT("By itself"), Count(Layer), 3);
+
+		Layer.Effects[0].Wet.Values = {0.0};
+		TestEqual(TEXT("At a Wet of 0, which a channel can raise"), Count(Layer), 3);
+
+		Layer.Effects = {Of(Posterise), Of(Invert), Of(Posterise)};
+		TestEqual(TEXT("Twice on one layer"), Count(Layer), 3);
+
+		Layer.Effects = {Of(Posterise), Of(Split), Of(Echo)};
+		Layer.Effects[2].Count.Values = {2};
+		TestEqual(TEXT("Beside a split and an echo"), Count(Layer), 18);
+
+		Layer.Effects = {Of(Posterise)};
+		Layer.Mask = {.Drawing = TEXT("Many")};
+		Layer.Mask.Effects = {Of(Echo)};
+		Layer.Mask.Effects[0].Count.Values = {2};
+		TestEqual(TEXT("Beside a mask, which is asked for once"), Count(Layer), 3 + 2 * Cost());
+
+		FPerihelionScreenLayer Drawing = Showing(TEXT("Many"));
+		Drawing.Effects = {Of(Posterise)};
+		TestEqual(TEXT("A drawing"), Count(Drawing), 3 * Cost());
+
+		FPerihelionScreenUse Use;
+		FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+		Override.Name = TEXT("haze");
+		Override.Effects = {Of(Invert)};
+		TestEqual(TEXT("Taken out by an override"), Count(Layer, Use), 1 + 2 * Cost());
+	});
+
 	It(TEXT("counts a mask by what its drawing costs, times its own echoes, beside its layer"), [this]() {
 		FPerihelionScreenLayer Layer;
 		Layer.Name = TEXT("Haze");

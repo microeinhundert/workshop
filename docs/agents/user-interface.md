@@ -4,6 +4,7 @@ Every interface a user sees is held to the **craft bar**: it looks like the work
 
 - **Iterate to the bar.** The first version that works is a draft: look at the rendered result (screenshots at a phone and a desktop width), hold it against the craft bar and rework it until it stands there. A UX compromise that remains is named in the report as an open point. The `impeccable` skill carries the critique and polish passes. Done when no screen and no state is left that a professional designer would send back.
 - **Self-explaining.** Two minutes of clicking, tapping and swiping around are enough for a user to understand what the product is for and how it works, with no explanation. Guide with visuals, visual hierarchy and purposeful animation where text would otherwise explain, and give every state (empty, loading, error, done) a visible next step, so no user is left stranded.
+- **Shown before it is merged.** A change of look in a workspace with stories is shown to the owner on the review page: `npm run storybook:review` prints its address, and the command is stopped once the owner has looked. What it names as shown by no story is shown as a picture ([`apps/storybook/AGENTS.md`](../../apps/storybook/AGENTS.md), "The review of a change of look").
 
 The rules beneath the bar:
 

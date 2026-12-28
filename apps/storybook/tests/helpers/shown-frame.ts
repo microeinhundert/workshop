@@ -169,3 +169,76 @@ export const entryColorsOf = (page: Page, entry: string) => {
     });
   });
 };
+
+/**
+ * What the reader may set about the frame round a story: how wide the list is, in CSS pixels, and whether the panel is
+ * open.
+ */
+export interface Layout {
+  readonly isPanelOpen: boolean;
+  readonly list: number;
+}
+
+/**
+ * How wide the list is, in CSS pixels.
+ */
+const listWidthOf = (page: Page) => {
+  return Effect.promise(() => {
+    return page.locator('#storybook-sidebar-region').evaluate((element) => {
+      return element.getBoundingClientRect().width;
+    });
+  });
+};
+
+/**
+ * The frame's layout beside a story, once the panel is open, or after three seconds.
+ */
+export const layoutOf = (page: Page) => {
+  const isPanelOpen = Effect.promise(() => {
+    return page
+      .getByRole('tab', {
+        name: 'Controls',
+      })
+      .isVisible();
+  });
+
+  return Effect.all(
+    {
+      isPanelOpen,
+      list: listWidthOf(page),
+    },
+    {
+      concurrency: 1,
+    },
+  ).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced(Duration.millis(100)),
+      times: 30,
+      until: (layout: Layout) => {
+        return layout.isPanelOpen;
+      },
+    }),
+  );
+};
+
+/**
+ * Drags the edge of the list outwards with the mouse, by about so many CSS pixels.
+ */
+export const widenList = Effect.fn('widenList')(function* (page: Page, by: number) {
+  const list = yield* listWidthOf(page);
+
+  yield* Effect.promise(() => {
+    return page.mouse.move(list, 300);
+  });
+  yield* Effect.promise(() => {
+    return page.mouse.down();
+  });
+  yield* Effect.promise(() => {
+    return page.mouse.move(list + by, 300, {
+      steps: 4,
+    });
+  });
+  yield* Effect.promise(() => {
+    return page.mouse.up();
+  });
+});
