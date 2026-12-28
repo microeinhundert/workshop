@@ -116,8 +116,13 @@ const linesOf = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * What stands in for the packaged Stage: the text of its program, where it answers, and the id of its process once it
- * has run.
+ * Reads the command a stand-in was last told to start the Show with, by its fields on the wire.
+ */
+const decodeStart = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
+
+/**
+ * What stands in for the packaged Stage: the text of its program, where it answers, the id of its process once it has
+ * run, and how it was last told to start the Show.
  */
 export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -152,6 +157,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
       env | grep '^PERIHELION_ANNOUNCEMENTS_' > '${pidFile}.announcements'
       STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
     `,
+    showStart: Effect.flatMap(fileSystem.readFileString(`${pidFile}.start`), decodeStart),
   };
 });
 

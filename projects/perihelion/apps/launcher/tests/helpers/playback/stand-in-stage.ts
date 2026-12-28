@@ -1,6 +1,9 @@
 import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
-import { Array, Duration, Effect, Function, Match, Option, Ref, Schedule, Schema, Struct } from 'effect';
+import { Array, Duration, Effect, Function, Match, Ref, Schedule, Schema, Struct } from 'effect';
 import { Socket, type SocketServer } from 'effect/socket';
+
+import { commandFields, type StateCommand } from '#tests/helpers/playback/stand-in-commands.ts';
+import { openingFields, openingLeft } from '#tests/helpers/playback/stand-in-opening.ts';
 
 /**
  * What a client sends that the stand-in reads: the name of a message, and of a wrapped request its id and the function
@@ -56,49 +59,17 @@ const decodeTransport = Schema.decodeUnknownEffect(
 );
 
 /**
- * The fields of a `SetTransport` command: the moment and the rate, each left out or inside an object of its own name.
- */
-const decodeMove = Schema.decodeUnknownEffect(
-  Schema.Struct({
-    bIsPlaying: Schema.Boolean,
-    Rate: Schema.optionalKey(
-      Schema.Struct({
-        Rate: Schema.Finite,
-      }),
-    ),
-    Seconds: Schema.optionalKey(
-      Schema.Struct({
-        Seconds: Schema.Finite,
-      }),
-    ),
-  }),
-);
-
-/**
- * The fields of a `SetFlashes` command, each inside an object of its own name, as an optional field is written.
- */
-const decodeFlashes = Schema.decodeUnknownEffect(
-  Schema.Struct({
-    bAreSoftened: Schema.Struct({
-      bAreSoftened: Schema.Boolean,
-    }),
-    bIsWarningGiven: Schema.Struct({
-      bIsWarningGiven: Schema.Boolean,
-    }),
-  }),
-);
-
-/**
  * How long the stage waits between two pushes at least.
  */
 const PUSH_INTERVAL = Duration.millis(100);
 
 /**
- * What a stand-in stage holds: every connection, those that subscribed, its state by the fields on the wire, and the
- * version of the API it names.
+ * What a stand-in stage holds: every connection, those that subscribed, its state by the fields on the wire, what notes
+ * how a Show was started, which no state tells, and the version of the API it names.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;
+  readonly noteStart: (command: string) => Effect.Effect<void>;
   readonly state: Ref.Ref<Schema.JsonObject>;
   readonly subscribers: Ref.Ref<readonly Socket.Writer[]>;
   readonly version: number;
@@ -108,12 +79,13 @@ interface StandInState {
  * A stage as it starts: held on its opening moment until the warning of the flashes is answered, playing at twice the
  * Score's speed after it, so that a command which changes the rate is seen.
  */
-export const standInState = Effect.fnUntraced(function* (version: number) {
+export const standInState = Effect.fnUntraced(function* ({ noteStart, version }: Pick<StandInState, 'noteStart' | 'version'>) {
   const session = yield* sessionQuotes;
   const { State } = yield* decodeQuotedPush(session.statePush);
 
   const state: StandInState = {
     connections: yield* Ref.make<readonly Socket.Writer[]>([]),
+    noteStart,
     state: yield* Ref.make<Schema.JsonObject>(
       Struct.assign(State, {
         bIsFlashWarningGiven: false,
@@ -162,31 +134,24 @@ const change = Effect.fnUntraced(function* (stage: StandInState, fields: Schema.
 });
 
 /**
- * Answers the warning of the flashes as the stage does: the Show that waited for it plays on.
+ * Carries out a command that changes the state, and notes how a Show is started.
  */
-const setFlashes = Effect.fnUntraced(function* (stage: StandInState, command: Schema.JsonObject) {
-  const { bAreSoftened, bIsWarningGiven } = yield* decodeFlashes(command);
+const carriedOut = Effect.fnUntraced(function* (stage: StandInState, { command, functionName }: Pick<StateCommand, 'command' | 'functionName'>) {
+  const state = yield* Ref.get(stage.state);
 
-  yield* change(stage, {
-    bAreFlashesSoftened: bAreSoftened.bAreSoftened,
-    bIsFlashWarningGiven: bIsWarningGiven.bIsWarningGiven,
-    bIsPlaying: true,
+  const fields = yield* commandFields({
+    command,
+    functionName,
+    state,
   });
 
-  return {};
-});
+  if (functionName === 'StartShow') {
+    const text = yield* encodeJson(command);
 
-/**
- * Moves the transport as the stage does: where no moment or no rate is named, it stays as it is.
- */
-const setTransport = Effect.fnUntraced(function* (stage: StandInState, command: Schema.JsonObject) {
-  const { bIsPlaying, Rate, Seconds } = yield* decodeMove(command);
+    yield* stage.noteStart(text);
+  }
 
-  yield* change(stage, {
-    ...Rate,
-    ...Seconds,
-    bIsPlaying,
-  });
+  yield* change(stage, fields);
 
   return {};
 });
@@ -240,11 +205,11 @@ const called = (stage: StandInState, functionName: string, command: Schema.JsonO
     Match.when('GetState', () => {
       return reportedState(stage);
     }),
-    Match.when('SetFlashes', () => {
-      return setFlashes(stage, command);
-    }),
-    Match.when('SetTransport', () => {
-      return setTransport(stage, command);
+    Match.whenOr('SetFlashes', 'SetTransport', 'SkipOpening', 'StartShow', (named) => {
+      return carriedOut(stage, {
+        command,
+        functionName: named,
+      });
     }),
     Match.when('NextAct', () => {
       return dropConnections(stage);
@@ -327,29 +292,29 @@ const connected = (stage: StandInState) => {
 };
 
 /**
- * Moves the Show on by one push where it plays.
+ * Moves the Show on by one push where it plays, or the Opening before it, which runs in real time whatever the rate.
  */
 const tick = Effect.fnUntraced(function* (stage: StandInState) {
   const state = yield* Ref.get(stage.state);
   const { bIsPlaying, Rate, Seconds } = yield* decodeTransport(state);
+  const left = yield* openingLeft(state);
 
-  const moved = Option.liftPredicate(Seconds + Rate * Duration.toSeconds(PUSH_INTERVAL), () => {
-    return bIsPlaying;
-  });
+  if (!bIsPlaying) {
+    return;
+  }
 
-  yield* Option.match(moved, {
-    onNone: Function.constant(Effect.void),
-    onSome: (seconds) => {
-      return change(stage, {
-        Seconds: seconds,
-      });
-    },
+  if (left > 0) {
+    return yield* change(stage, openingFields(left - Duration.toSeconds(PUSH_INTERVAL)));
+  }
+
+  yield* change(stage, {
+    Seconds: Seconds + Rate * Duration.toSeconds(PUSH_INTERVAL),
   });
 });
 
 /**
  * Serves a stand-in for the Stage's Remote Control over a WebSocket server: the version of its API, its state whole and
- * pushed as it changes, and the two commands the Launcher sends, which change that state as the Stage's do. The
+ * pushed as it changes, and the commands the Launcher sends, which change that state as the Stage's do. The
  * package's own `stageStandIn` answers every request with the version alone and picks a port nobody can know before.
  */
 export const servedStage = (stage: StandInState, server: SocketServer.SocketServer['Service']) => {

@@ -7,7 +7,7 @@ import { Effect } from 'effect';
  * command the person gives. It is a closed list, since only work that ends soon may be one: a trace is kept in memory
  * until then.
  */
-type TraceName = 'launcher.open' | 'show.flash_warning' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop';
+type TraceName = 'launcher.open' | 'show.flash_warning' | 'show.skip_opening' | 'show.start' | 'show.transport' | 'stage.install' | 'stage.start' | 'stage.stop';
 
 /**
  * What kind of work each trace is, as Sentry groups them.
@@ -15,6 +15,8 @@ type TraceName = 'launcher.open' | 'show.flash_warning' | 'show.transport' | 'st
 const OPERATIONS = LookupTable.make<TraceName, string>({
   'launcher.open': 'app.start',
   'show.flash_warning': 'ui.action',
+  'show.skip_opening': 'ui.action',
+  'show.start': 'ui.action',
   'show.transport': 'ui.action',
   'stage.install': 'task',
   'stage.start': 'app.start',

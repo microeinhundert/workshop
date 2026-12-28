@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { ArtistName } from '@microeinhundert/perihelion-remote-control';
 import * as Sentry from '@microeinhundert/sentry';
 import { Array, Duration, Effect, Function, Layer, Option, Redacted, Stream } from 'effect';
 
@@ -102,6 +103,32 @@ describe(
 
           assert.deepStrictEqual(tracesIn(sent), ['stage.start', 'show.flash_warning', 'show.transport', 'stage.stop']);
           assert.notInclude(sent, 'ControlSource');
+        });
+      });
+
+      it.effect('traces the start of a Show and the skip of its Opening, taken or refused, and never whose Show it is', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn();
+
+          const start = {
+            artist: ArtistName.make('Nova Kestrel'),
+            hasOpening: true,
+          };
+
+          const sent = yield* tracesOf(
+            Effect.gen(function* () {
+              const stageControl = yield* controlAt(stage.endpoint);
+
+              yield* Effect.flip(stageControl.startShow(start));
+              yield* stageControl.start(stage);
+              yield* runWhere(stageControl, StageRun.guards.Running);
+              yield* stageControl.startShow(start);
+              yield* stageControl.skipOpening;
+            }).pipe(Effect.scoped),
+          );
+
+          assert.deepStrictEqual(tracesIn(sent), ['show.start', 'stage.start', 'show.start', 'show.skip_opening']);
+          assert.notInclude(sent, 'Kestrel');
         });
       });
 

@@ -65,27 +65,30 @@ const placeOf = (seconds: number | undefined): string => {
 };
 
 /**
- * A Stage that only writes down what it is told, or refuses it.
+ * Writes a command to the Stage down, or refuses it.
  */
-const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
-  const record = recordIn(calls);
-
+const commandIn = ({ calls, isRefusing = false }: RecordedStage) => {
   const refused = Effect.failSync(() => {
     return StageCommandRefused.make({
       cause: new Error('a wire broke'),
     });
   });
 
-  /**
-   * Writes a command down, or refuses it.
-   */
-  const command = (call: string): Effect.Effect<void, StageCommandRefused> => {
+  return (call: string): Effect.Effect<void, StageCommandRefused> => {
     if (isRefusing) {
       return refused;
     }
 
-    return record(call);
+    return recordIn(calls)(call);
   };
+};
+
+/**
+ * A Stage that only writes down what it is told, or refuses it.
+ */
+const stageControlLayer = (stage: RecordedStage) => {
+  const command = commandIn(stage);
+  const record = recordIn(stage.calls);
 
   return Layer.succeed(
     StageControl,
@@ -97,8 +100,12 @@ const stageControlLayer = ({ calls, isRefusing = false }: RecordedStage) => {
       setTransport: ({ isPlaying, seconds }) => {
         return command(`playing: ${isPlaying} ${placeOf(seconds)}`);
       },
+      skipOpening: command('skip the Opening'),
       start: ({ executable, version }) => {
         return record(`start ${executable} ${version}`);
+      },
+      startShow: ({ announcement, artist, hasOpening }) => {
+        return command(`start the Show, Opening: ${hasOpening}, artist: ${artist}, announcement: ${announcement}`);
       },
       stop: record('stop'),
     }),

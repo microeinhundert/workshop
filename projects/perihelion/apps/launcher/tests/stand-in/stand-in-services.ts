@@ -1,4 +1,4 @@
-import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
+import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer, Option, pipe, Predicate, Schedule, Schema, Struct, SubscriptionRef } from 'effect';
 
 import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
@@ -8,6 +8,7 @@ import { StageControl, type TransportMove } from '#src/features/playback/model/s
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { SHOW_SECONDS } from '#src/pages/launcher-page/show-time.ts';
+import { openingAfter, skippedRun, startedRun } from '#tests/stand-in/stand-in-opening.ts';
 
 /**
  * How long the stand-in stays in each state it passes through by itself.
@@ -156,13 +157,21 @@ const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
         return Option.none();
       }
 
-      return Option.some(
-        StageRun.cases.Running.make({
-          isFlashWarningGiven: true,
-          isPlaying,
-          seconds: seconds ?? current.seconds,
-        }),
-      );
+      const goingOn = {
+        ...current,
+        isFlashWarningGiven: true,
+        isPlaying,
+      };
+
+      if (Predicate.isUndefined(seconds)) {
+        return Option.some(goingOn);
+      }
+
+      return Option.some({
+        ...goingOn,
+        openingSecondsLeft: Option.none(),
+        seconds,
+      });
     });
 
     return Effect.delay(gone, STEP);
@@ -170,20 +179,26 @@ const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
 };
 
 /**
- * Plays the Show on by one telling, where it plays.
+ * Plays the Show on by one telling, where it plays, or the Opening before it.
  */
 const playedOn = (run: StageRun): Option.Option<StageRun> => {
   if (!StageRun.guards.Running(run) || !run.isPlaying) {
     return Option.none();
   }
 
-  return Option.some(
-    StageRun.cases.Running.make({
-      isFlashWarningGiven: true,
-      isPlaying: true,
-      seconds: (run.seconds + Duration.toSeconds(TELLING)) % SHOW_SECONDS,
-    }),
-  );
+  const step = Duration.toSeconds(TELLING);
+
+  if (Option.isSome(run.openingSecondsLeft)) {
+    return Option.some({
+      ...run,
+      openingSecondsLeft: openingAfter(run.openingSecondsLeft, step),
+    });
+  }
+
+  return Option.some({
+    ...run,
+    seconds: (run.seconds + step) % SHOW_SECONDS,
+  });
 };
 
 /**
@@ -232,7 +247,11 @@ const standInStage = Effect.gen(function* () {
     answerFlashWarning: Function.constant(beginning),
     changes: SubscriptionRef.changes(run),
     setTransport,
+    skipOpening: SubscriptionRef.updateSome(run, skippedRun),
     start: Function.constant(startIn(run)),
+    startShow: (start) => {
+      return SubscriptionRef.set(run, startedRun(start));
+    },
     stop: SubscriptionRef.set(run, StageRun.cases.Stopped.make({})),
   });
 });

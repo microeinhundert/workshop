@@ -1,3 +1,4 @@
+import type { ShowStart } from '@microeinhundert/perihelion-remote-control';
 import { Context, type Effect, type Stream } from 'effect';
 
 import type { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
@@ -52,9 +53,18 @@ interface StageControlPort {
   readonly changes: Stream.Stream<StageRun>;
   readonly setTransport: (move: TransportMove) => Effect.Effect<void, StageCommandRefused>;
   /**
+   * Ends the Opening that plays, so that the Show's first beat comes within a second. In the Show it does nothing.
+   */
+  readonly skipOpening: Effect.Effect<void, StageCommandRefused>;
+  /**
    * Starts the Stage. It does nothing while the Stage is starting or runs.
    */
   readonly start: (program: StageProgram) => Effect.Effect<void>;
+  /**
+   * Starts the Show from its beginning, with the Opening before it or without. Before the warning of flashing light is
+   * answered, it waits for that.
+   */
+  readonly startShow: (start: ShowStart) => Effect.Effect<void, StageCommandRefused>;
   /**
    * Closes the Stage and waits until its process has ended.
    */

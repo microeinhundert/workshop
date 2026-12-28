@@ -1,5 +1,5 @@
-import { StageEndpoint, type StageRemote, StageTransport } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, SubscriptionRef } from 'effect';
+import { type ShowStart, StageEndpoint, type StageRemote, StageTransport } from '@microeinhundert/perihelion-remote-control';
+import { Cause, Context, Effect, Exit, FiberHandle, Layer, Option, Ref, Schema, Struct, SubscriptionRef } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -66,6 +66,24 @@ const setTransportOn = (board: StageBoard) => {
       });
     });
   }, traced('show.transport'));
+};
+
+/**
+ * Starts the Show from its beginning.
+ */
+const startShowOn = (board: StageBoard) => {
+  return Effect.fnUntraced(function* (start: ShowStart) {
+    yield* commanded(board, ({ startShow }) => {
+      return startShow(start);
+    });
+  }, traced('show.start'));
+};
+
+/**
+ * Ends the Opening that plays.
+ */
+const skipOpeningOn = (board: StageBoard) => {
+  return commanded(board, Struct.get('skipOpening')).pipe(traced('show.skip_opening'));
 };
 
 /**
@@ -163,7 +181,9 @@ const make = Effect.gen(function* () {
     answerFlashWarning: answerFlashWarningOn(board),
     changes: SubscriptionRef.changes(board.run),
     setTransport: setTransportOn(board),
+    skipOpening: skipOpeningOn(board),
     start,
+    startShow: startShowOn(board),
     stop: FiberHandle.clear(fibers).pipe(traced('stage.stop')),
   });
 });
