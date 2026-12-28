@@ -230,6 +230,11 @@ export default defineConfig({
           "harness-kit is released by release-kit (its ADR 0028): its release configuration imports release-kit's defineConfig, its manifest holds the devDependency, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the kit is released.",
       },
       {
+        file: 'projects/harness-kit/packages/harness-kit/tests/helpers/repository-guarded-paths.ts',
+        projects: ['workspace-checks'],
+        reason: "The fixture of the suites that run the repository's own harness configuration: a path for each place its `merge-target` Policy guards, workspace-checks among them, and the paths near one.",
+      },
+      {
         file: 'projects/workspace-checks/packages/workspace-checks/',
         projects: ['release-kit'],
         reason:
@@ -247,8 +252,9 @@ export default defineConfig({
       },
       {
         file: 'tooling/harness/',
-        projects: ['harness-kit'],
-        reason: "The modules of the root's harness configuration, which hold the answers of its own Policies, import the harness kit.",
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
+        reason:
+          "The modules of the root's harness configuration, which hold the answers of its own Policies, import the harness kit; the `merge-target` Policy guards the harness kit and workspace-checks, which run and check an agent's work, and knows a release pull request by the branch release-kit gives it, so no agent merges one of these into `main`.",
       },
       {
         file: 'turbo.json',
@@ -308,6 +314,10 @@ export default defineConfig({
           reason: "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`).",
         },
         {
+          file: 'projects/harness-kit/packages/harness-kit/tests/helpers/repository-merges.ts',
+          reason: "The suites that run the repository's own harness configuration write the merges its `merge-target` Policy accepts, which name the repository.",
+        },
+        {
           file: 'projects/release-kit/packages/release-kit/package.json',
           reason: "release-kit's manifest names the repository it is published from (`repository.url`), which npm's trusted publishing and provenance need.",
         },
@@ -324,8 +334,8 @@ export default defineConfig({
           reason: 'The root README is titled after the repository it describes.',
         },
         {
-          file: 'tooling/harness/merge-target.ts',
-          reason: 'The `merge-target` Policy names the repository whose pull requests it asks GitHub about, and accepts a `gh api` merge of no other.',
+          file: 'tooling/harness/low-risk-merge.ts',
+          reason: 'The `merge-target` Policy names, in this module of it, the repository whose pull requests it asks GitHub about, and accepts a `gh api` merge of no other.',
         },
       ],
     },

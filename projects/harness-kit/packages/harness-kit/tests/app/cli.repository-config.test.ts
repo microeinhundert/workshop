@@ -2,7 +2,9 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { IN_MAIN, isPassed, isRefusedFor, PULL_REQUESTS, strays } from '#tests/helpers/repository-policies.ts';
+import { apiMerge, apiMergeOf, mergeOf } from '#tests/helpers/repository-merges.ts';
+import { IN_MAIN, isPassed, isRefusedFor, strays } from '#tests/helpers/repository-policies.ts';
+import { PULL_REQUESTS } from '#tests/helpers/repository-pull-requests.ts';
 
 /**
  * How long a case may run: one bundled hook run per command, on a loaded machine.
@@ -13,6 +15,19 @@ const CASE_TIMEOUT = 60_000;
  * What the `merge-target` Policy refuses a merge with whose target it cannot read.
  */
 const PLAIN_MERGE = 'A merge is allowed only as one plain `gh pr merge <number>`';
+
+/**
+ * The merges of the pull request into another branch than `main`, in each form: with no pin, as before, pinned to its
+ * head commit, and pinned to a commit that is not its head, which GitHub refuses itself.
+ */
+const BRANCH_MERGES = [
+  `gh pr merge ${PULL_REQUESTS.intoBranch} --squash`,
+  `${apiMerge(PULL_REQUESTS.intoBranch)} -f merge_method=squash`,
+  mergeOf(PULL_REQUESTS.intoBranch),
+  apiMergeOf(PULL_REQUESTS.intoBranch),
+  mergeOf(PULL_REQUESTS.intoBranch, 'abc1234'),
+  `${apiMerge(PULL_REQUESTS.intoBranch)} -f sha=abc1234`,
+];
 
 /**
  * Merges whose target cannot be read from the line: no number, a flag beside how to merge, another command around it,
@@ -94,7 +109,7 @@ const NEAR_MERGE_HELP = [
  * merged, also in front of another command's `-F`, and a call on another endpoint.
  */
 const MERGELESS_COMMANDS = [
-  `gh pr view ${PULL_REQUESTS.intoMain}`,
+  `gh pr view ${PULL_REQUESTS.lowRisk}`,
   'gh pr -R o/r view 5',
   'gh pr list --search merge',
   'gh api repos/o/r/pulls/5/merge',
@@ -110,8 +125,8 @@ layer(NodeServices.layer, {
 })("The repository's own Policies", (it) => {
   it.effect.each([
     {
-      commands: [`gh pr merge ${PULL_REQUESTS.intoBranch} --squash`],
-      kind: 'a merge into another branch than main',
+      commands: BRANCH_MERGES,
+      kind: 'a merge into another branch than main, of a pull request that is not low-risk, pinned or not',
     },
     {
       commands: MERGELESS_COMMANDS,
@@ -135,14 +150,14 @@ layer(NodeServices.layer, {
 
   it.effect.each([
     {
-      commands: [`gh pr merge ${PULL_REQUESTS.intoMain} --squash`],
-      kind: 'a merge into main',
-      reason: `Pull request #${PULL_REQUESTS.intoMain} merges into main.`,
-    },
-    {
       commands: [`gh pr merge ${PULL_REQUESTS.unknown} --squash`],
       kind: 'a merge of a pull request GitHub does not answer for',
       reason: `GitHub did not say which branch pull request #${PULL_REQUESTS.unknown} merges into.`,
+    },
+    {
+      commands: [`gh pr merge ${PULL_REQUESTS.negativeLines} --squash`],
+      kind: 'a merge of a pull request that adds fewer than no lines',
+      reason: `GitHub did not say which branch pull request #${PULL_REQUESTS.negativeLines} merges into.`,
     },
     {
       commands: UNREADABLE_MERGES,

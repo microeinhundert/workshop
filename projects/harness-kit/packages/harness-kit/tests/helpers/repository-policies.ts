@@ -1,11 +1,13 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, type Schema, String } from 'effect';
+import { Array, Cause, Effect, FileSystem, Match, Option, Path, pipe, Predicate, type Schema, String } from 'effect';
 
 import { AgentIdSchema, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { findProgram } from '#src/shared/api/program-lookup.ts';
 import { runBundledBinCpuWithPrograms } from '#tests/helpers/bundled-bin-cpu.ts';
-import { runBundledBinWithPrograms } from '#tests/helpers/bundled-bin.ts';
+import { type BinRun, programsFirst, runNode } from '#tests/helpers/bundled-bin.ts';
+import { ghStandIn, HANGING_GH } from '#tests/helpers/gh-stand-in.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
 
@@ -13,28 +15,6 @@ import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
  * Read, write and execute for the owner, read and execute for everyone else.
  */
 const EXECUTABLE_MODE = 0o755;
-
-/**
- * The pull requests of the tests, by the branch the stand-in `gh` says each merges into; it knows no `unknown` one.
- */
-export const PULL_REQUESTS = {
-  intoBranch: 2336,
-  intoMain: 2335,
-  unknown: 2337,
-};
-
-/**
- * A stand-in for `gh`, so that no test asks GitHub: it answers the one question the `merge-target` Policy asks, and
- * fails for a pull request it does not know as `gh` does.
- */
-const GH = unindent`
-  #!/bin/sh
-  case "$2" in
-    */pulls/${PULL_REQUESTS.intoMain}) echo 'base=main' ;;
-    */pulls/${PULL_REQUESTS.intoBranch}) echo 'base=feature' ;;
-    *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
-  esac
-`;
 
 /**
  * A stand-in for `df`, so that no test hangs on how full the machine's own disk is: whatever it is asked about has a
@@ -136,15 +116,55 @@ export const isPassed: Predicate.Predicate<HookAnswer> = (answer) => {
 };
 
 /**
- * A folder of programs holding the stand-ins for `df` and `gh`.
+ * What the `gh` of a hook run does: it answers for the pull requests of the tests (`ghStandIn`), it never answers
+ * (`HANGING_GH`), or it is not there to start.
  */
-const standInPrograms = Effect.gen(function* () {
+export type Gh = 'answering' | 'hanging' | 'missing';
+
+/**
+ * A folder of programs holding the stand-in for `df` and, for a `gh` that is not there, a link to each program a hook
+ * run starts but `gh`, so that the folder can be the whole `PATH`: the machine's own folders may hold a `gh`.
+ */
+const programsWithoutGh = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const programs = yield* temporaryDirectory({
     df: DF,
-    gh: GH,
+  });
+
+  yield* fileSystem.chmod(path.join(programs, 'df'), EXECUTABLE_MODE);
+
+  yield* Effect.forEach(
+    ['node', 'git'],
+    Effect.fnUntraced(function* (program) {
+      const installed = yield* findProgram(program, []);
+
+      const file = yield* Effect.fromOption(installed, () => {
+        return new Cause.NoSuchElementError(`No program named ${program} is on the test run's PATH.`);
+      });
+
+      yield* fileSystem.symlink(file, path.join(programs, program));
+    }),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  return programs;
+});
+
+/**
+ * A folder of programs holding the stand-in for `df` and the given one for `gh`.
+ */
+const standInPrograms = Effect.fnUntraced(function* (gh: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const programs = yield* temporaryDirectory({
+    df: DF,
+    gh,
   });
 
   yield* Effect.forEach(
@@ -160,6 +180,38 @@ const standInPrograms = Effect.gen(function* () {
 
   return programs;
 });
+
+/**
+ * A folder of programs holding the stand-in for `df` and the `gh` that answers for the pull requests of the tests.
+ */
+const answeringPrograms = Effect.gen(function* () {
+  const gh = yield* ghStandIn;
+
+  return yield* standInPrograms(gh);
+});
+
+/**
+ * The environment of a hook run with the given `gh`: its stand-ins in front of every other program, or, for a `gh`
+ * that is not there, a folder without one as the only folder of programs.
+ */
+const programsWith = (gh: Gh) => {
+  return Match.value(gh).pipe(
+    Match.when('answering', () => {
+      return Effect.flatMap(answeringPrograms, programsFirst);
+    }),
+    Match.when('hanging', () => {
+      return Effect.flatMap(standInPrograms(HANGING_GH), programsFirst);
+    }),
+    Match.when('missing', () => {
+      return Effect.map(programsWithoutGh, (programs) => {
+        return {
+          PATH: programs,
+        };
+      });
+    }),
+    Match.exhaustive,
+  );
+};
 
 /**
  * The text a call's input holds in a field the kit reads by name, none where it holds none.
@@ -214,31 +266,47 @@ const repositoryCalls = Effect.gen(function* () {
 
 /**
  * The commands of a caller's Bash calls that the bundled hook, under the repository's own configuration, does not
- * answer as expected, each with its answer; a test asserts that there are none.
+ * answer as expected, each with its answer, where the hook's `gh` is the given one; a test asserts that there are
+ * none.
  */
-export const strays = Effect.fnUntraced(function* (caller: Caller, commands: readonly string[], isExpected: Predicate.Predicate<HookAnswer>) {
-  const { payloadOf, project } = yield* repositoryCalls;
-  const programs = yield* standInPrograms;
+export const straysWith = (gh: Gh) => {
+  return Effect.fnUntraced(function* (caller: Caller, commands: readonly string[], isExpected: Predicate.Predicate<HookAnswer>) {
+    const { payloadOf, project } = yield* repositoryCalls;
+    const env = yield* programsWith(gh);
 
-  const answers = yield* Effect.forEach(
-    commands,
-    Effect.fnUntraced(function* (command) {
-      const answer = yield* runBundledBinWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, bashCall(command)));
+    const run: BinRun = {
+      bin: Option.none(),
+      env,
+      nodeOptions: [],
+      project: Option.some(project),
+    };
 
-      return {
-        answer,
-        command: pipe(command, String.slice(0, SHOWN_COMMAND)),
-      };
-    }),
-    {
-      concurrency: HOOKS_AT_ONCE,
-    },
-  );
+    const answers = yield* Effect.forEach(
+      commands,
+      Effect.fnUntraced(function* (command) {
+        const answer = yield* runNode(run, ['hook', 'PreToolUse'], payloadOf(caller, bashCall(command)));
 
-  return Array.filter(answers, ({ answer }) => {
-    return !isExpected(answer);
+        return {
+          answer,
+          command: pipe(command, String.slice(0, SHOWN_COMMAND)),
+        };
+      }),
+      {
+        concurrency: HOOKS_AT_ONCE,
+      },
+    );
+
+    return Array.filter(answers, ({ answer }) => {
+      return !isExpected(answer);
+    });
   });
-});
+};
+
+/**
+ * The commands of a caller's Bash calls that the bundled hook, under the repository's own configuration, does not
+ * answer as expected ({@link straysWith}), where its `gh` answers for the pull requests of the tests.
+ */
+export const strays = straysWith('answering');
 
 /**
  * What the bundled hook, under the repository's own configuration, answers a caller's tool call, with the CPU time its
@@ -246,7 +314,7 @@ export const strays = Effect.fnUntraced(function* (caller: Caller, commands: rea
  */
 export const timedAnswer = Effect.fnUntraced(function* (caller: Caller, call: ToolCall) {
   const { payloadOf, project } = yield* repositoryCalls;
-  const programs = yield* standInPrograms;
+  const programs = yield* answeringPrograms;
 
   return yield* runBundledBinCpuWithPrograms(programs)(project, ['hook', 'PreToolUse'], payloadOf(caller, call));
 });
