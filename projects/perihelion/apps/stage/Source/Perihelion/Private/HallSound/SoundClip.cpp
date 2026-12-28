@@ -47,8 +47,11 @@ namespace Perihelion
 				return MakeError(FString::Printf(TEXT("%s has %d channels at %d Hz."), *Wave.GetPathName(), Channels, SampleRate));
 			}
 
-			// NOLINTNEXTLINE(clang-diagnostic-deprecated-declarations): internal to the engine, and still what its own deprecated reader of a sound names in its place.
+			// The class is internal to the engine, and still what its own deprecated reader of a sound names in its
+			// place.
+			PRAGMA_DISABLE_INTERNAL_WARNINGS
 			const TUniquePtr<FSoundWaveProxyPlayer> Player = FSoundWaveProxyPlayer::Create({static_cast<float>(SampleRate), Channels});
+			PRAGMA_ENABLE_INTERNAL_WARNINGS
 
 			if (!Player || !Player->SetSoundWave(Wave.GetSoundWaveProxy()->GetSoundWaveDataRef()))
 			{
