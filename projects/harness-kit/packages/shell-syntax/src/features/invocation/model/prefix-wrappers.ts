@@ -1,8 +1,10 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
+import type { Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { takeWrapper, type Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { dashOptions, hasOption, optionCount, optionValue } from '#src/features/invocation/model/wrapper-options.ts';
+import { programName } from '#src/features/invocation/model/word-value.ts';
+import { dashOptions, hasOption, isClusterWithValue, optionCount, optionValue } from '#src/features/invocation/model/wrapper-options.ts';
 
 /**
  * How a prefix wrapper reads its words before the command it runs: the options that take the next word as their
@@ -142,6 +144,26 @@ interface PrefixWords {
   readonly options: readonly string[];
   readonly taken: number;
 }
+
+/**
+ * Whether the words after a wrapper start with the value of one of its options, read as the command's own.
+ */
+export const leavesOptionValue = ({ argv }: Wrapper) => {
+  const rule = pipe(
+    Array.head(argv),
+    Option.flatMap((word) => {
+      return PREFIX_RULES.lookup(programName(word));
+    }),
+  );
+
+  return Option.exists(rule, ({ valueOptions }) => {
+    const options = dashOptions(valueOptions);
+
+    return Array.some(Array.drop(argv, 1), (word) => {
+      return isClusterWithValue(word, options);
+    });
+  });
+};
 
 /**
  * The environment `NAME=value` words set.

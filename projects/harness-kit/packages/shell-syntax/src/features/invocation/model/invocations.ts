@@ -1,15 +1,14 @@
 import { Array, Function, MutableList, MutableRef, Option, pipe, Predicate, Schema, Struct } from 'effect';
 
-import { afterDefinition } from '#src/features/invocation/model/function-definitions.ts';
 import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type PossibleWalk, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { POSSIBLE_READING } from '#src/features/invocation/model/possible-reading.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { type Given, type Outcome, type Reading, settled, type TextReader, type Walk } from '#src/features/invocation/model/reading.ts';
+import { type FoundStage, type Outcome, type Placed, type Reading, type ScriptStart, settled, type Stage, type TextReader, type Walk } from '#src/features/invocation/model/reading.ts';
 import { makeShell, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, stageless, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emitEach, emitPipe } from '#src/features/invocation/model/stage-emission.ts';
 import { affordsCompound, affordsFeeding, affordsRedirections, walkLookup } from '#src/features/invocation/model/walk-costs.ts';
-import { recordRedirections, type Stage, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { recordRedirections, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { WRITTEN_READING } from '#src/features/invocation/model/written-reading.ts';
 import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand, type Statement } from '#src/features/syntax/model/syntax-tree.ts';
@@ -41,15 +40,6 @@ const recordCompoundRedirections = (walk: Walk, { redirections }: Exclude<Comman
 };
 
 /**
- * Walks the body of a function definition apart from the shells it stands in, and gives them with the function noted.
- */
-const walkDefinition = (command: FunctionDefinition, shells: readonly Shell[], walk: Walk) => {
-  walkApart(walk, [command.body], shells);
-
-  return settled(afterDefinition(command, shells, walk));
-};
-
-/**
  * Records the file redirections of a compound command, then walks the scripts it runs, from the shells it starts in, as
  * the walk's reading takes them, or apart from those shells for a subshell and a function body. One past what the walk
  * may cost is left out.
@@ -62,7 +52,7 @@ const walkCompound = (command: Exclude<Command, SimpleCommand>, shells: readonly
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shells);
 
   if (Predicate.isTagged(command, 'FunctionDefinition')) {
-    return walkDefinition(command, shells, walk);
+    return settled(walk.reading.afterDefinition(command, shells, walk));
   }
 
   recordCompoundRedirections(walk, command, shells);
@@ -106,15 +96,11 @@ const inputWrappers = (stage: Option.Option<Stage>) => {
 };
 
 /**
- * What a command gives the script it reads from a pipe: its prefixes and those of its wrappers.
+ * What a script reads from a pipe where the walk has no command that runs it.
  */
-const givenBy = ({ stage }: SimpleOutcome): Given => {
-  return Option.match(stage, {
-    onNone: () => {
-      return Function.constant({});
-    },
-    onSome: Struct.get('given'),
-  });
+const NOTHING_GIVEN: ScriptStart = {
+  folder: Option.none(),
+  given: Function.constant({}),
 };
 
 /**
@@ -161,7 +147,8 @@ const fedStage = (pipeline: Pipeline, step: PipelineStep, pipeWalk: PipeWalk) =>
     },
     onSome: (text) => {
       Array.forEach(outcome.after, (shell) => {
-        walkDerived(walk, walk.reading.childShell(shell, givenBy(outcome)), {
+        walkDerived(walk, walk.reading.childShell(shell, Option.getOrElse(outcome.stage, Function.constant(NOTHING_GIVEN))), {
+          place: `|${step.index}`,
           remote: false,
           span: pipeline.span,
           text,
@@ -176,7 +163,7 @@ const fedStage = (pipeline: Pipeline, step: PipelineStep, pipeWalk: PipeWalk) =>
 
 /**
  * Walks a pipeline of several commands from each of the shells it may run in, each command in a subshell of its own,
- * which leaves those shells as they were.
+ * which leaves those shells as they were, unless the walk's reading takes the last one to run in place.
  */
 const walkPipe = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk) => {
   const outcomes = Array.map(pipeline.commands, (command) => {
@@ -204,6 +191,10 @@ const walkPipe = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk) => {
 
     emitPipe(walk, pipeline, Array.getSomes(stages));
   });
+
+  const last = pipe(Array.takeRight(outcomes, 1), Array.flatten, Array.flatMap(Struct.get('after')));
+
+  return settled(walk.reading.afterPipe(shells, last, walk));
 };
 
 /**
@@ -240,9 +231,7 @@ const walkPipeline = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk):
   }
 
   if (!Predicate.isTupleOf(commands, 1)) {
-    walkPipe(pipeline, shells, walk);
-
-    return settled(shells);
+    return walkPipe(pipeline, shells, walk);
   }
 
   if (!Predicate.isTagged(commands[0], 'SimpleCommand')) {
@@ -288,29 +277,37 @@ interface WalkStart {
 }
 
 /**
- * Walks a parsed command line from `location` once under a reading: what it finds, and the folders the line may leave
- * the shell in. It throws where the line nests too deeply for the call stack, and leaves out the rest once it reaches a
- * bound of its meter.
+ * A walk under a reading that has found nothing yet.
  */
-const walkLine = (script: Script, { location, meter }: WalkStart, reading: Reading) => {
-  const walk: Walk = {
+export const startedWalk = ({ location, meter }: WalkStart, reading: Reading): Walk => {
+  return {
     derived: MutableList.make<DerivedScript>(),
     found: MutableList.make<Invocation>(),
     location,
     meter,
     partial: MutableRef.make(false),
+    place: '',
     reading,
-    redirected: MutableList.make<FileRedirection>(),
+    redirected: MutableList.make<Placed<FileRedirection>>(),
     remote: false,
     segment: Option.none(),
+    stages: MutableList.make<Placed<FoundStage>>(),
     stops: MutableList.make<ParseStop>(),
     told: new WeakSet(),
     walkPipeline,
     walkScript,
     wrappers: [],
   };
+};
 
-  const { after } = walkScript(script, [makeShell(location)], walk);
+/**
+ * Walks a parsed command line from `location` once under a reading: what it finds, and the folders the line may leave
+ * the shell in. It throws where the line nests too deeply for the call stack, and leaves out the rest once it reaches a
+ * bound of its meter.
+ */
+const walkLine = (script: Script, start: WalkStart, reading: Reading) => {
+  const walk = startedWalk(start, reading);
+  const { after } = walkScript(script, [makeShell(start.location)], walk);
 
   return {
     ends: Array.dedupe(Array.map(after, Struct.get('cwd'))),
@@ -318,7 +315,7 @@ const walkLine = (script: Script, { location, meter }: WalkStart, reading: Readi
       derived: MutableList.toArray(walk.derived),
       invocations: MutableList.toArray(walk.found),
       partial: MutableRef.get(walk.partial),
-      redirections: MutableList.toArray(walk.redirected),
+      redirections: Array.map(MutableList.toArray(walk.redirected), Struct.get('value')),
       stops: MutableList.toArray(walk.stops),
     },
   };
