@@ -63,7 +63,7 @@ All three work on any `FileSystem` and are in both entries; `house/no-untyped-fo
 
 `isJsonArray(value)` and `isJsonObject(value)`: whether a `Schema.Json` value, or the `undefined` a missing key reads as, is an array or an object. An array and `null` are no object. Use them wherever code walks a JSON value: `Array.isArray` without a type argument leaves the readonly array in what is left where it answers no, and `Predicate.isObject` narrows to a record of unknown values. To read a key, lift the value, `Option.liftPredicate(value, isJsonObject)`, and pass it to `Record.get`, which refuses the `Schema.JsonObject` that an `if` narrows to.
 
-Both look at the outermost value alone, since a `Schema.Json` holds JSON all the way down; a value typed `unknown` is decoded with `Schema.Json` first. Both are in both entries.
+Both look at the outermost value alone, since a `Schema.Json` holds JSON all the way down; a value typed `unknown` is decoded with `Schema.Json` first. Both are in both entries, and `house/prefer-json-guard` reports a copy of either.
 
 ### LookupTable
 

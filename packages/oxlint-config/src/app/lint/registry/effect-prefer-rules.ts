@@ -12,6 +12,7 @@ import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFilterFromPredicate } from '../prefer-filter-from-predicate.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
 import { preferFromOptionOnNone } from '../prefer-from-option-on-none.ts';
+import { preferJsonGuard } from '../prefer-json-guard.ts';
 import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
@@ -84,6 +85,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-from-option-on-none': {
     level: 'error',
     rule: preferFromOptionOnNone,
+  },
+  'prefer-json-guard': {
+    level: 'error',
+    rule: preferJsonGuard,
   },
   'prefer-lift-throwable': {
     level: 'error',
