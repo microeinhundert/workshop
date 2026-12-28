@@ -58,12 +58,13 @@ const movedBy = (move: AppUpdate['move']) => {
 const openUpdate = Effect.gen(function* () {
   const launcherOpening = yield* LauncherOpening;
   const launcherQuit = yield* LauncherQuit;
-  const { applications } = yield* ThisLauncher;
+  const { applications, args } = yield* ThisLauncher;
   const settings = yield* launcherAppSettings;
 
-  const { changes, confirm, handOver, move } = yield* openAppUpdate({
+  const { changes, confirm, handOver, hasMoved, move } = yield* openAppUpdate({
     ...settings,
     applications,
+    args,
     aroundFetch: traced('launcher.update'),
     onFailed: logFailure,
     opening: launcherOpening,
@@ -83,6 +84,7 @@ const openUpdate = Effect.gen(function* () {
 
   return LauncherUpdate.of({
     changes,
+    hasMoved,
     move: traced('launcher.move')(movedBy(move)),
     pageAnswered,
     restart: traced('launcher.restart')(restartedBy(handOver)),

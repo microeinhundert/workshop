@@ -62,6 +62,10 @@ export interface TestEditor extends EditorMac, Omit<OfferingSource, 'source'> {
    * The folders it may move to, none where a test says nothing of them.
    */
   readonly applications: Option.Option<ApplicationsFolders>;
+  /**
+   * The words it was opened with.
+   */
+  readonly args: readonly string[];
   readonly failures: MutableRef.MutableRef<readonly InstallFailure[]>;
   readonly folder: string;
   /**
@@ -109,6 +113,7 @@ export const freshEditor = Effect.gen(function* () {
       version: RUNNING,
     },
     applications: Option.none(),
+    args: [],
     failures: MutableRef.make<readonly InstallFailure[]>([]),
     folder: yield* temporaryDirectory(),
     free: MutableRef.make(PLENTY),
@@ -219,6 +224,7 @@ export const whileRunning = <Value, Failure, Requirements>(editor: TestEditor, u
   const update = openAppUpdate({
     app: editor.app,
     applications: editor.applications,
+    args: editor.args,
     folder: editor.folder,
     onFailed: (failure) => {
       return Effect.sync(() => {

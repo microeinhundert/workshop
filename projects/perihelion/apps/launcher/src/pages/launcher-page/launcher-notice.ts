@@ -3,7 +3,7 @@ import { Array, Function, Option, Order, pipe, Predicate, String, Struct } from 
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { launcherUpdateNotice, nextLauncherOf } from '#src/pages/launcher-page/launcher-update-notice.ts';
+import { launcherUpdateNotice, MOVED_NOTICE, nextLauncherOf } from '#src/pages/launcher-page/launcher-update-notice.ts';
 import { type NoticePart, stageUpdateNotice, turnOf, type UpdateNotice } from '#src/pages/launcher-page/update-notice.ts';
 
 /**
@@ -35,7 +35,7 @@ export interface LauncherNotice extends NoticeWords {
 /**
  * What of the snapshot the notice is about.
  */
-type NoticeState = Pick<LauncherSnapshot, 'install' | 'launcher' | 'launcherUpdate' | 'run' | 'update'>;
+type NoticeState = Pick<LauncherSnapshot, 'hasMoved' | 'install' | 'launcher' | 'launcherUpdate' | 'run' | 'update'>;
 
 /**
  * What the notice says first where two things are newer.
@@ -193,7 +193,7 @@ const newsOf = Option.match<string, UpdateNotice>({
  * Stage is counts only beside an installed one: the first has a screen of its own.
  */
 export const launcherNotice = (state: NoticeState): LauncherNotice => {
-  const { launcher, launcherUpdate, run, update } = state;
+  const { hasMoved, launcher, launcherUpdate, run, update } = state;
   const stageVersion = stageVersionOf(state);
   const ofLauncher = launcherUpdateNotice(launcherUpdate, isStageOpen(run));
 
@@ -201,7 +201,11 @@ export const launcherNotice = (state: NoticeState): LauncherNotice => {
     return stageUpdateNotice(update);
   });
 
-  const words = Array.match(Array.getSomes([ofLauncher, ofStage]), {
+  // The button of a newer Launcher and a newer Stage leave the move no room: what is open covers no more than the name.
+  const isFull = AppUpdateState.guards.Ready(launcherUpdate) && Option.isSome(ofStage);
+  const ofMove = Option.liftPredicate(MOVED_NOTICE, Function.constant(hasMoved && !isFull));
+
+  const words = Array.match(Array.getSomes([ofMove, ofLauncher, ofStage]), {
     onEmpty: () => {
       return atRest(state);
     },
@@ -210,7 +214,7 @@ export const launcherNotice = (state: NoticeState): LauncherNotice => {
 
   return {
     ...words,
-    news: [newsOf(ofLauncher), newsOf(ofStage)],
+    news: [newsOf(Option.orElse(ofLauncher, Function.constant(ofMove))), newsOf(ofStage)],
     versions: [
       `Launcher ${launcher.version}`,
       ...Option.toArray(

@@ -11,6 +11,10 @@ interface LauncherIdentity extends RunningApp {
    */
   readonly applications: Option.Option<ApplicationsFolders>;
   /**
+   * The words it was started with, among which one that has moved finds that it has.
+   */
+  readonly args: readonly string[];
+  /**
    * Where it finds its own newer Versions, none where its build names no place: it then asks for none.
    */
   readonly source: Option.Option<VersionSource>;

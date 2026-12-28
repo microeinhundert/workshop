@@ -40,6 +40,10 @@ export interface AppUpdateSettings {
    */
   readonly applications: Option.Option<ApplicationsFolders>;
   /**
+   * The words the app was started with, among which an app that has moved finds that it has.
+   */
+  readonly args: readonly string[];
+  /**
    * Runs the fetching of a newer Version up to the unpacked and checked one, as a trace of the app's own does. It is
    * run as it is where the app has none, and nothing runs around a look that finds none.
    */

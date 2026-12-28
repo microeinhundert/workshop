@@ -29,7 +29,8 @@ interface HandOverMeansValue {
    */
   readonly ended: Duration.Duration;
   /**
-   * The program that opens an app: it is told `-n`, for a new process of it, and the app.
+   * The program that opens an app: it is told `-n`, for a new process of it, the app, and behind `--args` the words the
+   * app is to start with, where there are any.
    */
   readonly opener: string;
   /**

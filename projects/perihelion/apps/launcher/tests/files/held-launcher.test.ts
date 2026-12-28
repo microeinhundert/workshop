@@ -23,6 +23,7 @@ const encodeSnapshot = Schema.encodeEffect(HeldState);
  * The state of a Launcher whose Show plays, and whose Stage refuses to pause it.
  */
 const PLAYING = {
+  hasMoved: false,
   install: InstallState.cases.Installed.make({
     version: VersionNumber.make('1.4.0'),
   }),

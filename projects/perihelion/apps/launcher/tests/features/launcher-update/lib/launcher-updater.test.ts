@@ -118,6 +118,26 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
+  it.effect('knows of a Launcher that its move has opened that it has moved', () => {
+    return Effect.gen(function* () {
+      const launcher = yield* appLauncher;
+
+      const moved: AppLauncher = {
+        ...launcher,
+        identity: {
+          ...launcher.identity,
+          args: ['Perihelion', '--moved-here'],
+        },
+      };
+
+      const hasMoved = yield* whileOpen(moved, Function.compose(Struct.get('hasMoved'), Effect.succeed));
+      const wasMoved = yield* whileOpen(launcher, Function.compose(Struct.get('hasMoved'), Effect.succeed));
+
+      assert.isTrue(hasMoved);
+      assert.isFalse(wasMoved);
+    });
+  });
+
   it.effect('tells of the newer one that this opening found set aside', () => {
     return Effect.gen(function* () {
       const setAside: SetAsideVersion = {

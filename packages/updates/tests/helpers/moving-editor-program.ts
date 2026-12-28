@@ -36,6 +36,7 @@ const movingSettings = Effect.fnUntraced(function* (root: string) {
       home: path.join(root, 'home', 'Applications'),
       shared,
     }),
+    args: [],
     folder: path.join(root, 'kept'),
     onFailed: Effect.logError,
     opening: {

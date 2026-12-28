@@ -48,6 +48,7 @@ export const HeldState = Schema.fromJsonString(LauncherSnapshot.mapFields(Struct
  * What the stand-in begins in where it is not held.
  */
 const BEGINNING: typeof HeldState.Type = {
+  hasMoved: false,
   install: InstallState.cases.Checking.make({}),
   launcherUpdate: AppUpdateState.cases.Off.make({}),
   run: StageRun.cases.Stopped.make({}),
@@ -240,12 +241,13 @@ const standInStage = Effect.gen(function* () {
  */
 const standInUpdate = Effect.gen(function* () {
   const held = yield* heldSnapshot;
-  const { launcherUpdate } = Option.getOrElse(held, Function.constant(BEGINNING));
+  const { hasMoved, launcherUpdate } = Option.getOrElse(held, Function.constant(BEGINNING));
   const isRefusing = yield* Config.withDefault(Config.Boolean('STAND_IN_REFUSES_TO_QUIT'), false);
   const launcherQuit = yield* LauncherQuit;
 
   return LauncherUpdate.of({
     changes: Stream.succeed(launcherUpdate),
+    hasMoved,
     move: isRefusing ? moveRefusalOf(launcherUpdate) : launcherQuit,
     pageAnswered: Effect.void,
     restart: isRefusing ? LauncherNotReplaced.make({}) : launcherQuit,

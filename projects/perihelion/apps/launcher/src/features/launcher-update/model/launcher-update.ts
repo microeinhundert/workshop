@@ -6,7 +6,7 @@ import type { LauncherNotMoved, LauncherNotReplaced, LauncherPlaceTaken } from '
 /**
  * How the Launcher keeps itself current, and what a person can do about it.
  */
-interface LauncherUpdating extends Pick<AppUpdate, 'changes'> {
+interface LauncherUpdating extends Pick<AppUpdate, 'changes' | 'hasMoved'> {
   /**
    * Moves the Launcher to the Applications folder its state names, where it can update itself. This one quits for it,
    * and the moved one opens by itself. A Stage that runs is closed first. The Launcher stays open where it fails.

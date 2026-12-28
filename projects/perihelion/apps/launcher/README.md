@@ -240,7 +240,7 @@ One started with `npm run dev` lies in no app and does not update itself.
 
 - **The button takes the place of the second line** of the table, wherever the Launcher lies in neither Applications folder and one of them takes it: that of the Mac first, and `~/Applications` for an account that may not change that one.
 - **The Launcher copies itself there**, checks that the copy is whole and the same build, quits as its menu does, which closes a running Stage, and opens there. macOS does not ask again whether to open it, since the copy is what the person has already allowed.
-- **The copy it was opened from stays**, and can be deleted. macOS does not say where that one lies.
+- **The copy it was opened from stays**, since macOS does not say where that one lies. The moved Launcher says so when it opens: "Launcher moved" in the notice, and behind it that the one opened before can be deleted. That stands there until the next start, and gives way only where a newer Launcher is ready and a newer Stage is there or on its way.
 - **Another Perihelion that lies there is never touched**, whether it is older, newer or open. The Launcher says so, with what to do, and stays open.
 - **Where the move fails**, the Launcher stays open too, and says what to do by hand. `launcher.log` says `launcher_update_failed` with the reason.
 

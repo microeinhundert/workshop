@@ -27,6 +27,7 @@ export const UNTOUCHED: PageState = {
  * A Launcher whose Stage waits to be started, and whose reports nobody was asked about.
  */
 export const READY: LauncherSnapshot = {
+  hasMoved: false,
   install: InstallState.cases.Installed.make({
     version: VersionNumber.make('1.4.0'),
   }),

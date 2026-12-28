@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { AppUpdateState, InstallState, SourceUnreachable, UpdateState, VersionNumber } from '@microeinhundert/updates';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Ref } from 'effect';
 
 import { currentSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
-import { stillUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
+import { recordedUpdateLayer, stillUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * What the page shows once the Stage and the Launcher are that far.
@@ -15,7 +15,31 @@ const snapshotWhile = (install: InstallState, update?: UpdateState, launcherUpda
   return currentSnapshot.pipe(provideBuilt(Layer.mergeAll(stillStageLayer(install, update), stillUpdateLayer(launcherUpdate), stillReportsLayer, thisLauncherLayer)));
 };
 
+/**
+ * What the page shows in a Launcher that its move has opened, or that a person has.
+ */
+const snapshotOfMoved = Effect.fnUntraced(function* (hasMoved: boolean) {
+  const calls = yield* Ref.make<readonly string[]>([]);
+
+  const update = recordedUpdateLayer({
+    calls,
+    hasMoved,
+  });
+
+  return yield* currentSnapshot.pipe(provideBuilt(Layer.mergeAll(stillStageLayer(InstallState.cases.Checking.make({})), update, stillReportsLayer, thisLauncherLayer)));
+});
+
 describe('currentSnapshot', () => {
+  it.effect('holds whether the Launcher has moved to where it lies', () => {
+    return Effect.gen(function* () {
+      const moved = yield* snapshotOfMoved(true);
+      const opened = yield* snapshotOfMoved(false);
+
+      assert.propertyVal(moved, 'hasMoved', true);
+      assert.propertyVal(opened, 'hasMoved', false);
+    });
+  });
+
   it.effect('holds the version of the Launcher, and how far a newer one is', () => {
     return Effect.gen(function* () {
       const ready = AppUpdateState.cases.Ready.make({

@@ -170,19 +170,25 @@ export const HAND_OVER_SCRIPT = Array.join(
 );
 
 /**
- * Opens an app once the one that runs has ended, for an app that gives way to the one in its place. It is told the
- * process to wait for, the app, the program that opens it, and how many seconds the process may take to end.
+ * Opens an app once the one that runs has ended, for an app that gives way to the one in its place, or has moved. It is
+ * told the process to wait for, the app, the program that opens it, how many seconds the process may take to end, and
+ * after those the words the app is to start with, which may be none.
  */
 export const REOPEN_SCRIPT = Array.join(
   [
     CHECKS,
     unindent`
-      [ "$#" -eq 4 ] || exit 64
+      [ "$#" -ge 4 ] || exit 64
       need_number "$1"
       need_path "$2"
       need_path "$3"
       need_number "$4"
-      wait_for_end "$1" "$4" && "$3" -n "$2" </dev/null >/dev/null 2>&1
+      wait_for_end "$1" "$4" || exit
+      app=$2
+      opener=$3
+      shift 4
+      [ "$#" -eq 0 ] || set -- --args "$@"
+      "$opener" -n "$app" "$@" </dev/null >/dev/null 2>&1
     `,
   ],
   '\n',

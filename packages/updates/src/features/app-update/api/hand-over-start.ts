@@ -61,11 +61,11 @@ export const startHandOver = Effect.fn('startHandOver')(function* ({ aside, bund
 });
 
 /**
- * Starts the script that opens an app once this process has ended.
+ * Starts the script that opens an app once this process has ended, with these words.
  */
-export const startReopening = Effect.fn('startReopening')(function* (bundle: string) {
+export const startReopening = Effect.fn('startReopening')(function* (bundle: string, words: readonly string[] = []) {
   const { opener, quitting } = yield* HandOverMeans;
   const pid = yield* ownProcessId;
 
-  yield* startDetached(REOPEN_SCRIPT, [`${pid}`, bundle, opener, seconds(quitting)]);
+  yield* startDetached(REOPEN_SCRIPT, [`${pid}`, bundle, opener, seconds(quitting), ...words]);
 });

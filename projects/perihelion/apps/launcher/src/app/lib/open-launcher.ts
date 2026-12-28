@@ -97,8 +97,8 @@ const PRIVILEGED_SCHEME: CustomScheme = {
 };
 
 /**
- * The Launcher that runs: its version, the app it lies in, the Mac it is on, where its newer Versions come from, and
- * where it may move to.
+ * The Launcher that runs: its version, the app it lies in, the Mac it is on, where its newer Versions come from, where
+ * it may move to, and how it was started.
  */
 const runningLauncher = Effect.fnUntraced(function* (source: Option.Option<VersionSource>) {
   const applications = yield* applicationsFolders(app.getPath('home'), OFFERS_MOVE);
@@ -106,6 +106,7 @@ const runningLauncher = Effect.fnUntraced(function* (source: Option.Option<Versi
 
   return ThisLauncher.of({
     applications,
+    args: globalThis.process.argv,
     bundle,
     platform: THIS_PLATFORM,
     source,

@@ -142,6 +142,68 @@ Moving.test('says so, and takes no command that ends with it', async ({ canvas }
 });
 
 /**
+ * It has moved and opened there. The one it was opened from stays, since macOS does not say where that lies, so it says
+ * once that a person can delete it.
+ */
+export const Moved = meta.story({
+  args: {
+    screen: 'a ready Stage in a Launcher that has moved',
+  },
+  play: async (context) => {
+    await SCREEN_META.play(context);
+    await openNotice(context);
+  },
+  tags: ['picture'],
+});
+
+Moved.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+Moved.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * It finds a newer Launcher and a newer Stage as soon as it has moved. They are what goes on, and what it says of the
+ * move stays beside them.
+ */
+export const MovedWhileBothArrive = meta.story({
+  args: {
+    screen: 'a playing Show in a Launcher that has moved while both arrive',
+  },
+  name: 'Moved while both arrive',
+  play: async (context) => {
+    await SCREEN_META.play(context);
+    await openNotice(context);
+  },
+  tags: ['picture'],
+});
+
+MovedWhileBothArrive.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+MovedWhileBothArrive.test('fits the largest window', LARGEST_WINDOW, fits);
+
+MovedWhileBothArrive.test('covers the name alone in the smallest window', SMALLEST_WINDOW, coversNameAlone);
+
+/**
+ * It has moved, and the newer Launcher it finds there is ready. Beside a newer Stage as well there would be no room for
+ * what it says of the move, which then gives way.
+ */
+export const MovedWhileReady = meta.story({
+  args: {
+    screen: 'a playing Show in a Launcher that has moved while a newer Launcher is ready',
+  },
+  name: 'Moved while a newer one is ready',
+  play: async (context) => {
+    await SCREEN_META.play(context);
+    await openNotice(context);
+  },
+});
+
+MovedWhileReady.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+MovedWhileReady.test('fits the largest window', LARGEST_WINDOW, fits);
+
+MovedWhileReady.test('covers the name alone in the smallest window', SMALLEST_WINDOW, coversNameAlone);
+
+/**
  * Another Launcher lies there already, which nobody but the person may touch.
  */
 export const PlaceTaken = meta.story({

@@ -14,6 +14,7 @@ import { AppUpdateState } from '#src/features/app-update/model/app-update-state.
 import type { AppUpdate } from '#src/features/app-update/model/app-update.ts';
 import { fitsBeside } from '#src/features/app-update/model/fitting-app.ts';
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
+import { hasMovedHere } from '#src/features/app-update/model/moved-word.ts';
 import { keepHistory, readHistory } from '#src/features/install/api/kept-history.ts';
 import { clearDownloads } from '#src/features/install/api/library-clearing.ts';
 import { listAccepter } from '#src/features/install/lib/accepted-lists.ts';
@@ -235,11 +236,12 @@ const tellOfStart = ({ onFailed, opening }: AppUpdateSettings) => {
 /**
  * What an app gets that cannot be updated: no newer Version ever comes.
  */
-const withoutUpdate = (confirm: AppUpdate['confirm']): AppUpdate => {
+const withoutUpdate = (confirm: AppUpdate['confirm'], hasMoved: boolean): AppUpdate => {
   return {
     changes: Stream.succeed(AppUpdateState.cases.Off.make({})),
     confirm,
     handOver: Effect.succeed(false),
+    hasMoved,
     move: Effect.succeed('failed'),
   };
 };
@@ -252,6 +254,7 @@ const withUpdate = (updatable: UpdatableApp, confirm: AppUpdate['confirm'], serv
     changes: SubscriptionRef.changes(updatable.progress).pipe(Stream.map(toldOf), Stream.changes),
     confirm,
     handOver: Effect.provideContext(askedHandOver(updatable), services),
+    hasMoved: hasMovedHere(updatable.settings.args),
     move: Effect.provideContext(askedMove(updatable), services),
   };
 };
@@ -275,7 +278,7 @@ const beginLooking = Effect.fnUntraced(function* (updatable: UpdatableApp, await
  * `openVersionInstall`.
  */
 export const openAppUpdate = Effect.fnUntraced(function* (settings: AppUpdateSettings) {
-  const { app, folder, opening, product, source } = settings;
+  const { app, args, folder, opening, product, source } = settings;
   const services = yield* handOverServices;
   const trial = yield* beginTrial(settings);
   const confirm = trial.confirm.pipe(Effect.provideService(LibraryFolder, folder), Effect.provideContext(services));
@@ -283,7 +286,7 @@ export const openAppUpdate = Effect.fnUntraced(function* (settings: AppUpdateSet
   yield* tellOfStart(settings);
 
   if (Option.isNone(app.bundle) || Option.isNone(source)) {
-    return withoutUpdate(confirm);
+    return withoutUpdate(confirm, hasMovedHere(args));
   }
 
   const updatable: UpdatableApp = {

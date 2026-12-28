@@ -339,6 +339,7 @@ So only what hangs on a real download is open: whether macOS really runs that co
    - `ps -axo command | grep Perihelion.app` shows it in `/Applications`, or in `~/Applications`.
    - `xattr -lr` on the copy shows no `com.apple.quarantine`, and `codesign --verify --deep --strict` prints nothing.
    - The notice says "New Launcher" with a percentage, then "New Launcher ready": it can update there.
+   - Behind the notice stands that you can delete the Launcher you opened before. The next start says it no more.
    - "Restart to update" opens 0.1.1 at the same place, again without a question.
 6. Quit the Launcher, open the copy in Downloads once more and press the button again. It says "Another Perihelion is already in Applications." with what to do, and the one there stays as it is.
 

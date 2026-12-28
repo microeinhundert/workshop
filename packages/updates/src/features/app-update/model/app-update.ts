@@ -34,6 +34,11 @@ export interface AppUpdate {
    */
   readonly handOver: Effect.Effect<boolean>;
   /**
+   * Whether `move` has opened the app, which lies where it has moved to since. It is so for this one opening, in which
+   * to tell the person that they may delete the app they had opened before.
+   */
+  readonly hasMoved: boolean;
+  /**
    * Moves the app to where it can be replaced, which its state names, and what became of that. The app that runs stays
    * where it is, since macOS does not say where one lies that it opened from a place of its own.
    */

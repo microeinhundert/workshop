@@ -39,7 +39,7 @@ export interface NoticePart {
  * waits for the person, the newer Launcher they can have at once, what goes on, and what only is so. A Launcher that
  * can be moved can be moved later too, so what goes on comes before it.
  */
-const STEPS = Tuple.make('waiting', 'restartable', 'moving', 'downloading', 'unpacking', 'movable', 'set-aside', 'ready', 'not-possible');
+const STEPS = Tuple.make('waiting', 'restartable', 'moving', 'downloading', 'unpacking', 'movable', 'moved', 'set-aside', 'ready', 'not-possible');
 
 /**
  * How far something newer is.

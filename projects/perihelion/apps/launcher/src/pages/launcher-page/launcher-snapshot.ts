@@ -13,6 +13,10 @@ import { Reports } from '#src/features/reports/model/reports.ts';
  * Everything the page shows, at one moment.
  */
 export const LauncherSnapshot = Schema.Struct({
+  /**
+   * Whether the Launcher has moved to where it lies, and was opened by that.
+   */
+  hasMoved: Schema.Boolean,
   install: InstallState,
   /**
    * The Launcher that runs.
@@ -50,6 +54,7 @@ export const launcherSnapshots = Effect.gen(function* () {
   return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes, stageInstall.updates, launcherUpdate.changes).pipe(
     Stream.map(([install, areReported, run, update, ownUpdate]): LauncherSnapshot => {
       return {
+        hasMoved: launcherUpdate.hasMoved,
         install,
         launcher: {
           version,

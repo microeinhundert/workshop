@@ -6,6 +6,7 @@ import type { Restore } from '#src/features/app-update/lib/restore.ts';
 import { lookAtPlace, quitFor, show, type UpdatableApp } from '#src/features/app-update/lib/updatable-app.ts';
 import { CopyDiffers } from '#src/features/app-update/model/app-update-failures.ts';
 import type { MoveOutcome } from '#src/features/app-update/model/app-update.ts';
+import { MOVED_WORD } from '#src/features/app-update/model/moved-word.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import { LibraryUnusable } from '#src/features/install/model/install-failures.ts';
@@ -56,8 +57,9 @@ const findDestination = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
- * Has a copy take its place and open there once this app has quit, unless something has got there while it was made. It
- * is taken back where nothing would open it, so that the person can try again.
+ * Has a copy take its place and open there once this app has quit, unless something has got there while it was made.
+ * The copy is told that it has moved, since only then it can say what became of this app. It is taken back where
+ * nothing would open it, so that the person can try again.
  */
 const openThere = Effect.fnUntraced(function* (copy: string, place: string) {
   const isPlaced = yield* placeCopy(copy, place);
@@ -66,7 +68,7 @@ const openThere = Effect.fnUntraced(function* (copy: string, place: string) {
     return 'taken';
   }
 
-  yield* Effect.onError(startReopening(place), () => {
+  yield* Effect.onError(startReopening(place, [MOVED_WORD]), () => {
     return takeBackCopy(copy, place);
   });
 

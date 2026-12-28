@@ -47,6 +47,7 @@ export const appLauncher = Effect.gen(function* () {
     folder: yield* temporaryDirectory(),
     identity: ThisLauncher.of({
       applications: Option.none(),
+      args: [],
       bundle: Option.some(path.join(applications, LAUNCHER.bundle)),
       platform: THIS_PLATFORM,
       source: Option.some(offering.source),

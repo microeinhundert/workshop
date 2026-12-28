@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, Fiber, MutableRef } from 'effect';
 
-import { failuresOf, stateKindsOf, stateNow, statesOfLook, statesTo, whileRunning } from '#tests/helpers/editor-updates.ts';
+import { failuresOf, freshEditor, stateKindsOf, stateNow, statesOfLook, statesTo, whileRunning } from '#tests/helpers/editor-updates.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { heldCopy, leftBy, locked, misplacedEditor, movable, movedOf, NOTHING_MOVED, openedFrom } from '#tests/helpers/misplaced-editors.ts';
 import { heldScripts } from '#tests/helpers/script-spawners.ts';
@@ -144,6 +144,39 @@ layer(INSTALL_PLATFORM, {
       assertSome(state, movable(true));
       assertSome(copy, '1.4.0');
       assert.strictEqual(MutableRef.get(editor.quits), 1);
+    });
+  });
+
+  it.effect.each<{
+    readonly args: readonly string[];
+    readonly hasMoved: boolean;
+    readonly what: string;
+  }>([
+    {
+      args: ['/Applications/Editor.app/Contents/MacOS/Editor', '--moved-here'],
+      hasMoved: true,
+      what: 'one that a move has opened',
+    },
+    {
+      args: ['/Applications/Editor.app/Contents/MacOS/Editor'],
+      hasMoved: false,
+      what: 'one that a person has opened',
+    },
+  ])('knows whether the app has moved to where it lies: $what', ({ args, hasMoved }) => {
+    return Effect.gen(function* () {
+      const editor = yield* freshEditor;
+
+      const known = yield* whileRunning(
+        {
+          ...editor,
+          args,
+        },
+        (update) => {
+          return Effect.succeed(update.hasMoved);
+        },
+      );
+
+      assert.strictEqual(known, hasMoved);
     });
   });
 

@@ -35,9 +35,10 @@ export const NEWER_STAGE = VersionNumber.make('10.21.30');
 export const NEWER_LAUNCHER = VersionNumber.make('10.21.31');
 
 /**
- * Nothing newer that is known of.
+ * A Launcher that lies where it was, and nothing newer that is known of.
  */
 const NOTHING_NEWER = {
+  hasMoved: false,
   launcherUpdate: AppUpdateState.cases.Idle.make({}),
   update: UpdateState.cases.Idle.make({}),
 };
@@ -84,6 +85,18 @@ export const updatingLauncher = (state: HeldStateMaker, launcherUpdate: AppUpdat
     return {
       ...state(),
       launcherUpdate,
+    };
+  };
+};
+
+/**
+ * The same in a Launcher that has moved to where it lies.
+ */
+export const moved = (state: HeldStateMaker): HeldStateMaker => {
+  return () => {
+    return {
+      ...state(),
+      hasMoved: true,
     };
   };
 };

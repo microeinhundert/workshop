@@ -153,6 +153,7 @@ const shelfUpdateLayer = (opening: AppOpening) => {
   const openUpdate = openAppUpdate({
     ...settings,
     applications: Option.some({ home: '/Users/ada/Applications', shared: '/Applications' }),
+    args: process.argv,
     onFailed: (failure) => {
       return Effect.logWarning('shelf_update_failed').pipe(Effect.annotateLogs({ reason: failureReason(failure) }));
     },
@@ -203,6 +204,7 @@ This entry can be bundled for a page.
   - `changes` streams how far a newer Version of the app is, as an `AppUpdateState`.
   - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
   - `handOver` has the Version that is ready take the place of the app once it has quit, has the app quit, and gives whether it does. It looks at the app's place and at that Version once more before. `false` means that nothing changes: none is ready any more, or something is in the way, which `onFailed` hears.
+  - `hasMoved` is whether `move` has opened this app, which is so for that one opening. Tell the person then that they may delete the app they had opened before.
   - `move` copies an app that cannot be replaced where it is to the folder of apps its state names, has the copy open once this app has quit, has it quit, and gives what became of that. `moved`: the copy lies there. `taken`: something lies there under the name of the app, which stays as it is, whatever it is. `failed`: the app stays where it is, since no folder takes it any more or something went wrong, which `onFailed` hears. The app that runs is never removed ([How an app moves](#how-an-app-moves)).
 - `AppUpdateState` is the schema of that state: `Off`, `Idle`, `Checking`, `Downloading`, `Unpacking`, `WaitingForRoom` and `Ready` are those of an `UpdateState`, and three things differ:
   - `NotPossible`: the app cannot be replaced where it is, so nothing is asked for and nothing downloaded. Its `fault` is a `PlaceFault`: `translocated` (macOS opened the app from a random place of its own, since nobody has moved it yet), `read-only` (it is on a volume that takes no changes, such as a disk image), `unwritable` (the account may not change the app or the folder it is in) or `other-volume` (it is on another volume than `folder`). Its `move` is there where the app can move to where it could be replaced: `to` names the folder, `shared` for that of the Mac and `home` for that of the person, and `isUnderWay` says whether it moves right now, up to its end. There is none for an app that lies in one of the two already, nor where neither takes it.
@@ -266,6 +268,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
   The settings:
   - `app`: the app that runs, as a `RunningApp`: the path of its `bundle`, the `platform`, the number of the `system` it runs on, and its `version`. Without a `bundle` it does nothing and says `Off`.
   - `applications`: the paths of the two folders of apps the app may move to, `shared` (`/Applications`) and `home` (`~/Applications`). None for an app that does not offer to move: its state then names no `move`, and `move` says `failed`.
+  - `args`: the words the app was started with, such as `process.argv`. An app that `move` has opened finds there that it has moved.
   - `folder`: the folder the newer Versions are kept in, for this app alone. It is laid out as that of an installation.
   - `opening`: what `startApp` said, once it said `Open`.
   - `quit`: quits the app, and ends as the quit has begun. `handOver` and `move` run it once another app opens as soon as this one has quit, also where whoever asked for that is gone meanwhile, and again each time either is asked for until then.
@@ -301,7 +304,7 @@ Renaming the file is what decides between the app and the script: only one of th
 `move` copies the app that runs into `unpacking/` in the `folder` of the update, checks that copy, and puts it into the folder of apps with one rename, so that no half of an app is ever there. A script then waits for the app to quit and opens the copy.
 
 - **The folder** is `shared` where this account may put an app there, and `home` otherwise, which is made where it is missing. Either has to be on the volume of the update's `folder`, or the app could not be replaced there either.
-- **The app that runs stays where it is.** A disk image takes no changes, and of an app that it opened from a random place macOS does not say where it lies. Tell the person that they may delete it.
+- **The app that runs stays where it is.** A disk image takes no changes, and of an app that it opened from a random place macOS does not say where it lies. Tell the person that they may delete it: `hasMoved` of the app that opens there is true, for that one opening. The script opens the copy with the word `--moved-here` for it, and nothing is kept.
 - **The copy lacks every extended attribute**, the mark of a download (`com.apple.quarantine`) among them, so macOS opens it without asking again and without a random place. It is put in place only where its signature is whole and its code hash is that of the app that runs, which the person has opened already.
 - **Where something has the app's name there**, it is left alone, whether it is older, newer or running: which of the two to keep is the person's to say. `move` looks before it copies and again right before the rename.
 - **Where the copy could not be opened later**, it is taken back, and `move` says `failed`. A copy that cannot be taken back stays, and the log says so (`moved_copy_left`).

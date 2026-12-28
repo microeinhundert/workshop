@@ -142,6 +142,24 @@ const restartNotice = (version: string, isStageOpen: boolean): UpdateNotice => {
 };
 
 /**
+ * The notice of a Launcher that has moved to where it lies. It cannot delete the one it was opened from, so it says
+ * that a person can.
+ */
+export const MOVED_NOTICE: UpdateNotice = {
+  action: Option.none(),
+  details: ['Perihelion is in Applications now.', 'You can delete the one you opened before.'],
+  label: 'Launcher',
+  news: 'The Launcher has moved to Applications.',
+  step: 'moved',
+  subject: 'Launcher',
+  value: {
+    kind: 'word',
+    light: 'full',
+    text: 'moved',
+  },
+};
+
+/**
  * What was wrong with a newer Launcher that was set aside. One that `failed` may have opened, and still did not work.
  */
 const SET_ASIDE_WORDS = LookupTable.make<SetAsideReason, string>({

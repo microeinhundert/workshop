@@ -8,10 +8,12 @@ import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-upd
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 
 /**
- * Where the update of a Launcher writes down what it was told, and whether it refuses to restart or to move.
+ * Where the update of a Launcher writes down what it was told, whether its move has opened it, and whether it refuses
+ * to restart or to move.
  */
 interface RecordedUpdate {
   readonly calls: Ref.Ref<readonly string[]>;
+  readonly hasMoved?: boolean;
   readonly isRefusing?: boolean;
 }
 
@@ -20,6 +22,7 @@ interface RecordedUpdate {
  */
 export const PRIVATE_LAUNCHER = ThisLauncher.of({
   applications: Option.none(),
+  args: [],
   bundle: Option.none(),
   platform: THIS_PLATFORM,
   source: Option.none(),
@@ -59,7 +62,7 @@ const refuseMove = Effect.failSync(() => {
  * The update of a Launcher, which stays as it is and writes down in `calls` what it was told. Where it refuses, no
  * newer Launcher takes its place, and it moves nowhere.
  */
-export const recordedUpdateLayer = ({ calls, isRefusing = false }: RecordedUpdate, state: AppUpdateState = AppUpdateState.cases.Off.make({})) => {
+export const recordedUpdateLayer = ({ calls, hasMoved = false, isRefusing = false }: RecordedUpdate, state: AppUpdateState = AppUpdateState.cases.Off.make({})) => {
   /**
    * Writes down what it was told.
    */
@@ -71,6 +74,7 @@ export const recordedUpdateLayer = ({ calls, isRefusing = false }: RecordedUpdat
     LauncherUpdate,
     LauncherUpdate.of({
       changes: Stream.succeed(state),
+      hasMoved,
       move: isRefusing ? refuseMove : told('move the Launcher'),
       pageAnswered: told('the page has answered'),
       restart: isRefusing ? refuseRestart : told('restart the Launcher'),

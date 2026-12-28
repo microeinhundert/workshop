@@ -58,13 +58,14 @@ const latenessOf = (manner: StandInManner) => {
 };
 
 /**
- * What takes the place of the Mac's own `open`: it writes down which build it opens, starts its program in the
- * background, late where the app says so, and answers 0 whatever becomes of it, as the Mac's does.
+ * What takes the place of the Mac's own `open`: it writes down which build it opens and what else it was told, starts
+ * its program in the background, late where the app says so, and answers 0 whatever becomes of it, as the Mac's does.
  */
 const OPENER = unindent`
   [ "$1" = -n ] || exit 64
   here=\${0%/*}
   cat "$2/Contents/build" >>"$here/opened"
+  (shift 2 && echo "$*") >>"$here/told"
   {
     sleep "$(cat "$2/Contents/late")"
     exec "$2/Contents/MacOS/Editor" "$2/Contents/Resources/run" "$here/kept/hand-over"
@@ -210,21 +211,33 @@ export const recordsOf = Effect.fnUntraced(function* ({ record }: StandInPlaces)
 });
 
 /**
+ * The lines what opens an app has written into this file, one for each time, none where it opened nothing.
+ */
+const writtenByOpener = (name: string) => {
+  return Effect.fnUntraced(function* ({ root }: StandInPlaces) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const written = yield* absentWhenMissing(fileSystem.readFileString(path.join(root, name)));
+
+    return pipe(
+      written,
+      Option.map((text) => {
+        return String.split(String.trim(text), '\n');
+      }),
+      Option.getOrElse(Array.empty<string>),
+    );
+  });
+};
+
+/**
  * The builds that were opened, in order.
  */
-export const openedBuilds = Effect.fnUntraced(function* ({ root }: StandInPlaces) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const opened = yield* absentWhenMissing(fileSystem.readFileString(path.join(root, 'opened')));
+export const openedBuilds = writtenByOpener('opened');
 
-  return pipe(
-    opened,
-    Option.map((text) => {
-      return String.split(String.trim(text), '\n');
-    }),
-    Option.getOrElse(Array.empty<string>),
-  );
-});
+/**
+ * What the Mac was told with each app to open, beside the app.
+ */
+export const toldWithOpened = writtenByOpener('told');
 
 /**
  * Whether anything still runs from an app.
