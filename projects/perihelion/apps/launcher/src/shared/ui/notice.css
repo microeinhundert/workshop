@@ -82,7 +82,8 @@
 }
 
 /**
- * The room above the panel belongs to it, so that the pointer reaches it without losing it.
+ * The room above the panel belongs to it, so that the pointer reaches it without losing it. As it comes it can be
+ * reached at once, though still faint, so that a quick press of Tab goes on into it.
  */
 .notice-details {
   color: var(--color-quiet);
@@ -102,6 +103,7 @@
 
   &[data-shown='true'] {
     opacity: 1;
+    transition: opacity var(--time-answer) var(--ease-soft);
     visibility: visible;
   }
 }
