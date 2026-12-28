@@ -7,7 +7,7 @@ import { Array, Duration, Effect, ErrorReporter, FileSystem, Layer, Path, Ref, S
 import { ChildProcessSpawner } from 'effect/process';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, namingSpawner, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
 
 describe(
   'The control of a Stage that is lost',
@@ -64,15 +64,16 @@ describe(
             habit: 'silent',
           });
 
-          const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4));
+          const { pid, spawner } = yield* namingSpawner(stage.executable);
+          const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
           yield* stageControl.start(stage);
 
-          const pid = yield* stage.pid;
+          const started = yield* pid;
 
           yield* runWhere(stageControl, StageRun.guards.Lost);
 
-          const isLeft = yield* isGroupLeft(pid);
+          const isLeft = yield* isGroupLeft(started);
 
           assert.isFalse(isLeft);
         });
