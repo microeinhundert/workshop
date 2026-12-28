@@ -1,9 +1,28 @@
 import { DOCS_ROUTE } from '@microeinhundert/docs';
+import { CodeText } from '@microeinhundert/docs/ui';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 
 import { LANDING_DEMO } from '#src/shared/model/landing-demo.ts';
+
+/**
+ * Props of {@link ShownLine}: what a stop shows.
+ */
+interface ShownLineProps {
+  readonly text: string;
+}
+
+/**
+ * What the reader sees at a stop, set as code.
+ */
+const ShownLine = ({ text }: ShownLineProps): ReactElement => {
+  return (
+    <code className="font-mono text-sm text-fd-primary">
+      <CodeText text={text} />
+    </code>
+  );
+};
 
 /**
  * The demo: workspace-checks adopted on a repository and a pull request checked against the baseline, a stop per step.
@@ -20,7 +39,7 @@ export const LandingDemo = (): ReactElement => {
               </span>
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-sm font-semibold">{stop.actor}</span>
-                <code className="font-mono text-sm break-all text-fd-primary">{stop.shown}</code>
+                <ShownLine text={stop.shown} />
                 <span className="text-xs text-fd-muted-foreground">{stop.what}</span>
               </div>
             </li>

@@ -49,10 +49,16 @@ const grouped = (body: Script) => {
 };
 
 /**
+ * How deep a script is nested that no walk gets to the bottom of: five times the depth at which each of them meets the
+ * engine's limit (2,000), and no more, since making the levels is most of the test's work.
+ */
+const BOTTOMLESS_DEPTH = 10_000;
+
+/**
  * A script nested deeper than any call stack holds, made as a tree, since the parser would stop on such a text.
  */
 const bottomless = () => {
-  return Array.reduce(Array.range(1, 100_000), parse('ls').script, grouped);
+  return Array.reduce(Array.range(1, BOTTOMLESS_DEPTH), parse('ls').script, grouped);
 };
 
 /**

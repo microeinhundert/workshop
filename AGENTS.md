@@ -18,6 +18,7 @@ Follow the majority convention in all code: before writing, find how the codebas
 - **A denial is final.** Do not reach a denied command or edit another way, and do not run for an agent what was refused to it: say what you needed. `harness.config.ts`, its modules in `tooling/harness/` and the settings are the owner's to edit.
 - **ES modules only**, never CommonJS, in one-off commands and scratch scripts too.
 - **A project's name stays in its folder**, but for the consumption points of [`workspace-checks.config.ts`](workspace-checks.config.ts).
+- **A commit's subject and a pull request's title read `type(scope): description`**, the scope left out for a change across the repository; a hook refuses any other commit. The types and scopes: [Commits](docs/conventions/commits.md).
 - **`npm run -s workspace:check` passes after every commit**, and the root check before every push.
 - **A papercut gets an issue the moment you notice it**; a subagent puts it in its report.
 
@@ -37,6 +38,6 @@ Each topic has one file, which holds its rules in full; the line says when it is
 - **Git in a worktree, or an agent's worktree**: [Worktree agents](docs/agents/worktree-agents.md).
 - **Parallel work or a heavy step on the owner's Mac**: [The owner's Mac](docs/agents/owners-mac.md), which carries at most three agents that build or test.
 - **Reading or writing an issue**: [Issue tracker](docs/agents/issue-tracker.md) (GitHub's REST endpoints through `gh api`) and its [Triage labels](docs/agents/triage-labels.md).
-- **A session branch whose pull request has merged**: [Git workflow](docs/agents/git-workflow.md), which goes on without a force push.
+- **A commit the hook refused or did not check, or a session branch whose pull request has merged**: [Git workflow](docs/agents/git-workflow.md), which goes on without a force push.
 - **A domain term, a glossary or an ADR**: [Domain docs](docs/agents/domain.md), one context per project.
 - **A documentation host that a cloud session cannot reach**: [Research sources](docs/agents/research-sources.md).
