@@ -10,21 +10,22 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 Every entry the kit writes in a session's folder (a `<fingerprint>` is the first 16 hex digits of a SHA-256):
 
-| Entry                                                           | Written                                                                                      |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `toolchain/<policy id>.<tool>`                                  | by `toolchain` at a session's start, for a blocking pin on another version                   |
-| `keep-awake`                                                    | by `keep-awake` at a prompt and a blocked stop: the process it started; removed at a stop    |
-| `shell-marks/<fingerprint>`                                     | by `format-on-edit` and `shell-edits` before a `Bash` call; removed when it is read after it |
-| `touches/<fingerprint>`                                         | by `touchPolicy`, and whoever calls `recordTouch`: a working copy and the branch changed     |
-| `status-claims/<fingerprint>`                                   | by `status-sync` after a push or a pull request command: a branch it judges at a stop        |
-| `missing-formatters/<fingerprint>`                              | by `format-on-edit`, once per checkout, when it tells of a program not installed             |
-| `stop/<policy id>`                                              | by a stop check that blocks: the state it objected to; removed when it passes                |
-| `stop/<policy id>.blocks`, `stop/<policy id>.<agent id>.blocks` | by the same check: its blocks in a row, for the main agent and for each subagent             |
-| `linters/<fingerprint>`                                         | by `lint-on-stop` for each linter: what it passed or blocked on                              |
-| `stop-output/<policy id>.log`                                   | by `stop-command` and `lint-on-stop` while the check fails: the full output                  |
-| `pr-seen/<fingerprint>`                                         | by `pull-request` at a stop: when a branch was found with a pull request                     |
-| `codegraph-stop-sync/<policy id>`                               | by `codegraph` with `syncAtStop`: when the index was last synced                             |
-| `debug/<time>-<event>-<n>.log`                                  | by every hook call under `HARNESS_KIT_DEBUG=1`: its log                                      |
+| Entry                                                                   | Written                                                                                                                 |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `toolchain/<policy id>.<tool>`                                          | by `toolchain` at a session's start, for a blocking pin on another version                                              |
+| `keep-awake`                                                            | by `keep-awake` at a prompt and a blocked stop: the process it started; removed at a stop                               |
+| `shell-marks/<fingerprint>`                                             | by `format-on-edit` and `shell-edits` before a `Bash` call; removed when it is read after it                            |
+| `touches/<fingerprint>`                                                 | by `touchPolicy`, and whoever calls `recordTouch`: a working copy and the branch changed                                |
+| `touches.<agent id>/<fingerprint>`                                      | by the same, for a call of a subagent: its own Touches, beside its session's                                            |
+| `status-claims/<fingerprint>`                                           | by `status-sync` after a push or a pull request command: a branch it judges at a stop                                   |
+| `missing-formatters/<fingerprint>`                                      | by `format-on-edit`, once per checkout, when it tells of a program not installed                                        |
+| `stop/<policy id>`, `stop/<policy id>.<agent id>`                       | by a stop check that blocks: the state it objected to, for the main agent and for each subagent; removed when it passes |
+| `stop/<policy id>.blocks`, `stop/<policy id>.<agent id>.blocks`         | by the same check: its blocks in a row, for the main agent and for each subagent                                        |
+| `linters/<fingerprint>`                                                 | by `lint-on-stop` for each linter and stopping agent: what it passed or blocked on                                      |
+| `stop-output/<policy id>.log`, `stop-output/<policy id>.<agent id>.log` | by `stop-command` and `lint-on-stop` while the check fails: the full output, for the main agent and for each subagent   |
+| `pr-seen/<fingerprint>`                                                 | by `pull-request` at a stop: when a branch was found with a pull request                                                |
+| `codegraph-stop-sync/<policy id>`                                       | by `codegraph` with `syncAtStop`: when the index was last synced                                                        |
+| `debug/<time>-<event>-<n>.log`                                          | by every hook call under `HARNESS_KIT_DEBUG=1`: its log                                                                 |
 
 Beside the sessions' folders, `session-start-checked/<policy id>` marks each check that ran for a linked worktree, for all its sessions.
 
@@ -57,6 +58,8 @@ A `$TMPDIR/harness-kit-<uid>` that another user made on purpose still refuses ev
   - What an objection to a new state does after so many blocks is one pure function (`blockAnswer`), which a check that keeps its own count uses too: `lint-on-stop` counts [each linter](lint.md) apart, and answers a stop itself through `scopedStopAnswer`, the guards of a scoped stop check without its marker and its count.
   - The cap is fixed: a check that keeps objecting to new states would otherwise keep the session from ever ending.
   - `stop_hook_active` is never read, since every Stop hook shares it.
+  - **A subagent is judged by itself.** Its `SubagentStop` carries its session's id and transcript, so these would judge it by the work of others: a Touch of a call with an `agent_id` is recorded as the subagent's own too, and `judge` gets those alone (`subagentTouches`), while the main agent's stop gets all of the session's. Its running background agents are read from its own transcript (`agent_transcript_path`, `stoppingTranscript`), since the session's shows a subagent that ran in the background as still running at its own stop. Its marker carries its id, so what one agent was let go with still blocks another.
+  - A held subagent is told to give its whole report again: Claude Code hands its caller the last message only.
 - **A stop check that may run without a Touch** (`scopedStopCheck`) is `{ id, judge, when, changed }`: its `judge` takes the Touches, which may be none, and `when` (`StopWhenSchema`: `touched` by default, `changed`, `always`) says when it runs. `touched` is `stopCheck`'s rule; `changed` also runs it when `changed(input)` finds a changed file (what `git status` shows, read as `git diff --name-only --relative -z`, with `--cached`, and `git ls-files --others --exclude-standard -z`, which also work before a first commit and give each name as it is: `statusFiles`); `always` runs it at every stop. The other rules of `stopCheck` stay: running background agents defer it, it blocks once per state and gives up after three blocks in a row.
   - `references`, `stop-command` and `lint-on-stop` take `when` as an option, the last through `scopedStopAnswer`.
   - `stop-command` counts only the changed files `whenChanged` covers, and `lint-on-stop` those a linter takes; under `always` both still run a command only when such a file changed since their diff base.
@@ -66,7 +69,16 @@ A `$TMPDIR/harness-kit-<uid>` that another user made on purpose still refuses ev
 
 ## Two stop checks: a command scoped to the change, and saved work
 
-A third, `lint-on-stop`, has [a page of its own](lint.md); it shares what `stop-command` knows of a change (`src/features/scoped-check/`: the diff base, the changed files, the output limits, the log). Both here are constructors listed in `BUILT_IN_CONSTRUCTORS`, built on `stopCheck`, so each judges only a session with a Touch, waits for running background agents, blocks once per state and gives up after three blocks in a row; both run on `Stop` only. A block keeps the turn going, which the keep-awake Policy's `afterVerdict` answers by arming again.
+A third, `lint-on-stop`, has [a page of its own](lint.md); it shares what `stop-command` knows of a change (`src/features/scoped-check/`: the diff base, the changed files, the output limits, the log). Both here are constructors listed in `BUILT_IN_CONSTRUCTORS`, built on `stopCheck`, so each judges only a session with a Touch, waits for running background agents, blocks once per state and gives up after three blocks in a row. `work-saved` runs on `Stop` only. A block keeps the turn going, which the keep-awake Policy's `afterVerdict` answers by arming again.
+
+**`stop-command` and `lint-on-stop` also hold a subagent** of a type their option `subagentTypes` names (`SubagentTypesSchema`, exact names, none by default). Both take it from `src/features/scoped-check/`:
+
+- `SubagentStop` is an event of the Policy only where the option names a type (`heldStopMatchers`), so `settings sync` writes no hook for it otherwise. Claude Code calls the hook at the end of every subagent, and one of another type is let go before the rule's module loads (`heldStopGate`).
+- **Where**: in the counterpart of the Policy's folder in the working copy the subagent ends in (`inStoppingCheckout`). The Policy's folder comes from `CLAUDE_PROJECT_DIR`, which stays the session's, while the payload's `cwd` is the worktree of an agent with `isolation: worktree`. A subagent that ends in another repository, or in none, is let go.
+- **What**: only for a Touch of the subagent's own in that working copy, or by `when`. `session-start` reads the subagent's own transcript, so the commits it answers for begin where it started.
+- The records of `lint-on-stop` and the output log are kept for each agent, since subagents may end at the same time.
+- What it cannot tell: in a working copy a subagent shares, git shows the uncommitted changes of every agent and the commits made meanwhile, so it is judged by these too. A change it made by path in another working copy is not checked. Under `claude -p` a subagent may end while an agent it launched still runs, and has no later stop to be judged at.
+- It takes the subagent's time, and so its parent's.
 
 - **`stop-command`** (P11): `{ "use": "stop-command", "id": "lint", "options": { "run": "npx turbo run lint --filter=...[{diff_base}]", "whenChanged": ["apps/**", "packages/**"], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "fallbackRun": "npm run lint", "require": { "file": "node_modules/.bin/turbo", "hint": "npm ci" }, "envSetup": "source \"$NVM_DIR/nvm.sh\" && nvm use", "retryOnExit": [130, 143], "output": { "maxLines": 120, "maxLineChars": 300 } } }`, only `run` required (`StopCommandOptionsSchema`).
   - It works in the Policy's root (`PolicyRoot`, so a `stack` entry runs where its stack is).
@@ -106,30 +118,36 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 
 ### Files named on this page
 
-| Symbol                | File                                              |
-| --------------------- | ------------------------------------------------- |
-| `SessionState`        | `src/features/session/api/session-state.ts`       |
-| `process`             | `vite.config.ts`                                  |
-| `touchPolicy`         | `src/features/session/lib/touches.ts`             |
-| `sweepSessions`       | `src/features/session/api/state-sweep.ts`         |
-| `staleEntries`        | `src/features/session/model/stale-entries.ts`     |
-| `putBack`             | `src/features/session/api/state-put-back.ts`      |
-| `readSetAsideName`    | `src/features/session/model/set-aside-name.ts`    |
-| `sweepWithinDeadline` | `src/shared/lib/bounded-sweep.ts`                 |
-| `commitFolders`       | `src/features/session/model/commit-places.ts`     |
-| `stopCheck`           | `src/features/session/lib/stop-check.ts`          |
-| `scopedStopAnswer`    | `src/features/session/lib/stop-check.ts`          |
-| `blockAnswer`         | `src/features/session/model/stop-blocks.ts`       |
-| `stop-command`        | `src/features/stop-command/`                      |
-| `whenChanged`         | `src/shared/model/glob-match.ts`                  |
-| `scopedStopCheck`     | `src/features/session/lib/stop-check.ts`          |
-| `StopWhenSchema`      | `src/features/session/model/stop-when.ts`         |
-| `statusFiles`         | `src/features/scoped-check/api/change-scope.ts`   |
-| `limitOutput`         | `src/features/scoped-check/model/output-limit.ts` |
-| `work-saved`          | `src/features/work-saved/`                        |
-| `sharedBranches`      | `src/features/git/lib/git-facts.ts`               |
-| `branchStatus`        | `src/features/work-saved/api/branch-status.ts`    |
-| `printedLine`         | `src/shared/model/printed-text.ts`                |
-| `shellWord`           | `src/shared/model/printed-text.ts`                |
-| `shellProgram`        | `src/shared/model/printed-text.ts`                |
-| `gitText`             | `packages/git/src/shared/lib/git-run.ts`          |
+| Symbol                | File                                                      |
+| --------------------- | --------------------------------------------------------- |
+| `SessionState`        | `src/features/session/api/session-state.ts`               |
+| `process`             | `vite.config.ts`                                          |
+| `touchPolicy`         | `src/features/session/lib/touches.ts`                     |
+| `sweepSessions`       | `src/features/session/api/state-sweep.ts`                 |
+| `staleEntries`        | `src/features/session/model/stale-entries.ts`             |
+| `putBack`             | `src/features/session/api/state-put-back.ts`              |
+| `readSetAsideName`    | `src/features/session/model/set-aside-name.ts`            |
+| `sweepWithinDeadline` | `src/shared/lib/bounded-sweep.ts`                         |
+| `commitFolders`       | `src/features/session/model/commit-places.ts`             |
+| `stopCheck`           | `src/features/session/lib/stop-check.ts`                  |
+| `scopedStopAnswer`    | `src/features/session/lib/stop-check.ts`                  |
+| `stoppingTranscript`  | `src/features/session/lib/stop-check.ts`                  |
+| `subagentTouches`     | `src/features/session/lib/touches.ts`                     |
+| `SubagentTypesSchema` | `src/features/scoped-check/model/scoped-check-options.ts` |
+| `heldStopMatchers`    | `src/features/scoped-check/model/held-subagents.ts`       |
+| `heldStopGate`        | `src/features/scoped-check/model/held-subagents.ts`       |
+| `inStoppingCheckout`  | `src/features/scoped-check/lib/stopping-checkout.ts`      |
+| `blockAnswer`         | `src/features/session/model/stop-blocks.ts`               |
+| `stop-command`        | `src/features/stop-command/`                              |
+| `whenChanged`         | `src/shared/model/glob-match.ts`                          |
+| `scopedStopCheck`     | `src/features/session/lib/stop-check.ts`                  |
+| `StopWhenSchema`      | `src/features/session/model/stop-when.ts`                 |
+| `statusFiles`         | `src/features/scoped-check/api/change-scope.ts`           |
+| `limitOutput`         | `src/features/scoped-check/model/output-limit.ts`         |
+| `work-saved`          | `src/features/work-saved/`                                |
+| `sharedBranches`      | `src/features/git/lib/git-facts.ts`                       |
+| `branchStatus`        | `src/features/work-saved/api/branch-status.ts`            |
+| `printedLine`         | `src/shared/model/printed-text.ts`                        |
+| `shellWord`           | `src/shared/model/printed-text.ts`                        |
+| `shellProgram`        | `src/shared/model/printed-text.ts`                        |
+| `gitText`             | `packages/git/src/shared/lib/git-run.ts`                  |

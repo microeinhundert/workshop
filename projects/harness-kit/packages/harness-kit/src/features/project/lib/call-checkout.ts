@@ -1,4 +1,4 @@
-import { Effect, Option, Path } from 'effect';
+import { Effect, Function, Option, Path } from 'effect';
 
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { type Checkout, commonGitDir, counterpartIn, findCheckout } from '#src/features/session/api/git-checkout.ts';
@@ -38,18 +38,28 @@ export const callCheckout = Effect.fn('callCheckout')(function* (folder: string,
 });
 
 /**
+ * The counterpart of a folder in the working copy that `place`, another folder, lies in: the folder itself where both
+ * lie in one checkout, and its like in the linked worktree of an agent whose session started in the main checkout.
+ * None for a place in another repository than the folder's or in none.
+ */
+export const counterpartFolder = Effect.fn('counterpartFolder')(function* (folder: string, place: string) {
+  const own = yield* findCheckout(folder);
+  const holding = yield* findCheckout(place);
+
+  if (Option.isNone(own) || Option.isNone(holding) || !(yield* isSameRepository(own.value, holding.value))) {
+    return Option.none<string>();
+  }
+
+  return yield* Effect.asSome(counterpartIn(holding.value, own.value, folder));
+});
+
+/**
  * The folder a Policy that works in the given one works in for a file: its counterpart in the checkout the file lies in
- * where that is another working copy of the folder's repository, such as the linked worktree of an agent whose session
- * started in the main checkout; otherwise the folder itself, also for a file in another repository or in none.
+ * ({@link counterpartFolder}); the folder itself for a file in another repository or in none.
  */
 export const folderForFile = Effect.fn('folderForFile')(function* (folder: string, file: string) {
   const path = yield* Path.Path;
-  const own = yield* findCheckout(folder);
-  const holding = yield* findCheckout(path.dirname(file));
+  const counterpart = yield* counterpartFolder(folder, path.dirname(file));
 
-  if (Option.isNone(own) || Option.isNone(holding) || !(yield* isSameRepository(own.value, holding.value))) {
-    return folder;
-  }
-
-  return yield* counterpartIn(holding.value, own.value, folder);
+  return Option.getOrElse(counterpart, Function.constant(folder));
 });

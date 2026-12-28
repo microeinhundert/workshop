@@ -50,6 +50,8 @@ By default it runs only for a session that holds a [Touch](/docs/concepts/sessio
 
 A command that still runs when the time is up is stopped, and the agent reads which one and how long it had: ``The stop check `npm test` did not finish in the 4m 55s it had, so nothing was measured.`` Give it more time with the entry's `timeoutMillis`, then run `npx harness-kit settings sync`.
 
+By default it runs only when the main agent ends its turn. To run it also before a subagent reports, name the subagent's type in the options, as in `subagentTypes: ['builder']`, then run `npx harness-kit settings sync`. The subagent is held while the command fails, and a parent that waits for it waits for the command and the fixes too. [Hold a subagent at its end](/docs/concepts/sessions-and-stop-checks#hold-a-subagent-at-its-end) says which changes count as the subagent's own.
+
 **Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed. A check that has blocked 3 times in a row since it last passed lets the next state through, with the note [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up) quotes.
 
 ## `work-saved`
