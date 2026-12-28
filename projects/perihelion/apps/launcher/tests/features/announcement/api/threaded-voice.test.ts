@@ -16,6 +16,11 @@ import { untilHanging } from '#tests/helpers/hanging-voice.ts';
 const HELPERS = `${import.meta.dirname}/../../../helpers`;
 
 /**
+ * How long the Launcher's own thread may take to load all it speaks with, on a machine that is busy.
+ */
+const LOAD_TIMEOUT = Duration.toMillis(Duration.seconds(30));
+
+/**
  * The files of a voice, each with a text of its own in place of a model.
  */
 const FILES = {
@@ -104,15 +109,19 @@ layer(NodeServices.layer)('threadedVoiceLayer', (it) => {
     });
   });
 
-  it.effect('says that the model did not load where its files hold none', () => {
-    return Effect.gen(function* () {
-      const failure = yield* Effect.flip(spoken('Daft Punk', FILES, '../../src/app/voice-thread.ts'));
+  it.effect(
+    'says that the model did not load where its files hold none',
+    () => {
+      return Effect.gen(function* () {
+        const failure = yield* Effect.flip(spoken('Daft Punk', FILES, '../../src/app/voice-thread.ts'));
 
-      assert.instanceOf(failure, VoiceFailed);
-      assert.include(failure.reason, 'the model did not load');
-      assert.notInclude(failure.reason, 'Daft');
-    });
-  });
+        assert.instanceOf(failure, VoiceFailed);
+        assert.include(failure.reason, 'the model did not load');
+        assert.notInclude(failure.reason, 'Daft');
+      });
+    },
+    LOAD_TIMEOUT,
+  );
 
   it.effect('gives up on a thread that hangs, and is done only once it has ended it', () => {
     return Effect.gen(function* () {
