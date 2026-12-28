@@ -97,6 +97,24 @@ layer(SESSION_STATE_LAYER)('shell-edits in another checkout than the session', (
     });
   });
 
+  it.effect('names the file a line wrote by a path relative to the folder it started in or moved to, where the shell stays in another', () => {
+    return Effect.gen(function* () {
+      const project = yield* editsProject();
+
+      const note = yield* noteAfter(
+        project,
+        {
+          command: 'cd src && printf x > a.ts',
+          from: project.root,
+          to: `${project.root}/src`,
+        },
+        writeFiles(project.root, Struct.assign(A_CHANGED, README_CHANGED)),
+      );
+
+      assert.deepStrictEqual(note, Option.some('This Bash call changed a tracked file through a redirection: `src/a.ts`'));
+    });
+  });
+
   it.effect('says nothing after a call that removed the worktree it ran in, whatever changed in the main checkout around it', () => {
     return Effect.gen(function* () {
       const project = yield* editsProject();
