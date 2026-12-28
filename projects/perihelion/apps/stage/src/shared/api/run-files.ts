@@ -14,7 +14,7 @@ const RUNS_KEPT = 50;
 /**
  * The files an agent-mode run of the engine writes where only it writes: its log and its result file.
  */
-interface RunFiles {
+export interface RunFiles {
   readonly log: string;
   readonly result: string;
 }
