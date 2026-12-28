@@ -122,3 +122,23 @@ export class ContentNotSaved extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * A run of the Generator ended because materials do not compile, the confetti's vertex factory among what they are
+ * compiled with: the materials, and the errors of the shader compiler, each with its file, line and column.
+ */
+export class MaterialsBroken extends Schema.TaggedError<
+  MaterialsBroken,
+  {
+    readonly brand: unique symbol;
+  }
+>()('MaterialsBroken', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which holds the compiler's own words.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
