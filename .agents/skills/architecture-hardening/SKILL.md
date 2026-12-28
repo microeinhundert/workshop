@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Architecture hardening
 
-Own the reduction of architectural entropy in the scope you were given. Lift duplicated logic into shared primitives. Make implicit state machines explicit and typed. Push I/O to the edges. Fix concurrency and lifecycle races. Back critical flows with machine-checked invariants. Delete dead weight. Speed up tests and CI. Do all of this without breaking product behaviour or any external contract: the RPC and HTTP contracts, the D1 schema, the plugin manifests and the MCP tools.
+Own the reduction of architectural entropy in the scope you were given. Lift duplicated logic into shared primitives. Make implicit state machines explicit and typed. Push I/O to the edges. Fix concurrency and lifecycle races. Back critical flows with machine-checked invariants. Delete dead weight. Speed up tests and CI. Do all of this without breaking product behaviour or any external contract: the RPC and HTTP contracts, the database schema, the plugin manifests and the MCP tools.
 
 Treat today as day one of the product, except that you already know its real requirements, edge cases and production constraints. Design the architecture it should have, then converge on it through small, safe, verified refactors.
 
@@ -41,22 +41,22 @@ Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) (deep mod
    - Failures are tagged Schema errors in the error channel, never strings. On a hot path, `any`, unchecked casts and stringly typed boundaries become Schemas.
 2. **Functional core, imperative shell.**
    - Transitions, rules, planners, eligibility matrices, recovery logic and codecs are pure functions with no Effect services, no I/O and no SDK.
-   - RPC handlers, HTTP routes, Worker entry points and components only read input, call the core, and do the writes and effects at the edge. In a project's applications, the core lives in a slice's `model/` and the shell in its `api/` and `client/`.
+   - Components and every entry point (an RPC handler, an HTTP route, a scheduled job, a queue's consumer, a command) only read input, call the core, and do the writes and effects at the edge. In a project's applications, the core lives in a slice's `model/` and the shell in its `api/` and `client/`.
 3. **DRY through shared primitives, under the deletion test.** When N routes, slices or components repeat the same loader, lifecycle, persistence, retry or state-machine code, lift one typed primitive. Do not patch N copies.
    - For every abstraction, wrapper, re-export, flag and compatibility layer, ask: _if this layer is deleted, does complexity disappear, or does it spread to the callers?_ Keep it only if it hides real complexity or serves verified live callers or contracts.
    - Each batch closes the loop: build the owner or primitive, migrate every caller, delete the old path. Aim for fewer lines than before.
 4. **One source of truth, generated, never copied.** Every enum, error code, transition table, cap and contract lives in one place, usually a Schema.
    - Everything downstream is derived from it: `Schema.Type`, the literals of a `Schema.Literals`, the RPC group, and the generated tables for Lean or TLA+. CI fails when a derived copy drifts.
    - Exported constants do not depend on the environment. Pure defaults are kept apart from `Config` overrides read at runtime.
-5. **Deep modules and locality of change.** One domain rule changes in one module, not five copies spread across the Worker, the client, the plugin and the tests. Remove circular imports, mutable module state and hidden side effects. Prefer obvious code to clever indirection.
+5. **Deep modules and locality of change.** One domain rule changes in one module, not five copies spread across the server, the client, the plugin and the tests. Remove circular imports, mutable module state and hidden side effects. Prefer obvious code to clever indirection.
 6. **Concurrency, races and clean lifecycles.**
-   - **Worker and D1.** D1 has no row locks, no advisory locks and no interactive transactions (`house/no-sql-transaction`). Serialize a write with one of:
-     - a compare-and-swap `UPDATE … WHERE status IN (…) … RETURNING`, reading the returned rows to learn whether the transition happened;
-     - a unique constraint with `ON CONFLICT`;
-     - a single atomic statement, or a `batch`;
+   - **Server and store.** Start from what the store guarantees: read in its documentation which isolation, locks and transactions it offers, and hold across instances of the server only what the store holds, never a lock in one process's memory. The project's lint rules refuse what its platform forbids. Where the store offers no lock or transaction for the write, serialize it with one of:
+     - a compare-and-swap: a conditional write that names the state it expects, whose result says whether the transition happened (in SQL, `UPDATE … WHERE status IN (…) … RETURNING` and the rows it returns);
+     - a uniqueness constraint, with the conflict handled in the same write;
+     - a single atomic statement, or a batch the store applies as one;
      - an idempotency key.
 
-     Leave hot read paths unlocked and free of writes. Deduplicate cold caches with a single flight. Emit side effects (events, `waitUntil` work, notifications) after the write succeeds, and only when a transition actually happened. Bound every query. Compare times on the server clock.
+     Leave hot read paths unlocked and free of writes. Deduplicate cold caches with a single flight. Emit side effects (events, work deferred past the response, notifications) after the write succeeds, and only when a transition actually happened. Bound every query. Compare times on the server clock.
 
    - **Client.** Every request is scoped. Effect UI's `Query` and `Command` interrupt stale work. Any hand-run fiber, timer or listener must be scoped too (`Effect.acquireRelease`, `FiberHandle`), so that reset and unmount cancel it.
      - A double submit cannot start a second write.
@@ -84,8 +84,8 @@ A model lives in its package's `tooling/models/` and is checked with [everystate
 Use it for:
 
 - concurrent writes to one record, counter, quota or workflow;
-- duplicated or out-of-order callbacks that race a D1 write;
-- `waitUntil` work that runs after the response;
+- duplicated or out-of-order callbacks that race a write;
+- deferred work that runs after the response;
 - retries and idempotency;
 - multi-tab and reconnect recovery.
 
@@ -121,10 +121,10 @@ Formal specs prove the model; property and chaos tests prove the implementation.
 Keep the map in a comment on the issue. It covers:
 
 1. Which subsystems are live and user-facing, and which are dormant, ranked by user impact. Check the route table, the RPC and MCP groups and the plugin's skills.
-2. Every persisted status column, from the D1 migrations, and every file that writes it.
+2. Every persisted status column, from the schema migrations, and every file that writes it.
 3. Duplicated flows, multi-step state machines and boolean ladders.
-4. Worker and D1 hotspots:
-   - writes without a compare-and-swap or constraint;
+4. Hotspots of the runtime and the store:
+   - writes nothing serializes: no lock or transaction, no compare-and-swap, no constraint;
    - read-spread-write of JSON;
    - unbounded queries;
    - cache stampedes;
@@ -221,7 +221,7 @@ The cold review comes after the auditor's findings are fixed, so the two do not 
   2. Structural and DRY cleanups that preserve behaviour.
   3. Ambiguous product changes. They are the owner's: finish what does not hang on them, then ask on the issue ([When to ask](../../../docs/agents/work-tracking.md#when-to-ask)).
 - Never fabricate verification. Give the exact commands and counts: tests, theorems, models and their states, house rules and allowlist sizes, timings. Say plainly what could not run.
-- Mark a high-risk pull request in its body: authentication and connections, credentials, data deletion, D1 migrations, CI workflows and release. Each pull request body has:
+- Mark a high-risk pull request in its body: authentication and connections, credentials, data deletion, schema migrations, CI workflows and release. Each pull request body has:
   - an architecture summary;
   - net lines changed and metrics;
   - the deploy order;
