@@ -5,6 +5,7 @@ import { stableConstInitializer } from './const-initializers.ts';
 import { memberName } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
 import { propertyValue } from './property-value.ts';
+import { returnedExpressions } from './returned-expressions.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { isReassigned } from './variable-bindings.ts';
@@ -86,4 +87,28 @@ export const calledDefinition = (sourceCode: SourceCode, { callee }: ESTree.Call
       }),
     );
   });
+};
+
+/**
+ * The values an expression may stand for: what the function of the file it calls returns, as the handlers of
+ * `endedWith('reading')`, or else what it is or names ({@link writtenValue}). Only one call is followed, so what a
+ * second function of the file returns stays the call it is.
+ */
+export const madeValues = (sourceCode: SourceCode, expression: ESTree.Node): readonly ESTree.Node[] => {
+  const written = writtenValue(sourceCode, expression);
+
+  return pipe(
+    Option.liftPredicate(written, isNodeOfType('CallExpression')),
+    Option.flatMap((call) => {
+      return calledDefinition(sourceCode, call);
+    }),
+    Option.match({
+      onNone: () => {
+        return Array.of(written);
+      },
+      onSome: (maker) => {
+        return Array.map(returnedExpressions(sourceCode, maker), unwrapSyntax<ESTree.Node>);
+      },
+    }),
+  );
 };

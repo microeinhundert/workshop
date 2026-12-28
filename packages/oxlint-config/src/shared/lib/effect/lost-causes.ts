@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { calledDefinition, writtenValue } from '../called-definition.ts';
+import { calledDefinition, madeValues } from '../called-definition.ts';
 import { isFunctionLike, isNodeOfType } from '../node-types.ts';
 import { propertyValue } from '../property-value.ts';
 import { isReferenceStartingWith, isReferenceTo, type References } from '../references.ts';
@@ -23,24 +23,7 @@ const TRIES = ['Effect.try', 'Effect.tryPromise', 'Result.try'];
  * returns (`catch: endedWith('reading')`). One that reads no parameter is left out: it drops what it is given whole.
  */
 const handlerFunctions = ({ sourceCode }: References, handler: ESTree.Node): readonly ESTree.Node[] => {
-  const written = writtenValue(sourceCode, handler);
-
-  const functions = pipe(
-    Option.liftPredicate(written, isNodeOfType('CallExpression')),
-    Option.flatMap((call) => {
-      return calledDefinition(sourceCode, call);
-    }),
-    Option.match({
-      onNone: () => {
-        return Array.of(written);
-      },
-      onSome: (maker) => {
-        return Array.map(returnedExpressions(sourceCode, maker), unwrapSyntax<ESTree.Node>);
-      },
-    }),
-  );
-
-  return Array.filter(functions, (candidate) => {
+  return Array.filter(madeValues(sourceCode, handler), (candidate) => {
     return isFunctionLike(candidate) && !readsNoParameter(sourceCode, candidate);
   });
 };
