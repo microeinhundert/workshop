@@ -134,6 +134,10 @@ The window round the stories and the docs pages have the look of the site they a
 - **The stories get the room.** The panel with the controls and the checks is closed until you open it (`⌥ A`), and Storybook remembers how you left it.
 - **A story with a window size of its own is shown whole.** Where your window is smaller, the story is made smaller as a picture is, and still has the size it asks for.
 
+### A story in a page of the docs
+
+The projects' docs show single stories, live, with [`<Story>`](../docs/README.md#a-story-in-a-page). There a story is a picture: its page holds the frame `inert`, and a story in such a frame takes no focus, whatever it or its `play` asks for. The docs name a story by its id, so one that is renamed or removed fails their build until the page names another.
+
 ### The toolbar
 
 | Entry           | What it does                                                                                 |
@@ -170,6 +174,7 @@ In the main checkout `npm run storybook` runs at `http://127.0.0.1:8112/`, and a
 | `./preview` | Bundled for the browser: `definePreview`.                                            |
 | `./preset`  | Loaded by Storybook as an addon, which `defineMain` names: the look of its window.   |
 | `./vite`    | Loaded by a workspace's `vite.config.ts`: `storiesProject` and `STORIES_EXEMPTIONS`. |
+| `./stories` | Loaded by a build in Node: `storyIds`, the id of every story, read without a build.  |
 | `./testing` | Loaded by a workspace's tests: `designSystemSuite`.                                  |
 
 ## Limits

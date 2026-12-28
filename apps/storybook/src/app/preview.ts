@@ -5,6 +5,7 @@ import { Effect, Option, Record, String } from 'effect';
 import type { ProjectAnnotations } from 'storybook/internal/types';
 
 import { FITTED_HEIGHT } from '#src/shared/lib/fitted-stories.ts';
+import { leaveFocusOutside } from '#src/shared/lib/inert-frame.ts';
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
 import { namedStep } from '#src/shared/lib/named-step.ts';
@@ -158,6 +159,35 @@ const parametersOf = ({ windows }: ContributorPreview) => {
 };
 
 /**
+ * The part of a story's context that says how it is to be seen.
+ */
+interface StoryGlobals {
+  readonly globals: unknown;
+}
+
+/**
+ * What happens before a contributor's story is drawn, and gives back what ends it: the focus stays with a page that
+ * shows the story as a picture, the tests' browser takes on the story's media features, and the contributor's
+ * stylesheet is put into the page.
+ */
+const beforeStory = ({ ground, styles }: ContributorPreview) => {
+  return ({ globals }: StoryGlobals) => {
+    leaveFocusOutside();
+
+    return Effect.gen(function* () {
+      if (isInTestBrowser()) {
+        // A global misspelt in a story fails its test; one in a reader's address counts for nothing.
+        const features = yield* decodeFeatures(globals);
+
+        yield* emulateInBrowser(features);
+      }
+
+      return mountedStyles(String.concat(groundStyles(ground), styles));
+    }).pipe(Effect.runPromise);
+  };
+};
+
+/**
  * The preview of a contributor's Storybook, which its `.storybook/preview.ts` exports and its stories start from
  * (`preview.meta`): a docs page per part, the accessibility checks as failures, the contributor's window sizes and
  * ground in the toolbar, and the media features a story can be seen under. The one Storybook has one too, for the
@@ -166,18 +196,7 @@ const parametersOf = ({ windows }: ContributorPreview) => {
 export const definePreview = (contributor: ContributorPreview) => {
   return defineStorybookPreview({
     addons: [addonA11y(), addonDocs()],
-    beforeEach: ({ globals }) => {
-      return Effect.gen(function* () {
-        if (isInTestBrowser()) {
-          // A global misspelt in a story fails its test; one in a reader's address counts for nothing.
-          const features = yield* decodeFeatures(globals);
-
-          yield* emulateInBrowser(features);
-        }
-
-        return mountedStyles(String.concat(groundStyles(contributor.ground), contributor.styles));
-      }).pipe(Effect.runPromise);
-    },
+    beforeEach: beforeStory(contributor),
     decorators: [withMediaFeatures],
     globalTypes: GLOBAL_TYPES,
     initialGlobals: {

@@ -37,8 +37,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // What a contributor's stylesheet styles is the document, and its rules are the document's.
-    files: ['src/app/preview.ts', 'src/shared/lib/mounted-styles.ts'],
+    // What a contributor's stylesheet styles is the document, and its rules are the document's; and what a story may
+    // focus hangs on the frame it is in.
+    files: ['src/app/preview.ts', 'src/shared/lib/inert-frame.ts', 'src/shared/lib/mounted-styles.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
@@ -76,6 +77,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['src/app/keys.ts', 'src/app/vite/story-commands.ts', 'src/shared/lib/story-axe.ts'],
     rules: {
       'effecttsgo/async-function': 'off',
+    },
+  },
+  {
+    // Only another method in place of the browser's own keeps every script of a story from moving the focus.
+    files: ['src/shared/lib/inert-frame.ts'],
+    rules: {
+      'house/no-mutation': 'off',
     },
   },
   {
@@ -120,13 +128,15 @@ export default defineConfig(
       coverage: {
         ...HOUSE_COVERAGE,
         // What only runs inside a Storybook, or in the browser of the stories' tests, which the suites of the built
-        // Storybook and every contributor's stories do; and `cli.ts`, which only runs the build on Node's platform.
+        // Storybook and every contributor's stories do; and `cli.ts`, which only runs the build on Node's platform, and
+        // `stories.ts`, which only names this folder and which the tests of the docs shell run.
         exclude: [
           'src/app/accessibility-setup.ts',
           'src/app/cli.ts',
           'src/app/keys.ts',
           'src/app/picture-setup.ts',
           'src/app/preview.ts',
+          'src/app/stories.ts',
           'src/app/ui/manager.ts',
           'src/app/vite.ts',
           'src/app/vite/emulate-media-features.ts',
@@ -140,6 +150,7 @@ export default defineConfig(
           'src/shared/lib/fitted-frames.ts',
           'src/shared/lib/fitted-stories.ts',
           'src/shared/lib/focused-pixels.ts',
+          'src/shared/lib/inert-frame.ts',
           'src/shared/lib/mounted-styles.ts',
           'src/shared/lib/named-step.ts',
           'src/shared/lib/refuse-pages.ts',

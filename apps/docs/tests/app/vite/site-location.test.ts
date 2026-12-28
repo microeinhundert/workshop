@@ -27,6 +27,8 @@ describe('site location', () => {
     assert.deepStrictEqual(siteLocation('/work/repo/projects/alpha/apps/docs', '/fixture-base/'), {
       base: '/fixture-base/alpha/',
       project: 'alpha',
+      storybookBase: '/fixture-base/storybook/',
+      storybookUrl: `${PAGES_ORIGIN}/fixture-base/storybook/`,
       url: `${PAGES_ORIGIN}/fixture-base/alpha/`,
     });
   });
