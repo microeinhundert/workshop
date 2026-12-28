@@ -1,5 +1,7 @@
 import { Array, MutableHashMap, MutableRef, Option, pipe, String } from 'effect';
 
+import type { Spoken } from '#src/shared/model/spoken-twice.ts';
+
 /**
  * What a screen reader reads out by itself when its words change.
  */
@@ -22,10 +24,18 @@ const WATCHED: MutationObserverInit = {
 };
 
 /**
- * What has been heard of a page: the last words of each live region, and everything read out, in order.
+ * What a person does to a page that it may answer in words: a press of a key or of the pointer. A click is among them
+ * for a test that sends one without the pointer.
+ */
+const DEEDS = ['keydown', 'pointerdown', 'click'];
+
+/**
+ * What has been heard of a page: how often the person has pressed something, the last words of each live region, and
+ * everything read out, in order.
  */
 interface Hearing {
-  readonly heard: MutableRef.MutableRef<readonly string[]>;
+  readonly done: MutableRef.MutableRef<number>;
+  readonly heard: MutableRef.MutableRef<readonly Spoken[]>;
   readonly lastWords: MutableHashMap.MutableHashMap<Element, string>;
 }
 
@@ -34,9 +44,10 @@ interface Hearing {
  */
 export interface Listener {
   /**
-   * Stops listening, and gives what was said until then, in order.
+   * Stops listening, and gives what was said until then, in order, each with how often the person had pressed
+   * something by then.
    */
-  readonly stop: () => readonly string[];
+  readonly stop: () => readonly Spoken[];
 }
 
 /**
@@ -67,7 +78,7 @@ const regionsNow = (): readonly Element[] => {
  * Notes what a live region says now, and whether it is read out: a region that says something else is, and so is an
  * alert that comes.
  */
-const hear = ({ heard, lastWords }: Hearing, region: Element) => {
+const hear = ({ done, heard, lastWords }: Hearing, region: Element) => {
   const words = wordsOf(region);
 
   const isNews = Option.match(MutableHashMap.get(lastWords, region), {
@@ -82,7 +93,13 @@ const hear = ({ heard, lastWords }: Hearing, region: Element) => {
   MutableHashMap.set(lastWords, region, words);
 
   if (isNews && String.isNonEmpty(words)) {
-    MutableRef.update(heard, Array.append(words));
+    MutableRef.update(
+      heard,
+      Array.append({
+        after: MutableRef.get(done),
+        words,
+      }),
+    );
   }
 };
 
@@ -91,7 +108,8 @@ const hear = ({ heard, lastWords }: Hearing, region: Element) => {
  */
 export const listen = (): Listener => {
   const hearing: Hearing = {
-    heard: MutableRef.make<readonly string[]>([]),
+    done: MutableRef.make(0),
+    heard: MutableRef.make<readonly Spoken[]>([]),
     lastWords: MutableHashMap.empty(),
   };
 
@@ -101,11 +119,29 @@ export const listen = (): Listener => {
     });
   });
 
+  const deeds = new AbortController();
+
+  /**
+   * Counts one more press.
+   */
+  const count = () => {
+    MutableRef.increment(hearing.done);
+  };
+
   observer.observe(document, WATCHED);
+
+  // In the capture phase, so that a part that stops the event is counted too.
+  Array.forEach(DEEDS, (deed) => {
+    document.addEventListener(deed, count, {
+      capture: true,
+      signal: deeds.signal,
+    });
+  });
 
   return {
     stop: () => {
       observer.disconnect();
+      deeds.abort();
 
       return MutableRef.get(hearing.heard);
     },

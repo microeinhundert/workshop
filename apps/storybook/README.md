@@ -102,7 +102,7 @@ No story can hold the run up. What the shell asks of the browser has 10 seconds,
 - **Every setting of the reader's system.** axe runs over each story again with higher contrast, in forced colours and with reduced motion. A story shows a screen in one window size, so that is one size per setting.
 - **The keyboard.** Real presses of Tab take the focus from before the story to behind it. It stops at everything that can be worked, in the order in which that is read out and in which it stands in the window, and comes out again. A dialog may keep it.
 - **The focus shows.** At each stop the pixels round the element are compared with and without the focus: at least 48 change by a contrast of 3 : 1. That is asked in forced colours, too, where a browser leaves out every shadow.
-- **A message is read out once.** The live regions are listened to for as long as the story and its `play` run.
+- **A message is read out once.** The live regions are listened to for as long as the story and its `play` run. The same words after another press of a key or the pointer answer that press and are no repeat; said again with nothing done in between, they fail the story.
 - **What a screen reader is given stays the same.** The roles, names and states of each story are kept in the workspace's `tests/accessibility/<story>.txt`, with what is read out by itself at the end. A new story gets its file on a Mac. A change fails: look at the difference, then accept it with `--update`, as with a picture.
 
 A place axe cannot decide is answered in the story's parameters, or in `undecided` of the workspace's `definePreview` where the part is on many screens. A story's own answer fails once axe no longer asks for it:

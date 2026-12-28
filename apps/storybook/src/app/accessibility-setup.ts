@@ -10,14 +10,14 @@ import { emulateInBrowser } from '#src/shared/lib/test-browser.ts';
 import { walkedFocus } from '#src/shared/lib/walked-focus.ts';
 import { focusFaults, hiddenStops } from '#src/shared/model/focus-walk.ts';
 import { featuresOf, type MediaFeatures, SYSTEM_FEATURES } from '#src/shared/model/media-features.ts';
-import { spokenTwice } from '#src/shared/model/spoken-twice.ts';
+import { type Spoken, spokenTwice } from '#src/shared/model/spoken-twice.ts';
 import { ownStoryId, type StoryNote, type TestedStory } from '#src/shared/model/tested-story.ts';
 
 /**
  * What ran after a story, as the shell reads it.
  */
 interface StoryRun {
-  readonly heard: readonly string[];
+  readonly heard: readonly Spoken[];
   readonly note: StoryNote;
   readonly story: TestedStory;
 }
@@ -106,8 +106,8 @@ const keptFile = (id: StoryContext['id']) => {
 /**
  * Compares what a screen reader is given of a story, and what it read out by itself, with what is kept.
  */
-const expectKept = async (id: StoryContext['id'], tree: string, heard: readonly string[]) => {
-  const said = Array.map(heard, (words) => {
+const expectKept = async (id: StoryContext['id'], tree: string, heard: readonly Spoken[]) => {
+  const said = Array.map(heard, ({ words }) => {
     return `# read out by itself: ${words}\n`;
   });
 
@@ -146,7 +146,7 @@ const isCompared = async (id: StoryContext['id'], faults: readonly string[]) => 
  */
 afterEach(async ({ signal, story, task }) => {
   const heard = Option.match(MutableRef.get(listener), {
-    onNone: Array.empty<string>,
+    onNone: Array.empty<Spoken>,
     onSome: ({ stop }) => {
       return stop();
     },

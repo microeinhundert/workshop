@@ -1,6 +1,6 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
-import { type ReactElement, useState } from 'react';
-import { expect } from 'storybook/test';
+import { type ReactElement, useEffect, useState } from 'react';
+import { expect, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 
@@ -33,6 +33,48 @@ const Repeating = (): ReactElement => {
         Save
       </button>
       <p role="status">{presses % 2 === 0 ? '' : 'Saved'}</p>
+    </>
+  );
+};
+
+/**
+ * What {@link Echoing} says at each stage after a press: the words, nothing, and the words again.
+ */
+const ECHO = ['', 'Saved', '', 'Saved'];
+
+/**
+ * Says its words once it is pressed, takes them away and says them again by itself, a frame apart each.
+ */
+const Echoing = (): ReactElement => {
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    if (stage === 0 || stage === ECHO.length - 1) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      setStage(stage + 1);
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [stage]);
+
+  return (
+    <>
+      <button
+        onClick={() => {
+          setStage(1);
+        }}
+        type="button"
+      >
+        Save
+      </button>
+      <p data-stage={stage} role="status">
+        {ECHO[stage]}
+      </p>
     </>
   );
 };
@@ -161,9 +203,29 @@ export const Caught = meta.story({
 });
 
 /**
- * It says the same twice.
+ * It says the same twice after one press.
  */
 export const Repeated = meta.story({
+  play: async ({ canvas, step }) => {
+    const status = canvas.getByRole('status');
+
+    await step('a press says it, and it says it once more by itself', async () => {
+      await pressKeys('{Tab}{Enter}');
+      await waitFor(async () => {
+        await expect(status).toHaveAttribute('data-stage', '3');
+      });
+      await expect(status).toHaveTextContent('Saved');
+    });
+  },
+  render: () => {
+    return <Echoing />;
+  },
+});
+
+/**
+ * It answers a later press with the words of an earlier one, which is no fault.
+ */
+export const Answered = meta.story({
   play: async ({ canvas, step }) => {
     const status = canvas.getByRole('status');
 

@@ -99,13 +99,14 @@ layer(NodeServices.layer, {
         const { Refused: refused = '', Renamed: renamed = '', Small: small = '', Stopped: stopped = '', 'Turned And Renamed': both = '', ...others } = yield* failures;
 
         assert.deepStrictEqual(Record.map(others, faultsIn), {
+          Answered: [],
           Bare: ['"Bare" does not show that it has the focus (0 pixels change)', 'in forced colours, "Bare" does not show that it has the focus (0 pixels change)'],
           Caught: ['the focus never leaves the story'],
           Faded: ['color-contrast is broken at .fades with higher contrast: Elements must meet minimum color contrast ratio thresholds'],
           Idle: ['color-contrast is no longer undecided at .over-light: take the answer out of the story'],
           'Looked Into': [],
           None: [],
-          Repeated: ['"Saved" is read out more than once'],
+          Repeated: ['"Saved" is read out more than once, with nothing done in between'],
           Shadowed: ['in forced colours, "Shadowed" does not show that it has the focus (0 pixels change)'],
           Turned: ['"Second" has the focus after "First" and stands before it in the window'],
           Undecided: [
