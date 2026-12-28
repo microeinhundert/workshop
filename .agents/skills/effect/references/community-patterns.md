@@ -7,7 +7,7 @@ This file collects patterns from community guides and real Effect v4 codebases. 
 - ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.2.1).
 - ⚠️ means it was not verified; check it before use.
 
-Snippets follow the repository's conventions (arrow functions, `Effect.fn`, JSDoc omitted for brevity). They are sketches, not drop-in code.
+Snippets follow the repository's conventions (arrow functions, `Effect.fn`, JSDoc omitted for brevity). They are sketches, not drop-in code. Where a pattern here differs from [the playbook](../SKILL.md), the playbook holds.
 
 ## 0. Read this first: community material drifts from 4.2.1
 
@@ -70,7 +70,7 @@ export const layer = Layer.effect(Drafts, make);
 ```
 
 - **Names.**
-  - Layers: `layer`, `layerTest`, `layerConfig`. Not `Live` or `Default`; that is the official v4 convention.
+  - Layers: `layer`, `layerTest`, `layerConfig`. Not `Live` or `Default`; that is the official v4 convention. The repository's are statics of the class, `layerNoDeps` while they still require services.
   - Tag id: a namespaced string such as `"app/area/Name"`. The string is the runtime identity, so collisions silently share a slot (`Context.Service` docs ✅).
   - Refer to the service type as `Drafts['Service']` rather than a separate `DraftsShape` (t3code `docs/internals/effect-services.md`).
 - **Don'ts.**
@@ -87,7 +87,7 @@ export const layer = Layer.effect(Drafts, make);
 - v4 shares the MemoMap across `Effect.provide` calls automatically. Opt out with `Layer.fresh` or `Effect.provide(layer, { local: true })` ✅.
 
 ```ts
-const AppLive = Layer.mergeAll(Drafts.layer, Generations.layer, Results.layer).pipe(Layer.provideMerge(Storage.layer), Layer.provide(Clock.layer));
+const appLayer = Layer.mergeAll(Drafts.layer, Generations.layer, Results.layer).pipe(Layer.provideMerge(Storage.layer), Layer.provide(Ids.layer));
 ```
 
 The per-user part of an application's graph is not a layer: it is a `Context` of the user's repositories that a wrapper provides around each use-case call, while the application layer is built once per isolate. If opening a user's repositories ever gets expensive, consider `LayerMap.Service` ✅ keyed by user id. Where the adapters are cheap, that is unnecessary.
@@ -128,7 +128,7 @@ const use = Effect.fn('Generator.use')(function* <A>(call: (signal: AbortSignal)
 **Rationale.** All five large v4 codebases studied use it: opencode, t3code, beep, huly-mcp and Mattrax.
 
 - Errors are schema-serialisable, so they cross RPC and MCP as-is.
-- They are yieldable: write `return yield* new X(...)` and never `Effect.fail(new X)`.
+- They are yieldable: in a generator write `return yield* new X(...)`, never `Effect.fail(new X)`.
 - `return yield*` makes the terminal failure explicit to TypeScript (beep "Code Laws").
 
 ```ts
@@ -178,8 +178,7 @@ const hideUnexpected = Effect.fn('Http.hideUnexpected')(function* (cause: Cause.
 
 **Rationale.**
 
-- Configuration or invariant failures at startup can `orDie` (effect-solutions).
-- Barake's stricter house rule bans `orDie`. Instead, use `Effect.die` in explicit `catchTag` branches, so the reason for the defect is visible.
+- effect-solutions lets configuration and invariant failures at startup `orDie`; Barake bans `orDie` for an `Effect.die` in explicit `catchTag` branches, so the reason for the defect is visible. The repository keeps every failure a caller can meet typed, a configuration failure included ([Failures and defects](../../../../docs/conventions/effect.md#failures-and-defects)).
 - Handle defects once, at the edge, with `Effect.catchCause` / `catchDefect` ✅.
 
 ---
@@ -254,9 +253,9 @@ The official 4.1 doc ✅ says: build `toWebHandler` at module scope, keep layer 
 ```ts
 const SyncScheduler = Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'));
 
-const ApiLive = Layer.mergeAll(RpcLive, McpLive, AssetRoutes).pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(SyncScheduler));
+const apiLayer = Layer.mergeAll(rpcLayer, mcpLayer, assetRoutes).pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(SyncScheduler));
 
-const api = HttpRouter.toWebHandler(ApiLive, { disableLogger: true });
+const api = HttpRouter.toWebHandler(apiLayer, { disableLogger: true });
 
 export default {
   fetch: (request: Request, env: Environment, executionContext: ExecutionContext) => {
@@ -267,7 +266,7 @@ export default {
 ```
 
 - **Bindings.** Keep `R2Bucket` handles and per-user storage out of the cached layer. Construct them from the request context inside handlers.
-- **User scoping.** Provide user-scoped services per request, either through the context or with `Effect.provide(UserLayer(userId), { local: true })`.
+- **User scoping.** Provide user-scoped services per request, through the context.
 - **Status.** This is ⚠️ unverified end-to-end (read on 4.1.4, not rerun on 4.2.1, where `Layer.CurrentMemoMap`, `Layer.buildWithMemoMap` and `Context.omit` still exist). Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
@@ -298,6 +297,7 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 - **ConfigProvider over `env`** (alchemy, liminal): `ConfigProvider.layer(ConfigProvider.fromUnknown(env))` ✅. effect-cf uses `ConfigProvider.fromEnvRecord` ✅ over the string, number and boolean entries only, skipping object bindings. Then `Config.Redacted('CREDENTIAL_ENCRYPTION_KEY')` reads the secret.
 - **peterpme's skill** forbids `Config` for Worker settings and passes explicit, Schema-decoded values instead. Its argument is that config is static per deploy and explicit values are simpler.
 - **Mattrax** decodes `env` with Schema once, from `import { env } from 'cloudflare:workers'`.
+- **The repository** puts a `ConfigProvider.fromUnknown(env)` into each request's context ([Config and Redacted](official-core.md#config-and-redacted)).
 
 ### 4.4 `waitUntil` as a service
 
@@ -391,40 +391,11 @@ const fetchJob = Effect.fn('Generator.fetchJob')(function* (jobId: JobId) {
 
 ## 6. Client data with atoms and reactivity
 
-### 6.1 `AtomRpc.Service` as the client, `query` for reads, `mutation` / `Reactivity.mutation` for writes
+The repository's client data is Effect UI's `Query.Service` and `Command.Service` over the `RpcClient`, never atoms. The studied codebases use `AtomRpc.Service`, whose forms are in [effect/reactivity](official-platform.md#effectreactivity); to read them:
 
-**Rationale.** beep (`ProviderInstance.service.ts` / `.atoms.ts`) is the only codebase studied that shows the full `effect/reactivity` RPC loop. Barake's chat example covers streaming.
-
-```ts
-export class AppClient extends AtomRpc.Service<AppClient>()('AppClient', {
-  group: AppRpcs,
-  protocol: RpcClient.layerProtocolHttp({ url: '/rpc' }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
-}) {}
-
-const DRAFTS_KEY = 'drafts';
-
-export const draftAtom = Atom.family((draftId: DraftId) => {
-  return AppClient.query('LoadDraft', { draftId }, { reactivityKeys: [DRAFTS_KEY, draftId] });
-});
-
-export const saveDraftAtom = AppClient.mutation('SaveDraft');
-```
-
-- Call the mutation with `{ payload, reactivityKeys: [DRAFTS_KEY] }`. The keys are invalidated only on success ✅ (`Reactivity.mutation` docs).
-- **Composite actions:** `AppClient.runtime.fn<Arg>()(Effect.fn(function* (arg) { const appClient = yield* AppClient; return yield* Reactivity.mutation(appClient('SaveDraft', arg), [DRAFTS_KEY]); }))` (beep).
-- **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
-- **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
-
-### 6.2 Derived atoms, equality and lifetime
-
-- Derive with `Atom.map`. Add `Atom.withEquality(Equal.equals)` so structurally equal results do not re-render (t3code `state/vcs.ts`).
-- Use `Atom.family` for keyed atoms. Use `Atom.keepAlive` only for app-lifetime state; the default is dispose-on-unsubscribe.
-- Render `AsyncResult` exhaustively with `AsyncResult.match(result, { onInitial, onFailure, onSuccess })` ✅ (beep `App.tsx`). Use `AsyncResult.builder` ✅ for richer cases (waiting, interrupted).
-- Use a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap (Barake).
-
-### 6.3 Streaming RPC into atoms
-
-**Rationale.** Barake's `effect-atom-chat` streams results into the UI. A `stream: true` RPC queried through `AtomRpc` yields an `Atom.Writable<PullResult>` ✅ that pulls chunks progressively.
+- beep (`ProviderInstance.service.ts` / `.atoms.ts`) is the only one that shows the full RPC loop, with composite actions as `AppClient.runtime.fn<Arg>()(…)` around a `Reactivity.mutation`.
+- t3code (`state/vcs.ts`) derives with `Atom.map` and adds `Atom.withEquality(Equal.equals)`, so structurally equal results do not re-render.
+- Barake keeps a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap, and streams a `stream: true` RPC into the UI (`effect-atom-chat`).
 
 ---
 
@@ -436,14 +407,14 @@ export const saveDraftAtom = AppClient.mutation('SaveDraft');
 
 - `it.effect` gives each test a fresh `TestClock`.
 - `it.layer(layer)('suite', (it) => ...)` shares one built layer across tests, so state leaks. Reserve it for read-only or expensive dependencies.
-- Prefer `Effect.provide(freshLayer)` per test.
+- Prefer a fresh layer per test, provided with `provideBuilt(layer)` of `@microeinhundert/effect-kit`, since the repository's lint refuses `Effect.provide(layer)` there.
 
 ```ts
 it.effect('reuses the stored result', () => {
   return Effect.gen(function* () {
     const results = yield* Results;
     ...
-  }).pipe(Effect.provide(ResultsTestLayer));
+  }).pipe(provideBuilt(Results.layerTest));
 });
 ```
 
@@ -492,7 +463,7 @@ Effect.gen(function* () {
 **Rationale.**
 
 - `Effect.log*` + `Effect.annotateLogs({...})` ✅. Never `console`.
-- On Workers, `Logger.layer([Logger.consoleStructured])` ✅ (or `consoleJson`) makes Workers Logs index the fields (peterpme).
+- On Workers, a structured logger makes Workers Logs index the fields: peterpme uses `Logger.consoleStructured` ✅, the repository the leveled JSON logger of [Observability](official-core.md#observability).
 - Set the level through `References.MinimumLogLevel` ✅, e.g. from `env.DEBUG` (alchemy).
 - Niser: put `withSpan` inside `Effect.result` so the span records the failure. Use `Clock`, not `Date.now()`.
 
@@ -526,6 +497,5 @@ These rules are codified in community repos and agree with the repository's exis
 - **Fork with an explicit owner.** Use `forkChild` / `forkScoped`; use `forkDetach` only with documented lifetime ownership (Barake).
 - **Lint Effect anti-patterns mechanically.**
   - opencode bans `Effect.catch`+`fail`, `flatMap`+`suspend` and identity pipes with ast-grep.
-  - The house Effect rules (`house/no-manual-tag-comparison`, `house/prefer-effect-match`, ...) and the `@effect/tsgo` diagnostics (used by huly-mcp, t3code and alchemy with `--strict`) cover the same ground.
-  - Consider adding `@effect/tsgo` if it is compatible with TypeScript 7.
+  - The house Effect rules (`house/no-manual-tag-comparison`, `house/prefer-effect-match`, ...) and the `@effect/tsgo` diagnostics cover the same ground here; huly-mcp, t3code and alchemy run the diagnostics with `--strict`.
 - **Agent-facing rule docs work.** opencode `.opencode/skills/effect/SKILL.md`, t3code `docs/internals/effect-services.md` and beep `.patterns/*` all keep a short, enforced pattern doc. Keep them current: opencode's still says `TaggedErrorClass`.

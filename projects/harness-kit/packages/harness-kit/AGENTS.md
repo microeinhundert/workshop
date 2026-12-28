@@ -21,7 +21,7 @@ An agent, to which the configuration and its modules are denied, writes a propos
 
 ## Extending the kit
 
-- **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to the list in `src/app/cli/harness-kit-command.ts`; it wires a `features/<slice>/lib/` function and holds no logic of its own. Its tests run the command tree in-process through `tests/helpers/harness-kit-run.ts`.
+- **A subcommand** is added to the list in `src/app/cli/harness-kit-command.ts`. Its tests run the command tree in-process through `tests/helpers/harness-kit-run.ts`.
 - **A Policy** is a value of the `Policy` interface added to the list `HookPolicies` provides (a constructor's `run` may read `PolicyRoot` and `ProjectResolver`); a new kind of answer is a case of `DecisionSchema`, merged in `mergeDecisions` and encoded per event in `hook-answer-codec.ts`.
 - **A built-in constructor's tests** go through the constructor, as a configuration does: its rule through `requireRule(options)` (or `BUILT_IN_CONSTRUCTORS` and a hook run), and its `loosenings` through `requireLoosenings(central, local)`, which decodes both options as written, defaults included, and names each way the local ones loosen the central ones (`keep-awake-constructor.test.ts`, `main-checkout-commands-rule.test.ts`).
 - **A slice** is `src/features/<slice>/` with `model/` (schemas, pure decisions), `lib/` (effects, use cases) and `api/` (processes, files, HTTP), as `house/package-layout` allows; `src/features/hook/` is the first. What several slices share sits in `src/shared/`.
