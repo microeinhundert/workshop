@@ -1,4 +1,5 @@
-import { Array, Function, Option, Order, Predicate, Record, type Schema } from 'effect';
+import { isJsonArray, isJsonObject } from '@microeinhundert/effect-kit';
+import { Array, Function, Option, Order, Record, type Schema } from 'effect';
 
 /**
  * An entry of a JSON object with where it goes: its place among the reference's keys, else after all of them in its
@@ -15,20 +16,6 @@ interface PlacedEntry {
 const byPosition = Order.mapInput(Order.Number, ({ position }: PlacedEntry) => {
   return position;
 });
-
-/**
- * Whether a JSON value is an array.
- */
-const isJsonArray = (json: Schema.Json): json is Schema.JsonArray => {
-  return Array.isArray(json);
-};
-
-/**
- * Whether a JSON value is an object, whose keys keep their order; `Predicate.isObject` leaves arrays out.
- */
-const isJsonObject = (json: Schema.Json): json is Schema.JsonObject => {
-  return Predicate.isObject(json);
-};
 
 /**
  * The entries of a JSON object, each with where it goes after the given reference keys.

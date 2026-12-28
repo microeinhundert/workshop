@@ -1,3 +1,4 @@
+import { isJsonObject } from '@microeinhundert/effect-kit';
 import { DEPENDENCY_FIELDS } from '@microeinhundert/workspaces';
 import { Array, Equal, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
@@ -48,15 +49,10 @@ const SECTION_HEADING = /^## /mu;
 const decodeObject = Schema.decodeOption(Schema.fromJsonString(Schema.JsonObject));
 
 /**
- * A JSON value that is an object, none for any other value.
- */
-const asObject = Schema.decodeUnknownOption(Schema.JsonObject);
-
-/**
  * A map of dependencies without the ranges of the given workspaces, each dependency itself kept.
  */
 const withoutWorkspaceRanges = (workspaces: readonly string[], value: Schema.Json): Schema.Json => {
-  return Option.match(asObject(value), {
+  return Option.match(Option.liftPredicate(value, isJsonObject), {
     onNone: Function.constant(value),
     onSome: Record.map((range, name) => {
       if (Array.contains(workspaces, name)) {

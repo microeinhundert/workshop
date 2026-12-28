@@ -1,13 +1,19 @@
+// The original of this file is `packages/kit-foundation/src/app/kit-launcher.mjs`, and the `bin/kit-launcher.mjs` of
+// each kit is a byte copy of it. Never edit a copy: change the original, then make every copy again, from the
+// repository's root:
+// `cp packages/kit-foundation/src/app/kit-launcher.mjs projects/<kit>/packages/<kit>/bin/kit-launcher.mjs`.
+// The repository's `kit-launchers` Check (`npm run -s workspace:check`) fails on a copy that differs.
+
 import { existsSync, readFileSync } from 'node:fs';
 import nodeModule from 'node:module';
 import { inspect } from 'node:util';
 
 /**
- * The launcher of a kit's command, which each kit's `bin/` holds a byte copy of beside its stand-in
- * (`bin/<kit>.mjs`): the package manager links the stand-in when the package is installed, before `dist/` is built, so
- * the launcher cannot come from a build, and a published install holds no kit-foundation to import it from. The
- * repository's `kit-launchers` Check fails on a copy that differs from this file. It imports only Node builtins, and
- * uses only what Node 16 has already until it knows that Node is new enough, so it runs on any Node the kit may meet.
+ * The launcher of a kit's command, which each kit's `bin/` holds a copy of beside its stand-in (`bin/<kit>.mjs`): the
+ * package manager links the stand-in when the package is installed, before `dist/` is built, so the launcher cannot
+ * come from a build, and a published install holds no kit-foundation to import it from. It imports only Node builtins,
+ * and uses only what Node 16 has already until it knows that Node is new enough, so it runs on any Node the kit may
+ * meet.
  *
  * On a Node older than the kit needs, a built bundle still answers, since the bin checks the platform and the Node
  * version before it loads anything else and knows how each of its commands reports them (a hook call must not block).
