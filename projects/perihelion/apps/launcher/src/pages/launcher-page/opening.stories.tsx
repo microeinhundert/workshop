@@ -133,6 +133,16 @@ NamesTooLong.test('takes the keyboard to the first of them, and lets go once it 
     await expect(artist).toHaveValue('Moderat');
     await expect(artist).toBeValid();
   });
+
+  await step('Enter leads to the next field that is wrong', async () => {
+    const sayAs = canvas.getByRole('textbox', {
+      name: 'Say it as',
+    });
+
+    await pressKeys('{Enter}');
+    await expect(sayAs).toHaveFocus();
+    await expect(sayAs).toBeInvalid();
+  });
 });
 
 /**
