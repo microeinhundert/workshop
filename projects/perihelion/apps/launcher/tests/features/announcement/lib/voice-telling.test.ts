@@ -38,7 +38,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       const folder = yield* launcherFolder;
       const { goOn, speak, started } = yield* heldVoice;
 
-      const { value } = yield* announcing(
+      const { spoken, value } = yield* announcing(
         folder,
         Effect.gen(function* () {
           const states = yield* heardStates(4);
@@ -55,6 +55,7 @@ layer(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici), {
       );
 
       assert.deepStrictEqual(value, ['ready', 'preparing', 'preparing', 'ready']);
+      assert.deepStrictEqual(spoken, ['Please welcome... Daft Punk!']);
     });
   });
 
