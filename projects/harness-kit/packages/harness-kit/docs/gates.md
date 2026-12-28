@@ -36,7 +36,7 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
   - `HARNESS_KIT_GATE_POLL_MILLIS` sets how often waiting runs and awaits look (5000 by default).
   - These two variables stand for the spec's `gate_runner.state_dir` and `poll_s`, since `gate run` and `gate await` work without a configuration.
 - **The model** `tooling/models/GateLock.tla` checks the lock, its staleness and await with `everystate` for three exclusive runs and two killed runners: `GateLock.cfg` (the kit's design) keeps both promises, at most one run's command group alive at a time and "ended without a record" only for a run that will never have one; `GateLockPidOnly.cfg` (stale once the runner died) and `GateLockNoMutex.cfg` (clearing without the mutex and second look) run two commands at once, and `GateLockAwait.cfg` (no second look at the record) calls a finished run lost.
-  - `tests/features/gate/lib/gate-lock.model.test.ts` runs all four; run one by hand with `npx everystate -config "$PWD/GateLock.cfg" "$PWD/GateLock.tla"` in that folder.
+  - `tests/features/gate/lib/gate-lock.model.test.ts` runs all four; one runs by hand too ([everystate](../../../../../docs/agents/tools.md#everystate)).
   - Not modelled: a lock entry no run wrote (an unreadable holder), a runner killed between starting its command and the command writing its group id, a process id reused by another process of the same user (which only keeps a lock longer), and how long a run waits.
   - Last confirmed against the code with the commit that adds it (#663).
 
