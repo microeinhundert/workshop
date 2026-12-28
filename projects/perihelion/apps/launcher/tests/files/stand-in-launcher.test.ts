@@ -5,7 +5,8 @@ import type { Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
 import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron } from '#tests/helpers/in-electron.ts';
-import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**
  * The folder of the Launcher with stand-ins.
@@ -79,7 +80,7 @@ layer(NodeServices.layer, {
     'downloads the Stage, starts it, warns, plays and seeks its Show, and quits',
     () => {
       return Effect.gen(function* () {
-        const build = yield* buildLauncher(STAND_IN);
+        const build = yield* builtLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const finishFile = `${folder}/finish`;
@@ -143,7 +144,7 @@ layer(NodeServices.layer, {
     'follows a Show from its beginning where the one before closed while its timeline was held',
     () => {
       return Effect.gen(function* () {
-        const build = yield* buildLauncher(STAND_IN);
+        const build = yield* builtLauncher(STAND_IN);
         const { page } = yield* openedLauncher(build, {});
 
         yield* played(page);
@@ -164,7 +165,7 @@ layer(NodeServices.layer, {
     'keeps its window between its smallest and its largest size, where it is zoomed too',
     () => {
       return Effect.gen(function* () {
-        const build = yield* buildLauncher(STAND_IN);
+        const build = yield* builtLauncher(STAND_IN);
         const { application, page } = yield* openedLauncher(build, {});
 
         yield* screenShown(page, 'The Stage is ready');
@@ -190,7 +191,7 @@ layer(NodeServices.layer, {
     'keeps its files in a temporary folder where none is named, and removes it as it closes',
     () => {
       return Effect.gen(function* () {
-        const build = yield* buildLauncher(STAND_IN);
+        const build = yield* builtLauncher(STAND_IN);
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const { application, page } = yield* openedLauncher(build, {});

@@ -5,12 +5,7 @@ import { ChildProcess } from 'effect/process';
 import type { ConsoleMessage, Page } from 'playwright';
 
 import { tellRefusals } from '#tests/helpers/in-served-page.ts';
-import { buildLauncher } from '#tests/helpers/opened-launcher.ts';
-
-/**
- * The folder of the Launcher that answers a browser in place of its own window.
- */
-const SERVED = 'tests/served';
+import { builtLauncher } from '#tests/helpers/served-builds.ts';
 
 /**
  * A person whose Mac speaks a language that is read from the right and has digits of its own, which the page, in
@@ -101,12 +96,12 @@ const requestsOf = (page: Page) => {
 };
 
 /**
- * Builds the Launcher with stand-ins, starts it with these variables, and opens its page in a browser of the scope,
- * under the policy the Launcher sends with it. It needs no Electron, so it shows the page where no window can open,
- * too.
+ * Takes the run's build of the Launcher that answers a browser in place of its own window, starts it with these
+ * variables, and opens its page in a browser of the scope, under the policy the Launcher sends with it. It needs no
+ * Electron, so it shows the page where no window can open, too.
  */
 export const servedLauncher = Effect.fnUntraced(function* (env: Variables) {
-  const build = yield* buildLauncher(SERVED);
+  const build = yield* builtLauncher('tests/served');
   const address = yield* servedAt(build, env);
   const browser = yield* scopedBrowser;
   const context = yield* scopedContext(browser, READER);

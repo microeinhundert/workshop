@@ -48,6 +48,16 @@ const DRAWN = [
     text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}], "overrides": [{"name": "A", "mask": {"level": 0.5}}]}]}',
     why: 'an override gives a layer without a mask none where it names no drawing',
   },
+  { text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "echo", "count": 8}]}]}]}', why: 'eight echoes posterised are 24' },
+  {
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "echo", "count": 4}]}, {"name": "B", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "echo", "count": 4}]}]}]}',
+    why: 'two layers of four echoes, both posterised, are 24',
+  },
+  { text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "split"}, {"kind": "echo", "count": 2}]}]}]}', why: 'two echoes split and posterised are 18' },
+  {
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "echo", "count": 7}, {"kind": "posterise"}], "mask": {"drawing": "Logo", "effects": [{"kind": "echo", "count": 3}]}}]}]}',
+    why: 'a layer posterised twice counts three times once, and its mask by its echoes alone',
+  },
 ];
 
 /**
@@ -104,6 +114,22 @@ const REFUSED = [
     pictures: 25,
     text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}], "overrides": [{"name": "A", "mask": {"drawing": "Logo"}}]}]}',
     why: 'the mask an override gives',
+  },
+  { pictures: 27, text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "split"}, {"kind": "echo", "count": 3}]}]}]}', why: 'three echoes, split and posterised' },
+  {
+    pictures: 30,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "echo", "count": 5}]}, {"name": "B", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "echo", "count": 5}]}]}]}',
+    why: 'two layers of five echoes, both posterised',
+  },
+  {
+    pictures: 27,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "split"}]}, {"name": "B", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "split"}]}, {"name": "C", "generator": "rings", "effects": [{"kind": "posterise"}, {"kind": "split"}]}]}]}',
+    why: 'three layers, each split and posterised',
+  },
+  {
+    pictures: 25,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "posterise", "wet": 0}, {"kind": "echo", "count": 8}]}, {"name": "B", "generator": "rings"}]}]}',
+    why: 'a posterise that does not show',
   },
 ];
 
