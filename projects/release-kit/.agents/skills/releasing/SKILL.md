@@ -1,11 +1,11 @@
 ---
 name: releasing
-description: Operating release-kit in this repository - the release pull request and merging it when the user asks for a release, a failed release run, a release that waits for files, a rollback, sign-off or rejection, and the hand-off for npm approval. Use when `release-kit check` fails, or when the user asks to release, roll back or check what is released.
+description: Operating release-kit in this repository - the release pull request and handing it to the owner to merge when the user asks for a release, a failed release run, a release that waits for files, a rollback, sign-off or rejection, and the hand-off for npm approval. Use when `release-kit check` fails, or when the user asks to release, roll back or check what is released.
 ---
 
 # Releasing with release-kit
 
-release-kit plans every run from what GitHub and npm hold and acts only through steps that repeat safely, so operating it is reading what it reports and doing the step it names. Three steps stay with people: `setup` (a repository admin, once), the two-factor approval of a staged npm version (the maintainer, every release), and building and attaching a release file whose `builder` is `'person'` (whoever has the machine for it, every release of a target that has one). Everything else here is the agent's.
+release-kit plans every run from what GitHub and npm hold and acts only through steps that repeat safely, so operating it is reading what it reports and doing the step it names. Four steps stay with people: `setup` (a repository admin, once), the merge of a release pull request (the owner, every release), the two-factor approval of a staged npm version (the maintainer, every release), and building and attaching a release file whose `builder` is `'person'` (whoever has the machine for it, every release of a target that has one). Everything else here is the agent's.
 
 **To hand off** a step is to open a `ready-for-human` issue assigned to the owner ([The loop](../../../../../docs/agents/loop.md#the-states-of-an-issue)) that holds the exact command or page, what it does and what follows, one issue for the steps of one release. Where the release has an issue of its own, that issue takes the label and the assignment.
 
@@ -23,14 +23,14 @@ A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its 
 
 ## 2. Releasing: the release pull request
 
-A push to `main` with pending changesets opens or updates the Project's release pull request on `changeset-release/<name>` (`<name>` is the configuration's `name`), titled `chore(release): <name>: <package> <version>, …` and described by each release's changelog entry. Merging it is the release. A version set by hand in a manifest is not released while a pending changeset bumps its workspace (the plan says so in a notice): merge the release pull request instead. Once no pending changeset names a package of the Project, the next run closes a release pull request still open, saying why in its body.
+A push to `main` with pending changesets opens or updates the Project's release pull request on `changeset-release/<name>` (`<name>` is the configuration's `name`), titled `chore(release): <name>: <package> <version>, …` and described by each release's changelog entry. Merging it is the release. A version set by hand in a manifest is not released while a pending changeset bumps its workspace (the plan says so in a notice): release it through the release pull request instead. Once no pending changeset names a package of the Project, the next run closes a release pull request still open, saying why in its body.
 
 When the owner asks for a release on an issue:
 
 1. Find it: `gh api 'R/pulls?head=microeinhundert:changeset-release/<name>&state=open'`. None means nothing is pending for that Project: say so on the issue and close it.
 2. Comment its title and body (the versions and changelog entries) on the issue before the merge, unless the issue already names the versions.
-3. Merge it: `gh api -X PUT R/pulls/<number>/merge -f merge_method=squash`. The merge is made with the user's token, so the push to `main` starts the Project's workflow. Where the session's GitHub access refuses the merge, hand it off with the pull request's link.
-4. Follow the run (section 3) until each version is staged, then hand off (section 4). A version that waits for files is handed off as well (section 6).
+3. Hand it to the owner to merge, with a ["Ready to merge"](../../../../../docs/agents/loop.md#a-sessions-comments) comment on the issue, assigned to them. The pull request carries no check run (the release workflow opens it with its job's token, which starts no workflow), so wait for none, and say in the comment that the release run's Verify job checks the merge commit before anything is released. The owner merges with their own token, so the push to `main` starts the Project's workflow.
+4. Once the owner has merged it, follow the run (section 3) until each version is staged, then hand off (section 4). A version that waits for files is handed off as well (section 6).
 
 ## 3. Reading a run
 
@@ -43,7 +43,7 @@ When the owner asks for a release on an issue:
 
 What the proxy refuses is in [Issue tracker](../../../../../docs/agents/issue-tracker.md). For a release that means:
 
-- **Confirmable**: changesets and `release-kit check`; the release pull request and its merge; workflow runs, their jobs and annotations; tags and GitHub Releases; whether immutable releases are on; what npm holds (`npm view <package> versions dist-tags`).
+- **Confirmable**: changesets and `release-kit check`; the release pull request and whether it has merged; workflow runs, their jobs and annotations; tags and GitHub Releases; whether immutable releases are on; what npm holds (`npm view <package> versions dist-tags`).
 - **Not confirmable**: the `NPM_TOKEN` secret, the lane environments (their refs and reviewers) and the GitHub Pages source. `status` lists them under "release-kit could not check these settings", with the refusal, and reports the rest; where the Deployments are refused it fails naming that read, and the lanes' intended releases and the versions awaiting approval are unconfirmed too.
 - **A hand-off from there** lists each of those as unconfirmed, never as done or drifted, with `release-kit status --config <path>` to run on the maintainer's machine, where their token reads them.
 
