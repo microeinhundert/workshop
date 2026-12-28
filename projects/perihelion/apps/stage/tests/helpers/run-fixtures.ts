@@ -25,6 +25,7 @@ export const STAGE: StageLayout = {
   buildFiles: '/stage/Intermediate/Build',
   captures: '/stage/Saved/Agent',
   content: '/stage/Content',
+  cookedShaders: '/stage/Saved/CookGlobalShaders',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
   engineLine: '/stage/Saved/EngineLine',
   firstRunContent: '/stage/Saved/Generator/FirstRun',
@@ -35,6 +36,7 @@ export const STAGE: StageLayout = {
   root: '/stage',
   runFiles: '/stage/Saved/Logs/Runs',
   savedList: '/stage/Saved/Generated.txt',
+  shaders: '/stage/Shaders',
   sources: '/stage/Source',
 };
 

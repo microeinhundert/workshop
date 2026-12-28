@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Duration, Effect, Option, Record, Tuple } from 'effect';
 
 import { capturePlacement } from '#src/shared/model/capture-request.ts';
-import { benchRun, buildRun, captureRun, commandedRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { benchRun, buildRun, captureRun, commandedRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -39,6 +39,7 @@ const RUNS = [
     }),
   ),
   Tuple.make('generateRun', generateRun(STAND_IN_ENGINE, STAGE, Option.none())),
+  Tuple.make('globalShadersRun', globalShadersRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('mcpListRun', mcpListRun(STAND_IN_ENGINE, STAGE, Option.none())),
   Tuple.make('mcpWaitRun', mcpWaitRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('testRun', testRun(STAND_IN_ENGINE, STAGE, Option.none())),
@@ -76,6 +77,7 @@ describe('Every engine run', () => {
       ['editorRun', 0],
       ['gameRun', OFFLINE.length],
       ['generateRun', OFFLINE.length],
+      ['globalShadersRun', OFFLINE.length],
       ['testRun', OFFLINE.length],
     ]);
   });
@@ -94,6 +96,7 @@ describe('Every engine run', () => {
       ['editorRun', Infinity],
       ['gameRun', Infinity],
       ['generateRun', 65],
+      ['globalShadersRun', 65],
       ['mcpListRun', Infinity],
       ['mcpWaitRun', Infinity],
       ['testRun', 65],

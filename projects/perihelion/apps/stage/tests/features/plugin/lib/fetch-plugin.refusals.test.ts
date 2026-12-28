@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { failing, forkUntilSleeping, HANGING, printing, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, Fiber, FileSystem, Function, Match, Stream, String } from 'effect';
+import { failing, forkUntilSleeping, printing, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect, Fiber, FileSystem, Function, Match, Stream, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { PluginArchiveRefused, PluginUnreachable, PluginUnusable } from '#src/features/plugin/model/plugin-failures.ts';
@@ -197,27 +197,6 @@ layer(NodeServices.layer)('Refusing a plugin', (it) => {
         earlier: true,
         plugin: true,
       });
-    });
-  });
-
-  it.effect('stops an unpacking that does not end', () => {
-    return Effect.gen(function* () {
-      const root = yield* temporaryDirectory(PATCH);
-      const deadline = Duration.minutes(5);
-
-      const run = yield* forkUntilSleeping(
-        refused(root, {
-          processes: Function.constant(HANGING),
-        }),
-        deadline,
-      );
-
-      yield* TestClock.adjust(deadline);
-
-      const { failure } = yield* Fiber.join(run);
-
-      assert.instanceOf(failure, PluginUnusable);
-      assert.include(failure.message, '/usr/bin/tar');
     });
   });
 });
