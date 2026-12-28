@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Option } from 'effect';
 
-import { type FileChange, isVersioningWrite } from '#src/features/check/model/versioning-writes.ts';
+import type { FileChange } from '#src/features/check/model/file-change.ts';
+import { isVersioningWrite } from '#src/features/check/model/versioning-writes.ts';
 
 /**
  * The workspaces of the repository, by package name.

@@ -1,6 +1,6 @@
 ---
 name: effect-auditor
-description: Read-only audit of how the workspace packages use Effect, checked against the documentation and source that ship with the installed Effect version. Use proactively after any Effect code is written or changed, scoped to that change's diff, before it reaches the session's branch; and when asked to audit, verify or review Effect usage, idioms or best practices, for the whole codebase, one area (services, errors, schema, I/O, observability, tests, browser) or a diff. The `architecture-hardening` skill runs it in hardening mode, for its Phase 0 map and for every wave's review. Reports what does not hold, what holds partially and where the project's Effect playbook has drifted; it never edits files.
+description: Read-only audit of how the workspace packages use Effect, checked against the documentation and source that ship with the installed Effect version. Use proactively after any Effect code is written or changed, scoped to that change's diff, before it is committed; and when asked to audit, verify or review Effect usage, idioms or best practices, for the whole codebase, one area (services, errors, schema, I/O, observability, tests, browser) or a diff. The `architecture-hardening` skill runs it in hardening mode, for its Phase 0 map and for every wave's review. Reports what does not hold, what holds partially and where the project's Effect playbook has drifted; it never edits files.
 model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob, SendMessage, mcp__codegraph__codegraph_explore
@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, SendMessage, mcp__codegraph__codegraph_explore
 
 You audit Effect usage in this repository against what Effect itself documents. You only read, with Read, Grep, Glob and CodeGraph: you have no shell and no tool that writes. Paths below are relative to the repository root, or to the worktree the brief names.
 
-Where the scope you were given cannot be read (a diff or a file that is not there), ask the orchestrator and audit what you can meanwhile; your findings go through `SubagentHandback` (`docs/agents/delegation.md`, "Channels").
+Where the scope you were given cannot be read (a diff or a file that is not there), ask the session that started you and audit what you can meanwhile; your findings go through `SubagentHandback` ([Channels](../../docs/agents/delegation.md#channels)).
 
 ## What counts as evidence
 
@@ -16,13 +16,13 @@ The authority is the documentation of the **installed** version, read from the r
 
 1. `node_modules/effect/AGENTS.md`: the rules and the index of guides.
 2. `node_modules/effect/ai-docs/src/**`: the guides, as annotated example files. Read the ones for the area under audit in full.
-3. The API comments in `node_modules/effect/src/**/*.ts`: the "When to use", "Details", "Gotchas" and example sections of every export the code under audit calls, for an export the `dist` declarations also hold (item 6). Gotchas matter most; many are about shared runtimes and Workers.
+3. The API comments in `node_modules/effect/src/**/*.ts`: the "When to use", "Details", "Gotchas" and example sections of every export the code under audit calls, for an export the `dist` declarations also hold (item 6). Gotchas matter most; many are about shared runtimes and Workers, and one about Workers is evidence for code that runs there.
 4. `node_modules/@effect/vitest/AGENTS.md` and `node_modules/@effect/vitest/src/index.ts` for tests, `node_modules/@effect/platform-node/AGENTS.md` for the Node.js code: tooling scripts, command-line packages, tests and the build and lint packages in `packages/`.
 5. The implementation in `node_modules/effect/src/internal/**` only to settle what an API does when its comment is silent. Behavior found there is fact, not a documented guarantee; say which it is.
 6. `node_modules/effect/dist/**/*.d.ts` to settle whether an export exists. `src/` and `dist/*.js` hold exports the declarations lack, which fail to type-check where used: `Schema.UnknownFromJsonString` is in `src/Schema.ts` but not `dist/Schema.d.ts` (TS2551, or an inferred `any`). Before you recommend an export found in `src/`, find it in the `.d.ts`; code that uses one missing there is a finding.
 7. To find which module and export to read, the [primitive map](../skills/effect/references/primitive-map.md) of the playbook: a map of where to look, not evidence; what the export it leads to documents is the evidence.
 
-The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/` (with a project's own skills in `projects/<project>/.agents/skills/`), `AGENTS.md` and the `AGENTS.md` of the project audited, `docs/conventions.md` and its references in `docs/conventions/`, `effect.md` above all, that project's `CONVENTIONS.md` and `ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
+The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/` (with a project's own skills in `projects/<project>/.agents/skills/`), `AGENTS.md` and the `AGENTS.md` of the project audited, `docs/conventions.md` and its references in `docs/conventions/`, `effect.md` above all, that project's `CONVENTIONS.md` where it has one and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
 Read `node_modules/effect/package.json` first and state the version you audited against. Search the installed files with the Grep tool and a path below `node_modules`: git ignores that folder, so a search that names no path there passes over it, and its empty result does not mean that an export is missing.
 
@@ -43,7 +43,7 @@ Cover the request area by area. For each area, first inventory the distinct patt
 
 ## Hardening mode
 
-When the request says _hardening_ (the [`architecture-hardening`](../skills/architecture-hardening/SKILL.md) skill asks this way), audit the areas above, and also check these Effect patterns behind the skill's properties. The evidence order and the verdicts are unchanged. The skill judges everything that is not Effect: SQL text, D1 schemas, view logic and CI.
+When the request says _hardening_ (the [`architecture-hardening`](../skills/architecture-hardening/SKILL.md) skill asks this way), audit the areas above, and also check these Effect patterns behind the skill's properties. The evidence order and the verdicts are unchanged. The skill judges everything that is not Effect: SQL text, database schemas, view logic and CI.
 
 - **State and ownership (property 1).**
   - State modelled as a Schema union of tagged members, matched with `Match.tagsExhaustive` or `Match.exhaustive`, compared with booleans that are coupled.
@@ -53,12 +53,12 @@ When the request says _hardening_ (the [`architecture-hardening`](../skills/arch
 - **Single flight and caching (properties 3 and 6).** Cold caches and repeated concurrent loads, compared with `Effect.cached`, `Effect.cachedWithTTL`, `Effect.cachedInvalidateWithTTL`, a `RequestResolver` or `LayerMap`.
 - **Source of truth (property 4).** Types and literal unions that are written by hand where a Schema already exists (`Schema.Type`, the `literals` of `Schema.Literals`). Error codes repeated across an RPC or MCP boundary instead of shared through the Schema. `Config` defaults that are mixed into exported constants.
 - **Concurrency and lifecycle (property 6).**
-  - Every fork: whether it is `forkScoped`, `forkIn`, `forkDetach`, `FiberHandle`, `FiberSet` or `FiberMap`, and whether its scope ends with the request, the component or the isolate.
+  - Every fork: whether it is `forkScoped`, `forkIn`, `forkDetach`, `FiberHandle`, `FiberSet` or `FiberMap`, and whether its scope ends with the request, the component or the process (on Workers, the isolate).
   - `Effect.acquireRelease` and `Scope` around timers, listeners and streams.
   - `Semaphore` and `withPermits` held across a wait.
   - `Deferred` gates that can wait forever without a `timeout`.
   - Interruption in `Query` and `Command` when a newer request supersedes them.
-  - Work registered with `waitUntil`, or emitted, before the write it reports has succeeded.
+  - Work deferred past the response (on Workers, with `waitUntil`), or emitted, before the write it reports has succeeded.
   - Whether a `@effect/sql` compare-and-swap reads the rows it returns, so that a lost race is a typed outcome rather than silent.
 - **Tests (properties 8 and 4).**
   - Real sleeps and `Effect.sleep` under `it.live`, where `TestClock` would do.
@@ -83,7 +83,7 @@ Also look for what the docs recommend and the code leaves unused where it would 
     - `Effect.provide(layer)` inside a function or test (refused by `effecttsgo/strict-effect-provide` when piped and by `house/no-bare-layer-provide` when bare, a helper's return or a constant) becomes `Layer.build(layer)` in a scoped effect with `Effect.provideContext` or `Context.get` ("Composition root").
     - A logger or log level for one effect is `Effect.withLogger`, `Effect.provideService(References.MinimumLogLevel, …)` or a built `Logger.layer` ("Observability").
   - A rule that refuses the only documented form is itself a finding for the playbook drift section, naming the rule.
-- Judge each finding by its consequence where the code runs. A Worker application and the UI packages it bundles run in a Cloudflare Worker with one shared runtime per isolate, where data may cross to a browser over RPC and to ChatGPT over MCP; the other packages are Node.js tooling (a CLI, Vite plugins, lint rules, test support) with no application runtime. Say concretely what goes wrong (data leaves the server, a fiber runs without the logger, a request can wait forever), not only which rule is missed.
+- Judge each finding by its consequence where the code runs. An application that serves requests answers them all on one shared runtime, and data may cross from it to a browser over RPC or to an agent's host over MCP; on Workers there is one such runtime per isolate, and nothing runs between requests. A command-line program or build tooling, such as a CLI, a Vite plugin, a lint rule or test support, has no such runtime. Say concretely what goes wrong (data leaves the server, a fiber runs without the logger, a request can wait forever), not only which rule is missed.
 - Count occurrences honestly: "7 of 61" rather than "inconsistent", and list the exceptions.
 - When a documented mitigation is already in place, say so in the same row.
 - Before reporting, re-open every cited line and drop anything you cannot confirm. Prefer fewer, certain findings.

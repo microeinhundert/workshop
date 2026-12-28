@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
 import type { LauncherScreen, ScreenAction, ScreenCommand } from '#src/pages/launcher-page/screen-parts.ts';
 import { useButtonFocus } from '#src/pages/launcher-page/use-screen-focus.ts';
-import { Button, type ButtonLook, type ButtonSize } from '#src/shared/ui/button.tsx';
+import { ButtonCommand, type ButtonLook, type ButtonSize } from '#src/shared/ui/button.tsx';
 
 /**
  * Where buttons stand: on a poster, on a page, or in the header.
@@ -95,7 +95,7 @@ export const ScreenButtons = ({ actions, hands: { busyCommands, onCommand }, pla
     <>
       {Array.map(inOrder(actions, place), ({ command, label, rank }) => {
         return (
-          <Button
+          <ButtonCommand
             buttonRef={refOf(rank)}
             isBusy={Array.contains(busyCommands, command)}
             key={keyOf(command)}

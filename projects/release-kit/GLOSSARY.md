@@ -1,6 +1,6 @@
 # release-kit
 
-The terms of release-kit, which releases a Project's targets into its lanes from GitHub Actions: the package (`projects/release-kit/packages/release-kit`, `@microeinhundert/release-kit`) and its decisions ([`docs/adr/`](docs/adr/), 0020 to 0028 and 0043).
+The terms of release-kit, which releases a Project's targets into its lanes from GitHub Actions: the package (`projects/release-kit/packages/release-kit`, `@microeinhundert/release-kit`) and its decisions ([`docs/adr/`](docs/adr/), 0020 to 0028, 0043 and 0046).
 
 ## Language
 
@@ -28,6 +28,10 @@ _Avoid_: Platform, host
 The release a lane points to for a target, read from the target's platform (the dist-tag's version, the active Worker version, the image tag's digest).
 _Avoid_: Live version, deployed version
 
+**Dependency update**:
+A change to one file that only raises versions: of dependencies a workspace's manifest already names, or of actions a workflow already uses. It needs no changeset and ships with the next release; whoever made it does not matter.
+_Avoid_: Bump (a changeset's patch, minor or major), Dependabot change
+
 **Deployment**:
 Pointing a lane at a published release. Promotion and rollback are deployments of a release that already exists. A GitHub Deployment is the record of one.
 _Avoid_: Deploy (as build)
@@ -37,7 +41,7 @@ A lane whose current release differs from its intended release.
 _Avoid_: Mismatch, regression
 
 **Feeding workspace**:
-A workspace whose changes reach a target's artifact: the target's own workspace, the workspaces it bundles (`bundles`), the runtime dependencies of both, and for an assembler its dependents (`includeDependents`). A change to one needs a changeset covering the target.
+A workspace whose changes reach a target's artifact: the target's own workspace, the workspaces it bundles (`bundles`), the runtime dependencies of both, and for an assembler its dependents (`includeDependents`). A change to one needs a changeset covering the target, unless it is a dependency update.
 _Avoid_: Affected package
 
 **Follow-on release**:

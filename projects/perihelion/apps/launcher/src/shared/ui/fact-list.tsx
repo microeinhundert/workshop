@@ -16,6 +16,8 @@ interface FactListProps {
 
 /**
  * The facts of a page, up to four beside each other in even steps.
+ *
+ * It is a plain list: those of the library are for choosing from, and nobody chooses a fact.
  */
 export const FactList = ({ caption, facts }: FactListProps): ReactElement => {
   const captionId = useId();

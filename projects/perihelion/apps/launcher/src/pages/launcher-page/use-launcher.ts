@@ -95,7 +95,7 @@ const useView = (latest: LauncherSnapshot, { commands: { isStopAsked }, opening:
 /**
  * The Show on the Stage with the Opening before it, and what moves it.
  */
-const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender) => {
+const useShow = ({ run }: LauncherSnapshot, { isStopAsked, refusal, send }: CommandSender) => {
   const transport = useMemo((): Transport => {
     if (!StageRun.guards.Running(run)) {
       return STILL;
@@ -109,7 +109,8 @@ const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender) =>
 
   return useShowPosition(transport, {
     isRefused: Option.isSome(refusal),
-    isThere: StageRun.guards.Running(run),
+    // A move would take the place of the command that closes the Stage.
+    isThere: StageRun.guards.Running(run) && !isStopAsked,
     move: (next) => {
       return send(transportForm(next));
     },
@@ -169,6 +170,7 @@ const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHan
   return {
     busyCommands: Array.flatten([commands.isBusy ? STAGE_COMMANDS : [], opening.isStarting ? STARTS : [], reports.isBusy ? ANSWERS : []]),
     fieldRefs: opening.fieldRefs,
+    onCancel: show.follow,
     onCommand: doCommand({
       answer: reports.answer,
       begin: () => {

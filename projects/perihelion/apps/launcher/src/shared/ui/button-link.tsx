@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { Link } from 'react-aria-components/Link';
 
 import '#src/shared/ui/button.css';
 
@@ -15,8 +16,8 @@ interface ButtonLinkProps {
  */
 export const ButtonLink = ({ href, label }: ButtonLinkProps): ReactElement => {
   return (
-    <a className="button" data-look="main" data-size="normal" href={href}>
+    <Link className="button" data-look="main" data-size="normal" href={href}>
       <span className="button-label">{label}</span>
-    </a>
+    </Link>
   );
 };

@@ -1,5 +1,5 @@
 import { forAtMost, unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { type FileTree, temporaryDirectory, untilWritten, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Cause, Duration, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -196,15 +196,29 @@ export const lockedCodeGraphCheckout = (lock: string) => {
 };
 
 /**
+ * A stand-in that records its arguments as {@link script} does and never ends on its own.
+ */
+const HANGING_SCRIPT = `#!/bin/sh\necho "$@" > "$(dirname "$0")/../../${RECORDED_ARGUMENTS}"\nexec sleep 600\n`;
+
+/**
+ * Waits until the stand-in `codegraph` in the given root runs, by the arguments it records first.
+ */
+export const codeGraphStarted = Effect.fnUntraced(function* (root: string) {
+  const path = yield* Path.Path;
+
+  yield* untilWritten(path.join(root, RECORDED_ARGUMENTS));
+});
+
+/**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` never ends on its own.
  */
-export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', INDEXED);
+export const hangingCodeGraphRoot = rootWithCodeGraph(HANGING_SCRIPT, INDEXED);
 
 /**
  * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose stand-in `codegraph` never
  * ends on its own.
  */
-export const hangingCodeGraphCheckout = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', {
+export const hangingCodeGraphCheckout = rootWithCodeGraph(HANGING_SCRIPT, {
   ...INDEXED,
   '.git/HEAD': 'ref: refs/heads/main\n',
   'transcript.jsonl': '',

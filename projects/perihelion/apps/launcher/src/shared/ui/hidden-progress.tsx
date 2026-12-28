@@ -1,5 +1,6 @@
-import { Option } from 'effect';
+import { Function, Option } from 'effect';
 import type { ReactElement } from 'react';
+import { ProgressBar } from 'react-aria-components/ProgressBar';
 
 import '#src/shared/ui/unseen.css';
 
@@ -15,5 +16,5 @@ interface HiddenProgressProps {
  * What a screen reader reads of the work that the light in the name shows.
  */
 export const HiddenProgress = ({ label, part }: HiddenProgressProps): ReactElement => {
-  return <progress aria-label={label} className="unseen" max={1} value={Option.getOrUndefined(part)} />;
+  return <ProgressBar aria-label={label} className="unseen" isIndeterminate={Option.isNone(part)} maxValue={1} value={Option.getOrElse(part, Function.constant(0))} />;
 };

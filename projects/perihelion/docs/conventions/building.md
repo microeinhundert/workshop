@@ -13,7 +13,7 @@ The stage is built with the engine's own system for each job (ADR 0038); the des
 
   What such a formula lights in the air it takes from the same numbers as the light that draws the pool, so the two agree.
 
-- **The engine's types and systems.** Vectors, rotations and colours are `FVector`, `FRotator`, `FQuat` and `FLinearColor`, maths is `FMath`; light is a light component, haze and particles are fog and Niagara, a lens is a cine camera's.
+- **The engine's types and systems.** Vectors, rotations and colours are `FVector`, `FRotator`, `FQuat` and `FLinearColor`, maths is `FMath`; a beam is a spot light in volumetric fog, haze, dust, jets and pyro are Niagara, and the image is a cine camera's with the post-process volume.
 - **Fixed seeds.** Variety comes from an `FRandomStream` with a fixed seed, so every run builds and plays the same.
 
 ## Measurements and the desk's words

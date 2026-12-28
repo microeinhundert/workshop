@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { forkUntilSleeping, printing, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, inRealTime, printing, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Function, pipe, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
@@ -10,7 +10,7 @@ import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
-import { gatedFileSystem } from '#tests/helpers/gated-file-system.ts';
+import { gatedFileSystem, stopOf } from '#tests/helpers/gated-file-system.ts';
 import { arrivingNow, leavePermit, livingProcess } from '#tests/helpers/permit-files.ts';
 import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -18,6 +18,11 @@ import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stage-f
  * How often a run that waits looks at the engine line.
  */
 const CHECK_INTERVAL = Duration.seconds(2);
+
+/**
+ * How long a run waits on the engine line at most.
+ */
+const MAXIMUM_WAIT = Duration.hours(3);
 
 /**
  * The editor's run of the stage project, once the given process, which is another, has its turn on the engine line.
@@ -46,7 +51,7 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
       const editor = editorBehindCapture(living).pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(printing('Mon Dec 21 12:30:05 2026\n')))));
       const waiting = yield* forkUntilSleeping(editor, CHECK_INTERVAL);
 
-      yield* TestClock.adjust(Duration.hours(3));
+      yield* TestClock.adjust(MAXIMUM_WAIT);
 
       const failure = yield* Effect.flip(Fiber.join(waiting));
       const processes = yield* Ref.get(started);
@@ -71,18 +76,24 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
       const project = yield* builtStageRoot;
       const { engineLine } = yield* StageProject.pipe(inStage(project));
 
+      const { reached, stand } = yield* stopOf;
+
       const hanging = yield* gatedFileSystem((call, _path, made) => {
         if (call !== 'readFile') {
           return made;
         }
 
-        return Effect.never;
+        return Effect.andThen(stand, made);
       });
 
       const living = yield* livingProcess;
-      const waiting = yield* editorBehindCapture(living).pipe(inStage(project), Effect.provideService(FileSystem.FileSystem, hanging), forkUntilSleeping);
 
-      yield* TestClock.adjust(Duration.hours(3));
+      const waiting = yield* editorBehindCapture(living).pipe(inStage(project), Effect.provideService(FileSystem.FileSystem, hanging), (editor) => {
+        return forkUntilSleeping(editor, MAXIMUM_WAIT);
+      });
+
+      yield* reached.pipe(inRealTime('The start of the first look'));
+      yield* TestClock.adjust(MAXIMUM_WAIT);
 
       const failure = yield* Effect.flip(Fiber.join(waiting));
 

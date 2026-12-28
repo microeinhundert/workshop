@@ -8,7 +8,7 @@ import { OPENING_WINDOW, Row } from '#.storybook/surroundings.tsx';
 import { groupsOn, type Token } from '#.storybook/token-groups.ts';
 import { TokenList } from '#.storybook/token-list.tsx';
 import { useMeasured } from '#.storybook/use-measured.ts';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { FactList } from '#src/shared/ui/fact-list.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
 import { Note } from '#src/shared/ui/note.tsx';
@@ -26,8 +26,8 @@ interface TokenProps {
 const SPECIMENS = LookupTable.make({
   Control: (
     <Row>
-      <Button buttonRef={null} isBusy={false} label="Use softened flashes" look="other" onPress={Function.constVoid} size="normal" />
-      <Button buttonRef={null} isBusy={false} label="Start the Stage" look="other" onPress={Function.constVoid} size="small" />
+      <ButtonCommand buttonRef={null} isBusy={false} label="Use softened flashes" look="other" onPress={Function.constVoid} size="normal" />
+      <ButtonCommand buttonRef={null} isBusy={false} label="Start the Stage" look="other" onPress={Function.constVoid} size="small" />
     </Row>
   ),
   Display: (
@@ -38,7 +38,7 @@ const SPECIMENS = LookupTable.make({
         flashing lights
       </div>
       <Row>
-        <Button buttonRef={null} isBusy={false} label="Start the Stage" look="slab" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Start the Stage" look="slab" onPress={Function.constVoid} size="normal" />
       </Row>
     </>
   ),

@@ -12,6 +12,8 @@ The package is private: a workspace uses it through a dependency entry.
 
 ## Usage
 
+The examples serve a Cloudflare Worker with `wrangler dev`: for pages served another way, give that server's command and address.
+
 Check a URL without writing a spec. The command serves the pages first where `--start` is given:
 
 ```sh

@@ -1,13 +1,13 @@
-# Schema v4 (effect 4.2.1), from official sources
+# Schema v4 (effect 4.2.2), from official sources
 
-All names verified against `node_modules/effect` 4.2.1 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
+All names verified against `node_modules/effect` 4.2.2 (runtime exports and `dist/Schema.d.ts`); behaviours marked "probed" were checked by running them in Node against the installed package.
 
 Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.ts`, `node_modules/effect/dist/Schema.d.ts` (JSDoc examples), https://effect.website/docs/v4/schema/introduction (and siblings: filters, transformations, classes, json-schema, arbitrary), https://github.com/Effect-TS/effect/blob/main/migration/schema.md, full guide https://github.com/Effect-TS/effect/blob/main/packages/effect/SCHEMA.md (read in chunks).
 
 ## Principles
 
 - Schema is the single source of truth: derive types with `typeof S.Type` / `typeof S.Encoded` (or the class itself), never duplicate an interface.
-- Decode untrusted input once, where it enters (HTTP body, R2 object, provider response, form data); pass owned types inward.
+- Decode untrusted input once, where it enters (HTTP body, stored object, provider response, form data); pass owned types inward.
 - Build decoders once at module scope (`const decodeUser = Schema.decodeUnknownEffect(User)`), not per call.
 - Inside effects use `*Effect` decoders (typed `SchemaError`); in pure `require*` code use `*Result`; `*Sync` only in tests or at foreign boundaries that already throw.
 
@@ -24,7 +24,7 @@ Sources: `node_modules/effect/ai-docs/src/01_effect/02_schema/10_schema-basics.t
 
 - `class User extends Schema.Class<User>('App/User')({ id: UserId, name: Schema.NonEmptyString }) {}`: decoded values are `User` instances; add getters/methods in the body. Statics (probed): `make`, `makeOption`, `makeEffect`, `extend`, `mapFields`, `fields`, `annotate`, `check`.
 - `Schema.TaggedClass<Self>()('Tag', fields)`: class with automatic `_tag`.
-- Recursive classes (a syntax tree whose nodes hold nodes; checked with a scratch type check and run against 4.2.1): a field that holds the class itself, or a class of the same cycle, is a `Schema.suspend` whose thunk is annotated `(): Schema.Codec<Node, unknown> => { return Node; }`, the class's type with the encoded side `unknown` and the services left at their default `never`.
+- Recursive classes (a syntax tree whose nodes hold nodes; checked with a scratch type check and run against 4.2.2): a field that holds the class itself, or a class of the same cycle, is a `Schema.suspend` whose thunk is annotated `(): Schema.Codec<Node, unknown> => { return Node; }`, the class's type with the encoded side `unknown` and the services left at their default `never`.
   - The annotation is what breaks the cycle:
     - without it the thunk's type is inferred from the class being declared (TS2506, TS7024, and its services become `any`);
     - `Schema.Codec<Node>` claims the encoded side is the instance and fails TS2322 once the class has a getter or a method (a class of fields only passes, since its encoded side is structurally the instance);
@@ -93,7 +93,7 @@ const label = Job.match(job, {
   - Where such a value needs an annotation (a parameter, a field), name the open dictionary of [the conventions](../../../../docs/conventions/types-and-data.md#types-without-a-schema), `type JsonFields = { readonly [Key in string]: Schema.Json }` (or `Record.ReadonlyRecord<string, Schema.Json>`), which a decoded `Schema.JsonObject` is assigned to and the keyed functions accept; never `typeof Schema.JsonObject.Type`, which effect-tsgo's `unnecessaryTypeofType` suggestion (an error of the type check and of lint, as `effecttsgo/unnecessary-typeof-type`) rewrites to the interface, which breaks those calls.
   - The diagnostic stays on for every other `typeof X.Type`, where the named type is the same type.
 - JSON-safe codec for non-JSON types (Dates, BigInts, Uint8Arrays): `Schema.toCodecJson(S)`.
-- Form data: `Schema.fromFormData(Schema.toCodecStringTree(S))` turns `FormData` (with bracket paths like `b[c]`) into typed values (probed with `Schema.Int`). Prefer it over `HttpServerRequest.schemaBodyForm`, which needs `FileSystem`/`Path` (absent on Workers).
+- Form data: `Schema.fromFormData(Schema.toCodecStringTree(S))` turns `FormData` (with bracket paths like `b[c]`) into typed values (probed with `Schema.Int`). Prefer it over `HttpServerRequest.schemaBodyForm`, which needs `FileSystem`/`Path` (a browser and Workers have neither).
 - URL search params: `Schema.RecordFromUrlParams.pipe(Schema.decodeTo(S))` decodes `UrlParams` (from `Url.urlParams(url)` of `effect/http`) into a flat record, a repeated key as a non-empty array and every key literal; it is what `HttpIncomingMessage.schemaBodyUrlParams` uses, and `HttpServerRequest.schemaSearchParams` decodes the same flat record for a request's query, bounding `S`'s Encoded to `Record<string, string | ReadonlyArray<string> | undefined>`. It is `@stability unstable`. `Schema.fromURLSearchParams(S)` (stable) instead parses bracket and dot paths (`b[c]`, `b[]`) into nested values and takes the platform's `URLSearchParams`, which `no-restricted-globals` bans in favour of `UrlParams`; flat query schemas use `RecordFromUrlParams`. `Schema.JsonFromUrlParamsField` reads one JSON field.
 - Bytes/text: `Schema.StringFromBase64`, `Schema.StringFromBase64Url`, `Schema.StringFromHex`, `Schema.StringFromUriComponent`.
 
@@ -117,7 +117,7 @@ const label = Job.match(job, {
 ## JSON Schema
 
 - `Schema.toJsonSchemaDocument(S, options?)` → `{ dialect: 'draft-2020-12', schema, definitions }` (probed). Descriptions come from `.annotate({ description, title, examples })`.
-- Where a `description`, `title` or `examples` annotation survives into the JSON Schema (probed on 4.2.1; a test pins each case below). The document describes the encoded side of **`Schema.toCodecJson(S)`**, the canonical JSON codec (`toJsonSchemaDocument` in `Schema.ts` builds it from `toCodecJsonAST(schema.ast)`), not the Schema's own encoded side, so an annotation survives only where that side carries it:
+- Where a `description`, `title` or `examples` annotation survives into the JSON Schema (probed on 4.2.2; a test pins each case below). The document describes the encoded side of **`Schema.toCodecJson(S)`**, the canonical JSON codec (`toJsonSchemaDocument` in `Schema.ts` builds it from `toCodecJsonAST(schema.ast)`), not the Schema's own encoded side, so an annotation survives only where that side carries it:
   - **Not where the canonical JSON codec adds a transformation**: the Gotcha of `toJsonSchemaDocument` (`node_modules/effect/src/Schema.ts`) says that when canonical JSON derivation adds an artificial transformation, the checks and annotations of its source node are not copied to the JSON target. A description is therefore lost on `Schema.Number` without `isFinite` or `isInt`, `Schema.Unknown`, `Schema.BigInt` and `Schema.Date`, and kept on `Schema.Int`. Annotate a finite or integer Schema (`Schema.Finite`, `Schema.Int`), `Schema.Json` for a value that may be any JSON (`Schema.Json.annotate(d)` keeps it), or the Schema a codec encodes to, before its transformation (`Schema.String.annotate(d).pipe(Schema.decodeTo(…))`).
   - **On a plain Schema, before a transformation or a decoding default**: `Schema.String.annotate(d).pipe(Schema.withDecodingDefaultKey(…))` keeps it; `withDecodingDefaultKey` is `optionalKey(toEncoded(self)).pipe(decodeTo(self, …))` (`Schema.ts`, `withDecodingDefaultKey`), and `toEncoded` keeps the annotations of a Schema without an encoding.
   - **Not after a transformation or a decoding default** (`decodeTo`, `withDecodingDefaultKey`, `FiniteFromString`, `ByteSizeFromString`): `.annotate` lands on the decoded side, and the representation follows `encoding` to its last `to` (`getCandidate` in `internal/schema/toRepresentation.ts`). Annotate the Schema the transformation decodes from instead. This holds for `description`, `title` and `examples` only: an `identifier` on the decoded side still names the definition, as `<identifier>Encoded` (the fallback in `getCandidate`; implementation behaviour, not a documented guarantee, pinned by a test).

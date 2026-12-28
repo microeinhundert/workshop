@@ -2,10 +2,11 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
+import { Array, Context, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
+import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
@@ -123,6 +124,9 @@ const decodeStart = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject)
 /**
  * What stands in for the packaged Stage: the text of its program, where it answers, the id of its process once it has
  * run, and how it was last told to start the Show.
+ *
+ * The script writes the id itself and then becomes the program. Written by the program, it would never come where Node
+ * loads for longer than the Launcher waits for a silent Stage before it ends it.
  */
 export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -133,15 +137,6 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
   const pidFile = path.join(notes, 'pid');
   const program = path.join(import.meta.dirname, 'stand-in-program.ts');
 
-  /**
-   * Reads the id the process has written, and fails until it has.
-   */
-  const readPid = Effect.gen(function* () {
-    const text = yield* fileSystem.readFileString(pidFile);
-
-    return yield* decodePid(text);
-  });
-
   return {
     announcementsVariables: linesOf(`${pidFile}.announcements`),
     endpoint: {
@@ -149,12 +144,14 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
       webSocketPort: port ?? free,
     },
     hasRun: fileSystem.exists(pidFile),
-    pid: readPid.pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
+    // Fails until the script has written the id.
+    pid: Effect.flatMap(fileSystem.readFileString(pidFile), decodePid).pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
     reportVariables: linesOf(`${pidFile}.environment`),
     script: unindent`
       #!/bin/sh
       env | grep '^SENTRY_' > '${pidFile}.environment'
       env | grep '^PERIHELION_ANNOUNCEMENTS_' > '${pidFile}.announcements'
+      printf '%s' $$ > '${pidFile}'
       STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
     `,
     showStart: Effect.flatMap(fileSystem.readFileString(`${pidFile}.start`), decodeStart),
@@ -218,15 +215,39 @@ export const startedStage = Effect.fnUntraced(function* (options: StandInOptions
 });
 
 /**
- * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope.
+ * A stand-in as {@link startedElsewhere} starts it.
  */
-export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: { readonly executable: string; readonly pid: Effect.Effect<number, Failure> }) {
+interface StageElsewhere<Failure> {
+  readonly endpoint: RemoteEndpoint;
+  readonly executable: string;
+  readonly pid: Effect.Effect<number, Failure>;
+}
+
+/**
+ * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope,
+ * and waits until it holds its port.
+ */
+export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: StageElsewhere<Failure>) {
   const command = ChildProcess.make(stage.executable, ['-RCWebControlEnable'], {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 
-  yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+  const program = yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+
+  // A program that ends before it answers fails the test at once.
+  const ended = Fiber.join(program).pipe(Effect.andThen(Effect.die('the stand-in ended before it answered')));
+
+  yield* isPortAnswering(stage.endpoint).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced(Duration.millis(50)),
+      until: (isAnswering: boolean) => {
+        return isAnswering;
+      },
+    }),
+    Effect.raceFirst(ended),
+    inRealTime('the stand-in answering at its port', STATE_WAIT),
+  );
 
   return yield* stage.pid;
 });

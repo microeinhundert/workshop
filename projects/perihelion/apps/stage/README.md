@@ -23,30 +23,31 @@ npm run unreal:game       # play the stage in a window
 
 Every command is a script of the workspace; `npm run <script> -- --help` lists its flags. Each script in the table links to its entry below it.
 
-| Script                                 | What it does                                                            |
-| -------------------------------------- | ----------------------------------------------------------------------- |
-| [`unreal:build`](#unrealbuild)         | Builds the editor target for the Mac.                                   |
-| [`unreal:generate`](#unrealgenerate)   | Runs the Generator headless, which writes every asset under `Content/`. |
-| [`unreal:test`](#unrealtest)           | Runs the Automation tests below `Perihelion` headless.                  |
-| [`unreal:editor`](#unrealeditor)       | Opens the project in the editor, with the Unreal MCP server.            |
-| [`unreal:mcp`](#unrealmcp)             | Lists the toolsets of the editor's MCP server and calls its tools.      |
-| [`unreal:game`](#unrealgame)           | Plays the stage in a window, with Remote Control.                       |
-| [`unreal:capture`](#unrealcapture)     | Captures a settled frame, its frame times or a sequence of frames.      |
-| [`unreal:remote`](#unrealremote)       | Drives and reads the running game over Remote Control.                  |
-| [`compare:images`](#compareimages)     | Prints how two images of one size differ.                               |
-| [`compare:reaches`](#comparereaches)   | Fails where a light runs through something or ends in the air.          |
-| [`compare:sequence`](#comparesequence) | Prints how the frames of a folder change from each to the next.         |
-| [`compare:shafts`](#compareshafts)     | Fails where a head's beam through its images goes dark in the haze.     |
-| [`film`](#film)                        | Writes the frames of a capture's `--sequence` as a film.                |
-| [`unreal:bench`](#unrealbench)         | Compares what variants of the stage's settings cost.                    |
-| [`profile:gpu`](#profilegpu)           | Prints what the frames of a CSV profile took.                           |
-| [`shaders`](#shaders)                  | Holds the HLSL to the conventions.                                      |
-| [`fmt:source`](#fmtsource)             | Lays out the shaders, the C++ and the C# with clang-format.             |
-| [`comments`](#comments)                | Holds the comments of the C++, C# and HLSL to the conventions.          |
-| [`unreal:sentry`](#unrealsentry)       | Puts Sentry's plugin for Unreal into `Plugins/Sentry`.                  |
-| [`unreal:lint`](#unreallint)           | Checks the C++ with clang-tidy.                                         |
+| Script                                           | What it does                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| [`unreal:build`](#unrealbuild)                   | Builds the editor target for the Mac.                                   |
+| [`unreal:global-shaders`](#unrealglobal-shaders) | Compiles the global shaders with the engine's own compiler.             |
+| [`unreal:generate`](#unrealgenerate)             | Runs the Generator headless, which writes every asset under `Content/`. |
+| [`unreal:test`](#unrealtest)                     | Runs the Automation tests below `Perihelion` headless.                  |
+| [`unreal:editor`](#unrealeditor)                 | Opens the project in the editor, with the Unreal MCP server.            |
+| [`unreal:mcp`](#unrealmcp)                       | Lists the toolsets of the editor's MCP server and calls its tools.      |
+| [`unreal:game`](#unrealgame)                     | Plays the stage in a window, with Remote Control.                       |
+| [`unreal:capture`](#unrealcapture)               | Captures a settled frame, its frame times or a sequence of frames.      |
+| [`unreal:remote`](#unrealremote)                 | Drives and reads the running game over Remote Control.                  |
+| [`compare:images`](#compareimages)               | Prints how two images of one size differ.                               |
+| [`compare:reaches`](#comparereaches)             | Fails where a light runs through something or ends in the air.          |
+| [`compare:sequence`](#comparesequence)           | Prints how the frames of a folder change from each to the next.         |
+| [`compare:shafts`](#compareshafts)               | Fails where a head's beam through its images goes dark in the haze.     |
+| [`film`](#film)                                  | Writes the frames of a capture's `--sequence` as a film.                |
+| [`unreal:bench`](#unrealbench)                   | Compares what variants of the stage's settings cost.                    |
+| [`profile:gpu`](#profilegpu)                     | Prints what the frames of a CSV profile took.                           |
+| [`shaders`](#shaders)                            | Holds the HLSL to the conventions.                                      |
+| [`fmt:source`](#fmtsource)                       | Lays out the shaders, the C++ and the C# with clang-format.             |
+| [`comments`](#comments)                          | Holds the comments of the C++, C# and HLSL to the conventions.          |
+| [`unreal:sentry`](#unrealsentry)                 | Puts Sentry's plugin for Unreal into `Plugins/Sentry`.                  |
+| [`unreal:lint`](#unreallint)                     | Checks the C++ with clang-tidy.                                         |
 
-Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, `unreal:generate`, `unreal:test`, `unreal:capture` and `unreal:bench` give up after an hour, or after ten minutes without progress, and `unreal:lint` gives the build tool half an hour to write the compile database and clang-tidy ten minutes per translation unit. `unreal:lint` takes no turn on the engine line (below): it starts no `UnrealEditor`, and the build tool waits for any other with `-WaitMutex`. It leaves the build's own files as they were, so an `unreal:build` after it compiles only what has changed.
+Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture` and `unreal:bench` give up after an hour, or after ten minutes without progress, and `unreal:lint` gives the build tool half an hour to write the compile database and clang-tidy ten minutes per translation unit. `unreal:lint` takes no turn on the engine line (below): it starts no `UnrealEditor`, and the build tool waits for any other with `-WaitMutex`. It leaves the build's own files as they were, so an `unreal:build` after it compiles only what has changed.
 
 Every `unreal:*` command and `compare:reaches` ends with how long it ran, on standard error and in one form: `unreal:lint ran for 11m 3s.` The time holds the wait on the engine line, which the command tells apart above it.
 
@@ -54,9 +55,20 @@ Every `unreal:*` command and `compare:reaches` ends with how long it ran, on sta
 
 Builds the editor target `PerihelionEditor` for the Mac.
 
+### `unreal:global-shaders`
+
+Compiles every global shader of `Shaders/` (the `.usf` files, with what they include) for the Mac, headless and without rendering, with the engine's `CookGlobalShaders` commandlet, and fails with the compiler's own message, file and line.
+
+- It ends with how many shaders it compiled, each a type the C++ registers with `IMPLEMENT_GLOBAL_SHADER`, and fails naming a type the engine left out, as where a setting switches it off for the Mac, and a `.usf` file that no C++ registers.
+- A shader whose source is the same as in an earlier run comes from the engine's cache, which keeps only shaders that compiled.
+- It checks each type, not each permutation: one that `ShouldCompilePermutation` leaves out while others of its type compile is not named.
+- It compiles no material and no vertex factory: `unreal:generate` does.
+- It does not see an error in a function that no shader calls: the engine takes unused code out before it compiles.
+- The engine's output, 200 MB in `Saved/CookGlobalShaders`, is removed as the command ends.
+
 ### `unreal:generate`
 
-Runs the Generator headless: it writes every asset under `Content/`, which git ignores, and fails where the engine's result file reports an error.
+Runs the Generator headless: it writes every asset under `Content/`, which git ignores, and fails where the engine's result file reports an error. Where a material does not compile, or the vertex factory of the confetti, it names the material and ends with the compiler's own message, file and line: each error once, with the materials it is in where it breaks several, and the first ten where there are more.
 
 - `npm run unreal:generate -- --only Materials,StageMap` runs only the steps named and the steps they need, each one that `-- --list` prints from the C++ (any other fails before the engine starts).
 - `--twice` runs them a second time and fails, naming each file, where the second run saves a file otherwise than the first or does not save it (the first run's `Content/` is kept in `Saved/Generator/FirstRun`), and where the first run saves nothing, counting only the files each run lists as saved (`Saved/Generated.txt`); where both saved the same, it ends with how many files they are.
@@ -158,7 +170,7 @@ Two more flags are for a lint that runs unasked and has little time, as at the e
 
 ### The engine line
 
-An engine run (`unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor`) takes many gigabytes, and the host has no memory to spare for a second one, so each takes its turn on the host's engine line, one run at a time across every checkout of the host, in the order they asked:
+An engine run (`unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor`) takes many gigabytes, and the host has no memory to spare for a second one, so each takes its turn on the host's engine line, one run at a time across every checkout of the host, in the order they asked:
 
 - **Waiting.** A run that has to wait says so on standard error, naming the runs ahead of it and their checkouts, and how long it waited once its turn comes; it waits three hours at most, then fails with `EngineLineBusy`, naming them again.
 - **The line.** The line is the folder `~/Library/Caches/Perihelion/EngineLine-3`, whose number is the version of its protocol, with a ticket per run that waits or runs and a permit beside the ticket of the one that runs; a run that was killed leaves its files there, and the next run passes them over and removes them, also where the system has given the killed process's id to another, so nothing needs clearing by hand. A folder of an earlier version (`EngineLine`) holds nothing any more once no checkout uses it, and may be deleted. A line that cannot be read or written fails with `EngineLineUnusable`, naming the folder.

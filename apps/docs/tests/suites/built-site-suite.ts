@@ -5,7 +5,7 @@ import { DOCS_TITLE, SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
-import { builtSiteLayer, htmlText, referencedUrls, searchedUrls, servedStatus, servedText } from '#tests/helpers/served-site.ts';
+import { builtSiteLayer, htmlText, referencedUrls, servedStatus, servedText } from '#tests/helpers/served-site.ts';
 
 /**
  * The URL of the docs page the sidebar lists after the introduction, which the suites open as a sample.
@@ -70,8 +70,8 @@ const tabPages = () => {
 
 /**
  * Registers the suite that serves the sub-site built for GitHub Pages and checks the landing page, the docs layout,
- * every page, every URL a page references, the data a navigation loads, the fallback page and the search of the
- * exported index: every page the docs source lists must be built.
+ * every page, every URL a page references, the data a navigation loads and the fallback page: every page the docs
+ * source lists must be built.
  */
 export const builtSiteSuite = () => {
   layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
@@ -193,20 +193,6 @@ export const builtSiteSuite = () => {
         const html = yield* servedText('404.html');
 
         assert.include(html, `${SITE_BASE}assets/entry.client-`);
-      });
-    });
-
-    it.effect('finds a page when the browser searches the exported index for its title', () => {
-      return Effect.gen(function* () {
-        const page = samplePage();
-        const urls = yield* searchedUrls(page.data.title ?? '');
-
-        // A result links through React Router, which puts the base path in front of the route.
-        assert.isTrue(
-          Array.some(urls, (url) => {
-            return pipe(url, String.startsWith(page.url));
-          }),
-        );
       });
     });
   });

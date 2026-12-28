@@ -11,6 +11,8 @@ import { HiddenProgress } from '#src/shared/ui/hidden-progress.tsx';
  *
  * - Every screen whose name shows work has one, with the words of its title.
  * - Leave the part out where nobody knows how long the work takes.
+ *
+ * @summary Tells a screen reader of work that only the light in the name shows; for a Show, take the timeline.
  */
 const meta = preview.meta({
   args: {
@@ -41,7 +43,7 @@ Known.test('says how far it is', async ({ canvas }) => {
     name: 'Downloading the Stage',
   });
 
-  await expect(progress).toHaveAttribute('value', '0.42');
+  await expect(progress).toHaveAttribute('aria-valuetext', '42%');
 });
 
 /**
@@ -55,5 +57,5 @@ export const Unknown = meta.story({
 });
 
 Unknown.test('says only that it goes on', async ({ canvas }) => {
-  await expect(canvas.getByRole('progressbar')).not.toHaveAttribute('value');
+  await expect(canvas.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
 });

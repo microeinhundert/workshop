@@ -1,10 +1,10 @@
 # Platform services, their fakes and retries
 
-Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Git`, `Site`, `Archiver`, `BuildScripts`), a fake of one, or how a platform failure is retried. The rest of release-kit's `AGENTS.md` does not need it.
+Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Git`, `Site`, `Archiver`, `BuildScripts`), a fake of one, or how a platform failure is retried.
 
 ## The services
 
-- One `Context.Service` per platform in `src/shared/api/<service>.ts`, its live implementation as `make` and its layer as `static readonly layerNoDeps = Layer.effect(this, this.make)`, named for the platform services it still requires. `src/app/cli.ts` provides each `layerNoDeps` over `NodeServices.layer`, `FetchHttpClient.layer` and `UPLOAD_CLIENT` (`src/app/github-upload-client-layer.ts`) and annotates a failure with its fix on the workflow run (`withFailureAnnotation`).
+- One `Context.Service` per platform in `src/shared/api/<service>.ts`, its live implementation as `make` and its layer as `layerNoDeps` (the `effect` skill has the form). `src/app/cli.ts` provides each `layerNoDeps` over `NodeServices.layer`, `FetchHttpClient.layer` and `UPLOAD_CLIENT` (`src/app/github-upload-client-layer.ts`) and annotates a failure with its fix on the workflow run (`withFailureAnnotation`).
 - A test provides the service itself (`Effect.provideService(Runner, …)` or `Effect.provideServiceEffect(Runner, Runner.make)`), never the layer.
 - The failures of a service sit in `src/shared/model/<service>-failures.ts` ([How a command fails](agents/command-failures.md)).
 - `Site` packs a site and `Archiver` release files, each with `tar` through `bounded-command.ts`, and they stay two: a site's archive holds one folder's contents and is unpacked by release-kit, which refuses links, while release files are packed side by side with their links, attributes and signatures for a person to unpack. So only `Archiver` picks the system's `tar` (`/usr/bin/tar` first) and removes the variables that change what it does.

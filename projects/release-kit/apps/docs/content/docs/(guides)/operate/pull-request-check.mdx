@@ -32,7 +32,8 @@ For each target, the files the pull request changes in its [feeding workspaces](
 These changes never need one:
 
 - files matching the target's `targets[].ignore` globs, such as `tests/**`;
-- what versioning writes: a manifest whose only change is its version and its ranges of the repository's own workspaces, a changelog that only gained version sections, and anything under `.changeset/`. A release pull request passes, while a hand edit on its branch is still checked.
+- what versioning writes: a manifest whose only change is its version and its ranges of the repository's own workspaces, a changelog that only gained version sections, and anything under `.changeset/`. A release pull request passes, while a hand edit on its branch is still checked;
+- [dependency updates](#merge-dependency-updates-without-a-changeset), such as most pull requests of Dependabot.
 
 It also fails, naming each problem, on what release-kit refuses or cannot place:
 
@@ -44,9 +45,45 @@ It also fails, naming each problem, on what release-kit refuses or cannot place:
 
 Where a [`files` target](/docs/targets/files) has files a person builds, a passing check names them with the command that attaches them, so nobody is surprised by a release that waits.
 
+## Merge dependency updates without a changeset
+
+A dependency update releases nothing by itself. It passes the check without a changeset and ships with the package's next release. The check looks at what changed, not at who changed it, so an update you make by hand passes like one from Dependabot.
+
+A file passes when all the pull request does to it is one of these:
+
+- raise versions in the `dependencies`, `devDependencies` or `optionalDependencies` of a workspace's `package.json`, for packages already listed there. The range keeps its form: `^4.2.1` to `^4.3.0` passes, `^4.2.1` to `4.3.0` does not;
+- raise versions of the actions or called workflows that a workflow already uses, together with the version in the comment beside them: `uses: actions/checkout@v4` to `uses: actions/checkout@v5`.
+
+Everything else in these files still needs a changeset, for example:
+
+- a dependency added, removed or moved to another field;
+- a lower version, or a prerelease in place of a release;
+- a range in `peerDependencies`, since it can break the install of whoever uses your package;
+- a dist-tag, a URL or a `file:` or `workspace:` range;
+- an action that changes how it is pinned: from a tag to a commit or back, from `@v4` to `@v4.1.0`, or to a branch such as `@main`;
+- any other line of the workflow or field of the `package.json`.
+
+If your repository's root is itself a package you release, its `package-lock.json` changes with every update and needs a changeset. Add `package-lock.json` to the target's `targets[].ignore` to let updates pass; npm never publishes that file.
+
+### Release a security fix at once
+
+Add a changeset that names each package you publish with the fix:
+
+```md title=".changeset/patched-bolts.md"
+---
+'@acme/widgets': patch
+---
+
+Update `@acme/bolts` to 3.2.1, which fixes a security issue.
+```
+
+Commit it to the pull request that raises the version, or open a pull request with only the changeset if the update has already merged. Then merge the release pull request.
+
 ## The notice on a release run
 
 A release run also checks the changes on the default branch, so that a direct push that ships nothing is noticed. For each target whose feeding workspaces changed since its last release tag (the newest one reachable that its tag template matches) with no pending changeset covering it, the run writes a notice, never a failure. An empty changeset covers it as above, and so does a change in the feeding workspaces of a target it follows that was tagged since, since the follow-on release covers it.
+
+The notice also names dependency updates that merged without a changeset, so you can see what waits for the next release.
 
 ## Fix a failing check
 

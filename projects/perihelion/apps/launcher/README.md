@@ -84,6 +84,17 @@ Both files can also lie in one folder of any server: leave `--archive-address` o
 
 Set the first two or neither: one without the other fails the build, as an address that is none of a project in Sentry does. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
+### The address in Sentry
+
+`PERIHELION_SENTRY_DSN` is the DSN of the project [`perihelion`](https://microeinhundert.sentry.io/issues/?project=perihelion) in the organisation `microeinhundert` at Sentry, whose data lies in Germany. It is one address for the Launcher, the Stage it starts and the client of Remote Control within the Launcher ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)).
+
+- **Where it is.** In the project's settings, under [Client Keys (DSN)](https://microeinhundert.sentry.io/settings/projects/perihelion/keys/), for members of the organisation. It has the form `https://<public key>@<host>/<project number>`.
+- **How to build with it.** Set it in the environment of the build: `PERIHELION_SENTRY_DSN='<the DSN>' npm run package`. Leave it out of a build that is to report nothing.
+- **Who may see it.** Every packaged Launcher holds it, so it is no password: it lets a program send reports and read none. It is not in this repository all the same, since the repository is public and whoever has the address can fill the quota both programs share.
+- **When it is misused.** Create a new key on the same page, build the Launcher with it and disable the old one. Launchers built with the old key then report nothing.
+- **What the project has to keep on.** "Prevent Storing of IP Addresses", "Data Scrubber" and "Use Default Scrubbers", under Security & Privacy. They come after what both programs take out themselves.
+- **In a test**, never this address: a stand-in on `127.0.0.1` takes its place.
+
 ### Reports
 
 The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
@@ -202,7 +213,7 @@ Higher contrast and reduced motion can be switched on in the toolbar. Forced col
 Add one where the same thing is needed on a second screen, or where a thing has states of its own. Don't add one for a look that a part has already, for a single place on a single screen, or for a space: that is a token.
 
 1. Write the part and its stylesheet in `src/shared/ui/`. Every colour, size, stroke and duration is a token. One that is missing is added to `tokens.css`, under a comment that names it and, after a colon, says what it is for.
-2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
+2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, with a last line `@summary` that says what it is for and when to take it or another, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
 3. Give the tag `picture` to the one story that says most about it, run the stories, and look at the picture before you commit it.
 
 A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts` or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.
@@ -228,4 +239,4 @@ A new space also needs an example on the page about spacing, and a new colour it
 
 The tests of the real voice are skipped where `voice/` is not there, as in CI: `node src/app/cli.ts fetch-voice` gets it. They hold the voice to the very bytes the owner chose it by, in a program that may not use the network. Whoever changes how it sounds on purpose, a new version of `phonon-tts` included, listens to it, writes the new hashes into `tests/files/real-voice.test.ts` and raises `VOICE_VERSION` in `voice-files.ts`, so that every kept announcement is made again.
 
-`npm test` also runs every story in headless Chromium (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures and the texts they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).
+`npm test` also opens the built page in headless Chromium, under the policy the Launcher sends with it (`src/app/lib/content-policy.ts`), works it from the download to a page error, and fails on whatever the policy refuses. It runs every story there too (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures and the texts they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).

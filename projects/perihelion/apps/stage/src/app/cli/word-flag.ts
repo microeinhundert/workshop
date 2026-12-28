@@ -10,7 +10,7 @@ import { spokenList } from '#src/shared/model/spoken-list.ts';
  * strobe or pulse-open`, where Effect's own flag lists them as `Expected: "steady" | "strobe" | …`.
  *
  * The help and the completions read the words from a property of Effect's choice that its types do not declare
- * (`choiceKeys`, set in `Primitive.Choice` and read by `Primitive.getChoiceKeys` in effect 4.2.1), which the spread
+ * (`choiceKeys`, set in `Primitive.Choice` and read by `Primitive.getChoiceKeys` in effect 4.2.2), which the spread
  * below copies. An upgrade that renames it, or keeps it where a spread does not reach, breaks no type and no parsing:
  * the words only disappear from both lists, which the tests of the help and of each shell hold.
  */

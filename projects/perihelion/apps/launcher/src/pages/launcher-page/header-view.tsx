@@ -4,7 +4,7 @@ import type { ReactElement, Ref } from 'react';
 import type { LauncherHeader } from '#src/pages/launcher-page/launcher-view.ts';
 import { ScreenButtons } from '#src/pages/launcher-page/screen-buttons.tsx';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 import { Status } from '#src/shared/ui/status.tsx';
@@ -26,7 +26,7 @@ interface HeaderViewProps {
 export const HeaderView = ({ hands, header: { link, start, status }, linkRef, onReports }: HeaderViewProps): ReactElement => {
   return (
     <Header
-      link={Option.isSome(link) && <Button buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
+      link={Option.isSome(link) && <ButtonCommand buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
       status={Option.match(status, {
         onNone: Function.constNull,
         onSome: ({ figure, text }) => {

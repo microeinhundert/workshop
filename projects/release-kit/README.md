@@ -20,5 +20,5 @@
 - [`AGENTS.md`](AGENTS.md): the agent instructions for release-kit.
 - [`.agents/skills/releasing/`](.agents/skills/releasing/SKILL.md): the skill agents operate release-kit with in this repository.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- [`docs/adr/`](docs/adr): its decisions, 0020 to 0028 and 0043.
+- [`docs/adr/`](docs/adr): its decisions, 0020 to 0028, 0043 and 0046.
 - [`packages/release-kit/tooling/models/`](packages/release-kit/tooling/models/README.md): the TLA+ model of its step protocol, checked by the package's `npm run test:models`.

@@ -5,7 +5,7 @@ description: Playbook for writing, reviewing or refactoring a frontend on Effect
 
 # Effect UI playbook
 
-`node_modules/` is the repository root's. Read the installed documentation first, since it matches the installed version and wins over this file: `node_modules/@effect/ui/AGENTS.md` and `ai-docs/src/10_ui/` (one runnable example per topic, `index.md` for the rules), `node_modules/@effect/ui-kit/AGENTS.md` and `ai-docs/`, then the source under `node_modules/@effect/ui/src/`. Which kit component to build on before hand-writing a widget is [`.agents/rules/effect-ui.md`](../../rules/effect-ui.md); how a project composes its pages and which primitives wrap the kit is in its own skill (in `projects/<project>/.agents/skills/`) and its `ARCHITECTURE.md`. The Effect-side patterns (commands as `Command.Service`, `Effect.run*` placement, layers) are in the [`effect`](../effect/SKILL.md) playbook; this file does not repeat them.
+`node_modules/` is the repository root's. Read the installed documentation first, since it matches the installed version and wins over this file: `node_modules/@effect/ui/AGENTS.md` and `ai-docs/src/10_ui/` (one runnable example per topic, `index.md` for the rules), `node_modules/@effect/ui-kit/AGENTS.md` and `ai-docs/`, then the source under `node_modules/@effect/ui/src/`. Which kit component to build on before hand-writing a widget is [`.agents/rules/effect-ui.md`](../../rules/effect-ui.md); how a project composes its pages and which primitives wrap the kit is in its own skill, where it has one (in `projects/<project>/.agents/skills/`). The Effect-side patterns (commands as `Command.Service`, `Effect.run*` placement, layers) are in the [`effect`](../effect/SKILL.md) playbook; this file does not repeat them.
 
 Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: code is plain `.ts` view functions, and a `.tsx` file does not compile.
 
@@ -34,7 +34,7 @@ Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: c
 - A form that validates with `Validation` of `@effect/ui` keeps its `State` in its component's Model, and builds its `Validation.make(…)` beside that component in `ui/<component>/<component>-state.ts`, since the domain in `model/` may not import `@effect/ui`.
   - Its rules reuse the domain's schema through `schemaRule` (`Validation.Rule.fromSchema` with a message function); `redactedSchemaRule` for a `Schema.Redacted` field reads the message from the unwrapped value, because a redacted schema hides its inner check's message.
   - The message is the `message` annotation of the failing check (`Schema.isMinLength(8, { message })`) as a `checkMessage` helper reads it through `SchemaIssue` formatter hooks, with a fallback for a failure no check states. It never shows the input of a schema without a union, while a union no member of which matches reports its input past both hooks, so a secret is never judged by a union.
-  - The Worker refuses the same value with the same `checkMessage` , so the field and the Worker say the same words. The submit is gated on `validate(state).value`, never on a second parse. Its fields are the UI package's `FormField`s with the kit's `fieldValidationProps`.
+  - The server refuses the same value with the same `checkMessage`, so the field and the server say the same words. The submit is gated on `validate(state).value`, never on a second parse. Its fields are the UI package's `FormField`s with the kit's `fieldValidationProps`.
 - A form control's current value is controlled: `.value(…)` on an `input` or `textarea` and `.checked(…)`, never the `value` or `checked` attribute, which only seeds a control the person has not touched (`house/prefer-controlled-form-value`).
   - The host puts a controlled value back after every event that could have changed it (`node_modules/@effect/ui/src/html/Html.ts`), so a text field also handles `input` and sends each keystroke (`house/controlled-value-needs-input`). A choice from a list is the UI package's `Select` over the kit `Select`, never a native `select` (a project lint rule bars it); its caller owns `open` and `value`.
   - A query fed by a text field waits for the typing to pause with `debounce`. The pause also waits out the first args that follow `undefined` (a query that waits for another one's result, such as a search for saved defaults), since only the args at mount start at once; `debounce` has no option to skip the first change.
@@ -63,8 +63,6 @@ No `…Skeleton` components (`house/no-skeleton-components`). A component draws 
 2. While nothing is loaded, `Placeholder.of` shows values built by `Placeholder.make` from the query's own success Schema, inside a `LoadingRegion` with its label (the UI package's `loading` and `placeholder` primitives), each leaf in `LoadingText`, `LoadingImage`, and so on.
 3. While loaded content is fetched again, pass `isWaiting`: the region is busy but live, so focus and presses keep working.
 4. A typed failure maps to its copy and shows only while no page was ever loaded; an empty listing shows explicit empty copy.
-
-A project's own skill names its worked examples and the full pattern.
 
 ## Testing with TestHost
 

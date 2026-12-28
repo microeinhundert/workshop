@@ -48,7 +48,7 @@ const PosterSentences = ({ sentences }: PosterSentencesProps) => {
 /**
  * What lies over the name: the timeline of a Show, or what a screen reader reads of the work its light shows.
  */
-const PosterProgress = ({ hands: { onHold, onRelease }, screen: { progress, title } }: PosterPartProps) => {
+const PosterProgress = ({ hands: { onCancel, onHold, onRelease }, screen: { progress, title } }: PosterPartProps) => {
   return ScreenProgress.match(progress, {
     Download: ({ part }) => {
       return <HiddenProgress label={title} part={Option.some(part)} />;
@@ -58,7 +58,7 @@ const PosterProgress = ({ hands: { onHold, onRelease }, screen: { progress, titl
       return <HiddenProgress label={title} part={Option.some(openingPart(secondsLeft))} />;
     },
     Show: ({ seconds }) => {
-      return <Timeline end={SHOW_SECONDS} label="Moment of the Show" now={seconds} onHold={onHold} onRelease={onRelease} text={`${showTime(seconds)} of ${showTime(SHOW_SECONDS)}`} />;
+      return <Timeline end={SHOW_SECONDS} label="Moment of the Show" now={seconds} onCancel={onCancel} onHold={onHold} onRelease={onRelease} text={`${showTime(seconds)} of ${showTime(SHOW_SECONDS)}`} />;
     },
     Work: () => {
       return <HiddenProgress label={title} part={Option.none()} />;

@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/repository-checks",
   "private": true,
-  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the coverage-script convention, the steps that rebuild a stale build, the workflows' checks (CI covering the root check, pinned actions, saved cache keys), the copies of the workspace globs, the release targets of the project packages that are not private, the block Markdown of the MDX pages' components, what React Doctor finds in the React code, and the reasons of the comments that silence a tool. Its `commit-subject` command holds the subject of a commit and the title of a pull request to Conventional Commits. It also reads the log of a root check that failed, for `check:agent`, and holds the root's `issues:stale`, which lists the open issues that look finished or left behind. Never published.",
+  "description": "This repository's own Checks, built with `checkConstructor` of `@microeinhundert/workspace-checks` and placed by the root `workspace-checks.config.ts` as Checks written in code: the Effect playbook's primitive map, the one source of the agents' instructions, the coverage-script convention, the steps that rebuild a stale build, the workflows' checks (CI covering the root check, pinned actions, saved cache keys), the copies of the workspace globs, the release targets of the project packages that are not private, the block Markdown of the MDX pages' components, what React Doctor finds in the React code, and the reasons of the comments that silence a tool. Its `commit-subject` command holds the subject of a commit and the title of a pull request to Conventional Commits. It also reads the log of a root check that failed, for `check:agent`, and holds the root's `issues:stale`, which lists the open issues that look finished or left behind. Never published.",
   "bin": {
     "commit-subject": "src/app/cli.ts"
   },
@@ -26,26 +26,26 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.1",
+    "@effect/platform-node": "4.2.2",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspace-checks": "*",
     "@microeinhundert/workspaces": "*",
-    "effect": "4.2.1",
-    "oxc-parser": "0.162.0"
+    "effect": "4.2.2",
+    "oxc-parser": "0.164.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.77.1",
-    "@effect/vitest": "4.2.1",
+    "@effect/tsgo": "0.80.0",
+    "@effect/vitest": "4.2.2",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
-    "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
-    "vite-plus": "1.10.0"
+    "typescript": "7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
   },
   "engines": {
     "node": ">=26.0.0"

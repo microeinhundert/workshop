@@ -1,9 +1,9 @@
-import { Cause, Effect, MutableRef, Option, Struct } from 'effect';
-import { useEffect, useState } from 'react';
+import { Cause, Effect, Function, MutableRef, Option, type Predicate } from 'effect';
+import { useState } from 'react';
 
 import type { Transport, TransportMove } from '#src/features/playback/model/stage-control.ts';
-import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
-import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
+import { type ShowMove, useMoveQueue } from '#src/pages/launcher-page/use-move-queue.ts';
+import { useLatest } from '#src/shared/lib/use-latest.ts';
 
 /**
  * A moment the timeline is kept at, wherever the Show is.
@@ -13,15 +13,6 @@ interface HeldMoment {
    * What the Stage had last said when it answered the command to go there, none until it has.
    */
   readonly answeredAt: Option.Option<Transport>;
-  /**
-   * Whether the person picked it. Otherwise the timeline only rests there while the Stage is asked to pause or to play
-   * on, wherever it stands itself.
-   */
-  readonly isPicked: boolean;
-  /**
-   * Whether the Stage was asked for it: the person has let go of it, or paused or played the Show there.
-   */
-  readonly isReleased: boolean;
   readonly seconds: number;
 }
 
@@ -48,55 +39,28 @@ export interface ShowMover {
  * The moment the timeline is kept at, none where it follows the Show, and what keeps it there.
  */
 interface HeldTimeline {
+  /**
+   * Lets the timeline follow the Show again.
+   */
+  readonly follow: () => void;
   readonly held: Option.Option<HeldMoment>;
   /**
    * Keeps the timeline at a moment while the person moves it.
    */
   readonly hold: (seconds: number) => void;
   /**
-   * Asks the Stage to play or to pause, and to go to the moment first where the person picked it. Keeps the timeline at
-   * the moment until the Stage has answered.
+   * Keeps the timeline at a moment and asks the Stage for a move, {@link movedTo} the moment or {@link turned} where
+   * the Show stands, until the Stage has answered. Nothing happens where the Show is gone.
    */
-  readonly send: (next: Transport) => void;
+  readonly send: (seconds: number, go: ShowMove) => void;
 }
 
 /**
- * A moment the person moves the timeline to, and has not let go of.
+ * A moment the Stage has not answered for.
  */
-const picked = (seconds: number): HeldMoment => {
+const unanswered = (seconds: number): HeldMoment => {
   return {
     answeredAt: Option.none(),
-    isPicked: true,
-    isReleased: false,
-    seconds,
-  };
-};
-
-/**
- * The moment the Stage is asked for, which is one of the person's where the timeline is still kept at such a one.
- */
-const askedFor = ({ seconds }: Transport, shown: Option.Option<HeldMoment>): HeldMoment => {
-  return {
-    answeredAt: Option.none(),
-    isPicked: Option.exists(shown, Struct.get('isPicked')),
-    isReleased: true,
-    seconds,
-  };
-};
-
-/**
- * What to ask the Stage for: the moment only where the person picked it. The page counts on by itself, so a moment of
- * its own would move the Show a little, and any moment ends the Opening.
- */
-const moveTo = ({ isPlaying, seconds }: Transport, sent: HeldMoment): TransportMove => {
-  if (!sent.isPicked) {
-    return {
-      isPlaying,
-    };
-  }
-
-  return {
-    isPlaying,
     seconds,
   };
 };
@@ -135,20 +99,38 @@ const logCrash = (cause: Cause.Cause<never>) => {
 };
 
 /**
- * The moment a command asks for, what the Stage last said, and what changes the moment the timeline is kept at.
+ * Whether there is a Show, and where the Stage last said it is.
  */
-interface Settling {
-  readonly change: (next: (held: Option.Option<HeldMoment>) => Option.Option<HeldMoment>) => void;
-  readonly lastSaid: MutableRef.MutableRef<Transport>;
-  readonly sent: HeldMoment;
+interface Show extends Pick<ShowMover, 'isThere'> {
+  readonly transport: Transport;
 }
 
 /**
- * Runs a command to go to a moment beside the page, and notes that the Stage has answered it or that it broke off.
+ * The moment a command asks for, what the Stage last said, and what changes the moment the timeline is kept at.
  */
-const settle = (command: () => Promise<void>, { change, lastSaid, sent }: Settling) => {
+interface Settling {
+  readonly ask: (go: ShowMove) => Effect.Effect<void>;
+  readonly change: (next: (held: Option.Option<HeldMoment>) => Option.Option<HeldMoment>) => void;
+  readonly go: ShowMove;
+  readonly latest: MutableRef.MutableRef<Show>;
+  readonly seconds: number;
+}
+
+/**
+ * Keeps the timeline at a moment and asks the Stage to go there, beside the page. It notes that the Stage has answered
+ * or that the command broke off. Nothing happens where the Show is gone: a timeline that goes lets go of what waits on
+ * it, and it may go since the Show has.
+ */
+const settle = ({ ask, change, go, latest, seconds }: Settling) => {
+  if (!MutableRef.get(latest).isThere) {
+    return;
+  }
+
+  const sent = unanswered(seconds);
+
+  change(Function.constant(Option.some(sent)));
   Effect.runFork(
-    crashOnRejection(command).pipe(
+    ask(go).pipe(
       Effect.matchCauseEffect({
         onFailure: (cause) => {
           return Effect.andThen(
@@ -160,12 +142,27 @@ const settle = (command: () => Promise<void>, { change, lastSaid, sent }: Settli
         },
         onSuccess: () => {
           return Effect.sync(() => {
-            change(answeredFor(sent, MutableRef.get(lastSaid)));
+            change(answeredFor(sent, MutableRef.get(latest).transport));
           });
         },
       }),
     ),
   );
+};
+
+/**
+ * What keeps the timeline at a moment and asks the Stage for a move, by what a Show has for it.
+ */
+const asking = ({ ask, change, latest }: Omit<Settling, 'go' | 'seconds'>) => {
+  return (seconds: number, go: ShowMove): void => {
+    settle({
+      ask,
+      change,
+      go,
+      latest,
+      seconds,
+    });
+  };
 };
 
 /**
@@ -179,16 +176,30 @@ const isShown = (transport: Transport) => {
 };
 
 /**
- * What the Stage last said, for what happens between two renders.
+ * What takes the Show to a moment the person picked, and plays it there or not by how it is as it goes.
  */
-const useLastSaid = (transport: Transport) => {
-  const lastSaid = useMutableRef(transport);
+export const movedTo = (seconds: number, isPlaying: Predicate.Predicate<Transport>): ShowMove => {
+  return (from) => {
+    return {
+      isPicked: true,
+      isPlaying: isPlaying(from),
+      seconds,
+    };
+  };
+};
 
-  useEffect(() => {
-    MutableRef.set(lastSaid, transport);
-  }, [lastSaid, transport]);
-
-  return lastSaid;
+/**
+ * What plays the Show or not, by how it is as it is asked, and leaves it where it stands or was told to go before. The
+ * page counts on by itself, so a moment of its own would move the Show a little, and any moment ends the Opening.
+ */
+export const turned = (isPlaying: Predicate.Predicate<Transport>): ShowMove => {
+  return (from) => {
+    return {
+      isPicked: from.isPicked,
+      isPlaying: isPlaying(from),
+      seconds: from.seconds,
+    };
+  };
 };
 
 /**
@@ -210,34 +221,31 @@ const useLetGo = (isDue: boolean, setHeld: (held: Option.Option<HeldMoment>) => 
 /**
  * Keeps the timeline at a moment of the person's until the Stage is there.
  */
-export const useHeldMoment = (transport: Transport, { isRefused, isThere, move }: ShowMover): HeldTimeline => {
-  const lastSaid = useLastSaid(transport);
+export const useHeldMoment = (transport: Transport, mover: ShowMover): HeldTimeline => {
+  const show = {
+    ...mover,
+    transport,
+  };
+
+  const latest = useLatest<Show>(show);
+  const queue = useMoveQueue(show);
   const [held, setHeld] = useState(Option.none<HeldMoment>);
 
-  useLetGo(isRefused, setHeld);
-  useLetGo(!isThere, setHeld);
-
-  const shown = Option.filter(held, isShown(transport));
+  useLetGo(mover.isRefused, setHeld);
+  useLetGo(!mover.isThere, setHeld);
 
   return {
-    held: shown,
+    follow: () => {
+      setHeld(Option.none());
+    },
+    held: Option.filter(held, isShown(transport)),
     hold: (seconds) => {
-      setHeld(Option.some(picked(seconds)));
+      setHeld(Option.some(unanswered(seconds)));
     },
-    send: (next) => {
-      const sent = askedFor(next, shown);
-
-      setHeld(Option.some(sent));
-      settle(
-        () => {
-          return move(moveTo(next, sent));
-        },
-        {
-          change: setHeld,
-          lastSaid,
-          sent,
-        },
-      );
-    },
+    send: asking({
+      ask: queue,
+      change: setHeld,
+      latest,
+    }),
   };
 };

@@ -22,6 +22,8 @@ export { fixtureRepository, fixtureTree } from '#src/shared/lib/fixture-reposito
 
 export { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
 
+export { HANGING_MODULE, moduleStarted } from '#src/shared/lib/hanging-module.ts';
+
 export { decodeJson, encodeJson, type WireArguments, type WireValue } from '#src/shared/lib/json-text.ts';
 
 export { listingUnknown } from '#src/shared/lib/listing-unknown.ts';
@@ -40,7 +42,9 @@ export { failing, HANGING, LOST, printing, type ProcessAnswer, scriptedSpawner, 
 
 export { forkUntilSleeping, untilSleeping } from '#src/shared/lib/sleeping-fiber.ts';
 
-export { hangingSpawner, lostSpawner, pausingSpawner, printingSpawner, recordingSpawner, recordingStandIn, signalledSpawner, standInSpawner, unspawnableSpawner, withoutShell } from '#src/shared/lib/stand-in-spawners.ts';
+export { hangingSpawner, hangingSpawnerAfter, lostSpawner, pausingSpawner, printingSpawner, recordingSpawner, recordingStandIn, signalledSpawner, standInSpawner, unspawnableSpawner, withoutShell } from '#src/shared/lib/stand-in-spawners.ts';
+
+export { startSignal, untilWritten } from '#src/shared/lib/start-signal.ts';
 
 export { steppedClock, withRunawayWall } from '#src/shared/lib/stepped-clock.ts';
 

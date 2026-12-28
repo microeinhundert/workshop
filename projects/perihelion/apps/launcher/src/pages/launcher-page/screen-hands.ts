@@ -16,6 +16,10 @@ export interface ScreenHands {
    * What holds the fields, so that the keyboard can be taken to one.
    */
   readonly fieldRefs: { readonly [Name in FieldName]: Ref<HTMLInputElement> };
+  /**
+   * The hand was taken from the timeline before it let go.
+   */
+  readonly onCancel: () => void;
   readonly onCommand: (command: ScreenCommand) => void;
   /**
    * Follows what the person types in a field.
@@ -30,9 +34,9 @@ export interface ScreenHands {
    */
   readonly onOpening: (isPlayed: boolean) => void;
   /**
-   * The hand has let go of the timeline.
+   * The hand has let go of the timeline, at this second of the Show.
    */
-  readonly onRelease: () => void;
+  readonly onRelease: (seconds: number) => void;
   /**
    * What to say of the last command, a sentence each, where it was refused.
    */
@@ -48,6 +52,7 @@ export const NO_HANDS: ScreenHands = {
     artist: null,
     sayAs: null,
   },
+  onCancel: Function.constVoid,
   onCommand: Function.constVoid,
   onField: Function.constVoid,
   onHold: Function.constVoid,

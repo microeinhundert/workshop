@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
+import { Array, Function, HashSet, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
 import { LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
@@ -85,6 +85,13 @@ const listed = (values: readonly (number | string)[]) => {
 const NUMBERS = wireNumbers(WIRE);
 
 /**
+ * The numbers the client writes by their paths, for a look at each of the thousands of fields the guard declares.
+ */
+const NUMBERS_AT = Array.groupBy(NUMBERS, ({ path }) => {
+  return path;
+});
+
+/**
  * A text of so many characters as the check words it.
  */
 const textOf = (range: string) => {
@@ -113,9 +120,7 @@ const textWrittenAt = (path: string) => {
  * What the client writes at a path: a range, any number, a text, or no field.
  */
 const writtenAt = (path: string) => {
-  const field = Array.findFirst(NUMBERS, (number) => {
-    return number.path === path;
-  });
+  const field = Option.map(Record.get(NUMBERS_AT, path), Array.headNonEmpty);
 
   return Option.match(field, {
     onNone: () => {
@@ -187,16 +192,18 @@ const hangsOnKind = (path: string) => {
  */
 export const requireRangeDifferences = (sources: StageSources) => {
   return Result.map(requireDeclaredFields(sources), (declared) => {
-    const paths = Array.map(declared, ({ path }) => {
-      return path;
-    });
+    const paths = HashSet.fromIterable(
+      Array.map(declared, ({ path }) => {
+        return path;
+      }),
+    );
 
     const differing = Array.filter(declared, (field) => {
       return !hangsOnKind(field.path) && declaredAs(field) !== writtenAt(field.path);
     });
 
     const undeclared = Array.filter(NUMBERS, ({ path, range }) => {
-      return Option.isSome(range) && !Array.contains(paths, path);
+      return Option.isSome(range) && !HashSet.has(paths, path);
     });
 
     return {
