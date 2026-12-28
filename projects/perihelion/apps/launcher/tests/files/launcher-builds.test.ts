@@ -15,6 +15,11 @@ import { BUILD_FOLDER } from '#tests/helpers/test-build.ts';
 const BUILT = printing('');
 
 /**
+ * How long a build may take before it is stopped.
+ */
+const BUILD_DEADLINE = Duration.seconds(110);
+
+/**
  * What builds the Launchers with an answer in place of React Router's command, and the builds it was asked for so far.
  */
 const scriptedBuilder = Effect.fnUntraced(function* (answer: () => ProcessAnswer) {
@@ -198,7 +203,7 @@ layer(NodeServices.layer)('the builds of a run', (it) => {
 
       const exit = yield* Effect.gen(function* () {
         const { folderOf } = yield* launcherBuilds;
-        const gaveUp = yield* forkUntilSleeping(folderOf('tests/stand-in'));
+        const gaveUp = yield* forkUntilSleeping(folderOf('tests/stand-in'), BUILD_DEADLINE);
 
         yield* TestClock.adjust(Duration.seconds(100));
         yield* Fiber.interrupt(gaveUp);

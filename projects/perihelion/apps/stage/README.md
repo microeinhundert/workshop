@@ -68,7 +68,7 @@ Compiles every global shader of `Shaders/` (the `.usf` files, with what they inc
 
 ### `unreal:generate`
 
-Runs the Generator headless: it writes every asset under `Content/`, which git ignores, and fails where the engine's result file reports an error.
+Runs the Generator headless: it writes every asset under `Content/`, which git ignores, and fails where the engine's result file reports an error. Where a material does not compile, or the vertex factory of the confetti, it names the material and ends with the compiler's own message, file and line: each error once, with the materials it is in where it breaks several, and the first ten where there are more.
 
 - `npm run unreal:generate -- --only Materials,StageMap` runs only the steps named and the steps they need, each one that `-- --list` prints from the C++ (any other fails before the engine starts).
 - `--twice` runs them a second time and fails, naming each file, where the second run saves a file otherwise than the first or does not save it (the first run's `Content/` is kept in `Saved/Generator/FirstRun`), and where the first run saves nothing, counting only the files each run lists as saved (`Saved/Generated.txt`); where both saved the same, it ends with how many files they are.

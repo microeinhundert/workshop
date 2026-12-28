@@ -12,11 +12,6 @@ const EXEMPTIONS = {
       },
     ],
   },
-  rules: {
-    // Storybook loads `@typescript/native` by the name `docgenSpecifier` gives it, which is no import, and React Doctor
-    // cannot leave out one package alone.
-    'react-doctor/unused-dependency': 'off',
-  },
 };
 
 export default EXEMPTIONS;

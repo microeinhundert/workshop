@@ -10,6 +10,8 @@ import { ButtonLink } from '#src/shared/ui/button-link.tsx';
  * like the main button.
  *
  * Only the page that says the Launcher failed has one. Wherever the program still runs, take the button.
+ *
+ * @summary Leads to another page once the Launcher itself has failed; anywhere else, take the button.
  */
 const meta = preview.meta({
   args: {

@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping, hangingSpawner, writeFiles } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, hangingSpawnerAfter, startSignal, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
 import { explore, exploreBriefly, indexedWorktree, mainCheckout } from '#tests/helpers/codegraph-explore.ts';
-import { hangingCodeGraphRoot, signalledCodeGraphRoot, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
+import { codeGraphStarted, hangingCodeGraphRoot, signalledCodeGraphRoot, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('codegraph_explore checks that cannot finish', (it) => {
@@ -20,6 +20,7 @@ layer(SESSION_STATE_LAYER)('codegraph_explore checks that cannot finish', (it) =
 
       const call = yield* forkUntilSleeping(exploreBriefly(main, worktree, Option.some(worktree)), Duration.millis(300));
 
+      yield* codeGraphStarted(worktree);
       yield* TestClock.adjust(Duration.millis(300));
       const answer = yield* Fiber.join(call);
 
@@ -42,9 +43,11 @@ layer(SESSION_STATE_LAYER)('codegraph_explore checks that cannot finish', (it) =
     return Effect.gen(function* () {
       const main = yield* mainCheckout;
       const worktree = yield* unindexedCheckout(0);
+      const command = yield* startSignal('a command of the check');
 
-      const call = yield* forkUntilSleeping(exploreBriefly(main, worktree, Option.some(worktree)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)), Duration.millis(300));
+      const call = yield* forkUntilSleeping(exploreBriefly(main, worktree, Option.some(worktree)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawnerAfter(command.give))), Duration.millis(300));
 
+      yield* command.started;
       yield* TestClock.adjust(Duration.millis(300));
       const answer = yield* Fiber.join(call);
 

@@ -5,7 +5,7 @@ import { Digest } from 'effect/crypto';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { forgetSavedList, savedDigests } from '#src/shared/api/content-digests.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
+import { runEngineExplained } from '#src/shared/api/engine-result.ts';
 import { generatorSteps } from '#src/shared/api/generator-steps.ts';
 import { keepContent } from '#src/shared/api/kept-content.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
@@ -15,6 +15,7 @@ import { counted } from '#src/shared/model/counted.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
 import { requireRegisteredSteps } from '#src/shared/model/generator-steps.ts';
+import { brokenMaterials } from '#src/shared/model/material-errors.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
@@ -82,11 +83,12 @@ const savedContent = Effect.fn('savedContent')(function* (stage: StageLayout) {
 });
 
 /**
- * Runs the Generator once, cleanly, with no earlier run's list of saved files left to read for its own.
+ * Runs the Generator once, cleanly, with no earlier run's list of saved files left to read for its own: fails with
+ * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile.
  */
 const runOnce = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout) {
   yield* forgetSavedList(stage.savedList);
-  yield* runEngineCleanly(run);
+  yield* runEngineExplained(run, brokenMaterials);
 });
 
 /**

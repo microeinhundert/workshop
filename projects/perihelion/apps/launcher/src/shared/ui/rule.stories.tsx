@@ -9,6 +9,8 @@ import { Rule } from '#src/shared/ui/rule.tsx';
  *
  * A page has one, below its title. Anything else is told apart by the space around it: a second line would make both
  * say less.
+ *
+ * @summary Parts what a page is about from what it says of that, once on a page; anywhere else, take space.
  */
 const meta = preview.meta({
   component: Rule,

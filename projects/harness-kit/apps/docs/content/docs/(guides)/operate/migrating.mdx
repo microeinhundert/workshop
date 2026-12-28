@@ -72,7 +72,12 @@ Then port the cases your old scripts were written for into tests of the new conf
 
 ## From 2.x to 3.0
 
-3.0 removes one option: `output.dedupe` of `stop-command`. A configuration that never set it needs no change. One that still sets it does not load: `npx harness-kit config check` names the entry, and until you change it your Policies do not run.
+3.0 asks for a change in two cases. A project with neither needs none:
+
+- **A `stop-command` sets `output.dedupe`.** The option is gone, and a configuration that still sets it does not load: `npx harness-kit config check` names the entry, and until you change it your Policies do not run.
+- **`format-on-edit` names the `oxfmt` preset, and your project has no oxfmt configuration file.** Edited files are no longer formatted until you [add one](#give-oxfmt-a-configuration-file).
+
+### Replace `output.dedupe`
 
 The option listed a TypeScript error once when several places had it. A linter of [`lint-on-stop`](/docs/policies/linting) does that now, with `findings: 'tsc'`:
 
@@ -102,6 +107,14 @@ A linter has no `envSetup`, `fallbackRun` or `retryOnExit`, so an entry that nee
 
 </Step>
 </Steps>
+
+### Give oxfmt a configuration file
+
+In 2.x the `oxfmt` preset formatted every edited file, with oxfmt's defaults where your project chose none. In 3.0 it runs only where the Policy's folder holds a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Without one it leaves every file as it is, and nothing tells you or the agent.
+
+- **To keep oxfmt's defaults**, run `npx oxfmt --init`, which writes a `.oxfmtrc.json`, and commit the file.
+- **In a Vite+ project**, the `fmt` block of `vite.config.ts` does not count, since only `vp` has oxfmt read it. Export the block from an `oxfmt.config.ts`, or run `vp fmt` instead: [Formatting](/docs/policies/formatting#format-edited-files) shows both.
+- **If the file is in another folder**, name one the Policy's folder does hold: `{ preset: 'oxfmt', whenFile: 'package.json' }`.
 
 ### Move lint from `stop-command` to `lint-on-stop`
 

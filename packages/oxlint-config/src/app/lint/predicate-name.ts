@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, Predicate, String } from 'effect';
+import { Array, HashSet, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isAnswer, isPredicateFunction, isPredicateType } from '../../shared/lib/effect/boolean-answers.ts';
@@ -29,13 +29,16 @@ const firstWord = (name: string): Option.Option<string> => {
 };
 
 /**
- * The first word after the `use` that React asks of a hook's name, in lower case; none for a name that is no hook's,
- * such as `usesTabs`.
+ * The first word after the `use` of a hook's name, in lower case and an acronym as one word (`String.kebabCase`: `url`
+ * of `useURLReady`); none for a name that is no hook's, such as `usesTabs`. As for React, a capital or a digit after
+ * `use` makes a hook's name.
  */
 const hookWord = (name: string): Option.Option<string> => {
-  const match = String.match(name, /^use([A-Z][a-z]*)/u);
+  const match = String.match(name, /^use([A-Z0-9].*)$/u);
 
-  return Option.map(Option.flatMap(match, Array.get(1)), String.uncapitalize);
+  return Option.map(Option.flatMap(match, Array.get(1)), (rest) => {
+    return pipe(rest, String.kebabCase, String.split('-'), Array.headNonEmpty);
+  });
 };
 
 /**

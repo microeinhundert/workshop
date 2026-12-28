@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
-import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING_MODULE, moduleStarted, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber, Path, type Schema, String, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -107,13 +107,14 @@ layer(NodeServices.layer)('Config loading', (it) => {
       const path = yield* Path.Path;
 
       const root = yield* temporaryDirectory({
-        'release.config.ts': 'await new Promise(() => {});\nexport default {};\n',
+        'release.config.ts': HANGING_MODULE,
       });
 
       const file = path.join(root, 'release.config.ts');
 
       const fiber = yield* forkUntilSleeping(loadReleaseConfig(file), CONFIG_LOAD_DEADLINE);
 
+      yield* moduleStarted(root);
       yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
       const failure = yield* fiber.pipe(Fiber.join, Effect.flip);
 

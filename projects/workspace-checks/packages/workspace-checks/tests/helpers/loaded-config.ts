@@ -14,15 +14,10 @@ export const ROOT_MANIFEST = {
 };
 
 /**
- * The configuration of a repository with the given files, found and loaded as the command line does, with the
- * stand-in constructor, from the root or from the file `--config` names.
+ * The configuration of the repository at a root, found and loaded as the command line does, with the stand-in
+ * constructor, from the root or from the file `--config` names.
  */
-export const loadedIn = Effect.fnUntraced(function* (files: FileTree, config: Option.Option<string> = Option.none()) {
-  const root = yield* temporaryRepository({
-    'package.json': ROOT_MANIFEST,
-    ...files,
-  });
-
+export const loadedAt = Effect.fnUntraced(function* (root: string, config: Option.Option<string> = Option.none()) {
   const path = yield* Path.Path;
 
   const file = yield* configPath({
@@ -33,4 +28,16 @@ export const loadedIn = Effect.fnUntraced(function* (files: FileTree, config: Op
   });
 
   return yield* loadConfig([FORBIDDEN_FILE], file);
+});
+
+/**
+ * The configuration of a repository with the given files, loaded as {@link loadedAt} says.
+ */
+export const loadedIn = Effect.fnUntraced(function* (files: FileTree, config: Option.Option<string> = Option.none()) {
+  const root = yield* temporaryRepository({
+    'package.json': ROOT_MANIFEST,
+    ...files,
+  });
+
+  return yield* loadedAt(root, config);
 });
