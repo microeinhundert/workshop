@@ -1,5 +1,5 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, MutableRef, Option, Path, Schema } from 'effect';
+import { Effect, FileSystem, MutableRef, Option, Path, Record, Schema } from 'effect';
 
 import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
 import { createSigningKey, readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
@@ -57,48 +57,79 @@ export const offeringSource = Effect.gen(function* () {
 });
 
 /**
- * Serves a list and the archive it names, and nothing else.
+ * What of a source its next list is made with.
  */
-const serveOffer = Effect.fnUntraced(function* ({ files }: VersionServer, list: string, file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const archive = yield* fileSystem.readFile(file);
-
-  MutableRef.set(files, {
-    '/list.json': new TextEncoder().encode(list),
-    [`/${path.basename(file)}`]: archive,
-  });
-});
+type ListingSource = Pick<OfferingSource, 'keyFile' | 'sequence' | 'server'>;
 
 /**
- * Makes what offers a packaged Version of a product on a source's server, as the only one of the source's next list,
- * which is signed with the key of a file: the source's own where none is named.
+ * The bytes of a list as a server sends them.
+ */
+const LIST_TEXT = new TextEncoder();
+
+/**
+ * Makes what signs the next list of a source, which names these Versions alone, and gives the bytes of its file.
+ */
+const nextList = <Listed extends Version>(product: Product<Listed>) => {
+  const sign = listSigner(product);
+
+  return Effect.fnUntraced(function* ({ keyFile, sequence }: Pick<OfferingSource, 'keyFile' | 'sequence'>, versions: readonly Listed[]) {
+    const key = yield* readSigningKey(keyFile);
+
+    const list = yield* sign(key, {
+      sequence: MutableRef.incrementAndGet(sequence),
+      versions,
+    });
+
+    return LIST_TEXT.encode(list);
+  });
+};
+
+/**
+ * Makes what serves a source's next list, which names these Versions alone. The archives stay as they are.
+ */
+export const listOffer = <Listed extends Version>(product: Product<Listed>) => {
+  const signNext = nextList(product);
+
+  return Effect.fnUntraced(function* (source: ListingSource, versions: readonly Listed[]) {
+    const list = yield* signNext(source, versions);
+
+    MutableRef.update(source.server.files, Record.set('/list.json', list));
+  });
+};
+
+/**
+ * Makes what offers a packaged Version of a product on a source's server, and gives what the source's next list says of
+ * it. The list names nothing beside it but what a test has it name, and the archives of earlier ones are gone.
  */
 export const versionOffer = <Listed extends Version>(product: Product<Listed>) => {
   const describe = versionDescriber(product);
-  const sign = listSigner(product);
+  const signNext = nextList(product);
 
   return Effect.fnUntraced(
     function* (
-      { keyFile, sequence, server }: Pick<OfferingSource, 'keyFile' | 'sequence' | 'server'>,
+      source: ListingSource,
       packaged: NamedVersion<Listed> & {
         readonly file: string;
       },
-      otherKey?: string,
+      beside: readonly Listed[] = [],
     ) {
-      const key = yield* readSigningKey(otherKey ?? keyFile);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
 
       const version = yield* describe(packaged, {
         address: Option.none(),
         file: packaged.file,
       });
 
-      const list = yield* sign(key, {
-        sequence: MutableRef.incrementAndGet(sequence),
-        versions: [version],
+      const archive = yield* fileSystem.readFile(packaged.file);
+      const list = yield* signNext(source, [version, ...beside]);
+
+      MutableRef.set(source.server.files, {
+        '/list.json': list,
+        [`/${path.basename(packaged.file)}`]: archive,
       });
 
-      yield* serveOffer(server, list, packaged.file);
+      return version;
     },
     Effect.provideService(AppSeal, WHOLE_SEAL),
   );

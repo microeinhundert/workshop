@@ -8,6 +8,7 @@ import { AppUpdateState } from '#src/features/app-update/model/app-update-state.
 import type { AppUpdate } from '#src/features/app-update/model/app-update.ts';
 import { failureReason } from '#src/features/install/model/failure-reason.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
+import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import { Platform, VersionNumber } from '#src/features/version-list/model/version.ts';
 import { type AppFacts, AppManifest } from '#src/shared/api/app-manifest.ts';
@@ -17,7 +18,7 @@ import { bundledManifest } from '#tests/helpers/bundled-manifest.ts';
 import { EDITOR } from '#tests/helpers/example-products.ts';
 import { PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
 import { macAppOffer, type OfferedApp } from '#tests/helpers/mac-app-offer.ts';
-import { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
+import { listOffer, type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
 import { withUnusedHandOver } from '#tests/helpers/unused-hand-over.ts';
 import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
@@ -64,6 +65,10 @@ export interface TestEditor extends EditorMac, Omit<OfferingSource, 'source'> {
   readonly failures: MutableRef.MutableRef<readonly InstallFailure[]>;
   readonly folder: string;
   /**
+   * What the last list of its source names.
+   */
+  readonly listed: MutableRef.MutableRef<readonly MacAppVersion[]>;
+  /**
    * What the start of the editor gave.
    */
   readonly opening: MutableRef.MutableRef<AppOpening>;
@@ -107,6 +112,7 @@ export const freshEditor = Effect.gen(function* () {
     failures: MutableRef.make<readonly InstallFailure[]>([]),
     folder: yield* temporaryDirectory(),
     free: MutableRef.make(PLENTY),
+    listed: MutableRef.make<readonly MacAppVersion[]>([]),
     manifest: MutableRef.make(manifest),
     opening: MutableRef.make(PLAIN_OPENING),
     quits: MutableRef.make(0),
@@ -128,21 +134,45 @@ export const offerPackaged = versionOffer(EDITOR);
 const offerStandIn = macAppOffer(EDITOR);
 
 /**
- * Offers a stand-in for a packaged editor at the source of an editor that runs, in the place of what it offered before:
- * version 1.5.0 for its machine, but for what a test says otherwise. It says of itself what its list says of it, again
- * but for what a test has it say.
+ * Serves a list of editors at a source.
  */
-export const offerEditor = (editor: TestEditor, others: Partial<OfferedApp> = {}, stated: Partial<AppFacts> = {}) => {
-  return offerStandIn(
-    editor,
-    {
-      platform: editor.app.platform,
-      version: NEWER_EDITOR,
-      ...others,
-    },
+const listEditors = listOffer(EDITOR);
+
+/**
+ * Offers a stand-in for a packaged editor at the source of an editor that runs: version 1.5.0 for its machine, but for
+ * what a test says otherwise. It says of itself what its list says of it, again but for what a test has it say. The
+ * list goes on naming the others that were offered before, as a list does whose owner takes none back, though their
+ * archives are gone.
+ */
+export const offerEditor = Effect.fnUntraced(function* (editor: TestEditor, others: Partial<OfferedApp> = {}, stated: Partial<AppFacts> = {}) {
+  const { app, listed } = editor;
+
+  const offered: OfferedApp = {
+    platform: app.platform,
+    version: NEWER_EDITOR,
+    ...others,
+  };
+
+  const beside = Array.filter(MutableRef.get(listed), ({ version }) => {
+    return version !== offered.version;
+  });
+
+  const version = yield* offerStandIn(editor, offered, {
+    beside,
     stated,
-  );
-};
+  });
+
+  MutableRef.set(listed, [version, ...beside]);
+});
+
+/**
+ * Takes every editor back that a source has offered, as its owner does with one that turns out broken: the next list
+ * names none.
+ */
+export const takeEditorsBack = Effect.fnUntraced(function* (editor: TestEditor) {
+  yield* listEditors(editor, []);
+  MutableRef.set(editor.listed, []);
+});
 
 /**
  * Changes a byte in the middle of the archives an editor's source offers, whose size stays.

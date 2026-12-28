@@ -1,9 +1,12 @@
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Clock, Duration, Effect, FileSystem, Option, Path, Predicate, String, Tuple } from 'effect';
+import { HttpClient, HttpClientError } from 'effect/http';
 
 import { startApp } from '#src/features/app-update/lib/app-start.ts';
 import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts';
 import { type HandOverStage, recordName } from '#src/features/app-update/model/hand-over-stage.ts';
+import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
+import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import { Platform, VersionNumber } from '#src/features/version-list/model/version.ts';
 import { AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
@@ -57,14 +60,18 @@ export interface StandInStart {
    */
   readonly from?: string;
   /**
-   * Whether it was built with a source, which it is where a test does not say otherwise. A start asks it for nothing.
+   * What reaches the source, nothing where a test says no other: a Mac without a network.
    */
-  readonly hasSource?: boolean;
+  readonly network?: HttpClient.HttpClient;
   readonly places: StandInPlaces;
   /**
    * How the Mac looks at the seal of the newer app.
    */
   readonly seal?: AppSeal['Service'];
+  /**
+   * The source it was built with, one that no network leads to where a test does not say.
+   */
+  readonly source?: Option.Option<VersionSource>;
   /**
    * The build that runs.
    */
@@ -80,6 +87,7 @@ const NEWER_BUILD = '1.5.0';
  * How long everything may take in a test, and what copies an app on every machine.
  */
 export const SHORT_MEANS: Omit<typeof HandOverMeans.Service, 'opener'> = {
+  asking: Duration.seconds(2),
   confirming: Duration.seconds(2),
   copier: {
     options: ['-R'],
@@ -92,18 +100,31 @@ export const SHORT_MEANS: Omit<typeof HandOverMeans.Service, 'opener'> = {
 };
 
 /**
+ * A Mac without a network: every request fails at once.
+ */
+const NO_NETWORK = HttpClient.make((request) => {
+  return Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({
+        request,
+      }),
+    }),
+  );
+});
+
+/**
  * What the installation writes beside a fetched Version of the editor: that its list has said this of it.
  */
-const stagedRecord = (version: string) => {
+export const stagedVersion = (version: string): MacAppVersion => {
   return {
     archive: `app-${version}.tar.gz`,
     cdhash: CODE_HASH,
     minimumSystem: '13.0',
-    platform: 'darwin-arm64',
+    platform: Platform.make('darwin-arm64'),
     sha256: String.repeat('0', 64),
     size: 1,
     unpackedSize: 1,
-    version,
+    version: VersionNumber.make(version),
   };
 };
 
@@ -152,7 +173,7 @@ export const leftHandOver = Effect.fnUntraced(function* ({ builds, manner = 'con
 
   if (Predicate.isNotUndefined(builds.staged)) {
     yield* writeFiles(places.folder, {
-      [`versions/${builds.staged}/version.json`]: stagedRecord(builds.staged),
+      [`versions/${builds.staged}/version.json`]: stagedVersion(builds.staged),
     });
   }
 
@@ -166,9 +187,9 @@ export const leftHandOver = Effect.fnUntraced(function* ({ builds, manner = 'con
 /**
  * Starts the app of a test, and gives what it is to do.
  */
-export const startedStandIn = Effect.fnUntraced(function* ({ from, hasSource = true, places, seal = WHOLE_SEAL, version }: StandInStart) {
+export const startedStandIn = Effect.fnUntraced(function* ({ from, network = NO_NETWORK, places, seal = WHOLE_SEAL, source, version }: StandInStart) {
   const manifest = yield* bundledManifest;
-  const source = yield* A_SOURCE;
+  const unreached = yield* A_SOURCE;
 
   const start = startApp({
     app: {
@@ -179,7 +200,7 @@ export const startedStandIn = Effect.fnUntraced(function* ({ from, hasSource = t
     },
     folder: places.folder,
     product: EDITOR,
-    source: hasSource ? Option.some(source) : Option.none(),
+    source: source ?? Option.some(unreached),
   });
 
   return yield* start.pipe(
@@ -190,6 +211,7 @@ export const startedStandIn = Effect.fnUntraced(function* ({ from, hasSource = t
         opener: places.opener,
       }),
     ),
+    Effect.provideService(HttpClient.HttpClient, network),
     Effect.provideService(AppManifest, manifest),
     Effect.provideService(AppSeal, seal),
   );

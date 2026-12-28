@@ -1,17 +1,17 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertTrue, deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { AppStart } from '#src/features/app-update/model/app-start.ts';
 import type { HandOverStage } from '#src/features/app-update/model/hand-over-stage.ts';
+import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { CHANGED, placed, PLAIN, READY } from '#tests/helpers/known-starts.ts';
 import { buildsOf, recordsOf } from '#tests/helpers/stand-in-apps.ts';
 import { leftHandOver, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
 import { BROKEN_SEAL } from '#tests/helpers/whole-seal.ts';
 
-layer(NodeServices.layer, {
+layer(INSTALL_PLATFORM, {
   excludeTestServices: true,
 })('The start of an app that keeps itself current', (it) => {
   it.effect('opens the app where no newer one is ready', () => {
@@ -87,8 +87,8 @@ layer(NodeServices.layer, {
       });
 
       const start = yield* startedStandIn({
-        hasSource: false,
         places,
+        source: Option.none(),
         version: '1.4.0',
       });
 

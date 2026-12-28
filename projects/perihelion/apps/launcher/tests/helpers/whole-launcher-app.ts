@@ -3,6 +3,8 @@ import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { statedManifest, WHOLE_SEAL } from '@microeinhundert/updates/testing';
 import { Layer, Option } from 'effect';
 
+import { sourceAccessLayer } from '#src/app/lib/source-access.ts';
+
 /**
  * What a packaged Launcher 1.4.0 says of itself.
  */
@@ -21,4 +23,4 @@ export const WHOLE_LAUNCHER_APP = Layer.merge(Layer.succeed(AppSeal, WHOLE_SEAL)
 /**
  * What a Launcher needs of the machine it runs on.
  */
-export const LAUNCHER_MACHINE = Layer.merge(NodeServices.layer, WHOLE_LAUNCHER_APP);
+export const LAUNCHER_MACHINE = Layer.mergeAll(NodeServices.layer, WHOLE_LAUNCHER_APP, sourceAccessLayer);

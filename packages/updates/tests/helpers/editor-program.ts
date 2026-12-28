@@ -1,7 +1,8 @@
-import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { NodeRuntime } from '@effect/platform-node';
 import { Config, Effect, FileSystem, Path } from 'effect';
 
 import { EDITOR } from '#tests/helpers/example-products.ts';
+import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { startedStandIn } from '#tests/helpers/stand-in-starts.ts';
 
 /**
@@ -35,4 +36,4 @@ const opened = Effect.gen(function* () {
   yield* fileSystem.writeFileString(path.join(root, 'started'), _tag);
 });
 
-opened.pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());
+opened.pipe(Effect.provide(INSTALL_PLATFORM), NodeRuntime.runMain());

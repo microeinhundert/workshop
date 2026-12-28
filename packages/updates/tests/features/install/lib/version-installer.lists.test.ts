@@ -71,7 +71,12 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
       const app = yield* freshApp;
       const viewer = yield* packagedViewer();
 
-      yield* offer(app, viewer, app.spareKeyFile);
+      const withSpareKey = {
+        ...app,
+        keyFile: app.spareKeyFile,
+      };
+
+      yield* offer(withSpareKey, viewer);
       const { installed, states } = yield* openedToEnd(app);
 
       assertNone(failureOf(states));

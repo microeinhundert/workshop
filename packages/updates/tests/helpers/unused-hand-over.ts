@@ -8,6 +8,7 @@ import { HandOverMeans } from '#src/features/app-update/model/hand-over-means.ts
  * app is a program every machine has.
  */
 const UNUSED_MEANS: typeof HandOverMeans.Service = {
+  asking: Duration.seconds(1),
   confirming: Duration.seconds(1),
   copier: {
     options: ['-R'],

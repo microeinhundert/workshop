@@ -1,4 +1,4 @@
-import { Effect, Function, Match, Option, Ref } from 'effect';
+import { Effect, Function, Match, Option, Ref, Struct } from 'effect';
 
 import { findPlaceFault } from '#src/features/app-update/api/app-place.ts';
 import { isWithin, plainPath } from '#src/features/app-update/api/bundle-moves.ts';
@@ -6,8 +6,9 @@ import { type BegunHandOver, findHandOver, handOverPlaces } from '#src/features/
 import { startReopening } from '#src/features/app-update/api/hand-over-start.ts';
 import { awaitMoved, type PassingRepair, repairFor, takeStep } from '#src/features/app-update/lib/hand-over-repairs.ts';
 import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
-import { recallStaged } from '#src/features/app-update/lib/staged-version.ts';
+import { keepOnly, recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
+import { listedNow, unlessTakenBack } from '#src/features/app-update/lib/taken-back.ts';
 import { type AppOpening, AppStart } from '#src/features/app-update/model/app-start.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
 import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
@@ -17,6 +18,7 @@ import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
+import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 
 /**
  * What a start is told of the app, as its update is.
@@ -69,7 +71,26 @@ const giveWay = (place: string) => {
 };
 
 /**
- * The kept newer Version that can take the place of the app that starts, none where there is none or it cannot.
+ * The kept newer Version where nothing says that it was taken back. One that was is removed. The list the app accepted
+ * last holds where the source gives none to trust, so no network ever keeps an app from opening or from changing over.
+ */
+const stillOffered = Effect.fnUntraced(function* (product: StartingApp['product'], source: VersionSource, kept: MacAppVersion) {
+  const listed = yield* listedNow(product, source);
+
+  if (Option.isNone(listed)) {
+    return Option.some(kept);
+  }
+
+  const named = yield* unlessTakenBack(Option.some(kept), listed.value);
+
+  yield* keepOnly(Option.map(named, Struct.get('version')));
+
+  return named;
+});
+
+/**
+ * The kept newer Version that can take the place of the app that starts, none where there is none or it cannot. The
+ * source is asked only where there is one.
  */
 const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, source }: StartingApp) {
   const fault = yield* findPlaceFault(bundle, folder);
@@ -79,8 +100,14 @@ const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, s
   }
 
   const stored = yield* storedApp(product);
+  const kept = yield* recallStaged(stored, app);
 
-  return yield* recallStaged(stored, app);
+  return yield* Option.match(kept, {
+    onNone: Function.constant(Effect.succeedNone),
+    onSome: (version) => {
+      return stillOffered(product, source.value, version);
+    },
+  });
 });
 
 /**
@@ -250,8 +277,8 @@ const openAnyway = (failure: InstallFailure) => {
 /**
  * What an app of macOS is to do as it starts, once it knows that no other process of it runs and before it opens a
  * window: open, or quit for another one to open in its place. It is here that a newer Version which an earlier opening
- * left ready takes the place of the app, that a change which was cut short is put right, and that a newer Version which
- * did not work or could not be put in place is noted, so that it never comes again.
+ * left ready takes the place of the app unless it was taken back since, that a change which was cut short is put right,
+ * and that a newer Version which did not work or could not be put in place is noted, so that it never comes again.
  *
  * It never fails, since an app opens whatever is wrong with its update. A program that lies in no app of its own opens.
  */

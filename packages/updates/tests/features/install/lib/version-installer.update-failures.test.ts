@@ -27,10 +27,13 @@ interface Trouble {
  * Offers the newer Version in a list signed with a key the app does not trust.
  */
 const spoilList = Effect.fnUntraced(function* (app: TestApp, newer: PackagedViewer) {
-  const otherKey = `${app.keyFile}-other`;
+  const others = {
+    ...app,
+    keyFile: `${app.keyFile}-other`,
+  };
 
-  yield* createSigningKey(otherKey);
-  yield* offer(app, newer, otherKey);
+  yield* createSigningKey(others.keyFile);
+  yield* offer(others, newer);
 }, Effect.orDie);
 
 /**

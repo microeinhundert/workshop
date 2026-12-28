@@ -3,11 +3,10 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { firstOf } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Function, MutableRef, Option, Path } from 'effect';
 
-import { VersionNumber } from '#src/features/version-list/model/version.ts';
 import type { AppFacts } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
 import { SealUnchecked } from '#src/shared/model/seal-failures.ts';
-import { failuresOf, freshEditor, keptEditors, offerEditor, readyEditor, reasonsOf, spoil, stateKindsOf, statesOfLook, statesTo, whileRunning } from '#tests/helpers/editor-updates.ts';
+import { failuresOf, freshEditor, keptEditors, offerEditor, readyEditor, reasonsOf, spoil, stateKindsOf, statesOfLook, statesTo, takeEditorsBack, whileRunning } from '#tests/helpers/editor-updates.ts';
 import { VIEWER } from '#tests/helpers/example-products.ts';
 import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { versionOffer } from '#tests/helpers/offering-source.ts';
@@ -150,9 +149,7 @@ layer(INSTALL_PLATFORM, {
       yield* offerEditor(editor);
       const before = MutableRef.get(editor.server.files);
 
-      yield* offerEditor(editor, {
-        version: VersionNumber.make('1.4.0'),
-      });
+      yield* takeEditorsBack(editor);
       yield* whileRunning(editor, statesOfLook);
       MutableRef.set(editor.server.files, before);
       yield* whileRunning(editor, statesOfLook);

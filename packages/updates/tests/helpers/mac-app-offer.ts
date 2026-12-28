@@ -15,13 +15,27 @@ import { CODE_HASH } from '#tests/helpers/whole-seal.ts';
 export type OfferedApp = Partial<NamedVersion<MacAppVersion>> & Pick<NamedVersion<MacAppVersion>, 'platform' | 'version'>;
 
 /**
+ * What of an offer a test may have otherwise.
+ */
+interface OtherOffer {
+  /**
+   * What the list names beside the app, nothing where it is left out.
+   */
+  readonly beside?: readonly MacAppVersion[];
+  /**
+   * What the app says of itself, where that is not what its list says of it.
+   */
+  readonly stated?: Partial<AppFacts>;
+}
+
+/**
  * Makes what offers a stand-in for a packaged app of macOS on a source's server, in the place of what it offered
- * before. It says of itself what its list says of it, but for what a test has it say.
+ * before, and gives what the list says of it.
  */
 export const macAppOffer = (product: MacAppProduct) => {
   const offer = versionOffer(product);
 
-  return Effect.fnUntraced(function* (source: Pick<OfferingSource, 'keyFile' | 'sequence' | 'server'>, offered: OfferedApp, stated: Partial<AppFacts> = {}) {
+  return Effect.fnUntraced(function* (source: Pick<OfferingSource, 'keyFile' | 'sequence' | 'server'>, offered: OfferedApp, { beside, stated }: OtherOffer = {}) {
     const named: NamedVersion<MacAppVersion> = {
       cdhash: CODE_HASH,
       minimumSystem: '13.0',
@@ -43,9 +57,11 @@ export const macAppOffer = (product: MacAppProduct) => {
       program: product.executable,
     });
 
-    yield* offer(source, {
+    const packaged = {
       ...named,
       file,
-    });
+    };
+
+    return yield* offer(source, packaged, beside);
   });
 };

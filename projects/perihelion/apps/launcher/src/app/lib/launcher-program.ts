@@ -2,7 +2,8 @@ import type { NodeServices } from '@effect/platform-node';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { type AppManifest, type AppSeal, AppStart, startApp } from '@microeinhundert/updates/mac-app';
 import { Cause, Deferred, Duration, Effect, Exit, Fiber, Function, Layer } from 'effect';
-import { Etag, HttpPlatform } from 'effect/http';
+import type { Signature } from 'effect/crypto';
+import { Etag, type HttpClient, HttpPlatform } from 'effect/http';
 import type { App, BrowserWindow, Event, Protocol } from 'electron';
 
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
@@ -44,10 +45,10 @@ export interface LauncherShell extends FaultSources {
 }
 
 /**
- * What the Launcher needs of the machine, with the Mac's own programs that look at an app, and of the build it was
- * started from.
+ * What the Launcher needs of the machine, with its network and the Mac's own programs that look at an app, and of the
+ * build it was started from.
  */
-type LauncherPlatform = AppManifest | AppSeal | LauncherFolder | NodeServices.NodeServices | ThisLauncher;
+type LauncherPlatform = AppManifest | AppSeal | HttpClient.HttpClient | LauncherFolder | NodeServices.NodeServices | Signature.Signature | ThisLauncher;
 
 /**
  * The services of a Launcher, over what it gives them.

@@ -119,10 +119,14 @@ layer(INSTALL_PLATFORM, {
     return Effect.gen(function* () {
       const app = yield* freshApp;
       const viewer = yield* packagedViewer();
-      const otherKey = `${app.keyFile}-other`;
 
-      yield* createSigningKey(otherKey);
-      yield* offer(app, viewer, otherKey);
+      const others = {
+        ...app,
+        keyFile: `${app.keyFile}-other`,
+      };
+
+      yield* createSigningKey(others.keyFile);
+      yield* offer(others, viewer);
       const states = yield* opened(app, statesToEnd);
 
       assertSome(failureTag(states), 'VersionListUntrusted');

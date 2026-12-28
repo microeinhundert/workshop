@@ -1,4 +1,4 @@
-import { Effect, Function, Option, SubscriptionRef, SynchronizedRef } from 'effect';
+import { Effect, Function, Option, Struct, SubscriptionRef, SynchronizedRef } from 'effect';
 
 import { plainPath } from '#src/features/app-update/api/bundle-moves.ts';
 import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
@@ -11,18 +11,18 @@ import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
 
 /**
- * Has a Version that has arrived be the one that is ready, and removes the one before it. Nothing changes any more once
- * that one is to take the place of the app.
+ * Has a Version that has arrived be the one that is ready, or none where the one before it was taken back, and removes
+ * that one. Nothing changes any more once that one is to take the place of the app.
  */
-export const makeReady = (updatable: UpdatableApp, arrived: MacAppVersion) => {
+export const makeReady = (updatable: UpdatableApp, staged: Option.Option<MacAppVersion>) => {
   return SynchronizedRef.updateEffect(
     updatable.isLeaving,
     Effect.fnUntraced(function* (isLeaving) {
       if (!isLeaving) {
         yield* show(updatable, {
-          staged: Option.some(arrived),
+          staged,
         });
-        yield* keepOnly(Option.some(arrived.version));
+        yield* keepOnly(Option.map(staged, Struct.get('version')));
       }
 
       return isLeaving;

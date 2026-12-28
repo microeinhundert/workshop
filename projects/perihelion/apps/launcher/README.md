@@ -139,7 +139,7 @@ The Launcher has a signed Version list of its own, `launcher-versions.json`, whi
 
 6. **Commit the Version list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub. The value of `PERIHELION_LAUNCHER_VERSIONS` is the list's address there.
 
-Never go back to an older list here either. To take a Version back, remove it and publish the list again:
+Never go back to an older list here either. To take a Version back, remove it and publish the list again. A Launcher that has only downloaded it deletes it ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)); one that already runs it keeps it until a newer one arrives:
 
 ```sh
 node src/app/cli.ts remove-launcher-version \
@@ -210,6 +210,8 @@ The Launcher looks for a newer build of itself as often as for a newer Stage, an
 The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready", "New Launcher needs 180.0 MB more" or "New Launcher set aside". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it.
 
 **The new build takes the Launcher's place at the next start**, before a window opens. The Launcher that starts checks it once more, starts a small script that goes on by itself, and quits. The script waits for that, moves the old app aside, moves the new one in its place under the same name, and opens it.
+
+**One that was taken back never does, as far as the Launcher can know.** Where a new build is ready, the Launcher that starts asks for the Version list first, for 3 seconds at most, and deletes a build the list no longer names. Each look while it is open does the same. Without a network the list it saw last counts, so the build takes over and no start is held up. `launcher.log` says `kept_version_taken_back` with the version.
 
 **"Restart to update"** stands behind "New Launcher ready" and does the same at once. It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. Where the new build cannot take over, the Launcher stays open and says so beside the button.
 

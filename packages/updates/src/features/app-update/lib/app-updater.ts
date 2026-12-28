@@ -6,6 +6,7 @@ import { askedMove } from '#src/features/app-update/lib/app-moving.ts';
 import { beginTrial } from '#src/features/app-update/lib/app-trial.ts';
 import { recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
+import { unlessTakenBack } from '#src/features/app-update/lib/taken-back.ts';
 import { canReplace, show, type UpdatableApp } from '#src/features/app-update/lib/updatable-app.ts';
 import { type AppProgress, progressFrom, toldOf } from '#src/features/app-update/model/app-progress.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
@@ -91,7 +92,7 @@ const newerFetcher = (updatable: UpdatableApp) => {
     );
 
     yield* aroundFetch(fetching);
-    yield* makeReady(updatable, listed);
+    yield* makeReady(updatable, Option.some(listed));
   });
 };
 
@@ -116,8 +117,22 @@ const findStaged = Effect.fnUntraced(function* (updatable: UpdatableApp) {
 });
 
 /**
+ * The Version that is ready where the list still names it. One that was taken back is let go.
+ */
+const stillReady = Effect.fnUntraced(function* (updatable: UpdatableApp, staged: AppProgress['staged'], listed: readonly MacAppVersion[]) {
+  const named = yield* unlessTakenBack(staged, listed);
+
+  if (Option.isSome(staged) && Option.isNone(named)) {
+    yield* makeReady(updatable, named);
+  }
+
+  return named;
+});
+
+/**
  * Makes what asks the source for a Version newer than the one that is ready, or than the app where none is, and fetches
- * it. What an earlier download left is removed where there is none.
+ * it. One that is ready and was taken back is let go first. What an earlier download left is removed where there is
+ * nothing to fetch.
  */
 const newerLook = (updatable: UpdatableApp) => {
   const { app, product } = updatable.settings;
@@ -126,8 +141,9 @@ const newerLook = (updatable: UpdatableApp) => {
 
   return Effect.fnUntraced(function* (acceptedSequence: Ref.Ref<number>, staged: AppProgress['staged']) {
     const versions = yield* acceptVersions(acceptedSequence, updatable.source);
+    const ready = yield* stillReady(updatable, staged, versions);
     const history = yield* readHistory();
-    const { version: known } = Option.getOrElse(staged, Function.constant(app));
+    const { version: known } = Option.getOrElse(ready, Function.constant(app));
 
     yield* Option.match(chooseToUpdate(Array.filter(versions, fitsBeside(app)), known, history), {
       onNone: clearDownloads,

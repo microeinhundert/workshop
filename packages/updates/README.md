@@ -251,6 +251,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
 - `startApp(settings)` says what an app is to do as it starts, as an `AppStart`. It never fails, since an app opens whatever is wrong with its update.
   - `Leave`: quit. A newer Version that an earlier opening left ready takes the place of the app, once it has passed every check again, or the right app is opened in the place of this copy.
   - `Open`: open, with an `AppOpening` that `openAppUpdate` needs. It says why the start could not look after the update (`failure`), whether this is a newer Version that has yet to confirm (`hasToConfirm`), and which one was set aside since the last start, and why (`setAside`, a `SetAsideVersion`).
+  - Only where a newer Version is ready does it ask the source, for 3 seconds at most, and one that the Version list no longer names is removed. Without a network, or a list it can trust, the last list the app accepted holds, and the ready Version takes the app's place.
   - A change that was cut short is put right here. A Version that was set aside is noted as refused in `history.json` and removed, and is never fetched or started again. Such a start begins no change of its own, so a change that fails each time never keeps the app from opening.
   - `AppStartSettings` are the `app`, `folder`, `product` and `source` of `openAppUpdate`.
 
@@ -259,6 +260,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
   - finds out whether the app can be replaced where it is, before anything is asked for. Where it cannot, it says so and looks again the next time.
   - checks a Version that an earlier opening left ready, once per opening, and removes one that was changed since or is not newer than the app that runs.
   - reads the Version list as an installation does, with the same rules for its keys, its product and its number.
+  - removes a Version that is ready where the list no longer names it, or names another archive under its number.
   - fetches the newest Version for this machine and this macOS that is newer than the app and than the one that is ready. It checks the size and the hash of the archive, and of the unpacked app the signature, the code hash the list names, the identifier, the version and the minimum system. Only an app that passes all of it is kept. Once it is ready, an older one is removed.
 
   The settings:
@@ -272,7 +274,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
 - `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `startApp`, `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
 - `AppManifest` is the service that reads what an app of macOS says of itself in its `Info.plist`. `startApp`, `openAppUpdate` and `appSigningHandler` need it; provide `AppManifest.layerNoDeps`, which starts the Mac's own `plutil`.
 
-`openAppUpdate` needs what `openVersionInstall` does beside them, and `startApp` only `FileSystem`, `Path` and `ChildProcessSpawner`.
+`openAppUpdate` needs what `openVersionInstall` does beside them, and `startApp` the same without `FreeSpace`.
 
 #### How an app changes
 
@@ -343,6 +345,7 @@ Helpers for the tests of an app.
 - Whether an app can be replaced is found out by asking the system, which knows nothing of what replaces it: a check that passes is no promise that the replacing does. Where a rename fails, the old app opens again and says so once, and that Version is refused: the next newer one is tried. Where the system also refuses to put the old app back, it opens from `aside/`, and each start from there tries again to put it back.
 - A newer app that crashes within a fifth of a second, before the script has seen it run, is put back only after the whole 60 seconds: until then the Mac may just be slow to start it.
 - A Version that is ready is checked once per opening of the app and once more before it takes the app's place, and one that was changed since is removed and fetched again. The log says `kept_version_changed`, with the reason.
+- A Version that is taken back still takes the place of an app that cannot reach its source as it starts, and of one that is told to change over (`handOver`) before its next look at the list, up to 4 hours later. One that works by then is never taken back. The log says `kept_version_taken_back` where one is removed.
 - An app cannot be changed in one step on a Mac that does not know who made it. Between the two renames nothing lies in the app's place: where the power fails in that moment, the old app waits whole in `aside/`, and opening it there puts it back.
 - A newer app that a person or the Mac ends before it has confirmed is refused like one that crashed. The script cannot tell the two apart.
 - Where the script itself is ended while a newer app has yet to confirm, nobody puts the old one back: the newer one is tried again at each start, and the old one waits in `aside/` until one of them works.

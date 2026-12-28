@@ -1,9 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Duration, Effect, Function, Match, Path } from 'effect';
 
 import { AppStart } from '#src/features/app-update/model/app-start.ts';
+import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { CHANGED, ON_TRIAL, ONLY_OLD, placed, PLAIN, READY, setAsideFor } from '#tests/helpers/known-starts.ts';
 import { buildsOf, recordsOf, type StandInPlaces } from '#tests/helpers/stand-in-apps.ts';
 import { leftHandOver, type LeftRecord, type PlacedBuilds, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
@@ -43,7 +43,7 @@ const pathOf = Effect.fnUntraced(function* (from: OpenedFrom, { aside, bundle, r
   return Match.value(from).pipe(Match.when('aside', Function.constant(aside)), Match.when('bundle', Function.constant(bundle)), Match.when('elsewhere', Function.constant(path.join(root, 'Editor.app'))), Match.exhaustive);
 });
 
-layer(NodeServices.layer, {
+layer(INSTALL_PLATFORM, {
   excludeTestServices: true,
 })('The start of an app that finds a change which has begun', (it) => {
   it.effect.each<{

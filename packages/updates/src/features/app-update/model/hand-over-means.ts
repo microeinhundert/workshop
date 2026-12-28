@@ -5,6 +5,11 @@ import { Context, Duration, Function } from 'effect';
  */
 interface HandOverMeansValue {
   /**
+   * How long an app that starts waits for the source to say whether a newer Version that is ready was taken back. A
+   * person waits for the window meanwhile, so it is far less than a look has.
+   */
+  readonly asking: Duration.Duration;
+  /**
    * How long the new app may take to confirm that it works, until the old one is put back.
    */
   readonly confirming: Duration.Duration;
@@ -49,6 +54,7 @@ interface HandOverMeansValue {
  */
 export const HandOverMeans = Context.Reference<HandOverMeansValue>('@microeinhundert/updates/features/app-update/model/hand-over-means/HandOverMeans', {
   defaultValue: Function.constant({
+    asking: Duration.seconds(3),
     confirming: Duration.seconds(60),
     copier: {
       options: ['--norsrc', '--noextattr', '--noqtn'],

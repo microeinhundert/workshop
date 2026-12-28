@@ -15,6 +15,7 @@ import { type LauncherShell, runLauncher, type WorkLayer } from '#src/app/lib/la
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
 import { runningBundle } from '#src/app/lib/running-bundle.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
+import { sourceAccessLayer } from '#src/app/lib/source-access.ts';
 import { versionSourcesOfLauncher } from '#src/app/lib/version-sources-setting.ts';
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
@@ -142,10 +143,10 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
 }, Effect.scoped);
 
 /**
- * The machine the Launcher runs on, with the Mac's own programs that look at an app. Folders are removed by the files
- * as Node has them without Electron's changes.
+ * The machine the Launcher runs on, with its network and the Mac's own programs that look at an app. Folders are
+ * removed by the files as Node has them without Electron's changes.
  */
-const MACHINE_LAYER = Layer.merge(AppManifest.layerNoDeps, AppSeal.layerNoDeps).pipe(Layer.provideMerge(wholeRemovalLayer(promises.rm)), Layer.provideMerge(NodeServices.layer));
+const MACHINE_LAYER = Layer.mergeAll(AppManifest.layerNoDeps, AppSeal.layerNoDeps, sourceAccessLayer).pipe(Layer.provideMerge(wholeRemovalLayer(promises.rm)), Layer.provideMerge(NodeServices.layer));
 
 /**
  * Opens the Launcher as the app's main program. It is called as the app's main module loads, since Electron takes a
