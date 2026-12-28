@@ -164,7 +164,7 @@ namespace Perihelion
 		}
 
 		TArray<uint8> Bytes;
-		SerializeWaveFile(Bytes, reinterpret_cast<const uint8*>(Written.GetData()), Written.NumBytes(), 2, SampleRate);
+		SerializeWaveFile(Bytes, reinterpret_cast<const uint8*>(Written.GetData()), static_cast<int32>(Written.NumBytes()), 2, SampleRate);
 
 		return FFileHelper::SaveArrayToFile(Bytes, *File);
 	}

@@ -33,7 +33,7 @@ namespace Perihelion
 		for (int32 Sample = 0; Sample < Rest.Num(); ++Sample)
 		{
 			const int32 Frame = Sample / Channels;
-			const float Left = FMath::Max(1.0f - static_cast<float>(Frame) / FadeFrames, 0.0f);
+			const float Left = FMath::Max(1.0f - static_cast<float>(Frame) / static_cast<float>(FadeFrames), 0.0f);
 			const float Before = EndingNext + Sample < Ending.Num() ? Ending[EndingNext + Sample] : 0.0f;
 			Rest[Sample] = Rest[Sample] * Left + Before;
 		}
@@ -83,7 +83,7 @@ namespace Perihelion
 
 			for (int64 Frame = From; Frame < To; ++Frame)
 			{
-				const float Come = bIsCutInto ? FMath::Min(static_cast<float>(Frame - Run.First) / FadeFrames, 1.0f) : 1.0f;
+				const float Come = bIsCutInto ? FMath::Min(static_cast<float>(Frame - Run.First) / static_cast<float>(FadeFrames), 1.0f) : 1.0f;
 				const int32 Source = static_cast<int32>(Frame - CueFirst) * Clip.Channels;
 				const int32 Target = static_cast<int32>(Frame - Run.Next) * Channels;
 				const float Gain = Cue.Gain * Come;

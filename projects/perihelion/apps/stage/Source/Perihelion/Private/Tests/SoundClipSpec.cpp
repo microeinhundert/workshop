@@ -38,7 +38,7 @@ static TArray<int16> Tone(const double Seconds, const int32 SampleRate)
 static TArray<uint8> Wav(const TArray<int16>& Samples, const int32 Channels, const int32 SampleRate)
 {
 	TArray<uint8> File;
-	SerializeWaveFile(File, reinterpret_cast<const uint8*>(Samples.GetData()), Samples.NumBytes(), Channels, SampleRate);
+	SerializeWaveFile(File, reinterpret_cast<const uint8*>(Samples.GetData()), static_cast<int32>(Samples.NumBytes()), Channels, SampleRate);
 
 	return File;
 }
@@ -59,7 +59,7 @@ void FSoundClipSpec::Define()
 				TestEqual(TEXT("Its channels"), Clip.GetValue().Channels, 1);
 				TestEqual(TEXT("Its rate"), Clip.GetValue().SampleRate, VoiceRate);
 				TestEqual(TEXT("Its length, seconds"), Clip.GetValue().Seconds(), 0.5, 1e-9);
-				TestEqual(TEXT("A sample of it"), Clip.GetValue().Samples[1234], Samples[1234] / 32768.0f, 1e-6f);
+				TestEqual(TEXT("A sample of it"), Clip.GetValue().Samples[1234], static_cast<float>(Samples[1234]) / 32768.0f, 1e-6f);
 			}
 		});
 

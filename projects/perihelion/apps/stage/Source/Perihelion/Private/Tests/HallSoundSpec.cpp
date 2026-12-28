@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "AudioDevice.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Misc/App.h"
 
@@ -34,7 +35,7 @@ UPerihelionHallSoundComponent* Pa = nullptr;
 static TArray<Perihelion::FSoundCue> Noise(const double Seconds, const float Peak)
 {
 	const TSharedRef<Perihelion::FSoundClip> Clip = MakeShared<Perihelion::FSoundClip>();
-	FRandomStream Random(7);
+	const FRandomStream Random(7);
 
 	for (int32 Frame = 0; Frame < FMath::RoundToInt32(Seconds * Clip->SampleRate); ++Frame)
 	{

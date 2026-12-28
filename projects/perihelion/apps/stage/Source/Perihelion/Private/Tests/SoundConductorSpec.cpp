@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Algo/BinarySearch.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 
 #include "HallSound/HallSoundComponent.h"
@@ -88,7 +89,7 @@ static TArray<Perihelion::FSoundCue> Ticks()
 
 	for (int32 Frame = 0; Frame < 480; ++Frame)
 	{
-		Tick->Samples.Add((Frame % 24 < 12 ? 0.8f : -0.8f) * (1.0f - Frame / 480.0f));
+		Tick->Samples.Add((Frame % 24 < 12 ? 0.8f : -0.8f) * (1.0f - static_cast<float>(Frame) / 480.0f));
 	}
 
 	TArray<FSoundCue> Cues;

@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Audio.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/PlatformProcess.h"
 #include "HttpManager.h"
@@ -84,7 +85,7 @@ static TArray<uint8> VoiceFile()
 	}
 
 	TArray<uint8> File;
-	SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), Voice.NumBytes(), 1, 24000);
+	SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), static_cast<int32>(Voice.NumBytes()), 1, 24000);
 
 	return File;
 }

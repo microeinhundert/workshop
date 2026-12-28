@@ -67,7 +67,7 @@ namespace Perihelion
 		 * Plays some seconds, frame by frame: what the game does in a frame, given its length in seconds, and then the
 		 * sound of as long.
 		 */
-		void Run(double Seconds, const TFunctionRef<void(double)>& Frame);
+		void Run(double Length, const TFunctionRef<void(double)>& Frame);
 
 		/**
 		 * How many frames of sound were rendered.

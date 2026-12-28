@@ -39,14 +39,6 @@ namespace Perihelion
 
 		TValueOrError<FSoundClip, FString> Of(USoundWave& Wave)
 		{
-			const FSoundWaveProxyPtr Proxy = Wave.CreateSoundWaveProxy();
-
-			if (!Proxy)
-			{
-				return MakeError(FString::Printf(TEXT("%s holds no sound."), *Wave.GetPathName()));
-			}
-
-			const TSharedRef<const FSoundWaveData> Data = Proxy->GetSoundWaveDataRef();
 			const int32 Channels = Wave.NumChannels;
 			const int32 SampleRate = FMath::RoundToInt32(Wave.GetSampleRateForCurrentPlatform());
 
@@ -55,9 +47,10 @@ namespace Perihelion
 				return MakeError(FString::Printf(TEXT("%s has %d channels at %d Hz."), *Wave.GetPathName(), Channels, SampleRate));
 			}
 
+			// NOLINTNEXTLINE(clang-diagnostic-deprecated-declarations): internal to the engine, and still what its own deprecated reader of a sound names in its place.
 			const TUniquePtr<FSoundWaveProxyPlayer> Player = FSoundWaveProxyPlayer::Create({static_cast<float>(SampleRate), Channels});
 
-			if (!Player || !Player->SetSoundWave(Data))
+			if (!Player || !Player->SetSoundWave(Wave.GetSoundWaveProxy()->GetSoundWaveDataRef()))
 			{
 				return MakeError(FString::Printf(TEXT("%s cannot be decoded."), *Wave.GetPathName()));
 			}
@@ -109,7 +102,7 @@ namespace Perihelion
 				// A chunk of a file may begin on any byte.
 				int16 Value = 0;
 				FMemory::Memcpy(&Value, Info.SampleDataStart + Sample * sizeof(int16), sizeof(int16));
-				Clip.Samples[Sample] = Value / FullScale;
+				Clip.Samples[Sample] = static_cast<float>(Value) / FullScale;
 			}
 
 			return MakeValue(MoveTemp(Clip));

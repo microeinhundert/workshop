@@ -19,7 +19,7 @@ namespace Perihelion
 		}
 
 		TArray<uint8> File;
-		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Written.GetData()), Written.NumBytes(), Channels, SampleRate);
+		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Written.GetData()), static_cast<int32>(Written.NumBytes()), Channels, SampleRate);
 
 		const int32 Frames = Samples.Num() / Channels;
 		USoundWave& Wave = Context.NewAsset<USoundWave>(Package);
@@ -27,7 +27,7 @@ namespace Perihelion
 		Wave.SetImportedSampleRate(SampleRate);
 		Wave.SetSampleRate(SampleRate);
 		Wave.NumChannels = Channels;
-		Wave.TotalSamples = Frames;
+		Wave.TotalSamples = static_cast<float>(Frames);
 		Wave.Duration = static_cast<float>(static_cast<double>(Frames) / SampleRate);
 		Wave.LoadingBehavior = ESoundWaveLoadingBehavior::ForceInline;
 		Wave.SetSoundAssetCompressionType(ESoundAssetCompressionType::PCM);
