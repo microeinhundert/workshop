@@ -8,7 +8,7 @@ import { isReferenceTo, packageAndGlobalReferences, type References } from '../.
 import { memberReadFrom } from '../../shared/lib/vitest/assertion-calls.ts';
 
 /**
- * The packages an `expect` or an `assert` of a test comes from.
+ * The packages an `expect` of a test comes from.
  */
 const TEST_FRAMEWORK_SOURCES = ['@effect/vitest', 'storybook/test', 'vite-plus/test', 'vitest'];
 
@@ -16,11 +16,6 @@ const TEST_FRAMEWORK_SOURCES = ['@effect/vitest', 'storybook/test', 'vite-plus/t
  * The matchers of `expect` that compare the own fields of two values.
  */
 const DEEP_MATCHERS = ['toEqual', 'toMatchObject', 'toStrictEqual'];
-
-/**
- * The assertions that compare the own fields of their first two arguments.
- */
-const DEEP_ASSERTIONS = ['assert.deepEqual', 'assert.deepStrictEqual', 'assert.notDeepEqual', 'assert.notDeepStrictEqual'];
 
 /**
  * The method of an element or a range that gives its rectangle.
@@ -81,13 +76,9 @@ const deepMatcherCall = (expectCall: ESTree.CallExpression): Option.Option<ESTre
 
 /**
  * The two values a call compares field by field: those of `expect(value).toEqual(expected)` and its like, read at the
- * `expect`, or the first two arguments of one of the {@link DEEP_ASSERTIONS}; none for any other call.
+ * `expect`; none for any other call.
  */
 const deeplyCompared = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
-  if (isReferenceTo(references, call.callee, DEEP_ASSERTIONS)) {
-    return Array.take(call.arguments, 2);
-  }
-
   if (!isReferenceTo(references, call.callee, ['expect'])) {
     return [];
   }
@@ -99,9 +90,12 @@ const deeplyCompared = (references: References, call: ESTree.CallExpression): re
 
 /**
  * Bans a deep comparison of a `DOMRect`: `expect(a.getBoundingClientRect()).toStrictEqual(b.getBoundingClientRect())`,
- * `toEqual` and `toMatchObject` alike, and `assert.deepStrictEqual` and `deepEqual` of one. The numbers of a `DOMRect`
- * are getters of its prototype, so it has no own enumerable fields: two of them always compare as equal, and the test
- * passes wherever the elements are. One such test hid a jump of 16 px.
+ * `toEqual` and `toMatchObject` alike. The numbers of a `DOMRect` are getters of its prototype, so it has no own
+ * enumerable fields, and `expect` compares own fields alone: two of them always compare as equal, and the test passes
+ * wherever the elements are. One such test hid a jump of 16 px.
+ *
+ * Chai's `assert.deepEqual` is left alone: it also walks the enumerable fields of the prototype, which a browser's
+ * `DOMRect` has, so there the comparison does tell two rectangles apart.
  *
  * A rectangle is known where the compared value is a call of `getBoundingClientRect()`, a `new DOMRect(…)` or a
  * `DOMRect.fromRect(…)`, written in place or held by a `const` of the file. One that a function gives

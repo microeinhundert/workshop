@@ -21,11 +21,7 @@ const RECT_COMPARISONS = [
   'expect(new DOMRect(0, 0, 10, 10)).toEqual(place);',
   'expect(place).toEqual(DOMRect.fromRect({ width: 10 }));',
   'expect(first.getBoundingClientRect()).toMatchObject(second.getBoundingClientRect());',
-  'assert.deepStrictEqual(first.getBoundingClientRect(), second.getBoundingClientRect());',
-  'assert.deepEqual(place, second.getBoundingClientRect());',
-  'assert.notDeepEqual(first.getBoundingClientRect(), place);',
   "import { expect } from 'storybook/test'; expect(first.getBoundingClientRect()).toStrictEqual(second.getBoundingClientRect());",
-  "import { assert } from 'vite-plus/test'; assert.deepStrictEqual(first.getBoundingClientRect(), second.getBoundingClientRect());",
 ];
 
 ruleTester.run('house/no-dom-rect-equality', noDomRectEquality, {
@@ -46,6 +42,10 @@ ruleTester.run('house/no-dom-rect-equality', noDomRectEquality, {
     'const before = button.getBoundingClientRect().toJSON(); expect(button.getBoundingClientRect().toJSON()).toStrictEqual(before);',
     'expect(first.getBoundingClientRect()).toBeDefined();',
     'assert.strictEqual(first.getBoundingClientRect().left, second.getBoundingClientRect().left);',
+    {
+      code: 'assert.deepStrictEqual(first.getBoundingClientRect(), second.getBoundingClientRect());',
+      name: 'a deep assertion of Chai, which also walks the fields of the prototype',
+    },
     {
       code: "import { expect } from './local.ts'; expect(first.getBoundingClientRect()).toStrictEqual(second.getBoundingClientRect());",
       name: 'an expect that is no test framework’s',
