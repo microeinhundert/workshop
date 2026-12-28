@@ -183,7 +183,7 @@ const sourceTexts = Effect.all(
  * The stage's C++ as the tests hold the client to it, read once for the suite that provides {@link layer}, since it is
  * more than a hundred files: the {@link sourceTexts}, and the headers of the enums, in the order of `ENUM_FIELDS`.
  */
-export class StageSources extends Context.Service<StageSources>()('@microeinhundert/perihelion-remote-control/tests/helpers/stage-sources/StageSources', {
+export class StageCpp extends Context.Service<StageCpp>()('@microeinhundert/perihelion-remote-control/tests/helpers/stage-sources/StageCpp', {
   make: Effect.gen(function* () {
     return {
       headers: yield* enumHeaders,
@@ -193,5 +193,5 @@ export class StageSources extends Context.Service<StageSources>()('@microeinhund
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);
 
-  static readonly layer = this.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer));
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(NodeServices.layer));
 }

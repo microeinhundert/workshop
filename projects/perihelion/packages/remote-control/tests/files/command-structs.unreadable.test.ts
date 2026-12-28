@@ -5,7 +5,7 @@ import { Array, Effect, Result } from 'effect';
 import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 import { COMMAND_STRUCTS_FILE } from '#tests/helpers/cpp-fields.ts';
 import { type Change, changed, requireWholeDifferences } from '#tests/helpers/stage-drift.ts';
-import { StageSources } from '#tests/helpers/stage-sources.ts';
+import { StageCpp } from '#tests/helpers/stage-sources.ts';
 
 /**
  * A change of the commands' structs into a shape the check does not read, and the failure it reads to.
@@ -58,10 +58,10 @@ const UNREADABLE_STRUCTS: readonly Unreadable[] = [
   },
 ];
 
-layer(StageSources.layer)('The drift check against command structs it cannot read', (it) => {
+layer(StageCpp.layer)('The drift check against command structs it cannot read', (it) => {
   it.effect('fails with CppUnreadable where a command’s function or struct is not found, or a field is of a type it does not know', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
 
       const failures = Array.map(UNREADABLE_STRUCTS, ({ change }) => {
         return Result.flip(requireWholeDifferences(changed(sources, change)));

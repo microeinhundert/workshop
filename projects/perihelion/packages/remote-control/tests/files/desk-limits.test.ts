@@ -9,7 +9,7 @@ import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
 import { ScreensCommand } from '#src/shared/model/screens-command.ts';
 import { requireConstant, requireDefinitions } from '#tests/helpers/cpp-constants.ts';
-import { StageSources } from '#tests/helpers/stage-sources.ts';
+import { StageCpp } from '#tests/helpers/stage-sources.ts';
 
 /**
  * A command of the rails' dimmers.
@@ -218,10 +218,10 @@ const LIMITS: readonly Limited[] = [
   },
 ];
 
-layer(StageSources.layer)('The client against the limits of the stage’s names, presets, spreads and phasers', (it) => {
+layer(StageCpp.layer)('The client against the limits of the stage’s names, presets, spreads and phasers', (it) => {
   it.effect.each(LIMITS)('takes as many $counted as the stage, and not one past it', ({ client, constant, past, takes, wire }) => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
       const definitions = yield* Effect.fromResult(requireDefinitions(sources));
       const values = yield* Effect.fromResult(requireConstant(definitions, constant));
       const limit = Number.sumAll(values);

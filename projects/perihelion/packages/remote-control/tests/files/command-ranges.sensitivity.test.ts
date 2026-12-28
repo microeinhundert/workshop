@@ -3,7 +3,7 @@ import { Array, Effect, String } from 'effect';
 
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { type Change, changed, requireCountDifferences, requireEnumDifferences, requireRangeDifferences, requireWholeDifferences } from '#tests/helpers/stage-drift.ts';
-import { StageSources } from '#tests/helpers/stage-sources.ts';
+import { StageCpp } from '#tests/helpers/stage-sources.ts';
 
 /**
  * The colours the guard declares, by their paths.
@@ -150,10 +150,10 @@ const GROWN_APRON: Change = {
   to: '{56, 65,',
 };
 
-layer(StageSources.layer)('The drift check against a changed stage', (it) => {
+layer(StageCpp.layer)('The drift check against a changed stage', (it) => {
   it.effect.each(RANGE_CHANGES)('reads a $what as a difference', ({ change, differences }) => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
       const read = yield* Effect.fromResult(requireRangeDifferences(changed(sources, change)));
 
       assert.deepStrictEqual(read.differences, differences);
@@ -162,7 +162,7 @@ layer(StageSources.layer)('The drift check against a changed stage', (it) => {
 
   it.effect('reads a group grown by a head as a difference of its size and of the Fixtures', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
       const differences = yield* Effect.fromResult(requireCountDifferences(changed(sources, GROWN_APRON)));
 
       assert.deepStrictEqual(differences, ['FixtureGroupSizes: the stage 56, 65, 49, 26, 29, 48, 32, 48, 32, 114, the client 55, 65, 49, 26, 29, 48, 32, 48, 32, 114', 'FixtureCount: the stage 499, the client 498']);
@@ -171,7 +171,7 @@ layer(StageSources.layer)('The drift check against a changed stage', (it) => {
 
   it.effect('reads an integer field that takes fractions, one that takes none any more and one renamed as differences', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
 
       const differences = yield* Effect.forEach(
         TYPE_CHANGES,
@@ -195,7 +195,7 @@ layer(StageSources.layer)('The drift check against a changed stage', (it) => {
 
   it.effect('reads another version of the stage’s API as a difference', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
 
       const differences = yield* Effect.fromResult(
         requireCountDifferences(
@@ -213,7 +213,7 @@ layer(StageSources.layer)('The drift check against a changed stage', (it) => {
 
   it.effect('reads a renamed value of an enum as a difference', () => {
     return Effect.gen(function* () {
-      const { headers } = yield* StageSources;
+      const { headers } = yield* StageCpp;
 
       const renamed = Array.map(headers, (header) => {
         return String.replace(header, 'GapColumns', 'Columns');

@@ -9,7 +9,7 @@ import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
 import { type StageField, StageValue } from '#src/shared/model/stage-field.ts';
 import { requireStageFields, type StageStruct } from '#src/shared/model/stage-fields.ts';
 import { effectDefaults, effectRanges, generatorTable, layerStarts } from '#tests/helpers/screen-tables.ts';
-import { StageSources } from '#tests/helpers/stage-sources.ts';
+import { StageCpp } from '#tests/helpers/stage-sources.ts';
 import { requireFieldsOnce } from '#tests/helpers/struct-fields.ts';
 import { wireFields, wireNames, wireNumbers } from '#tests/helpers/wire-fields.ts';
 import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
@@ -115,10 +115,10 @@ const swung = (range: string) => {
   return `${-span} to ${span}`;
 };
 
-layer(StageSources.layer)('The client against the stage’s tables of the screens’ generators and effects', (it) => {
+layer(StageCpp.layer)('The client against the stage’s tables of the screens’ generators and effects', (it) => {
   it.effect('gives a layer of each generator the defaults the stage gives it', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
 
       const client = Array.map(GENERATOR_DEFAULTS, ({ generator, ...values }) => {
         const texts = Record.map(values, (value) => {
@@ -139,7 +139,7 @@ layer(StageSources.layer)('The client against the stage’s tables of the screen
 
   it.effect('gives a layer the defaults the stage gives it whatever its generator, and says none for what hangs on it', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
 
       const fields = yield* Effect.fromResult(requireFieldsOnce(LAYER));
 
@@ -154,7 +154,7 @@ layer(StageSources.layer)('The client against the stage’s tables of the screen
 
   it.effect('gives a mask the defaults the stage gives a layer that shows its drawing, and leaves it upright', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
       const starts = layerStarts(sources);
 
       const fields = yield* Effect.fromResult(requireFieldsOnce(LAYER));
@@ -178,7 +178,7 @@ layer(StageSources.layer)('The client against the stage’s tables of the screen
 
   it.effect('gives an effect of each kind the fields its kind reads, with the stage’s defaults', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
 
       const read = yield* pipe(
         Array.map(EFFECTS, ([client, wire]) => {
@@ -202,7 +202,7 @@ layer(StageSources.layer)('The client against the stage’s tables of the screen
 
   it.effect('holds an effect of each kind to its kind’s own ranges, its phaser and swing with it', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* StageSources;
+      const { sources } = yield* StageCpp;
       const stage = effectRanges(sources);
 
       const swings = Record.map(stage, (ranges) => {
