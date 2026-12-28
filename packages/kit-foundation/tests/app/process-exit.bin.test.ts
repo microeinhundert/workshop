@@ -81,7 +81,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
       // Each reader takes one byte before it pauses, so its pause starts with the program's writing and not with the
       // program's start, which a busy machine delays.
       const run = yield* runScript(unindent`
-        slowly() { { dd bs=1 count=1 2> /dev/null; sleep 1; cat; } | wc -c; }
+        slowly() { { dd bs=1 count=1 2> /dev/null; sleep 0.1; cat; } | wc -c; }
         {
           { node "$PROGRAM" 2>&3; echo $? > code; } | slowly > out
         } 3>&1 | slowly > err
@@ -92,17 +92,28 @@ layer(NodeServices.layer)('Process exit', (it) => {
     });
   });
 
-  it.effect('ends a failing program with its code and no word of the pipe where the reader of a stream has gone', () => {
+  it.effect('ends a failing program with its code and no word of the pipe where the reader of standard output has gone', () => {
     return Effect.gen(function* () {
       const run = yield* runScript(unindent`
         { node "$PROGRAM" 2> err; echo $? > code; } | head -c 1 > /dev/null
-        { node "$PROGRAM" 2>&1 > out; echo $? >> code; } | head -c 1 > /dev/null
         cat code
         tr -d 'x\\n' < err
+        wc -c < err
+      `);
+
+      assert.deepStrictEqual(words(run.stdout), ['1', `${OUTPUT_LENGTH}`]);
+    });
+  });
+
+  it.effect('ends a failing program with its code where the reader of standard error has gone, its answer whole', () => {
+    return Effect.gen(function* () {
+      const run = yield* runScript(unindent`
+        { node "$PROGRAM" 2>&1 > out; echo $? > code; } | head -c 1 > /dev/null
+        cat code
         wc -c < out
       `);
 
-      assert.deepStrictEqual(words(run.stdout), ['1', '1', `${OUTPUT_LENGTH}`]);
+      assert.deepStrictEqual(words(run.stdout), ['1', `${OUTPUT_LENGTH}`]);
     });
   });
 
@@ -241,7 +252,7 @@ layer(NodeServices.layer)('Process exit', (it) => {
               exitProcess(2);
               throw new Error('too late');
             }
-          }, 50);
+          }, 20);
 
           stdout.write('x'.repeat(${OUTPUT_LENGTH}));
         `,

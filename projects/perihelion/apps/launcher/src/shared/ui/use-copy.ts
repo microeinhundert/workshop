@@ -2,6 +2,7 @@ import { Duration, Effect, Function, MutableRef } from 'effect';
 import { useEffect, useState } from 'react';
 
 import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
+import { usePause } from '#src/shared/lib/use-pause.ts';
 
 /**
  * What became of the last press: nothing yet or nothing any more, the text is on the clipboard, or it is not.
@@ -44,53 +45,19 @@ const outcomeOf = (copy: CopyText, text: string) => {
 };
 
 /**
- * A press, and what became of it. Two presses are never the same one, though the same became of them.
- */
-interface CopyPress {
-  readonly outcome: CopyOutcome;
-}
-
-/**
- * Keeps what became of the last press, for as long as it is said.
- */
-const useLastPress = () => {
-  const [last, setLast] = useState<CopyPress>({
-    outcome: 'none',
-  });
-
-  useEffect(() => {
-    const waiting = new AbortController();
-
-    if (last.outcome !== 'none') {
-      const forget = Effect.sync(() => {
-        setLast({
-          outcome: 'none',
-        });
-      });
-
-      Effect.runFork(Effect.delay(forget, SAID_FOR), {
-        signal: waiting.signal,
-      });
-    }
-
-    return () => {
-      waiting.abort();
-    };
-  }, [last]);
-
-  return {
-    last,
-    setLast,
-  };
-};
-
-/**
  * Copies a text when it is asked to, and says for a while what became of that. Each press is said anew, for as long,
- * and one that ends after a later one is not said at all.
+ * and one that ends after a later one, or after the component has gone, is not said at all.
  */
 export const useCopy = (copy: CopyText, text: string): Copying => {
-  const { last, setLast } = useLastPress();
+  const [outcome, setOutcome] = useState<CopyOutcome>('none');
   const copying = useMutableRef(new AbortController());
+  const said = usePause(SAID_FOR);
+
+  useEffect(() => {
+    return () => {
+      MutableRef.get(copying).abort();
+    };
+  }, [copying]);
 
   return {
     copy: () => {
@@ -98,16 +65,17 @@ export const useCopy = (copy: CopyText, text: string): Copying => {
 
       const { signal } = MutableRef.setAndGet(copying, new AbortController());
 
-      const said = Effect.map(outcomeOf(copy, text), (outcome) => {
-        setLast({
-          outcome,
+      const copied = Effect.map(outcomeOf(copy, text), (became) => {
+        setOutcome(became);
+        said.start(() => {
+          setOutcome('none');
         });
       });
 
-      Effect.runFork(said, {
+      Effect.runFork(copied, {
         signal,
       });
     },
-    outcome: last.outcome,
+    outcome,
   };
 };

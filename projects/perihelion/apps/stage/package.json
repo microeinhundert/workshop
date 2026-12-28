@@ -31,6 +31,7 @@
     "unreal:editor": "node src/app/cli.ts editor",
     "unreal:game": "node src/app/cli.ts game",
     "unreal:generate": "node src/app/cli.ts generate",
+    "unreal:global-shaders": "node src/app/cli.ts global-shaders",
     "unreal:lint": "node src/app/cli.ts lint",
     "unreal:mcp": "node src/app/cli.ts mcp",
     "unreal:remote": "node src/app/cli.ts remote",

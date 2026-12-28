@@ -26,13 +26,17 @@ export interface ScreenHands extends ButtonHands {
    */
   readonly notice: ButtonHands;
   /**
+   * The hand was taken from the timeline before it let go.
+   */
+  readonly onCancel: () => void;
+  /**
    * Follows the hand on the timeline, in seconds of the Show.
    */
   readonly onHold: (seconds: number) => void;
   /**
-   * The hand has let go of the timeline.
+   * The hand has let go of the timeline, at this second of the Show.
    */
-  readonly onRelease: () => void;
+  readonly onRelease: (seconds: number) => void;
 }
 
 /**
@@ -50,6 +54,7 @@ const NO_BUTTON_HANDS: ButtonHands = {
 export const NO_HANDS: ScreenHands = {
   ...NO_BUTTON_HANDS,
   notice: NO_BUTTON_HANDS,
+  onCancel: Function.constVoid,
   onHold: Function.constVoid,
   onRelease: Function.constVoid,
 };

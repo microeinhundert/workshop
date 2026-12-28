@@ -7,13 +7,15 @@
  * the files it saved in, the folder the build tool writes the compile database of the lint to, the folder the engine's
  * MCP client writes the record of a call to, the folder the agent-mode runs the commands read (the Generator, the
  * tests, a capture) write their own log and result file to, the folder of the engine line every engine run of the host
- * takes its turn on, and the folder of the C++ sources, whose steps of the Generator the command line lists.
+ * takes its turn on, the folder of the C++ sources, whose steps of the Generator the command line lists, the folder of
+ * the shaders, and the folder the engine writes the global shaders it compiled for a check to.
  */
 export interface StageLayout {
   readonly automationReport: string;
   readonly buildFiles: string;
   readonly captures: string;
   readonly content: string;
+  readonly cookedShaders: string;
   readonly editorModules: string;
   readonly engineLine: string;
   readonly firstRunContent: string;
@@ -24,5 +26,6 @@ export interface StageLayout {
   readonly root: string;
   readonly runFiles: string;
   readonly savedList: string;
+  readonly shaders: string;
   readonly sources: string;
 }

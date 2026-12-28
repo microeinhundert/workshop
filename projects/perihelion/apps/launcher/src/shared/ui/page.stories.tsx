@@ -5,7 +5,7 @@ import { expect } from 'storybook/test';
 import { placeOf } from '#.storybook/place-of-words.ts';
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, SMALLEST_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { FactList } from '#src/shared/ui/fact-list.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
 import { Lines } from '#src/shared/ui/lines.tsx';
@@ -24,10 +24,12 @@ import { Title } from '#src/shared/ui/title.tsx';
  * - A button is half the first column wide, alone as well as beside another, so every page has the same buttons, and
  *   one more can join while the page stands.
  * - It has three groups with one space between them. The window's height never takes from it: the name below does.
+ *
+ * @summary A screen to read and decide on before a person presses; where they only watch, take the poster.
  */
 const meta = preview.meta({
   args: {
-    actions: <Button buttonRef={null} isBusy={false} label="Try again" look="main" onPress={Function.constVoid} size="normal" />,
+    actions: <ButtonCommand buttonRef={null} isBusy={false} label="Try again" look="main" onPress={Function.constVoid} size="normal" />,
     facts: <FactList caption={Option.none()} facts={[['Check your internet connection, then try again.'], ['What has arrived so far is kept.']]} />,
     factsAnchor: 'facts',
     lead: <Lead lines={['The Launcher couldn’t reach the download.']} tone="plain" />,
@@ -65,8 +67,8 @@ export const Choice = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Yes, send reports" look="other" onPress={Function.constVoid} size="normal" />
-        <Button buttonRef={null} isBusy={false} label="No, send nothing" look="other" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Yes, send reports" look="other" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="No, send nothing" look="other" onPress={Function.constVoid} size="normal" />
       </>
     ),
     facts: (
@@ -103,7 +105,7 @@ const JoinedButtons = (): ReactElement => {
 
   return (
     <>
-      <Button
+      <ButtonCommand
         buttonRef={null}
         isBusy={false}
         label="Try again"
@@ -113,7 +115,7 @@ const JoinedButtons = (): ReactElement => {
         }}
         size="normal"
       />
-      {isJoined && <Button buttonRef={null} isBusy={false} label="Restart to update" look="main" onPress={Function.constVoid} size="normal" />}
+      {isJoined && <ButtonCommand buttonRef={null} isBusy={false} label="Restart to update" look="main" onPress={Function.constVoid} size="normal" />}
     </>
   );
 };
@@ -162,8 +164,8 @@ export const Refused = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Play with softened flashes" look="main" onPress={Function.constVoid} size="normal" />
-        <Button buttonRef={null} isBusy={false} label="Play with full flashes" look="other" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Play with softened flashes" look="main" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Play with full flashes" look="other" onPress={Function.constVoid} size="normal" />
       </>
     ),
     note: <Note lines={['That didn’t work. Try again,', 'or close the Stage and start it again.']} tone="alert" />,

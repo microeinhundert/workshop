@@ -21,6 +21,13 @@ const painted = async () => {
 };
 
 /**
+ * The notice at rest.
+ */
+const NOTICE = {
+  name: 'Stage 1.4.0',
+};
+
+/**
  * What holds on every screen, in the corner of the window: a label with one number or one word. What there is to know
  * beside it shows under the pointer, with the keyboard on it and after a tap: what follows from it, a part for each
  * thing it is about, and below that the versions in use, which can be copied for whoever asks which one a person has.
@@ -32,6 +39,8 @@ const painted = async () => {
  *   new is there. At rest it is as quiet as the line beside it.
  * - It grows away from what stands beside it, so that nothing moves as its words change.
  * - A screen reader is told what is new, once, and never a percent.
+ *
+ * @summary Says on every screen what is installed and what is newer; what goes on behind a page goes into the status.
  */
 const meta = preview.meta({
   args: {
@@ -63,9 +72,7 @@ AtRest.test('lets none of the light through its word', async ({ canvas }) => {
 });
 
 AtRest.test('shows its details while the pointer is over it or over them', async ({ canvas, step, userEvent }) => {
-  const notice = canvas.getByRole('button', {
-    name: 'Stage 1.4.0',
-  });
+  const notice = canvas.getByRole('button', NOTICE);
 
   await hidden(canvas);
 
@@ -86,9 +93,7 @@ AtRest.test('shows its details while the pointer is over it or over them', async
 });
 
 AtRest.test('keeps its details to itself where it comes under a pointer that rests', async ({ canvas, step }) => {
-  const notice = canvas.getByRole('button', {
-    name: 'Stage 1.4.0',
-  });
+  const notice = canvas.getByRole('button', NOTICE);
 
   await step('it comes under the pointer and shows nothing', async () => {
     await fireEvent.pointerOver(notice);
@@ -103,9 +108,7 @@ AtRest.test('keeps its details to itself where it comes under a pointer that res
 });
 
 AtRest.test('keeps its details away after Escape while the pointer stays on it', async ({ canvas, step, userEvent }) => {
-  const notice = canvas.getByRole('button', {
-    name: 'Stage 1.4.0',
-  });
+  const notice = canvas.getByRole('button', NOTICE);
 
   await step('the pointer over it shows them', async () => {
     await userEvent.hover(notice);
@@ -125,15 +128,19 @@ AtRest.test('keeps its details away after Escape while the pointer stays on it',
 });
 
 AtRest.test('shows and describes itself with the keyboard on it, and Escape hides its details alone', async ({ canvas, step }) => {
-  const notice = canvas.getByRole('button', {
-    name: 'Stage 1.4.0',
-  });
+  const notice = canvas.getByRole('button', NOTICE);
 
   await step('Tab goes to it and shows its details, which describe it', async () => {
     await pressKeys('{Tab}');
     await expect(notice).toHaveFocus();
     await shown(canvas);
     await expect(notice).toHaveAccessibleDescription('Newer versions arrive by themselves. Launcher 0.1.0 Stage 1.4.0');
+  });
+
+  await step('Escape with Shift, Option, Control or Command leaves them there', async () => {
+    await pressKeys('{Shift>}{Escape}{/Shift}{Alt>}{Escape}{/Alt}{Control>}{Escape}{/Control}{Meta>}{Escape}{/Meta}');
+    await painted();
+    await expect(notice).toHaveAttribute('aria-expanded', 'true');
   });
 
   await step('Escape hides them, and the focus stays', async () => {
@@ -147,9 +154,7 @@ AtRest.test('keeps its details after a tap until something else is tapped', asyn
   await step('a tap on it shows them', async () => {
     await userEvent.pointer({
       keys: '[TouchA]',
-      target: canvas.getByRole('button', {
-        name: 'Stage 1.4.0',
-      }),
+      target: canvas.getByRole('button', NOTICE),
     });
     await shown(canvas);
   });
@@ -200,11 +205,7 @@ AtRest.test('takes the keyboard back from its details as Escape hides them', asy
     await pressKeys('{Tab}');
     await pressKeys('{Escape}');
     await hidden(canvas);
-    await expect(
-      canvas.getByRole('button', {
-        name: 'Stage 1.4.0',
-      }),
-    ).toHaveFocus();
+    await expect(canvas.getByRole('button', NOTICE)).toHaveFocus();
   });
 });
 
@@ -212,11 +213,7 @@ AtRest.test('keeps its details after a press while the versions are selected by 
   const version = canvas.getByText('Launcher 0.1.0');
 
   await step('a press on it shows them', async () => {
-    await userEvent.click(
-      canvas.getByRole('button', {
-        name: 'Stage 1.4.0',
-      }),
-    );
+    await userEvent.click(canvas.getByRole('button', NOTICE));
     await shown(canvas);
   });
 

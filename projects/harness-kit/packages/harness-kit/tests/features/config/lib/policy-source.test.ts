@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { CONFIG_LOAD_DEADLINE } from '@microeinhundert/kit-foundation';
-import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING_MODULE, moduleStarted, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber, Function, Layer, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -121,11 +121,12 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
   it.effect('gives the broken configuration Policies when the configuration does not load within the deadline', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
-        'harness.config.ts': 'await new Promise(() => {});\nexport default { policies: [] };\n',
+        'harness.config.ts': HANGING_MODULE,
       });
 
       const fiber = yield* forkUntilSleeping(configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root)), CONFIG_LOAD_DEADLINE);
 
+      yield* moduleStarted(root);
       yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
       const list = yield* Fiber.join(fiber);
 

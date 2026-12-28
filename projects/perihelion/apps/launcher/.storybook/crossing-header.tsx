@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode, useState } from 'react';
 
-import { Button, type ButtonLook } from '#src/shared/ui/button.tsx';
+import { ButtonCommand, type ButtonLook } from '#src/shared/ui/button.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 
 /**
@@ -23,7 +23,7 @@ interface CrossingProps {
  * A button of the header that leads to the other side.
  */
 const Crossing = ({ label, look, onPress }: CrossingProps): ReactElement => {
-  return <Button buttonRef={null} isBusy={false} label={label} look={look} onPress={onPress} size="small" />;
+  return <ButtonCommand buttonRef={null} isBusy={false} label={label} look={look} onPress={onPress} size="small" />;
 };
 
 /**
