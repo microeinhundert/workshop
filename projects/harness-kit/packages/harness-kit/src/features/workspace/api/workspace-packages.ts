@@ -24,7 +24,7 @@ interface WorkspaceSelection {
 /**
  * Whether a package name is in the selection's scope.
  */
-const inScope = (scope: Option.Option<string>, name: string) => {
+const isInScope = (scope: Option.Option<string>, name: string) => {
   return Option.match(scope, {
     onNone: Function.constTrue,
     onSome: (prefix) => {
@@ -58,6 +58,6 @@ export const workspacePackages = Effect.fn('workspacePackages')(function* (root:
   const workspaces = yield* selectedWorkspaces(root, manifests);
 
   return Array.filter(workspaces, ({ name }) => {
-    return inScope(scope, name);
+    return isInScope(scope, name);
   });
 });

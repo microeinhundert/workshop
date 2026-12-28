@@ -4,7 +4,7 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { knownToGit } from '#src/features/paths/api/git-known-name.ts';
 import { toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
-import { formatTimestamp, parseTimestamp, timestampText, withinWindow } from '#src/features/paths/model/file-timestamp.ts';
+import { formatTimestamp, isWithinWindow, parseTimestamp, timestampText } from '#src/features/paths/model/file-timestamp.ts';
 import type { NewFileOptions } from '#src/features/paths/model/new-file-options.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
@@ -78,7 +78,7 @@ const timestampRefusal = (options: NewFileOptions, { now, text, write }: Stamped
 
   if (
     Option.exists(time, (stamp) => {
-      return withinWindow(stamp, now, window);
+      return isWithinWindow(stamp, now, window);
     })
   ) {
     return Option.none();

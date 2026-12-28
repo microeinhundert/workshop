@@ -7,7 +7,7 @@ import { cachedVersions } from '#src/features/plugins/api/plugin-cache.ts';
 import { type InstalledPlugin, installedPlugins } from '#src/features/plugins/api/plugin-installs.ts';
 import { type PluginFreshnessOptions, type PluginFreshnessSettings, pluginFreshnessSettings } from '#src/features/plugins/model/plugin-freshness-options.ts';
 import { isChecked, staleNote, type StalePlugin } from '#src/features/plugins/model/plugin-freshness.ts';
-import { newestVersion, olderThan } from '#src/features/plugins/model/plugin-version.ts';
+import { isOlderThan, newestVersion } from '#src/features/plugins/model/plugin-version.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { claudeConfigFolder } from '#src/shared/lib/claude-config-folder.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
@@ -24,7 +24,7 @@ const staleness = Effect.fnUntraced(function* (config: string, plugin: Installed
   const newest = newestVersion(Array.getSomes([cache, marketplace]));
 
   return Option.flatMap(newest, (newer): Option.Option<StalePlugin> => {
-    if (!olderThan(plugin.version, newer)) {
+    if (!isOlderThan(plugin.version, newer)) {
       return Option.none();
     }
 

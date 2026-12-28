@@ -45,7 +45,7 @@ export const isValid = (report: PluginReport, strict: boolean) => {
 /**
  * Whether every checked plugin passes.
  */
-export const allValid = (plugins: readonly CheckedPlugin[], strict: boolean) => {
+export const areAllValid = (plugins: readonly CheckedPlugin[], strict: boolean) => {
   return Array.every(plugins, (plugin) => {
     return isValid(plugin.report, strict);
   });
@@ -227,7 +227,7 @@ export const jsonOutput = (plugins: readonly CheckedPlugin[], verdict: Verdict):
     }),
     strict: verdict.strict,
     target: verdict.target,
-    valid: allValid(plugins, verdict.strict),
+    valid: areAllValid(plugins, verdict.strict),
   };
 };
 

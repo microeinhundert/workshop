@@ -168,7 +168,7 @@ const STREAM_EDITORS = LookupTable.make<'awk' | 'gawk' | 'gsed' | 'mawk' | 'nawk
  * editor, nor `perl` and `ruby` where they run a program of their own. A file the program's text itself names (the `w`
  * of `sed`, a `print > "file"` of `awk`) is not read.
  */
-export const onlyFilters = (program: string, args: readonly string[]) => {
+export const filtersOnly = (program: string, args: readonly string[]) => {
   return Option.exists(STREAM_EDITORS.lookup(program), ({ filters, grammar, inPlace }) => {
     const { options } = readArguments(args, grammar);
 

@@ -38,7 +38,7 @@ const bindingOf = (references: References, node: ESTree.Node): Option.Option<Var
  * The test of a step that reads one of the guards, bare (`Array.isReadonlyArrayNonEmpty`) or as a call
  * (`Predicate.isTupleOf(2)`).
  */
-const guardStepOf = (references: References, paths: readonly string[]): Predicate.Predicate<ESTree.Node> => {
+const readsGuardOf = (references: References, paths: readonly string[]): Predicate.Predicate<ESTree.Node> => {
   return (step) => {
     if (isReferenceTo(references, step, paths)) {
       return true;
@@ -54,7 +54,7 @@ const guardStepOf = (references: References, paths: readonly string[]): Predicat
  * returns a plain `boolean`. `isBinding` tells the binding.
  */
 const appliesGuard = (references: References, paths: readonly string[], isBinding: Predicate.Predicate<ESTree.Node>): Predicate.Predicate<ESTree.Node> => {
-  const isStep = guardStepOf(references, paths);
+  const isStep = readsGuardOf(references, paths);
 
   return (node) => {
     if (node.type !== 'CallExpression') {

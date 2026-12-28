@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { readLinterRecord, writeLinterRecord } from '#src/features/lint/lib/linter-records.ts';
 import { type LintStop, lintWith, type PlannedLinter } from '#src/features/lint/lib/linter-run.ts';
 import type { ObjectingLinter } from '#src/features/lint/model/lint-answer.ts';
-import { onlyUnfinished, wasEnded } from '#src/features/lint/model/lint-problem.ts';
+import { hasTimedOut, holdsOnlyUnfinished } from '#src/features/lint/model/lint-problem.ts';
 import { lintedSubject, linterState, type LintSubject } from '#src/features/lint/model/lint-subject.ts';
 import { countLinter, hasPassed, passedOn } from '#src/features/lint/model/linter-record.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -99,8 +99,8 @@ const countProblems = Effect.fnUntraced(function* ({ after, stop }: RanLinter, p
   const before = yield* readLinterRecord(stop, linter);
 
   const { answer, record } = countLinter(before, {
-    holds: stop.failMode === 'closed' || !onlyUnfinished(problems),
-    isUnfinished: wasEnded(problems),
+    holds: stop.failMode === 'closed' || !holdsOnlyUnfinished(problems),
+    isUnfinished: hasTimedOut(problems),
     state,
   });
 

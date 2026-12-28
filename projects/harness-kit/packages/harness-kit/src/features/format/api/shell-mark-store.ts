@@ -352,7 +352,7 @@ export interface ShellWritten {
 /**
  * Whether what a `Bash` call wrote names any file.
  */
-export const wroteAny = ({ files }: ShellWritten) => {
+export const hasWrittenFiles = ({ files }: ShellWritten) => {
   return Array.isReadonlyArrayNonEmpty(files);
 };
 
@@ -383,6 +383,6 @@ export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, owne
       files,
       folder: counterpart,
     },
-    wroteAny,
+    hasWrittenFiles,
   );
 });

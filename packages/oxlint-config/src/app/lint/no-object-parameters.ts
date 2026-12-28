@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
-import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatches } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, keywordMatcher, matchesResolvedType } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Matches `object`, alone, parenthesized or in a union.
@@ -22,7 +22,7 @@ export const noObjectParameters = defineRule({
      */
     const checkParameter = (parameter: ESTree.ParamPattern) => {
       const annotation = Option.filter(parameterTypeAnnotation(parameter), ({ typeAnnotation }) => {
-        return resolvedTypeMatches(typeAnnotation, environment, OBJECT_TYPE);
+        return matchesResolvedType(typeAnnotation, environment, OBJECT_TYPE);
       });
 
       if (Option.isNone(annotation)) {

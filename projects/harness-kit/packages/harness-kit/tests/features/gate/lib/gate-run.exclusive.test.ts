@@ -4,7 +4,7 @@ import { TestConsole } from 'effect/testing';
 
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { GateNameSchema } from '#src/features/gate/model/gate.ts';
-import { awaitStarted, exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, locksIn, onlyRunFile, otherCopy, printedBefore, printedLines, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
+import { awaitStarted, exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, isPrintedBefore, locksIn, onlyRunFile, otherCopy, printedLines, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,
@@ -38,8 +38,8 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
       const locks = yield* locksIn(store);
 
       assert.strictEqual(second, 0, 'the second command ran before the first command ended');
-      assert.isTrue(printedBefore(lines, 'second · log', 'second queued behind first.'));
-      assert.isTrue(printedBefore(lines, 'second queued behind first.', 'second started'));
+      assert.isTrue(isPrintedBefore(lines, 'second · log', 'second queued behind first.'));
+      assert.isTrue(isPrintedBefore(lines, 'second queued behind first.', 'second started'));
       assert.deepStrictEqual(locks, []);
     });
   });
@@ -132,7 +132,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
 
       const lines = yield* printedLines;
 
-      assert.isTrue(printedBefore(lines, 'second queued behind first.', 'second started'));
+      assert.isTrue(isPrintedBefore(lines, 'second queued behind first.', 'second started'));
     });
   });
 

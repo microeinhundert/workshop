@@ -45,7 +45,7 @@ export const measureWideElements = (): readonly WideElement[] => {
    * Whether an ancestor of the element below the body scrolls, clips or fixes it; `escaping` while the element's
    * containing block is still above, which an ancestor that is not positioned does not clip.
    */
-  const heldIn = (element: Element, escaping: boolean): boolean => {
+  const isHeldIn = (element: Element, escaping: boolean): boolean => {
     const parent = element.parentElement;
 
     if (parent === null || parent === document.body) {
@@ -59,14 +59,14 @@ export const measureWideElements = (): readonly WideElement[] => {
       return true;
     }
 
-    return heldIn(parent, positioned ? position === 'absolute' : escaping);
+    return isHeldIn(parent, positioned ? position === 'absolute' : escaping);
   };
 
   return [...document.body.querySelectorAll('*')].flatMap((element) => {
     const { right } = element.getBoundingClientRect();
     const { position } = getComputedStyle(element);
 
-    if (right <= viewportWidth || position === 'fixed' || heldIn(element, position === 'absolute')) {
+    if (right <= viewportWidth || position === 'fixed' || isHeldIn(element, position === 'absolute')) {
       return [];
     }
 

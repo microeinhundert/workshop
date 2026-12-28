@@ -14,10 +14,12 @@
     const isOld = node.name === 'oldName' && Option.isSome(resolveVariable(context.sourceCode, node));
 
     if (isOld) {
-      context.report({ fix: (fixer) => fixer.replaceText(node, 'newName'), messageId: 'rename', node });
+      context.report({ fix: (fixer) => fixer.replaceTextRange([node.range[0], node.range[0] + node.name.length], 'newName'), messageId: 'rename', node });
     }
   },
   ```
+
+  The fixer replaces only the name, because the range of a declaration's identifier includes its type annotation (`node.typeAnnotation`), which replacing the whole node would drop.
 
 ## The order of keys
 

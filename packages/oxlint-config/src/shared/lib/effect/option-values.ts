@@ -70,7 +70,7 @@ const dualArity = (references: References, call: ESTree.CallExpression): Option.
 /**
  * Whether a call returns an `Option`: a call of an `Option` constructor, or of a dual one in its data-first form.
  */
-const callReturnsOption = (references: References, call: ESTree.CallExpression): boolean => {
+const returnsOption = (references: References, call: ESTree.CallExpression): boolean => {
   return (
     isReferenceTo(references, call.callee, OPTION_CONSTRUCTORS) ||
     Option.exists(dualArity(references, call), (arity) => {
@@ -83,7 +83,7 @@ const callReturnsOption = (references: References, call: ESTree.CallExpression):
  * Whether a call returns a function that returns an `Option`: a lift into `Option`, or a dual `Option` function in its
  * data-last form.
  */
-export const callReturnsOptionFunction = (references: References, call: ESTree.CallExpression): boolean => {
+export const returnsOptionFunction = (references: References, call: ESTree.CallExpression): boolean => {
   return (
     isReferenceTo(references, call.callee, OPTION_LIFTS) ||
     Option.exists(dualArity(references, call), (arity) => {
@@ -98,7 +98,7 @@ export const callReturnsOptionFunction = (references: References, call: ESTree.C
 export const isOptionExpression = (references: References, expression: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(expression)).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return callReturnsOption(references, call);
+      return returnsOption(references, call);
     }),
     Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
       return isOptionExpression(references, consequent) || isOptionExpression(references, alternate);

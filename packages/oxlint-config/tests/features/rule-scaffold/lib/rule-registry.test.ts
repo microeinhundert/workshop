@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, String } from 'effect';
 
-import { type NewRule, registerRule, registryHasRoom, registryParts, RuleArea } from '#src/features/rule-scaffold/lib/rule-registry.ts';
+import { hasRoomForRule, type NewRule, registerRule, registryParts, RuleArea } from '#src/features/rule-scaffold/lib/rule-registry.ts';
 import { unindented } from '#src/shared/lib/unindented.ts';
 
 /**
@@ -72,8 +72,8 @@ describe('the rule registry', () => {
       note: Option.none(),
     };
 
-    assert.isTrue(registryHasRoom(String.concat(REGISTRY, padding(100)), rule));
-    assert.isFalse(registryHasRoom(String.concat(REGISTRY, padding(250)), rule));
+    assert.isTrue(hasRoomForRule(String.concat(REGISTRY, padding(100)), rule));
+    assert.isFalse(hasRoomForRule(String.concat(REGISTRY, padding(250)), rule));
   });
 
   it('registers a rule between its neighbours, its import among theirs', () => {

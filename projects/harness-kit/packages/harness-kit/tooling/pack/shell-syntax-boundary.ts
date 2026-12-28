@@ -66,7 +66,7 @@ const importedPath = (file: string, specifier: string): Option.Option<string> =>
 /**
  * Whether a module lies in the shell parser's chunk.
  */
-const inChunk = (file: string) => {
+const isInChunk = (file: string) => {
   return SHELL_SYNTAX_CHUNK.test(file);
 };
 
@@ -81,7 +81,7 @@ const boundaryImports = (file: string, program: Node): readonly string[] => {
     }
 
     const crosses = Option.exists(importedPath(file, statement.source.value), (imported) => {
-      return inChunk(imported) !== inChunk(file);
+      return isInChunk(imported) !== isInChunk(file);
     });
 
     if (!crosses) {

@@ -2,7 +2,7 @@ import { Array, Effect, Option, pipe, Result } from 'effect';
 
 import { type FilesHistory, observeNamedRelease, siblingAmong, unreleasedDeployments, wellFormedDeployments } from '#src/features/observe/lib/observe-files.ts';
 import { READ_CONCURRENCY } from '#src/features/observe/lib/observed-facts.ts';
-import { heldByNpm, isFilesDeployment } from '#src/features/observe/model/deployments.ts';
+import { isFilesDeployment, isHeldByNpm } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, RemovedFiles } from '#src/features/observe/model/observed-state.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
@@ -71,7 +71,7 @@ const observeRemoved = Effect.fnUntraced(function* (history: FilesHistory) {
     concurrency: READ_CONCURRENCY,
   });
 
-  const isHeld = heldByNpm(deployments, workspace);
+  const isHeld = isHeldByNpm(deployments, workspace);
 
   const removed: RemovedFiles = {
     deployments: ofFiles,

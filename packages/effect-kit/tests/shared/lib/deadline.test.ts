@@ -55,7 +55,7 @@ describe('Deadline', () => {
       const schedule = Schedule.forever.pipe(forAtMost(LIMIT));
       const runs = yield* Ref.make(0);
 
-      const slowRun = Effect.andThen(Effect.sleep(Duration.seconds(6)), Ref.update(runs, Number.increment)).pipe(Effect.repeat(schedule));
+      const slowRun = Ref.update(runs, Number.increment).pipe(Effect.delay(Duration.seconds(6)), Effect.repeat(schedule));
 
       const fiber = yield* Effect.forkChild(Effect.andThen(slowRun, slowRun));
       yield* TestClock.adjust(Duration.minutes(1));

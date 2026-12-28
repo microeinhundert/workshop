@@ -4,7 +4,7 @@ import { ConfigProvider, Effect, Layer } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { captureMessage, layerConfig } from '#src/app/sentry.ts';
-import { makeRecordingSentry, sentText, TEST_DSN } from '#tests/helpers/recording-sentry.ts';
+import { holdsText, makeRecordingSentry, TEST_DSN } from '#tests/helpers/recording-sentry.ts';
 
 /**
  * Captures a message under the layer `layerConfig` builds from the given settings, and answers the envelopes sent.
@@ -29,8 +29,8 @@ describe('the configuration layer', () => {
       });
 
       assert.strictEqual(sent.length, 1);
-      assert.isTrue(sentText(sent, '"environment":"staging"'));
-      assert.isTrue(sentText(sent, '"release":"shop@2.0.0"'));
+      assert.isTrue(holdsText(sent, '"environment":"staging"'));
+      assert.isTrue(holdsText(sent, '"release":"shop@2.0.0"'));
     });
   });
 

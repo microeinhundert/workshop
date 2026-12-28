@@ -184,12 +184,12 @@ export const withDerived = (gates: readonly Gate[], derived: readonly Gate[]) =>
   /**
    * Whether two gates run the same command line.
    */
-  const sameRun = (first: Gate, second: Gate) => {
+  const isSameRun = (first: Gate, second: Gate) => {
     return first.run === second.run;
   };
 
-  const added = Array.filter(Array.dedupeWith(derived, sameRun), (gate) => {
-    return !Array.containsWith(sameRun)(gates, gate);
+  const added = Array.filter(Array.dedupeWith(derived, isSameRun), (gate) => {
+    return !Array.containsWith(isSameRun)(gates, gate);
   });
 
   return Array.appendAll(gates, added);

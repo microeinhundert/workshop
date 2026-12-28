@@ -59,7 +59,7 @@ export const hasPassed = (record: Option.Option<LinterRecord>, subject: string) 
 /**
  * Whether a linter was ended because the time was up when it last ran.
  */
-export const ranOutOfTime: Predicate.Predicate<Option.Option<LinterRecord>> = Option.exists(LinterRecordSchema.guards.Unfinished);
+export const hasRunOutOfTime: Predicate.Predicate<Option.Option<LinterRecord>> = Option.exists(LinterRecordSchema.guards.Unfinished);
 
 /**
  * What a linter that objects does to the stop: what a new state does (`blockAnswer`), or `repeats` the state it last

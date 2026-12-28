@@ -2,7 +2,7 @@ import { Array, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { readsOfDeclared } from '../declared-reads.ts';
-import { isNodeOfType, isRuntimeFunction, listContainsNode, parentOfType, type PropertyNode } from '../node-types.ts';
+import { isNodeOfType, isRuntimeFunction, listsNode, parentOfType, type PropertyNode } from '../node-types.ts';
 import { referencePath, type References } from '../references.ts';
 import { staticKeyName } from '../static-name.ts';
 import { isEffectFnCall } from './effect-fn-body.ts';
@@ -73,7 +73,7 @@ const isRunThere = (references: References, read: ESTree.Node): boolean => {
       return true;
     }
 
-    return listContainsNode(call.arguments, read) && runsItsHandlers(references, call);
+    return listsNode(call.arguments, read) && runsItsHandlers(references, call);
   });
 };
 

@@ -5,7 +5,7 @@ import { platformFlag } from '#src/app/cli/platform-flag.ts';
 import { PLATFORMS } from '#src/app/platforms.ts';
 import { validatePlugins } from '#src/features/plugin/lib/plugin-validation.ts';
 import { requireCatalog, type Target, TargetSchema } from '#src/features/plugin/model/check-options.ts';
-import { allValid, type CheckedPlugin, invalidMessage, jsonOutput, JsonOutputSchema, textOutput } from '#src/features/plugin/model/plugin-report.ts';
+import { areAllValid, type CheckedPlugin, invalidMessage, jsonOutput, JsonOutputSchema, textOutput } from '#src/features/plugin/model/plugin-report.ts';
 import { validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
@@ -122,7 +122,7 @@ export const validatePluginCommand = Command.make(
       target: input.target,
     });
 
-    if (!allValid(plugins, input.strict)) {
+    if (!areAllValid(plugins, input.strict)) {
       return yield* validationFailed(invalidMessage(plugins, input.strict));
     }
 

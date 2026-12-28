@@ -223,7 +223,7 @@ export interface AppliedSource {
 /**
  * Whether the repository has what a scope needs.
  */
-const inScope = (scope: RuleScope, traits: RepositoryTraits): boolean => {
+const isInScope = (scope: RuleScope, traits: RepositoryTraits): boolean => {
   return Match.value(scope).pipe(
     Match.when('always', Function.constTrue),
     Match.when('stack', () => {
@@ -244,7 +244,7 @@ export const appliedSources = (sources: readonly RuleSource[], traits: Repositor
     Array.map(sources, (source) => {
       return pipe(
         Option.liftPredicate(source, (candidate) => {
-          return inScope(candidate.scope, traits);
+          return isInScope(candidate.scope, traits);
         }),
         Option.flatMap((candidate) => {
           return Option.all({

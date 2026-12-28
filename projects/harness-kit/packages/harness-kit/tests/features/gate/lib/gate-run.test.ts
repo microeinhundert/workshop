@@ -3,7 +3,7 @@ import { Duration, Effect, Fiber, Layer } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
-import { awaitStarted, exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, locksIn, onlyRunFile, printedBefore, printedLines, runFilesNamed, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
+import { awaitStarted, exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, isPrintedBefore, locksIn, onlyRunFile, printedLines, runFilesNamed, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,
@@ -109,7 +109,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
       const lines = yield* printedLines;
 
       assert.match(lines[0] ?? '', /^harness-kit gate: test · log .+\.log · record .+\.exit$/u);
-      assert.isTrue(printedBefore(lines, '· record', 'test started'));
+      assert.isTrue(isPrintedBefore(lines, '· record', 'test started'));
       assert.strictEqual(lines.at(-1), 'harness-kit gate: test exited 0');
     });
   });

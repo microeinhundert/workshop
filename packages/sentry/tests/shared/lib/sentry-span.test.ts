@@ -3,7 +3,7 @@ import { assertNone } from '@effect/vitest/utils';
 import { Effect, MutableRef } from 'effect';
 
 import { isTransactionSpan } from '#src/shared/lib/sentry-span.ts';
-import { runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+import { holdsText, runWithSentry } from '#tests/helpers/recording-sentry.ts';
 
 describe('the spans of a transaction', () => {
   it.effect('are held nowhere where they end after their root, as those of work that runs on', () => {
@@ -22,8 +22,8 @@ describe('the spans of a transaction', () => {
       );
 
       assert.isTrue(isTransactionSpan(root));
-      assert.isTrue(sentText(sent, '"transaction":"start"'));
-      assert.isFalse(sentText(sent, 'follow'));
+      assert.isTrue(holdsText(sent, '"transaction":"start"'));
+      assert.isFalse(holdsText(sent, 'follow'));
 
       if (isTransactionSpan(root)) {
         assertNone(MutableRef.get(root.transaction.children));

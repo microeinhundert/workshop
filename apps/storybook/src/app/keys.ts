@@ -1,6 +1,6 @@
 import { userEvent } from 'storybook/test';
 
-import { inTestBrowser } from '#src/shared/lib/test-browser.ts';
+import { isInTestBrowser } from '#src/shared/lib/test-browser.ts';
 
 /**
  * Presses keys, written as Testing Library's `keyboard` takes them (`{Tab}`, `{ArrowRight}`, `a`). In a test they are
@@ -8,7 +8,7 @@ import { inTestBrowser } from '#src/shared/lib/test-browser.ts';
  * reader's browser, where nothing can press a key, they are told to the page instead.
  */
 export const pressKeys = async (keys: string): Promise<void> => {
-  if (!inTestBrowser()) {
+  if (!isInTestBrowser()) {
     await userEvent.keyboard(keys);
 
     return;

@@ -164,7 +164,7 @@ const subjectPaths = (scope: ResolveScope, modules: readonly LinkedModule[], roo
   /**
    * Whether a path sits in a workspace's folder.
    */
-  const inWorkspace = (path: string): boolean => {
+  const isInWorkspace = (path: string): boolean => {
     return Array.some(scope.packages, ({ folder }) => {
       return pipe(path, String.startsWith(`${folder}/`));
     });
@@ -173,7 +173,7 @@ const subjectPaths = (scope: ResolveScope, modules: readonly LinkedModule[], roo
   return pipe(
     modules,
     Array.filterMap(({ isTest, path }) => {
-      if (Boolean.every([!isTest, inWorkspace(path), !Array.contains(roots, path)])) {
+      if (Boolean.every([!isTest, isInWorkspace(path), !Array.contains(roots, path)])) {
         return Result.succeed(path);
       }
 

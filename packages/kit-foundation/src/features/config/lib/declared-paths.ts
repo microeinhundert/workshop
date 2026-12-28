@@ -75,7 +75,7 @@ const optionFiles = (options: Schema.Json | undefined): readonly string[] => {
 /**
  * Whether two folders are the same folder, as the loader names them.
  */
-const sameFolderName = (central: string, local: string) => {
+const isSameFolderName = (central: string, local: string) => {
   return central === local;
 };
 
@@ -102,7 +102,7 @@ export interface OverriddenOptions {
  * options alone cannot show. A path the extended entry does not name is left to the constructor's own comparison.
  */
 export const relativeFileLoosenings = (options: OverriddenOptions, folders: DeclaringFolders): readonly string[] => {
-  const sameFolder = Option.getOrElse(Option.zipWith(folders.central, folders.local, sameFolderName), Function.constTrue);
+  const sameFolder = Option.getOrElse(Option.zipWith(folders.central, folders.local, isSameFolderName), Function.constTrue);
 
   if (sameFolder) {
     return [];

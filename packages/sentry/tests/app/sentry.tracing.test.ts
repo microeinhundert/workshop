@@ -4,7 +4,7 @@ import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effe
 
 import { captureMessage, continueTrace, SENTRY_OP_ATTRIBUTE, traceHeaders, withTracePropagation } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
-import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+import { countOf, holdsText, runWithSentry } from '#tests/helpers/recording-sentry.ts';
 
 /**
  * The trace of an incoming request.
@@ -68,11 +68,11 @@ describe('sentry tracing', () => {
         });
 
         assert.strictEqual(sent.length, 1);
-        assert.isTrue(sentText(sent, '"type":"transaction"'));
-        assert.isTrue(sentText(sent, '"transaction":"checkout"'));
-        assert.isTrue(sentText(sent, '"op":"http.server"'));
-        assert.isTrue(sentText(sent, '"description":"reserve stock"'));
-        assert.isTrue(sentText(sent, '"sampled":"true"'));
+        assert.isTrue(holdsText(sent, '"type":"transaction"'));
+        assert.isTrue(holdsText(sent, '"transaction":"checkout"'));
+        assert.isTrue(holdsText(sent, '"op":"http.server"'));
+        assert.isTrue(holdsText(sent, '"description":"reserve stock"'));
+        assert.isTrue(holdsText(sent, '"sampled":"true"'));
       });
     });
 
@@ -153,8 +153,8 @@ describe('sentry tracing', () => {
         });
 
         assert.strictEqual(sent.length, 2);
-        assert.isTrue(sentText(sent, '"type":"event"'));
-        assert.isTrue(sentText(sent, '"trace":{"'));
+        assert.isTrue(holdsText(sent, '"type":"event"'));
+        assert.isTrue(holdsText(sent, '"trace":{"'));
       });
     });
   });
@@ -172,9 +172,9 @@ describe('sentry tracing', () => {
         });
 
         assert.strictEqual(sent.length, 1);
-        assert.isTrue(sentText(sent, INCOMING_TRACE));
-        assert.isTrue(sentText(sent, `"parent_span_id":"${INCOMING_SPAN}"`));
-        assert.isTrue(sentText(sent, '"environment":"prod"'));
+        assert.isTrue(holdsText(sent, INCOMING_TRACE));
+        assert.isTrue(holdsText(sent, `"parent_span_id":"${INCOMING_SPAN}"`));
+        assert.isTrue(holdsText(sent, '"environment":"prod"'));
       });
     });
 
@@ -229,7 +229,7 @@ describe('sentry tracing', () => {
         });
 
         assert.strictEqual(sent.length, 1);
-        assert.isFalse(sentText(sent, INCOMING_TRACE));
+        assert.isFalse(holdsText(sent, INCOMING_TRACE));
       });
     });
   });
