@@ -1,6 +1,6 @@
 # @microeinhundert/perihelion-launcher
 
-The Launcher is the desktop app people play Perihelion with. It downloads the Stage when it is first opened, starts and stops it, warns of its flashing lights, and plays, pauses and seeks its Show. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). It is private.
+The Launcher is the desktop app people play Perihelion with. It downloads the Stage when it is first opened, starts and stops it, warns of its flashing lights, opens its Show with an artist's name, and plays, pauses and seeks it. It is an Electron app for Macs with Apple silicon, built with Effect on React Router ([ADR 0039](../../docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)). It is private.
 
 ![The name Perihelion fills the window, its letters lit by a show. Below it stands "The Stage is ready", with a button that starts the Stage.](tests/pictures/perihelion-launcher-screens-stage-ready.png)
 
@@ -11,6 +11,10 @@ The Launcher is the desktop app people play Perihelion with. It downloads the St
 | Before a Show with flashing lights                                                                                                                                      | Asking about reports                                                                                                                                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![A page warns of flashing lights and offers softened flashes, full flashes and closing the Stage.](tests/pictures/perihelion-launcher-screens-stage-flash-warning.png) | ![A page asks whether to report what goes wrong, lists what a report holds, and offers a yes and a no of equal rank.](tests/pictures/perihelion-launcher-screens-reports-asked-beside-a-ready-stage.png) |
+
+| Before the Show                                                                                                                                                                                                                           | During its Opening                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A page asks "Who is on stage?", with a field for the artist, one for how the name is said, and a switch for the Opening above the button that starts the Show.](tests/pictures/perihelion-launcher-screens-opening-before-the-show.png) | ![The Opening is playing with 11 seconds left. The name is filled with light as far as the Opening is, beside a button to pause and one to skip.](tests/pictures/perihelion-launcher-screens-opening-playing.png) |
 
 ## Usage
 
@@ -55,7 +59,7 @@ npm run package
      --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/stage-1.4.0.tar.gz" \
      --executable Perihelion.app/Contents/MacOS/Perihelion \
      --stage-version 1.4.0 \
-     --api-version 8 \
+     --api-version 12 \
      --platform darwin-arm64 \
      --list releases.json
    ```
@@ -120,13 +124,27 @@ A name is found with its accents and without them, and as an address encodes it,
 
 What is never sent is a picture of the screen, a dump of memory, or what is in the person's files.
 
+### The Opening
+
+A Show that starts from its beginning opens with the [Opening](../docs/content/docs/%28guides%29/lights/opening.mdx), 26 seconds in which the artist's name stands on the LED wall and the [voice](#the-voice) announces it. The Launcher asks for it once the warning of flashing light is answered, on the page "Who is on stage?":
+
+- **Artist** is the name, which the wall shows as it is typed. Without one the wall shows PERIHELION, and the voice welcomes to it.
+- **Say it as** is how the voice says the name, where it gets it wrong. The wall does not show it.
+- **Opening** turns the Opening off, and on again. The choice holds for every Show and is kept in `opening.json`; the page says so where it cannot be saved, and the choice holds until the Launcher quits. Without the Opening nothing is announced and the Show starts on its first beat.
+
+"Start the Show" takes a name of at most 120 characters with something in it that shows. It takes the keyboard to a field that holds another, which says what to do about it.
+
+While the Opening plays, the window counts down to the Show's first beat. "Pause" holds the Opening and "Play" goes on from there. "Skip" ends it within a second, and is not offered while it is held. "Start over" on a paused Opening or Show leads back to the page, with the names still in it. A pause, a move on the timeline and the Show starting over by itself never bring the Opening on.
+
+The words are in `show-screens.ts` and `opening-fields.ts` of `src/pages/launcher-page/`.
+
 ### The voice
 
 The Launcher announces an artist in a voice of its own: "Ladies and gentlemen." and "Please welcome... Daft Punk!", or "Welcome to Perihelion." where no artist is known. It makes the sound on this Mac, in about two seconds, and sends the name nowhere.
 
 It is the voice Vyrmathrax of the open speech model Phonon 31m ([why these](../../docs/research/announcer-voice.md)). The Launcher does not change its depth. It cuts the silence around the words, evens them out with a light compressor and brings each part to the same peak, -1 dB. The hall's reverb is the Stage's to add.
 
-**How a name is said.** The page's "say it as" comes first, then the list of known names in `src/features/announcement/model/known-names.ts` (`deadmau5` is said "dead mouse"), then the name as it is written. A name the voice cannot say gets the generic words: one with a letter that is not Latin, one of signs alone such as `!!!`, or one that takes longer than about five seconds.
+**How a name is said.** What stands in "Say it as" comes first, then the list of known names in `src/features/announcement/model/known-names.ts` (`deadmau5` is said "dead mouse"), then the name as it is written. A name the voice cannot say gets the generic words: one with a letter that is not Latin, one of signs alone such as `!!!`, or one that takes longer than about five seconds.
 
 **How the Stage gets it.** The Launcher starts the Stage with `PERIHELION_ANNOUNCEMENTS_PORT`, a port of 127.0.0.1 that is another one at every start. There an announcement has two files:
 
@@ -135,9 +153,9 @@ It is the voice Vyrmathrax of the open speech model Phonon 31m ([why these](../.
 
 Both are WAV files of 24 kHz, 16 bits and one channel. The ID is 64 hexadecimal digits, and the same words have the same one at every start. A request for an announcement that is still being made is answered once it is there. Anything else is refused, with 404 where the address can be read at all: another path, an ID nobody was given, an announcement that could not be made or was given up, and a request a web page makes.
 
-The voice makes one announcement at a time. Those that are asked for meanwhile wait, and of these only the last is made: a person who tries several names waits for one, not for all of them.
+The voice makes one announcement at a time, and Shows that are asked for at once begin one after the other. What a Show has begun with is made whatever else is asked for, until its Opening has ended or was skipped. Only then is one that still waits given up, as is one whose Show the Stage refused: a person who tries several names waits for one, not for all of them.
 
-**When there is no voice.** Nothing waits for it. `launcher.log` then has a line `announcement_failed` with the reason, or `announcements_not_served` where no port could be opened, in which case the Stage gets no variable.
+**When there is no voice.** Nothing waits for it: the Opening plays without the words, and the window says that it does. `launcher.log` then has a line `announcement_failed` with the reason, or `announcements_not_served` where no port could be opened, in which case the Stage gets no variable.
 
 **What it adds to the app** is 70.5 MB, and all of it may be shipped and sold:
 
@@ -193,7 +211,8 @@ A new space also needs an example on the page about spacing, and a new colour it
 - **It does not update.** A new version of the Launcher is downloaded by hand. An installed Stage stays as it is until a Launcher comes that speaks another version of its API. That Launcher downloads a Stage of its own and does not remove the earlier one ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.
 - **It plays the Show that is built into the Stage.** Tracks of your own and the editor come later.
-- **The voice does not say every name right.** It reads a name as an English speaker would. Only Daft Punk has been heard by a person in this voice. A name it gets wrong needs its "say it as", or a line in the list of known names.
+- **The voice does not say every name right.** It reads a name as an English speaker would. Only Daft Punk has been heard by a person in this voice. A name it gets wrong needs its "Say it as", or a line in the list of known names.
+- **It forgets the names as it quits.** The artist and how the name is said are typed again after that, until Tracks bring them along.
 - **Any program on this Mac can ask for an announcement**, since the port asks for no password. It has to know the ID, which it can work out where it guesses the artist.
 - **A report on its way may still arrive after a no**, where the network already has it. A Stage that runs or is just starting keeps what it was started with, and reports until it is closed.
 - **Sentry sees the address a report comes from**, as every server does. It is told not to keep it, but may derive a city from it, which only the project's settings in Sentry stop.

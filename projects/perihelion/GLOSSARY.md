@@ -209,7 +209,7 @@ One piece of music a person has added to the **Launcher**, with the **Grid** and
 _Avoid_: Song, audio file, lane (which holds **Clips**)
 
 **Announcement**:
-What the **Launcher**'s voice says before a **Show**, by the artist's name or in generic words where none is known: a greeting and a welcome, each a sound of its own. The **Stage** asks for it by an ID.
+What the **Launcher**'s voice says during the **Opening**, by the artist's name or in generic words where none is known: a greeting and a welcome, each a sound of its own. Where the voice gets a name wrong, the person writes how to say it, which the LED wall never shows. The **Stage** asks for it by an ID.
 _Avoid_: Voice-over, jingle, intro
 
 **Grid**:
