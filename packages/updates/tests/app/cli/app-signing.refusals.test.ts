@@ -111,7 +111,7 @@ layer(COMMAND_PLATFORM, {
 
       const { archive, message } = yield* refusedSigning.pipe(Effect.provideService(AppSeal, BROKEN_SEAL), Effect.provideService(AppManifest, other));
 
-      assert.include(message, `${archive} holds a Editor.app whose seal does not hold: a sealed resource is missing or invalid.`);
+      assert.include(message, `The seal of Editor.app in ${archive} does not hold: a sealed resource is missing or invalid.`);
     });
   });
 

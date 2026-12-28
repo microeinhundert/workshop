@@ -84,7 +84,7 @@ const checkSealed = Effect.fnUntraced(function* (file: string, folder: string, b
   yield* appSeal.check(path.join(folder, bundle)).pipe(
     Effect.catchTags({
       SealBroken: (error) => {
-        return refused(`${file} holds a ${bundle} whose seal does not hold: ${error.message}. Sign the app, and pack it from the folder it lies in without its extended attributes: ${packingCommand(path.basename(file), bundle)}`)(error);
+        return refused(`The seal of ${bundle} in ${file} does not hold: ${error.message}. Sign the app, and pack it from the folder it lies in without its extended attributes: ${packingCommand(path.basename(file), bundle)}`)(error);
       },
       SealUnchecked: (error) => {
         return refused(`The seal of ${bundle} in ${file} could not be checked: ${error.message}. An app of macOS is signed for on a Mac`)(error);
