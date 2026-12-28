@@ -3,7 +3,7 @@ import { expect } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, SMALLEST_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { FactList } from '#src/shared/ui/fact-list.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
 import { Lines } from '#src/shared/ui/lines.tsx';
@@ -23,7 +23,7 @@ import { Title } from '#src/shared/ui/title.tsx';
  */
 const meta = preview.meta({
   args: {
-    actions: <Button buttonRef={null} isBusy={false} label="Try again" look="main" onPress={Function.constVoid} size="normal" />,
+    actions: <ButtonCommand buttonRef={null} isBusy={false} label="Try again" look="main" onPress={Function.constVoid} size="normal" />,
     facts: <FactList caption={Option.none()} facts={[['Check your internet connection, then try again.'], ['What has arrived so far is kept.']]} />,
     factsAnchor: 'facts',
     lead: <Lead lines={['The Launcher couldn’t reach the download.']} tone="plain" />,
@@ -61,8 +61,8 @@ export const Choice = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Yes, send reports" look="other" onPress={Function.constVoid} size="normal" />
-        <Button buttonRef={null} isBusy={false} label="No, send nothing" look="other" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Yes, send reports" look="other" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="No, send nothing" look="other" onPress={Function.constVoid} size="normal" />
       </>
     ),
     facts: (
@@ -108,8 +108,8 @@ export const Refused = meta.story({
   args: {
     actions: (
       <>
-        <Button buttonRef={null} isBusy={false} label="Play with softened flashes" look="main" onPress={Function.constVoid} size="normal" />
-        <Button buttonRef={null} isBusy={false} label="Play with full flashes" look="other" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Play with softened flashes" look="main" onPress={Function.constVoid} size="normal" />
+        <ButtonCommand buttonRef={null} isBusy={false} label="Play with full flashes" look="other" onPress={Function.constVoid} size="normal" />
       </>
     ),
     note: <Note lines={['That didn’t work. Try again,', 'or close the Stage and start it again.']} tone="alert" />,

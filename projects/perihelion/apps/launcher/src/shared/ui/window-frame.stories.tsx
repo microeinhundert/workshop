@@ -4,7 +4,7 @@ import { expect, fn } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { REDUCED_MOTION, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { FactList } from '#src/shared/ui/fact-list.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 import { Lead } from '#src/shared/ui/lead.tsx';
@@ -19,7 +19,7 @@ import { WindowFrame } from '#src/shared/ui/window-frame.tsx';
  */
 const PAGE = (
   <Page
-    actions={<Button buttonRef={null} isBusy={false} label="Try again" look="main" onPress={Function.constVoid} size="normal" />}
+    actions={<ButtonCommand buttonRef={null} isBusy={false} label="Try again" look="main" onPress={Function.constVoid} size="normal" />}
     facts={<FactList caption={Option.none()} facts={[['Restart the computer, then try again.']]} />}
     factsAnchor="facts"
     lead={<Lead lines={['The Launcher keeps the Stage in its own folder, but couldn’t read or write there.']} tone="plain" />}
@@ -46,7 +46,7 @@ const meta = preview.meta({
     children: PAGE,
     currency: 'current',
     entrance: 'words',
-    header: <Header link={<Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />} status={null} step={null} />,
+    header: <Header link={<ButtonCommand buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />} status={null} step={null} />,
     leaving: null,
     name: (
       <Name

@@ -18,4 +18,9 @@
     overflow: clip;
     user-select: none;
   }
+
+  /* The rule of the buttons' library, which would write it into the page itself (`Layout` in `root.tsx`). */
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
 }

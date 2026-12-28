@@ -3,7 +3,7 @@ import { expect, fn } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { FORCED_COLORS, Ground, HIGHER_CONTRAST, Row, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 
 /**
  * What a person presses. Its look says how much it asks to be pressed, and nothing else does.
@@ -23,7 +23,7 @@ const meta = preview.meta({
     onPress: fn<() => void>(),
     size: 'normal',
   },
-  component: Button,
+  component: ButtonCommand,
   decorators: [
     (Story) => {
       return (
@@ -85,10 +85,10 @@ export const Looks = meta.story({
   render: ({ look: _look, ...args }) => {
     return (
       <Row>
-        <Button {...args} label="Start" look="slab" />
-        <Button {...args} look="main" />
-        <Button {...args} label="Try again" look="other" />
-        <Button {...args} label="Close the Stage" look="quiet" />
+        <ButtonCommand {...args} label="Start" look="slab" />
+        <ButtonCommand {...args} look="main" />
+        <ButtonCommand {...args} label="Try again" look="other" />
+        <ButtonCommand {...args} label="Close the Stage" look="quiet" />
       </Row>
     );
   },
