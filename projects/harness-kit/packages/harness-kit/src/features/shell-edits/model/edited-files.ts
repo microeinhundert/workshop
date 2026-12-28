@@ -1,10 +1,8 @@
-import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Option, pipe, Predicate, Result, String, Struct } from 'effect';
+import { Array, Function, Match, Option, type Path, pipe, Struct } from 'effect';
 
-import { replacesFiles } from '#src/features/protection/model/copy-targets.ts';
-import { filtersOnly } from '#src/features/protection/model/stream-edits.ts';
-import { resolvedPath } from '#src/shared/model/resolved-path.ts';
-import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
+import { type LineFiles, type LineProgram, linePrograms } from '#src/features/shell-edits/model/line-programs.ts';
+import { placesOneOf } from '#src/features/shell-edits/model/placed-copies.ts';
+import type { ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
  * What the Policy reads of a Bash line: the commands it runs and the files its redirections write.
@@ -12,8 +10,8 @@ import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-c
 type EditingLine = Pick<ScreenedLine, 'commands' | 'writes'>;
 
 /**
- * The tracked files a line edited through code, and through what: the first editor it runs that may write any file, or
- * the programs and redirections that wrote just these.
+ * The tracked files a line edited through code, and through what: the programs and redirections that wrote just these,
+ * and the first editor it runs that may have written any file.
  */
 export interface EditedFiles {
   readonly files: readonly string[];
@@ -21,157 +19,74 @@ export interface EditedFiles {
 }
 
 /**
- * A command of a line: its program, by its name without a folder, its arguments, and the files it is given where it
- * writes those and no other ({@link GIVEN_FILE_WRITERS}), each by its absolute path, none where the parser does not
- * know it.
+ * What a Bash call is judged by beside its line: the tracked files it changed, the programs that count as editors, and
+ * how paths read.
  */
-interface RunProgram {
-  readonly args: readonly string[];
-  readonly given: readonly Option.Option<string>[];
-  readonly program: string;
+interface CallChanges {
+  readonly changed: readonly string[];
+  readonly editors: readonly string[];
+  readonly path: Path.Path;
 }
 
 /**
- * The programs that write what they read into the files they are given, and into no other.
+ * The files that hold what a program of the line printed: those its redirections write and those it gives a program
+ * that writes its input (`tee`). The line does not tell which program printed into which.
  */
-const GIVEN_FILE_WRITERS = ['sponge', 'tee'];
-
-/**
- * The absolute path a word names for a command that runs in the given folder; none for a relative one where the folder
- * is not known.
- */
-const pathIn = (folder: Option.Option<string>, word: string) => {
-  if (pipe(word, String.startsWith('/'))) {
-    return Option.some(resolvedPath('/', word));
-  }
-
-  return Option.map(folder, (known) => {
-    return resolvedPath(known, word);
+const printedFiles = (line: EditingLine, programs: readonly LineProgram[]): LineFiles => {
+  const inputWriters = Array.filter(programs, ({ role }) => {
+    return role === 'writes-input';
   });
+
+  return [...line.writes, ...Array.flatMap(inputWriters, Struct.get('given'))];
 };
 
 /**
- * What the shell expands to the names of files in a word (`src/*.ts`, `src/{a,b}.ts`), which the parser keeps as text;
- * a quoted one, which names itself, is taken for one too, since the words come without their quotes.
+ * Whether a program of a line may have written a changed file that the line does not name as one it writes: one that
+ * runs code of its own, one given a file the line does not tell, and a filter where the line copies or moves what it
+ * printed onto a changed file.
  */
-const FILE_PATTERN = /[*?[{]/u;
+const mayWriteUntold = (line: EditingLine, programs: readonly LineProgram[], call: CallChanges) => {
+  const copies = pipe(programs, Array.map(Struct.get('copy')), Array.getSomes);
 
-/**
- * A word that names no file on disk: an option (`-a`), or a process substitution that takes the output (`>(grep x)`).
- */
-const NO_FILE = /^(?:-|>\()/u;
-
-/**
- * The files a command is given: each of its arguments that is one ({@link NO_FILE}), by its absolute path, none where
- * the parser does not know it or the shell expands it ({@link FILE_PATTERN}).
- */
-const givenFiles = ({ cwd, values, words }: ScreenedCommand) => {
-  const files = Array.zipWith(words, values, (word, value) => {
-    if (NO_FILE.test(word)) {
-      return Result.failVoid;
-    }
-
-    const told = Option.filter(value, (known) => {
-      return !FILE_PATTERN.test(known);
+  /**
+   * Whether a copy of the line may put one of the given files in the place of a changed one.
+   */
+  const isPlaced = (files: LineFiles) => {
+    return Array.some(copies, (copy) => {
+      return placesOneOf(files, copy, call);
     });
+  };
 
-    return Result.succeed(
-      Option.flatMap(told, (known) => {
-        return pathIn(cwd, known);
+  return ({ given, role }: LineProgram) => {
+    return Match.value(role).pipe(
+      Match.when('filters', () => {
+        return isPlaced(printedFiles(line, programs));
       }),
-    );
-  });
-
-  return Array.getSuccesses(Array.drop(files, 1));
-};
-
-/**
- * The files a command writes because it is given them; none for a program that is no {@link GIVEN_FILE_WRITERS}.
- */
-const givenTo = (program: string, command: ScreenedCommand) => {
-  if (!Array.contains(GIVEN_FILE_WRITERS, program)) {
-    return [];
-  }
-
-  return givenFiles(command);
-};
-
-/**
- * The commands a line runs here, each with its program: one that runs on a remote host (`ssh host 'sed -i …'`) changes
- * no file of this checkout.
- */
-const programsOf = (line: EditingLine) => {
-  const local = Array.filter(line.commands, ({ remote }) => {
-    return !remote;
-  });
-
-  return Array.filterMap(local, (command) => {
-    return pipe(
-      Array.head(command.words),
-      Option.map((word): RunProgram => {
-        const program = programName(word);
-
-        return {
-          args: Array.drop(command.words, 1),
-          given: givenTo(program, command),
-          program,
-        };
+      Match.when('runs-code', Function.constTrue),
+      Match.when('writes-input', () => {
+        return Array.some(given, Option.isNone);
       }),
-      Result.fromOption(Function.constVoid),
+      Match.exhaustive,
     );
-  });
+  };
 };
 
 /**
- * Whether a program writes no file itself, since it only filters.
+ * How a note names a program.
  */
-const writesNoFile = ({ args, program }: RunProgram) => {
-  return filtersOnly(program, args);
+const namedProgram = ({ name }: LineProgram) => {
+  return `\`${name}\``;
 };
 
 /**
- * Whether a program writes only files the line tells: it writes those it is given, and the parser knows each.
+ * What a line writes into the files it tells, with the files and through what: each of the given programs, then its
+ * redirections.
  */
-const writesKnownFiles = ({ given, program }: RunProgram) => {
-  return Array.contains(GIVEN_FILE_WRITERS, program) && Array.every(given, Option.isSome);
-};
-
-/**
- * Whether a line may put what a filter printed in the place of a file: it writes that into a file, by a redirection or
- * a program given one, and moves or copies one (`sed … a.ts > tmp && mv tmp a.ts`).
- */
-const placesOutput = (line: EditingLine, programs: readonly RunProgram[]) => {
-  const written = [...line.writes, ...Array.flatMap(programs, Struct.get('given'))];
-
-  return (
-    Array.isReadonlyArrayNonEmpty(written) &&
-    Array.some(programs, ({ program }) => {
-      return replacesFiles(program);
-    })
-  );
-};
-
-/**
- * Whether a program may have written any file: not one that writes only files the line tells, and one that only filters
- * just where the line puts its output in a file's place.
- */
-const mayWriteAnyFile = (placesFilters: boolean): Predicate.Predicate<RunProgram> => {
-  if (placesFilters) {
-    return Predicate.not(writesKnownFiles);
-  }
-
-  return pipe(Predicate.not(writesKnownFiles), Predicate.and(Predicate.not(writesNoFile)));
-};
-
-/**
- * What a line wrote into the files it tells, with the files and through what: each editor that is given files to
- * write, then its redirections.
- */
-const toldWrites = (line: EditingLine, editors: readonly RunProgram[]): readonly EditedFiles[] => {
-  const given = Array.map(editors, (editor): EditedFiles => {
+const toldWrites = (line: EditingLine, programs: readonly LineProgram[]): readonly EditedFiles[] => {
+  const given = Array.map(programs, (program): EditedFiles => {
     return {
-      files: Array.getSomes(editor.given),
-      through: `\`${editor.program}\``,
+      files: Array.getSomes(program.given),
+      through: namedProgram(program),
     };
   });
 
@@ -185,13 +100,25 @@ const toldWrites = (line: EditingLine, editors: readonly RunProgram[]): readonly
 };
 
 /**
- * The changed files that are among those a line wrote by name, and through what; none where it wrote none of them.
+ * Of the given writes, those of a changed file, each with the changed ones of its files.
  */
-const toldEdits = (changed: readonly string[], writes: readonly EditedFiles[]): Option.Option<EditedFiles> => {
-  const edits = Array.filter(writes, ({ files }) => {
-    return Array.isReadonlyArrayNonEmpty(Array.intersection(changed, files));
+const changedBy = (changed: readonly string[], writes: readonly EditedFiles[]): readonly EditedFiles[] => {
+  const edits = Array.map(writes, ({ files, through }): EditedFiles => {
+    return {
+      files: Array.intersection(changed, files),
+      through,
+    };
   });
 
+  return Array.filter(edits, ({ files }) => {
+    return Array.isReadonlyArrayNonEmpty(files);
+  });
+};
+
+/**
+ * The given edits as one, its files in the order the call lists them; none where there is no edit.
+ */
+const joinedEdits = (changed: readonly string[], edits: readonly EditedFiles[]): Option.Option<EditedFiles> => {
   if (!Array.isReadonlyArrayNonEmpty(edits)) {
     return Option.none();
   }
@@ -203,25 +130,30 @@ const toldEdits = (changed: readonly string[], writes: readonly EditedFiles[]): 
 };
 
 /**
- * The tracked files a Bash call changed that the line edited through code: all of them where it runs an editor that may
- * have written any file, else those that an editor was given to write or a redirection of the line writes; none where
- * neither holds.
+ * The tracked files a Bash call changed that its line edited through code: those an editor was given to write or a
+ * redirection writes. Where a changed file is left that no program or redirection of the line was given to write, the
+ * rest too, through the first editor that may have written it. None where neither holds.
  */
-export const editedFiles = (changed: readonly string[], line: EditingLine, editors: readonly string[]): Option.Option<EditedFiles> => {
-  const programs = programsOf(line);
+export const editedFiles = (line: EditingLine, call: CallChanges): Option.Option<EditedFiles> => {
+  const { changed } = call;
+  const programs = linePrograms(line.commands);
 
-  const run = Array.filter(programs, ({ program }) => {
-    return Array.contains(editors, program);
+  const editors = Array.filter(programs, ({ name }) => {
+    return Array.contains(call.editors, name);
   });
 
-  const editor = Array.findFirst(run, mayWriteAnyFile(placesOutput(line, programs)));
+  const told = changedBy(changed, toldWrites(line, editors));
+  const untold = Array.difference(changed, Array.flatMap(toldWrites(line, programs), Struct.get('files')));
 
-  if (Option.isSome(editor)) {
-    return Option.some({
-      files: changed,
-      through: `\`${editor.value.program}\``,
-    });
-  }
+  const guessed = pipe(
+    Array.findFirst(editors, mayWriteUntold(line, programs, call)),
+    Option.map((editor): EditedFiles => {
+      return {
+        files: untold,
+        through: namedProgram(editor),
+      };
+    }),
+  );
 
-  return toldEdits(changed, toldWrites(line, run));
+  return joinedEdits(changed, [...told, ...changedBy(changed, Option.toArray(guessed))]);
 };
