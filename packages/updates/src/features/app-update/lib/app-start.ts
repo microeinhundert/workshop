@@ -13,12 +13,12 @@ import { type AppOpening, AppStart } from '#src/features/app-update/model/app-st
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
 import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
 import type { HandOverStage } from '#src/features/app-update/model/hand-over-stage.ts';
+import type { StoredProduct } from '#src/features/install/api/installed-versions.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
 import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
-import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 
 /**
  * What a start is told of the app, as its update is.
@@ -74,16 +74,14 @@ const giveWay = (place: string) => {
  * The kept newer Version where nothing says that it was taken back. One that was is removed. The list the app accepted
  * last holds where the source gives none to trust, so no network ever keeps an app from opening or from changing over.
  */
-const stillOffered = Effect.fnUntraced(function* (product: StartingApp['product'], source: VersionSource, kept: MacAppVersion) {
-  const listed = yield* listedNow(product, source);
-
+const stillOffered = Effect.fnUntraced(function* (stored: StoredProduct<MacAppVersion>, kept: MacAppVersion, listed: Option.Option<readonly MacAppVersion[]>) {
   if (Option.isNone(listed)) {
     return Option.some(kept);
   }
 
   const named = yield* unlessTakenBack(Option.some(kept), listed.value);
 
-  yield* keepOnly(Option.map(named, Struct.get('version')));
+  yield* keepOnly(stored, Option.map(named, Struct.get('version')));
 
   return named;
 });
@@ -105,7 +103,9 @@ const keptNewer = Effect.fnUntraced(function* ({ app, bundle, folder, product, s
   return yield* Option.match(kept, {
     onNone: Function.constant(Effect.succeedNone),
     onSome: (version) => {
-      return stillOffered(product, source.value, version);
+      return Effect.flatMap(listedNow(product, source.value), (listed) => {
+        return stillOffered(stored, version, listed);
+      });
     },
   });
 });

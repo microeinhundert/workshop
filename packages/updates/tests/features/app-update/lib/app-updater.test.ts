@@ -43,6 +43,21 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
+  it.effect('leaves a copy that a person made of the ready one where it is', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const editor = yield* readyEditor;
+      const ready = path.join(editor.folder, 'versions', NEWER_EDITOR);
+
+      yield* fileSystem.copy(ready, `${ready}-copy`);
+      yield* whileRunning(editor, statesTo('Ready'));
+      const kept = yield* keptEditors(editor);
+
+      assert.sameMembers(kept, [NEWER_EDITOR, `${NEWER_EDITOR}-copy`]);
+    });
+  });
+
   it.effect.each<{
     readonly named: Partial<NamedVersion<MacAppVersion>>;
     readonly what: string;

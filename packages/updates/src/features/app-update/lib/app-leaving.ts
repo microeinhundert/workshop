@@ -22,7 +22,7 @@ export const makeReady = (updatable: UpdatableApp, staged: Option.Option<MacAppV
         yield* show(updatable, {
           staged,
         });
-        yield* keepOnly(Option.map(staged, Struct.get('version')));
+        yield* keepOnly(updatable.stored, Option.map(staged, Struct.get('version')));
       }
 
       return isLeaving;
