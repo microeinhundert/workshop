@@ -5,12 +5,20 @@ description: What the Launcher and the Stage send when you turn reports on, what
 
 When something breaks on your Mac, a report tells the people who build Perihelion what happened. The Launcher asks you once whether it may send them. Until you say yes, neither the Launcher nor the Stage sends any.
 
+<Story height={600} id="perihelion-launcher-screens-reports--asked-beside-a-ready-stage" title="The Launcher asks whether to report what goes wrong" width={960}>
+  The question. You can start the Stage at the top without answering it.
+</Story>
+
 Reports go to [Sentry](https://sentry.io), a service that collects errors for the makers of an app. Both programs send to the same project there. If your copy was built without an address for reports, the Launcher does not ask and nothing is ever sent.
 
 ## Turn reports on or off
 
 1. In the Launcher, select **Reports are on** or **Reports are off** at the top right.
 2. Select **Turn them off** or **Turn them on**.
+
+<Story height={600} id="perihelion-launcher-screens-reports--on" title="The Launcher's page about reports, with reports on" width={960}>
+  The page while reports are on.
+</Story>
 
 Turning them off works at once in the Launcher: it deletes what it had collected and breaks off what it was sending. A report that has already left your Mac may still arrive.
 

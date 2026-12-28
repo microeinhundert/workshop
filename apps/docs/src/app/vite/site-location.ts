@@ -14,12 +14,19 @@ const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
 export const PAGES_ORIGIN = 'https://microeinhundert.com';
 
 /**
+ * The path the repository's Storybook is served below the base path, which its `site-part.json` declares.
+ */
+const STORYBOOK_PATH = 'storybook/';
+
+/**
  * Where a project's sub-site is served: the project's folder name below `projects/`, the path its URLs start with and
- * the absolute URL of its landing page.
+ * the absolute URL of its landing page; and where the Storybook of the repository is, beside the sub-site.
  */
 export interface SiteLocation {
   readonly base: string;
   readonly project: string;
+  readonly storybookBase: string;
+  readonly storybookUrl: string;
   readonly url: string;
 }
 
@@ -76,10 +83,13 @@ export const siteLocation = (directory: string, basePath: string): SiteLocation 
   });
 
   const base = pipe(basePath, String.concat(project), String.concat('/'));
+  const storybookBase = String.concat(basePath, STORYBOOK_PATH);
 
   return {
     base,
     project,
+    storybookBase,
+    storybookUrl: String.concat(PAGES_ORIGIN, storybookBase),
     url: String.concat(PAGES_ORIGIN, base),
   };
 };
