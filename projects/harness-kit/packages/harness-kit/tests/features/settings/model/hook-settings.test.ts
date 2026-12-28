@@ -133,15 +133,15 @@ describe('Hook settings', () => {
       timeout: Duration.millis(10_500),
     };
 
-    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'SubagentStop'], Option.none()), slow, longPreToolUse]);
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'SubagentStop'], Option.none()), slow, longPreToolUse]);
 
-    const events: readonly HookEvent[] = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'SubagentStop'];
+    const events: readonly HookEvent[] = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SubagentStop'];
 
     assert.deepStrictEqual(
       Array.map(events, (event) => {
         return synced.hooks?.[event]?.[0]?.hooks[0]?.timeout;
       }),
-      [60, 11, 21, 11, 310, 11],
+      [60, 11, 21, 11, 11, 310, 11],
     );
   });
 
@@ -149,6 +149,27 @@ describe('Hook settings', () => {
     const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PreToolUse'], Option.some(['Bash', 'mcp__tracker__*'])), policyFor(['PreToolUse'], Option.some(['Bash', 'Edit']))]);
 
     assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].matcher', 'Bash|Edit|mcp__tracker__.*');
+  });
+
+  it('writes the entry of a failed tool call for the tools of its Policies', () => {
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PostToolUseFailure'], Option.some(['Bash']))]);
+
+    assert.deepStrictEqual(synced, {
+      hooks: {
+        PostToolUseFailure: [
+          {
+            hooks: [
+              {
+                command: projectCommand('PostToolUseFailure'),
+                timeout: 11,
+                type: 'command',
+              },
+            ],
+            matcher: 'Bash',
+          },
+        ],
+      },
+    });
   });
 
   it('matches a * anywhere in a tool name as any run of characters', () => {

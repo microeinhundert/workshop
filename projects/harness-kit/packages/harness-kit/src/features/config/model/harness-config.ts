@@ -160,7 +160,7 @@ export const CustomPolicySchema = Schema.Struct({
   })
     .pipe(Schema.Array)
     .annotate({
-      description: 'The tools the Policy runs for on `PreToolUse` and `PostToolUse`, each an exact name or a name with `*` for any run of characters, such as `mcp__tracker__*` or `mcp__*__createIssue`; every tool when absent.',
+      description: 'The tools the Policy runs for on `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, each an exact name or a name with `*` for any run of characters, such as `mcp__tracker__*` or `mcp__*__createIssue`; every tool when absent.',
     })
     .pipe(Schema.optionalKey),
 });

@@ -251,6 +251,7 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
  */
 const EVENT_TIMEOUTS = LookupTable.make<HookEvent, number>({
   PostToolUse: 10,
+  PostToolUseFailure: 10,
   PreToolUse: 10,
   SessionStart: 60,
   Stop: 10,

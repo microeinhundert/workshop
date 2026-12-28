@@ -17,7 +17,8 @@ interface BashCall {
 }
 
 /**
- * The Bash call a hook call makes, before or after it runs; none for any other call, or one without a command.
+ * The Bash call a hook call makes, before it runs or after it succeeded or failed; none for any other call, or one
+ * without a command.
  */
 export const bashCallOf = (input: HookInput): Option.Option<BashCall> => {
   return Option.flatMap(Option.liftPredicate(input, isToolUse), (toolCall) => {

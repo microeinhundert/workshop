@@ -44,17 +44,30 @@ Not every rule refuses. This one adds the team's release checklist beside any pr
 
 It fails open: a checklist that cannot be added is no reason to refuse the prompt.
 
+## Help the agent after a call that failed
+
+A Policy on `PostToolUseFailure` sees a tool call that ran and failed. This one tells the agent how to start the database when a command could not reach it; the agent reads it beside the command's error:
+
+<include meta='title="harness.config.ts"'>../../../../examples/guides/failed-command.config.ts</include>
+
+Beside `toolName` and `toolInput`, such a call carries:
+
+- **`error`**, the text of what went wrong. For a `Bash` command it is a line such as `Exit code 1` and then what the command printed. Other tools write it in their own words, so look for a phrase in it instead of taking it apart.
+- **`isInterrupt`**, an `Option` that holds `true` when the call was aborted instead of failing by itself.
+
+A call that never ran, such as one that was refused, does not reach the Policy. Neither does one that succeeded: that is `PostToolUse`.
+
 ## Choose the Decision for the event
 
 A Decision only has an effect on some events:
 
-| Decision    | Where it has an effect                                                                  |
-| ----------- | --------------------------------------------------------------------------------------- |
-| `Deny`      | `PreToolUse` (refuses the call), `UserPromptSubmit` (refuses the prompt)                |
-| `Ask`       | `PreToolUse` (Claude Code's permission prompt)                                          |
-| `Context`   | every event but `Stop` and `SubagentStop`                                               |
-| `BlockStop` | `Stop`, `SubagentStop` (keeps the agent working); `PostToolUse` (shown as an objection) |
-| `Allow`     | everywhere                                                                              |
+| Decision    | Where it has an effect                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `Deny`      | `PreToolUse` (refuses the call), `UserPromptSubmit` (refuses the prompt); `PostToolUse`, `PostToolUseFailure` (shown as an objection) |
+| `Ask`       | `PreToolUse` (Claude Code's permission prompt)                                                                                        |
+| `Context`   | every event but `Stop` and `SubagentStop`                                                                                             |
+| `BlockStop` | `Stop`, `SubagentStop` (keeps the agent working); `PostToolUse`, `PostToolUseFailure` (shown as an objection)                         |
+| `Allow`     | everywhere                                                                                                                            |
 
 [How a hook call is decided](/docs/concepts/how-a-hook-call-is-decided#what-the-agent-sees) shows how each is displayed.
 

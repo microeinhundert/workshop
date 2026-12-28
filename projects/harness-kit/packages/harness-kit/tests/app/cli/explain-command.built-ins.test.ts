@@ -27,7 +27,8 @@ const GIT_READS = ['check-ignore', 'diff', 'for-each-ref', 'log', 'ls-files', 'm
 
 /**
  * The calls every built-in is explained for in the given repository: a session start, a prompt, a Bash command that
- * stages, commits and pushes, before and after it ran, an edit before and after it ran, and both stops.
+ * stages, commits and pushes, before and after it ran, one that failed, an edit before and after it ran, and both
+ * stops.
  */
 const callsIn = (root: string): readonly HookInput[] => {
   const calls: readonly HookInput[] = [
@@ -35,6 +36,7 @@ const callsIn = (root: string): readonly HookInput[] => {
     hookInputOf('UserPromptSubmit'),
     preToolUse('git add -A && git commit -m "fix: totals" && git push origin main'),
     hookInputOf('PostToolUse'),
+    hookInputOf('PostToolUseFailure'),
     editIn(root, 'Edit', `${root}/src/total.ts`),
     postToolUseEdit(`${root}/src/total.ts`),
     hookInputOf('Stop'),

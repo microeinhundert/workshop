@@ -93,7 +93,7 @@ export const keepAwakeStep = (event: HookEvent, verdict: Verdict, rearm: boolean
 
       return 'release';
     }),
-    Match.whenOr('PostToolUse', 'PreToolUse', 'SessionStart', 'SubagentStop', Function.constant('keep')),
+    Match.whenOr('PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'SessionStart', 'SubagentStop', Function.constant('keep')),
     Match.exhaustive,
   );
 };

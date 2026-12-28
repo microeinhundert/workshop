@@ -148,10 +148,9 @@ const TEXT_OR_NONE = SchemaTransformation.transform({
 });
 
 /**
- * The fields of a tool call, sent with `PreToolUse` and `PostToolUse`; `toolResponse`, what the tool answered, only
- * with `PostToolUse`.
+ * The fields of a tool call, sent before it runs and after it, whether it succeeded or failed.
  */
-const TOOL_FIELDS = {
+const TOOL_CALL_FIELDS = {
   ...CALL_FIELDS,
   toolInput: ToolInputSchema.pipe(
     Schema.annotateEncoded({
@@ -162,11 +161,6 @@ const TOOL_FIELDS = {
     description: "The name of the tool Claude Code calls, such as `Bash`, `Edit` or an MCP tool's name.",
     examples: ['Bash'],
   }),
-  toolResponse: Schema.OptionFromOptionalKey(Schema.Json).pipe(
-    Schema.annotateEncoded({
-      description: 'What the tool answered, as JSON; Claude Code sends it only with `PostToolUse`.',
-    }),
-  ),
   toolUseId: Schema.OptionFromOptionalKey(
     Schema.Json.annotate({
       examples: ['toolu_01ABC123'],
@@ -174,7 +168,30 @@ const TOOL_FIELDS = {
   ).pipe(
     Schema.decodeTo(Schema.Option(Schema.String), TEXT_OR_NONE),
     Schema.annotateEncoded({
-      description: 'The id of the tool call, a text, the same in its `PreToolUse` and its `PostToolUse`; absent from a Claude Code that sends none, and read as absent where it is not a text.',
+      description: 'The id of the tool call, a text, the same in its `PreToolUse` and in the `PostToolUse` or `PostToolUseFailure` that follows; absent from a Claude Code that sends none, and read as absent where it is not a text.',
+    }),
+  ),
+};
+
+/**
+ * Claude Code's names of {@link TOOL_CALL_FIELDS}.
+ */
+const TOOL_CALL_KEYS = {
+  ...CALL_KEYS,
+  toolInput: 'tool_input',
+  toolName: 'tool_name',
+  toolUseId: 'tool_use_id',
+};
+
+/**
+ * The fields of a tool call sent with `PreToolUse` and `PostToolUse`; `toolResponse`, what the tool answered, only with
+ * `PostToolUse`.
+ */
+const TOOL_FIELDS = {
+  ...TOOL_CALL_FIELDS,
+  toolResponse: Schema.OptionFromOptionalKey(Schema.Json).pipe(
+    Schema.annotateEncoded({
+      description: 'What the tool answered, as JSON; Claude Code sends it only with `PostToolUse`.',
     }),
   ),
 };
@@ -183,11 +200,32 @@ const TOOL_FIELDS = {
  * Claude Code's names of {@link TOOL_FIELDS}.
  */
 const TOOL_KEYS = {
-  ...CALL_KEYS,
-  toolInput: 'tool_input',
-  toolName: 'tool_name',
+  ...TOOL_CALL_KEYS,
   toolResponse: 'tool_response',
-  toolUseId: 'tool_use_id',
+};
+
+/**
+ * The fields of a tool call that failed, sent with `PostToolUseFailure`.
+ */
+const TOOL_FAILURE_FIELDS = {
+  ...TOOL_CALL_FIELDS,
+  error: Schema.String.annotate({
+    description: 'What went wrong, as a text whose form depends on the tool; for a `Bash` command that ran and exited, the line `Exit code <n>` and then what the command printed.',
+    examples: ["Exit code 1\nError: Cannot find module 'express'"],
+  }),
+  isInterrupt: Schema.OptionFromOptionalKey(Schema.Boolean).pipe(
+    Schema.annotateEncoded({
+      description: 'Whether the call failed because it was aborted rather than by an error of the tool; absent when Claude Code does not say.',
+    }),
+  ),
+};
+
+/**
+ * Claude Code's names of {@link TOOL_FAILURE_FIELDS}.
+ */
+const TOOL_FAILURE_KEYS = {
+  ...TOOL_CALL_KEYS,
+  isInterrupt: 'is_interrupt',
 };
 
 /**
@@ -228,6 +266,12 @@ export const HookInputSchema = Schema.Union([
   Schema.TaggedStruct('PostToolUse', TOOL_FIELDS).pipe(
     Schema.encodeKeys({
       ...TOOL_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+  Schema.TaggedStruct('PostToolUseFailure', TOOL_FAILURE_FIELDS).pipe(
+    Schema.encodeKeys({
+      ...TOOL_FAILURE_KEYS,
       _tag: 'hook_event_name',
     }),
   ),
@@ -288,10 +332,10 @@ export type HookEvent = typeof HookEventSchema.Type;
  * The hook events of a tool call, whose calls name a tool and its input: Claude Code matches a hook entry of one by its
  * tool.
  */
-export const TOOL_EVENTS = Tuple.make('PostToolUse', 'PreToolUse');
+export const TOOL_EVENTS = Tuple.make('PostToolUse', 'PostToolUseFailure', 'PreToolUse');
 
 /**
- * A tool call, before or after it runs: a hook call of one of {@link TOOL_EVENTS}.
+ * A tool call, before it runs or after it succeeded or failed: a hook call of one of {@link TOOL_EVENTS}.
  */
 export type ToolUse = Extract<
   HookInput,

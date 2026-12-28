@@ -129,8 +129,9 @@ export interface Policy<Requirements = never> {
    */
   readonly timeout: Duration.Duration;
   /**
-   * The tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a name with `*` for any run
-   * of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
+   * The tools it runs for on `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, each an exact name (`Bash`) or a
+   * name with `*` for any run of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events
+   * without a tool ignore it.
    */
   readonly tools?: readonly string[];
 }
