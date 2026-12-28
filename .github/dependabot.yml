@@ -1,5 +1,6 @@
 version: 2
 
+# Dependabot raises minor and patch versions only: a major version is taken by hand, since it needs work of its own. The `ignore` of both entries says so for version updates; `update-types` does not reach security updates, so the fix of a vulnerability may still arrive as a major version.
 updates:
   # One npm workspace: the root lockfile covers every package in apps/, packages/ and projects/*/{apps,packages}/, and Turborepo.
   - package-ecosystem: npm
@@ -9,45 +10,20 @@ updates:
     # Dependabot titles its pull requests with this type and a colon. Left to itself it adds the scope `deps`, which is none of the repository's (docs/conventions/commits.md), and the title check refuses it.
     commit-message:
       prefix: build
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
-      # The toolchain arrives as its own pull request, major versions included, since its parts fit only each other: vite-plus pins the vite alias, the vitest override, the vitest that @vitest/coverage-v8 must match and the Oxlint that @effect/tsgo supports, and @effect/tsgo is built for one TypeScript. Dependabot raises none of the pins in `overrides`, nor the alias. The pull request needs those set by hand, as `npm run check` (the root's vite-plus-pins check) names them.
+      # The toolchain arrives as its own pull request, since its parts fit only each other: vite-plus pins the vite alias, the vitest override, the vitest that @vitest/coverage-v8 must match and the Oxlint that @effect/tsgo supports, and @effect/tsgo is built for one TypeScript. Dependabot raises none of the pins in `overrides`, nor the alias. The pull request needs those set by hand, as `npm run check` (the root's vite-plus-pins check) names them.
       vite-plus-toolchain:
         patterns: ['vite-plus', 'vitest', '@vitest/*', '@voidzero-dev/*', '@effect/tsgo', 'typescript']
-      # Every other minor and patch version arrives in one pull request. A major version needs work of its own, so it arrives in a pull request of its own and holds none of these up.
       npm-dependencies:
         patterns: ['*']
         exclude-patterns: ['vite-plus', 'vitest', '@vitest/*', '@voidzero-dev/*', '@effect/tsgo', 'typescript']
-        update-types: [minor, patch]
-      # The families whose packages work only with the same major version of each other: theirs arrives in one pull request per family, since a pull request for one package of it could never pass.
-      effect-major:
-        patterns: ['effect', '@effect/*']
-        exclude-patterns: ['@effect/tsgo']
-        update-types: [major]
-      fumadocs-major:
-        patterns: ['fumadocs-*']
-        update-types: [major]
-      playwright-major:
-        patterns: ['playwright', '@playwright/test']
-        update-types: [major]
-      react-major:
-        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
-        update-types: [major]
-      react-aria-major:
-        patterns: ['react-aria', 'react-aria-components', 'react-stately']
-        update-types: [major]
-      react-router-major:
-        patterns: ['react-router', '@react-router/*']
-        update-types: [major]
-      storybook-major:
-        patterns: ['storybook', '@storybook/*']
-        update-types: [major]
-      tailwindcss-major:
-        patterns: ['tailwindcss', '@tailwindcss/*']
-        update-types: [major]
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
-    # `/` stands for .github/workflows alone. The composite actions have folders of their own, and a kit that ships a workflow holds it in its package's `workflow` folder: this repository runs a copy of that workflow, and a check refuses a copy that differs, so both are raised in the same pull request.
+    # `/` stands for .github/workflows alone. The composite actions have folders of their own, and a kit that ships a workflow holds it in its package's `workflow` folder: this repository runs a copy of that workflow, and a check refuses a copy that differs, so the group raises both in the same pull request.
     directories:
       - /
       - /.github/actions/*
@@ -56,11 +32,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       actions:
         patterns: ['*']
-        update-types: [minor, patch]
-      # Major versions stay in a group: without one Dependabot opens a pull request per folder, which would raise a shipped workflow apart from its copy.
-      actions-major:
-        patterns: ['*']
-        update-types: [major]
