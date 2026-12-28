@@ -1,4 +1,4 @@
-import { NodeSocketServer } from '@effect/platform-node';
+import { NodeSocket, NodeSocketServer } from '@effect/platform-node';
 import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
@@ -15,9 +15,9 @@ import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 
 /**
  * How a stand-in for the Stage behaves. It ends by itself before it runs where it crashes and where its window is
- * closed.
+ * closed. A late one serves only a while after its start.
  */
-export type StandInHabit = 'closing' | 'crashing' | 'serving' | 'silent' | 'stubborn';
+export type StandInHabit = 'closing' | 'crashing' | 'late' | 'serving' | 'silent' | 'stubborn';
 
 /**
  * How a stand-in for the Stage differs from one that serves at once and speaks the Launcher's version.
@@ -225,15 +225,43 @@ export const startedStage = Effect.fnUntraced(function* (options: StandInOptions
 });
 
 /**
- * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope.
+ * Waits until a program listens at the endpoint: a stand-in has its process id a while before it does.
  */
-export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: { readonly executable: string; readonly pid: Effect.Effect<number, Failure> }) {
+const listening = Effect.fnUntraced(
+  function* ({ host, webSocketPort }: RemoteEndpoint) {
+    const socket = yield* NodeSocket.makeNet({
+      host,
+      port: webSocketPort,
+    });
+
+    yield* Effect.asVoid(Socket.readerBytes(socket));
+  },
+  Effect.scoped,
+  Effect.retry(Schedule.spaced(Duration.millis(50))),
+  inRealTime('the stand-in listening', STATE_WAIT),
+);
+
+/**
+ * A stand-in as a test starts it outside the layer.
+ */
+interface StageElsewhere<Failure> {
+  readonly endpoint: RemoteEndpoint;
+  readonly executable: string;
+  readonly pid: Effect.Effect<number, Failure>;
+}
+
+/**
+ * Starts a stand-in the layer knows nothing of, as a person who starts the Stage from the project does, for the scope,
+ * and waits until it listens on its port.
+ */
+export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: StageElsewhere<Failure>) {
   const command = ChildProcess.make(stage.executable, ['-RCWebControlEnable'], {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 
   yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+  yield* listening(stage.endpoint);
 
   return yield* stage.pid;
 });

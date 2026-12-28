@@ -60,7 +60,9 @@
   font-variant-numeric: tabular-nums;
   transition: color var(--time-arrive) var(--ease-soft);
 
-  /* The colours would show at the edges of the letters. They stay until the letters have their own colour again. */
+  /**
+   * The colours would show at the edges of the letters. They stay until the letters have their own colour again.
+   */
   &[data-light='none'] {
     background-image: none;
     transition:

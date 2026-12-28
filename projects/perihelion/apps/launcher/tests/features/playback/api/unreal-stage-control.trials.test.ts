@@ -194,7 +194,9 @@ describe(
 
       it.effect('is nothing where something else is on the port', () => {
         return Effect.gen(function* () {
-          const other = yield* standIn();
+          const other = yield* standIn({
+            habit: 'late',
+          });
 
           yield* startedElsewhere(other);
 
