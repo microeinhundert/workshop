@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 import type { Page } from 'playwright';
 
+import { stepInPage } from '#tests/helpers/in-served-page.ts';
 import { pressed, screenShown, timelineOf } from '#tests/helpers/opened-launcher.ts';
 import { servedLauncher } from '#tests/helpers/served-launcher.ts';
 
@@ -14,7 +15,12 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 /**
  * How long a request that should not come is waited for.
  */
-const SILENCE = Duration.millis(300);
+const SILENCE = Duration.millis(800);
+
+/**
+ * How long a key that is held down takes to repeat.
+ */
+const REPEAT = Duration.millis(60);
 
 /**
  * Starts the ready Stage, answers its warning, and pauses its Show, so that nothing but a hand moves the timeline.
@@ -75,7 +81,7 @@ const keyHeld = Effect.fnUntraced(function* (page: Page, key: string) {
     () => {
       return Effect.promise(() => {
         return page.keyboard.down(key);
-      });
+      }).pipe(Effect.andThen(Effect.sleep(REPEAT)));
     },
     {
       concurrency: 1,
@@ -85,6 +91,28 @@ const keyHeld = Effect.fnUntraced(function* (page: Page, key: string) {
     return page.keyboard.up(key);
   });
 });
+
+/**
+ * Holds a key down together with Shift, which the library leaves to the browser.
+ */
+const keyHeldWithShift = Effect.fnUntraced(function* (page: Page, key: string) {
+  yield* Effect.promise(() => {
+    return page.keyboard.down('Shift');
+  });
+  yield* keyHeld(page, key);
+  yield* Effect.promise(() => {
+    return page.keyboard.up('Shift');
+  });
+});
+
+/**
+ * Moves the timeline in one step, as a screen reader does, which presses no key.
+ */
+const stepped = (page: Page, moment: number) => {
+  return Effect.promise(() => {
+    return timelineOf(page).evaluate(stepInPage, moment);
+  });
+};
 
 /**
  * Closes the Stage without the pointer, which holds the timeline, once the button takes a press again.
@@ -136,9 +164,47 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(afterKey, 1);
 
+        yield* keyHeldWithShift(page, 'PageDown');
+        yield* Effect.sleep(SILENCE);
+
+        const afterShift = yield* asked;
+
+        assert.strictEqual(afterShift, 1);
+
         yield* heldAt(page, 0.6, 0.9);
         yield* closed(page);
         yield* letGo(page);
+        yield* Effect.sleep(SILENCE);
+
+        const afterClose = yield* asked;
+
+        assert.strictEqual(afterClose, 0, 'the Stage was asked after it had closed');
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect(
+    'asks the Stage once for quick steps of a screen reader, and not at all once the Stage has closed',
+    () => {
+      return Effect.gen(function* () {
+        const { asked, page } = yield* servedLauncher({});
+
+        yield* pressed(page, 'No, send nothing');
+        yield* paused(page);
+        yield* asked;
+
+        yield* stepped(page, 40);
+        yield* stepped(page, 41);
+        yield* stepped(page, 42);
+        yield* Effect.sleep(SILENCE);
+
+        const afterSteps = yield* asked;
+
+        assert.strictEqual(afterSteps, 1);
+
+        yield* stepped(page, 50);
+        yield* closed(page);
         yield* Effect.sleep(SILENCE);
 
         const afterClose = yield* asked;

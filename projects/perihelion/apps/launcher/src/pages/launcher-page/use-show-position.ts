@@ -9,6 +9,10 @@ import { type ShowMover, useHeldMoment } from '#src/pages/launcher-page/use-held
  */
 export interface ShowPosition {
   /**
+   * Lets the timeline follow the Show again, wherever it was moved.
+   */
+  readonly follow: () => void;
+  /**
    * Moves the timeline while the person holds it.
    */
   readonly hold: (seconds: number) => void;
@@ -28,8 +32,7 @@ export interface ShowPosition {
  */
 export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPosition => {
   const counted = useCountedSeconds(transport);
-  const { held, hold, send } = useHeldMoment(transport, mover);
-  const { isPlaying } = transport;
+  const { follow, held, hold, send } = useHeldMoment(transport, mover);
 
   const seconds = Option.match(held, {
     onNone: Function.constant(counted),
@@ -37,19 +40,16 @@ export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPos
   });
 
   return {
+    follow,
     hold,
     release: (moment) => {
-      send({
-        isPlaying,
-        seconds: moment,
+      send(moment, ({ isPlaying }) => {
+        return isPlaying;
       });
     },
     seconds,
     turn: () => {
-      send({
-        isPlaying: !isPlaying,
-        seconds,
-      });
+      send(seconds, Function.constant(!transport.isPlaying));
     },
   };
 };

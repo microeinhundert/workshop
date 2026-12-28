@@ -1,10 +1,11 @@
 import { Array, Function, Option } from 'effect';
-import type { RefObject } from 'react';
+import type { ChangeEvent, DOMAttributes, KeyboardEvent, RefObject } from 'react';
 import { mergeProps } from 'react-aria/mergeProps';
 import { useFocusRing } from 'react-aria/useFocusRing';
 import { useSlider, useSliderThumb } from 'react-aria/useSlider';
 import { type SliderState, useSliderState } from 'react-stately/useSliderState';
 
+import { usePointerEnd } from '#src/shared/lib/use-pointer-end.ts';
 import { type TimelineListener, useTimelineHand } from '#src/shared/ui/use-timeline-hand.ts';
 
 /**
@@ -42,7 +43,7 @@ const FINEST = 0.001;
 /**
  * The library's state of a timeline, which says its moment in the timeline's words.
  */
-const useTimelineState = ({ end, now, text }: TimelineProps, move: (moment: number) => void, letGo: () => void): SliderState => {
+const useTimelineState = ({ end, now, text }: TimelineProps, move: (moment: number) => void): SliderState => {
   const counted = useSliderState({
     maxValue: end,
     numberFormatter: NUMBERS,
@@ -52,7 +53,6 @@ const useTimelineState = ({ end, now, text }: TimelineProps, move: (moment: numb
         onSome: move,
       });
     },
-    onChangeEnd: letGo,
     step: FINEST,
     value: [now],
   });
@@ -66,19 +66,24 @@ const useTimelineState = ({ end, now, text }: TimelineProps, move: (moment: numb
 };
 
 /**
- * Makes a timeline of the library's hooks: gives the props of the whole line, of its knob, and of the input in it.
- *
- * They stand in for the library's `Slider`, which writes the places of its parts into the page as styles that the
- * policy of the page refuses, and reads out a number in place of the moment. The hooks give those styles too, which the
- * timeline leaves out for its stylesheet.
+ * What the knob does with a key: what the library does, but for a key with Shift, at which it moves ten steps at once.
+ * That one is the input's, which moves one step, as it does without.
  */
-export const useTimeline = (props: TimelineProps, { inputRef, railRef }: TimelineElements) => {
-  const hand = useTimelineHand(props, inputRef);
-  const state = useTimelineState(props, hand.move, hand.end);
+const withoutShift = (onKeyDown: DOMAttributes<HTMLDivElement>['onKeyDown']) => {
+  return (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!event.shiftKey) {
+      onKeyDown?.(event);
+    }
+  };
+};
 
+/**
+ * The library's parts of a timeline: the props of the whole line, of its knob, and of the input in it.
+ */
+const useTimelineParts = (label: string, state: SliderState, { inputRef, railRef }: TimelineElements) => {
   const { trackProps } = useSlider(
     {
-      'aria-label': props.label,
+      'aria-label': label,
     },
     state,
     railRef,
@@ -92,15 +97,51 @@ export const useTimeline = (props: TimelineProps, { inputRef, railRef }: Timelin
     state,
   );
 
+  return {
+    inputProps,
+    knobProps: {
+      ...thumbProps,
+      onKeyDown: withoutShift(thumbProps.onKeyDown),
+    },
+    trackProps: {
+      ...trackProps,
+      // Every key is the knob's. Here the library would only keep an arrow from the input.
+      onKeyDown: undefined,
+    },
+  };
+};
+
+/**
+ * Makes a timeline of the library's hooks: gives the props of the whole line, of its knob, and of the input in it.
+ *
+ * They stand in for the library's `Slider`, which writes the places of its parts into the page as styles that the
+ * policy of the page refuses, and reads out a number in place of the moment. The hooks give those styles too, which the
+ * timeline leaves out for its stylesheet.
+ */
+export const useTimeline = (props: TimelineProps, elements: TimelineElements) => {
+  const hand = useTimelineHand(props, elements.inputRef);
+  const state = useTimelineState(props, hand.move);
+  const { inputProps, knobProps, trackProps } = useTimelineParts(props.label, state, elements);
   const { focusProps, isFocusVisible } = useFocusRing();
 
+  usePointerEnd(hand.liftPointer, (id) => {
+    // The library hears of a pointer that is taken away only once it has moved, and would take no further press.
+    if (hand.cancelPointer(id)) {
+      state.setThumbDragging(0, false);
+    }
+  });
+
   return {
-    // A screen reader moves the timeline a step at a time, without a key or a pointer that is let go.
-    inputProps: mergeProps(inputProps, focusProps, {
-      onChange: hand.letGo,
-    }),
+    inputProps: {
+      ...mergeProps(inputProps, focusProps),
+      // What moves the input itself, as a screen reader does and a key with Shift. The library compares it with the
+      // last moment of its own, and says nothing of the same one again after the Stage refused it.
+      onChange: ({ currentTarget }: ChangeEvent<HTMLInputElement>) => {
+        hand.move(currentTarget.valueAsNumber);
+      },
+    },
     isFocusVisible,
-    knobProps: thumbProps,
+    knobProps,
     lineProps: mergeProps(trackProps, hand.lineProps),
   };
 };

@@ -1,8 +1,9 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
-import { expect, fireEvent, fn, mocked } from 'storybook/test';
+import { expect, fn, mocked, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, FORCED_COLORS, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
+import { pointerOn, stepTo } from '#.storybook/timeline-hand.ts';
 import { Name } from '#src/shared/ui/name.tsx';
 import { Timeline } from '#src/shared/ui/timeline.tsx';
 
@@ -20,6 +21,7 @@ const meta = preview.meta({
     end: 90,
     label: 'Moment of the Show',
     now: 32,
+    onCancel: fn<() => void>(),
     onHold: fn<(moment: number) => void>(),
     onRelease: fn<(moment: number) => void>(),
     text: '0:32 of 1:30',
@@ -111,6 +113,11 @@ Middle.test(
       await expect(await movedBy('{ArrowLeft}', args.onHold)).toBeCloseTo(31.1);
     });
 
+    await step('Shift changes nothing of an arrow', async () => {
+      await expect(await movedBy('{Shift>}{ArrowRight}{/Shift}', args.onHold)).toBeCloseTo(32.9);
+      await expect(await movedBy('{Shift>}{ArrowLeft}{/Shift}', args.onHold)).toBeCloseTo(31.1);
+    });
+
     await step('Home moves it to the beginning', async () => {
       await expect(await movedBy('{Home}', args.onHold)).toBe(0);
     });
@@ -137,15 +144,143 @@ Middle.test('tells once of a key that is held down, when it comes up', async ({ 
   });
 });
 
-Middle.test('takes a step of a screen reader, which presses no key, as moved and let go of', async ({ args, canvas }) => {
-  await fireEvent.change(canvas.getByRole('slider'), {
-    target: {
-      value: '45',
-    },
+Middle.test('takes quick steps of a screen reader as one, and lets go a moment after the last', async ({ args, canvas }) => {
+  const timeline = canvas.getByRole('slider');
+
+  await stepTo(timeline, 40);
+  await stepTo(timeline, 41);
+  await stepTo(timeline, 42);
+  await expect(args.onHold).toHaveBeenLastCalledWith(42);
+  await expect(args.onRelease).not.toHaveBeenCalled();
+
+  await waitFor(async () => {
+    await expect(args.onRelease).toHaveBeenCalledExactlyOnceWith(42);
   });
-  await expect(args.onHold).toHaveBeenCalledWith(45);
-  await expect(args.onRelease).toHaveBeenCalledExactlyOnceWith(45);
 });
+
+Middle.test('lets go of a step at once where the focus leaves', async ({ args, canvas, step }) => {
+  const timeline = canvas.getByRole('slider');
+
+  await step('a step moves it', async () => {
+    timeline.focus();
+    await stepTo(timeline, 40);
+    await expect(args.onRelease).not.toHaveBeenCalled();
+  });
+
+  await step('the focus leaves', async () => {
+    timeline.blur();
+    await expect(args.onRelease).toHaveBeenCalledExactlyOnceWith(40);
+  });
+});
+
+// The story holds its moment, as a Show does whose Stage refuses to move.
+Middle.test('takes the same step again after it led nowhere', async ({ args, canvas, step }) => {
+  const timeline = canvas.getByRole('slider');
+
+  await step('two steps to the same moment are both told', async () => {
+    await stepTo(timeline, 45);
+    await stepTo(timeline, 45);
+    await expect(mocked(args.onHold).mock.calls).toEqual([[45], [45]]);
+  });
+
+  await step('so are two to the beginning', async () => {
+    mocked(args.onHold).mockClear();
+    await stepTo(timeline, 0);
+    await stepTo(timeline, 0);
+    await expect(mocked(args.onHold).mock.calls).toEqual([[0], [0]]);
+  });
+});
+
+Middle.test('tells once of a pointer, also where the focus leaves while it holds', async ({ args, canvas, step }) => {
+  const timeline = canvas.getByRole('slider');
+  const pointer = pointerOn(timeline);
+
+  await step('it holds the timeline, and the focus leaves', async () => {
+    await pointer(0.6, 'pointerDown');
+    await expect(args.onHold).toHaveBeenCalled();
+    timeline.blur();
+    await expect(args.onRelease).not.toHaveBeenCalled();
+  });
+
+  await step('it moves on and lets go', async () => {
+    await pointer(0.7, 'pointerMove');
+    await pointer(0.7, 'pointerUp');
+    await expect(args.onRelease).toHaveBeenCalledOnce();
+  });
+});
+
+Middle.test('leaves the first pointer its hold where a second one comes and is taken away', async ({ args, canvas, step }) => {
+  const timeline = canvas.getByRole('slider');
+  const pointer = pointerOn(timeline);
+  const second = pointerOn(timeline, 2);
+
+  await step('the second one comes and goes', async () => {
+    await pointer(0.6, 'pointerDown');
+    await second(0.2, 'pointerDown');
+    await second(0.2, 'pointerCancel');
+    await expect(args.onCancel).not.toHaveBeenCalled();
+    await expect(args.onRelease).not.toHaveBeenCalled();
+  });
+
+  await step('the first one moves on and lets go', async () => {
+    await pointer(0.7, 'pointerMove');
+    await pointer(0.7, 'pointerUp');
+    await expect(args.onRelease).toHaveBeenCalledOnce();
+  });
+});
+
+Middle.test('goes back where a pointer is taken away, whether it moved or not, and can be held again', async ({ args, canvas, step }) => {
+  const pointer = pointerOn(canvas.getByRole('slider'));
+
+  await step('it is taken away before it moved', async () => {
+    await pointer(0.6, 'pointerDown');
+    await pointer(0.6, 'pointerCancel');
+    await expect(args.onCancel).toHaveBeenCalledOnce();
+  });
+
+  await step('it is taken away after it moved', async () => {
+    mocked(args.onCancel).mockClear();
+    await pointer(0.6, 'pointerDown');
+    await pointer(0.7, 'pointerMove');
+    await pointer(0.7, 'pointerCancel');
+    await expect(args.onCancel).toHaveBeenCalledOnce();
+    await expect(args.onRelease).not.toHaveBeenCalled();
+  });
+
+  await step('the next one holds and lets go', async () => {
+    mocked(args.onHold).mockClear();
+    await pointer(0.6, 'pointerDown');
+    await expect(args.onHold).toHaveBeenCalledOnce();
+    await pointer(0.6, 'pointerUp');
+    await expect(args.onRelease).toHaveBeenCalledOnce();
+  });
+});
+
+Middle.test(
+  'tells once of a key that is held down with another one',
+  {
+    tags: ['!dev'],
+  },
+  async ({ args, step }) => {
+    await step('Tab goes to it', async () => {
+      await pressKeys('{Tab}');
+    });
+
+    await step('a key that repeats while Shift is down is let go of once', async () => {
+      mocked(args.onRelease).mockClear();
+      await pressKeys('{Shift>}{PageUp>3}{/PageUp}{/Shift}');
+      await expect(args.onRelease).toHaveBeenCalledOnce();
+    });
+
+    await step('Shift that comes up while an arrow is down lets go of nothing', async () => {
+      mocked(args.onRelease).mockClear();
+      await pressKeys('{ArrowRight>3}{Shift}');
+      await expect(args.onRelease).not.toHaveBeenCalled();
+      await pressKeys('{/ArrowRight}');
+      await expect(args.onRelease).toHaveBeenCalledOnce();
+    });
+  },
+);
 
 Middle.test(
   'keeps its line in the reader’s own palette',

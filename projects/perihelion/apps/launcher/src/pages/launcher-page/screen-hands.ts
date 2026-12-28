@@ -10,6 +10,10 @@ export interface ScreenHands {
    * The commands whose buttons take no press just now, since one like them is under way.
    */
   readonly busyCommands: readonly ScreenCommand[];
+  /**
+   * The hand was taken from the timeline before it let go.
+   */
+  readonly onCancel: () => void;
   readonly onCommand: (command: ScreenCommand) => void;
   /**
    * Follows the hand on the timeline, in seconds of the Show.
@@ -30,6 +34,7 @@ export interface ScreenHands {
  */
 export const NO_HANDS: ScreenHands = {
   busyCommands: [],
+  onCancel: Function.constVoid,
   onCommand: Function.constVoid,
   onHold: Function.constVoid,
   onRelease: Function.constVoid,

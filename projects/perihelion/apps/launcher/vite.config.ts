@@ -131,9 +131,16 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
     // handlers, each outside any runtime.
-    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts'],
+    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/lib/use-pause.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // React makes what a component keeps as it renders, before any runtime.
+    files: ['src/pages/launcher-page/use-move-queue.ts'],
+    rules: {
+      'house/no-unsafe-effect-apis': 'off',
     },
   },
   {
@@ -159,8 +166,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // What a token is worth, and how large something is and where, only the page itself can say.
-    files: ['.storybook/place-of-words.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
+    // What a token is worth, and how large something is, where and what lies there, only the page itself can say.
+    files: ['.storybook/place-of-words.ts', '.storybook/timeline-hand.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },

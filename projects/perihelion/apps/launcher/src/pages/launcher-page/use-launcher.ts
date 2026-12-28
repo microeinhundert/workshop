@@ -135,6 +135,7 @@ const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHan
 
   return {
     busyCommands: Array.appendAll(commands.isBusy ? STAGE_COMMANDS : [], reports.isBusy ? ANSWERS : []),
+    onCancel: show.follow,
     onCommand: doCommand({
       answer: reports.answer,
       close: reports.close,

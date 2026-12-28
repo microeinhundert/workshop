@@ -1,13 +1,26 @@
-import { Function, MutableRef, Option, Predicate } from 'effect';
+import { Duration, MutableRef, Option, Predicate } from 'effect';
 import type { DOMAttributes, RefObject } from 'react';
 
+import { useLatest } from '#src/shared/lib/use-latest.ts';
 import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
+import { type Pause, usePause } from '#src/shared/lib/use-pause.ts';
+import { isHeld, NO_GRIP, type TimelineGrip, withKey, withoutKey, withoutKeys, withoutPointer, withPointer } from '#src/shared/ui/timeline-grip.ts';
 
 /**
- * Who is told of a hand on a timeline: of every moment on the way, and of the last one as the hand lets go.
+ * Who is told of a hand on a timeline.
  */
 export interface TimelineListener {
+  /**
+   * The hand was taken away before it let go, so the person chose no moment.
+   */
+  readonly onCancel: () => void;
+  /**
+   * The hand is at this moment, on its way to another.
+   */
   readonly onHold: (moment: number) => void;
+  /**
+   * The hand let go at this moment.
+   */
   readonly onRelease: (moment: number) => void;
 }
 
@@ -21,81 +34,208 @@ type LineProps = Pick<DOMAttributes<HTMLDivElement>, 'onBlur' | 'onKeyDownCaptur
  */
 interface TimelineHand {
   /**
-   * The library says that the hand is done, which it does after every repeat of a key that stays down, too.
+   * A pointer is taken away, as by the system: gives whether it held the timeline.
    */
-  readonly end: () => void;
-  readonly letGo: () => void;
+  readonly cancelPointer: Predicate.Predicate<number>;
+  readonly liftPointer: (id: number) => void;
   readonly lineProps: LineProps;
   readonly move: (moment: number) => void;
 }
 
 /**
- * Tells a listener for as long as the timeline is on the page: a hand can still be there once it is gone.
+ * How long after a step the next one still belongs to it. A screen reader moves a timeline in steps, without a key or
+ * a pointer that is let go of.
  */
-const whileThere = ({ onHold, onRelease }: TimelineListener, elementRef: RefObject<Element | null>): TimelineListener => {
-  /**
-   * Passes a moment on, unless the timeline is gone.
-   */
-  const whenThere = (tell: (moment: number) => void) => {
-    return (moment: number) => {
-      if (Predicate.isNotNull(elementRef.current)) {
-        tell(moment);
-      }
-    };
-  };
-
-  return {
-    onHold: whenThere(onHold),
-    onRelease: whenThere(onRelease),
-  };
-};
+const BETWEEN_STEPS = Duration.millis(300);
 
 /**
- * Notes a key that goes down, and lets go as it comes up, as the focus leaves, and before a pointer takes hold.
+ * The moment a hand has moved a timeline to: gives what moves it on, and what ends the movement and tells of it where
+ * there was one. Nobody is told anything of a timeline that is gone, whose element this was.
  */
-const lineProps = (isKeyDown: MutableRef.MutableRef<boolean>, letGo: () => void): LineProps => {
-  return {
-    onBlur: letGo,
-    onKeyDownCapture: () => {
-      MutableRef.set(isKeyDown, true);
-    },
-    onKeyUp: letGo,
-    onPointerDownCapture: letGo,
-  };
-};
-
-/**
- * Follows a hand on a timeline, whose element this is, and tells once where it let go. A key that stays down is one
- * hand until it comes up.
- */
-export const useTimelineHand = (listener: TimelineListener, elementRef: RefObject<Element | null>): TimelineHand => {
-  const isKeyDown = useMutableRef(false);
+const useMovement = (listener: TimelineListener, elementRef: RefObject<Element | null>) => {
+  const latest = useLatest(listener);
   const moved = useMutableRef(Option.none<number>());
-  const { onHold, onRelease } = whileThere(listener, elementRef);
 
   /**
-   * Ends whatever the hand did, and tells of it where it moved the timeline.
+   * Ends the movement.
+   */
+  const end = (tell: (listening: TimelineListener, moment: number) => void) => {
+    const moment = MutableRef.getAndSet(moved, Option.none());
+
+    if (Option.isSome(moment) && Predicate.isNotNull(elementRef.current)) {
+      tell(MutableRef.get(latest), moment.value);
+    }
+  };
+
+  return {
+    end,
+    move: (moment: number) => {
+      if (Predicate.isNotNull(elementRef.current)) {
+        MutableRef.set(moved, Option.some(moment));
+        MutableRef.get(latest).onHold(moment);
+      }
+    },
+  };
+};
+
+/**
+ * What changes what holds a timeline.
+ */
+type GripChange = (before: TimelineGrip) => TimelineGrip;
+
+/**
+ * What holds a timeline, and what notes that something takes hold of it or leaves it.
+ */
+interface Grip {
+  /**
+   * Whether this pointer holds the timeline.
+   */
+  readonly hasPointer: Predicate.Predicate<number>;
+  readonly isHeld: () => boolean;
+  /**
+   * Notes what leaves the timeline: gives whether it was the last that held it.
+   */
+  readonly loosen: Predicate.Predicate<GripChange>;
+  /**
+   * Notes what takes hold of the timeline: gives whether anything holds it now.
+   */
+  readonly tighten: Predicate.Predicate<GripChange>;
+}
+
+/**
+ * Follows what holds a timeline.
+ */
+const useGrip = (): Grip => {
+  const grip = useMutableRef(NO_GRIP);
+
+  return {
+    hasPointer: (id) => {
+      return Option.contains(MutableRef.get(grip).pointer, id);
+    },
+    isHeld: () => {
+      return isHeld(MutableRef.get(grip));
+    },
+    loosen: (next: GripChange) => {
+      return isHeld(MutableRef.getAndUpdate(grip, next)) && !isHeld(MutableRef.get(grip));
+    },
+    tighten: (next: GripChange) => {
+      return isHeld(MutableRef.updateAndGet(grip, next));
+    },
+  };
+};
+
+/**
+ * What a hand does as something takes hold of the timeline, as something leaves it, and as it is done with it.
+ */
+interface HandChanges {
+  readonly grasp: (next: GripChange) => void;
+  readonly letGo: () => void;
+  readonly loosen: (next: GripChange) => void;
+}
+
+/**
+ * What the timeline hears of the keys, the pointer and the focus. A step that was not let go of yet is as the focus
+ * leaves.
+ */
+const lineProps = ({ grasp, letGo, loosen }: HandChanges): LineProps => {
+  return {
+    onBlur: () => {
+      loosen(withoutKeys);
+      letGo();
+    },
+    onKeyDownCapture: ({ nativeEvent }) => {
+      grasp(withKey(nativeEvent));
+    },
+    onKeyUp: ({ nativeEvent }) => {
+      loosen(withoutKey(nativeEvent));
+    },
+    onPointerDownCapture: ({ altKey, button, ctrlKey, metaKey, pointerId }) => {
+      // The library moves the timeline with no other press.
+      if (button === 0 && !altKey && !ctrlKey && !metaKey) {
+        grasp(withPointer(pointerId));
+      }
+    },
+  };
+};
+
+/**
+ * What takes hold of a timeline and lets go of it, once nothing holds it any more. What takes hold takes over a step
+ * that was not let go of yet.
+ */
+const handChanges = (grip: Grip, pause: Pause, release: () => void): HandChanges => {
+  /**
+   * Lets go, unless something still holds the timeline.
    */
   const letGo = () => {
-    MutableRef.set(isKeyDown, false);
-
-    Option.match(MutableRef.getAndSet(moved, Option.none()), {
-      onNone: Function.constVoid,
-      onSome: onRelease,
-    });
+    if (!grip.isHeld()) {
+      pause.stop();
+      release();
+    }
   };
 
   return {
-    end: () => {
-      if (!MutableRef.get(isKeyDown)) {
-        letGo();
+    grasp: (next) => {
+      if (grip.tighten(next)) {
+        pause.stop();
       }
     },
     letGo,
-    lineProps: lineProps(isKeyDown, letGo),
+    loosen: (next) => {
+      if (grip.loosen(next)) {
+        letGo();
+      }
+    },
+  };
+};
+
+/**
+ * Tells that the hand was taken away.
+ */
+const cancelled = ({ onCancel }: TimelineListener) => {
+  onCancel();
+};
+
+/**
+ * Tells that the hand let go at a moment.
+ */
+const released = ({ onRelease }: TimelineListener, moment: number) => {
+  onRelease(moment);
+};
+
+/**
+ * Follows a hand on a timeline, whose element this is, and tells once where it let go: when the last key and the
+ * pointer that held it are up. The library tells of an end after every repeat of a key, and with the handlers of the
+ * render in which a pointer was pressed, so its own is not used.
+ */
+export const useTimelineHand = (listener: TimelineListener, elementRef: RefObject<Element | null>): TimelineHand => {
+  const { end, move } = useMovement(listener, elementRef);
+  const grip = useGrip();
+  const pause = usePause(BETWEEN_STEPS);
+
+  const changes = handChanges(grip, pause, () => {
+    end(released);
+  });
+
+  return {
+    cancelPointer: (id) => {
+      const isOurs = grip.hasPointer(id);
+
+      if (grip.loosen(withoutPointer(id))) {
+        end(cancelled);
+      }
+
+      return isOurs;
+    },
+    liftPointer: (id) => {
+      changes.loosen(withoutPointer(id));
+    },
+    lineProps: lineProps(changes),
     move: (moment) => {
-      MutableRef.set(moved, Option.some(moment));
-      onHold(moment);
+      move(moment);
+
+      if (!grip.isHeld()) {
+        pause.start(changes.letGo);
+      }
     },
   };
 };
