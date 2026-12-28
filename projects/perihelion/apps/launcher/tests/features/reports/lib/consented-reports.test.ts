@@ -18,6 +18,16 @@ const goneWrong = Effect.fnUntraced(function* (word: string) {
   yield* Effect.void.pipe(Effect.withSpan(`trace ${word}`));
 });
 
+/**
+ * Expects nothing of what went wrong with the word among what was sent. The word alone would also be found in the path
+ * of a checkout, which every stack names.
+ */
+const expectUnsent = (sent: string, word: string) => {
+  Array.forEach(['crash', 'log', 'trace'], (way) => {
+    assert.notInclude(sent, `${way} ${word}`);
+  });
+};
+
 layer(NodeServices.layer)('sentryReportsLayer', (it) => {
   it.effect('sends nothing, and asks, until the person has chosen', () => {
     return Effect.gen(function* () {
@@ -45,7 +55,7 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
       );
 
       assert.strictEqual(value, 'agreed');
-      assert.notInclude(sent, 'before');
+      expectUnsent(sent, 'before');
       Array.forEach(['crash after', 'log after', 'trace after', '"environment":"production"', '"release":"perihelion-launcher@0.1.0"'], (text) => {
         assert.include(sent, text);
       });
@@ -81,7 +91,7 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
 
       assert.strictEqual(value, 'declined');
       assert.notInclude(sent, 'log between');
-      assert.notInclude(sent, 'after');
+      expectUnsent(sent, 'after');
     });
   });
 
@@ -183,7 +193,7 @@ layer(NodeServices.layer)('sentryReportsLayer', (it) => {
 
       assert.deepStrictEqual(value, ['ChoiceNotKept', 'declinedUnkept', 'declined']);
       assert.strictEqual(next.value, 'declined');
-      assert.notInclude(sent, 'after');
+      expectUnsent(sent, 'after');
     });
   });
 
