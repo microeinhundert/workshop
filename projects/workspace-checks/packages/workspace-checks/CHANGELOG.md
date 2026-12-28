@@ -12,6 +12,7 @@
   - **A failed validation** says what was expected and where (`cause=Expected number at ["count"]`), in place of nothing or of the whole tree of the Schema.
   - **A failure of the file system or a process** is told once, with the system's error (`PlatformError: NotFound: FileSystem.open (/config) (cause=Error: ENOENT: …)`), and no message holds Effect's type markers.
   - **A value that is no error** is cut at 300 characters.
+
 - 2d08096: A configuration whose load rejects with Effect's `Fiber.runLoop: Not a valid effect` as a bare string, as Effect's runtime rejects it, now names a rebuild as the possible cause like the `Error` form, and a `TypeError` reading `bind` of `null` or any other bug of the configuration is no longer told to retry.
 - 2d08096: In a checkout that holds workspace-checks' `src/`, the `workspace-checks` stand-in runs the bin from there where `dist/` is missing or cannot be loaded, instead of stopping with the build to run.
 - 2d08096: A configuration that cannot load because it imports a name its module does not export now says why. If the module is a chunk of a bundle that a build is rewriting, the message says to retry in a moment. If it is a package whose installed build is older than the configuration, the message names the build to run or the update to install.
