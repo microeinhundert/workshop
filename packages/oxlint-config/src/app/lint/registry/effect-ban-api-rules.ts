@@ -6,6 +6,7 @@ import { noCopiedCheckId } from '../no-copied-check-id.ts';
 import { noDurationString } from '../no-duration-string.ts';
 import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
+import { noForeverOverDelay } from '../no-forever-over-delay.ts';
 import { noForkInLayer } from '../no-fork-in-layer.ts';
 import { noGlobalThis } from '../no-global-this.ts';
 import { noIgnoredTimeoutOption } from '../no-ignored-timeout-option.ts';
@@ -67,6 +68,10 @@ export const effectBanApiRules: RuleTable = {
   'no-effect-promise': {
     level: 'error',
     rule: noEffectPromise,
+  },
+  'no-forever-over-delay': {
+    level: 'error',
+    rule: noForeverOverDelay,
   },
   'no-fork-in-layer': {
     level: 'error',
