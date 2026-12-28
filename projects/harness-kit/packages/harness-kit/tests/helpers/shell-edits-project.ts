@@ -1,7 +1,8 @@
 import { git } from '@microeinhundert/git/testing';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Function, Option, Path, pipe, type Schema, String } from 'effect';
 
-import { type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
+import { bashAfter, bashBefore, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 
 /**
@@ -64,6 +65,55 @@ export const firstSentence = (note: string) => {
       },
     }),
   );
+};
+
+/**
+ * What a test reads where the Policy gave no note.
+ */
+export const NONE = 'none';
+
+/**
+ * Runs a Bash call of the given command that writes the given files: its `PreToolUse`, the write, its `PostToolUse`;
+ * the context the Policy gave the agent after it.
+ */
+export const noteAfter = Effect.fnUntraced(function* (project: FormatProject, command: string, files: Files) {
+  yield* formatOutcome(project, bashBefore(project.root, command));
+  yield* writeFiles(project.root, files);
+  const outcome = yield* formatOutcome(project, bashAfter(project.root, command));
+
+  return outcome.verdict.context;
+});
+
+/**
+ * The note the Policy gives in a new project after the given command wrote the given files, or {@link NONE}.
+ */
+export const noteText = Effect.fnUntraced(function* (command: string, files: Files) {
+  const project = yield* editsProject();
+  const note = yield* noteAfter(project, command, files);
+
+  return Option.getOrElse(note, Function.constant(NONE));
+});
+
+/**
+ * The notes the Policy gives after each of the given commands wrote the given files, one new project each.
+ */
+export const notesOf = (commands: readonly string[], files: Files) => {
+  return Effect.forEach(
+    commands,
+    (command) => {
+      return noteText(command, files);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
+ * The first sentence of the note on a call that changed `src/a.ts` alone through the given program.
+ */
+export const namesA = (program: string) => {
+  return `This Bash call changed a tracked file through \`${program}\`: \`src/a.ts\``;
 };
 
 /**
