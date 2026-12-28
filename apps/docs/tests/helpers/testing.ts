@@ -24,7 +24,7 @@ export { DESKTOP_WIDTH, measured, PHONE_WIDTH, READING_WIDTHS, scopedWidthContex
 
 export { RENDER_TIMEOUT, routeResponse } from '#tests/helpers/route-response.ts';
 
-export { builtSiteLayer, htmlText, referencedUrls, searchedUrls, servedText } from '#tests/helpers/served-site.ts';
+export { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '#tests/helpers/served-site.ts';
 
 export { accessibilitySuite } from '#tests/suites/accessibility-suite.ts';
 

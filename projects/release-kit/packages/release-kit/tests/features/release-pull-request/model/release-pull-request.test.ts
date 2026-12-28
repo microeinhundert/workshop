@@ -50,7 +50,7 @@ describe('Release pull request', () => {
         - 5d6e7f8: Fix a link.
       `,
       branch: 'changeset-release/widgets',
-      title: 'Release widgets: @acme/widgets 1.1.0, @acme/widgets-site 0.2.1',
+      title: 'chore(release): widgets: @acme/widgets 1.1.0, @acme/widgets-site 0.2.1',
     });
   });
 
@@ -67,7 +67,7 @@ describe('Release pull request', () => {
       },
     ]);
 
-    assert.strictEqual(pullRequest.title, 'Release widgets (next): @acme/widgets 1.1.0-next.0');
+    assert.strictEqual(pullRequest.title, 'chore(release): widgets (next): @acme/widgets 1.1.0-next.0');
   });
 
   it('says in its title and body when it holds only follow-on releases, so that merging it ships nothing hand-written', () => {
@@ -86,7 +86,7 @@ describe('Release pull request', () => {
       ],
     );
 
-    assert.strictEqual(pullRequest.title, 'Release widgets (next, follow-on only): @acme/widgets-site 0.2.1-next.0');
+    assert.strictEqual(pullRequest.title, 'chore(release): widgets (next, follow-on only): @acme/widgets-site 0.2.1-next.0');
     assert.isTrue(String.startsWith(pullRequest.body, 'Merging this pull request releases widgets with follow-on releases only:'));
     assert.include(pullRequest.body, 'no hand-written changeset');
   });
