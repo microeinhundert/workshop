@@ -97,12 +97,12 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json && effect-tsgo tsc -p tsconfig.declarations.json --declaration --noEmit"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.1",
-    "effect": "4.2.1"
+    "@effect/platform-node": "4.2.2",
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@effect/tsgo": "0.80.0",
-    "@effect/vitest": "4.2.1",
+    "@effect/vitest": "4.2.2",
     "@microeinhundert/bundle-freshness": "*",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",

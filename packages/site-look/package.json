@@ -22,12 +22,12 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "effect": "4.2.1"
+    "effect": "4.2.2"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.1",
+    "@effect/platform-node": "4.2.2",
     "@effect/tsgo": "0.80.0",
-    "@effect/vitest": "4.2.1",
+    "@effect/vitest": "4.2.2",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",

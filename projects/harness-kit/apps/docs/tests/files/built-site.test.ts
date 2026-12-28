@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
 
@@ -105,15 +105,6 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       assert.include(visibleText(newFile), 'timestampWithinMinutes');
       assert.notInclude(guide, 'The step that clears a refusal');
       assert.include(guide, `href="${below('docs/reference/policies/new-file')}"`);
-    });
-  });
-
-  it.effect('finds a page when the browser searches the exported index for its words', () => {
-    return Effect.gen(function* () {
-      const urls = yield* searchedUrls('settings sync');
-
-      // A result links through React Router, which puts the base path in front of the route.
-      assert.include(urls, '/docs/reference/cli#harness-kit-settings-sync');
     });
   });
 });

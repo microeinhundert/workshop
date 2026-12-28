@@ -1,11 +1,11 @@
 ---
 name: effect
-description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.1 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/vitest) on Cloudflare Workers.
+description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.2 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/vitest) on Cloudflare Workers.
 ---
 
 # Effect 4 playbook
 
-Installed version: `effect@4.2.1` (with `effect/sql`), `@effect/vitest@4.2.1` and `@effect/platform-node@4.2.1` (tooling and tests only). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.1; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
+Installed version: `effect@4.2.2` (with `effect/sql`), `@effect/vitest@4.2.2` and `@effect/platform-node@4.2.2` (tooling and tests only). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.2; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 
@@ -119,10 +119,10 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - A build script whose known failure a person reads as its message alone, after the tool's own report (a package's `tooling/pack/` build of its bundle), also runs with `disableErrorReporting: true` and its own reporter over `withLayerFailureReport`: the known failure prints as its message, any other cause as Effect prints it.
   - Every test that runs a command with `Command.runWith` and reads what it printed (the help, an error, a refusal of a flag) provides a formatter without colors (`Effect.provideService(CliOutput.Formatter, CliOutput.defaultFormatter({ colors: false }))`), best through one runner a package's tests share, so the text they read does not change with the terminal or `FORCE_COLOR`, which `turbo.json` passes through. In `packages/oxlint-config/scripts/`, a development script with a command line of its own (`lint-rule.ts`) only runs a command exported by a module beside it (`lint-rule-command.ts`), which its tests run that way.
   - A flag that may repeat (`--flow grid --flow favorites`) is `Flag.atLeast(0)` on the single flag, which parses to `readonly A[]`, empty when the flag is absent.
-  - A flag whose value may start with a minus and is no plain number (`--camera -7.6,2.1,2.8`, an offset, a range) does not arrive after a space: the lexer takes only a plain negative number as a value and reads the rest as one short flag per character (`node_modules/effect/src/cli/internal/lexer.ts`), so `Command.run` prints "Missing value for flag --camera" and then one "Unrecognized flag" line per character, which buries the cause.
-    - A value that holds `h` or `v` (`--since -2h`) is not refused at all: the global help and version flags are taken out first (`consumeGlobalFlags` in `internal/parser.ts`) and run before the parse errors are read (`runWith` in `Command.ts`), so the run prints the help or the version and ends as a success without its handler. A character that is a short alias of the command's own is read as that flag, and no error names it (both probed on 4.2.1).
+  - A flag whose value may start with a minus and is no plain number (`--camera -7.6,2.1,2.8`, an offset, a range) does not arrive after a space: the lexer takes only a plain negative number, and a text with a space, as a value and reads the rest as a flag of its own (`node_modules/effect/src/cli/internal/lexer.ts`), so `Command.run` prints "Missing value for flag --camera" and then "Unrecognized flag: -7.6,2.1,2.8".
+    - Letters that are all short aliases the command has are read as those flags: `--since -h` prints the help and ends as a success without the handler. One that is no alias makes the whole word an unrecognized flag, as in `--since -2h` (both probed on 4.2.2).
     - Its description says to write it `--camera=-7.6,2.1,2.8`, and a test reads the refusal of the spaced form, so a change of the lexer shows.
-    - The seam Effect documents for this output is `CliOutput.Presenter` ("suppress, redirect, or replace that output"): its `InvalidInvocation` event carries the help document and the errors as data. A command line that answers JSON replaces it to print a refusal on standard error whole (above); none replaces it to word one. One message for the case would take a presenter of `@microeinhundert/kit-foundation` that folds an `InvalidValue` with an empty `value` and the `UnrecognizedOption`s after it into one line naming `--<flag>=<value>` and leaves every other event to `CliOutput.defaultPresenter`, provided by every entry point and by each package's shared test runner; it would not see the `h` and `v` case, which arrives as a `Help` or `Version` event.
+    - The seam Effect documents for this output is `CliOutput.Presenter` ("suppress, redirect, or replace that output"): its `InvalidInvocation` event carries the help document and the errors as data. A command line that answers JSON replaces it to print a refusal on standard error whole (above); none replaces it to word one. One message for the case would take a presenter of `@microeinhundert/kit-foundation` that folds an `InvalidValue` with an empty `value` and the `UnrecognizedOption` after it into one line naming `--<flag>=<value>` and leaves every other event to `CliOutput.defaultPresenter`, provided by every entry point and by each package's shared test runner; it would not see a value read as `-h` or `-v`, which arrives as a `Help` or `Version` event.
   - A failure a person or agent should read exposes `[CliError.userMessage]`, so `Command.run` prints it once with the CLI formatter and fails with the same tag (a command line whose caller reads the message as written, such as a hook refusal that Claude Code passes to the agent, installs its own `CliOutput.Formatter`, which prints that failure as its message alone); nothing prints a failure by hand or sets `Runtime.errorReported` itself.
   - Four kinds of exit are the exceptions, each printing its own report and failing with an error that carries `Runtime.errorReported = false` and its code as `Runtime.errorExitCode`: a command whose exit code is a verdict and which printed its own report (a refusal), a command that ends with a child's exit code, a run that answered nothing (`NoVerdict`, printed by `AnswerRecord`'s check, below) and a pass-through wrapper (`house-lint`, `packages/oxlint-config/src/app/cli.ts`, every package's `lint` script).
     - A failure that `Command.run` prints may carry an exit code of its own as well, without `Runtime.errorReported`: `LintRunFailed` of `packages/oxlint-config` ends `lint:fix` and `lint:rule` with 2, so that a lint that could not run is told from problems left, which end with 1.
@@ -261,7 +261,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
     - A configured size is text decoded by `Schema.ByteSizeFromString` (`'10 GiB'`, `'1.5 GB'`).
     - Code the browser loads is the exception: `effect/ByteSize` adds about 1.3 KB gzipped to a browser bundle, so there a size is a count of bytes and is printed with a label function that gives the same text as `ByteSize.format` with `precision: 1`; `house/no-byte-arithmetic` lists the files that write sizes by hand for it, each with its reason, and a browser build can fail when it holds `effect/dist/ByteSize.js`.
     - `FileSystem.File.Info.size` is already a `ByteSize` (a `bigint`): a number of bytes an API or arithmetic takes comes from `ByteSize.toNumber` (an `Option`, none above `Number.MAX_SAFE_INTEGER`), or from `ByteSize.toNumberUnsafe` of a constant or of a size bounded first, such as a read length `ByteSize.toNumberUnsafe(ByteSize.min(info.size, MAX_ENTRY_SIZE))` for `file.readAlloc`.
-    - `ByteSize` and its Schemas (`Schema.ByteSize`, `ByteSizeFromString`, `ByteSizeFromNumber`, `ByteSizeFromBigInt`) are `@stability unstable` in effect 4.2.1: read their source again when Effect is upgraded, since a minor release may change them
+    - `ByteSize` and its Schemas (`Schema.ByteSize`, `ByteSizeFromString`, `ByteSizeFromNumber`, `ByteSizeFromBigInt`) are `@stability unstable` in effect 4.2.2: read their source again when Effect is upgraded, since a minor release may change them
   - Not: arithmetic on 1024 or `1_048_576` spelled out (`house/no-byte-arithmetic`), `toFixed` labels, a `KB` or `MB` that means a power of 1024, `Number(size)` of a `bigint` (`house/no-number-constructor`), a fixed read cap where the file's own size is known
 - **Retry/repeat/poll**
   - Use: `Effect.retry(Schedule…)`, `Effect.repeat`, `Stream.fromEffectSchedule`
@@ -362,7 +362,7 @@ const body = (await request.json()) as { key: string };
 ```
 
 Outbound wire shapes: return domain values from use cases and encode them at the boundary through a schema
-(`Schema.encodeEffect(S)`, or `Schema.fromJsonString(S)` for JSON text, or `HttpServerResponse.schemaJson(S)` built at module scope for an HTTP response). Verified in 4.2.1:
+(`Schema.encodeEffect(S)`, or `Schema.fromJsonString(S)` for JSON text, or `HttpServerResponse.schemaJson(S)` built at module scope for an HTTP response). Verified in 4.2.2:
 
 - Struct encoding drops keys the schema does not declare and emits keys in field order, so one presented value
   can be encoded through a full schema and a narrower one (`S.mapFields(Struct.omit([...]))`) for a summary.
@@ -385,10 +385,10 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool
   results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`. Plain JSON
   tools go through `Toolkit` + `McpServer.toolkit`; a result with images or resource links needs
-  the `addTool` method of the `McpServer.McpServer` service (see `references/official-platform.md` for the MCP wire details, read in 4.1.4 and rechecked on 4.2.1 only where it says so).
+  the `addTool` method of the `McpServer.McpServer` service (see `references/official-platform.md` for the MCP wire details, read in 4.1.4 and rechecked on 4.2.2 only where it says so).
 
 Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
-Read in 4.1.4 `_(unverified on 4.2.1: the APIs named below still exist there, their behaviour was not rerun)_`:
+Read in 4.1.4 `_(unverified on 4.2.2: the APIs named below still exist there, their behaviour was not rerun)_`:
 
 - An input names its fields as the domain does and is a schema of its feature's `model/`, so a tool that addresses a
   generation and adds fields takes a model schema built with `addressedInput({ … })` (`EditRequestSchema = addressedInput({ instruction: Schema.String })`), and its use case takes the decoded value as its one parameter
@@ -405,7 +405,7 @@ Read in 4.1.4 `_(unverified on 4.2.1: the APIs named below still exist there, th
   `withDecodingDefaultTypeKey` takes a Type default but applies `toType` to the field, dropping its decoding
   transformation, so it fits only schemas whose Type and Encoded agree.
 - A partial update is `Schema.Struct(Struct.pick(FIELDS, [...])).mapFields(Struct.map(Schema.optionalKey))`.
-- A helper that builds a schema around one it is given takes it as `<Value, Encoded>(schema: Schema.Codec<Value, Encoded>)` and leaves its result to inference: `return Schema.Struct({ value: schema })` over `Schema.NumberFromString` then encodes to `{ value: string }`. Checked against 4.2.1's declarations:
+- A helper that builds a schema around one it is given takes it as `<Value, Encoded>(schema: Schema.Codec<Value, Encoded>)` and leaves its result to inference: `return Schema.Struct({ value: schema })` over `Schema.NumberFromString` then encodes to `{ value: string }`. Checked against 4.2.2's declarations:
   - `Schema.Schema<Value>` names the decoded side alone: the `Encoded` and the services of what the helper builds are `unknown`, and decoding it fails to compile with `'unknown' is not assignable to type 'never'`.
   - `Schema.Codec<Value>` sets `Encoded` to `Value`, so it refuses every schema that transforms, such as `Schema.NumberFromString`.
   - A helper that names neither side in a type of its own can take the whole schema, `<Field extends Schema.Constraint>(schema: Field)`, which also keeps the services a schema needs.
@@ -451,11 +451,11 @@ Other anti-patterns:
   - `Option.isSome(Option.fromNullishOr(x))` and `Option.isNone(...)` (also `fromNullOr`, `fromUndefinedOr`): use `Predicate.isNotNullish`, `isNullish`, `isNotNull`, `isNull`, `isNotUndefined`, `isUndefined`, also for `pipe(x, Option.fromNullishOr, Option.isSome)`, `.pipe(Option.isSome)` and `flow`, and as the bare callback for `(x) => Option.isSome(Option.fromNullishOr(x))` (`house/prefer-nullish-predicate`).
 - `as const`; build a tuple or fixed list with `Tuple.make(…)`, a value with literal fields with its schema's `make`, and read a list of literals from `Schema.Literals(…).literals` (`house/no-as-const`).
 
-Adapter classes and generic functions (the `Effect.fn`, `Effect.when` and `Effect.repeat` claims probed on 4.2.1):
+Adapter classes and generic functions (the `Effect.fn`, `Effect.when` and `Effect.repeat` claims probed on 4.2.2):
 
 - A multi-step operation of an adapter class is a traced field: `readonly add = Effect.fn('SqlCompositions.add')({ self: this }, function* (composition) { … }, Effect.mapError(failure))`. `{ self: this }` binds `this` without a `this` parameter (which `eslint/max-params` would count). A one-step delegation stays a method that returns the effect, as `change` does over `changeStored`. `change` is generic, so `changeStored` stays a module-level `Effect.fn` function (written when `Effect.fn` lost type parameters, see the next item; a generic traced field now keeps them).
 - Field initializers only capture `this`, so they may read constructor-assigned fields at call time, but `perfectionist/sort-classes` orders a field after the fields it references, and public fields sort before private ones; a public operation that needs a private field moves to a module-level function that takes the dependency (`UserStorage`).
-- `Effect.fn` keeps a generator's type parameters in every form checked on 4.2.1 (plain, annotated with `Effect.fn.Return<A, E, R>`, and the `{ self: this }` overload: `<T>(x: T) => Effect<T[]>` stays generic). Earlier 4.1 releases lost them unless the generator was annotated, and with `{ self: this }` even then; code written for that keeps its module-level `Effect.fn` functions, and a new generic operation may be a traced field.
+- `Effect.fn` keeps a generator's type parameters in every form checked on 4.2.2 (plain, annotated with `Effect.fn.Return<A, E, R>`, and the `{ self: this }` overload: `<T>(x: T) => Effect<T[]>` stays generic). Earlier 4.1 releases lost them unless the generator was annotated, and with `{ self: this }` even then; code written for that keeps its module-level `Effect.fn` functions, and a new generic operation may be a traced field.
 - A deadline, scope or timeout that wraps every call is passed as an `Effect.fn` combinator (`Effect.scoped`, a curried `withDeadline(deadline)`, `Effect.ignore()` called with no arguments). Each combinator is called as `(effect, ...args)` with the arguments of the call, so a catch or timeout inside the span can name the input: `Effect.fn('loadConfig')(function* (path: string) { … }, (effect, path) => Effect.mapError(effect, (cause) => new ConfigUnreadable({ cause, path })))`.
 - A limit within one process is a `Duration` counted on the monotonic clock: `deadlineAfter(limit)` with `timeLeft`, or `forAtMost(limit)` on a schedule (`@microeinhundert/effect-kit`). A deadline that is stored, or compared with a time from elsewhere, is a `DateTime` and its budget a `Duration`: `DateTime.addDuration(yield* DateTime.now, wait)`, `DateTime.distance(now, deadline)`, `Duration.isPositive`, `Duration.clamp`. A schedule's `now` metadata is epoch milliseconds; compare it through `DateTime.makeUnsafe(now)`.
 - `Effect.matchEffect` only sees typed failures. A query's failed `AsyncResult` carries a `Cause`, so its interruption or defect arrives there too, beside a typed failure; read the typed failure with `Cause.findErrorOption` and give the rest one fallback. A command yields no `AsyncResult`: its body maps a typed failure to the component's message with `Effect.match`, and a body that leaves a typed error gives an unmatched Command, which `$.run` rejects (`@effect/ui` AGENTS.md, "Command results"). Where a handler must always run in an effect, fold with `Effect.matchCauseEffect` the same way.
@@ -535,7 +535,7 @@ The mechanically detectable ones are enforced by house lint rules
 - **`Effect.promise` only for Promises that cannot reject**
   - Effect documentation: `Effect.promise`: "The Promise must not reject"
 - **Leave the request scope's transfer to the web handler**
-  - Effect documentation: `HttpEffect.scopeDisableClose` Gotchas: without `scopeTransferToStream`, finishing or aborting a body does not release request resources, and the host must close the scope on every path, including failures and interruption; implementation fact (`toWebHandlerWith`, `HttpEffect.ts` lines 443-447 of 4.2.1, not a documented contract): the handler applies `scopeTransferToStream` itself to every body it sends and not to one it omits (`HEAD`, 204, 205, 304), so a handler that transfers by hand leaves the scope, and the provider fetch it holds, open on a `HEAD`, whose body is never started. `house/no-manual-scope-transfer` bans `scopeTransferToStream` and `scopeDisableClose` (`bannedMembersRule` resolves `effect` and each submodule entry point (`effect/http`, `effect/sql`, …) to one path, so a rule lists `Owner.member` once)
+  - Effect documentation: `HttpEffect.scopeDisableClose` Gotchas: without `scopeTransferToStream`, finishing or aborting a body does not release request resources, and the host must close the scope on every path, including failures and interruption; implementation fact (`toWebHandlerWith`, `HttpEffect.ts` lines 443-447 of 4.2.2, not a documented contract): the handler applies `scopeTransferToStream` itself to every body it sends and not to one it omits (`HEAD`, 204, 205, 304), so a handler that transfers by hand leaves the scope, and the provider fetch it holds, open on a `HEAD`, whose body is never started. `house/no-manual-scope-transfer` bans `scopeTransferToStream` and `scopeDisableClose` (`bannedMembersRule` resolves `effect` and each submodule entry point (`effect/http`, `effect/sql`, …) to one path, so a rule lists `Owner.member` once)
 - **Report a defect before translating it**
   - Effect documentation: `Effect.catchDefect`: report or translate defects at integration boundaries; `catchCause`: defects usually should not be recovered; `house/no-catch-cause` bans `catchCause*` and `ignoreCause` of `Effect`, `Stream`, `Channel`, `Sink` and `Layer` outside the boundaries that report every cause, and allows `tapCause*`, which observes a cause and leaves it as it was unless the observer itself fails
   - A best-effort effect that must not change the result, such as the write of a diagnosis in a finalizer, where Effect's docs suggest `Effect.ignoreCause`, drops its failures with `Effect.ignore` and its defects with a `catchDefect` that logs them, `Effect.catchDefect((defect) => Effect.logWarning('<event>').pipe(Effect.annotateLogs('problem', causeProblem(defect))))` (or `Effect.tapDefect(<log>)` before `Effect.catchDefect(Function.constant(Effect.void))`), since `house/no-unreported-defect-cause` reports a `catchDefect` that ignores its defect; unlike `ignoreCause`, it lets an interruption through
@@ -652,48 +652,48 @@ Records live in D1 through `effect/sql`; the Worker opens a `D1Client` per reque
 - **Reading the schema status writes nothing**
   - Effect documentation: None in Effect: SQLite and D1 list their tables in `sqlite_master`
 - **A client built under `Effect.scoped` stays usable afterwards**
-  - Effect documentation: None: an implementation fact of `D1Client.make` (`@effect/sql-d1`, not installed in this repository and not rechecked on 4.2.1, _(unverified)_), which declares a scope but registers no finalizer
+  - Effect documentation: None: an implementation fact of `D1Client.make` (`@effect/sql-d1`, not installed in this repository and not rechecked on 4.2.2, _(unverified)_), which declares a scope but registers no finalizer
 
 ## v3 to v4 pitfalls
 
 - **`Context.Tag`, `Context.GenericTag`, `Effect.Tag`, `Effect.Service`**
-  - v4.2.1: `Context.Service<Self, Port>()(id)` or `Context.Service<Self>()(id, { make })`
+  - v4.2.2: `Context.Service<Self, Port>()(id)` or `Context.Service<Self>()(id, { make })`
 - **`Effect.Service` `.Default`, `dependencies`**
-  - v4.2.1: write `static readonly layer = Layer.effect(this, this.make)` + `Layer.provide`
+  - v4.2.2: write `static readonly layer = Layer.effect(this, this.make)` + `Layer.provide`
 - **`FiberRef`**
-  - v4.2.1: `Context.Reference`, `References.*` (e.g. `References.MinimumLogLevel`)
+  - v4.2.2: `Context.Reference`, `References.*` (e.g. `References.MinimumLogLevel`)
 - **`Either`, `Effect.either`**
-  - v4.2.1: `Result`, `Effect.result`
+  - v4.2.2: `Result`, `Effect.result`
 - **`catchAll`, `catchAllCause`, `catchAllDefect`, `catchSome`**
-  - v4.2.1: `catch`, `catchCause`, `catchDefect`, `catchFilter`
+  - v4.2.2: `catch`, `catchCause`, `catchDefect`, `catchFilter`
 - **`Effect.fork`, `Effect.forkDaemon`**
-  - v4.2.1: `Effect.forkChild`, `Effect.forkDetach`
+  - v4.2.2: `Effect.forkChild`, `Effect.forkDetach`
 - **`Effect.iterate`, `Effect.loop`**
-  - v4.2.1: removed (a typed use reports TS2339, untyped code fails at run time); `Effect.whileLoop({ while, body, step })` (`step` is a synchronous callback receiving each result), `Effect.repeat(effect, { while: (value) => … })` or `{ until }` for a loop on the effect's own result, or a recursive function that returns `Effect.suspend(…)`
+  - v4.2.2: removed (a typed use reports TS2339, untyped code fails at run time); `Effect.whileLoop({ while, body, step })` (`step` is a synchronous callback receiving each result), `Effect.repeat(effect, { while: (value) => … })` or `{ until }` for a loop on the effect's own result, or a recursive function that returns `Effect.suspend(…)`
 - **`Layer.scoped`**
-  - v4.2.1: `Layer.effect` (scope is handled; `Layer.scoped` no longer exists)
+  - v4.2.2: `Layer.effect` (scope is handled; `Layer.scoped` no longer exists)
 - **`Runtime<R>`, `Runtime.runPromise(runtime)`**
-  - v4.2.1: `ManagedRuntime.make(layer)`; `Runtime<R>` removed
+  - v4.2.2: `ManagedRuntime.make(layer)`; `Runtime<R>` removed
 - **`Schedule.intersect` / `union` / `andThen`**
-  - v4.2.1: `Schedule.min([…])` / `Schedule.max([…])` / `Schedule.concat`
+  - v4.2.2: `Schedule.min([…])` / `Schedule.max([…])` / `Schedule.concat`
 - **`@effect/platform` `HttpClient`, `@effect/rpc`**
-  - v4.2.1: `effect/http`, `effect/rpc` (beta-era `effect/unstable/*` paths are gone)
+  - v4.2.2: `effect/http`, `effect/rpc` (beta-era `effect/unstable/*` paths are gone)
 - **`@effect/experimental/Reactivity`**
-  - v4.2.1: `effect/reactivity` (`Reactivity`, `Atom`, `AtomRpc`)
+  - v4.2.2: `effect/reactivity` (`Reactivity`, `Atom`, `AtomRpc`)
 - **`effect/TestClock`, `it.scoped`**
-  - v4.2.1: `effect/testing` `TestClock`; `it.effect` already provides `Scope`
+  - v4.2.2: `effect/testing` `TestClock`; `it.effect` already provides `Scope`
 - **Schema `Literal('a','b')`, `Union(A, B)`**
-  - v4.2.1: `Literals(['a','b'])`, `Union([A, B])`
+  - v4.2.2: `Literals(['a','b'])`, `Union([A, B])`
 - **Schema `filter`, `transform`, `parseJson`, `decodeUnknown`**
-  - v4.2.1: `check(makeFilter(…))`, `decodeTo(…, SchemaTransformation…)`, `fromJsonString`, `decodeUnknownEffect`
+  - v4.2.2: `check(makeFilter(…))`, `decodeTo(…, SchemaTransformation…)`, `fromJsonString`, `decodeUnknownEffect`
 - **`Schema.optionalWith({ default })`**
-  - v4.2.1: `Schema.withDecodingDefault(Key)` / `withConstructorDefault`
+  - v4.2.2: `Schema.withDecodingDefault(Key)` / `withConstructorDefault`
 - **`JSONSchema.make`**
-  - v4.2.1: `Schema.toJsonSchemaDocument`
+  - v4.2.2: `Schema.toJsonSchemaDocument`
 
 Also: nested `Effect.provide` now reuses layers built by an enclosing provide; use `Layer.fresh` or `Effect.provide(layer, { local: true })` to opt out.
 
-Three points about `Option` and `Result`, checked against Effect 4.2.1 with a scratch type check under the repository's `exactOptionalPropertyTypes`:
+Three points about `Option` and `Result`, checked against Effect 4.2.2 with a scratch type check under the repository's `exactOptionalPropertyTypes`:
 
 - There is no `Option.forEach` (TS2339), and `Effect.forEach(option, f)` type-checks but iterates the `Option` itself, once, a `None` too (`house/no-option-iteration`). To run a side effect for a present value, write `Option.match(option, { onNone: Function.constVoid, onSome })` (`onNone: Function.constVoid`); in an effect, `Option.match` to `Effect.void`.
 - `Match.orElse(Option.none)` infers `Option<unknown>` and fails TS2375 under `exactOptionalPropertyTypes`; `house/no-untyped-option-none-fallback` reports it. Write `Match.orElse(Option.none<T>)`.
@@ -709,9 +709,8 @@ Three points about `Option` and `Result`, checked against Effect 4.2.1 with a sc
   - `Filter.fromPredicateOption(lookup)` turns an `Option`-returning lookup into the `Filter`, and `Array.getSomes(Array.map(items, lookup))` keeps the `Some`s.
 - `HashSet`, `HashMap` and the other Effect collections compare and hash their members by structure (`Equal.equals` walks an object's keys, `Hash.structure` hashes them; `node_modules/effect/src/HashSet.ts`, `Equal.ts`, `Hash.ts`), so never key one by a mutable or cyclic object: an ESTree node reaches its whole tree through `parent`, and each lookup then hashes the file. Key by an identity the object already has (a node's `start` offset within one file), or use a `WeakMap` where reference identity is the point.
 
-Five more type traps of the same kind, each reproduced against Effect 4.2.1 with a scratch type check (a probe file type-checked against the installed typings with `npx tsc --ignoreConfig --strict --module nodenext --noEmit <file>` from a package folder; `npx tsgo` resolves nothing on npm, and the workspace's own binary is `effect-tsgo`):
+More type traps of the same kind, each reproduced against Effect 4.2.2 with a scratch type check (a probe file type-checked against the installed typings with `npx tsc --ignoreConfig --strict --module nodenext --noEmit <file>` from a package folder; `npx tsgo` resolves nothing on npm, and the workspace's own binary is `effect-tsgo`):
 
-- `Array.chop` called data-last is typed to return the input's element type, so a chop whose output elements differ from its input (numbers to strings) fails TS2322 in `pipe(xs, Array.chop(f))`: call it data-first, `Array.chop(xs, f)`.
 - `Record.set(record, key, value)` and `pipe(record, Record.set(key, value))` return `Record<K | K1, A | B>` with `B` inferred from the value alone, so a literal widens a `Record<string, 'a' | 'b'>` to `Record<string, string>` (TS2322 where it is assigned back): give the value its type first (`const mode: Mode = 'a'`), or write the data-first call where the declared type of its result is the expected type (`const next: Record<string, Mode> = Record.set(record, 'k', 'a')`); a data-last call keeps the widening even with that annotation.
 - There is no `Array.sum` (TS2339): sum numbers with `Number.sumAll(numbers)` (`BigDecimal.sumAll` for decimals).
 - `String(n)` fails TS2349 ("This expression is not callable", the type being the `effect/String` module) in any module that imports Effect's `String`: write a template literal (`` `${n}` ``), or, for a value whose type is a primitive (a `PropertyKey`) and for a callback over such values, `String.String(key)`, the global constructor as the module exports it (`node_modules/effect/src/String.ts`). A callback is `String.String` itself (`house/prefer-constructor-callback`); the type-aware rules check what a template literal converts, never what `String.String` does.
@@ -749,7 +748,7 @@ Five more type traps of the same kind, each reproduced against Effect 4.2.1 with
 - [references/official-schema.md](references/official-schema.md): Schema v4 structs, classes, tagged unions, brands, checks, transformations, JSON and form codecs, JSON Schema, TestSchema and property tests.
 - [references/official-platform.md](references/official-platform.md): `effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai` MCP, `effect/crypto`, `effect/encoding`, testing utilities, Workers caveats.
 - [references/primitive-map.md](references/primitive-map.md): where to look for an existing primitive before hand-writing one, by task: the modules of `effect`, its first-party subpaths, Effect UI and the Node.js platform, and the commands that search their source and guides.
-- [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, bindings as services, Workers runtime lifetimes, the AtomRpc loop of other codebases, testing, observability), translated to 4.2.1 names, each with a fit note.
+- [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, bindings as services, Workers runtime lifetimes, the AtomRpc loop of other codebases, testing, observability), translated to 4.2.2 names, each with a fit note.
 - [references/community-sources.md](references/community-sources.md): annotated bibliography of the community guides and codebases, with versions and quality ratings.
 
 Primary sources: `node_modules/effect/AGENTS.md`, `node_modules/effect/ai-docs/src/`, https://effect.website/docs/v4/, https://github.com/Effect-TS/effect/blob/main/MIGRATION.md, https://github.com/Effect-TS/effect/tree/main/migration.

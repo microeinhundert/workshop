@@ -26,15 +26,15 @@
   },
   "dependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@effect/platform-node": "4.2.1",
+    "@effect/platform-node": "4.2.2",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
-    "@effect/vitest": "4.2.1",
+    "@effect/vitest": "4.2.2",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
     "axe-core": "4.14.1",
-    "effect": "4.2.1",
-    "playwright": "1.66.0"
+    "effect": "4.2.2",
+    "playwright": "1.66.1"
   },
   "devDependencies": {
     "@effect/tsgo": "0.80.0",
