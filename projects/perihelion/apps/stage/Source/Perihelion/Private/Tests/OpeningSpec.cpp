@@ -151,7 +151,8 @@ static double LightOf(const Perihelion::FScreenDrawing& Drawing, const int32 Fac
 
 	for (int32 Place = 0; Place < Side * Side; ++Place)
 	{
-		Light += ShownAt(Drawing, Face, FVector2D((Place % Side + 0.5) / Side, (Place / Side + 0.5) / Side) * 2.0 - 1.0).GetLuminance();
+		const int32 Row = Place / Side;
+		Light += ShownAt(Drawing, Face, FVector2D((Place % Side + 0.5) / Side, (Row + 0.5) / Side) * 2.0 - 1.0).GetLuminance();
 	}
 
 	return Light / (Side * Side);
@@ -609,7 +610,8 @@ void FOpeningSpec::DefineName()
 
 			for (int32 Place = 0; Place < 120 * 60; ++Place)
 			{
-				const FVector2D From((Place % 120 / 59.5 - 1.0) * Reach, (Place / 120 / 29.5 - 1.0) * WallNames::MostHalfHeight);
+				const int32 Row = Place / 120;
+				const FVector2D From((Place % 120 / 59.5 - 1.0) * Reach, (Row / 29.5 - 1.0) * WallNames::MostHalfHeight);
 
 				if (From.Size() > Reach || FMath::Abs(OnWall(From).Y) > 1.0)
 				{
