@@ -80,11 +80,50 @@ describe('failureReport', () => {
     assert.include(report, '    - c (no limit: AssertionError: expected 1 to equal 2)');
   });
 
+  it('says that a test at its limit logged another error, which may be a fault', () => {
+    const report = Option.getOrThrow(
+      reportOn(
+        checkLog([
+          {
+            folder: '/repo/packages/kit',
+            lines: ['stdout | tests/a.test.ts > a', '[00:09:09.560] ERROR (#1): AssertionError: left behind', failedTests(1), ' FAIL   suites  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
+            task: '@house/kit#test',
+          },
+        ]),
+      ),
+    );
+
+    assert.include(report, 'but 1 of them logged another error too, named below.');
+    assert.include(report, '- [suites] a (');
+    assert.include(report, '      It logged too: AssertionError: left behind');
+  });
+
+  it('runs model checks alone with the configuration that finds them', () => {
+    const report = Option.getOrThrow(
+      reportOn(
+        checkLog([
+          {
+            folder: '/repo/packages/kit',
+            lines: [failedTests(1), ' FAIL  tests/a.model.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.'],
+            task: '@house/kit#test:models',
+          },
+        ]),
+      ),
+    );
+
+    assert.include(report, '(cd packages/kit && npx vp test run --config model-checks.config.ts tests/a.model.test.ts)');
+  });
+
   it.each([
     {
       name: 'had room',
       said: 'The machine had room, so a limit that was reached points to the test.',
       samples: 'load averages: 4.00 1.00 1.00',
+    },
+    {
+      name: 'was overloaded for a while',
+      said: '11 on average and 20 at most, on 12 cores. The machine was overloaded for a part of it',
+      samples: 'load averages: 2.00 1.00 1.00\nload averages: 20.00 1.00 1.00',
     },
     {
       name: 'is not known to have been loaded',

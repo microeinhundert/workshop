@@ -1,6 +1,9 @@
 import { stripVTControlCharacters } from 'node:util';
 
-import { Array, flow, Function, Match, Option, pipe, Record, Result, String } from 'effect';
+import { Array, flow, Function, Match, Number, Option, pipe, Record, Result, String } from 'effect';
+
+import { isCodeLimit, isVitestLimit } from '#src/features/check-log/model/limits.ts';
+import { loggedErrors } from '#src/features/check-log/model/logged-errors.ts';
 
 /**
  * Why a test failed: it ran into the limit Vitest gives it or its hook, into one the code sets itself for something it
@@ -9,12 +12,15 @@ import { Array, flow, Function, Match, Option, pipe, Record, Result, String } fr
 export type FailureKind = 'code-limit' | 'other' | 'vitest-limit';
 
 /**
- * A test that failed: its file, below its package's folder, its name, and the first line of its error.
+ * A test that failed: its file, below its package's folder, its name, its Vitest project where the package has several,
+ * the first line of its error, and, where that is a limit, the other errors it logged.
  */
 export interface FailedTest {
   readonly file: string;
   readonly kind: FailureKind;
+  readonly logged: readonly string[];
   readonly name: string;
+  readonly project: Option.Option<string>;
   readonly reason: string;
 }
 
@@ -42,32 +48,24 @@ const FAILED_TASKS = /^\s*Failed:\s+(?<tasks>\S.*)$/mu;
 /**
  * The line that names a failed test, with the name of its Vitest project where the package has several.
  */
-const FAILED_TEST = /^\s*FAIL\s+(?:\S.*?\s{2,})?(?<file>\S+) > (?<name>\S.*?)\s*$/u;
+const FAILED_TEST = /^\s*FAIL\s+(?:(?<project>\S.*?)\s{2,})?(?<file>\S+) > (?<name>\S.*?)\s*$/u;
 
 /**
- * Vitest's count of the failed tests, over their errors.
+ * Vitest's count over the errors of what failed: the tests, and the suites, which a hook of theirs or a file that does
+ * not load fails.
  */
-const TEST_COUNT = /⎯ Failed Tests (?<count>\d+) ⎯/u;
+const FAILED_COUNT = /⎯ Failed (?:Suites|Tests) (?<count>\d+) ⎯/u;
 
 /**
- * What fails a run and is no test: a file that does not load, and an error outside every test.
+ * What fails a run beside its tests and suites: every other heading of Vitest's, such as `Unhandled Errors`, its count
+ * of errors, and an error it meets while it ends.
  */
-const BEYOND_TESTS = /⎯ (?:Failed Suites|Unhandled \w+)|^\s*Errors\s+\d/u;
+const BEYOND_TESTS = /⎯ (?!Failed (?:Suites|Tests) )[A-Z][\w ]*⎯|^\s*Errors\s+\d|^ERROR: |^error during close\b/u;
 
 /**
- * Vitest's words for a test or a hook that ran into its limit.
- */
-const VITEST_LIMIT = /^(?:\w*TimeoutError: )?(?:Test|Hook) timed out in \d+ms\.?$/u;
-
-/**
- * The start of such an error, whose words may follow further down.
+ * The start of Vitest's error for a limit, whose words may follow further down.
  */
 const VITEST_ERROR = /^\w*TimeoutError:/u;
-
-/**
- * The words of the repository's own waits that gave up: after a time, and not of an assertion that compares.
- */
-const CODE_LIMIT = /^(?!AssertionError).*\b(?:did not end within|gave up waiting\b.* after|had not finished after|not .{1,60} within) \d[\d.]*\s?(?:ms|s|m|min|minutes?|seconds?)\b/u;
 
 /**
  * The end of what Vitest says of an error: where it was thrown, or the rule under it.
@@ -84,20 +82,6 @@ const partOf = (text: string, pattern: RegExp, name: string) => {
       return groups?.[name];
     }),
   );
-};
-
-/**
- * Whether an error is Vitest's own limit.
- */
-const isVitestLimit = (reason: string) => {
-  return VITEST_LIMIT.test(reason);
-};
-
-/**
- * Whether an error is a wait of the repository's code that gave up.
- */
-const isCodeLimit = (reason: string) => {
-  return CODE_LIMIT.test(reason);
 };
 
 /**
@@ -133,6 +117,18 @@ const reasonIn = (lines: readonly string[]) => {
 };
 
 /**
+ * What a test at a limit logged beside it. Another failure is in the log already, as the error Vitest names.
+ */
+const loggedBeside = (kind: FailureKind, lines: readonly string[], test: string) => {
+  return Match.value(kind).pipe(
+    Match.when('other', Array.empty<string>),
+    Match.orElse(() => {
+      return loggedErrors(lines, test);
+    }),
+  );
+};
+
+/**
  * The failed tests a task's lines name. Tests that failed alike stand in a row over the one error they share.
  */
 const testsIn = (lines: readonly string[]): readonly FailedTest[] => {
@@ -140,11 +136,14 @@ const testsIn = (lines: readonly string[]): readonly FailedTest[] => {
     Array.map(lines, (line, index) => {
       return Option.map(Option.all([partOf(line, FAILED_TEST, 'file'), partOf(line, FAILED_TEST, 'name')]), ([file, name]) => {
         const reason = reasonIn(Array.drop(lines, index));
+        const kind = kindOf(reason);
 
         return {
           file,
-          kind: kindOf(reason),
+          kind,
+          logged: loggedBeside(kind, lines, `${file} > ${name}`),
           name,
+          project: partOf(line, FAILED_TEST, 'project'),
           reason,
         };
       });
@@ -155,8 +154,8 @@ const testsIn = (lines: readonly string[]): readonly FailedTest[] => {
 /**
  * What one test is told from another by.
  */
-const identityOf = ({ file, name }: FailedTest) => {
-  return `${file} > ${name}`;
+const identityOf = ({ file, name, project }: FailedTest) => {
+  return `${Option.getOrElse(project, Function.constant(''))} ${file} > ${name}`;
 };
 
 /**
@@ -219,7 +218,7 @@ const taskIn = (log: readonly string[], task: string): FailedTask => {
 
   const counts = Array.getSomes(
     Array.map(lines, (line) => {
-      return partOf(line, TEST_COUNT, 'count');
+      return Option.flatMap(partOf(line, FAILED_COUNT, 'count'), Number.parse);
     }),
   );
 
@@ -229,7 +228,7 @@ const taskIn = (log: readonly string[], task: string): FailedTask => {
 
   return {
     folder: folderOf(log, task),
-    isAccountedFor: !isMore && Array.join(counts, ' ') === `${tests.length}`,
+    isAccountedFor: !isMore && Array.isReadonlyArrayNonEmpty(counts) && Number.sumAll(counts) === tests.length,
     task,
     tests,
   };

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, Option } from 'effect';
 
 import { failedTasksIn, type FailureKind } from '#src/features/check-log/model/failed-tests.ts';
 import { checkLog, failedTests, red } from '#tests/helpers/check-logs.ts';
@@ -52,6 +52,18 @@ const ERRORS: readonly PrintedError[] = [
     reason: 'Test timed out in 15000ms.',
   },
   {
+    error: ['TestTimeoutError: Test timed out in 5000ms while waiting for the page.'],
+    kind: 'vitest-limit',
+    name: 'the limit of a test that says what it waited for',
+    reason: 'TestTimeoutError: Test timed out in 5000ms while waiting for the page.',
+  },
+  {
+    error: ['StageNeverReady: The Stage did not get ready within 4s of its start.'],
+    kind: 'other',
+    name: 'an error of the code a test asks about, which names a time',
+    reason: 'StageNeverReady: The Stage did not get ready within 4s of its start.',
+  },
+  {
     error: ['Unknown Error: the stand-in did not end within 25s of real time'],
     kind: 'code-limit',
     name: 'a wait for a process to end',
@@ -95,27 +107,33 @@ describe('failedTasksIn', () => {
         {
           file: 'tests/a.test.ts',
           kind,
+          logged: [],
           name: 'a > b',
+          project: Option.none(),
           reason,
         },
       ],
     });
   });
 
-  it('gives tests that share one error its reason each, and leaves out the name of a Vitest project', () => {
+  it('gives tests that share one error its reason each, and tells the Vitest project of each', () => {
     const [task] = suiteWith([failedTests(2), ' FAIL   stories (chromium)  src/a.stories.tsx > one', ' FAIL   suites  tests/b.test.ts > two > three', 'TestTimeoutError: Test timed out in 5000ms.']);
 
     assert.deepStrictEqual(task?.tests, [
       {
         file: 'src/a.stories.tsx',
         kind: 'vitest-limit',
+        logged: [],
         name: 'one',
+        project: Option.some('stories (chromium)'),
         reason: 'TestTimeoutError: Test timed out in 5000ms.',
       },
       {
         file: 'tests/b.test.ts',
         kind: 'vitest-limit',
+        logged: [],
         name: 'two > three',
+        project: Option.some('suites'),
         reason: 'TestTimeoutError: Test timed out in 5000ms.',
       },
     ]);
@@ -129,7 +147,9 @@ describe('failedTasksIn', () => {
       {
         file: 'tests/a.test.ts',
         kind: 'other',
+        logged: [],
         name: 'a',
+        project: Option.none(),
         reason: 'AssertionError: left behind',
       },
     ]);
@@ -153,6 +173,14 @@ describe('failedTasksIn', () => {
       name: 'a promise was rejected outside every test',
     },
     {
+      lines: [failedTests(1), 'error during close Error: left behind'],
+      name: 'the end of the run failed',
+    },
+    {
+      lines: [failedTests(1), 'ERROR: Coverage for lines (80%) does not meet global threshold (90%)'],
+      name: 'the coverage is too low',
+    },
+    {
       lines: ['Killed'],
       name: 'the run ended before Vitest counted',
     },
@@ -160,6 +188,38 @@ describe('failedTasksIn', () => {
     const [task] = suiteWith([...lines, ' FAIL  tests/a.test.ts > a', 'TestTimeoutError: Test timed out in 5000ms.']);
 
     assert.isFalse(task?.isAccountedFor);
+  });
+
+  it('counts a suite whose hook ran into its limit, and a test once for each Vitest project', () => {
+    const [task] = suiteWith([
+      '⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯',
+      ' FAIL  tests/a.test.ts > a',
+      'HookTimeoutError: Hook timed out in 10000ms.',
+      failedTests(2),
+      ' FAIL   one  tests/b.test.ts > b',
+      ' FAIL   two  tests/b.test.ts > b',
+      'TestTimeoutError: Test timed out in 5000ms.',
+    ]);
+
+    assert.isTrue(task?.isAccountedFor);
+    assert.lengthOf(task.tests, 3);
+  });
+
+  it('tells what else a test at its limit logged, but for its interruption, a limit and what other tests logged', () => {
+    const [task] = suiteWith([
+      'stdout | tests/a.test.ts > a',
+      '[00:09:09.560] ERROR (#1): [Error [InterruptError]: All fibers interrupted without error] {',
+      '[00:09:09.561] ERROR (#2): ProcessUnfinished: had not finished after 15s',
+      '[00:09:09.562] ERROR (#3): Error [PlatformError]: DirectoryNotEmpty: remove (/tmp/a)',
+      '',
+      'stdout | tests/a.test.ts > another',
+      '[00:09:09.563] ERROR (#4): AssertionError: of another',
+      failedTests(1),
+      ' FAIL  tests/a.test.ts > a',
+      'TestTimeoutError: Test timed out in 5000ms.',
+    ]);
+
+    assert.deepStrictEqual(task?.tests[0]?.logged, ['PlatformError: DirectoryNotEmpty: remove (/tmp/a)']);
   });
 
   it('does not account for a task that runs no tests, and keeps the lines of tasks apart', () => {

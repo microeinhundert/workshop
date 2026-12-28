@@ -35,6 +35,28 @@ const countOf = (tests: readonly FailedTest[], kind: FailureKind) => {
 };
 
 /**
+ * Whether a task's tests are all that failed in it, each at a limit.
+ */
+const isAllLimits = ({ isAccountedFor, tests }: FailedTask) => {
+  return isAccountedFor && countOf(tests, 'other') === 0;
+};
+
+/**
+ * The first line where every failed test ran into a limit: that nothing else failed, or that some logged more.
+ */
+const limitsAlone = (tests: readonly FailedTest[], counted: string) => {
+  const logging = Array.countBy(tests, ({ logged }) => {
+    return Array.isReadonlyArrayNonEmpty(logged);
+  });
+
+  if (logging === 0) {
+    return `Every failure is a time limit (${counted}). Nothing else failed.`;
+  }
+
+  return `Every failed test ran into a time limit (${counted}), but ${logging} of them logged another error too, named below.`;
+};
+
+/**
  * The first line: whether limits are all that failed, and of which kind they are.
  */
 const verdictOf = (tasks: readonly FailedTask[]) => {
@@ -44,19 +66,13 @@ const verdictOf = (tasks: readonly FailedTask[]) => {
 
   const ofVitest = countOf(tests, 'vitest-limit');
   const ofCode = countOf(tests, 'code-limit');
-  const limits = ofVitest + ofCode;
   const kinds = `${ofVitest} by Vitest's, ${ofCode} by one the code sets itself`;
 
-  if (
-    Array.every(tasks, ({ isAccountedFor }) => {
-      return isAccountedFor;
-    }) &&
-    limits === tests.length
-  ) {
-    return `Every failure is a time limit (${testCount(limits)}: ${kinds}). Nothing else failed.`;
+  if (Array.every(tasks, isAllLimits)) {
+    return limitsAlone(tests, `${testCount(tests.length)}: ${kinds}`);
   }
 
-  return `Not every failure is a time limit: ${limits} of ${testCount(tests.length)} ran into one (${kinds}).`;
+  return `Not every failure is a time limit: ${ofVitest + ofCode} of ${testCount(tests.length)} ran into one (${kinds}).`;
 };
 
 /**
@@ -68,8 +84,12 @@ const loadLine = (samples: string, cores: number) => {
     onSome: ({ average, most }) => {
       const stood = `The load while it ran: ${Number.round(average, 0)} on average and ${Number.round(most, 0)} at most, on ${cores} cores.`;
 
-      if (average <= cores) {
+      if (most <= cores) {
         return `${stood} The machine had room, so a limit that was reached points to the test.`;
+      }
+
+      if (average <= cores) {
+        return `${stood} The machine was overloaded for a part of it, which can end a test that is sound.`;
       }
 
       return `${stood} The machine was overloaded, which can end a test that is sound.`;
@@ -96,6 +116,35 @@ const kindWords = ({ kind, reason }: FailedTest) => {
 };
 
 /**
+ * The lines on a test: its name, with its Vitest project where it has one, what ended it, and what else it logged.
+ */
+const testLines = (test: FailedTest) => {
+  const project = Option.match(test.project, {
+    onNone: Function.constant(''),
+    onSome: (name) => {
+      return `[${name}] `;
+    },
+  });
+
+  return [
+    `    - ${project}${test.name} (${kindWords(test)})`,
+    ...Array.map(test.logged, (error) => {
+      return `      It logged too: ${error}`;
+    }),
+  ];
+};
+
+/**
+ * The command that runs files of a task alone, from the repository's folder. The model checks have a configuration of
+ * their own, without which Vitest finds none of their files.
+ */
+const aloneCommand = (task: string, folder: string, files: readonly string[]) => {
+  const config = String.endsWith(task, '#test:models') ? ' --config model-checks.config.ts' : '';
+
+  return `(cd ${folder} && npx vp test run${config} ${Array.join(files, ' ')})`;
+};
+
+/**
  * The lines on a task: each test under its file, and the command that runs those files alone.
  */
 const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask, root: string) => {
@@ -106,17 +155,11 @@ const taskLines = ({ folder, isAccountedFor, task, tests }: FailedTask, root: st
   const named = pipe(
     Record.toEntries(files),
     Array.flatMap(([file, failed]) => {
-      return [
-        `  ${file}`,
-        ...Array.map(failed, (test) => {
-          return `    - ${test.name} (${kindWords(test)})`;
-        }),
-      ];
+      return [`  ${file}`, ...Array.flatMap(failed, testLines)];
     }),
   );
 
-  const place = pipe(folder, String.replace(`${root}/`, ''));
-  const alone = Array.isReadonlyArrayEmpty(tests) ? [] : [`  Alone: (cd ${place} && npx vp test run ${Array.join(Record.keys(files), ' ')})`];
+  const alone = Array.isReadonlyArrayEmpty(tests) ? [] : [`  Alone: ${aloneCommand(task, pipe(folder, String.replace(`${root}/`, '')), Record.keys(files))}`];
   const rest = isAccountedFor ? [] : ['  Something else failed here, which the log says.'];
 
   return [task, ...named, ...alone, ...rest];

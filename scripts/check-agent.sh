@@ -43,12 +43,15 @@ start() {
     detach='setsid'
   fi
   cd "$root"
-  # The notes on the load end with the shell that runs the check (`$$` is its id in the loop too), even where it is killed.
+  # The notes on the load end with the check, and with the shell that runs it (`$$` is its id in the loop too) where that
+  # is killed.
   # shellcheck disable=SC2016 # the single-quoted script is expanded by the inner shell, which receives the paths as $1 to $3.
   $detach nohup sh -c '
     while kill -0 $$ 2> /dev/null; do LC_ALL=C uptime; sleep 10; done > "$3" &
+    notes=$!
     npm run check > "$1" 2>&1
     echo $? > "$2.tmp"
+    kill "$notes"
     mv "$2.tmp" "$2"
   ' check-agent "$log" "$status_file" "$load_file" > /dev/null 2>&1 &
   echo $! > "$pid_file"
