@@ -79,7 +79,7 @@ const slowRuns = (project: LintProject) => {
  * What a stop answers during which `slow` runs for the given time in vain: its nth run of the session.
  */
 const stopAfter = Effect.fnUntraced(function* (project: LintProject, time: Duration.Duration, run: number = 1) {
-  const stopping = yield* forkUntilSleeping(lintStop(project), Duration.minutes(5));
+  const stopping = yield* forkUntilSleeping(lintStop(project), time);
 
   yield* slowRuns(project).pipe(
     Effect.repeat({

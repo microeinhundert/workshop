@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, temporaryDirectory, untilWritten } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Option, Path, type Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -32,7 +32,7 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR when the check cannot finish',
       const cwd = yield* repository(Option.none());
 
       const tools = yield* temporaryDirectory({
-        'tracker-cli': '#!/bin/sh\nexec sleep 5\n',
+        'tracker-cli': '#!/bin/sh\n: > "$0.started"\nexec sleep 5\n',
       });
 
       yield* fileSystem.chmod(path.join(tools, 'tracker-cli'), 0o755);
@@ -45,6 +45,7 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR when the check cannot finish',
         Duration.millis(200),
       );
 
+      yield* untilWritten(path.join(tools, 'tracker-cli.started'));
       yield* TestClock.adjust(Duration.millis(200));
       const context = yield* Fiber.join(session);
 
