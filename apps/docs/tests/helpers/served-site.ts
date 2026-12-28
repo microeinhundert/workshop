@@ -54,6 +54,14 @@ export const htmlText = (html: string) => {
 };
 
 /**
+ * The text of some HTML as a reader sees it, without its tags, so that a sentence or a command set in several elements
+ * is found whole.
+ */
+export const visibleText = (html: string) => {
+  return pipe(html, String.replaceAll(/<[^>]*>/gu, ''), htmlText);
+};
+
+/**
  * A URL the built HTML references below the base path, in an attribute or a module import: a page, a script, a
  * stylesheet.
  */

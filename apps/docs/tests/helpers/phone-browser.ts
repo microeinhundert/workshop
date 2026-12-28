@@ -2,7 +2,7 @@ import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { measureCutOff, measurePageWidth, measureSplitWords, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measurePageWidth, measureSplitLandingNames, measureSplitTableWords, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -151,6 +151,21 @@ export const widthProblems = Effect.fn('widthProblems')(function* (context: Brow
 }, Effect.scoped);
 
 /**
+ * What is wrong with the code of the landing page at the URL in the context: a name that breaks although a line holds
+ * it whole.
+ */
+export const landingCodeProblems = Effect.fn('landingCodeProblems')(function* (context: BrowserContext, url: string) {
+  const page = yield* scopedPage(context, url);
+
+  return yield* measured({
+    awaited: 'the names split in the code of the landing page',
+    measure: measureSplitLandingNames,
+    page,
+    url,
+  });
+}, Effect.scoped);
+
+/**
  * What is wrong with the tables of the page at the URL in the context, named by its path: one that is cut at the edge
  * of its box, as the command of the landing page may be too, and code in one that breaks inside a word.
  */
@@ -166,7 +181,7 @@ export const tableProblems = Effect.fn('tableProblems')(function* (context: Brow
 
   const split = yield* measured({
     awaited: 'the words split in the code of its tables',
-    measure: measureSplitWords,
+    measure: measureSplitTableWords,
     page,
     url,
   });

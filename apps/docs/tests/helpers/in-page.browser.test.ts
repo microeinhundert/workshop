@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { BROWSER_CASE_TIMEOUT, scopedBlankPage, scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Array, Effect, String } from 'effect';
 
-import { measureCutOff, measureSplitWords } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measureSplitTableWords } from '#tests/helpers/in-page.ts';
 import { measured } from '#tests/helpers/phone-browser.ts';
 
 /**
@@ -113,7 +113,7 @@ layer(NodeServices.layer, {
 
         const words = yield* measured({
           awaited: 'the words split in the code',
-          measure: measureSplitWords,
+          measure: measureSplitTableWords,
           page,
           url: page.url(),
         });

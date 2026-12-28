@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { scopedBrowser } from '@microeinhundert/test-kit/browsers';
+import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Array, Duration, Effect, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
-import { PHONE_WIDTHS, scopedWidthContext, TABLE_WIDTHS, tableProblems, widthProblems } from '#tests/helpers/phone-browser.ts';
+import { landingCodeProblems, PHONE_WIDTHS, scopedWidthContext, TABLE_WIDTHS, tableProblems, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
@@ -16,8 +16,9 @@ const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
  * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
- * the viewport, and on a table that is cut, or whose code breaks inside a word, at a phone's, a tablet's or a laptop's
- * width: every page the docs source lists must be built.
+ * the viewport, on a table that is cut, or whose code breaks inside a word, at a phone's, a tablet's or a laptop's
+ * width, and on a name in the landing page's code that breaks on a phone though a line holds it: every page the docs
+ * source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.
@@ -73,6 +74,21 @@ export const phoneWidthSuite = () => {
         });
       },
       PAGES_TIMEOUT,
+    );
+
+    it.effect.each(PHONE_WIDTHS)(
+      'breaks no name in the landing page’s code that a line holds, at $width px',
+      ({ width }) => {
+        return Effect.gen(function* () {
+          const browser = yield* scopedBrowser;
+          const context = yield* scopedWidthContext(browser, width);
+          const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+          const problems = yield* landingCodeProblems(context, pipe(origin, String.concat(SITE_BASE)));
+
+          assert.deepStrictEqual(problems, []);
+        });
+      },
+      BROWSER_CASE_TIMEOUT,
     );
   });
 };
