@@ -1,6 +1,6 @@
 {
   "name": "@microeinhundert/workspace-checks",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A configurable kit of whole-repository checks for an npm-workspaces monorepo: one `workspace-checks` command line that runs from its bundled build, places the built-in Checks and a repository's own from one configuration and compares what they find with a baseline of known Violations, with the library Checks are built with, its testing helpers and the one copy of Effect they share as subpath exports.",
   "keywords": [
     "checks",
