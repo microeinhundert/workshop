@@ -1,4 +1,4 @@
-import { Array, Context, Deferred, Duration, Effect, Equivalence, type Fiber, Function, Latch, MutableRef, Option, type Supervisor, Tuple } from 'effect';
+import { Array, Context, Deferred, Duration, Effect, Equivalence, type Fiber, Function, Latch, MutableRef, Option, pipe, Predicate, type Supervisor, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { REAL_WAIT_LIMIT } from '#src/shared/lib/real-time.ts';
@@ -11,9 +11,19 @@ import { REAL_WAIT_LIMIT } from '#src/shared/lib/real-time.ts';
 const SETTLING_TURNS = 16;
 
 /**
- * A fiber of the effect and the latch of the test clock sleep it waits on.
+ * A test clock sleep a fiber of the effect waited on: its latch, and the times of the test clock it was opened
+ * at and ends at, in milliseconds. Its length stays the time between them however far the clock moves meanwhile.
  */
-type BlockedFiber = readonly [fiber: Fiber.Fiber<unknown, unknown>, latch: Latch.Latch];
+interface OpenedSleep {
+  readonly end: number;
+  readonly latch: Latch.Latch;
+  readonly openedAt: number;
+}
+
+/**
+ * A fiber of the effect and the test clock sleep it waits on.
+ */
+type BlockedFiber = readonly [fiber: Fiber.Fiber<unknown, unknown>, sleep: OpenedSleep];
 
 /**
  * What is watched of an effect `forkUntilSleeping` forked.
@@ -32,6 +42,10 @@ interface SleepWatch {
    * The sleeps that are too old for the next wait.
    */
   readonly older: MutableRef.MutableRef<readonly Latch.Latch[]>;
+  /**
+   * The sleeps it waited on since the last wait, and those that were pending then, for a failure to name.
+   */
+  readonly seen: MutableRef.MutableRef<readonly OpenedSleep[]>;
 }
 
 /**
@@ -40,38 +54,78 @@ interface SleepWatch {
 const isAmong = Array.containsWith(Equivalence.strictEqual<Latch.Latch>());
 
 /**
+ * The sleeps the effect waits on now.
+ */
+const pendingSleeps = ({ blocked }: SleepWatch) => {
+  return Array.map(MutableRef.get(blocked), Tuple.get(1));
+};
+
+/**
+ * The latch of a sleep.
+ */
+const latchOf = ({ latch }: OpenedSleep) => {
+  return latch;
+};
+
+/**
  * Makes every sleep the effect waits on now too old for the next wait.
  */
-const outdateSleeps = ({ blocked, older }: SleepWatch) => {
-  MutableRef.set(older, Array.map(MutableRef.get(blocked), Tuple.get(1)));
+const outdateSleeps = (watch: SleepWatch) => {
+  MutableRef.set(watch.older, Array.map(pendingSleeps(watch), latchOf));
 };
 
 /**
- * Whether a latch is that of a sleep pending on the test clock.
+ * The test clock sleep of a latch a fiber begins to wait on, none where the latch is another one's. The clock opens
+ * the sleep in the turn the fiber begins to wait, so its time now is when the sleep was opened.
  */
-const isPendingSleep = (clock: TestClock.TestClock, latch: Latch.Latch) => {
-  return isAmong(Array.map(clock.stateUnsafe().sleeps, Tuple.get(1)), latch);
+const openedSleep = (clock: TestClock.TestClock, latch: Latch.Latch) => {
+  const { sleeps, timestamp } = clock.stateUnsafe();
+
+  return pipe(
+    Array.findFirst(sleeps, ([, sleeping]) => {
+      return sleeping === latch;
+    }),
+    Option.map(([end]): OpenedSleep => {
+      return {
+        end,
+        latch,
+        openedAt: timestamp,
+      };
+    }),
+  );
 };
 
 /**
- * A Supervisor that keeps in `blocked` each fiber of the effect that waits on a test clock sleep, with that sleep's
- * latch, until the fiber leaves the wait. The first fiber the clock wakes after a wait outdates every other sleep of
- * the effect: what the test waits for next is a sleep from after that.
+ * Notes what a fiber of the effect begins to wait on, where that is a test clock sleep.
+ */
+const noteSleep = (clock: TestClock.TestClock, { blocked, seen }: SleepWatch): Supervisor.Supervisor['onBlock'] => {
+  return (fiber, blockedOn) => {
+    const opened = Option.flatMap(Option.liftPredicate(blockedOn, Latch.isLatch), (latch) => {
+      return openedSleep(clock, latch);
+    });
+
+    if (Option.isSome(opened)) {
+      MutableRef.update(blocked, Array.append<BlockedFiber>([fiber, opened.value]));
+      MutableRef.update(seen, Array.append(opened.value));
+    }
+  };
+};
+
+/**
+ * A Supervisor that keeps in `blocked` each fiber of the effect that waits on a test clock sleep, with that sleep,
+ * until the fiber leaves the wait, and in `seen` every such sleep. The first fiber the clock wakes after a wait
+ * outdates every other sleep of the effect: what the test waits for next is a sleep from after that.
  */
 const sleepWatcher = (clock: TestClock.TestClock, watch: SleepWatch): Supervisor.Supervisor => {
   const { blocked, isWoken } = watch;
 
   return {
-    onBlock: (fiber, blockedOn) => {
-      if (Latch.isLatch(blockedOn) && isPendingSleep(clock, blockedOn)) {
-        MutableRef.update(blocked, Array.append<BlockedFiber>([fiber, blockedOn]));
-      }
-    },
+    onBlock: noteSleep(clock, watch),
     onEnd: Function.constVoid,
     onStart: Function.constVoid,
     onUnblock: (fiber) => {
       // An open latch is a sleep the clock ended; one the effect gave up, as a timeout that was in time, stays shut.
-      const wokenByClock = Array.some(MutableRef.get(blocked), ([waiting, latch]) => {
+      const wokenByClock = Array.some(MutableRef.get(blocked), ([waiting, { latch }]) => {
         return waiting === fiber && latch.isOpen();
       });
 
@@ -91,13 +145,13 @@ const sleepWatcher = (clock: TestClock.TestClock, watch: SleepWatch): Supervisor
 };
 
 /**
- * What a wait for a sleep looks for: how long the sleep may take on the test clock, how long the wait may take on the
- * real one, and how its defect begins, which names the caller and the kind of sleep it misses.
+ * What a wait for a sleep looks for: how long the sleep was when the effect opened it, how long the wait may take on
+ * the real clock, and how its defect begins, which names the caller and the kind of sleep it misses.
  */
 interface SleepWait {
+  readonly length: Duration.Duration;
   readonly limit: Duration.Duration;
   readonly missing: string;
-  readonly within: Duration.Duration;
 }
 
 /**
@@ -109,36 +163,64 @@ const CurrentSleepWatch = Context.Reference<Option.Option<SleepWatch>>('@microei
 });
 
 /**
- * Whether a fiber of the effect waits on a test clock sleep that ends no later than `within` from the clock's current
- * time and is not too old.
+ * Whether a fiber of the effect waits on a test clock sleep of the given length that is not too old.
  */
-const sleepsWithin = (clock: TestClock.TestClock, within: Duration.Duration, { blocked, older }: SleepWatch) => {
+const sleepsFor = (length: Duration.Duration, watch: SleepWatch) => {
   return Effect.sync(() => {
-    const { sleeps, timestamp } = clock.stateUnsafe();
-    const deadline = timestamp + Duration.toMillis(within);
-    const latches = Array.map(MutableRef.get(blocked), Tuple.get(1));
-    const newer = Array.differenceWith(Equivalence.strictEqual<Latch.Latch>())(latches, MutableRef.get(older));
+    const older = MutableRef.get(watch.older);
 
-    return Array.some(sleeps, ([end, latch]) => {
-      return end <= deadline && isAmong(newer, latch);
+    return Array.some(pendingSleeps(watch), ({ end, latch, openedAt }) => {
+      // The sum the clock makes: the difference of the two times would be off for a part of a millisecond.
+      return openedAt + Duration.toMillis(length) === end && !isAmong(older, latch);
     });
   });
 };
 
 /**
- * Waits until the watched effect waits on a timer no longer than `within` that is not too old, or has ended, looking
- * each time the scheduler took {@link SETTLING_TURNS} turns; a defect that names the caller and the timer where neither
- * comes within `limit` on the real clock. Every sleep pending as it returns is too old for the next wait.
+ * What became of a sleep: `pending`, `ended` where the clock ended it or the effect gave it up, or `opened before`
+ * where it is pending but too old for this wait.
  */
-const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { limit, missing, within }: SleepWait) {
-  const clock = yield* TestClock.testClockWith(Effect.succeed);
+const stateOf = (watch: SleepWatch, latch: Latch.Latch) => {
+  if (!isAmong(Array.map(pendingSleeps(watch), latchOf), latch)) {
+    return 'ended';
+  }
 
+  if (isAmong(MutableRef.get(watch.older), latch)) {
+    return 'opened before';
+  }
+
+  return 'pending';
+};
+
+/**
+ * The sleeps the effect waited on since the last wait, in words, each length and state once: a reader sees from them
+ * which one the test should name, or that the effect never came to its own.
+ */
+const seenInWords = (watch: SleepWatch) => {
+  const seen = Array.map(MutableRef.get(watch.seen), ({ end, latch, openedAt }) => {
+    return `${Duration.format(Duration.millis(end - openedAt))} (${stateOf(watch, latch)})`;
+  });
+
+  if (!Array.isReadonlyArrayNonEmpty(seen)) {
+    return 'it saw none';
+  }
+
+  return `it saw ${Array.join(Array.dedupe(seen), ', ')}`;
+};
+
+/**
+ * Waits until the watched effect waits on a timer of exactly `length` that is not too old, or has ended, looking each
+ * time the scheduler took {@link SETTLING_TURNS} turns; a defect that names the caller, the timer and those it saw
+ * instead where neither comes within `limit` on the real clock. Every sleep pending as it returns is too old for the
+ * next wait.
+ */
+const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { length, limit, missing }: SleepWait) {
   const settled = Effect.yieldNow.pipe(
     Effect.repeat({
       times: SETTLING_TURNS,
     }),
     Effect.andThen(
-      Effect.zipWith(Deferred.isDone(watch.ended), sleepsWithin(clock, within, watch), (done, sleeping) => {
+      Effect.zipWith(Deferred.isDone(watch.ended), sleepsFor(length, watch), (done, sleeping) => {
         return done || sleeping;
       }),
     ),
@@ -150,7 +232,7 @@ const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { limit, miss
     Effect.timeoutOrElse({
       duration: limit,
       orElse: () => {
-        return Effect.die(`${missing} of at most ${Duration.format(within)} was pending after ${Duration.format(limit)} of real time`);
+        return Effect.die(`${missing} of ${Duration.format(length)} was pending after ${Duration.format(limit)} of real time; ${seenInWords(watch)}`);
       },
     }),
     TestClock.withLive,
@@ -159,27 +241,29 @@ const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { limit, miss
   yield* Effect.sync(() => {
     outdateSleeps(watch);
     MutableRef.set(watch.isWoken, false);
+    MutableRef.set(watch.seen, pendingSleeps(watch));
   });
 });
 
 /**
- * Forks an effect that runs on the test clock and gives its fiber once the effect waits on a timer, so a test moves the
- * clock only once the timer it moves past exists: a deadline that starts after real file-system or process work starts
- * at an unknown real time, and `TestClock.adjust` run before it moves past nothing. It looks at the effect's sleeps
- * after every few turns of the scheduler (`SETTLING_TURNS`), until `limit` has passed: the effect counts as waiting on
- * a timer once a look finds a fiber of it that waits on a sleep (no longer than `within`, when given). A look does not
- * tell finished work from pending work: a timer that work opened just before it counts, and so does the timer of work
- * that waits on real I/O. Where the effect starts timers no longer than `within` for other work before the deadline's,
- * a stand-in that signals when the deadline's work starts stays the way to wait. The fiber is given at once when the
- * effect ends first. When no such timer is pending within `limit` on the real clock, the test fails with a defect
- * naming the timer it waited for.
+ * Forks an effect that runs on the test clock and gives its fiber once the effect waits on a timer of exactly `length`,
+ * so a test moves the clock only once the timer it moves past exists: a deadline that starts after real file-system or
+ * process work starts at an unknown real time, and `TestClock.adjust` run before it moves past nothing. The length is
+ * the one the timer had when the effect opened it, and any other timer, such as the shorter deadline of a step before,
+ * is waited past. It looks at the effect's sleeps after every few turns of the scheduler (`SETTLING_TURNS`), until
+ * `limit` has passed. The fiber is given at once when the effect ends first. When no such timer is pending within
+ * `limit` on the real clock, the test fails with a defect naming the timer it waited for and those it saw.
+ *
+ * It cannot tell two timers of one length apart, and a pending deadline does not tell how far the work under it is: the
+ * deadline is there as soon as that work first waits, which may be for a file it reads, long before the step the test
+ * means. A test of what happens to that step also waits for a stand-in to say that it runs.
  *
  * The effect runs under a Supervisor that records the latch each of its fibers waits on, and `TestClock.stateUnsafe()`
  * lists every sleep on the test clock by its deadline and latch, so a sleep counts only when a fiber of the effect
  * waits on it; a sleep of other work on the same clock, before or during the wait, is left out. An effect that sleeps
  * again once the clock woke it is waited for again with {@link untilSleeping}.
  */
-export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = REAL_WAIT_LIMIT) {
+export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, length: Duration.Duration, limit: Duration.Duration = REAL_WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);
 
   const watch: SleepWatch = {
@@ -187,14 +271,15 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
     ended: yield* Deferred.make<void>(),
     isWoken: MutableRef.make(false),
     older: MutableRef.make<readonly Latch.Latch[]>([]),
+    seen: MutableRef.make<readonly OpenedSleep[]>([]),
   };
 
   const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(watch.ended, undefined)), Effect.withSupervisor(sleepWatcher(clock, watch)), Effect.forkChild, Effect.provideService(CurrentSleepWatch, Option.some(watch)));
 
   yield* awaitSleep(watch, {
+    length,
     limit,
     missing: 'forkUntilSleeping: no sleep',
-    within,
   });
 
   return fiber;
@@ -204,13 +289,17 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
  * Waits until an effect {@link forkUntilSleeping} forked sleeps again, given its fiber: a fiber the test clock woke may
  * do real file-system or process work before its next timer, and a second `TestClock.adjust` run before that timer
  * exists moves past nothing, so the test hangs. Awaited between the two, it returns once the effect waits on a new
- * timer no longer than `within`, or has ended, on the same check and with the same limits as the fork's own wait. A
- * timer is new where the effect opened it after the clock first woke it since the last wait: an older one, such as a
- * deadline around the work with little time left, says nothing of the work the clock woke and does not count. A shorter
- * new timer than the one meant does count, so a test that expects one moves past it first. A fiber forked otherwise is
- * a defect, since its timers cannot be told from those of other work on the clock.
+ * timer of exactly `length`, or has ended, on the same check and with the same limits as the fork's own wait. A timer
+ * is new where the effect opened it since the last wait and, once the clock woke the effect, after that first waking:
+ * an older one, such as the timer of a step beside the work the clock woke, says nothing of that work and does not
+ * count, though it is as long. A running fiber forked otherwise is a defect, since its timers cannot be told from those
+ * of other work on the clock; one that has ended keeps no trace of who forked it, and has no timers to tell apart.
  */
-export const untilSleeping = Effect.fnUntraced(function* (fiber: Fiber.Fiber<unknown, unknown>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = REAL_WAIT_LIMIT) {
+export const untilSleeping = Effect.fnUntraced(function* (fiber: Fiber.Fiber<unknown, unknown>, length: Duration.Duration, limit: Duration.Duration = REAL_WAIT_LIMIT) {
+  if (Predicate.isNotUndefined(fiber.pollUnsafe())) {
+    return;
+  }
+
   const watch = fiber.getRef(CurrentSleepWatch);
 
   if (Option.isNone(watch)) {
@@ -218,8 +307,8 @@ export const untilSleeping = Effect.fnUntraced(function* (fiber: Fiber.Fiber<unk
   }
 
   yield* awaitSleep(watch.value, {
+    length,
     limit,
     missing: 'untilSleeping: no new sleep',
-    within,
   });
 });
