@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
-**In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a formatter that refuses the file tells the agent why, a missing one tells it once in a session, and a slow one only leaves a note in Claude Code's debug log. `shell-edits` tells the agent which tracked files a Bash call changed through a script or a stream editor, past the edit tools.
+**In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a formatter that refuses the file tells the agent why, a missing one tells it once in a session, and a slow one only leaves a note in Claude Code's debug log. `shell-edits` tells the agent which tracked files a Bash call changed, or may have changed, through a script or a stream editor, past the edit tools.
 
 ## An edited file is formatted, and a formatter never blocks
 
@@ -43,7 +43,10 @@ The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_
 
 - **The mark** is format-on-edit's (`markWorkingCopy`, `src/features/format/lib/shell-marks.ts`): taken after the `PreToolUse` Verdict of a `Bash` call that runs, under the Policy's own id and folder, and read once by `writtenSince` after the call. The paths of the line are read from the folder the mark holds, since the payload's `cwd` after the call is where the command left the shell (`cd src && printf … > a.ts`).
 - **The tracked files the call changed**: those `writtenSince` names that `git ls-files` lists (`trackedFiles`), so an untracked file and one git ignores, a build's outputs and an install, are never named, and none while a merge, a rebase or a cherry-pick is in progress.
-- **Through code** (`editedFiles`): those the line tells it writes, through what wrote them: the files it gives `tee`, `sponge` or a stream editor in place, and those a redirection writes (`>`, `>>`, never `<`). Where a changed file is left that none of these wrote, and the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`) that may have written any file, the rest too, through the first such editor (`sed -i s/1/2/ a.ts; python3 fix.py`). Otherwise none. The default `editors` (`DEFAULT_EDITORS`) are interpreters, stream editors, `tee` and `sponge`, and leave out formatters, git, package managers and builds, whose writes are meant.
+- **Through code** (`editedFiles`), in two parts:
+  - **Told**: the files the line tells it writes, through what wrote them: those it gives `tee`, `sponge` or a stream editor in place, and those a redirection writes (`>`, `>>`, never `<`).
+  - **Guessed**: where a changed file is left that none of these wrote, and the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`) that may have written any file, the rest too, through the first such editor (`python3` for the rest of `sed -i s/1/2/ a.ts; python3 fix.py`).
+- **The default `editors`** (`DEFAULT_EDITORS`) are interpreters, stream editors, `tee` and `sponge`, and leave out formatters, git, package managers and builds, whose writes are meant.
 - **A stream editor that only filters writes no file**, so it does not count. Its arguments say which it does (`filtersOnly`; the files it edits in place, never its program or script, are those of `filesInPlace`, which the Policies that judge what a Bash call writes read, such as `new-file`):
   - `sed`, `gsed`, `awk` and `gawk` count only with an in-place option: `-i`, `--in-place` or the BSD `-I` for `sed`, the library `inplace` for `awk` (`-i inplace`).
   - `perl` and `ruby` are a filter only with `-n` or `-p` (which the `-a` and `-F` of `perl` turn on) and without `-i`. A script or a bare `-e` runs a program of its own, which may write any file as one of `python3` or `node` may, so it counts. The letters of a value that only an option's own word carries are no options, also in a cluster (`perl -0xFF fix.pl`, `perl -wd:Trace fix.pl`, `ruby -Kn fix.rb`, `sed -i.bak`): `ownValue` of the argument grammar names those options for each program.
@@ -52,11 +55,14 @@ The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_
 - **`tee` and `sponge` write only the files they are given**, so they name those and no other file the call changed: `npx vp fmt src | tee fmt.log` names nothing. Where the line does not tell such a file (`tee "$f"` in a loop, `tee "$(…)"`, `tee src/*.ts`), it may be any, so they count as an editor of every file.
 - **A stream editor in place writes only the files it is given** too (`editsInPlaceOnly`), so `sed -i s/1/2/ message.txt && npx vp fmt src` names nothing. It counts as an editor of every file where the line does not tell one of them (`sed -i … src/*.ts`, or `$FILES` that holds more than one), where `xargs` hands it more, and where the line moves or copies a file it edited onto a changed one (`sed -i … tmp; mv tmp a.ts`).
 - **A command that runs on another host** (`ssh host 'sed -i …'`, `remote` of the `ScreenedCommand`) changes no file of this checkout, so no editor there counts, and neither does what it moves or redirects there.
-- **The note** is a `Context` Decision of the call's `PostToolUse`, which Claude Code hands the agent: the first ten files relative to the folder the Policy works in (its counterpart in the checkout the call ran in) and the count of the rest, the editor or the redirection, and the step, which `hint` replaces. It refuses nothing and fails open.
+- **The note** (`editedNote`) is a `Context` Decision of the call's `PostToolUse`, which Claude Code hands the agent. It refuses nothing and fails open.
+  - Of the told files it says that the call changed them, through the editor or the redirection. Of the guessed ones it says that they changed and that the editor may have changed them, after the told ones where a call has both.
+  - Each part names its first ten files, relative to the folder the Policy works in (its counterpart in the checkout the call ran in), and counts the rest.
+  - The step comes last. Where the note only guesses, it opens with "If it did". `hint` replaces it in every note.
 
-What it still blames wrongly:
+What it still names wrongly, all but the last as a guess (a file that both `sed -i` and a formatter wrote is told as `sed`'s):
 
-- A line that runs an editor which may write any file (`node check.mjs`, `sed -i … src/*.ts`, `tee "$(…)"`), for every tracked file it changed that the line does not tell the writer of, a formatter's writes on the same line included. A file that both `sed -i` and a formatter wrote is `sed`'s.
+- A line that runs an editor which may write any file (`node check.mjs`, `sed -i … src/*.ts`, `tee "$(…)"`), for every tracked file it changed that the line does not tell the writer of, a formatter's writes on the same line included.
 - A filter that only reads, where the line puts what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`), since the parser does not tell which command a redirection belongs to.
 - A stream editor whose file the line moves onto a changed one, for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`), also where the move came before the write (`git mv a.ts b.ts && sed … b.ts > a.ts && npx vp fmt src`), since the order of the commands is not compared.
 - The call, for a file another process changed in the same checkout while it ran.
@@ -106,4 +112,5 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `editsInPlaceOnly`      | `src/features/protection/model/stream-edits.ts`         |
 | `filesInPlace`          | `src/features/protection/model/stream-edits.ts`         |
 | `editedFiles`           | `src/features/shell-edits/model/edited-files.ts`        |
+| `editedNote`            | `src/features/shell-edits/model/edited-note.ts`         |
 | `gitMove`               | `src/features/shell-edits/model/git-moves.ts`           |

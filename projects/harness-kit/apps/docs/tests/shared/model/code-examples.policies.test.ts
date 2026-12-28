@@ -55,6 +55,11 @@ const FAILING_TSC = unindent`
 const SED_EDIT = 'sed -i "" s/1/2/ src/a.ts';
 
 /**
+ * The Bash command whose writer the Formatting page quotes `shell-edits` guessing at.
+ */
+const FORMAT_AND_CHECK = 'npx vp fmt src && node check.mjs';
+
+/**
  * The messages the pages of Built-in Policies quote from the Policies that ask a real repository with git itself: the
  * stop checks and `shell-edits`.
  */
@@ -180,6 +185,26 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
       },
     ],
     text: "This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
+    tracked: {
+      'src/a.ts': 'export const a = 1;\n',
+    },
+  },
+  {
+    branch: 'feat/abc-1-docs',
+    config: 'policies/shell-edits.config.ts',
+    files: {},
+    pages: ['policies/formatting.mdx'],
+    project: POLICY_PROJECT,
+    steps: [
+      bash(FORMAT_AND_CHECK),
+      {
+        ...ranBash(FORMAT_AND_CHECK),
+        writes: {
+          'src/a.ts': 'export const a = 2;\n',
+        },
+      },
+    ],
+    text: "A tracked file changed during this Bash call, and `node` may have changed it: `src/a.ts`. If it did, change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
     tracked: {
       'src/a.ts': 'export const a = 1;\n',
     },

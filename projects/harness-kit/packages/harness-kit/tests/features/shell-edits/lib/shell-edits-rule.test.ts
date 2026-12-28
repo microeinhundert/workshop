@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, pipe, Record, String, Tuple } from 'effect';
+import { Array, Effect, Option, pipe, Record, String, Struct, Tuple } from 'effect';
 
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { A_CHANGED, editsProject, type Files, firstSentence, namesA, NONE, noteAfter, notesOf, noteText } from '#tests/helpers/shell-edits-project.ts';
+import { A_CHANGED, editsProject, type Files, guessesA, namesA, NONE, noteAfter, notesOf, noteText, withoutStep } from '#tests/helpers/shell-edits-project.ts';
 
 /**
  * The files of the given names below `src/`, `f00.ts` to `f<count - 1>.ts`, each with the given text.
@@ -18,7 +18,7 @@ const sources = (count: number, text: string): Files => {
 };
 
 layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
-  it.effect('names the tracked files a Bash call changed through an editor it ran, with the step to the Edit and Write tools', () => {
+  it.effect('says which tracked files an editor that a Bash call ran may have changed, with the step to the Edit and Write tools', () => {
     return Effect.gen(function* () {
       const note = yield* noteText('python3 fix.py', {
         ...A_CHANGED,
@@ -27,7 +27,7 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
 
       assert.strictEqual(
         note,
-        "This Bash call changed 2 tracked files through `python3`: `README.md`, `src/a.ts`. Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
+        "2 tracked files changed during this Bash call, and `python3` may have changed them: `README.md`, `src/a.ts`. If it did, change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
       );
     });
   });
@@ -36,7 +36,7 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['/usr/bin/sed -i "" s/1/2/ src/a.ts', 'cd src && perl -pi -e s/1/2/ a.ts', 'printf "export const a = 2;\\n" > src/a.ts', 'cat new.ts >> src/a.ts'], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), [
+      assert.deepStrictEqual(Array.map(notes, withoutStep), [
         'This Bash call changed a tracked file through `sed`: `src/a.ts`',
         'This Bash call changed a tracked file through `perl`: `src/a.ts`',
         'This Bash call changed a tracked file through a redirection: `src/a.ts`',
@@ -65,7 +65,7 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(["ssh host 'python3 fix.py' && sed -i s/1/2/ src/a.ts", "ssh host 'cat app.ts' > src/a.ts"], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), [namesA('sed'), 'This Bash call changed a tracked file through a redirection: `src/a.ts`']);
+      assert.deepStrictEqual(Array.map(notes, withoutStep), [namesA('sed'), 'This Bash call changed a tracked file through a redirection: `src/a.ts`']);
     });
   });
 
@@ -81,7 +81,7 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['sed s/1/2/ src/a.ts | sponge src/a.ts', 'sed s/1/2/ src/a.ts | tee src/a.ts'], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sponge', 'tee'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['sponge', 'tee'], namesA));
     });
   });
 
@@ -116,15 +116,15 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
         both,
       );
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), [namesA('tee'), namesA('sponge'), 'This Bash call changed 2 tracked files through `tee` and a redirection: `README.md`, `src/a.ts`', namesA('tee')]);
+      assert.deepStrictEqual(Array.map(notes, withoutStep), [namesA('tee'), namesA('sponge'), 'This Bash call changed 2 tracked files through `tee` and a redirection: `README.md`, `src/a.ts`', namesA('tee')]);
     });
   });
 
-  it.effect('names every file a call changed where tee or sponge is given one the line does not tell, which may be any of them', () => {
+  it.effect('says that tee or sponge may have changed every file a call changed where it is given one the line does not tell', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['for f in src/*.ts; do sed s/1/2/ "$f" | sponge "$f"; done', 'printf x | tee "$(git ls-files src)"', 'printf x | tee src/*.ts', 'printf x | tee src/{a,b}.ts'], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sponge', 'tee', 'tee', 'tee'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['sponge', 'tee', 'tee', 'tee'], guessesA));
     });
   });
 
@@ -167,7 +167,25 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
 
       const note = yield* noteAfter(project, 'sed -i "" s/1/2/ src/a.ts', A_CHANGED);
 
-      assert.deepStrictEqual(Option.map(note, firstSentence), Option.some('This Bash call changed a tracked file through `sed`: `src/a.ts`'));
+      assert.deepStrictEqual(Option.map(note, withoutStep), Option.some('This Bash call changed a tracked file through `sed`: `src/a.ts`'));
+    });
+  });
+
+  it.effect('names ten of the files a program may have changed beside the one the line tells it wrote', () => {
+    return Effect.gen(function* () {
+      const project = yield* editsProject();
+
+      yield* writeFiles(project.root, sources(12, 'export const f = 1;\n'));
+      yield* commitAll(project.root, 'more', '2026-01-01T11:00:00Z');
+
+      const note = yield* noteAfter(project, 'sed -i s/1/2/ src/a.ts; python3 fix.py', Struct.assign(A_CHANGED, sources(12, 'export const f = 2;\n')));
+
+      assert.deepStrictEqual(
+        Option.map(note, withoutStep),
+        Option.some(
+          `${namesA('sed')}. 12 more tracked files changed in the same call, and \`python3\` may have changed them: \`src/f00.ts\`, \`src/f01.ts\`, \`src/f02.ts\`, \`src/f03.ts\`, \`src/f04.ts\`, \`src/f05.ts\`, \`src/f06.ts\`, \`src/f07.ts\`, \`src/f08.ts\`, \`src/f09.ts\` and 2 more`,
+        ),
+      );
     });
   });
 
@@ -186,7 +204,7 @@ layer(SESSION_STATE_LAYER)('shell-edits', (it) => {
       assert.deepStrictEqual(
         note,
         Option.some(
-          'This Bash call changed 12 tracked files through `codemod`: `src/f00.ts`, `src/f01.ts`, `src/f02.ts`, `src/f03.ts`, `src/f04.ts`, `src/f05.ts`, `src/f06.ts`, `src/f07.ts`, `src/f08.ts`, `src/f09.ts` and 2 more. Run the codemod through the Edit tool.',
+          '12 tracked files changed during this Bash call, and `codemod` may have changed them: `src/f00.ts`, `src/f01.ts`, `src/f02.ts`, `src/f03.ts`, `src/f04.ts`, `src/f05.ts`, `src/f06.ts`, `src/f07.ts`, `src/f08.ts`, `src/f09.ts` and 2 more. Run the codemod through the Edit tool.',
         ),
       );
     });
