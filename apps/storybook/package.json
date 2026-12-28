@@ -16,11 +16,12 @@
     "./vite": "./src/app/vite.ts"
   },
   "scripts": {
-    "build": "node src/app/cli.ts",
-    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
+    "build": "node src/app/cli.ts build",
+    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates $(test -d ../../.git && echo --port 8112 --exact-port)",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
+    "review": "node src/app/cli.ts review",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
@@ -29,11 +30,13 @@
     "@effect/platform-node": "4.2.1",
     "@effect/vitest": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/site-look": "*",
     "@microeinhundert/workspaces": "*",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/addon-docs": "11.1.0",
+    "@storybook/addon-mcp": "11.1.0",
     "@storybook/addon-vitest": "11.1.0",
     "@storybook/react-vite": "11.1.0",
     "@tailwindcss/vite": "4.3.5",

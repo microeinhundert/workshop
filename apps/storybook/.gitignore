@@ -1,1 +1,4 @@
 dist/
+
+# What Storybook leaves behind when it cannot start.
+debug-storybook.log

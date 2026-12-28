@@ -16,7 +16,17 @@ The vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](../
 
 ## MCP servers
 
-They are configured in [`.codex/config.toml`](../../.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](../../.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect) for current documentation, and `codegraph` for the code itself.
+They are configured in [`.codex/config.toml`](../../.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](../../.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect) for current documentation, `codegraph` for the code itself, and `storybook-main-checkout` for the parts of the interfaces. A server at a local address answers only while its program runs. Without it a session is not held up: the server counts as failed at once, and is there after a reconnect (`/mcp` in Claude Code).
+
+### Storybook
+
+`storybook-main-checkout` lists the parts of every project, with their props and their stories, from the Storybook that `npm run storybook` started in the main checkout. The address is the same for every session, so the server knows nothing of a worktree, whose parts may differ.
+
+- **In the main checkout**, while that Storybook runs, ask the server which parts there are (`docs-list`) and what one takes (`docs-show`) before you build one.
+- **In a worktree, or without a running Storybook**, ask on the command line, in the folder of the workspace with the parts: `npm run -s storybook:tools -- docs list`. It has the same tools, and for these it reads the files of its own checkout and needs no server.
+- **A story's tests** run with the workspace's `npm test`; the server has no tool for them.
+- **It stays on this machine.** It listens on 127.0.0.1 alone, sends nothing, and refuses every request of a web page.
+- **Its own advice comes second.** The server tells an agent to run `npx storybook skills …` first; how that is done here is in [`apps/storybook/AGENTS.md`](../../apps/storybook/AGENTS.md).
 
 ## CodeGraph
 
