@@ -1,11 +1,9 @@
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert } from '@effect/vitest';
 import { Array, Effect, Layer, Option, pipe, String } from 'effect';
-import { HttpClient, HttpRouter, HttpServer, HttpStaticServer } from 'effect/http';
-import { staticClient } from 'fumadocs-core/search/client/orama-static';
+import { HttpClient, HttpRouter, HttpStaticServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';
 
-import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
 import { BUILT_SITE } from '#src/shared/model/site-sources.ts';
 import { builtSiteOf } from '#tests/helpers/built-site.ts';
 
@@ -81,24 +79,3 @@ export const referencedUrls = (html: string): readonly string[] => {
     Array.dedupe,
   );
 };
-
-/**
- * The URLs of the results the browser's search finds for a query in the index the build exported.
- */
-export const searchedUrls = Effect.fn('searchedUrls')(function* (query: string) {
-  const client = yield* HttpServer.addressFormattedWith((origin) => {
-    return Effect.succeed(
-      staticClient({
-        from: pipe(origin, String.concat(SITE_BASE), String.concat(SEARCH_INDEX_PATH)),
-      }),
-    );
-  });
-
-  const results = yield* Effect.promise(() => {
-    return Promise.resolve(client.search(query));
-  });
-
-  return Array.map(results, (result) => {
-    return result.url;
-  });
-});

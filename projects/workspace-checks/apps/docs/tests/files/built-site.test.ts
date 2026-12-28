@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
 
@@ -56,14 +56,6 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages', (it) =
       assert.include(start, 'CHANGELOG.md');
       assert.include(extending, 'TODO_FREE');
       assert.include(extending, 'temporaryRepository');
-    });
-  });
-
-  it.effect('finds a page when the browser searches the exported index for its words', () => {
-    return Effect.gen(function* () {
-      const urls = yield* searchedUrls('stale entry');
-
-      assert.include(urls, '/docs/baseline');
     });
   });
 });

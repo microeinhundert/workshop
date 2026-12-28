@@ -104,12 +104,5 @@ export const nestsSearch = (sourceCode: SourceCode, references: References, lamb
     return false;
   }
 
-  return Option.match(finalReturn(lambda), {
-    onNone: Function.constFalse,
-    onSome: (expression) => {
-      const operands = operandsOf(expression);
-
-      return Predicate.isTupleOfAtLeast(operands, 2) && Array.some(operands, isSearch(sourceCode, references, lambda));
-    },
-  });
+  return pipe(finalReturn(lambda), Option.map(operandsOf), Option.filter(Predicate.isTupleOfAtLeast(2)), Option.exists(Array.some(isSearch(sourceCode, references, lambda))));
 };

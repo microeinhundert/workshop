@@ -1,19 +1,19 @@
-# Effect community patterns (production-proven, adapted to Effect 4.2.1)
+# Effect community patterns (production-proven, adapted to Effect 4.2.2)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Cloudflare Workers applications built on Effect UI and `effect@4.2.1` (the exports named below were checked against `node_modules/effect` 4.2.1). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Cloudflare Workers applications built on Effect UI and `effect@4.2.2` (the exports named below were checked against `node_modules/effect` 4.2.2). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 
-- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.2.1).
+- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.2.2).
 - ⚠️ means it was not verified; check it before use.
 
 Snippets follow the repository's conventions (arrow functions, `Effect.fn`, JSDoc omitted for brevity). They are sketches, not drop-in code.
 
-## 0. Read this first: community material drifts from 4.2.1
+## 0. Read this first: community material drifts from 4.2.2
 
 Most "v4" posts and repos were written against the 4.0 betas. Translate them as follows:
 
-| You will see (beta / v3)                                                   | Use in 4.2.1                                                                                            |
+| You will see (beta / v3)                                                   | Use in 4.2.2                                                                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `effect/unstable/http`, `effect/unstable/httpapi`, `effect/unstable/rpc`   | `effect/http`, `effect/http-api` (hyphen), `effect/rpc`, `effect/reactivity`, `effect/observability` ✅ |
 | `ServiceMap.Service` (beta), `Context.Tag`, `Effect.Tag`, `Effect.Service` | `Context.Service<Self, Shape>()("id")` ✅ plus an explicit `Layer.effect` (no auto `.Default`)          |
@@ -268,7 +268,7 @@ export default {
 
 - **Bindings.** Keep `R2Bucket` handles and per-user storage out of the cached layer. Construct them from the request context inside handlers.
 - **User scoping.** Provide user-scoped services per request, either through the context or with `Effect.provide(UserLayer(userId), { local: true })`.
-- **Status.** This is ⚠️ unverified end-to-end (read on 4.1.4, not rerun on 4.2.1, where `Layer.CurrentMemoMap`, `Layer.buildWithMemoMap` and `Context.omit` still exist). Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
+- **Status.** This is ⚠️ unverified end-to-end (read on 4.1.4, not rerun on 4.2.2, where `Layer.CurrentMemoMap`, `Layer.buildWithMemoMap` and `Context.omit` still exist). Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
