@@ -124,12 +124,43 @@ ruleTester.run('house/predicate-name', predicateName, {
       errors: [errorFor('userNear', 'user')],
       name: 'a word that only begins with the letters of use',
     },
+    {
+      code: 'const useURLReady = (run: Run): boolean => { return check(run); };',
+      errors: [
+        {
+          data: {
+            name: 'useURLReady',
+            word: 'url',
+          },
+          messageId: 'hookName',
+        },
+      ],
+      name: 'a hook whose name after use starts with an acronym, which is one word',
+    },
+    {
+      code: 'const use3DReady = (run: Run): boolean => { return check(run); };',
+      errors: [
+        {
+          data: {
+            name: 'use3DReady',
+            word: '3',
+          },
+          messageId: 'hookName',
+        },
+      ],
+      name: 'a hook with a digit after use, which React takes for a hook',
+    },
   ],
   valid: [
     'const isOpen = (run: Run): boolean => { return check(run); };',
     // A hook is judged by its name after `use`; `uses` is a verb of its own.
     'const useIsNear = (run: Run): boolean => { return check(run); };',
+    'const useCanWrite = (run: Run): boolean => { return check(run); };',
     'const usesTabs = (run: Run): boolean => { return check(run); };',
+    // Known limit: a plural noun reads as a verb, after `use` as anywhere.
+    'const useTabs = (run: Run): boolean => { return check(run); };',
+    // Known limit: an acronym that ends like a verb in the third person (`tls`, `dns`) reads as one, as in `tlsReady`.
+    'const useTLSReady = (run: Run): boolean => { return check(run); };',
     'const hasRoom = (run: Run) => { return run.size < LIMIT; };',
     'const shouldRetry: Predicate.Predicate<Run> = Option.exists(guard);',
     'const areEqual = (first: Run, second: Run) => { return first === second; };',
