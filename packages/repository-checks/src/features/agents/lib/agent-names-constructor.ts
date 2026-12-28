@@ -16,9 +16,10 @@ const BUILT_IN_AGENTS: readonly string[] = ['claude', 'claude-code-guide', 'gene
 const AGENT_FILE = /(?:^|\/)\.agents\/agents\/([^/]+)\.md$/u;
 
 /**
- * How to repair the name of an agent that is gone.
+ * How to repair the name of an agent that is gone, or a word for code that was read as one.
  */
-const FIX = "Name an agent that `.agents/agents/` or a project's `.agents/agents/` defines, or one that Claude Code brings, or take the sentence out.";
+const FIX =
+  "Name an agent that `.agents/agents/` or a project's `.agents/agents/` defines, or one that Claude Code brings, or take the sentence out. Where the word is code and no agent, add it to `CODE_WORDS` of `packages/repository-checks/src/features/agents/lib/named-agents.ts`, or write the sentence so that no work is handed to the word.";
 
 /**
  * The agents a document may name: the ones a tracked file defines and the ones Claude Code brings.

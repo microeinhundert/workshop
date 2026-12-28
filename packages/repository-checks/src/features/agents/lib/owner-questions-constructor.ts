@@ -22,15 +22,23 @@ const TURNS_TO_OWNER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|h
 const TURNS_TO_USER = /(?:^|,\s|\b(?:and|else|first|or|so|then)\s)(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?user\b/iu;
 
 /**
- * What the owner hears about, up to the next comma: an issue in it is the matter and not what carries it.
+ * What the owner hears about: an issue in it is the matter and not what carries it. It starts after the instruction, at
+ * "about" or at the word that opens a clause (the "that" of "on that issue" opens none), and ends at a comma before a
+ * preposition or a joining word, or with the pronoun of "about it on the ticket".
+ *
+ * A clause after a comma and "and" may go on with the matter ("that the tests pass, and the change is noted on the
+ * issue") or give the next instruction. No rule of form tells the two apart, so it is read as the next instruction.
  */
-const MATTER = /(?<=\b(?:maintainer|owner|user)\b.*)\b(?:about|how|if|that|what|whether|which|who|why)\b[^,]*/giu;
+const MATTER =
+  /\b(?=(?:about|how|if|that|what|whether|which|who|why)\b)(?<!\b(?:in|on|through)\s)(?<=\b(?:ask|give|hand|inform|remind|show|tell)\s(?:the\s)?(?:maintainer|owner|user)\b.*)(?:about\s(?:it|that|them|this)(?=\s(?:in|on|through)\b)|(?:(?!,\s(?:and|in|on|or|so|then|through)\s).)*)/giu;
 
 /**
- * The words that make an issue carry what the owner hears: it is on the issue or in a comment, or the issue is opened
- * for or assigned to them. "The comment on the issue" is a thing and carries nothing.
+ * The words that make an issue carry what the owner hears: it is on the issue or in a comment, or an issue is opened
+ * for them. "A comment on the issue" is written there, while "the comment on the issue" is a thing the owner is shown,
+ * as "the `ready-for-human` issues" are.
  */
-const CARRIED_BY_ISSUE = /(?<!\b(?:an?|its|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comments?|questions?)\s)\b(?:in|on|through)\s(?:an?|its|one|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comment|issue|ticket)\b|\bready-for-human\b|\bassigned to\b/iu;
+const CARRIED_BY_ISSUE =
+  /(?<!\b(?:its|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comments?|questions?)\s)\b(?:in|on|through)\s(?:an?|its|one|that|the|their|this|your)\s(?:[\w-]+\s)?(?:comment|issue|ticket)\b|\b(?:an?|another|one)\s(?:ready-for-human\s(?:issue|ticket)\b|(?:issue|ticket)\sassigned\sto\s(?:the\s)?(?:maintainer|owner|them|user)\b)/iu;
 
 /**
  * Whether a sentence names the issue that carries what it tells the owner.

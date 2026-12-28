@@ -55,6 +55,9 @@ layer(NodeServices.layer)('Questions to the owner', (it) => {
           - Ask the owner about the comment on the issue.
           - Show the owner the comment on the ticket.
           - Tell the owner once that the \`ready-for-human\` issue is open.
+          - Give the owner the files assigned to the worker.
+          - Show the owner the \`ready-for-human\` issues.
+          - Tell the owner that the tests pass, the branch is pushed and the change is noted on the issue.
         `,
         'package.json': {
           name: 'root',
@@ -68,7 +71,7 @@ layer(NodeServices.layer)('Questions to the owner', (it) => {
         Array.map(run.newViolations, ({ subject }) => {
           return subject;
         }),
-        ['docs/agents/loop.md:3', 'docs/agents/loop.md:4', 'docs/agents/loop.md:5', 'docs/agents/loop.md:6', 'docs/agents/loop.md:7'],
+        ['docs/agents/loop.md:3', 'docs/agents/loop.md:4', 'docs/agents/loop.md:5', 'docs/agents/loop.md:6', 'docs/agents/loop.md:7', 'docs/agents/loop.md:8', 'docs/agents/loop.md:9', 'docs/agents/loop.md:10'],
       );
     });
   });
@@ -86,6 +89,13 @@ layer(NodeServices.layer)('Questions to the owner', (it) => {
           - Comment on the issue and tell the owner what changed.
           - Open a \`ready-for-human\` issue, and give the owner the command.
           - Leave the step on an issue assigned to them, and tell the owner nothing else.
+          - Open an issue assigned to the owner, and give the owner the command.
+          - Put it as a question on the ticket, and ask the owner which one stays.
+          - Leave a comment on the issue and tell the owner what changed.
+          - Ask the owner on that issue.
+          - Ask the owner about it on the ticket.
+          - Tell the owner what changed, and open a \`ready-for-human\` issue for the step.
+          - Where the owner decides what stays, open a \`ready-for-human\` issue and tell the owner the choices.
         `,
         'package.json': {
           name: 'root',
@@ -96,6 +106,31 @@ layer(NodeServices.layer)('Questions to the owner', (it) => {
       const run = yield* runCheck(check, root);
 
       assert.deepStrictEqual(run.newViolations, []);
+    });
+  });
+
+  it.effect('reads what follows a comma and a joining word as a new clause, though it may go on with what the owner hears', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'docs/agents/loop.md': unindent`
+          # The loop
+
+          Tell the owner that the tests pass, and that the change is noted on the issue. Tell the owner that the tests pass, and the change is noted on the issue.
+        `,
+        'package.json': {
+          name: 'root',
+        },
+      });
+
+      const check = yield* builtCheck(OWNER_QUESTIONS_CONSTRUCTOR);
+      const run = yield* runCheck(check, root);
+
+      assert.deepStrictEqual(
+        Array.map(run.newViolations, ({ message }) => {
+          return message;
+        }),
+        ['Line 3 of docs/agents/loop.md sends an agent to the owner without an issue: "Tell the owner that the tests pass, and that the change is noted on the issue."'],
+      );
     });
   });
 
