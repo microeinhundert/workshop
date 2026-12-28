@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
@@ -33,5 +35,12 @@ describe('the library the parts are built on', () => {
 
       assert.strictEqual(component.useListData, hook.useListData);
     });
+  });
+
+  it('has the same copy of its state where its behaviour asks for it', () => {
+    const fromHere = createRequire(import.meta.url);
+    const fromBehaviour = createRequire(fromHere.resolve('react-aria/package.json'));
+
+    assert.strictEqual(fromBehaviour.resolve('react-stately/package.json'), fromHere.resolve('react-stately/package.json'));
   });
 });

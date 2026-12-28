@@ -200,6 +200,18 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Only `createRequire` finds a package from where another one asks for it.
+    files: ['tests/files/one-library.test.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:module'],
+        },
+      ],
+    },
+  },
+  {
     // Every route module exports its handler under the one name React Router reads, so the test takes each as a whole.
     files: ['tests/files/launcher-routes.test.ts'],
     rules: {
