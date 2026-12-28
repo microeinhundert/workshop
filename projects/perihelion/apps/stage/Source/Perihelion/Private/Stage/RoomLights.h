@@ -20,7 +20,8 @@ namespace Perihelion
 	public:
 		/**
 		 * Softens the flashes from the next step on, or lets them flash again: the strobes, the heads whose shutters
-		 * flash and what strikes swell and fade (`FSoftenedLight`), before the limit on flicker takes them.
+		 * flash and what strikes, the screens among it, swell and fade (`FSoftenedLight`), before the limit on flicker
+		 * takes them.
 		 */
 		void Soften(bool bShouldSoften);
 
@@ -127,9 +128,9 @@ namespace Perihelion
 		struct FSoftened
 		{
 			/**
-			 * Every light that can flash or strike: all but the screens.
+			 * Every light, each with its own glow.
 			 */
-			TStaticArray<FSoftenedLight, FirstGroup> Lights;
+			TStaticArray<FSoftenedLight, LightCount> Lights;
 
 			/**
 			 * What each strobe gave at the full of its flash when it was last lit, in the limit's shares.

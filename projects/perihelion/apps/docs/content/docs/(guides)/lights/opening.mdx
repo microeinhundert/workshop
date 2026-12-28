@@ -45,6 +45,20 @@ npm run unreal:remote -- start-show --no-opening
 
 Only `StartShow` plays the Opening. A jump with `SetTransport`, a pause and the Show starting over by itself never do.
 
+## Pause it
+
+While the Opening plays, the transport stands at the Show's start: `Seconds` 0. So a `SetTransport` that names second 0 moves nothing. It pauses the Opening where it is:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-transport --time 0
+```
+
+With `--playing` it plays on from there. Any other second ends the Opening and jumps to that moment of the Show.
+
+<Callout title="A pause just before the first beat" type="warn">
+  A pause that names second 0 and arrives after the Show has begun is a jump back to the Show's start. The Show stands there, and the Opening does not come back. Start it again with `StartShow`.
+</Callout>
+
 ## Skip it
 
 `SkipOpening` ends the Opening that plays. The Show's first beat comes within a second:
@@ -76,7 +90,7 @@ The Opening always runs in real time. The `Rate` you set holds from the Show's f
 
 What the Programmer holds waits while the Opening plays, and holds again from the Show's first beat. You need not release anything.
 
-The Opening asks for no flash that [the limit on flicker](/docs/lights/flicker-limit) would leave out. With [softened flashes](/docs/lights/flash-warning) its hit swells instead of striking.
+The Opening asks for no flash that [the limit on flicker](/docs/lights/flicker-limit) would leave out. With [softened flashes](/docs/lights/flash-warning) its hit swells instead of striking, on the screens as in the lights.
 
 ## Related
 

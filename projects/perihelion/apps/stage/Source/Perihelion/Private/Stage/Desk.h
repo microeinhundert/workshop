@@ -33,7 +33,7 @@
 
 namespace Perihelion
 {
-	struct FSvgDrawing;
+	struct FWallName;
 
 	/**
 	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the programmer the Director's
@@ -57,7 +57,9 @@ namespace Perihelion
 		static constexpr double LongestStepSeconds = 0.5;
 
 		/**
-		 * Moves the transport to a moment and sets whether and how fast it plays.
+		 * Moves the transport to a moment and sets whether and how fast it plays. A moment it stands at already is no
+		 * move, so the show's start, where it stands all through the opening, holds the opening or plays it on, and any
+		 * other moment ends it.
 		 */
 		void SetTransport(const FPerihelionTransport& Command);
 
@@ -67,7 +69,18 @@ namespace Perihelion
 		 * is given them. It is the only way into the opening. Until the viewer has been warned of the flashes, it
 		 * stands there.
 		 */
-		void StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name = nullptr, FString Announcement = FString());
+		void StartShow(const FShowMoment& From, TSharedPtr<const FWallName> Name = nullptr, FString Announcement = FString());
+
+		/**
+		 * Has the opening show another name than the one it was started with, as an artist's that is drawn by now.
+		 */
+		void NameOpening(TSharedPtr<const FWallName> Name);
+
+		/**
+		 * Whether the opening has come to where its pictures follow from its name (`Opening::NameRingBeat`), so that
+		 * another would be seen to take its place.
+		 */
+		bool IsNameDue() const;
 
 		/**
 		 * Ends an opening that plays: at the breath before the show's first beat, which then comes within a second, or
@@ -440,7 +453,7 @@ namespace Perihelion
 		/**
 		 * The name the last opening shows on the LED wall; null where it was given none.
 		 */
-		TSharedPtr<const FSvgDrawing> OpeningName;
+		TSharedPtr<const FWallName> OpeningName;
 
 		/**
 		 * The ID of the announcement that goes with the last opening; empty where it was given none.

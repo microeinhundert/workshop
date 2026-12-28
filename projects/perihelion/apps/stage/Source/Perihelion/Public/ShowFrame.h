@@ -15,7 +15,7 @@
  */
 namespace Perihelion
 {
-	struct FSvgDrawing;
+	struct FWallName;
 
 	/**
 	 * The fixture groups (`EFixtureGroup`).
@@ -459,10 +459,9 @@ namespace Perihelion
 		TOptional<double> OpeningBeat;
 
 		/**
-		 * The name the opening puts on the LED wall, a drawing whose letters are its elements by their number; null
-		 * where it has none.
+		 * The name the opening puts on the LED wall; null where it has none.
 		 */
-		TSharedPtr<const FSvgDrawing> OpeningName;
+		TSharedPtr<const FWallName> OpeningName;
 
 		/**
 		 * Whether the screens stand the same.

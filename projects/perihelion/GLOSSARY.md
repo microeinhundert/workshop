@@ -143,7 +143,7 @@ One performance of a **Score** on the **Stage**, from its first beat to its last
 _Avoid_: Run, session
 
 **Opening**:
-What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a fall toward a star, an eclipse with the artist's name inside its ring on the LED wall, and one hit as the star breaks free, which is that beat. It has a clock of its own and belongs to no **Act**, a jump or a pause never brings it on, and the **Director** may leave it out or skip it.
+What the **Stage** plays before the first beat of a **Show** that is started from its beginning: twenty-six seconds of a fall toward a star, an eclipse with the artist's name inside its ring on the LED wall, and one hit as the star breaks free, which is that beat. It has a clock of its own and belongs to no **Act**, a jump or a pause never brings it on, and the **Director** may leave it out or skip it. The transport stands at second 0 meanwhile, so a move to second 0 pauses it or plays it on, and a move to any other second ends it.
 _Avoid_: Intro (a **Track**'s own first section), countdown, trailer
 
 **Score**:

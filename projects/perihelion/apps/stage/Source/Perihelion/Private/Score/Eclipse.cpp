@@ -78,7 +78,7 @@ namespace Perihelion::Eclipse
 			const double Fallen = 1.0 - FMath::Pow(1.0 - Envelope::SoftFade(Beat, 1.0, Opening::DiscBeat + 2.0), 1.35);
 			const double Beating = 1.0 + 0.8 * PulseAt(Beat) * (1.0 - Envelope::Fade(Beat, Opening::FallBeat - 1.0, Opening::FallBeat + 3.0));
 			const double Falling = Beating * PointRadius * FMath::Pow(Arrived / PointRadius, Fallen);
-			const double Held = FMath::Lerp(Falling, Ring / BodyRatio, Envelope::SoftFade(Beat, Opening::TotalityBeat + 2.0, Opening::NameBeat + 1.0));
+			const double Held = FMath::Lerp(Falling, Ring / BodyRatio, Envelope::SoftFade(Beat, Opening::NameRingBeat, Opening::NameBeat + 1.0));
 			const double Freed = 0.4 * (1.0 - FMath::Exp(-1.2 * FMath::Max(Beat - Opening::Beats, 0.0)));
 
 			return Held * (1.0 + 0.03 * Envelope::SoftFade(Beat, Opening::NameBeat + 4.0, Opening::BlackBeat) + Freed);

@@ -1,7 +1,10 @@
 #include "Misc/AutomationTest.h"
 
+#include "PanelsLight.h"
 #include "RigLights.h"
 #include "Score/Opening.h"
+#include "Screens/ScreenPictures.h"
+#include "Screens/WallNames.h"
 #include "Stage/Desk.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -57,6 +60,30 @@ static FPerihelionFlashes Warned(const bool bIsWarningGiven)
 
 	return Flashes;
 }
+
+/**
+ * Flashes that are softened or not, of a viewer who has been warned.
+ */
+static FPerihelionFlashes Softened(const bool bAreSoftened)
+{
+	FPerihelionFlashes Flashes;
+	Flashes.bAreSoftened = bAreSoftened;
+
+	return Flashes;
+}
+
+/**
+ * The light a group of LED panels gives in a frame, by its place (`ScreenPictures::BrightnessOf`).
+ */
+static double LightOf(const Perihelion::FShowFrame& Frame, const int32 Group)
+{
+	return Perihelion::ScreenPictures::BrightnessOf(Frame.Picture.Groups[Group], Frame.Show.Screens.WallLevel);
+}
+
+/**
+ * Checks that moments of the opening and of the beats it rings on show the same played to and jumped to.
+ */
+void TestReached(bool bIsSoftened);
 
 /**
  * Checks that a desk plays the opening with so many seconds left, the show standing at its start.
@@ -215,6 +242,44 @@ void FDeskOpeningSpec::Define()
 			TestShow(TEXT("Played on"), Desk, 2.25);
 		});
 
+		It(TEXT("takes the show's start for where the opening stands: it holds the opening or plays it on, by the loop's end too, and ends it never"), [this]() {
+			for (const double Seconds : {0.0, 90.0})
+			{
+				FDesk Desk;
+				Desk.StartShow({.OpeningSeconds = 0.0});
+				Play(Desk, 10.0);
+				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = true});
+				Play(Desk, 1.0);
+				TestOpening(*FString::Printf(TEXT("%.0f named while it plays"), Seconds), Desk, 15.25);
+
+				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = false});
+				Play(Desk, 1.0);
+				TestOpening(*FString::Printf(TEXT("Held at %.0f"), Seconds), Desk, 15.25);
+				TestFalse(TEXT("It stands"), Desk.State().bIsPlaying);
+
+				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = false});
+				Play(Desk, 1.0);
+				TestOpening(*FString::Printf(TEXT("%.0f named while it stands"), Seconds), Desk, 15.25);
+
+				Desk.SetTransport({.Seconds = Seconds, .bIsPlaying = true});
+				Play(Desk, 1.0);
+				TestOpening(*FString::Printf(TEXT("Played on at %.0f"), Seconds), Desk, 14.25);
+			}
+		});
+
+		It(TEXT("moves the show back to its start, without the opening, by a hold that names 0 and comes after the hand-over"), [this]() {
+			FDesk Desk;
+			Desk.StartShow({.OpeningSeconds = 26.0});
+			const double Read = Desk.State().Seconds;
+			Play(Desk, 0.5);
+			TestTrue(TEXT("The hit rings on"), Desk.Targets().Show.OpeningSeconds.IsSet());
+
+			Desk.SetTransport({.Seconds = Read, .bIsPlaying = false});
+			Play(Desk, 1.0);
+			TestShow(TEXT("Held late"), Desk, 0.0);
+			TestFalse(TEXT("The hit rings on still"), Desk.Targets().Show.OpeningSeconds.IsSet());
+		});
+
 		It(TEXT("plays no opening by a jump to the show's start, a hold, a resume or the loop starting over"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport({.Seconds = 0.0});
@@ -284,44 +349,91 @@ void FDeskOpeningSpec::Define()
 		});
 	});
 
+	It(TEXT("shows another name from where it stands on, and says when it is too late for one"), [this]() {
+		FDesk Desk;
+		const TSharedPtr<const FWallName> First = MakeShared<FWallName>();
+		const TSharedPtr<const FWallName> Second = MakeShared<FWallName>();
+		Desk.StartShow({.OpeningSeconds = 0.0}, First);
+		TestTrue(TEXT("The name it was started with"), Desk.Frame().Show.Screens.OpeningName == First);
+
+		const uint64 Revision = Desk.Revision();
+		Desk.NameOpening(First);
+		TestEqual(TEXT("Nothing changed with the same"), Desk.Revision(), Revision);
+
+		SetPlaying(Desk, false);
+		Desk.NameOpening(Second);
+		TestTrue(TEXT("The other one, while it stands"), Desk.Frame().Show.Screens.OpeningName == Second);
+		TestOpening(TEXT("Where it stood"), Desk, 26.25);
+
+		Desk.StartShow({.OpeningSeconds = 15.9});
+		TestFalse(TEXT("Due before the ring grows to it"), Desk.IsNameDue());
+		Play(Desk, 0.1);
+		TestTrue(TEXT("Due as it does"), Desk.IsNameDue());
+	});
+
 	It(TEXT("shows a moment the same played to and jumped to, in the opening and in the beats it rings on"), [this]() {
-		FDesk Played;
-		Played.StartShow({.OpeningSeconds = 0.0});
-		double At = 0.0;
+		TestReached(false);
+	});
 
-		for (const double Moment : {4.0, 10.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
-		{
-			Play(Played, Moment - At);
-			At = Moment;
-			FDesk Jumped;
-			Jumped.StartShow({.OpeningSeconds = Moment});
-			const FShowFrame One = Played.Frame();
-			const FShowFrame Other = Jumped.Frame();
-			double Turned = 0.0;
-			double Lit = 0.0;
-			double Hung = 0.0;
-
-			for (int32 Id = 0; Id < FixtureCount; ++Id)
-			{
-				Turned = FMath::Max3(Turned, FMath::Abs(One.Fixtures[Id].Pan - Other.Fixtures[Id].Pan), FMath::Abs(One.Fixtures[Id].Tilt - Other.Fixtures[Id].Tilt));
-				Lit = FMath::Max(Lit, FMath::Abs(RigLights::Output(One.Fixtures[Id]) - RigLights::Output(Other.Fixtures[Id])));
-			}
-
-			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-			{
-				Hung = FMath::Max(Hung, FMath::Abs(One.Flown[Batten].Height - Other.Flown[Batten].Height));
-			}
-
-			TestTrue(FString::Printf(TEXT("%.1f s: heads turned %.4f degrees apart"), Moment, Turned), Turned < 0.05);
-			TestTrue(FString::Printf(TEXT("%.1f s: heads lit %.5f apart"), Moment, Lit), Lit < 0.001);
-			TestTrue(FString::Printf(TEXT("%.1f s: battens %.4f m apart"), Moment, Hung), Hung < 0.01);
-			TestTrue(FString::Printf(TEXT("%.1f s: the same picture"), Moment), One.Picture.Mean().Equals(Other.Picture.Mean(), 1e-4f));
-			TestEqual(FString::Printf(TEXT("%.1f s: the same strobes"), Moment), One.Strobes[24].Flashed * One.Strobes[24].Intensity, Other.Strobes[24].Flashed * Other.Strobes[24].Intensity, 1e-3);
-			TestEqual(FString::Printf(TEXT("%.1f s: the same lines"), Moment), One.PixelTubes[40].Level, Other.PixelTubes[40].Level, 1e-4);
-		}
+	It(TEXT("shows a moment before the hit the same played to and jumped to with softened flashes, which hang on what was lit before"), [this]() {
+		TestReached(true);
 	});
 
 	DefineAtTheDesk();
+}
+
+void FDeskOpeningSpec::TestReached(const bool bIsSoftened)
+{
+	using namespace Perihelion;
+
+	// A swell comes from where its step fell, and a step of a softened light is this much of its full light.
+	const double Apart = bIsSoftened ? 0.01 : 0.001;
+	FDesk Played;
+	Played.SetFlashes(Softened(bIsSoftened));
+	Played.StartShow({.OpeningSeconds = 0.0});
+	double At = 0.0;
+
+	for (const double Moment : {4.0, 10.0, 16.5, 20.0, 24.0, 26.2, 26.3, 27.5, 31.0})
+	{
+		// A desk that jumps to a softened hit has no darkness behind it to swell from.
+		if (bIsSoftened && Moment >= Opening::LengthSeconds)
+		{
+			break;
+		}
+
+		Play(Played, Moment - At);
+		At = Moment;
+		FDesk Jumped;
+		Jumped.SetFlashes(Softened(bIsSoftened));
+		Jumped.StartShow({.OpeningSeconds = Moment});
+		const FShowFrame One = Played.Frame();
+		const FShowFrame Other = Jumped.Frame();
+		double Turned = 0.0;
+		double Lit = 0.0;
+		double Hung = 0.0;
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Turned = FMath::Max3(Turned, FMath::Abs(One.Fixtures[Id].Pan - Other.Fixtures[Id].Pan), FMath::Abs(One.Fixtures[Id].Tilt - Other.Fixtures[Id].Tilt));
+			Lit = FMath::Max(Lit, FMath::Abs(RigLights::Output(One.Fixtures[Id]) * One.Fixtures[Id].Flashed - RigLights::Output(Other.Fixtures[Id]) * Other.Fixtures[Id].Flashed));
+		}
+
+		for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
+		{
+			Hung = FMath::Max(Hung, FMath::Abs(One.Flown[Batten].Height - Other.Flown[Batten].Height));
+		}
+
+		TestTrue(FString::Printf(TEXT("%.1f s: heads turned %.4f degrees apart"), Moment, Turned), Turned < 0.05);
+		TestTrue(FString::Printf(TEXT("%.1f s: heads lit %.5f apart"), Moment, Lit), Lit < Apart);
+		TestTrue(FString::Printf(TEXT("%.1f s: battens %.4f m apart"), Moment, Hung), Hung < 0.01);
+		TestEqual(FString::Printf(TEXT("%.1f s: the same strobes"), Moment), One.Strobes[24].Flashed * One.Strobes[24].Intensity, Other.Strobes[24].Flashed * Other.Strobes[24].Intensity, Apart);
+		TestEqual(FString::Printf(TEXT("%.1f s: the same lines"), Moment), One.PixelTubes[40].Level * One.PixelTubes[40].Passed, Other.PixelTubes[40].Level * Other.PixelTubes[40].Passed, Apart);
+
+		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+		{
+			TestEqual(FString::Printf(TEXT("%.1f s: the same light of panel group %d"), Moment, Group), LightOf(One, Group), LightOf(Other, Group), Apart);
+		}
+	}
 }
 
 void FDeskOpeningSpec::DefineAtTheDesk()
@@ -376,9 +488,7 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			for (const bool bIsSoftened : {false, true})
 			{
 				FDesk Desk;
-				FPerihelionFlashes Flashes;
-				Flashes.bAreSoftened = bIsSoftened;
-				Desk.SetFlashes(Flashes);
+				Desk.SetFlashes(Softened(bIsSoftened));
 				Desk.StartShow({.OpeningSeconds = 0.0});
 				bool bAreScreensHeldBack = false;
 
@@ -401,24 +511,85 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 		});
 
 		It(TEXT("lets the hit strike the hall once, and softened swell where it would flash"), [this]() {
+			// By how much of its full light a step must brighten a light that counts as struck, and by how much a
+			// struck one swells in a second where the flashes are softened, both of the brightest picture's light.
+			constexpr double Strike = 0.1 * 1.39;
+			constexpr double SwellASecond = 0.2 * 1.39;
+			TStaticArray<bool, PanelGroupCount> IsStruck(InPlace, false);
+
 			for (const bool bIsSoftened : {false, true})
 			{
 				FDesk Desk;
-				FPerihelionFlashes Flashes;
-				Flashes.bAreSoftened = bIsSoftened;
-				Desk.SetFlashes(Flashes);
+				Desk.SetFlashes(Softened(bIsSoftened));
 				Desk.StartShow({.OpeningSeconds = 26.0});
 				double Brightest = 0.0;
+				TStaticArray<double, PanelGroupCount> Before(InPlace, 0.0);
+				TStaticArray<double, PanelGroupCount> Risen(InPlace, 0.0);
+				TStaticArray<double, PanelGroupCount> Most(InPlace, 0.0);
 
-				for (int32 Frame = 0; Frame < 90; ++Frame)
+				// Up to the show's second beat, whose own pulse lifts the pictures again.
+				for (int32 Frame = 0; Frame < 42; ++Frame)
 				{
 					Desk.Advance(FrameSeconds);
-					const FStrobeState Strobe = Desk.Frame().Strobes[24];
+					const FShowFrame Shown = Desk.Frame();
+					const FStrobeState& Strobe = Shown.Strobes[24];
 					Brightest = FMath::Max(Brightest, Strobe.Intensity * Strobe.Flashed);
+
+					for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+					{
+						const double Light = LightOf(Shown, Group);
+						Risen[Group] = FMath::Max(Risen[Group], Light - Before[Group]);
+						Most[Group] = FMath::Max(Most[Group], Light);
+						Before[Group] = Light;
+					}
 				}
 
 				TestTrue(FString::Printf(TEXT("%.3f of full, softened %d"), Brightest, bIsSoftened), bIsSoftened ? Brightest > 0.0 && Brightest < 0.2 : Brightest > 0.5);
+
+				for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+				{
+					IsStruck[Group] |= !bIsSoftened && Risen[Group] > Strike;
+					TestTrue(FString::Printf(TEXT("Panel group %d gives light, softened %d"), Group, bIsSoftened), Most[Group] > 0.0);
+
+					if (bIsSoftened)
+					{
+						// The hit's front reaches a group with a glimmer, which is no strike, before the swell.
+						const double Bound = IsStruck[Group] ? 0.25 * Strike : Strike;
+						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f in a frame, %.4f at most"), Group, Risen[Group], Bound), Risen[Group] <= Bound);
+						TestTrue(FString::Printf(TEXT("Panel group %d softened: %.4f by the second beat"), Group, Most[Group]), !IsStruck[Group] || Most[Group] <= SwellASecond * 60.0 / Score::Tempo + Bound);
+					}
+				}
 			}
+
+			TestTrue(TEXT("The hit strikes the wall"), IsStruck[FPanelsLight::PlaceOf(EPerihelionScreenSurfaces::Wall)]);
+		});
+
+		It(TEXT("tells in the opening whether it will leave out a flash of the show's first seconds, the hit among them, and does"), [this]() {
+			int32 Told = 0;
+
+			for (const double Rate : {0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0})
+			{
+				for (const double From : {0.0, 20.0, 26.0})
+				{
+					FPerihelionStrobes Flashing;
+					FPerihelionStrobe& Field = Flashing.Strobes.AddDefaulted_GetRef();
+					Field.Parameters.Intensity = 1.0;
+					Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
+					Field.Parameters.Rate = Rate;
+					FDesk Desk;
+					Desk.StartShow({.OpeningSeconds = From});
+					Desk.SetStrobes(Flashing);
+					Desk.AwaitForecast();
+					const bool bIsTold = Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack;
+					Play(Desk, Opening::LengthSeconds - From + 4.9);
+					const bool bIsHeldBack = Desk.State().FlashesHeldBack > 0;
+					Told += bIsTold ? 1 : 0;
+					AddInfo(FString::Printf(TEXT("%.1f a second from %.0f s: told %d, held back %d"), Rate, From, bIsTold, Desk.State().FlashesHeldBack));
+					TestEqual(FString::Printf(TEXT("%.1f a second, asked %.0f s into the opening"), Rate, From), bIsTold, bIsHeldBack);
+				}
+			}
+
+			TestTrue(TEXT("Some are held back"), Told > 0);
 		});
 	});
 }

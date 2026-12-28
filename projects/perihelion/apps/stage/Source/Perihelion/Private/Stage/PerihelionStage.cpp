@@ -25,7 +25,6 @@
 #include "LightReach.h"
 #include "Screens/ScreenCanvas.h"
 #include "Screens/ScreenPictures.h"
-#include "Screens/WallNames.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/DrawingMessage.h"
@@ -33,6 +32,7 @@
 #include "Stage/KeptSettings.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
+#include "Stage/OpeningNames.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
@@ -180,9 +180,14 @@ void APerihelionStage::BeginPlay()
 	Transport.bIsPlaying = !Switches.bIsPaused;
 	Desk->SetTransport(Transport);
 
+	Names = MakeShared<FOpeningNames>();
+
 	if (Switches.OpeningSeconds)
 	{
 		StartOpening(*Switches.OpeningSeconds, Switches.Artist);
+		// The map is loading still, and the moment may be one that shows the name.
+		Names->Wait();
+		LetNameLand();
 	}
 
 	// The command line's hold is a capture's: the moment frozen, every device with it, however long the engine takes to load and compile before the frame is written.
@@ -245,6 +250,7 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 
 	// Answers whoever still waits, and ends once no drawing is being built.
 	Drawings.Reset();
+	Names.Reset();
 
 	if (Camera)
 	{
@@ -262,6 +268,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	LetDrawingsLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 	Desk->Advance(DeltaSeconds);
+	LetNameLand();
 	ShowFrame();
 	PlaceCamera();
 	ReportMaterialFallbacks();
@@ -345,12 +352,41 @@ void APerihelionStage::StartShow(const FPerihelionShowStart& Command)
 	else
 	{
 		Desk->StartShow({});
+
+		if (Names)
+		{
+			Names->GiveUp();
+		}
 	}
 }
 
 void APerihelionStage::StartOpening(const double From, const FStringView Artist, const FString& Announcement)
 {
-	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), WallNames::DrawingOf(Artist), Announcement);
+	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), Names ? Names->Own() : nullptr, Announcement);
+
+	if (Names)
+	{
+		Names->Draw(FString(Artist));
+	}
+}
+
+void APerihelionStage::LetNameLand()
+{
+	if (!Names || !Names->IsAwaited())
+	{
+		return;
+	}
+
+	if (TSharedPtr<const FWallName> Name = Names->Take())
+	{
+		Desk->NameOpening(MoveTemp(Name));
+	}
+	else if (Names->IsAwaited() && Desk->IsNameDue())
+	{
+		Names->GiveUp();
+		Desk->NameOpening(Names->Own());
+		UE_LOGFMT(LogPerihelionStage, Warning, "The artist's name was not drawn in time, so the opening shows the stage's own.");
+	}
 }
 
 void APerihelionStage::SkipOpening(const FPerihelionSkipOpening& /*Command*/)
@@ -473,9 +509,9 @@ void APerihelionStage::LetDrawingsLand()
 {
 	if (Drawings)
 	{
-		Drawings->LetLand([this](const TConstArrayView<FString> Names) {
+		Drawings->LetLand([this](const TConstArrayView<FString> Removed) {
 			FPerihelionScreenDrawingRemoval Removal;
-			Removal.Names = Names;
+			Removal.Names = Removed;
 			Desk->RemoveScreenDrawings(Removal);
 		});
 	}
@@ -551,6 +587,11 @@ FStoredPresets APerihelionStage::StoredPresets() const
 FDrawingQueue* APerihelionStage::DrawingQueue() const
 {
 	return Drawings.Get();
+}
+
+FOpeningNames* APerihelionStage::OpeningNames() const
+{
+	return Names.Get();
 }
 
 void APerihelionStage::ShowAgain()

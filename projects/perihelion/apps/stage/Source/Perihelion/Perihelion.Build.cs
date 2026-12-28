@@ -19,6 +19,9 @@ public class Perihelion : ModuleRules
 		// engine's build of HarfBuzz leaves out.
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "HarfBuzz");
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "FreeType2");
+		// Unicode's own word on the name's characters, which the engine asks for itself and passes on to no module
+		// (`WrittenText.cpp`).
+		AddEngineThirdPartyPrivateStaticDependencies(Target, "ICU");
 
 		// Sentry's plugin is fetched by `npm run unreal:sentry` and lies in no checkout by itself, so the module is
 		// built without it too, and then reports nothing.

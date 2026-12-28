@@ -171,7 +171,7 @@ namespace Perihelion
 
 	void FRoomLights::FSoftened::Play(FAsked& Asked, const double WorldSeconds)
 	{
-		for (int32 Light = 0; Light < FirstGroup; ++Light)
+		for (int32 Light = 0; Light < LightCount; ++Light)
 		{
 			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
 			const double Full = Asked.Fulls[Light];
@@ -187,7 +187,7 @@ namespace Perihelion
 			}
 
 			Asked.Flashes[Light] = Level > 0.0 ? FMath::Min(Given / (Level / Full), 1.0) : 1.0;
-			Source = {.Light = Level * Asked.Flashes[Light]};
+			Source = {.Light = Level * Asked.Flashes[Light], .Group = Source.Group};
 		}
 	}
 
@@ -310,9 +310,16 @@ namespace Perihelion
 
 	bool FRoomLights::AreScreensHeldBack() const
 	{
-		return Algo::AnyOf(MakeArrayView(Shown).Right(PanelGroupCount), [](const double Passed) {
-			return Passed < 1.0;
-		});
+		for (int32 Light = FirstGroup; Light < LightCount; ++Light)
+		{
+			// What a swell holds back is not the limit's.
+			if (Limit.Passed(Light) < 1.0 && Shown[Light] < Last.Flashes[Light])
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	int32 FRoomLights::StepsAhead(const double DeviceSpeed)

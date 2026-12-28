@@ -41,6 +41,12 @@ namespace Perihelion::Opening
 	inline constexpr double TotalityBeat = 32.0;
 
 	/**
+	 * The beat the eclipse's ring begins to grow to the size the name asks for on: from here on the pictures follow
+	 * from the name.
+	 */
+	inline constexpr double NameRingBeat = TotalityBeat + 2.0;
+
+	/**
 	 * The beat the name starts to rise on, whole, inside the ring.
 	 */
 	inline constexpr double NameBeat = 40.0;

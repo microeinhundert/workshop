@@ -8,6 +8,7 @@
 
 #include "Score/Eclipse.h"
 #include "Screens/LetterOutlines.h"
+#include "Screens/WrittenText.h"
 #include "Stage/StageLog.h"
 #include "Svg/SvgBuild.h"
 #include "Svg/SvgDrawing.h"
@@ -204,14 +205,14 @@ namespace Perihelion::WallNames
 
 		/**
 		 * The em of a name that reaches so far from its middle and is half so high, both in ems: as large as the
-		 * eclipse's own ring takes, and where that is small, as a wider ring does.
+		 * eclipse's own ring takes, up to `LargestEm`, and where that is small, as a wider ring does.
 		 */
 		double EmOf(const double Reach, const double HalfHeight)
 		{
 			const double InOwnRing = InsideRing * Eclipse::RingRadius / Reach;
 			const double InWidestRing = WidestReach / Reach;
 
-			return FMath::Min(FMath::Clamp(GoodEm, InOwnRing, FMath::Max(InOwnRing, InWidestRing)), MostHalfHeight / HalfHeight);
+			return FMath::Min3(FMath::Clamp(GoodEm, InOwnRing, FMath::Max(InOwnRing, InWidestRing)), MostHalfHeight / HalfHeight, LargestEm);
 		}
 
 		/**
@@ -221,12 +222,19 @@ namespace Perihelion::WallNames
 		{
 		public:
 			/**
-			 * The name with one space for each stretch of white space, and without the letters no typeface has, which
-			 * the log counts.
+			 * A setting in some typefaces, which must outlive it.
 			 */
-			FString Settable(const FStringView Name)
+			explicit FSetting(const FNameTypefaces& InTypefaces) : Typefaces(InTypefaces)
 			{
-				const FString Written(Name);
+			}
+
+			/**
+			 * The name in its composed form, with one space for each stretch of white space, and without the letters no
+			 * typeface has, which the log counts.
+			 */
+			FString Settable(const FStringView Name) const
+			{
+				const FString Written = WrittenText::Composed(Name);
 				FString Kept;
 				TArray<FString> Missing;
 
@@ -236,7 +244,7 @@ namespace Perihelion::WallNames
 					{
 						Kept += TEXT(" ");
 					}
-					else if (TypefaceOf(Letter))
+					else if (Typefaces.Of(Letter))
 					{
 						Kept += Letter;
 					}
@@ -347,27 +355,6 @@ namespace Perihelion::WallNames
 			}
 
 			/**
-			 * The first typeface that has a letter, read from its asset the first time one is asked for.
-			 */
-			TOptional<int32> TypefaceOf(const FStringView Letter)
-			{
-				for (int32 Place = 0; Place < static_cast<int32>(UE_ARRAY_COUNT(Typefaces::All)); ++Place)
-				{
-					if (Outlines.Num() == Place)
-					{
-						Outlines.Add(MakeUnique<FLetterOutlines>(Typefaces::All[Place].Name));
-					}
-
-					if (Outlines[Place]->Has(Letter))
-					{
-						return Place;
-					}
-				}
-
-				return {};
-			}
-
-			/**
 			 * Takes up a text: its letters with their typefaces and scripts.
 			 */
 			void Read(const FString& Given)
@@ -380,7 +367,7 @@ namespace Perihelion::WallNames
 				{
 					const uint32 Own = FLetterOutlines::ScriptOf(Letter);
 					Script = Own != 0 ? Own : Script;
-					Letters.Add({.Index = static_cast<int32>(Letter.GetData() - *Text), .Length = Letter.Len(), .Typeface = TypefaceOf(Letter).Get(0), .Script = Script});
+					Letters.Add({.Index = static_cast<int32>(Letter.GetData() - *Text), .Length = Letter.Len(), .Typeface = Typefaces.Of(Letter).Get(0), .Script = Script});
 				}
 
 				Base = TextBiDi::ComputeBaseDirection(Text);
@@ -427,7 +414,7 @@ namespace Perihelion::WallNames
 						const FLetter* const First = Letters.FindByPredicate([&Run](const FLetter& Letter) {
 							return Letter.Index == Run.Index;
 						});
-						Place = Outlines[First->Typeface]->Append(Placed, Text, Run, Place);
+						Place = Typefaces.At(First->Typeface).Append(Placed, Text, Run, Place);
 					}
 				}
 
@@ -566,9 +553,9 @@ namespace Perihelion::WallNames
 			}
 
 			/**
-			 * The typefaces that have been asked so far, in the order of `Typefaces::All`.
+			 * The typefaces it sets the name in.
 			 */
-			TArray<TUniquePtr<FLetterOutlines>> Outlines;
+			const FNameTypefaces& Typefaces;
 
 			/**
 			 * The text being set.
@@ -611,8 +598,17 @@ namespace Perihelion::WallNames
 		 * are read. Letters of more curves than a drawing holds, as a name of a hundred dense ones has, are drawn
 		 * coarser until they fit: so many are so small that a point moves by an LED or two.
 		 */
-		TSharedPtr<const FSvgDrawing> DrawingOf(TArray<FLetterOutline> Letters)
+		TSharedPtr<const FSvgDrawing> DrawingOf(TArray<FLetterOutline> Letters, const std::atomic<bool>& bIsGivenUp)
 		{
+			/**
+			 * Makes what is drawn of the letters as they are now, each time with the whole of what a drawing may take.
+			 */
+			const auto Build = [&bIsGivenUp](const FSvgPicture& Picture) {
+				FSvgWork Work(&bIsGivenUp);
+
+				return SvgBuild::DrawingOf(Picture, Work);
+			};
+
 			Letters.RemoveAll([](const FLetterOutline& Letter) {
 				return Letter.Contours.IsEmpty();
 			});
@@ -647,11 +643,11 @@ namespace Perihelion::WallNames
 				Shape.Fill.Kind = ESvgPaint::Flat;
 			}
 
-			TValueOrError<FSvgDrawing, FSvgRefusal> Drawing = SvgBuild::DrawingOf(Picture);
+			TValueOrError<FSvgDrawing, FSvgRefusal> Drawing = Build(Picture);
 
 			for (const double Apart : CoarserSteps)
 			{
-				if (!Drawing.HasError())
+				if (!Drawing.HasError() || bIsGivenUp)
 				{
 					break;
 				}
@@ -664,7 +660,12 @@ namespace Perihelion::WallNames
 					}
 				}
 
-				Drawing = SvgBuild::DrawingOf(Picture);
+				Drawing = Build(Picture);
+			}
+
+			if (bIsGivenUp)
+			{
+				return nullptr;
 			}
 
 			if (Drawing.HasError())
@@ -676,32 +677,59 @@ namespace Perihelion::WallNames
 
 			return MakeShared<FSvgDrawing>(Drawing.StealValue());
 		}
-	}
 
-	TSharedPtr<const FSvgDrawing> DrawingOf(const FStringView Artist)
-	{
-		FSetting Setting;
-
-		if (const FString Name = Setting.Settable(Artist); !Name.IsEmpty())
+		/**
+		 * The radius of the ring that stands round a name's drawing (`FWallName::Ring`), by how far its letters reach.
+		 */
+		double RingRound(const FSvgDrawing& Name)
 		{
-			if (const TSharedPtr<const FSvgDrawing> Drawing = DrawingOf(Setting.Set(Name)))
+			double Reach = 0.0;
+
+			for (const ScreenText::FStageDrawingSegment& Segment : Name.Segments)
 			{
-				return Drawing;
+				Reach = FMath::Max3(Reach, FVector2D(Segment.From.x, Segment.From.y).Size(), FVector2D(Segment.To.x, Segment.To.y).Size());
 			}
-		}
 
-		return DrawingOf(Setting.Set(Setting.Settable(StagesOwn)));
+			return FMath::GetMappedRangeValueClamped(FVector2D(InsideRing * Eclipse::RingRadius, WidestReach), FVector2D(Eclipse::RingRadius, WidestRing), Reach);
+		}
 	}
 
-	double RingRound(const FSvgDrawing& Name)
+	FNameTypefaces::FNameTypefaces()
 	{
-		double Reach = 0.0;
-
-		for (const ScreenText::FStageDrawingSegment& Segment : Name.Segments)
+		for (const Typefaces::FTypeface& Typeface : Typefaces::All)
 		{
-			Reach = FMath::Max3(Reach, FVector2D(Segment.From.x, Segment.From.y).Size(), FVector2D(Segment.To.x, Segment.To.y).Size());
+			Outlines.Add(MakeUnique<FLetterOutlines>(Typeface.Name));
+		}
+	}
+
+	FNameTypefaces::~FNameTypefaces() = default;
+
+	TOptional<int32> FNameTypefaces::Of(const FStringView Letter) const
+	{
+		const int32 Place = Outlines.IndexOfByPredicate([Letter](const TUniquePtr<FLetterOutlines>& Typeface) {
+			return Typeface->Has(Letter);
+		});
+
+		return Place != INDEX_NONE ? Place : TOptional<int32>();
+	}
+
+	const FLetterOutlines& FNameTypefaces::At(const int32 Place) const
+	{
+		return *Outlines[Place];
+	}
+
+	TSharedPtr<const FWallName> NameOf(const FStringView Artist, const FNameTypefaces& Typefaces, const std::atomic<bool>& bIsGivenUp)
+	{
+		FSetting Setting(Typefaces);
+		const FString Name = Setting.Settable(Artist);
+
+		if (Name.IsEmpty() || bIsGivenUp)
+		{
+			return nullptr;
 		}
 
-		return FMath::GetMappedRangeValueClamped(FVector2D(InsideRing * Eclipse::RingRadius, WidestReach), FVector2D(Eclipse::RingRadius, WidestRing), Reach);
+		const TSharedPtr<const FSvgDrawing> Drawing = DrawingOf(Setting.Set(Name), bIsGivenUp);
+
+		return Drawing ? MakeShared<FWallName>(FWallName{.Drawing = Drawing, .Ring = RingRound(*Drawing)}) : TSharedPtr<const FWallName>();
 	}
 }

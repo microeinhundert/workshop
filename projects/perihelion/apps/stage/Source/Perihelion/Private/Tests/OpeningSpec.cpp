@@ -1,10 +1,16 @@
 #include "Misc/AutomationTest.h"
 
+#include "Components/PostProcessComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+
 #include "Crowd/CrowdLayout.h"
 #include "Crowd/CrowdMotion.h"
 #include "Fixtures/HoistMechanics.h"
 #include "HoistPersonality.h"
+#include "Image/ImagePart.h"
 #include "LaserBeams.h"
+#include "PerihelionStage.h"
 #include "PixelLines.h"
 #include "RigLights.h"
 #include "Score/Eclipse.h"
@@ -16,6 +22,7 @@
 #include "Screens/ScreenPictures.h"
 #include "Screens/WallNames.h"
 #include "SmoothedMotion.h"
+#include "Stage/OpeningNames.h"
 #include "Svg/SvgDrawing.h"
 #include "VenueLayout.h"
 
@@ -102,6 +109,16 @@ static double LinesOf(const Perihelion::FShowFrame& Frame)
 }
 
 /**
+ * An artist's name, drawn.
+ */
+static TSharedPtr<const Perihelion::FWallName> Named(const TCHAR* const Artist)
+{
+	const std::atomic<bool> bIsGivenUp = false;
+
+	return Perihelion::WallNames::NameOf(Artist, Perihelion::WallNames::FNameTypefaces(), bIsGivenUp);
+}
+
+/**
  * A frame at a beat of the opening or of the show it leads into, with a name on the wall where one is given.
  */
 static Perihelion::FShowFrame FrameAt(const double At, const TCHAR* const Name = nullptr)
@@ -111,7 +128,7 @@ static Perihelion::FShowFrame FrameAt(const double At, const TCHAR* const Name =
 	const FShowState State = Opening::StateAt(At * Beat);
 	FShowFrame Frame = Opening::IsPlaying(State) ? Opening::RigFrom(State) : Score::FrameAt(At * Beat - Opening::LengthSeconds);
 	Frame.Show = State;
-	Frame.Show.Screens.OpeningName = Name ? WallNames::DrawingOf(Name) : nullptr;
+	Frame.Show.Screens.OpeningName = Name ? Named(Name) : nullptr;
 	Opening::RingOn(Frame);
 
 	return Frame;
@@ -175,6 +192,16 @@ static FVector2D OnWall(const FVector2D& FromStar)
 }
 
 /**
+ * The world the stage stands in while a check of it runs.
+ */
+UWorld* World = nullptr;
+
+/**
+ * The stage.
+ */
+APerihelionStage* Stage = nullptr;
+
+/**
  * The checks of the pictures on the screens.
  */
 void DefinePictures();
@@ -183,6 +210,11 @@ void DefinePictures();
  * The checks of the name on the wall.
  */
 void DefineName();
+
+/**
+ * The checks of what the stage itself does with the opening.
+ */
+void DefineOnTheStage();
 
 END_DEFINE_SPEC(FOpeningSpec)
 
@@ -427,6 +459,7 @@ void FOpeningSpec::Define()
 
 	DefinePictures();
 	DefineName();
+	DefineOnTheStage();
 }
 
 void FOpeningSpec::DefinePictures()
@@ -512,9 +545,10 @@ void FOpeningSpec::DefinePictures()
 		{
 			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(FrameAt(At));
 			const double Near = LightOf(Drawing, WallFace());
-			const double Wing = LightOf(Drawing, ScreenPanels::All()[6].Front);
-			const double Farthest = LightOf(Drawing, ScreenPanels::All()[10].Front);
-			TestTrue(FString::Printf(TEXT("Beat %.0f: the wall gives %.4f, its nearest wing %.4f, the farthest %.4f"), At, Near, Wing, Farthest), Near > 4.0 * FMath::Max(Wing, Farthest) && Farthest < 0.01);
+			// The side the body does not come from, whose wings it covers none of.
+			const double Wing = LightOf(Drawing, ScreenPanels::All()[1].Front);
+			const double Farthest = LightOf(Drawing, ScreenPanels::All()[5].Front);
+			TestTrue(FString::Printf(TEXT("Beat %.0f: the wall gives %.5f, its nearest wing %.5f, the farthest %.5f"), At, Near, Wing, Farthest), Near > 4.0 * Wing && Wing > 1.5 * Farthest && Farthest < 0.01);
 		}
 	});
 
@@ -545,14 +579,16 @@ void FOpeningSpec::DefineName()
 {
 	using namespace Perihelion;
 
-	It(TEXT("lets the name rise whole and in its place, its level only growing and its size settling, still after two beats"), [this]() {
+	It(TEXT("lets the name rise out of the dark whole and in its place, its size settling, and stand after two beats"), [this]() {
 		const FScreenState Screens = FrameAt(Opening::NameBeat, TEXT("Ada")).Show.Screens;
 		constexpr double Risen = Opening::NameBeat + 2.0;
+		constexpr double Standing = 0.5;
 		double Level = 0.0;
-		double Scale = 1.05;
+		double Scale = 1.0401;
 
 		for (const double At : BeatsFrom(Opening::NameBeat + 0.05, Risen + 2.0, 0.05))
 		{
+			const bool bRises = At < Risen - 0.025;
 			const TArray<FScreenLayer> Names = OpeningPictures::WallAt(Screens, At).FilterByPredicate([](const FScreenLayer& Layer) {
 				return Layer.Drawing.IsValid();
 			});
@@ -564,36 +600,54 @@ void FOpeningSpec::DefineName()
 
 			const FScreenLayer& Name = Names[0];
 			TestTrue(FString::Printf(TEXT("No letter apart from the others at beat %.2f"), At), Name.DrawingLook.Elements.IsEmpty() && Name.Position == Eclipse::Star);
-			TestTrue(FString::Printf(TEXT("Beat %.2f: level %.3f after %.3f, size %.4f after %.4f"), At, Name.Level, Level, Name.Scale, Scale), Name.Level >= Level && Name.Scale <= Scale && Name.Scale <= 1.041);
 
-			if (At >= Risen)
+			if (bRises)
 			{
+				TestTrue(FString::Printf(TEXT("Beat %.2f: level %.5f, more than %.5f and not yet the standing one"), At, Name.Level, Level), Name.Level > Level && Name.Level < Standing);
+				TestTrue(FString::Printf(TEXT("Beat %.2f: size %.5f, less than %.5f and not yet its own"), At, Name.Scale, Scale), Name.Scale < Scale && Name.Scale > 1.0);
+			}
+			else
+			{
+				TestEqual(FString::Printf(TEXT("Its level at beat %.2f"), At), Name.Level, Standing, 1e-6);
 				TestEqual(FString::Printf(TEXT("Its size at beat %.2f"), At), Name.Scale, 1.0, 1e-6);
+			}
+
+			if (At < Opening::NameBeat + 0.075)
+			{
+				TestTrue(FString::Printf(TEXT("It begins dark, at %.5f, and large, at %.4f"), Name.Level, Name.Scale), Name.Level < 0.01 && Name.Scale > 1.035);
 			}
 
 			Level = Name.Level;
 			Scale = Name.Scale;
 		}
-
-		TestEqual(TEXT("Its level once it has risen"), Level, 0.5, 1e-6);
 	});
 
-	It(TEXT("lets the corona swell once with the name, and breathe again a bar after"), [this]() {
+	It(TEXT("lets the corona swell once with the name, in its light and in how far its streamers reach, and breathe again a bar after"), [this]() {
 		const FScreenState Screens = FrameAt(Opening::NameBeat).Show.Screens;
 		/**
-		 * How bright the corona is at a beat, 0 where there is none.
+		 * The corona at a beat: how bright it is, and how far its streamers reach.
 		 */
-		const auto GlowAt = [&Screens](const double At) {
-			const FScreenLayer* const Halo = OpeningPictures::LayersAt(Screens, At).FindByPredicate([](const FScreenLayer& Layer) {
+		const auto HaloAt = [&Screens](const double At) {
+			const TArray<FScreenLayer> Layers = OpeningPictures::LayersAt(Screens, At);
+			const FScreenLayer* const Halo = Layers.FindByPredicate([](const FScreenLayer& Layer) {
 				return Layer.Generator == EScreenGenerator::Halo;
 			});
 
-			return Halo ? Halo->Glow : 0.0;
+			return Halo ? FVector2D(Halo->Glow, Halo->Distortion) : FVector2D::ZeroVector;
 		};
 
-		TestEqual(TEXT("As the name begins"), GlowAt(Opening::NameBeat), 1.0, 1e-6);
-		TestTrue(TEXT("Brightest as the name has risen"), GlowAt(Opening::NameBeat + 2.0) > 1.3 && GlowAt(Opening::NameBeat + 2.0) > GlowAt(Opening::NameBeat + 1.0) && GlowAt(Opening::NameBeat + 2.0) > GlowAt(Opening::NameBeat + 3.0));
-		TestEqual(TEXT("A bar after"), GlowAt(Opening::NameBeat + 6.0), 1.0, 1e-6);
+		// The breath alone keeps the reach within this of its middle.
+		constexpr double Breath = 0.12;
+		constexpr double Reach = 0.85;
+		const FVector2D Before = HaloAt(Opening::NameBeat);
+		const FVector2D Risen = HaloAt(Opening::NameBeat + 2.0);
+		const FVector2D After = HaloAt(Opening::NameBeat + 6.0);
+		TestEqual(TEXT("The light as the name begins"), Before.X, 1.0, 1e-6);
+		TestTrue(TEXT("Brightest as the name has risen"), Risen.X > 1.3 && Risen.X > HaloAt(Opening::NameBeat + 1.0).X && Risen.X > HaloAt(Opening::NameBeat + 3.0).X);
+		TestEqual(TEXT("The light a bar after"), After.X, 1.0, 1e-6);
+		TestTrue(FString::Printf(TEXT("The reach as the name begins, %.3f, is a breath's"), Before.Y), FMath::Abs(Before.Y - Reach) <= Breath + 1e-6);
+		TestTrue(FString::Printf(TEXT("The reach as the name has risen, %.3f, is more than a breath's"), Risen.Y), Risen.Y > Reach + Breath + 0.05);
+		TestTrue(FString::Printf(TEXT("The reach a bar after, %.3f, is a breath's"), After.Y), FMath::Abs(After.Y - Reach) <= Breath + 1e-6);
 	});
 
 	It(TEXT("sets every name light on black in the eclipse and black on light in the star, whatever its length"), [this]() {
@@ -602,7 +656,7 @@ void FOpeningSpec::DefineName()
 			const FShowFrame Frame = FrameAt(Opening::BlackBeat - 4.0, Name);
 			const FScreenDrawing Eclipsed = ScreenPictures::DrawingOf(Frame);
 			const FScreenDrawing Freed = ScreenPictures::DrawingOf(FrameAt(Opening::Beats + 3.0, Name));
-			const double Reach = WallNames::InsideRing * WallNames::RingRound(*Frame.Show.Screens.OpeningName);
+			const double Reach = WallNames::InsideRing * Frame.Show.Screens.OpeningName->Ring;
 			double Lightest = 0.0;
 			double Least = 1.0;
 			int32 Black = 0;
@@ -640,13 +694,13 @@ void FOpeningSpec::DefineName()
 			const FShowState State = Opening::StateAt(At * Beat);
 			FShowFrame Frame = Opening::IsPlaying(State) ? Opening::RigFrom(State) : Score::FrameAt(At * Beat - Opening::LengthSeconds);
 			Frame.Show = State;
-			Frame.Show.Screens.OpeningName = WallNames::DrawingOf(TEXT("Ada"));
+			Frame.Show.Screens.OpeningName = Named(TEXT("Ada"));
 			int32 Faces = 0;
 
 			for (const FScreenUseDrawing& Picture : ScreenPictures::DrawingOf(Frame).Uses)
 			{
 				const bool bHasName = Picture.Layers.ContainsByPredicate([&Frame](const FScreenLayerDrawing& Layer) {
-					return Layer.Drawing == Frame.Show.Screens.OpeningName;
+					return Layer.Drawing == Frame.Show.Screens.OpeningName->Drawing;
 				});
 
 				for (const ScreenText::FStageFaceMap& Face : Picture.Faces)
@@ -661,6 +715,62 @@ void FOpeningSpec::DefineName()
 
 			TestEqual(FString::Printf(TEXT("Faces with the name at beat %.1f"), At), Faces, 1);
 		}
+	});
+}
+
+void FOpeningSpec::DefineOnTheStage()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("on the stage"), [this]() {
+		BeforeEach([this]() {
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OpeningSpec"));
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			Stage = World->SpawnActor<APerihelionStage>();
+			Stage->DispatchBeginPlay();
+		});
+
+		AfterEach([this]() {
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			World = nullptr;
+			Stage = nullptr;
+		});
+
+		It(TEXT("holds the flares of the image back as the hit falls, and gives them back"), [this]() {
+			/**
+			 * The intensity of the lens's flares the image is drawn with at a moment from the opening's start, seconds.
+			 */
+			const auto FlaresAt = [this](const double Seconds) {
+				FShowFrame Frame = Score::FrameAt(0.0);
+				Frame.Show = Opening::StateAt(Seconds);
+				Stage->FindComponentByClass<UPerihelionImagePart>()->ShowFrame(Frame);
+
+				return Stage->FindComponentByClass<UPostProcessComponent>()->Settings.LensFlareIntensity;
+			};
+
+			const float Usual = FlaresAt(Opening::LengthSeconds - 0.1);
+			TestTrue(TEXT("There are flares before the hit"), Usual > 0.0f);
+			TestEqual(TEXT("With it"), FlaresAt(Opening::LengthSeconds + Beat), 0.0f);
+			TestEqual(TEXT("Rung out"), FlaresAt(Opening::LengthSeconds + Opening::RingSeconds), Usual);
+		});
+
+		It(TEXT("starts without drawing the artist's name, and takes it once a worker has"), [this]() {
+			FPerihelionShowStart Command;
+			Command.Artist = FString::ChrN(WallNames::Longest, TEXT('\u9b31'));
+			Stage->StartShow(Command);
+			TestTrue(TEXT("The name is awaited as the call returns"), Stage->OpeningNames()->IsAwaited());
+			TestTrue(TEXT("The opening plays"), Stage->GetState().Phase == EPerihelionPhase::Opening);
+
+			Stage->OpeningNames()->Wait();
+			Stage->Tick(0.0f);
+			TestFalse(TEXT("It is awaited a frame after it is drawn"), Stage->OpeningNames()->IsAwaited());
+
+			Stage->StartShow(Command);
+			Command.bHasOpening = false;
+			Stage->StartShow(Command);
+			TestFalse(TEXT("One is awaited in a show without an opening"), Stage->OpeningNames()->IsAwaited());
+		});
 	});
 }
 

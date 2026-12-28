@@ -82,7 +82,7 @@ namespace Perihelion
 		++Changes;
 	}
 
-	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FSvgDrawing> Name, FString Announcement)
+	void FDesk::StartShow(const FShowMoment& From, TSharedPtr<const FWallName> Name, FString Announcement)
 	{
 		OpeningName = MoveTemp(Name);
 		OpeningAnnouncement = MoveTemp(Announcement);
@@ -90,6 +90,23 @@ namespace Perihelion
 		Transport.bIsPlaying = bIsWarningGiven;
 		bWaitsToPlay = !bIsWarningGiven;
 		JumpTo(From.At(From.Position()));
+	}
+
+	void FDesk::NameOpening(TSharedPtr<const FWallName> Name)
+	{
+		if (Name == OpeningName)
+		{
+			return;
+		}
+
+		OpeningName = MoveTemp(Name);
+		Retarget();
+		++Changes;
+	}
+
+	bool FDesk::IsNameDue() const
+	{
+		return OpeningSeconds && *OpeningSeconds >= Opening::NameRingBeat * 60.0 / Score::Tempo;
 	}
 
 	void FDesk::SkipOpening()
@@ -583,18 +600,30 @@ namespace Perihelion
 
 	EPerihelionFlashForecast FDesk::LookAhead()
 	{
-		const double DeviceSeconds = Heads.ClockAt(SinceStep);
-		// What is held comes with the show's first beat, so in the opening the look is at the show from there.
+		const FShowMoment Moment = Now();
+		// What is held comes with the show's first beat, so in the opening the look is at the show from there, the hit
+		// that falls with it included.
+		const bool bIsOpening = Moment.IsOpening();
+		const double UntilShow = bIsOpening ? Opening::LengthSeconds - Moment.Position() : 0.0;
+		const double DeviceSeconds = Heads.ClockAt(SinceStep) + UntilShow;
 		const bool bIsShowMoving = Transport.bIsPlaying && Transport.Rate > 0.0;
 		FLookAhead Look{
 			.Programmer = Programmer,
 			.Lights = Lights,
-			.Under = UnderHeadsAt({.Seconds = Transport.Seconds}, DeviceSeconds),
+			.Under = bIsOpening ? Programmer.FrameUnderHeads(ShowStateAt(Moment.At(Opening::LengthSeconds)), DeviceSeconds, 0.0) : UnderHeadsAt(Moment, DeviceSeconds),
 			.Measured = Measured,
 			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
 			.Seconds = Transport.Seconds,
 			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
 		};
+
+		if (bIsOpening)
+		{
+			// By then the room stands in the dark before the hit, and what it flashed before the opening lies as far
+			// back.
+			const double DarkSeconds = DeviceSeconds - MechanicsStepSeconds;
+			Look.Lights.Play(AskedAt(Moment.At(Opening::LengthSeconds - MechanicsStepSeconds), DarkSeconds, Look.Measured), {.DeviceSeconds = DarkSeconds, .WorldSeconds = UntilShow, .DeviceSpeed = 1.0});
+		}
 
 		if (!bIsShowMoving || !Programmer.DoPicturesRun(Look.Under.Show.Clock.Beat))
 		{

@@ -77,7 +77,7 @@ namespace Perihelion::OpeningPictures
 		 */
 		double RingOf(const FScreenState& Screens)
 		{
-			return Screens.OpeningName ? WallNames::RingRound(*Screens.OpeningName) : Eclipse::RingRadius;
+			return Screens.OpeningName ? Screens.OpeningName->Ring : Eclipse::RingRadius;
 		}
 
 		/**
@@ -181,7 +181,7 @@ namespace Perihelion::OpeningPictures
 		 */
 		FScreenLayer Name(const FScreenState& Screens, const FLinearColor& Color, const double Level, FScreenDrawingLook Look)
 		{
-			return {.Generator = EScreenGenerator::Drawing, .Palette = {Color}, .Beats = 0.0, .Glow = 0.0, .Position = Eclipse::Star, .Drawing = Screens.OpeningName, .DrawingLook = MoveTemp(Look), .Blend = EScreenBlend::Normal, .Level = Level};
+			return {.Generator = EScreenGenerator::Drawing, .Palette = {Color}, .Beats = 0.0, .Glow = 0.0, .Position = Eclipse::Star, .Drawing = Screens.OpeningName->Drawing, .DrawingLook = MoveTemp(Look), .Blend = EScreenBlend::Normal, .Level = Level};
 		}
 
 		/**

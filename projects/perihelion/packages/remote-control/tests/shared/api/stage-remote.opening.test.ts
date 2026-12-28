@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Array, Effect, pipe, Schema, String, Struct } from 'effect';
+import { Array, Effect, pipe, Schema, String } from 'effect';
 
 import { AnnouncementId, ArtistName, LONGEST_ARTIST_NAME } from '#src/shared/model/show-start.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
@@ -51,24 +51,18 @@ describe('Stage remote opening', () => {
 
   it.effect('reads from the state that the Opening plays and how long it still does', () => {
     return Effect.gen(function* () {
-      const { firstState } = yield* sessionQuotes;
+      const { openingState } = yield* sessionQuotes;
 
       const { result } = yield* againstRemote(
         (stageRemote) => {
           return stageRemote.state;
         },
         () => {
-          return answered(200, {
-            ReturnValue: Struct.assign(firstState.ReturnValue, {
-              OpeningSecondsLeft: 12.5,
-              Phase: 'Opening',
-              Seconds: 0,
-            }),
-          });
+          return answered(200, openingState);
         },
       );
 
-      assert.deepStrictEqual([result.phase, result.openingSecondsLeft, result.seconds], ['opening', 12.5, 0]);
+      assert.deepStrictEqual([result.phase, result.openingSecondsLeft, result.seconds], ['opening', 23.142313454300165, 0]);
     });
   });
 

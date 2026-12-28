@@ -1,10 +1,17 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Effect, pipe, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { againstStage } from '#tests/helpers/remote-stage.ts';
+import { flagRefused } from '#tests/helpers/stage-runs.ts';
+
+/**
+ * The command these cases refuse a flag of.
+ */
+const START_SHOW = ['remote', 'start-show'];
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -35,10 +42,17 @@ layer(NodeServices.layer, {
 
   it.effect('start-show refuses a name longer than the wall holds, before it asks the stage anything', () => {
     return Effect.gen(function* () {
-      const { bodies, result } = yield* againstStage(['start-show', '--artist', pipe('x', String.repeat(121))], 200, {});
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const value = pipe('x', String.repeat(121));
+      const { bodies, result } = yield* againstStage(['start-show', '--artist', value], 200, {});
 
-      assert.instanceOf(failure, CliError.ShowHelp);
+      assertFailure(
+        result,
+        flagRefused(START_SHOW, {
+          expected: 'Expected 1 to 120 characters',
+          option: 'artist',
+          value,
+        }),
+      );
       assert.deepStrictEqual(bodies, []);
     });
   });
@@ -47,11 +61,17 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const named = yield* againstStage(['start-show', '--announcement', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'], 200, {});
       const path = yield* againstStage(['start-show', '--announcement', '/Users/ada/voice.wav'], 200, {});
-      const failure = yield* Effect.flip(Effect.fromResult(path.result));
       const expected = yield* readJson('{"Command": {"bHasOpening": true, "Announcement": {"Announcement": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}}');
 
       assert.deepStrictEqual(named.bodies, [stageCallOf('StartShow', expected)]);
-      assert.instanceOf(failure, CliError.ShowHelp);
+      assertFailure(
+        path.result,
+        flagRefused(START_SHOW, {
+          expected: 'Expected 64 digits, 0 to 9 and a to f',
+          option: 'announcement',
+          value: '/Users/ada/voice.wav',
+        }),
+      );
       assert.deepStrictEqual(path.bodies, []);
     });
   });
@@ -65,6 +85,7 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(joined.bodies, [stageCallOf('StartShow', expected)]);
       assert.instanceOf(failure, CliError.ShowHelp);
+      assert.strictEqual(failure.errors[0]?.message, 'Missing value for flag --artist. Expected: name');
       assert.deepStrictEqual(spaced.bodies, []);
     });
   });

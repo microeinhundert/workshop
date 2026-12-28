@@ -5,6 +5,7 @@
 #include "PixelLines.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Screens/ScreenPictures.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
 
@@ -240,6 +241,30 @@ static double MostOver(Perihelion::FDesk& Desk, const double Seconds, const TFun
 }
 
 /**
+ * The light a group of LED panels gives in a frame, by its place (`ScreenPictures::BrightnessOf`).
+ */
+static double PanelsAt(const Perihelion::FShowFrame& Shown, const int32 Group)
+{
+	return Perihelion::ScreenPictures::BrightnessOf(Shown.Picture.Groups[Group], Shown.Show.Screens.WallLevel);
+}
+
+/**
+ * A command that shows one plain white on every LED panel, at a level.
+ */
+static FPerihelionScreens WhiteScreens(const double Level)
+{
+	FPerihelionScreenUse Use;
+	FPerihelionScreenLayer& Layer = Use.Layers.AddDefaulted_GetRef();
+	Layer.Name = TEXT("White");
+	Layer.Generator = EPerihelionScreenGenerator::Gradient;
+	Layer.Beats = 0.0;
+	Layer.Palette = {FPerihelionColor::Hard(FLinearColor::White)};
+	Layer.Level = FPerihelionNumbers::Hard(Level);
+
+	return {{Use}};
+}
+
+/**
  * What of a frame differs from the same frame of a show that flashes, but for how much of their light its heads, its
  * strobes and its pixel lines show; empty where nothing does.
  */
@@ -360,6 +385,15 @@ void FSoftenedFlashesSpec::Define()
 					return;
 				}
 
+				for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+				{
+					if (PanelsAt(SoftFrame, Group) != PanelsAt(FlashingFrame, Group))
+					{
+						AddError(FString::Printf(TEXT("At %.2f s panel group %d shows %.4f and not %.4f"), Soft.Seconds(), Group, PanelsAt(SoftFrame, Group), PanelsAt(FlashingFrame, Group)));
+						return;
+					}
+				}
+
 				for (int32 Place = 0; Place < FixtureCount + PixelLineCount; ++Place)
 				{
 					const double Other = LightAt(FlashingFrame, Place);
@@ -453,6 +487,37 @@ void FSoftenedFlashesSpec::Define()
 			Desk.SetFixtures(AllHeads(0.0));
 			Desk.Advance(0.05);
 			TestEqual(TEXT("Switched off"), BrightestHead(Desk.Frame()), 0.0);
+		});
+
+		It(TEXT("that switches the LED panels from black to white sees every group swell, and go dark at once"), [this]() {
+			FDesk Desk;
+			FDesk Flashing;
+			Desk.SetFlashes(Softened());
+
+			for (FDesk* const Each : {&Desk, &Flashing})
+			{
+				Each->SetTransport(At(QuietSeconds, false));
+				Each->SetScreens(WhiteScreens(0.0));
+				Each->Advance(1.0);
+				Each->SetScreens(WhiteScreens(1.0));
+				MostOver(*Each, 1.0, BrightestHead);
+			}
+
+			for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+			{
+				const double Full = PanelsAt(Flashing.Frame(), Group);
+				// A fifth of the brightest picture's light, which is what the panels' full is.
+				TestEqual(FString::Printf(TEXT("Panel group %d after a second, of %.3f"), Group, Full), PanelsAt(Desk.Frame(), Group), FMath::Min(SwellASecond * 1.39, Full), 0.01);
+			}
+
+			TestFalse(TEXT("The limit holds the panels back"), Desk.State().bAreScreensHeldBack);
+			Desk.SetScreens(WhiteScreens(0.0));
+			Desk.Advance(0.05);
+
+			for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+			{
+				TestEqual(FString::Printf(TEXT("Panel group %d switched off"), Group), PanelsAt(Desk.Frame(), Group), 0.0);
+			}
 		});
 
 		It(TEXT("that switches the pixel lines on in a dim colour sees the light of a bright one dimmed as far, a faint one at once and a stronger one as it swells"), [this]() {

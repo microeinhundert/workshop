@@ -1,7 +1,11 @@
 #include "Misc/AutomationTest.h"
 
+#include "Score.h"
 #include "Score/Eclipse.h"
+#include "Score/Opening.h"
+#include "Screens/LetterOutlines.h"
 #include "Screens/WallNames.h"
+#include "Stage/OpeningNames.h"
 #include "Svg/SvgDrawing.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -72,16 +76,20 @@ Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const in
 {
 	using namespace Perihelion;
 
-	const TSharedPtr<const FSvgDrawing> Drawing = WallNames::DrawingOf(Artist);
+	FOpeningNames Names;
+	Names.Draw(Artist);
+	Names.Wait();
+	const TSharedPtr<const FWallName> Name = Names.Take();
 
-	if (!TestTrue(FString::Printf(TEXT("\"%s\" is drawn"), *Artist), Drawing.IsValid() && !Drawing->Segments.IsEmpty()))
+	if (!TestTrue(FString::Printf(TEXT("\"%s\" is drawn"), *Artist), Name && Name->Drawing && !Name->Drawing->Segments.IsEmpty()))
 	{
 		return {};
 	}
 
+	const TSharedPtr<const FSvgDrawing>& Drawing = Name->Drawing;
 	const FBox2D Box = BoxOf(Drawing->Segments);
 	TestEqual(FString::Printf(TEXT("\"%s\": letters"), *Artist), Drawing->Names.Num(), Letters);
-	const double Ring = WallNames::RingRound(*Drawing);
+	const double Ring = Name->Ring;
 	TestTrue(FString::Printf(TEXT("The ring round \"%s\", %.3f, has its sides on the wall"), *Artist, Ring), Ring >= Eclipse::RingRadius && Ring <= WallNames::WidestRing + 0.001);
 	double Farthest = 0.0;
 
@@ -90,7 +98,10 @@ Perihelion::FSvgDrawing FWallNamesSpec::TestName(const FString& Artist, const in
 		Farthest = FMath::Max(Farthest, FVector2D(Segment.From.x, Segment.From.y).Size());
 	}
 
-	TestTrue(FString::Printf(TEXT("\"%s\" stands inside its ring, as far out as %.3f"), *Artist, Farthest), Farthest < 0.92 * Ring);
+	// As far as it is built to reach: in the eclipse's own ring a share of that, and in a wider one, whose rim many
+	// lines end at, no farther than in the widest.
+	const double Reach = FMath::GetMappedRangeValueClamped(FVector2D(Eclipse::RingRadius, WallNames::WidestRing), FVector2D(WallNames::InsideRing * Eclipse::RingRadius, WallNames::WidestReach), Ring);
+	TestTrue(FString::Printf(TEXT("\"%s\" keeps its margin to its ring: it reaches %.4f of %.4f"), *Artist, Farthest, Reach), Farthest <= Reach + 1e-3);
 	// Seen from the floor, the performer's head and his decks reach this far up the wall.
 	constexpr double BoothTop = -0.7;
 	const double Foot = Eclipse::Star.Y + Box.Min.Y;
@@ -122,7 +133,7 @@ void FWallNamesSpec::Define()
 
 		AddExpectedMessagePlain(TEXT("no typeface"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 
-		for (const TCHAR* const None : {TEXT(""), TEXT(" \t\n "), TEXT("\U0001F680\U0001F525")})
+		for (const TCHAR* const None : {TEXT(""), TEXT(" \t\n "), TEXT("\u200d\u3164"), TEXT("\U0001F680\U0001F525")})
 		{
 			TestEqual(FString::Printf(TEXT("\"%s\": lines"), None), TestName(None, 10).Segments.Num(), Own.Segments.Num());
 		}
@@ -154,6 +165,62 @@ void FWallNamesSpec::Define()
 		TestName(TEXT("Bjo\u0308rk"), 5);
 	});
 
+	It(TEXT("sets a name whose letters are written in pieces as the same name in whole letters"), [this]() {
+		/**
+		 * Checks that a name in pieces, as a file's name on the Mac is copied, comes out as the one that is typed.
+		 */
+		const auto TestPieces = [this](const TCHAR* const Pieces, const TCHAR* const Whole, const int32 Letters) {
+			const FSvgDrawing InPieces = TestName(Pieces, Letters);
+			const FSvgDrawing AsTyped = TestName(Whole, Letters);
+
+			if (TestEqual(FString::Printf(TEXT("\"%s\": lines"), Whole), InPieces.Segments.Num(), AsTyped.Segments.Num()))
+			{
+				TestTrue(FString::Printf(TEXT("\"%s\": the same box"), Whole), BoxOf(InPieces.Segments).GetSize().Equals(BoxOf(AsTyped.Segments).GetSize(), 1e-4));
+			}
+		};
+
+		TestPieces(TEXT("Beyonce\u0301"), TEXT("Beyonc\u00e9"), 7);
+		TestPieces(TEXT("Bjo\u0308rk"), TEXT("Bj\u00f6rk"), 5);
+		// Latin with a mark on a mark, a cedilla, an ogonek and a horn, Greek, Cyrillic and kana.
+		TestPieces(TEXT("Thie\u0302\u0301u"), TEXT("Thi\u1ebfu"), 5);
+		TestPieces(TEXT("c\u0327a\u0328o\u031b"), TEXT("\u00e7\u0105\u01a1"), 3);
+		TestPieces(TEXT("\u03b1\u0301\u03b9\u0308\u0301"), TEXT("\u03ac\u0390"), 2);
+		TestPieces(TEXT("\u0438\u0306\u0456\u0308"), TEXT("\u0439\u0457"), 2);
+		TestPieces(TEXT("\u304b\u3099\u30cf\u309a"), TEXT("\u304c\u30d1"), 2);
+		// Two syllables as their consonants and vowels.
+		TestPieces(TEXT("\u1107\u1161\u11bc\u1110\u1161\u11ab"), TEXT("\ubc29\ud0c4"), 2);
+	});
+
+	It(TEXT("keeps a letter whose choice of a variant, joiner or mark of direction its typeface does not serve"), [this]() {
+		const FSvgDrawing Kanji = TestName(TEXT("\u8fbb\u9326"), 2);
+
+		// The selectors of a kanji's form, of a sign's and of a Mongolian letter's, a joiner, a mark of direction, a
+		// soft hyphen, a Hangul filler and a tag: a family of Unicode's each.
+		for (const UTF32CHAR Nothing : {U'\U000e0100', U'\U000e01ef', U'\ufe00', U'\ufe0f', U'\u180b', U'\u180d', U'\u200d', U'\u200e', U'\u2066', U'\u00ad', U'\u034f', U'\u3164', U'\U000e0041'})
+		{
+			const FUTF32ToTCHAR Written(&Nothing, 1);
+			const FSvgDrawing Selected = TestName(TEXT("\u8fbb") + FString(Written.Length(), Written.Get()) + TEXT("\u9326"), 2);
+			TestEqual(FString::Printf(TEXT("Lines with U+%04X"), static_cast<uint32>(Nothing)), Selected.Segments.Num(), Kanji.Segments.Num());
+		}
+	});
+
+	It(TEXT("sets a letter, however few there are, no larger than in a name of two short words"), [this]() {
+		const FSvgDrawing Reference = TestName(TEXT("Nova Kestrel"), 11);
+		const FSvgDrawing Letter = TestName(TEXT("K"), 1);
+
+		if (Reference.Names.Num() == 11 && Letter.Names.Num() == 1)
+		{
+			const double Height = LetterOf(Reference, 4).GetSize().Y;
+			TestEqual(TEXT("A K alone as high as the reference's"), LetterOf(Letter, 0).GetSize().Y, Height, 0.01);
+
+			for (const TCHAR* const Sign : {TEXT("."), TEXT("-")})
+			{
+				const FVector2D Size = BoxOf(TestName(Sign, 1).Segments).GetSize();
+				TestTrue(FString::Printf(TEXT("\"%s\" is %.3f by %.3f beside a K of %.3f"), Sign, Size.X, Size.Y, Height), Size.X < 0.6 * Height && Size.Y < 0.3 * Height);
+			}
+		}
+	});
+
 	It(TEXT("fits the longest names there may be, over several lines or of one word"), [this]() {
 		const FString Words = FString(TEXT("The Extraordinarily Long Travelling Orchestra of Upper Bavaria and Its Many Friends from the Mountains of the North Sea")).Left(WallNames::Longest);
 		int32 Letters = 0;
@@ -171,10 +238,44 @@ void FWallNamesSpec::Define()
 			TestTrue(TEXT("A letter of the longest word is no speck"), LetterOf(Word, 0).GetSize().X > 0.09);
 		}
 
-		const double Start = FPlatformTime::Seconds();
-		TestName(FString::ChrN(WallNames::Longest, TEXT('\u9b31')), WallNames::Longest);
-		const double Took = FPlatformTime::Seconds() - Start;
-		TestTrue(FString::Printf(TEXT("The heaviest takes %.3f s, which the dark at the opening's start hides"), Took), Took < 0.5);
+		const FString Densest = FString::ChrN(WallNames::Longest, TEXT('\u9b31'));
+		TestName(Densest, WallNames::Longest);
+
+		const WallNames::FNameTypefaces Typefaces;
+		const std::atomic<bool> bIsGivenUp = false;
+
+		for (const FString& Name : {Densest, Words})
+		{
+			const double Start = FPlatformTime::Seconds();
+			WallNames::NameOf(Name, Typefaces, bIsGivenUp);
+			const double Took = FPlatformTime::Seconds() - Start;
+			AddInfo(FString::Printf(TEXT("\"%s\" took %.3f s"), *Name.Left(12), Took));
+			TestTrue(FString::Printf(TEXT("\"%s\" takes %.3f s, long before it is due"), *Name.Left(12), Took), Took < 0.2 * Opening::NameRingBeat * 60.0 / Score::Tempo);
+		}
+	});
+
+	It(TEXT("draws an artist's name after the stage's own and beside the game, hands each out once, and gives up one that another takes the place of"), [this]() {
+		FOpeningNames Names;
+		TestFalse(TEXT("One is awaited at first"), Names.IsAwaited());
+
+		Names.Draw(FString::ChrN(WallNames::Longest, TEXT('\u9b31')));
+		Names.Draw(TEXT("Ada"));
+		TestTrue(TEXT("One is awaited"), Names.IsAwaited());
+		Names.Wait();
+
+		const TSharedPtr<const FWallName> Ada = Names.Take();
+		TestTrue(TEXT("The last one asked for, of three letters"), Ada && Ada->Drawing->Names.Num() == 3);
+		TestFalse(TEXT("One is awaited still"), Names.IsAwaited());
+		TestFalse(TEXT("It is there again"), Names.Take().IsValid());
+
+		Names.Draw(TEXT("Ada"));
+		Names.GiveUp();
+		Names.Wait();
+		TestFalse(TEXT("One that was given up"), Names.Take().IsValid());
+
+		Names.Draw({});
+		Names.Wait();
+		TestTrue(TEXT("The stage's own where there is no artist"), Names.Own().IsValid() && Names.Take() == Names.Own());
 	});
 }
 

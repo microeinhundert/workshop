@@ -46,6 +46,7 @@ namespace Perihelion
 	class FDrawingMessage;
 	class FDrawingQueue;
 	class FFlashWarningHost;
+	class FOpeningNames;
 	class FStateSubscriptions;
 	struct FLaunchSwitches;
 	struct FStoredPresets;
@@ -103,6 +104,11 @@ public:
 	 */
 	Perihelion::FDrawingQueue* DrawingQueue() const;
 
+	/**
+	 * The names of the openings while they are drawn beside the game; null but while the stage plays.
+	 */
+	Perihelion::FOpeningNames* OpeningNames() const;
+
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
 
@@ -129,7 +135,10 @@ public:
 	 */
 	void Freeze();
 
-	/** Moves the transport to a moment and sets whether and how fast it plays. */
+	/**
+	 * Moves the transport to a moment and sets whether and how fast it plays. In the opening it stands at 0, so a
+	 * command that names 0 holds the opening or plays it on, and one that names another moment ends it.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTransport(const FPerihelionTransport& Command);
 
@@ -259,9 +268,16 @@ protected:
 private:
 	/**
 	 * Starts the show from a moment of its opening, seconds from the opening's start, with an artist's name on the
-	 * wall, or the stage's own where that is empty, and the announcement of an ID, or none where that is.
+	 * wall, or the stage's own where that is empty, and the announcement of an ID, or none where that is. It waits for
+	 * no name: the stage's own stands in for the artist's until that is drawn (`LetNameLand`).
 	 */
 	void StartOpening(double From, FStringView Artist, const FString& Announcement = FString());
+
+	/**
+	 * Hands the desk the name of the last opening once it is drawn. One that is not drawn when the opening comes to
+	 * where its pictures follow from the name is given up, and the stage's own stands.
+	 */
+	void LetNameLand();
 
 	/**
 	 * Takes up whether the viewer kept softened flashes, and has the show wait for the flash warning in a run that
@@ -354,6 +370,11 @@ private:
 	 * The commands that store drawings while those are being built, from the stage's construction to the end of play.
 	 */
 	TSharedPtr<Perihelion::FDrawingQueue> Drawings;
+
+	/**
+	 * The names of the openings, while the stage plays.
+	 */
+	TSharedPtr<Perihelion::FOpeningNames> Names;
 
 	/**
 	 * What takes such a command from a WebSocket client, while the stage plays.

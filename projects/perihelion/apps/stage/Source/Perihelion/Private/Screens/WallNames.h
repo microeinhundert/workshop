@@ -1,12 +1,32 @@
 #pragma once
 
+#include <atomic>
+
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
 
 namespace Perihelion
 {
+	class FLetterOutlines;
 	struct FSvgDrawing;
+
+	/**
+	 * A name ready to be shown on the LED wall.
+	 */
+	struct FWallName
+	{
+		/**
+		 * Its letters.
+		 */
+		TSharedPtr<const FSvgDrawing> Drawing;
+
+		/**
+		 * The radius of the ring that stands round it, in half the wall's height: the eclipse's own
+		 * (`Eclipse::RingRadius`), or wider where the name asks for it.
+		 */
+		double Ring = 0.0;
+	};
 }
 
 /**
@@ -51,16 +71,51 @@ namespace Perihelion::WallNames
 	inline constexpr double MostHalfHeight = 0.62;
 
 	/**
-	 * The drawing of an artist's name as it is written, its middle in the drawing's, as large as the ring round it
-	 * takes, on as many lines as that needs, and of the stage's own name where the artist's is empty. Its named
-	 * elements are its letters in the order they are read, however the script runs. A letter that none of the
-	 * typefaces has is left out.
+	 * The most em a name is set in, in half the wall's height: what a name of two short words comes out at in the
+	 * eclipse's own ring ("Nova Kestrel"). So a name of one small sign is as small as it is beside others, and no shape
+	 * that fills the ring.
 	 */
-	TSharedPtr<const FSvgDrawing> DrawingOf(FStringView Artist);
+	inline constexpr double LargestEm = 0.5126;
 
 	/**
-	 * The radius of the ring that stands round a name's drawing, in half the wall's height: the eclipse's own
-	 * (`Eclipse::RingRadius`), or wider where the name asks for it.
+	 * The typefaces of the names (`Typefaces::All`), opened together. They are opened and let go on the game thread,
+	 * and one thread at a time may read them.
 	 */
-	double RingRound(const FSvgDrawing& Name);
+	class FNameTypefaces : public FNoncopyable
+	{
+	public:
+		/**
+		 * Opens them.
+		 */
+		FNameTypefaces();
+
+		/**
+		 * Lets them go.
+		 */
+		~FNameTypefaces();
+
+		/**
+		 * The first that has a letter, a place in `Typefaces::All`; none where no typeface has it.
+		 */
+		TOptional<int32> Of(FStringView Letter) const;
+
+		/**
+		 * The letters of the one at a place.
+		 */
+		const FLetterOutlines& At(int32 Place) const;
+
+	private:
+		/**
+		 * The typefaces, in the order of `Typefaces::All`.
+		 */
+		TArray<TUniquePtr<FLetterOutlines>> Outlines;
+	};
+
+	/**
+	 * An artist's name as it is written, its middle in the drawing's, as large as the ring round it takes and
+	 * `LargestEm` allows, on as many lines as that needs. The drawing's named elements are its letters in the order
+	 * they are read, however the script runs. A letter that none of the typefaces has is left out, and there is no name
+	 * where nothing is left or the work is given up. Any thread may ask.
+	 */
+	TSharedPtr<const FWallName> NameOf(FStringView Artist, const FNameTypefaces& Typefaces, const std::atomic<bool>& bIsGivenUp);
 }

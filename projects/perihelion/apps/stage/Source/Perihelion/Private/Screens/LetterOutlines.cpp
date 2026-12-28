@@ -3,6 +3,7 @@
 #include "Engine/FontFace.h"
 #include "Logging/StructuredLog.h"
 
+#include "Screens/WrittenText.h"
 #include "Stage/StageLog.h"
 #include "StageAssets.h"
 
@@ -77,14 +78,6 @@ namespace Perihelion
 			}
 
 			return Characters;
-		}
-
-		/**
-		 * Whether a character shows nothing by itself: a joiner, a mark of direction or a choice of a variant.
-		 */
-		bool ShowsNothing(const hb_codepoint_t Character)
-		{
-			return (Character >= 0x200B && Character <= 0x200F) || (Character >= 0x202A && Character <= 0x202E) || (Character >= 0x2060 && Character <= 0x206F) || (Character >= 0xFE00 && Character <= 0xFE0F) || Character == 0xFEFF || Character == 0x00AD;
 		}
 
 		/**
@@ -298,7 +291,7 @@ namespace Perihelion
 		{
 			hb_codepoint_t Glyph = 0;
 
-			if (!ShowsNothing(Character) && hb_font_get_nominal_glyph(Font->Handle, Character, &Glyph) == 0)
+			if (!WrittenText::ShowsNothing(Character) && hb_font_get_nominal_glyph(Font->Handle, Character, &Glyph) == 0)
 			{
 				return false;
 			}
@@ -334,6 +327,13 @@ namespace Perihelion
 			{
 				Letters.Add({.Index = Index});
 				Before = Index;
+			}
+
+			// The typeface has every letter it is given (`Has`), so what it has no glyph for shows nothing, and is not
+			// to be drawn as the box that stands for a missing one.
+			if (Glyphs[Glyph].codepoint == 0)
+			{
+				continue;
 			}
 
 			FPen Pen{.Contours = Letters.Last().Contours, .Place = At + FVector2D(Positions[Glyph].x_offset, Positions[Glyph].y_offset), .Em = Em};
