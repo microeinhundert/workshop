@@ -46,7 +46,9 @@ interface WindowFrameProps {
  * to, and the next screen comes. Nothing of the one that goes can be pressed or read out any more.
  */
 export const WindowFrame = ({ children, currency, entrance, header, leaving, name, onEscape, screenKey }: WindowFrameProps): ReactElement => {
-  const { keyboardProps } = useKeyboard({
+  const {
+    keyboardProps: { onKeyDown },
+  } = useKeyboard({
     shortcuts: {
       Escape: () => {
         onEscape?.();
@@ -55,7 +57,7 @@ export const WindowFrame = ({ children, currency, entrance, header, leaving, nam
   });
 
   return (
-    <main {...keyboardProps} className="window">
+    <main className="window" onKeyDown={onKeyDown}>
       {header}
       {name}
       <div aria-hidden="true" className="window-leaving" inert key={`before-${screenKey}`}>

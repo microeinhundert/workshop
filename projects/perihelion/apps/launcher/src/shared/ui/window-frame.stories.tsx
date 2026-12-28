@@ -1,6 +1,6 @@
 import { pressKeys } from '@microeinhundert/storybook/keys';
 import { Function, Option } from 'effect';
-import { expect, fn } from 'storybook/test';
+import { expect, fireEvent, fn, mocked } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { REDUCED_MOTION, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
@@ -87,6 +87,43 @@ Whole.test('tells of Escape from a button inside it', async ({ args, canvas, ste
     await pressKeys('{Escape}');
     await expect(args.onEscape).toHaveBeenCalledOnce();
   });
+});
+
+Whole.test(
+  'tells once of an Escape that is held down, and nothing of one with another key',
+  {
+    tags: ['!dev'],
+  },
+  async ({ args, canvas, step }) => {
+    canvas
+      .getByRole('button', {
+        name: 'Try again',
+      })
+      .focus();
+
+    await step('a held Escape is told once', async () => {
+      await pressKeys('{Escape>3}{/Escape}');
+      await expect(args.onEscape).toHaveBeenCalledOnce();
+    });
+
+    await step('Escape with Shift, Option, Control or Command is not told', async () => {
+      mocked(args.onEscape).mockClear();
+      await pressKeys('{Shift>}{Escape}{/Shift}{Alt>}{Escape}{/Alt}{Control>}{Escape}{/Control}{Meta>}{Escape}{/Meta}');
+      await expect(args.onEscape).not.toHaveBeenCalled();
+    });
+  },
+);
+
+Whole.test('leaves an Escape alone that ends the writing of a character', async ({ args, canvas }) => {
+  const button = canvas.getByRole('button', {
+    name: 'Try again',
+  });
+
+  await fireEvent.keyDown(button, {
+    isComposing: true,
+    key: 'Escape',
+  });
+  await expect(args.onEscape).not.toHaveBeenCalled();
 });
 
 /**
