@@ -2,7 +2,7 @@ import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } fr
 import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Option, Path } from 'effect';
 
-import { BUILD_STEP, decodeTurbo, type SteppedKit, unguardedScripts } from '#src/features/workspace/lib/stale-builds.ts';
+import { BUILD_STEP, decodeTurbo, type StepDeparture, stepDepartures, type SteppedKit } from '#src/features/workspace/lib/stale-builds.ts';
 
 /**
  * The workspaces that hold a step to build themselves where they are stale.
@@ -16,8 +16,29 @@ const kitsOf = ({ trackedPaths, untrackedPaths, workspaces }: CheckContext) => {
 };
 
 /**
- * The findings of a workspace's `turbo.json`: the file itself where it cannot be read, else the scripts that read the
- * build of a kit with no step before them that builds a stale one.
+ * The finding of a script of the workspace in `folder` whose `pre` script and `turbo.json` disagree on a kit.
+ */
+const departureFinding = (folder: string, { buildTask, isRebuilt, kit, script }: StepDeparture): Finding => {
+  const subject = `${folder} ${script} ${kit.name}`;
+
+  if (isRebuilt) {
+    return {
+      fix: `Name \`${buildTask}\` in the \`dependsOn\` of \`${script}\` in ${folder}/turbo.json, or drop the step from \`pre${script}\` in ${folder}/package.json where \`npm run ${script}\` does not read that build.`,
+      message: `\`npm run ${script}\` in ${folder} rebuilds a stale ${kit.name} first, but its turbo.json does not say that \`${script}\` reads that build, so turbo neither builds it first nor runs the task again after it changed.`,
+      subject,
+    };
+  }
+
+  return {
+    fix: `Give ${folder}/package.json a \`pre${script}\` script that runs \`${kit.step}\`, joined with \` && \` to any other step.`,
+    message: `\`npm run ${script}\` in ${folder} reads the build of ${kit.name}, as its turbo.json says, but nothing rebuilds a stale one before it, so it reports on the package as it was last built.`,
+    subject,
+  };
+};
+
+/**
+ * The findings of a workspace's `turbo.json`: the file itself where it cannot be read, else the scripts whose `pre`
+ * script does not agree with it on the kits they read.
  */
 const turboFindings = (workspace: Workspace, text: string, kits: readonly SteppedKit[]): readonly Finding[] => {
   const { folder } = workspace;
@@ -34,12 +55,8 @@ const turboFindings = (workspace: Workspace, text: string, kits: readonly Steppe
       ];
     },
     onSome: (turbo) => {
-      return Array.map(unguardedScripts(workspace, turbo, kits), ({ kit, script }) => {
-        return {
-          fix: `Give ${folder}/package.json a \`pre${script}\` script that runs \`${kit.step}\`, joined with \` && \` to any other step.`,
-          message: `\`npm run ${script}\` in ${folder} reads the build of ${kit.name}, as its turbo.json says, but nothing rebuilds a stale one before it, so it reports on the package as it was last built.`,
-          subject: `${folder} ${script} ${kit.name}`,
-        };
+      return Array.map(stepDepartures(workspace, turbo, kits), (departure) => {
+        return departureFinding(folder, departure);
       });
     },
   });
@@ -49,7 +66,9 @@ const turboFindings = (workspace: Workspace, text: string, kits: readonly Steppe
  * Builds the `stale-builds` Check: where a workspace's `turbo.json` says that its lint, its type check or its tests
  * read the build of a kit that can rebuild itself (one with a {@link BUILD_STEP}), its own build included, the `pre`
  * script of that task runs the kit's step. turbo builds the kit first; `npm run lint` in the folder knows nothing of
- * it, and would report valid code as an error for the types of the old build. It reports each script without the step.
+ * it, and would report valid code as an error for the types of the old build. It reports each script without the step,
+ * and each with a step for a build its `turbo.json` does not say it reads, since turbo then neither builds the kit
+ * first nor knows the result as one of its build.
  */
 export const STALE_BUILDS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

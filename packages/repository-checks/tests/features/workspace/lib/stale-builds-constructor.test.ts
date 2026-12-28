@@ -96,6 +96,49 @@ layer(NodeServices.layer)('Stale builds', (it) => {
     });
   });
 
+  it.effect("reports a script whose step rebuilds a stale kit where the turbo.json does not say that it reads the kit's build", () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(STALE_BUILDS_CONSTRUCTOR, {
+        'package.json': {
+          name: 'root',
+          workspaces: ['packages/*'],
+        },
+        'packages/docs/package.json': {
+          name: '@demo/docs',
+          scripts: {
+            pretypecheck: KIT_STEP,
+            typecheck: 'tsc',
+          },
+        },
+        'packages/docs/turbo.json': '{ "tasks": { "typecheck": { "dependsOn": ["$TURBO_EXTENDS$"] } } }',
+        'packages/kit/package.json': {
+          name: '@demo/kit',
+          scripts: {
+            pretest: 'node tooling/pack/build-if-stale.ts',
+            test: 'vp test',
+          },
+        },
+        'packages/kit/tooling/pack/build-if-stale.ts': 'export {};\n',
+        'packages/kit/turbo.json': '{ "tags": ["tooling"] }',
+      });
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('stale-builds'),
+          fix: 'Name `@demo/kit#build` in the `dependsOn` of `typecheck` in packages/docs/turbo.json, or drop the step from `pretypecheck` in packages/docs/package.json where `npm run typecheck` does not read that build.',
+          message: '`npm run typecheck` in packages/docs rebuilds a stale @demo/kit first, but its turbo.json does not say that `typecheck` reads that build, so turbo neither builds it first nor runs the task again after it changed.',
+          subject: 'packages/docs typecheck @demo/kit',
+        },
+        {
+          entry: CheckIdSchema.make('stale-builds'),
+          fix: 'Name `build` in the `dependsOn` of `test` in packages/kit/turbo.json, or drop the step from `pretest` in packages/kit/package.json where `npm run test` does not read that build.',
+          message: '`npm run test` in packages/kit rebuilds a stale @demo/kit first, but its turbo.json does not say that `test` reads that build, so turbo neither builds it first nor runs the task again after it changed.',
+          subject: 'packages/kit test @demo/kit',
+        },
+      ]);
+    });
+  });
+
   it.effect("reports a script that reads a kit's build through the tasks of its own package, which may wait for each other", () => {
     return Effect.gen(function* () {
       const violations = yield* newViolations(
