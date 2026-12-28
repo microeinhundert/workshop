@@ -6,8 +6,8 @@ import { spokenList } from '#src/shared/model/spoken-list.ts';
 /**
  * Where a C++ source registers a step with the Generator (`Kernel/GeneratorStep.h`):
  * `PERIHELION_GENERATOR_STEP(<name>, <order>)`, or `PERIHELION_GENERATOR_STEP(<name>, <order>, <need>, …)` with the
- * steps it needs, at the start of a line, indented or not, and over one line or several. A comment that names the macro
- * and its definition stand behind other text, so they are none.
+ * steps it needs, at the start of a line, indented or not, and over one line or several. The macro's
+ * definition and a comment that names it behind `*` or `//` start with other text, so they are none.
  */
 const REGISTRATION = /^[\t ]*PERIHELION_GENERATOR_STEP\s*\(\s*(?<name>\w+)/gmu;
 
