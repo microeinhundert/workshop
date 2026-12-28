@@ -10,13 +10,14 @@ import { skipMarkers } from '#src/features/work-saved/model/work-saved-options.t
 
 /**
  * What a `Bash` call found: the root of the checkout it works in, which the survey after the call reads again wherever
- * the command left the shell, when the mark was taken, each file git listed as changed or untracked, by absolute path,
- * with its modification time in milliseconds, and whose mark it is, the Policy's id, the folder it works in and the
- * call's id (absent from a Claude Code that sends none), by which a later call finds the entry of a mark that was never
- * used ({@link dropUnusedMarks}).
+ * the command left the shell, the folder the command started in, when the mark was taken, each file git listed as
+ * changed or untracked, by absolute path, with its modification time in milliseconds, and whose mark it is, the
+ * Policy's id, the folder it works in and the call's id (absent from a Claude Code that sends none), by which a later
+ * call finds the entry of a mark that was never used ({@link dropUnusedMarks}).
  */
 const ShellMarkSchema = Schema.Struct({
   checkout: Schema.String,
+  cwd: Schema.String,
   files: Schema.Record(Schema.String, Schema.Finite),
   folder: Schema.String,
   policy: Schema.String,
@@ -71,10 +72,11 @@ interface MarkOwner {
 }
 
 /**
- * A mark to take: whose it is, the checkout the call works in and the time.
+ * A mark to take: whose it is, the checkout the call works in, the folder it starts in and the time.
  */
 interface MarkPlace extends MarkOwner {
   readonly checkout: Checkout;
+  readonly cwd: string;
   readonly time: number;
 }
 
@@ -262,6 +264,7 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
 
   const text = yield* encodeMark({
     checkout: place.checkout.root,
+    cwd: place.cwd,
     files,
     folder: place.folder,
     policy: place.policy,
@@ -341,10 +344,12 @@ const folderIn = Effect.fnUntraced(function* (checkout: Checkout, folder: string
 });
 
 /**
- * The files a `Bash` call wrote, by absolute path, and the folder the Policy works in for the call: its own, or its
- * counterpart in another checkout of the repository the call ran in ({@link folderIn}).
+ * The files a `Bash` call wrote, by absolute path, the folder its command started in, where the payload after the call
+ * gives the one it left the shell in, and the folder the Policy works in for the call: its own, or its counterpart in
+ * another checkout of the repository the call ran in ({@link folderIn}).
  */
 export interface ShellWritten {
+  readonly cwd: string;
   readonly files: readonly string[];
   readonly folder: string;
 }
@@ -380,6 +385,7 @@ export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, owne
 
   return Option.liftPredicate<ShellWritten>(
     {
+      cwd: mark.value.cwd,
       files,
       folder: counterpart,
     },
