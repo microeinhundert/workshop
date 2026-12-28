@@ -45,7 +45,9 @@ A Launcher finds the Versions of the Stage in a signed Version list, and downloa
 
    Keep both private keys out of the repository, and a copy of each in a safe place. A Launcher trusts only the keys it was built with, and one of them has to sign the list: a lost or stolen key is changed for the spare one ([Change to the spare key](#change-to-the-spare-key)), but once both are lost, everyone needs a new Launcher.
 
-2. **Pack the Stage**: check the signature of the packaged Unreal app, and pack it from the folder it lies in, under a name with its version:
+2. **Pack the Stage.** This starts from `Perihelion.app`, the Stage as an app that opens without Unreal Engine. The repository has no command that makes one yet: those of the [Stage's workspace](../stage/README.md) all run it from the project, with the engine. Where you make one with Unreal's own packaging, never pass `-CrashReporter`: it would put the engine's crash window into the app, which sends its reports to Epic ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)).
+
+   Check the app's signature, and pack it from the folder it lies in, under a name with its version:
 
    ```sh
    codesign --verify --deep --strict Perihelion.app
@@ -217,7 +219,7 @@ The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New L
 
 **A new build counts as working once its page has answered**, which is when the page asks the Launcher for what it is to show. Only then is the old app deleted. Until then the new build looks for no update of its own.
 
-**One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. `launcher.log` begins anew with each start, so it says nothing of the build that failed.
+**One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. What the build that failed logged is in `launcher.previous.log`, until the Launcher is opened again.
 
 **One that macOS doesn't let into the Launcher's place is set aside too.** The old app stays or goes back, opens, and says once that the new build couldn't be put in place. The next newer one is tried.
 
@@ -299,7 +301,7 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 - `stage/accepted-list.json` holds the number of the newest Version list it has accepted. It refuses every older one.
 - `launcher/` holds the same for newer builds of the Launcher itself. During a change to one, `launcher/aside/` holds the old app and `launcher/hand-over/` how far the change is. Leave both alone: they are gone once the new build works.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
-- `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
+- `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew and keeps the one before as `launcher.previous.log`. Nothing older is kept.
 
 ### Quitting
 
@@ -346,6 +348,40 @@ A new space also needs an example on the page about spacing, and a new colour it
 
 ## Development
 
+### Try a packaged Launcher
+
+A packaged Launcher has the identifier and the folder of the one you play with. Opened as it is, it uses your Stage, your answer about reports and your updates, and macOS may later open it in the place of yours. Give a trial its own:
+
+1. **Change two lines, and don't commit them**: `identifier` in `src/features/launcher-update/model/launcher-product.ts` to `com.microeinhundert.perihelion.trial`, and the folder in `src/app/main.ts` to `Config.succeed('Perihelion trial')`. Two Launchers that are to follow each other need the same two lines.
+2. **Run `npm run package`**, and open the app from `packaged/`.
+3. **Clean up**, once the trial has quit. In this folder:
+
+   ```sh
+   LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+   "$LSREGISTER" -u "$PWD/packaged/Perihelion-darwin-arm64/Perihelion.app"
+   rm -r packaged ~/"Library/Application Support/Perihelion trial"
+   defaults delete com.microeinhundert.perihelion.trial
+   rm ~/Library/Preferences/com.microeinhundert.perihelion.trial.plist
+   ```
+
+   `defaults` empties the trial's preferences, and leaves the empty file. Then undo the two lines.
+
+The second command takes the app out of the list by which macOS finds apps, which deleting an app does not. **Run it for every packaged Launcher before you delete it or the worktree it is in**, a trial or not, and for each place a trial put a copy. This shows which ones are listed, also those that are gone, and `-u` takes those out as well:
+
+```sh
+"$LSREGISTER" -dump | grep 'path:.*Perihelion'
+```
+
+A trial that crashed also leaves macOS's own count of its crashes, `Perihelion_<id>.plist` in `~/Library/Application Support/CrashReporter/`. The Launcher you play with has one of the same name, so look at its date before you delete it.
+
+### Tests
+
 `npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Each Launcher the tests open is built once in a run, when the first of them asks for it (`tests/helpers/served-builds.ts`), and all of them share that build, whose files nobody can change. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
 
-`npm test` also opens the built page in headless Chromium, under the policy the Launcher sends with it (`src/app/lib/content-policy.ts`), works it from the download to a page error, and fails on whatever the policy refuses. It runs every story there too (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures and the texts they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).
+`npm test` also opens the built page in headless Chromium, under the policy the Launcher sends with it (`src/app/lib/content-policy.ts`), works it from the download to a page error, and fails on whatever the policy refuses. It runs every story there too (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and with `--update` it keeps the pictures and the texts they have now. The files to run come before `--update`, which takes a word after it for its own value and then keeps nothing, without a word:
+
+```sh
+npm test -- run --project stories src/shared/ui/notice.stories.tsx --update
+```
+
+A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).

@@ -39,6 +39,14 @@ describe('packageOptions', () => {
     assert.deepStrictEqual(paths, ['', '/package.json', '/dist', '/dist/server/index.js']);
   });
 
+  it('gives the app its icon without the option that has the packager warn of a format there is none of', () => {
+    const { extendInfo, extraResource, icon } = OPTIONS;
+
+    assert.isUndefined(icon);
+    assert.deepStrictEqual(extraResource, ['/launcher/src/app/perihelion.icns']);
+    assert.propertyVal(extendInfo, 'CFBundleIconFile', 'perihelion.icns');
+  });
+
   it('makes an app for Apple silicon, signed ad hoc', () => {
     const { arch, electronVersion, osxSign, platform } = OPTIONS;
 

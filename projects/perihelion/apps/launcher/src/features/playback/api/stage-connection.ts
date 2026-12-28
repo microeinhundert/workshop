@@ -3,7 +3,7 @@ import { RemoteControlUnreachable, type RemoteEndpoint, StageEndpoint, StageRemo
 import { Duration, Effect, Exit, Layer, Predicate, Schedule, Scope, Stream } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
-import { isListening, isPortAnswering } from '#src/features/playback/api/stage-port.ts';
+import { isListening, isPortFree } from '#src/features/playback/api/stage-port.ts';
 import { isAlive } from '#src/features/playback/api/stage-process.ts';
 import { StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
@@ -42,9 +42,9 @@ const refuseOther = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, pid: 
   }
 
   const isLeft = yield* isAlive(pid);
-  const isAnswering = yield* isPortAnswering(endpoint);
+  const isFree = yield* isPortFree(endpoint);
 
-  if (!isLeft || !isAnswering) {
+  if (!isLeft || isFree) {
     return yield* RemoteControlUnreachable.make({
       message: 'The Stage no longer listens on its port.',
     });
@@ -54,13 +54,13 @@ const refuseOther = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, pid: 
 });
 
 /**
- * Fails after an attempt that came to nothing where the port answers for something else than the Stage of the process,
- * such as a program that speaks no WebSocket.
+ * Fails after an attempt that came to nothing where something else than the Stage of the process has the port, such as
+ * a program that speaks no WebSocket.
  */
 const refuseSilentOther = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, pid: ChildProcessSpawner.ProcessId) {
-  const isAnswering = yield* isPortAnswering(endpoint);
+  const isFree = yield* isPortFree(endpoint);
 
-  if (isAnswering) {
+  if (!isFree) {
     yield* refuseOther(endpoint, pid);
   }
 });

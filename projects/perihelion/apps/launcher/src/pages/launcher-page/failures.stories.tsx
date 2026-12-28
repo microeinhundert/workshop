@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
-import { DETAILS_OVER_LEAD } from '#.storybook/notice-stories.tsx';
+import { DETAILS, DETAILS_OVER_LEAD } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -101,9 +101,7 @@ NoDownloadSource.test('says of itself that it does not update', DETAILS_OVER_LEA
     }),
   );
 
-  const details = await canvas.findByRole('group', {
-    name: 'Details',
-  });
+  const details = await canvas.findByRole('group', DETAILS);
 
   await expect(details).toHaveTextContent('This build does not update itself.');
 });

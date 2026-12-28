@@ -3,5 +3,6 @@ dist/
 # The route typings React Router generates in every build.
 .react-router/
 
-# The apps `npm run package` makes.
+# The apps `npm run package` makes, and the folder it made them in before.
 packaged/
+release/

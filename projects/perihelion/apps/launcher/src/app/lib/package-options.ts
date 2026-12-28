@@ -10,6 +10,11 @@ import { LAUNCHER, LAUNCHER_NAME } from '#src/features/launcher-update/model/lau
 const PACKAGED = /^\/(?:package\.json|dist)(?:\/|$)/u;
 
 /**
+ * The app's icon, in the main program's folder and among the app's resources alike.
+ */
+const ICON = 'perihelion.icns';
+
+/**
  * How the app is signed: ad hoc, as the Mac asks of every program for Apple silicon. That names no developer, so
  * Gatekeeper stops a downloaded copy until the person allows it.
  */
@@ -52,7 +57,11 @@ export const packageOptions = (launcherFolder: string, versions: PackagedVersion
     dir: launcherFolder,
     electronVersion: versions.electron,
     executableName: LAUNCHER_NAME,
-    icon: `${launcherFolder}/src/app/perihelion.icns`,
+    // The packager's own `icon` looks for an icon of Icon Composer too, and warns that there is none.
+    extendInfo: {
+      CFBundleIconFile: ICON,
+    },
+    extraResource: [`${launcherFolder}/src/app/${ICON}`],
     ignore: (path) => {
       // The empty path is the folder itself.
       return String.isNonEmpty(path) && !PACKAGED.test(path);
