@@ -87,8 +87,8 @@ export const repairFor = Effect.fn('repairFor')(function* (opened: OpenedApp, { 
 });
 
 /**
- * Notes that a newer app did not work and removes it, so that it is never fetched again. The record stays where that
- * could not be written down, for the next start to do it.
+ * Notes that a newer app did not work or could not be moved, and removes it, so that it is never fetched again. The
+ * record stays where that could not be written down, for the next start to do it.
  */
 const refuse = Effect.fnUntraced(function* (version: VersionNumber) {
   const history = yield* readHistory();

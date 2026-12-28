@@ -1,4 +1,3 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
 import type { UpdateState } from '@microeinhundert/updates';
 import { Match, Option, Tuple } from 'effect';
 
@@ -71,9 +70,9 @@ export interface UpdateNotice extends Omit<NoticePart, 'key'> {
 type Downloading = (typeof UpdateState.cases.Downloading)['Type'];
 
 /**
- * Something newer that did not work, and what is in use instead.
+ * Something newer that was set aside, and what is in use instead.
  */
-type SetAside = (typeof UpdateState.cases.SetAside)['Type'];
+type SetAside = Pick<(typeof UpdateState.cases.SetAside)['Type'], 'inUse' | 'version'>;
 
 /**
  * Something newer that is unpacked.
@@ -191,20 +190,9 @@ export const readyNotice = (subject: NoticeSubject): Pick<UpdateNotice, 'label' 
 };
 
 /**
- * What was wrong with something newer that was set aside: a Stage never came up, while a Launcher may have opened and
- * still not have worked.
+ * The notice of something newer that was set aside, with what was wrong with it, and of the one that is in use instead.
  */
-const SET_ASIDE_WORDS = LookupTable.make<NoticeSubject, string>({
-  Launcher: 'didn’t work',
-  Stage: 'didn’t start',
-});
-
-/**
- * The notice of something newer that did not work, and of the one that is in use instead.
- */
-export const setAsideNotice = (subject: NoticeSubject, { inUse, version }: SetAside): UpdateNotice => {
-  const fault = SET_ASIDE_WORDS.get(subject);
-
+export const setAsideNotice = (subject: NoticeSubject, { inUse, version }: SetAside, fault: string): UpdateNotice => {
   return {
     action: Option.none(),
     details: [`${subject} ${version} ${fault}, so it was set aside.`, `${subject} ${inUse} is in use until a newer one arrives.`],
@@ -235,7 +223,7 @@ export const stageUpdateNotice = (update: UpdateState): Option.Option<UpdateNoti
       });
     },
     SetAside: (state) => {
-      return Option.some(setAsideNotice('Stage', state));
+      return Option.some(setAsideNotice('Stage', state, 'didn’t start'));
     },
   });
 };

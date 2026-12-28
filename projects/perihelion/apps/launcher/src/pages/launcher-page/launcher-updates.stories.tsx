@@ -115,6 +115,21 @@ NewerLauncherSetAside.test('fits the smallest window', SMALLEST_WINDOW, fits);
 NewerLauncherSetAside.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * macOS did not let the newer one into the place of the Launcher, which stays as it is. The same one is not tried
+ * again.
+ */
+export const NewerLauncherNotPutInPlace = meta.story({
+  args: {
+    screen: 'a ready Stage after a newer Launcher could not be put in place',
+  },
+  name: 'Newer Launcher not put in place',
+});
+
+NewerLauncherNotPutInPlace.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NewerLauncherNotPutInPlace.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
  * The disk has too little room for it. It arrives by itself once there is enough.
  */
 export const NewerLauncherWaiting = meta.story({

@@ -1,6 +1,8 @@
 import { Option } from 'effect';
 
 import { AppStart } from '#src/features/app-update/model/app-start.ts';
+import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
+import { VersionNumber } from '#src/features/version-list/model/version.ts';
 import type { PlacedBuilds } from '#tests/helpers/stand-in-starts.ts';
 
 /**
@@ -9,6 +11,13 @@ import type { PlacedBuilds } from '#tests/helpers/stand-in-starts.ts';
 export const READY: PlacedBuilds = {
   bundle: '1.4.0',
   staged: '1.5.0',
+};
+
+/**
+ * The old build in its place, and nothing left of a newer one.
+ */
+export const ONLY_OLD: PlacedBuilds = {
+  bundle: '1.4.0',
 };
 
 /**
@@ -36,6 +45,21 @@ export const ON_TRIAL = AppStart.Open({
   hasToConfirm: true,
   setAside: Option.none(),
 });
+
+/**
+ * What the old app is to do where the newer build is out of the way for this reason.
+ */
+export const setAsideFor = (reason: SetAsideReason) => {
+  return AppStart.Open({
+    failure: Option.none(),
+    hasToConfirm: false,
+    setAside: Option.some({
+      inUse: VersionNumber.make('1.4.0'),
+      reason,
+      version: VersionNumber.make('1.5.0'),
+    }),
+  });
+};
 
 /**
  * The builds at the places, with none where a table leaves one out.

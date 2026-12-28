@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { UpdateState } from '#src/features/install/model/update-state.ts';
+import { VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
  * Why a newer Version cannot take the place of the app that runs, where it runs now.
@@ -43,9 +44,20 @@ const AppMove = Schema.Struct({
 });
 
 /**
+ * Why a newer Version of the app was set aside: it `failed` where the app belongs, or was `unmoved`, since the system
+ * did not let it be put there.
+ */
+export const SetAsideReason = Schema.Literals(['failed', 'unmoved']);
+
+/**
+ * Why a newer Version of the app was set aside.
+ */
+export type SetAsideReason = typeof SetAsideReason.Type;
+
+/**
  * The states an update of the app has as one of a product it installs does.
  */
-const { Checking, Downloading, Idle, Off, Ready, SetAside, Unpacking, WaitingForRoom } = UpdateState.cases;
+const { Checking, Downloading, Idle, Off, Ready, Unpacking, WaitingForRoom } = UpdateState.cases;
 
 /**
  * How far a newer Version of the app that runs is from taking its place. As with an {@link UpdateState} it has no
@@ -72,10 +84,15 @@ export const AppUpdateState = Schema.Union([
    */
   Ready,
   /**
-   * The newer Version was in the place of the app and did not work, so the one before it is back. It is told for as
-   * long as the app that found itself back is open, and until a newer Version arrives.
+   * The newer Version did not take the place of the app for good, so the one before it is in use and that Version is
+   * never tried again. It is told for as long as the app that found itself back is open, and until a newer Version
+   * arrives.
    */
-  SetAside,
+  Schema.TaggedStruct('SetAside', {
+    inUse: VersionNumber,
+    reason: SetAsideReason,
+    version: VersionNumber,
+  }),
   Unpacking,
   WaitingForRoom,
 ]).pipe(Schema.toTaggedUnion('_tag'));

@@ -5,6 +5,7 @@ import { readJson, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { AppStart } from '#src/features/app-update/model/app-start.ts';
+import type { HandOverStage } from '#src/features/app-update/model/hand-over-stage.ts';
 import { CHANGED, placed, PLAIN, READY } from '#tests/helpers/known-starts.ts';
 import { buildsOf, recordsOf } from '#tests/helpers/stand-in-apps.ts';
 import { leftHandOver, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
@@ -119,7 +120,19 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('never changes over to an app again that was refused, and says only once that it was set aside', () => {
+  it.effect.each<{
+    readonly stage: HandOverStage;
+    readonly what: string;
+  }>([
+    {
+      stage: 'refused',
+      what: 'was refused',
+    },
+    {
+      stage: 'unmoved',
+      what: 'could not be moved',
+    },
+  ])('never changes over to an app again that $what, and says only once that it was set aside', ({ stage }) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -127,7 +140,7 @@ layer(NodeServices.layer, {
       const places = yield* leftHandOver({
         builds: READY,
         record: {
-          stage: 'refused',
+          stage,
         },
       });
 

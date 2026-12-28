@@ -1,27 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, assertTrue, deepStrictEqual } from '@effect/vitest/utils';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Fiber, FileSystem, Option, Path, Schedule, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Duration, Effect, Fiber, FileSystem, Option, Path, Schedule } from 'effect';
 
 import { recordName } from '#src/features/app-update/model/hand-over-stage.ts';
-import { begunRun, ranAfterQuit, ranScript, SCRIPT_TIMEOUT, UNCHANGED } from '#tests/helpers/hand-over-runs.ts';
-import { buildAt, buildsOf, openedBuilds, putStandIn, recordsOf, type StandInManner } from '#tests/helpers/stand-in-apps.ts';
-
-/**
- * Whether anything still runs from an app.
- */
-const runsFrom = Effect.fnUntraced(function* (app: string) {
-  const { stdout } = yield* runProcess(
-    ChildProcess.make('ps', ['-axww', '-o', 'args='], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-
-  return String.includes(stdout, `${app}/Contents/MacOS/Editor`);
-});
+import { begunRun, ranAfterQuit, ranScript, refusingSystem, SCRIPT_TIMEOUT, UNCHANGED } from '#tests/helpers/hand-over-runs.ts';
+import { buildAt, buildsOf, openedBuilds, putStandIn, recordsOf, runsFrom, type StandInManner } from '#tests/helpers/stand-in-apps.ts';
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -61,6 +45,9 @@ layer(NodeServices.layer, {
   }>([
     {
       manner: 'crashes',
+    },
+    {
+      manner: 'crashes-at-once',
     },
     {
       manner: 'hangs',
@@ -150,7 +137,31 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'opens the old app again, and refuses nothing, where the new one is gone',
+    'opens the old app where it lies, and says that nothing could be moved, where the system refuses to put any app into the place',
+    () => {
+      return Effect.gen(function* () {
+        const begun = yield* begunRun('confirms');
+        const system = yield* refusingSystem(begun.places);
+
+        yield* ranAfterQuit(begun, {}, system);
+        const builds = yield* buildsOf(begun.places);
+        const opened = yield* openedBuilds(begun.places);
+        const records = yield* recordsOf(begun.places);
+
+        deepStrictEqual(builds, {
+          aside: Option.some('1.4.0'),
+          bundle: Option.none(),
+          staged: Option.some('1.5.0'),
+        });
+        deepStrictEqual(opened, ['1.4.0']);
+        deepStrictEqual(records, ['unmoved.json']);
+      });
+    },
+    SCRIPT_TIMEOUT,
+  );
+
+  it.effect(
+    'opens the old app again, and says that the new one could not be moved, where that one is gone',
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -169,7 +180,7 @@ layer(NodeServices.layer, {
           staged: Option.none(),
         });
         deepStrictEqual(opened, ['1.4.0']);
-        deepStrictEqual(records, ['awaited.json']);
+        deepStrictEqual(records, ['unmoved.json']);
       });
     },
     SCRIPT_TIMEOUT,
@@ -187,6 +198,7 @@ layer(NodeServices.layer, {
         const builds = yield* buildsOf(begun.places);
         const opened = yield* openedBuilds(begun.places);
         const nested = yield* buildAt(path.join(begun.places.aside, 'Editor.app'));
+        const records = yield* recordsOf(begun.places);
 
         deepStrictEqual(builds, {
           ...UNCHANGED,
@@ -194,6 +206,7 @@ layer(NodeServices.layer, {
         });
         deepStrictEqual(opened, ['1.4.0']);
         assertNone(nested);
+        deepStrictEqual(records, ['unmoved.json']);
       });
     },
     SCRIPT_TIMEOUT,

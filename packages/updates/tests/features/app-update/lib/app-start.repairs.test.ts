@@ -1,11 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Duration, Effect, Function, Match, Option, Path } from 'effect';
+import { Duration, Effect, Function, Match, Path } from 'effect';
 
 import { AppStart } from '#src/features/app-update/model/app-start.ts';
-import { VersionNumber } from '#src/features/version-list/model/version.ts';
-import { CHANGED, ON_TRIAL, placed, PLAIN, READY } from '#tests/helpers/known-starts.ts';
+import { CHANGED, ON_TRIAL, ONLY_OLD, placed, PLAIN, READY, setAsideFor } from '#tests/helpers/known-starts.ts';
 import { buildsOf, recordsOf, type StandInPlaces } from '#tests/helpers/stand-in-apps.ts';
 import { leftHandOver, type LeftRecord, type PlacedBuilds, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
 
@@ -19,6 +18,14 @@ const LONG_AGO = Duration.hours(1);
  */
 const BETWEEN: PlacedBuilds = {
   aside: '1.4.0',
+  staged: '1.5.0',
+};
+
+/**
+ * The builds as they lie where a person has put another app into the place meanwhile.
+ */
+const INTRUDED: PlacedBuilds = {
+  ...CHANGED,
   staged: '1.5.0',
 };
 
@@ -197,35 +204,44 @@ layer(NodeServices.layer, {
       what: 'removes the old app where the new one has confirmed and was closed before it could',
     },
     {
-      after: {
-        bundle: '1.4.0',
-      },
+      after: ONLY_OLD,
       builds: READY,
       from: 'bundle',
       record: {
         stage: 'refused',
       },
       records: [],
-      start: AppStart.Open({
-        failure: Option.none(),
-        hasToConfirm: false,
-        setAside: Option.some({
-          inUse: VersionNumber.make('1.4.0'),
-          version: VersionNumber.make('1.5.0'),
-        }),
-      }),
+      start: setAsideFor('failed'),
       version: '1.4.0',
       what: 'says that the new app was set aside, and removes it',
     },
     {
-      after: {
-        ...CHANGED,
-        staged: '1.5.0',
+      after: ONLY_OLD,
+      builds: READY,
+      from: 'bundle',
+      record: {
+        stage: 'unmoved',
       },
-      builds: {
-        ...CHANGED,
-        staged: '1.5.0',
+      records: [],
+      start: setAsideFor('unmoved'),
+      version: '1.4.0',
+      what: 'says that the new app could not be put into the place, and removes it',
+    },
+    {
+      after: READY,
+      builds: BETWEEN,
+      from: 'aside',
+      record: {
+        stage: 'unmoved',
       },
+      records: ['unmoved.json'],
+      start: AppStart.Leave(),
+      version: '1.4.0',
+      what: 'puts the old app back that could not be put back before, and has it opened there, which then says so',
+    },
+    {
+      after: INTRUDED,
+      builds: INTRUDED,
       from: 'bundle',
       record: {
         stage: 'changing',

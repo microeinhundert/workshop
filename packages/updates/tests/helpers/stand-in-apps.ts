@@ -10,31 +10,65 @@ import { EDITOR } from '#tests/helpers/example-products.ts';
  * What a stand-in for an app does once it is opened, as a real one may:
  *
  * - `confirms`: it says that it works, as an app does once its page has answered, and runs on for a moment.
- * - `crashes`: it ends at once with a fault.
+ * - `crashes`: it ends with a fault after a moment.
+ * - `crashes-at-once`: it ends with a fault, too soon for anyone to see it run.
  * - `hangs`: it runs on and says nothing.
+ * - `starts-late`: it confirms, but the Mac takes {@link LATE} to start it. It goes at once while another one runs, as
+ *   one does that finds the lock of its app taken.
  * - `works`: it runs on for a moment, and has nothing to confirm.
  */
-export type StandInManner = 'confirms' | 'crashes' | 'hangs' | 'works';
+export type StandInManner = 'confirms' | 'crashes' | 'crashes-at-once' | 'hangs' | 'starts-late' | 'works';
+
+/**
+ * How many seconds the Mac takes to start an app that starts late, each time.
+ */
+const LATE = 3;
+
+/**
+ * The file that is beside the folder of the record while an app runs that has the lock.
+ */
+export const LOCK_NAME = 'lock';
+
+/**
+ * What an app does that works: it renames the record.
+ */
+const CONFIRMS = 'mv "$1/trial.json" "$1/confirmed.json"\nsleep 1\n';
 
 /**
  * What a stand-in runs, by what it does. It is told the folder of the record.
  */
 const MANNERS = LookupTable.make<StandInManner, string>({
-  confirms: 'mv "$1/trial.json" "$1/confirmed.json"\nsleep 1\n',
-  crashes: 'exit 1\n',
+  confirms: CONFIRMS,
+  crashes: 'sleep 1\nexit 1\n',
+  'crashes-at-once': 'exit 1\n',
   hangs: 'rounds=0\nwhile [ "$rounds" -lt 150 ]; do sleep 0.2; rounds=$((rounds + 1)); done\n',
+  'starts-late': `[ -e "$1/../${LOCK_NAME}" ] && exit 0\n${CONFIRMS}`,
   works: 'sleep 1\n',
 });
 
 /**
+ * How many seconds the Mac takes to start a stand-in.
+ */
+const latenessOf = (manner: StandInManner) => {
+  if (manner !== 'starts-late') {
+    return 0;
+  }
+
+  return LATE;
+};
+
+/**
  * What takes the place of the Mac's own `open`: it writes down which build it opens, starts its program in the
- * background, and answers 0 whatever becomes of it, as the Mac's does.
+ * background, late where the app says so, and answers 0 whatever becomes of it, as the Mac's does.
  */
 const OPENER = unindent`
   [ "$1" = -n ] || exit 64
   here=\${0%/*}
   cat "$2/Contents/build" >>"$here/opened"
-  "$2/Contents/MacOS/Editor" "$2/Contents/Resources/run" "$here/kept/hand-over" </dev/null >/dev/null 2>&1 &
+  {
+    sleep "$(cat "$2/Contents/late")"
+    exec "$2/Contents/MacOS/Editor" "$2/Contents/Resources/run" "$here/kept/hand-over"
+  } </dev/null >/dev/null 2>&1 &
   exit 0
 `;
 
@@ -89,6 +123,7 @@ export const putStandIn = Effect.fnUntraced(function* (app: string, build: strin
 
   const files: FileTree = {
     [`${name}/Contents/build`]: `${build}\n`,
+    [`${name}/Contents/late`]: `${latenessOf(manner)}\n`,
     [`${name}/Contents/Resources/run`]: MANNERS.get(manner),
   };
 
@@ -189,6 +224,20 @@ export const openedBuilds = Effect.fnUntraced(function* ({ root }: StandInPlaces
     }),
     Option.getOrElse(Array.empty<string>),
   );
+});
+
+/**
+ * Whether anything still runs from an app.
+ */
+export const runsFrom = Effect.fnUntraced(function* (app: string) {
+  const { stdout } = yield* runProcess(
+    ChildProcess.make('ps', ['-axww', '-o', 'args='], {
+      forceKillAfter: PROCESS_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+
+  return String.includes(stdout, `${app}/Contents/MacOS/Editor`);
 });
 
 /**

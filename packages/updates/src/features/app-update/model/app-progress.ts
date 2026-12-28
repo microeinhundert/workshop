@@ -32,7 +32,7 @@ export interface AppProgress {
    */
   readonly newPlace: Option.Option<ApplicationsPlace>;
   /**
-   * The newer Version that did not work, where the app found itself back in its place as it was opened.
+   * The newer Version that did not work or could not be put in place, where the app found so as it was opened.
    */
   readonly setAside: Option.Option<SetAsideVersion>;
   /**

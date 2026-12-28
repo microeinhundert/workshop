@@ -207,7 +207,7 @@ This entry can be bundled for a page.
 - `AppUpdateState` is the schema of that state: `Off`, `Idle`, `Checking`, `Downloading`, `Unpacking`, `WaitingForRoom` and `Ready` are those of an `UpdateState`, and three things differ:
   - `NotPossible`: the app cannot be replaced where it is, so nothing is asked for and nothing downloaded. Its `fault` is a `PlaceFault`: `translocated` (macOS opened the app from a random place of its own, since nobody has moved it yet), `read-only` (it is on a volume that takes no changes, such as a disk image), `unwritable` (the account may not change the app or the folder it is in) or `other-volume` (it is on another volume than `folder`). Its `move` is there where the app can move to where it could be replaced: `to` names the folder, `shared` for that of the Mac and `home` for that of the person, and `isUnderWay` says whether it moves right now, up to its end. There is none for an app that lies in one of the two already, nor where neither takes it.
   - `Ready` stays while a still newer Version is looked for and fetched.
-  - `SetAside`: `version` did not confirm and `inUse`, the old app, is back in its place. It is said during the first opening since, and by no later one.
+  - `SetAside`: `inUse`, the old app, stays in its place, and `version` is never tried again. The `reason` is `failed` where `version` was there and did not confirm, and `unmoved` where the system did not let it be put there. It is said during the first opening since, and by no later one.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
@@ -250,7 +250,7 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
 
 - `startApp(settings)` says what an app is to do as it starts, as an `AppStart`. It never fails, since an app opens whatever is wrong with its update.
   - `Leave`: quit. A newer Version that an earlier opening left ready takes the place of the app, once it has passed every check again, or the right app is opened in the place of this copy.
-  - `Open`: open, with an `AppOpening` that `openAppUpdate` needs. It says why the start could not look after the update (`failure`), whether this is a newer Version that has yet to confirm (`hasToConfirm`), and which one was set aside since the last start (`setAside`, a `SetAsideVersion`).
+  - `Open`: open, with an `AppOpening` that `openAppUpdate` needs. It says why the start could not look after the update (`failure`), whether this is a newer Version that has yet to confirm (`hasToConfirm`), and which one was set aside since the last start, and why (`setAside`, a `SetAsideVersion`).
   - A change that was cut short is put right here. A Version that was set aside is noted as refused in `history.json` and removed, and is never fetched or started again. Such a start begins no change of its own, so a change that fails each time never keeps the app from opening.
   - `AppStartSettings` are the `app`, `folder`, `product` and `source` of `openAppUpdate`.
 
@@ -282,14 +282,15 @@ As the app quits, a `/bin/sh` script goes on by itself. It is told every path as
 - `aside/`, where the old one waits under its own name, so that a search of the Mac finds it;
 - `hand-over/`, the record of the change: one file, which says which app changes to which Version, named after how far the change is.
 
-| The record       | What happens                                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| `awaited.json`   | The script waits for the old app to end. Where that takes over 30 seconds, nothing changes.                     |
-| `changing.json`  | It moves the old app aside and the newer one in, with two renames.                                              |
-| `trial.json`     | It opens the newer app, which has 60 seconds to confirm.                                                        |
-| `confirmed.json` | The newer app works. It removes the old one, then the record.                                                   |
-| `returning.json` | The newer app ended or said nothing. The script ends what is left of it, moves both back and opens the old one. |
-| `refused.json`   | The old app is back. Its start notes the Version as refused, removes it, then the record.                       |
+| The record       | What happens                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `awaited.json`   | The script waits for the old app to end. Where that takes over 30 seconds, nothing changes.                                                                            |
+| `changing.json`  | It moves the old app aside and the newer one in, with two renames.                                                                                                     |
+| `unmoved.json`   | The system refused a rename. The script takes the other one back and opens the old app, which goes on as with `refused.json`.                                          |
+| `trial.json`     | It opens the newer app, which has 60 seconds to confirm. The Mac may take as long as that to start it; once it was seen to run, 5 seconds without it count as its end. |
+| `confirmed.json` | The newer app works. It removes the old one, then the record.                                                                                                          |
+| `returning.json` | The newer app ended or said nothing. The script ends what is left of it, moves both back and opens the old one.                                                        |
+| `refused.json`   | The old app is back. Its start notes the Version as refused, removes it, then the record.                                                                              |
 
 Renaming the file is what decides between the app and the script: only one of them can, so a newer app that confirms is never put back, and one that is put back cannot confirm. Whatever cuts a change short, the next start of either app finds the record and goes on from it.
 
@@ -339,7 +340,8 @@ Helpers for the tests of an app.
 - An app that trusts a stolen key goes on trusting it until a build without that key takes its place. Whoever has the key can also sign a list with a very high number; an app that has accepted it refuses your lists until it is closed and its `accepted-list.json` deleted.
 - Where `accepted-list.json` cannot be written, the number is kept only while the app is open. Where it is damaged, deleted or cannot be read, the app accepts the next list whatever its number once it is opened anew. The log says `accepted_list_not_kept` or `accepted_list_not_read`, with the reason.
 - An app of macOS is signed for on a Mac alone, which has the programs that check its signature and read its `Info.plist`. That file must hold no date and no raw data, which `plutil` cannot turn into JSON.
-- Whether an app can be replaced is found out by asking the system, which knows nothing of what replaces it: a check that passes is no promise that the replacing does. Where a rename fails, the old app opens again, says nothing, and the change is tried anew at the second start after.
+- Whether an app can be replaced is found out by asking the system, which knows nothing of what replaces it: a check that passes is no promise that the replacing does. Where a rename fails, the old app opens again and says so once, and that Version is refused: the next newer one is tried. Where the system also refuses to put the old app back, it opens from `aside/`, and each start from there tries again to put it back.
+- A newer app that crashes within a fifth of a second, before the script has seen it run, is put back only after the whole 60 seconds: until then the Mac may just be slow to start it.
 - A Version that is ready is checked once per opening of the app and once more before it takes the app's place, and one that was changed since is removed and fetched again. The log says `kept_version_changed`, with the reason.
 - An app cannot be changed in one step on a Mac that does not know who made it. Between the two renames nothing lies in the app's place: where the power fails in that moment, the old app waits whole in `aside/`, and opening it there puts it back.
 - A newer app that a person or the Mac ends before it has confirmed is refused like one that crashed. The script cannot tell the two apart.

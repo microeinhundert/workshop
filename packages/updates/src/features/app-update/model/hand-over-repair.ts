@@ -43,7 +43,7 @@ interface FoundHandOver {
  * - `give-way`: the app in the place is the one to run. This one opens it and quits.
  * - `name-changing`, `name-refused`, `name-trial`: the record goes on to that stage.
  * - `put-back`: the old app is moved from where it waits into the empty place.
- * - `refuse`: the new app did not work. It is noted, removed, and then the record is.
+ * - `refuse`: the new app did not work, or could not be moved. It is noted, removed, and then the record is.
  * - `take-out`: the new app is moved from the place to where it came from.
  * - `try`: this is the new app, which has yet to confirm.
  */
@@ -144,7 +144,7 @@ export const nextRepair = (found: FoundHandOver): HandOverRepair => {
     Match.when('confirmed', () => {
       return settledRepair(found, 'finish');
     }),
-    Match.when('refused', () => {
+    Match.whenOr('refused', 'unmoved', () => {
       return settledRepair(found, 'refuse');
     }),
     Match.when('returning', () => {

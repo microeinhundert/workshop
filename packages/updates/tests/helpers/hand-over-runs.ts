@@ -1,11 +1,11 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { inRealTime } from '@microeinhundert/test-kit';
+import { DETACHED_START_SCRIPT, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { inRealTime, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HAND_OVER_SCRIPT } from '#src/features/app-update/api/hand-over-script.ts';
 import { recordName } from '#src/features/app-update/model/hand-over-stage.ts';
-import { putStandIn, runningApp, type StandInManner, type StandInPlaces, standInPlaces } from '#tests/helpers/stand-in-apps.ts';
+import { LOCK_NAME, putStandIn, runningApp, type StandInManner, type StandInPlaces, standInPlaces } from '#tests/helpers/stand-in-apps.ts';
 
 /**
  * What the script is told beside where everything lies: the process of the old app, and in seconds how long it waits
@@ -37,6 +37,11 @@ export interface BegunRun {
 export type OtherWords = Partial<{ readonly [Key in 'pid' | keyof StandInPlaces | keyof typeof TIMES]: string }>;
 
 /**
+ * What a script finds in its environment beside what the test itself has there.
+ */
+type Environment = { readonly [Key in string]: string };
+
+/**
  * A hand-over that has begun, to a newer build of this manner.
  */
 export const begunRun = Effect.fnUntraced(function* (manner: StandInManner) {
@@ -57,11 +62,56 @@ export const begunRun = Effect.fnUntraced(function* (manner: StandInManner) {
 });
 
 /**
+ * Opens the old app from its place and lets it run for a few seconds, while no other one gets the lock. Then it gives
+ * way: it ends, and has what is in its place then opened.
+ */
+export const openedOldApp = Effect.fnUntraced(function* ({ bundle, folder, opener, root }: StandInPlaces) {
+  const path = yield* Path.Path;
+  const lock = path.join(folder, LOCK_NAME);
+
+  yield* writeFiles(root, {
+    [`kept/${LOCK_NAME}`]: '',
+    'give-way': `sleep 5\nrm "$1"\nset -- "$2" -n "$3"\n${DETACHED_START_SCRIPT}`,
+  });
+
+  yield* Effect.forkScoped(
+    runProcess(
+      ChildProcess.make(path.join(bundle, 'Contents', 'MacOS', 'Editor'), [path.join(root, 'give-way'), lock, opener, bundle], {
+        forceKillAfter: PROCESS_GRACE,
+        stdin: 'ignore',
+      }),
+    ),
+  );
+});
+
+/**
+ * The programs of a system that refuses to move an app from where the update keeps it into the folder of the apps, and
+ * allows every other move: a folder that is looked at before the system's own.
+ */
+export const refusingSystem = Effect.fnUntraced(function* ({ bundle, root }: StandInPlaces) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const programs = path.join(root, 'refusing');
+
+  yield* writeFiles(programs, {
+    mv: '#!/bin/sh\n[ "$2" = "$REFUSED" ] && exit 1\nexec /bin/mv "$@"\n',
+  });
+  yield* fileSystem.chmod(path.join(programs, 'mv'), 0o755);
+
+  return {
+    PATH: `${programs}:/usr/bin:/bin`,
+    REFUSED: bundle,
+  };
+});
+
+/**
  * Runs one of the scripts to its end: gives its exit code.
  */
-export const ranWith = (script: string, words: readonly string[]) => {
+export const ranWith = (script: string, words: readonly string[], env: Environment = {}) => {
   return runProcess(
     ChildProcess.make('/bin/sh', ['-c', script, 'hand-over', ...words], {
+      env,
+      extendEnv: true,
       forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
@@ -69,9 +119,9 @@ export const ranWith = (script: string, words: readonly string[]) => {
 };
 
 /**
- * Runs the script to its end, with other words than its own for some: gives its exit code.
+ * Runs the script to its end, with other words than its own for some, and in another environment: gives its exit code.
  */
-export const ranScript = ({ old, places }: BegunRun, others: OtherWords = {}) => {
+export const ranScript = ({ old, places }: BegunRun, others: OtherWords = {}, env?: Environment) => {
   const words = {
     ...places,
     ...TIMES,
@@ -79,16 +129,16 @@ export const ranScript = ({ old, places }: BegunRun, others: OtherWords = {}) =>
     ...others,
   };
 
-  return ranWith(HAND_OVER_SCRIPT, [words.pid, words.bundle, words.staged, words.aside, words.record, words.opener, words.quitting, words.confirming, words.ended]);
+  return ranWith(HAND_OVER_SCRIPT, [words.pid, words.bundle, words.staged, words.aside, words.record, words.opener, words.quitting, words.confirming, words.ended], env);
 };
 
 /**
  * Runs the script to its end after the old app has quit.
  */
-export const ranAfterQuit = Effect.fnUntraced(function* (begun: BegunRun, others?: OtherWords) {
+export const ranAfterQuit = Effect.fnUntraced(function* (begun: BegunRun, others?: OtherWords, env?: Environment) {
   yield* begun.old.quit;
 
-  return yield* ranScript(begun, others);
+  return yield* ranScript(begun, others, env);
 });
 
 /**

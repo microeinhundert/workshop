@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { AppUpdateState, VersionNumber } from '@microeinhundert/updates';
-import type { AppOpening } from '@microeinhundert/updates/mac-app';
+import type { AppOpening, SetAsideVersion } from '@microeinhundert/updates/mac-app';
 import { INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
 import { Array, Effect, FileSystem, Function, MutableRef, Option, Stream, String, Struct } from 'effect';
 
@@ -120,8 +120,9 @@ layer(INSTALL_PLATFORM, {
 
   it.effect('tells of the newer one that this opening found set aside', () => {
     return Effect.gen(function* () {
-      const setAside = {
+      const setAside: SetAsideVersion = {
         inUse: VersionNumber.make('0.1.0'),
+        reason: 'unmoved',
         version: NEWER_LAUNCHER,
       };
 

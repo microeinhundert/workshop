@@ -10,6 +10,8 @@ import { recallStaged } from '#src/features/app-update/lib/staged-version.ts';
 import { storedApp } from '#src/features/app-update/lib/stored-app.ts';
 import { type AppOpening, AppStart } from '#src/features/app-update/model/app-start.ts';
 import type { AppUpdateSettings } from '#src/features/app-update/model/app-update-settings.ts';
+import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
+import type { HandOverStage } from '#src/features/app-update/model/hand-over-stage.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
@@ -121,9 +123,20 @@ const startSettled = Effect.fnUntraced(function* (starting: StartingApp, { place
 });
 
 /**
+ * Why the newer app is out of the way where a change ended at this stage.
+ */
+const reasonOf = (stage: HandOverStage): SetAsideReason => {
+  if (stage !== 'unmoved') {
+    return 'failed';
+  }
+
+  return stage;
+};
+
+/**
  * What a start knows once it has taken a step of a change.
  */
-const settledBy = (repair: PassingRepair, { app }: StartingApp, { bundle, version }: BegunHandOver) => {
+const settledBy = (repair: PassingRepair, { app }: StartingApp, { bundle, stage, version }: BegunHandOver) => {
   return (known: SettledSoFar): SettledSoFar => {
     const place = Option.some(bundle);
 
@@ -138,6 +151,7 @@ const settledBy = (repair: PassingRepair, { app }: StartingApp, { bundle, versio
       place,
       setAside: Option.some({
         inUse: app.version,
+        reason: reasonOf(stage),
         version,
       }),
     };
@@ -237,7 +251,7 @@ const openAnyway = (failure: InstallFailure) => {
  * What an app of macOS is to do as it starts, once it knows that no other process of it runs and before it opens a
  * window: open, or quit for another one to open in its place. It is here that a newer Version which an earlier opening
  * left ready takes the place of the app, that a change which was cut short is put right, and that a newer Version which
- * did not work is noted, so that it never comes again.
+ * did not work or could not be put in place is noted, so that it never comes again.
  *
  * It never fails, since an app opens whatever is wrong with its update. A program that lies in no app of its own opens.
  */

@@ -6,7 +6,7 @@ import { Array, Option, Struct } from 'effect';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import type { ScreenAction } from '#src/pages/launcher-page/screen-parts.ts';
-import { LAUNCHER_ARRIVING, LAUNCHER_CHECKING, LAUNCHER_READY, LAUNCHER_SET_ASIDE, RESTART } from '#tests/helpers/launcher-notices.ts';
+import { LAUNCHER_ARRIVING, LAUNCHER_CHECKING, LAUNCHER_READY, LAUNCHER_SET_ASIDE, LAUNCHER_UNMOVED, RESTART } from '#tests/helpers/launcher-notices.ts';
 import { NEWER_LAUNCHER } from '#tests/helpers/launcher-updates.ts';
 import { DOWNLOADING, noticeOfLauncher, running, showing } from '#tests/helpers/viewed-launcher.ts';
 
@@ -127,6 +127,13 @@ describe('the notice of the header, for a newer Launcher', () => {
       ],
       versions: ['Launcher 0.1.0', 'Stage 1.4.0'],
     });
+  });
+
+  it('says of a newer one that could not be put in place that it was that, and not that it did not work', () => {
+    const { news, parts } = noticeOfLauncher(LAUNCHER_UNMOVED);
+
+    deepStrictEqual(news, ['The new Launcher couldn’t be put in place and was set aside. Launcher 0.1.0 is in use.', '']);
+    deepStrictEqual(Array.flatMap(parts, Struct.get('details')), ['Launcher 0.2.0 couldn’t be put in place, so it was set aside.', 'Launcher 0.1.0 is in use until a newer one arrives.']);
   });
 
   it.each([

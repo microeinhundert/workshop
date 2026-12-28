@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { type ApplicationsPlace, AppUpdateState, type PlaceFault } from '@microeinhundert/updates';
+import { type ApplicationsPlace, AppUpdateState, type PlaceFault, type SetAsideReason } from '@microeinhundert/updates';
 import { Match, Option, Struct } from 'effect';
 
 import { arrivalNotices, readyNotice, setAsideNotice, type UpdateNotice } from '#src/pages/launcher-page/update-notice.ts';
@@ -130,6 +130,14 @@ const restartNotice = (version: string, isStageOpen: boolean): UpdateNotice => {
 };
 
 /**
+ * What was wrong with a newer Launcher that was set aside. One that `failed` may have opened, and still did not work.
+ */
+const SET_ASIDE_WORDS = LookupTable.make<SetAsideReason, string>({
+  failed: 'didn’t work',
+  unmoved: 'couldn’t be put in place',
+});
+
+/**
  * What the header says of a newer Launcher, none where there is none that is known of. A Stage that is open closes as
  * the Launcher restarts or moves, and the notice says so.
  */
@@ -152,7 +160,7 @@ export const launcherUpdateNotice = (update: AppUpdateState, isStageOpen: boolea
       return Option.some(restartNotice(version, isStageOpen));
     },
     SetAside: (state) => {
-      return Option.some(setAsideNotice('Launcher', state));
+      return Option.some(setAsideNotice('Launcher', state, SET_ASIDE_WORDS.get(state.reason)));
     },
   });
 };

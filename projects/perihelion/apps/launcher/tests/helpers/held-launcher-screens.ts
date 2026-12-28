@@ -25,6 +25,16 @@ const NEWER_READY = AppUpdateState.cases.Ready.make({
  */
 const SET_ASIDE = AppUpdateState.cases.SetAside.make({
   inUse: INSTALLED.version,
+  reason: 'failed',
+  version: NEWER_LAUNCHER,
+});
+
+/**
+ * A newer Launcher that the system did not let into the place of the old one.
+ */
+const UNMOVED = AppUpdateState.cases.SetAside.make({
+  inUse: INSTALLED.version,
+  reason: 'unmoved',
   version: NEWER_LAUNCHER,
 });
 
@@ -79,6 +89,10 @@ export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
   {
     name: 'a ready Stage after a newer Launcher was set aside',
     state: updatingLauncher(READY, SET_ASIDE),
+  },
+  {
+    name: 'a ready Stage after a newer Launcher could not be put in place',
+    state: updatingLauncher(READY, UNMOVED),
   },
 ];
 

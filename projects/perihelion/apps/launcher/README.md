@@ -217,6 +217,8 @@ The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New L
 
 **One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. `launcher.log` begins anew with each start, so it says nothing of the build that failed.
 
+**One that macOS doesn't let into the Launcher's place is set aside too.** The old app stays or goes back, opens, and says once that the new build couldn't be put in place. The next newer one is tried.
+
 **A change that was cut short is put right at the next start**, for example after a power failure. Where nothing lies in the Launcher's place then, the old app is in `launcher/aside/`, and a search of the Mac finds it: opening it there puts it back.
 
 Your Stage, your answer about reports and everything else in the folder stay as they are, after an update and after going back. A new build writes no file in a form the build before it cannot read.

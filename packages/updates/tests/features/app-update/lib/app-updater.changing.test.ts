@@ -4,7 +4,7 @@ import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, MutableRef, Option, Path } from 'effect';
 
-import type { AppOpening } from '#src/features/app-update/model/app-start.ts';
+import type { AppOpening, SetAsideVersion } from '#src/features/app-update/model/app-start.ts';
 import { AppUpdateState } from '#src/features/app-update/model/app-update-state.ts';
 import { type HandOverStage, recordName } from '#src/features/app-update/model/hand-over-stage.ts';
 import { LibraryUnusable } from '#src/features/install/model/install-failures.ts';
@@ -192,13 +192,16 @@ layer(INSTALL_PLATFORM, {
     return Effect.gen(function* () {
       const editor = yield* freshEditor;
 
+      const setAside: SetAsideVersion = {
+        inUse: RUNNING,
+        reason: 'unmoved',
+        version: NEWER_EDITOR,
+      };
+
       MutableRef.set(editor.opening, {
         failure: Option.none(),
         hasToConfirm: false,
-        setAside: Option.some({
-          inUse: RUNNING,
-          version: NEWER_EDITOR,
-        }),
+        setAside: Option.some(setAside),
       });
       yield* offerEditor(editor, {
         version: VersionNumber.make('1.6.0'),
@@ -206,13 +209,7 @@ layer(INSTALL_PLATFORM, {
 
       const states = yield* whileRunning(editor, statesTo('Ready'));
 
-      assertSome(
-        Array.head(states),
-        AppUpdateState.cases.SetAside.make({
-          inUse: RUNNING,
-          version: NEWER_EDITOR,
-        }),
-      );
+      assertSome(Array.head(states), AppUpdateState.cases.SetAside.make(setAside));
       deepStrictEqual(Array.difference(stateKindsOf(states), ['Downloading', 'Unpacking']), ['SetAside', 'Ready']);
     });
   });

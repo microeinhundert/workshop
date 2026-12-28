@@ -19,7 +19,8 @@ interface HandOverMeansValue {
     readonly program: string;
   };
   /**
-   * How long no process of the new app may be seen before it counts as ended. The Mac takes a moment to start one.
+   * How long no process of the new app may be seen before it counts as ended, once one was. Until then only
+   * {@link confirming} bounds the wait, since the Mac may take its time to start one.
    */
   readonly ended: Duration.Duration;
   /**

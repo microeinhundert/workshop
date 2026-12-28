@@ -1,13 +1,15 @@
 import { Data, type Option } from 'effect';
 
+import type { SetAsideReason } from '#src/features/app-update/model/app-update-state.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { VersionNumber } from '#src/features/version-list/model/version.ts';
 
 /**
- * A newer Version that did not work, and the one that is in use in its place.
+ * A newer Version that did not work or could not be put in place, and the one that is in use instead.
  */
 export interface SetAsideVersion {
   readonly inUse: VersionNumber;
+  readonly reason: SetAsideReason;
   readonly version: VersionNumber;
 }
 
@@ -25,7 +27,8 @@ export interface AppOpening {
    */
   readonly hasToConfirm: boolean;
   /**
-   * The newer Version that did not work, where this is the first start since. No other start says so again.
+   * The newer Version that did not work or could not be put in place, where this is the first start since. No other
+   * start says so again.
    */
   readonly setAside: Option.Option<SetAsideVersion>;
 }

@@ -39,7 +39,7 @@ const CHECKS = unindent`
  * 6. the program that opens an app;
  * 7. how many seconds the old app may take to end;
  * 8. how many seconds the new one may take to confirm;
- * 9. how many seconds no process of the app may be seen before it counts as ended.
+ * 9. how many seconds no process of the app may be seen before it counts as ended, once one of the new app was.
  *
  * It moves nothing but the two apps, among the three places it is told, each time only where nothing lies in the way:
  * `mv` would move an app into a folder that is there. It removes nothing at all, which is left to the app that runs in
@@ -47,7 +47,12 @@ const CHECKS = unindent`
  * back is not begun, and one it has confirmed is not undone (`tooling/models/HandOver.tla`).
  *
  * Whether the new app runs is read off the processes of the Mac, by the path each was started with, and never off what
- * `open` answers: that is 0 for one that crashed too.
+ * `open` answers: that is 0 for one that crashed too. The Mac may take its time to start one, so the new app counts as
+ * ended only after a process of it was seen, and only one that no old app was in the way of: an app that is opened
+ * while another one runs goes at once, and the old one has the new one opened again as it gives way.
+ *
+ * Where the system refuses a move, the record says so, and the old app is opened wherever it lies then: that one tells
+ * the person, and goes back into its place by itself.
  */
 export const HAND_OVER_SCRIPT = Array.join(
   [
@@ -83,11 +88,16 @@ export const HAND_OVER_SCRIPT = Array.join(
         mv -f "$record/$1" "$record/$2" 2>/dev/null
       }
 
-      running() {
-        ps -axww -o pid=,args= | in_place="$bundle/" at_side="$aside/" awk '
+      started_from() {
+        ps -axww -o pid=,args= | app="$1/" awk '
           { pid = $1; sub(/^ *[0-9]+ /, "") }
-          index($0, ENVIRON["in_place"]) == 1 || index($0, ENVIRON["at_side"]) == 1 { print pid }
+          index($0, ENVIRON["app"]) == 1 { print pid }
         '
+      }
+
+      running() {
+        started_from "$bundle"
+        started_from "$aside"
       }
 
       end_running() {
@@ -105,16 +115,28 @@ export const HAND_OVER_SCRIPT = Array.join(
       }
 
       open_app() {
-        "$opener" -n "$bundle" </dev/null >/dev/null 2>&1
+        if is_there "$bundle"; then set -- "$bundle"; else set -- "$aside"; fi
+        "$opener" -n "$1" </dev/null >/dev/null 2>&1
+      }
+
+      old_running() {
+        started_from "$bundle" | grep -xF "$others"
+        started_from "$aside"
       }
 
       has_confirmed() {
         opened=$(now)
-        seen=$opened
+        seen=
         while [ -e "$record/${recordName('trial')}" ]; do
           at=$(now)
-          [ -z "$(running)" ] || seen=$at
-          [ $((at - opened)) -le "$confirming" ] && [ $((at - seen)) -le "$ended" ] || return 1
+          [ $((at - opened)) -le "$confirming" ] || return 1
+          if [ -n "$(old_running)" ]; then
+            seen=
+          elif [ -n "$(running)" ]; then
+            seen=$at
+          elif [ -n "$seen" ] && [ $((at - seen)) -gt "$ended" ]; then
+            return 1
+          fi
           sleep 0.2
         done
       }
@@ -124,12 +146,13 @@ export const HAND_OVER_SCRIPT = Array.join(
 
       if ! move "$bundle" "$aside" || ! move "$staged" "$bundle"; then
         move "$aside" "$bundle"
-        claim ${recordName('changing')} ${recordName('awaited')}
+        claim ${recordName('changing')} ${recordName('unmoved')}
         open_app
         exit 0
       fi
 
       claim ${recordName('changing')} ${recordName('trial')}
+      others=$(running)
       open_app
       has_confirmed && exit 0
       claim ${recordName('trial')} ${recordName('returning')} || exit 0

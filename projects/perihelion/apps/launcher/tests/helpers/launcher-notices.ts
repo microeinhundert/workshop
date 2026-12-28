@@ -24,6 +24,16 @@ export const LAUNCHER_ARRIVING = AppUpdateState.cases.Downloading.make({
  */
 export const LAUNCHER_SET_ASIDE = AppUpdateState.cases.SetAside.make({
   inUse: VersionNumber.make('0.1.0'),
+  reason: 'failed',
+  version: NEWER_LAUNCHER,
+});
+
+/**
+ * A Launcher whose newer one the system did not let into its place.
+ */
+export const LAUNCHER_UNMOVED = AppUpdateState.cases.SetAside.make({
+  inUse: VersionNumber.make('0.1.0'),
+  reason: 'unmoved',
   version: NEWER_LAUNCHER,
 });
 
