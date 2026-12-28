@@ -9,7 +9,7 @@ import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
  * Where the Show is to be, and whether the person picked the moment. The Stage is told a moment only where they did:
  * the page counts on by itself, so a moment of its own would move the Show a little, and any moment ends the Opening.
  */
-export interface ShowGoal extends Transport {
+interface ShowGoal extends Transport {
   readonly isPicked: boolean;
 }
 
