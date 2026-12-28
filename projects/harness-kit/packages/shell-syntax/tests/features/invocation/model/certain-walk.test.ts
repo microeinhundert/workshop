@@ -20,6 +20,12 @@ const NOWHERE = {
 const PLENTY = 1_000_000_000;
 
 /**
+ * How long a line may take before its test fails: far above what it takes, so that a busy machine does not fail it, and
+ * far below what a reading takes that goes over the line again for each of its characters.
+ */
+const PATIENCE = 5000;
+
+/**
  * The work the walk of a line of the given number of moves, each with a command after it, takes.
  */
 const walkCost = (count: number) => {
@@ -227,4 +233,21 @@ describe('certainWalk', () => {
   it('costs about twice as much for twice as many commands', () => {
     assert.isBelow(walkCost(1000) / walkCost(500), 2.5);
   });
+
+  it('gives the commands of one script the same wrapper, however many words it has', () => {
+    const wrappers = Array.flatMap(certainly("env A=1 B=2 sh -c 'a; b'").commands, Struct.get('wrappers'));
+
+    assert.strictEqual(wrappers.length, 4);
+    assert.strictEqual(wrappers[0], wrappers[2]);
+    assert.strictEqual(wrappers[1], wrappers[3]);
+  });
+
+  it(
+    'reads arithmetic of any length in one pass',
+    () => {
+      assert.deepStrictEqual(lsFolders(`((a = 1, $${pipe('x', String.repeat(200_000))})); cd; ls`), ['/home/agent']);
+      assert.deepStrictEqual(lsFolders(`((${pipe('x', String.repeat(200_000))} $n = 1)); cd; ls`), [UNKNOWN]);
+    },
+    PATIENCE,
+  );
 });

@@ -1,6 +1,10 @@
-import { Array, Function, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate, Schema, String } from 'effect';
 
-import { partValue, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import { separatorsOf } from '#src/features/invocation/model/certain-shells.ts';
+import { holdsLeftOver } from '#src/features/invocation/model/left-over-text.ts';
+import type { Shell } from '#src/features/invocation/model/shell-state.ts';
+import { partValue, startsWithTilde, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import { expandsApart } from '#src/features/invocation/model/zsh-parameters.ts';
 import { Parameter, type Word, type WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
@@ -21,9 +25,24 @@ const EXPANDING = /[*?]|^~[^/]|^=[A-Za-z_]|^[A-Za-z_]\w*=(?:~|.*:~)/u;
 const TILDE_OF_VALUE = /^~[^/]|:~/u;
 
 /**
- * What an unquoted expansion splits at, or expands as a pattern.
+ * What starts a pattern for file names.
  */
-const SPLITTING = /[\s*?[]/u;
+const PATTERN = /[*?[]/u;
+
+/**
+ * Whether an unquoted value holds a blank, which the shell splits it at, or a pattern, which it expands.
+ */
+const isSplitting = (value: string) => {
+  return /\s/u.test(value) || PATTERN.test(value);
+};
+
+/**
+ * Whether the shells read a home folder apart where a tilde of an argument names it: bash looks up the user's where
+ * `HOME` is unset and leaves the word out where it is empty, and may take one with a pattern for the files it matches.
+ */
+const isUnlikeHome = (home: string) => {
+  return String.isEmpty(home) || PATTERN.test(home);
+};
 
 /**
  * The text of a part as far as it stands unquoted, else {@link QUOTED}.
@@ -95,14 +114,58 @@ const standsForOthers = pipe(
 const isParameter = Schema.is(Parameter);
 
 /**
+ * Whether two texts have a character in common.
+ */
+const sharesCharacter = (left: string, right: string) => {
+  if (String.isEmpty(left)) {
+    return false;
+  }
+
+  const characters = HashSet.fromIterable(left);
+
+  return Array.some(Array.fromIterable(right), (character) => {
+    return HashSet.has(characters, character);
+  });
+};
+
+/**
+ * Whether a value may hold a character the line made a separator.
+ */
+const holdsSeparator = (value: string, lookup: VariableLookup, shell: Shell) => {
+  return Option.match(separatorsOf(shell, lookup), {
+    onNone: Function.constTrue,
+    onSome: (separators) => {
+      return sharesCharacter(separators, value);
+    },
+  });
+};
+
+/**
+ * Whether the value of an unquoted variable may hold a character the line made a separator, at which bash splits it and
+ * zsh does not.
+ */
+export const splitsApart = (parameter: Parameter, lookup: VariableLookup, shell: Shell) => {
+  return Option.exists(partValue(parameter, lookup), (value) => {
+    return holdsSeparator(value, lookup, shell);
+  });
+};
+
+/**
  * Whether an unquoted variable of a word holds a value the shell may split or expand to other words.
  */
-const splits = ({ parts }: Word, lookup: VariableLookup) => {
+const splits = ({ parts }: Word, lookup: VariableLookup, shell: Shell) => {
   return Array.some(Array.filter(parts, isParameter), (parameter) => {
     return Option.exists(partValue(parameter, lookup), (value) => {
-      return SPLITTING.test(value);
+      return isSplitting(value) || holdsSeparator(value, lookup, shell);
     });
   });
+};
+
+/**
+ * Whether a word starts with the tilde of the home folder while `HOME` is one the shells do not read alike there.
+ */
+const startsInHome = (word: Word, lookup: VariableLookup, isUnlike: Predicate.Predicate<string>) => {
+  return startsWithTilde(word) && Option.exists(lookup('HOME'), isUnlike);
 };
 
 /**
@@ -113,11 +176,19 @@ const isUnquotedVariable = ({ parts }: Word) => {
 };
 
 /**
+ * Whether a word holds text whose expansion the walk does not know: a parameter bash and zsh read apart, or what the
+ * shell around the word's script expands.
+ */
+const expandsUnlike = (word: Word) => {
+  return holdsLeftOver(word) || expandsApart(word.parts);
+};
+
+/**
  * The value of a word where the program gets it as one argument, the same in bash and in zsh; none where the walk
  * cannot know it, or where the shell may make other words, several or none of it.
  */
-export const argumentValue = (word: Word, lookup: VariableLookup) => {
-  if (standsForOthers(unquotedText(word)) || splits(word, lookup)) {
+export const argumentValue = (word: Word, lookup: VariableLookup, shell: Shell) => {
+  if (standsForOthers(unquotedText(word)) || splits(word, lookup, shell) || expandsUnlike(word) || startsInHome(word, lookup, isUnlikeHome)) {
     return Option.none();
   }
 
@@ -131,18 +202,26 @@ export const argumentValue = (word: Word, lookup: VariableLookup) => {
  * the walk cannot know it, or where a tilde names a folder other than the home folder.
  */
 export const assignedValue = (word: Word, lookup: VariableLookup) => {
-  return Option.filter(wordValue(word, lookup), () => {
-    return !TILDE_OF_VALUE.test(unquotedText(word));
-  });
+  if (TILDE_OF_VALUE.test(unquotedText(word)) || expandsUnlike(word) || startsInHome(word, lookup, String.isEmpty)) {
+    return Option.none();
+  }
+
+  return wordValue(word, lookup);
 };
 
 /**
- * Whether an argument of a declaration (`export NAME=value`) assigns a value whose tilde the walk does not read.
+ * Whether an argument of a declaration (`export NAME=value`) gives no value the walk knows, though its parts tell one:
+ * its expansion is unlike (`expandsUnlike`), or the walk does not read its tilde.
  */
-export const declaresTilde = (word: Word) => {
+export const declaresUnlike = (word: Word, lookup: VariableLookup) => {
+  if (expandsUnlike(word)) {
+    return true;
+  }
+
   const text = unquotedText(word);
+  const unread = Option.exists(lookup('HOME'), String.isEmpty) ? /^~|:~/u : TILDE_OF_VALUE;
 
   return Option.exists(String.indexOf(text, '='), (index) => {
-    return TILDE_OF_VALUE.test(pipe(text, String.slice(index + 1)));
+    return unread.test(pipe(text, String.slice(index + 1)));
   });
 };

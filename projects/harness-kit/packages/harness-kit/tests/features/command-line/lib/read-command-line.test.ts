@@ -74,6 +74,27 @@ describe('readCommandLine', () => {
     });
   });
 
+  it.effect('says where it does not know what bash and zsh read apart', () => {
+    return Effect.gen(function* () {
+      yield* expectCommands(`B=main; git push origin $B:refs/heads/main \${B}:refs/heads/main $B:develop`, [
+        '/work/repository$ git push origin <$B:refs/heads/main> main:refs/heads/main main:develop',
+      ]);
+      yield* expectCommands('IFS=:; X=a:b; ls $X "$X"', ['/work/repository$ ls <$X> a:b']);
+      yield* expectWrites('T=v1; ls > "$T[1]"; IFS=1; ls > $T; ls > "$T"', [UNKNOWN, UNKNOWN, '/work/repository/v1']);
+    });
+  });
+
+  it.effect('gives an absolute folder and path, or none, after a cd to a home folder that is empty or relative', () => {
+    return Effect.gen(function* () {
+      const relative = yield* readingAt(preToolUse('cd; ls > out'), 'sub');
+      const empty = yield* readingAt(preToolUse('cd; ls > out'), '');
+
+      yield* expectWrites('HOME=; cd; ls > out; HOME=sub; cd; ls > out', ['/work/repository/out', '/work/repository/sub/out']);
+      assert.deepStrictEqual(relative.writes, [Option.some('/work/repository/sub/out')]);
+      assert.deepStrictEqual(empty.writes, [Option.none()]);
+    });
+  });
+
   it.effect('reads what a substitution runs, in a backtick pair too', () => {
     return expectCommands('echo `git log` "$(git status)"', ['/work/repository$ git log', '/work/repository$ git status', '/work/repository$ echo <`git log`> <$(git status)>']);
   });

@@ -70,6 +70,8 @@ Pass `readCommandLine` the `input` as it is. A call that is no Bash call gives n
 
 `program`, `folder`, each argument's `value` and each entry of `writes` are an `Option`. It is `Option.none()` where the line alone does not say: the folder after `cd "$DIR"`, or the value of `*.ts` and `$(git branch)`. Such an argument may also stand for several, or for none at all.
 
+The line may run in bash or in zsh, so what the two read differently is a none too. In `git push origin $BRANCH:refs/heads/main`, zsh takes `:r` for a part of the variable. Written as `${BRANCH}:refs/heads/main`, the argument has its value.
+
 Decide what your rule does then:
 
 - **A note** stays silent, as the example does: `Option.contains` and `Option.exists` are false for a none.

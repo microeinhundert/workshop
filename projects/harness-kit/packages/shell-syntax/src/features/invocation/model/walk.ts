@@ -199,7 +199,7 @@ export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirec
       return Result.failVoid;
     }
 
-    const value = walk.reading.argumentValue(redirection.target, lookup);
+    const value = walk.reading.argumentValue(redirection.target, lookup, shell);
 
     const recorded: Placed<FileRedirection> = {
       place: placeAt(walk, redirection.span),

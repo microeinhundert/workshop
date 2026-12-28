@@ -89,9 +89,13 @@ A guard that must not miss a command refuses what either reading finds. The seco
 
 ### What the line itself tells
 
-`certainWalk` follows the same shells and gives only what they agree on. It starts from the folder and the home folder it is given and no other environment: a variable the line does not set has no value.
+`certainWalk` follows the same shells and gives only what they agree on. The line may run in bash or in zsh, so a value, a folder or a written path is one both give; else it is none. It starts from the folder and the home folder it is given and no other environment: a variable the line does not set has no value.
 
 - A word's value is the one argument its program gets. A glob, braces, an unquoted value the shell would split, a substitution and `~user` have none.
+- A parameter zsh reads its own way (`zsh-parameters.ts`) has no value: one without braces before a `[`, a modifier (`$B:refs/heads/main`, which zsh takes for `$B:r`) or a letter beyond ASCII, and one behind a sign (`$=X`, `$~X`, `$^X`, `$+X`); nor have `$[1+1]` and the string of `$"…"`. A `:` before any other letter ends the parameter in both shells, so `$B:main` has its value, as `${B}:refs/heads/main` has. In a script the line writes for another shell, such a parameter stays as written.
+- The home folder is read as each shell reads it. A `cd` to an empty or unset `HOME` stays in its folder, and one to a relative `HOME` goes below it. A `~` whose home folder is empty has no value, and neither has an argument where the home folder holds a pattern.
+- An unquoted parameter has a value only where it holds no character of an `IFS` the line set, since bash splits it there and zsh does not. Where the line may have set `IFS` out of sight, no unquoted parameter has one. A quoted one keeps its value, and a shell the line starts has the usual separators again.
+- The home folder and the separators are unknown after a command that may set a variable whose name the line does not tell (`read "$1"`, `export "$1=x"`), and after arithmetic that names them.
 - After a call of a function the line defines, nothing is known of the shell. A function's body runs from a shell of which nothing is known, whether or not the line calls it.
 - A loop's body is walked until its start settles, at most three times, so a folder it moves from on every pass is none.
 - A `cd` is taken to succeed, as in the second reading, and `command cd` may move the shell or not: bash and zsh differ.

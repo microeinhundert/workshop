@@ -1,6 +1,7 @@
 import { Array, Function, MutableList, MutableRef, Option, Order, pipe, type Predicate, Record, String, Struct } from 'effect';
 
-import type { FileRedirection, Location, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { type FileRedirection, type Location, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { withoutMarks } from '#src/features/invocation/model/left-over-text.ts';
 import { agreed } from '#src/features/invocation/model/possible-shells.ts';
 import { leavesOptionValue } from '#src/features/invocation/model/prefix-wrappers.ts';
 import type { FoundStage, Placed, Walk } from '#src/features/invocation/model/reading.ts';
@@ -181,7 +182,7 @@ const certainWords = (found: FoundAt<FoundStage>): readonly CertainWord[] => {
     });
 
     return {
-      text,
+      text: withoutMarks(text),
       value: readsRemote || isReplaced(text) ? Option.none() : value,
     };
   });
@@ -197,6 +198,16 @@ const byPlace = <Value>(found: MutableList.MutableList<Placed<Value>>): readonly
 };
 
 /**
+ * A wrapper with its words as the line wrote them, made once for all the commands that stand behind it.
+ */
+const shownWrapper = Function.memoize(({ argv, runs }: Wrapper) => {
+  return Wrapper.make({
+    argv: Array.map(argv, withoutMarks),
+    runs,
+  });
+});
+
+/**
  * What is certain of what a walk found from each of the shells a line may leave: each command and redirection once,
  * with what all that found it agree on.
  */
@@ -208,14 +219,17 @@ export const certainFindings = (walk: Walk): CertainWalk => {
           return stage.folder;
         }),
         words: certainWords(found),
-        wrappers: Array.headNonEmpty(found).wrappers,
+        wrappers: Array.map(Array.headNonEmpty(found).wrappers, shownWrapper),
       };
     }),
     partial: MutableRef.get(walk.partial),
     redirections: Array.map(byPlace(walk.redirected), (found) => {
+      const first = Array.headNonEmpty(found);
+
       return {
-        ...Array.headNonEmpty(found),
+        ...first,
         path: agreedOf(found, Struct.get('path')),
+        target: withoutMarks(first.target),
       };
     }),
     stops: MutableList.toArray(walk.stops),
