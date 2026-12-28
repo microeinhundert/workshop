@@ -243,7 +243,7 @@ describe('Hook input codec', () => {
   });
 
   it('names every event the codec reads, in name order', () => {
-    assert.deepStrictEqual(HookEventSchema.literals, ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit']);
+    assert.deepStrictEqual(HookEventSchema.literals, ['PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit']);
   });
 
   it.effect('reads the event of a payload that lacks the rest', () => {

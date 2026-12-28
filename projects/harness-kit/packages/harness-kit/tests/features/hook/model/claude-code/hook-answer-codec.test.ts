@@ -86,6 +86,9 @@ describe('Hook answer codec', () => {
       event: 'PostToolUse',
     },
     {
+      event: 'PostToolUseFailure',
+    },
+    {
       event: 'Stop',
     },
     {
@@ -167,6 +170,10 @@ describe('Hook answer codec', () => {
       printed: '{"hookSpecificOutput":{"additionalContext":"The rules are current.","hookEventName":"PostToolUse"}}',
     },
     {
+      event: 'PostToolUseFailure',
+      printed: '{"hookSpecificOutput":{"additionalContext":"The rules are current.","hookEventName":"PostToolUseFailure"}}',
+    },
+    {
       event: 'UserPromptSubmit',
       printed: '{"hookSpecificOutput":{"additionalContext":"The rules are current.","hookEventName":"UserPromptSubmit"}}',
     },
@@ -197,14 +204,23 @@ describe('Hook answer codec', () => {
     });
   });
 
-  it.effect('blocks after a tool call with the denial as the reason and the context beside it', () => {
+  it.effect.each<PrintedCase>([
+    {
+      event: 'PostToolUse',
+      printed: String.raw`{"decision":"block","hookSpecificOutput":{"additionalContext":"The rules are current.","hookEventName":"PostToolUse"},"reason":"Pushing to main is not allowed.\nFix: Push to a feature branch."}`,
+    },
+    {
+      event: 'PostToolUseFailure',
+      printed: String.raw`{"decision":"block","hookSpecificOutput":{"additionalContext":"The rules are current.","hookEventName":"PostToolUseFailure"},"reason":"Pushing to main is not allowed.\nFix: Push to a feature branch."}`,
+    },
+  ])('blocks on a $event call, after the tool ran, with the denial as the reason and the context beside it', ({ event, printed }) => {
     return Effect.gen(function* () {
-      const printed = yield* encodeAnswer('PostToolUse', {
+      const answer = yield* encodeAnswer(event, {
         ...DENIED,
         context: Option.some('The rules are current.'),
       });
 
-      assert.deepStrictEqual(printed, Option.some(String.raw`{"decision":"block","hookSpecificOutput":{"additionalContext":"The rules are current.","hookEventName":"PostToolUse"},"reason":"Pushing to main is not allowed.\nFix: Push to a feature branch."}`));
+      assert.deepStrictEqual(answer, Option.some(printed));
     });
   });
 
