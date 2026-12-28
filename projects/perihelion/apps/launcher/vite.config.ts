@@ -123,7 +123,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // React Router's server build is a module, which its request handler takes whole.
-    files: ['src/app/lib/open-launcher.ts'],
+    files: ['src/app/lib/open-launcher.ts', 'tests/served/main.ts'],
     rules: {
       'import/no-namespace': 'off',
     },
@@ -208,8 +208,28 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // Playwright sends these functions into the page and into Electron as their text, where no import exists.
-    files: ['tests/helpers/in-electron.ts'],
+    files: ['tests/helpers/in-electron.ts', 'tests/helpers/in-served-page.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
+  },
+  {
+    // The console of the page is what the test beside it reads.
+    files: ['tests/helpers/in-served-page.ts'],
+    rules: {
+      'eslint/no-console': 'off',
+    },
+  },
+  {
+    // `NodeHttpServer` serves on the Node server it is handed, which only `node:http` makes.
+    files: ['tests/served/main.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:http'],
+        },
+      ],
+    },
   },
 ];
 

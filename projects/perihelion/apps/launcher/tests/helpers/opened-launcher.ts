@@ -36,6 +36,9 @@ export const buildLauncher = Effect.fnUntraced(function* (folder: string) {
       cwd: LAUNCHER_FOLDER,
       env: {
         [BUILD_FOLDER]: build,
+        // As the Launcher people download is built. The test's own runner says `test` here, and a library then leaves
+        // out what a page may not do.
+        NODE_ENV: 'production',
       },
       extendEnv: true,
       forceKillAfter: WRITE_GRACE,
