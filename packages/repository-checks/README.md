@@ -76,6 +76,8 @@ The [`commit-msg` hook](../../docs/agents/git-workflow.md#the-commit-hook) runs 
 
 The workflow checks read every workflow of `.github/workflows/` and test CI's behaviour as the runner would meet it, not a workflow's fields one by one; a release workflow's own steps have no test.
 
+The package also holds what `npm run check:agent` prints after a root check that failed (`src/app/failed-check.ts`, run from its source): whether time limits are all that failed, how loaded the machine was, and each test that ran into one, with its limit and the command that runs it alone. It gives no verdict of its own, so the check stays failed.
+
 ## Development
 
 The root's `workspace:check` task runs the Checks over this repository (`npm run check` and CI run it); no suite does. The suites import `@microeinhundert/workspace-checks` from its build, and lint and the type check read its types there, so `npm run lint`, `npm run typecheck` and `npm run test` build it first where its build is missing or older than its sources; a direct `npx vp test` without that build stops at once and names the missing `dist/` entry. Contributor notes are in [`AGENTS.md`](AGENTS.md).

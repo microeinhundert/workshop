@@ -10,6 +10,9 @@
 # start while a check of the same checkout runs refuses and names its log. The files live outside the repository, under
 # CHECK_AGENT_DIR (TMPDIR or /tmp by default), in a folder per checkout, so a worktree's check and the main checkout's
 # never meet.
+#
+# While the check runs, the load of the machine is noted every ten seconds. A check that failed at time limits says so,
+# with the load and each test (`packages/repository-checks/src/app/failed-check.ts`), and still exits as failed.
 set -eu
 
 root="$(git rev-parse --show-toplevel)"
@@ -18,6 +21,7 @@ folder="${CHECK_AGENT_DIR:-${TMPDIR:-/tmp}}/root-check-$key"
 log="$folder/check.log"
 pid_file="$folder/check.pid"
 status_file="$folder/check.status"
+load_file="$folder/check.load"
 
 is_running() {
   [ -f "$pid_file" ] && [ ! -f "$status_file" ] && kill -0 "$(cat "$pid_file")" 2> /dev/null
@@ -31,7 +35,7 @@ start() {
   fi
 
   mkdir -p "$folder"
-  rm -f "$log" "$pid_file" "$status_file"
+  rm -f "$log" "$pid_file" "$status_file" "$load_file"
   # The check runs in a session of its own, so the end of the tool call that started it does not end it. The status is
   # written to a temporary file and moved, so `wait` never reads half of it.
   detach=''
@@ -39,8 +43,17 @@ start() {
     detach='setsid'
   fi
   cd "$root"
-  # shellcheck disable=SC2016 # the single-quoted script is expanded by the inner shell, which receives the paths as $1 and $2.
-  $detach nohup sh -c 'npm run check > "$1" 2>&1; echo $? > "$2.tmp"; mv "$2.tmp" "$2"' check-agent "$log" "$status_file" > /dev/null 2>&1 &
+  # The notes on the load end with the check, and with the shell that runs it (`$$` is its id in the loop too) where that
+  # is killed.
+  # shellcheck disable=SC2016 # the single-quoted script is expanded by the inner shell, which receives the paths as $1 to $3.
+  $detach nohup sh -c '
+    while kill -0 $$ 2> /dev/null; do LC_ALL=C uptime; sleep 10; done > "$3" &
+    notes=$!
+    npm run check > "$1" 2>&1
+    echo $? > "$2.tmp"
+    kill "$notes"
+    mv "$2.tmp" "$2"
+  ' check-agent "$log" "$status_file" "$load_file" > /dev/null 2>&1 &
   echo $! > "$pid_file"
   echo "check:agent: the root check runs in the background (pid $!); its log is $log."
   echo "Wait for its verdict with: npm run -s check:agent -- wait"
@@ -56,6 +69,8 @@ verdict() {
     # `npm run check` prints the logs of failing tasks only, then Turbo's summary and the boundaries result, so the end of
     # the log is the verdict.
     tail -n 80 "$log"
+    # The report is an addition: where it cannot be made, its error is shown and the verdict stands.
+    (cd "$root" && node packages/repository-checks/src/app/failed-check.ts "$(getconf _NPROCESSORS_ONLN)" "$log" "$load_file") || true
     echo "check:agent: the root check failed with exit $status. The whole log: $log"
   fi
   exit "$status"

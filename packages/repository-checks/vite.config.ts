@@ -6,6 +6,19 @@ import { defineConfig } from 'vite-plus';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
+    // Turborepo and Vitest colour their log for a terminal; Node's own function removes the control characters, which
+    // Effect has no counterpart of.
+    files: ['src/features/check-log/model/failed-tests.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:util'],
+        },
+      ],
+    },
+  },
+  {
     // The Checks hold this one repository to its conventions, and it lives on GitHub: its workflows, its actions and
     // the anchors of its documents are GitHub's.
     files: ['src/**'],
