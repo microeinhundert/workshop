@@ -16,7 +16,7 @@ The vendored Cloudflare Workers rule [`.agents/rules/cloudflare-workers.md`](../
 
 ## MCP servers
 
-They are configured in [`.codex/config.toml`](../../.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](../../.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler) and `effect-docs` (Effect) for current documentation, `codegraph` for the code itself, and `storybook-main-checkout` for the parts of the interfaces. A server at a local address answers only while its program runs. Without it a session is not held up: the server counts as failed at once, and is there after a reconnect (`/mcp` in Claude Code).
+They are configured in [`.codex/config.toml`](../../.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](../../.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler), `effect-docs` (Effect) and `react-aria-docs` (the parts and hooks of `react-aria-components`) for current documentation, `codegraph` for the code itself, and `storybook-main-checkout` for the parts of the interfaces. A server at a local address answers only while its program runs. Without it a session is not held up: the server counts as failed at once, and is there after a reconnect (`/mcp` in Claude Code).
 
 ### Storybook
 

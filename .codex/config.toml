@@ -13,6 +13,11 @@ url = "https://docs.mcp.cloudflare.com/mcp"
 command = "npx"
 args = ["-y", "effect-mcp@0.1.16"]
 
+# React Aria documentation server by Adobe: the parts and hooks of `react-aria-components`.
+[mcp_servers.react-aria-docs]
+command = "npx"
+args = ["-y", "@react-aria/mcp@1.2.1"]
+
 # CodeGraph: a local index of the repository's symbols, calls and imports (`.codegraph/`, built with `npx codegraph init`).
 # Runs the pinned root devDependency directly; `npx` would trip the root devEngines check under an older npm.
 [mcp_servers.codegraph]
