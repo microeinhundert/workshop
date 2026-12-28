@@ -126,6 +126,10 @@ const click = ({ bringsClick, done }: Hearing) => {
  * Counts what the person does to the page that it may answer in words, until the signal ends it: a press of a key or
  * of the pointer. A click that such a press brings is that press, so that words said at both count as said twice; a
  * click a test sends by itself is a press of its own.
+ *
+ * Two gaps on purpose: a press whose click never comes (Enter on what is no button, a press a part prevents) takes
+ * the next click a test sends for its own, and a click on a label counts twice, since the browser sends one more to
+ * its control.
  */
 const countPresses = (hearing: Hearing, signal: AbortSignal) => {
   // In the capture phase, so that a part that stops the event is counted too.
