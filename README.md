@@ -1,6 +1,6 @@
 # Workshop
 
-One monorepo of agent-built projects on one stack: Effect 4 on Node.js and Cloudflare Workers, built with Vite+ and run by [Turborepo](https://turborepo.dev). Every project owns one folder under [`projects/`](projects/); everything outside the project folders is shared and names no project. [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects and their glossaries.
+One monorepo of agent-built projects on one stack: Effect 4 on Node.js, built with Vite+ and run by [Turborepo](https://turborepo.dev). Every project owns one folder under [`projects/`](projects/); everything outside the project folders is shared and names no project. [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects and their glossaries.
 
 ## Workspaces
 
@@ -32,7 +32,7 @@ Turborepo runs the workspaces' tasks ([`turbo.json`](turbo.json) and each packag
 ```sh
 npm ci                    # install every package; patches TypeScript for Effect and generates the CSS-module typings
 npm run check             # format check, lint, type check, tests, models, hook settings and structure checks, then package boundaries
-npm run check:agent       # the same check in the background, for an agent whose tool call ends first; `-- wait` prints its verdict
+npm run check:agent       # the same check in the background; `-- wait` prints its verdict, and whether time limits are all that failed
 npm run build             # build every workspace
 npm run watch             # rerun format check, lint, type check and tests for the files you change
 npm run test:coverage     # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source

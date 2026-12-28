@@ -1,4 +1,5 @@
-import { Array, Effect, FileSystem, Path, String } from 'effect';
+import { NodeServices } from '@effect/platform-node';
+import { Array, Context, Effect, FileSystem, Layer, Path, String } from 'effect';
 
 /**
  * A field of the client that takes one of the stage's `UENUM`s, and the header that declares it.
@@ -179,12 +180,18 @@ const sourceTexts = Effect.all(
 );
 
 /**
- * The texts the check reads from the stage's C++ module: the {@link sourceTexts}, and the headers of the enums, in the
- * order of `ENUM_FIELDS`.
+ * The stage's C++ as the tests hold the client to it, read once for the suite that provides {@link layer}, since it is
+ * more than a hundred files: the {@link sourceTexts}, and the headers of the enums, in the order of `ENUM_FIELDS`.
  */
-export const stageSources = Effect.gen(function* () {
-  return {
-    headers: yield* enumHeaders,
-    sources: yield* sourceTexts,
-  };
-});
+export class StageCpp extends Context.Service<StageCpp>()('@microeinhundert/perihelion-remote-control/tests/helpers/stage-sources/StageCpp', {
+  make: Effect.gen(function* () {
+    return {
+      headers: yield* enumHeaders,
+      sources: yield* sourceTexts,
+    };
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(NodeServices.layer));
+}

@@ -6,6 +6,7 @@
 - Untrusted input is parsed into owned types at the boundary where it enters the system. A number in text is read by a schema that checks the text first (`house/no-unchecked-number-text`), and a number among other text is a `Schema.Finite` or `Schema.Int` part of a `Schema.TemplateLiteralParser`, never a `Schema.String` part turned into a number after it.
   - A count, a process id, a time or a record written in digits is read with `DigitsNumberSchema` of `@microeinhundert/effect-kit`.
   - `Number.parse` reads `0x1`, `1e3` and `1.` as `Number()` does, so it is only for text that a pattern has matched as a number already: the group of a regular expression, or a test just before it. No rule sees that, since the match is mostly in another expression, so a review checks every `Number.parse` for it; a test's helper that reads what its own program printed may use it too.
+- What a person writes by hand says what it is: every key of a configuration's schema and every option of a tool carries a `description` annotation, and every command and flag its `withDescription`. An editor and `--help` show it, and a docs site's reference is generated from it.
 
 ## Types without a schema
 

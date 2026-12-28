@@ -2,7 +2,7 @@ import type { Workspace } from '@microeinhundert/workspaces';
 import { Array, Effect, Function, Option, Path } from 'effect';
 
 import { checkedTargets } from '#src/features/check/lib/checked-targets.ts';
-import { changesSince, releasingNothingSince } from '#src/features/check/lib/feeding-changes.ts';
+import { changesSince, releasingNothingSince, withoutDependencyUpdates } from '#src/features/check/lib/feeding-changes.ts';
 import { CheckFailed } from '#src/features/check/model/check-failures.ts';
 import { uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
 import type { LoadedConfig } from '#src/features/config/lib/config-loading.ts';
@@ -112,7 +112,7 @@ const changesetProblems = Effect.fn('changesetProblems')(function* (repository: 
 
 /**
  * Every target of the repository, and the problem of each whose feeding workspaces changed since the base with no
- * pending changeset covering it.
+ * pending changeset covering it, dependency updates left out.
  */
 const feedingProblems = Effect.fn('feedingProblems')(function* (repository: CheckedRepository, base: string) {
   const perProject = yield* Effect.forEach(repository.configs, checkedTargets(repository.workspaces), {
@@ -127,8 +127,17 @@ const feedingProblems = Effect.fn('feedingProblems')(function* (repository: Chec
     pending: repository.pending,
   });
 
-  const uncovered = uncoveredTargets(targets, {
+  const needing = yield* withoutDependencyUpdates(
+    {
+      revision: base,
+      root: repository.root,
+      workspaces: repository.workspaces,
+    },
     changed,
+  );
+
+  const uncovered = uncoveredTargets(targets, {
+    changed: needing,
     pending: repository.pending,
     releasingNothing,
     workspaces: repository.workspaces,
@@ -201,8 +210,8 @@ const failOn = (problems: readonly string[]) => {
  * Changesets' own pre mode (`.changeset/pre.json`), on what makes the shared `.changeset/` ambiguous (a changeset
  * spanning two Projects or naming a package no Project ships, a workspace in two Projects, two Projects of one name, a
  * dependent bump across Projects) and on each target whose feeding workspaces the pull request changed with no pending
- * changeset covering it, what versioning wrote left out. It gives how many Projects and targets it checked, and what
- * their releases need a person for.
+ * changeset covering it, what versioning wrote and dependency updates left out. It gives how many Projects and targets
+ * it checked, and what their releases need a person for.
  */
 export const repositoryCheck = Effect.fn('repositoryCheck')(function* (folder: string, base: string) {
   const repository = yield* checkedRepository(folder);

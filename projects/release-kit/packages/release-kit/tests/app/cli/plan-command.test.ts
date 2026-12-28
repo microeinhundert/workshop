@@ -4,7 +4,7 @@ import { Array, Effect, Inspectable, Option, Path, Ref, Struct } from 'effect';
 
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
-import { EMPTY_CHANGESET, releasedPullRequest } from '#tests/helpers/checked-repository.ts';
+import { checkIn, EMPTY_CHANGESET, messageOf, releasedPullRequest } from '#tests/helpers/checked-repository.ts';
 import { JOB_ENV, repositoryWith, runPlan } from '#tests/helpers/plan-command-run.ts';
 import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { twoProjects } from '#tests/helpers/two-projects.ts';
@@ -55,6 +55,27 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.report.notices, ['`@acme/widgets` of the Project `widgets` changed since widgets@1.0.0 with no pending changeset covering it (src/index.ts): add a changeset naming it, or an empty one if the change should release nothing']);
+    });
+  });
+
+  it.effect('names a dependency update that waits for a release in its notice, though the pull request check asks for no changeset', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const updated = yield* releasedPullRequest(
+        {
+          'package.json': '{ "dependencies": { "@acme/bolts": "3.2.0" }, "name": "@acme/widgets", "repository": "git+https://github.com/acme/widgets.git", "version": "1.0.0" }\n',
+        },
+        {
+          'package.json': '{ "dependencies": { "@acme/bolts": "3.1.0" }, "name": "@acme/widgets", "repository": "git+https://github.com/acme/widgets.git", "version": "1.0.0" }\n',
+        },
+      );
+
+      const checked = yield* checkIn(updated);
+      const run = yield* runPlan(path.join(updated.root, 'release.config.ts'), JOB_ENV, updated);
+
+      assert.strictEqual(messageOf(checked), '');
+      assert.deepStrictEqual(run.report.notices, ['`@acme/widgets` of the Project `widgets` changed since widgets@1.0.0 with no pending changeset covering it (package.json): add a changeset naming it, or an empty one if the change should release nothing']);
     });
   });
 

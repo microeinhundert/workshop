@@ -37,7 +37,7 @@ The guides (installation, a first release, targets, approval, prerelease trains,
 The commands, each with `--help`:
 
 - `release-kit plan --config <path>` prints what a run would release as JSON and checks that the Project's changesets belong to it.
-- `release-kit check --base <ref>` is the repository-wide pull request check: it fails on a missing or outdated copy of the reusable workflow, on changesets no Project can release, and on a target whose changes since `<ref>` have no changeset covering them. A repository without a `release.config.ts` passes.
+- `release-kit check --base <ref>` is the repository-wide pull request check: it fails on a missing or outdated copy of the reusable workflow, on changesets no Project can release, and on a target whose changes since `<ref>` have no changeset covering them. A change that only raises versions of dependencies a `package.json` already names, or of actions a workflow already uses, needs no changeset: it ships with the next release. A repository without a `release.config.ts` passes.
 - `release-kit workflow` writes the reusable workflow the installed version ships to `.github/workflows/release-kit.yml`, needing no token.
 - `release-kit setup --config <path>` makes the GitHub settings the Project's lanes need and repeats safely.
 - `release-kit status --config <path>` reads the lanes, the versions awaiting approval or waiting for files and the settings that drifted, and writes nothing.

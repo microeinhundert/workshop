@@ -31,6 +31,19 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
+  {
+    // The repository's agents run in Claude Code, so the agents its documents may name are the ones Claude Code brings
+    // beside the repository's own.
+    files: ['src/features/agents/lib/agent-names-constructor.ts'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['anthropic'],
+        },
+      ],
+    },
+  },
 ];
 
 export default defineConfig(

@@ -246,6 +246,17 @@ One started with `npm run dev` lies in no app and does not update itself.
 
 Two failures of the Stage need a newer Launcher: a Stage that speaks another version of the API, and a list with no Stage for this one. Their pages say how far the newer Launcher is, in the words of the notice, and offer "Restart to update" once it is ready, behind their own button, which stays where it is.
 
+### The address in Sentry
+
+`PERIHELION_SENTRY_DSN` is the DSN of the project [`perihelion`](https://microeinhundert.sentry.io/issues/?project=perihelion) in the organisation `microeinhundert` at Sentry, whose data lies in Germany. It is one address for the Launcher, the Stage it starts and the client of Remote Control within the Launcher ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)).
+
+- **Where it is.** In the project's settings, under [Client Keys (DSN)](https://microeinhundert.sentry.io/settings/projects/perihelion/keys/), for members of the organisation. It has the form `https://<public key>@<host>/<project number>`.
+- **How to build with it.** Set it in the environment of the build: `PERIHELION_SENTRY_DSN='<the DSN>' npm run package`. Leave it out of a build that is to report nothing.
+- **Who may see it.** Every packaged Launcher holds it, so it is no password: it lets a program send reports and read none. It is not in this repository all the same, since the repository is public and whoever has the address can fill the quota both programs share.
+- **When it is misused.** Create a new key on the same page, build the Launcher with it and disable the old one. Launchers built with the old key then report nothing.
+- **What the project has to keep on.** "Prevent Storing of IP Addresses", "Data Scrubber" and "Use Default Scrubbers", under Security & Privacy. They come after what both programs take out themselves.
+- **In a test**, never this address: a stand-in on `127.0.0.1` takes its place.
+
 ### Reports
 
 The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.

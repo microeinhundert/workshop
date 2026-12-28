@@ -1,11 +1,10 @@
-import { NodeServices } from '@effect/platform-node';
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Result, String } from 'effect';
 
 import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 import { type Change, changed, requireCountDifferences, requireEnumDifferences, requireRangeDifferences } from '#tests/helpers/stage-drift.ts';
-import { stageSources } from '#tests/helpers/stage-sources.ts';
+import { StageCpp } from '#tests/helpers/stage-sources.ts';
 
 /**
  * A change of the stage's C++ into a shape the check does not read, and the failure it reads to.
@@ -154,27 +153,18 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
   },
 ];
 
-layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => {
-  it.effect('fails with CppUnreadable, naming the file, what it looked for and what it found, for each way it reads the guard', () => {
+layer(StageCpp.layer)('The drift check against C++ it cannot read', (it) => {
+  it.effect.each(UNREADABLE_RANGES)('fails with CppUnreadable, naming the file, what it looked for and what it found, where it seeks $failure.sought', ({ change, failure }) => {
     return Effect.gen(function* () {
-      const { sources } = yield* stageSources;
+      const { sources } = yield* StageCpp;
 
-      const failures = Array.map(UNREADABLE_RANGES, ({ change }) => {
-        return Result.flip(requireRangeDifferences(changed(sources, change)));
-      });
-
-      deepStrictEqual(
-        failures,
-        Array.map(UNREADABLE_RANGES, ({ failure }) => {
-          return Result.succeed(failure);
-        }),
-      );
+      deepStrictEqual(Result.flip(requireRangeDifferences(changed(sources, change))), Result.succeed(failure));
     });
   });
 
   it.effect('fails with CppUnreadable where a count the client keeps has no definition, in the file that names it or in none', () => {
     return Effect.gen(function* () {
-      const { sources } = yield* stageSources;
+      const { sources } = yield* StageCpp;
 
       const named = Result.flip(
         requireCountDifferences(
@@ -220,7 +210,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
 
   it.effect('fails with CppUnreadable where an enum’s header holds no enum of its name, or its braces do not close', () => {
     return Effect.gen(function* () {
-      const { headers } = yield* stageSources;
+      const { headers } = yield* StageCpp;
 
       const renamed = Array.map(headers, (header) => {
         return String.replace(header, 'enum class EPerihelionPrism', 'enum class EPerihelionLens');

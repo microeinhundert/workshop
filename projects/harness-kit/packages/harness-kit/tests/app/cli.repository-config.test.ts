@@ -1,90 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Effect } from 'effect';
 
-import { type Caller, IN_MAIN, isPassed, isRefusedFor, PULL_REQUESTS, strays } from '#tests/helpers/repository-policies.ts';
+import { IN_MAIN, isPassed, isRefusedFor, PULL_REQUESTS, strays } from '#tests/helpers/repository-policies.ts';
 
 /**
  * How long a case may run: one bundled hook run per command, on a loaded machine.
  */
 const CASE_TIMEOUT = 60_000;
-
-/**
- * The `verifier` agent in the main checkout.
- */
-const VERIFIER: Caller = {
-  agentType: Option.some('verifier'),
-  folder: 'MAIN',
-};
-
-/**
- * An agent of another type in the main checkout.
- */
-const BUILDER: Caller = {
-  agentType: Option.some('builder'),
-  folder: 'MAIN',
-};
-
-/**
- * What the `verifier-commands` Policy refuses a command with.
- */
-const VERIFIER_RUNS = 'The verifier runs only, each alone:';
-
-/**
- * Commands the verifier may run: a check and read-only git, both also aimed at a folder, the last lines of a file and
- * the version of node.
- */
-const LISTED_COMMANDS = [
-  'npm run check',
-  'npm run -s workspace:check',
-  'npm run -s test:coverage',
-  'npm run -s check:agent',
-  'npm run -s check:agent -- wait',
-  'npm run test -- --filter=@microeinhundert/harness-kit',
-  'npm run -s lint --prefix WORKTREE/packages/x -- src/a.ts',
-  'npm run -s --prefix WORKTREE test:coverage',
-  'npm run --prefix WORKTREE/packages/x lint -- src/a.ts',
-  'git -C WORKTREE status',
-  'git diff --stat HEAD~1',
-  'git rev-parse HEAD',
-  'git -C WORKTREE rev-parse --short HEAD',
-  'git branch --show-current',
-  'git -C WORKTREE branch --show-current',
-  'tail -n 60 WORKTREE/check.log',
-  'node -v',
-];
-
-/**
- * Commands the verifier may not run: a check that writes, in a folder it does not name whole or beside another command,
- * git that writes or asks for anything but the tip, a script that is no check, a file it does not name whole or follows
- * without end, and any other program.
- */
-const UNLISTED_COMMANDS = [
-  'npm run -s lint -- --fix',
-  'npm run -s lint --prefix ../x',
-  'npm run -s lint --prefix WORKTREE/../../..',
-  'npm run -s --prefix ../x lint',
-  'npm run -s --prefix WORKTREE/../../.. lint',
-  'npm run -s --prefix WORKTREE lint -- --fix',
-  'npm run -s --prefix WORKTREE build',
-  'npm run -s --prefix WORKTREE lint --prefix MAIN',
-  'npm run check && rm -rf x',
-  'npm run build',
-  'git -C WORKTREE commit -m x',
-  'git diff --output=x',
-  'git branch',
-  'git branch x',
-  'git branch -D x',
-  'git branch --show-current x',
-  'git -C WORKTREE branch x',
-  'git rev-parse main',
-  'git rev-parse --short HEAD --git-dir',
-  'tail -n 60 check.log',
-  'tail -n 60 WORKTREE/../check.log',
-  'tail -n 60 WORKTREE/check.log > WORKTREE/x',
-  'tail -f WORKTREE/check.log',
-  'ls',
-];
 
 /**
  * What the `merge-target` Policy refuses a merge with whose target it cannot read.
@@ -187,35 +110,22 @@ layer(NodeServices.layer, {
 })("The repository's own Policies", (it) => {
   it.effect.each([
     {
-      caller: VERIFIER,
-      commands: LISTED_COMMANDS,
-      kind: 'a check of the verifier',
-    },
-    {
-      caller: BUILDER,
-      commands: ['ls'],
-      kind: 'a command of another agent that the verifier may not run',
-    },
-    {
-      caller: IN_MAIN,
       commands: [`gh pr merge ${PULL_REQUESTS.intoBranch} --squash`],
       kind: 'a merge into another branch than main',
     },
     {
-      caller: IN_MAIN,
       commands: MERGELESS_COMMANDS,
       kind: 'a command that merges nothing',
     },
     {
-      caller: IN_MAIN,
       commands: MERGE_HELP,
       kind: 'the help of the merge command',
     },
   ])(
     'let a command pass: $kind',
-    ({ caller, commands }) => {
+    ({ commands }) => {
       return Effect.gen(function* () {
-        const refused = yield* strays(caller, commands, isPassed);
+        const refused = yield* strays(IN_MAIN, commands, isPassed);
 
         assert.deepStrictEqual(refused, []);
       });
@@ -225,46 +135,35 @@ layer(NodeServices.layer, {
 
   it.effect.each([
     {
-      caller: VERIFIER,
-      commands: UNLISTED_COMMANDS,
-      kind: 'any but a check of the verifier',
-      reason: VERIFIER_RUNS,
-    },
-    {
-      caller: IN_MAIN,
       commands: [`gh pr merge ${PULL_REQUESTS.intoMain} --squash`],
       kind: 'a merge into main',
       reason: `Pull request #${PULL_REQUESTS.intoMain} merges into main.`,
     },
     {
-      caller: IN_MAIN,
       commands: [`gh pr merge ${PULL_REQUESTS.unknown} --squash`],
       kind: 'a merge of a pull request GitHub does not answer for',
       reason: `GitHub did not say which branch pull request #${PULL_REQUESTS.unknown} merges into.`,
     },
     {
-      caller: IN_MAIN,
       commands: UNREADABLE_MERGES,
       kind: 'a merge whose target the line does not show',
       reason: PLAIN_MERGE,
     },
     {
-      caller: IN_MAIN,
       commands: SPELLED_MERGES,
       kind: 'a merge written in another way than one plain line',
       reason: PLAIN_MERGE,
     },
     {
-      caller: IN_MAIN,
       commands: NEAR_MERGE_HELP,
       kind: 'a merge with a help flag that is not the whole line',
       reason: PLAIN_MERGE,
     },
   ])(
     'refuse a command: $kind',
-    ({ caller, commands, reason }) => {
+    ({ commands, reason }) => {
       return Effect.gen(function* () {
-        const passed = yield* strays(caller, commands, isRefusedFor(reason));
+        const passed = yield* strays(IN_MAIN, commands, isRefusedFor(reason));
 
         assert.deepStrictEqual(passed, []);
       });

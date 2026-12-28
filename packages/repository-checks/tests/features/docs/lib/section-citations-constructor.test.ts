@@ -80,4 +80,55 @@ layer(NodeServices.layer)('Section citations', (it) => {
       ]);
     });
   });
+
+  it.effect("reports a section cited by its heading's text in quotes, and passes a quotation that is no heading and a document of another repository", () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'handbook/conventions.md': unindent`
+          # Conventions
+
+          ## Writing tests
+
+          Follow [the kit](../kit/README.md), "Use it", as above ("Writing tests").
+
+          Not [the kit](../kit/README.md), "use it well", \`other/README.md\`, "Use it", ("writing tests") or \`("Writing tests")\`.
+        `,
+        'kit/docs/start.md': 'Read `handbook/conventions.md` ("Writing tests") and (README.md, "Use it").\n',
+        'kit/README.md': '# Kit\n\n## Use it\n',
+        'package.json': {
+          name: 'root',
+        },
+      });
+
+      const check = yield* builtCheck(SECTION_CITATIONS_CONSTRUCTOR);
+      const run = yield* runCheck(check, root);
+
+      assert.deepStrictEqual(run.newViolations, [
+        {
+          entry: CheckIdSchema.make('section-citations'),
+          fix: FIX,
+          message: 'Line 5 of handbook/conventions.md cites the section "Use it" of `kit/README.md` by its heading\'s text.',
+          subject: 'handbook/conventions.md:5',
+        },
+        {
+          entry: CheckIdSchema.make('section-citations'),
+          fix: FIX,
+          message: 'Line 5 of handbook/conventions.md cites the section "Writing tests" of `handbook/conventions.md` by its heading\'s text.',
+          subject: 'handbook/conventions.md:5',
+        },
+        {
+          entry: CheckIdSchema.make('section-citations'),
+          fix: FIX,
+          message: 'Line 1 of kit/docs/start.md cites the section "Writing tests" of `handbook/conventions.md` by its heading\'s text.',
+          subject: 'kit/docs/start.md:1',
+        },
+        {
+          entry: CheckIdSchema.make('section-citations'),
+          fix: FIX,
+          message: 'Line 1 of kit/docs/start.md cites the section "Use it" of `kit/README.md` by its heading\'s text.',
+          subject: 'kit/docs/start.md:1',
+        },
+      ]);
+    });
+  });
 });
