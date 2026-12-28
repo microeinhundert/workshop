@@ -2,7 +2,7 @@
 
 Adds to the root `AGENTS.md`.
 
-- **Layering**: the package is tagged `config` in Turborepo's boundaries so that every package but the lint configuration package can depend on it. The lint configuration package lints this package, so it stays below it and cannot import it.
+- **Layering**: every package may depend on this one but the lint configuration package, which lints it, so stays below it and cannot import it.
 - **Adding a module**: write it in `src/shared/lib/<module>.ts`, exporting what the module is named for (a namespace-like value such as `LookupTable`, or the function and the types it takes and returns); its failure classes go in a `<concern>-failures.ts` beside it (`process-failures.ts`). Name its exports once in `src/app/effect-kit.ts`, the entry the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless the module runs only in Node.js or only in build and test tooling.
 - **Node-only modules** start with the line `// @node-only: <why>`. `tests/app/effect-kit-browser.test.ts` leaves what the entry exports from such modules out of the browser entry, so a Node.js-only export needs that one line and no second list.
 - **`process` global**: `eslint/no-restricted-globals` restricts it and no Effect API gives the process id, so `own-process-id.ts` and `signal-process.ts` read it through a local declaration of the one member each needs (the sources are type-checked without Node's types). Only these two modules read it.

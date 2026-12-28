@@ -7,7 +7,7 @@ workspace-checks is the configurable kit of whole-repository checks for an npm-w
 - The package is [`projects/workspace-checks/packages/workspace-checks/`](packages/workspace-checks/README.md); where new code goes, how it is tested and how it is released are in its [`AGENTS.md`](packages/workspace-checks/AGENTS.md). Its users' documentation is the docs site below.
 - Its docs contribution is [`apps/docs/`](apps/docs/README.md), served by the repository's docs shell at `/<base>/workspace-checks/`.
 - The package's design is spec #1371.
-- Its code names nothing of this repository: a built-in Check reads what a repository decides from the configuration. This repository's own Checks are a shared package, `@microeinhundert/repository-checks`, built on this package's library (ADR 0031).
+- A built-in Check reads what a repository decides from the configuration. This repository's own Checks are a shared package, `@microeinhundert/repository-checks`, built on this package's library (ADR 0031).
 
 ## The repository runs on the kit
 

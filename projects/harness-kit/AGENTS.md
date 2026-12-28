@@ -8,7 +8,7 @@ harness-kit is the configurable kit of agent-harness guardrails on Effect that a
 - The kit's bundle keeps the shell parser in a chunk off the hook path; importing a parser export on the hook path, or using one across that boundary while a module loads, fails only in the import-graph and packed-package tests. The boundary, its `OFF_CHUNK_EXPORTS` list and what to do are in [`tooling/pack/shell-syntax-chunk.ts`](packages/harness-kit/tooling/pack/shell-syntax-chunk.ts) (`BOUNDARY_ADVICE`).
 - Its docs contribution is [`apps/docs/`](apps/docs/), served by the repository's docs shell at `/<base>/harness-kit/`.
 - Its own skill, [`harness-kit-effect`](.agents/skills/harness-kit-effect/SKILL.md) (with `.claude/skills` → `.agents/skills`), names where the kit already follows each rule of the repository's `effect` playbook.
-- The kit follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences the kit's [`AGENTS.md`](packages/harness-kit/AGENTS.md) lists; its design is spec #643.
+- The kit's differences from the repository's conventions are in its [`AGENTS.md`](packages/harness-kit/AGENTS.md); its design is spec #643.
 
 ## Docs move with the public surface
 

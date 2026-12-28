@@ -11,7 +11,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
   - A story is made with `preview.meta` and `meta.story` (CSF 4), never `Meta`, `StoryObj` or a default export.
   - Colour schemes, contrast and motion are the shell's globals; a network answer is passed in as a prop. No MSW, `mockdate` or `addon-themes` is added.
   - The tags `ai-generated` and `needs-work` and the `CssCheck` story stay out: a story that is not right is not committed.
-  - Names, comments and types follow [`docs/conventions.md`](../../docs/conventions.md), and every story says in its comment what it shows.
+  - Every story says in its comment what it shows.
   - Stop a server you started once you have looked, so no address of it goes into a pull request.
 - **A story test with more than one stage names each** with `step`, in a person's words and with what it leads to ("Escape closes the settings"): a stage is one thing done and what is expected of it. A failure then begins with that name. `house/named-story-steps` holds it for `userEvent`, `fireEvent` and `pressKeys`; a helper that presses is yours to see. A test that does one thing needs none, since its own name says it.
 - **A picture that changed** is looked at before it is kept: `--update` is the last step of a change of look, never the way to a green test.

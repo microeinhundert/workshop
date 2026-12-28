@@ -9,8 +9,8 @@ Operating release-kit in this repository (the release pull request, a failed run
 ## Where the code is
 
 - The package is [`packages/release-kit/`](packages/release-kit/README.md), `@microeinhundert/release-kit`: a bundled command line behind the committed stub `bin/release-kit.mjs`, and a library entry (`src/app/release-kit.ts`) that exports only `defineConfig` and the configuration types.
-- It follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences of "Differences from the conventions" below. Its layers are checked twice: `house/package-layout` (the preset's segments `model`, `lib`, `api` under `src/shared/` and `src/features/<slice>/`, adapters under `src/app/`, tests mirroring `src/`) and the hexagonal architecture lint, `release-kit/hexagonal-architecture` (`tooling/architecture.ts`: `model` is the domain, `lib` the application, `api` the outbound adapters, `app` the composition).
-- The code names no project of this repository, and its fixtures use neutral names (`widgets`, `@acme/widgets`).
+- Its layers are checked twice: by `house/package-layout` ([Modules](../../docs/conventions/modules.md#where-a-module-sits)) and by the hexagonal architecture lint, `release-kit/hexagonal-architecture` (`tooling/architecture.ts`: `model` is the domain, `lib` the application, `api` the outbound adapters, `app` the composition).
+- The fixtures use neutral names (`widgets`, `@acme/widgets`).
 
 ## Differences from the conventions
 
@@ -20,7 +20,7 @@ Operating release-kit in this repository (the release pull request, a failed run
 ## Gates and tests
 
 - `lint` and `typecheck` need the build too ([Running tests](../../docs/conventions/test-runs.md#a-stale-build)), since they read `release.config.ts`, which imports the package by its name and so reads its types from `dist/`.
-- `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs`. kit-foundation, git, effect-kit and workspaces are bundled; `effect`, `@effect/platform-node`, `@changesets/*` and `@manypkg/get-packages` stay dependencies, since apply-release-plan resolves the changelog module from its own folder, which a bundle would move.
+- `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs`, with the repository's private packages in it ([Packages](../../docs/conventions/packages.md#dependencies)); `effect`, `@effect/platform-node`, `@changesets/*` and `@manypkg/get-packages` stay dependencies, since apply-release-plan resolves the changelog module from its own folder, which a bundle would move.
 
 ## Domain
 

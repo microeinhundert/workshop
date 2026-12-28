@@ -2,7 +2,7 @@
 
 Adds to the root `AGENTS.md`.
 
-- **A devDependency, never a runtime import**: a kit takes the package as a devDependency for its `pretest` step, its global setup and its build; the bundle it ships imports nothing of it, and `deps.onlyImport` of the kit's `vite.config.ts` fails the build if it did.
+- **Never in a bundle**: a kit takes the package for its `pretest` step, its global setup and its build, and the bundle it ships holds nothing of it.
 - **Parameterised, with no kit's knowledge**: what a kit tells the guard is a `BundleConfig` (`src/shared/model/bundle-config.ts`: its bundled workspaces, its own sources, its entry, the variable that switches the build off and the advice its messages end with). Names of one kit (`<KIT>_TEST_NO_BUILD`) stay in that kit.
 - **Failure reports**: every entry point of a build reports through `withBuildFailureReport`, which writes a `PackFailed` and a `BundledWorkspaceMissing` as their message alone.
 - **The lock**: the build lock (`build-lock*.ts`, model-checked in `tooling/models/BuildLock.tla`) is the one every kit's `pretest` step and global setup take around the build they start, and so is every kit's build, whose `tooling/pack/build.ts` runs under `underBuildLock` (`buildBundle`, or `buildInStaging` with steps of its own before the swap), staged and checked before the swap (`HeldLockCheck`), so a direct `npm run build` takes the lock too.
@@ -10,4 +10,3 @@ Adds to the root `AGENTS.md`.
   - The guard (`build-lock-guard.ts`) is a folder created like the lock, with an owner record, broken only once its holder is gone and released only by the token it names; a take-over removes a lock only under it.
   - Taking and breaking the guard run under `underSocketMutex` (`build-lock-socket.ts`, an abstract socket the system releases when its holder dies; a refused bind falls back to the folder protocol alone, with a `build_lock_socket_unavailable` warning, or a debug line where the system binds no abstract name, `EINVAL` on macOS).
 - **The staged build**: `buildInStaging` (`src/shared/lib/staged-build.ts`) builds into a staging folder, checks that the build lock is still its own and only then swaps the bundle in, the swap alone uninterruptible.
-- **No `max-params` escape**: a function with more than three parameters takes an options object (`BundleCheck`, `BuildSteps`, `BuildCommand`).
