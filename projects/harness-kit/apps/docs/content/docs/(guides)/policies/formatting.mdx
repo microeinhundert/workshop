@@ -108,9 +108,10 @@ What it still gets wrong:
 
 - A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `sed -i`, `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `sed -i … src/*.ts`).
 - A filter that only reads is blamed where the line copies or moves what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`).
-- A file that a stream editor's own program names (`sed 'w a.ts'`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`) are not seen.
-- A filter's output that reaches the file in two moves (`sed … a.ts > x; mv x y; mv y a.ts`) and a file the line names through a symbolic link are not seen.
-- An editor started by another program (`npm run codemod`, `npx jscodeshift`) is not seen, unless its name is in `editors`.
+- A file that a stream editor's own program names (`sed 'w a.ts'`, `sed -i 's/1/2/;w b.ts' a.ts`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`) are not seen.
+- A stream editor whose file the line moves onto a changed one is blamed for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`).
+- A filter's output, or a file edited in place, that reaches its place in two moves (`sed … a.ts > x; mv x y; mv y a.ts`) and a file the line names through a symbolic link are not seen.
+- An editor started by another program (`npm run codemod`, `npx jscodeshift`, `find src -exec sed -i … {} +`) is not seen, unless its name is in `editors`.
 - A file another process changed while the call ran (a second agent in the same checkout, a watcher) counts as the call's.
 - A file the command changed in another checkout than the one it ran in is not seen, such as one of the main checkout edited by its absolute path from a worktree.
 

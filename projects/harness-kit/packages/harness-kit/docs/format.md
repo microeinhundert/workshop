@@ -48,6 +48,7 @@ The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_
   - `sed`, `gsed`, `awk` and `gawk` count only with an in-place option: `-i`, `--in-place` or the BSD `-I` for `sed`, the library `inplace` for `awk` (`-i inplace`).
   - `perl` and `ruby` are a filter only with `-n` or `-p` (which the `-a` and `-F` of `perl` turn on) and without `-i`. A script or a bare `-e` runs a program of its own, which may write any file as one of `python3` or `node` may, so it counts. The letters of a value that only an option's own word carries are no options, also in a cluster (`perl -0xFF fix.pl`, `perl -wd:Trace fix.pl`, `ruby -Kn fix.rb`, `sed -i.bak`): `ownValue` of the argument grammar names those options for each program.
   - A filter counts all the same where the line redirects into a file, or gives `tee` or `sponge` one, and moves or copies that one onto a file the call changed, since that is how a filter edits a file without an in-place option (`sed … a.ts > tmp && mv tmp a.ts`). A line that keeps a formatter's log and moves it, or copies some other file, names no filter that reads beside it (`npx vp fmt src > fmt.log; sed -n 1,5p fmt.log; mv fmt.log old.log`). A path the line does not tell (`"$f.tmp"` in a loop, `out/*.ts`, `a.ts{.tmp,}`, either one of a copy that `xargs` runs) may be the one.
+  - `git mv` moves as `mv` does (`gitMove`), its paths read from the folder its `-C` names. Given a repository or a working tree (`--git-dir`, `--work-tree`, or their variables before the command), it tells only absolute paths; with `-n` it moves nothing.
 - **`tee` and `sponge` write only the files they are given**, so they name those and no other file the call changed: `npx vp fmt src | tee fmt.log` names nothing. Where the line does not tell such a file (`tee "$f"` in a loop, `tee "$(…)"`, `tee src/*.ts`), it may be any, so they count as an editor of every file.
 - **A stream editor in place writes only the files it is given** too (`editsInPlaceOnly`), so `sed -i s/1/2/ message.txt && npx vp fmt src` names nothing. It counts as an editor of every file where the line does not tell one of them (`sed -i … src/*.ts`, or `$FILES` that holds more than one), where `xargs` hands it more, and where the line moves or copies a file it edited onto a changed one (`sed -i … tmp; mv tmp a.ts`).
 - **A command that runs on another host** (`ssh host 'sed -i …'`, `remote` of the `ScreenedCommand`) changes no file of this checkout, so no editor there counts, and neither does what it moves or redirects there.
@@ -57,16 +58,17 @@ What it still blames wrongly:
 
 - A line that runs an editor which may write any file (`node check.mjs`, `sed -i … src/*.ts`, `tee "$(…)"`), for every tracked file it changed that the line does not tell the writer of, a formatter's writes on the same line included. A file that both `sed -i` and a formatter wrote is `sed`'s.
 - A filter that only reads, where the line puts what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`), since the parser does not tell which command a redirection belongs to.
+- A stream editor whose file the line moves onto a changed one, for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`), also where the move came before the write (`git mv a.ts b.ts && sed … b.ts > a.ts && npx vp fmt src`), since the order of the commands is not compared.
 - The call, for a file another process changed in the same checkout while it ran.
 
 What it does not see:
 
-- A file that the program of a stream editor names itself (`sed 'w a.ts'`, `awk '{ print > "a.ts" }'`), and one that `xargs` hands `tee`.
+- A file that the program of a stream editor names itself, beside one it edits in place too (`sed 'w a.ts'`, `sed -i 's/1/2/;w b.ts' a.ts`, `awk '{ print > "a.ts" }'`), and one that `xargs` hands `tee`.
 - One that a program outside `editors` writes from a filter's output (`sed … a.ts | dd of=a.ts`), and one a line moves into place from what a program that is no filter printed (`jq . a.json | sponge tmp && mv tmp a.json`).
-- A filter's output that reaches the file in two moves (`sed … a.ts > x; mv x y; mv y a.ts`).
+- A filter's output, or a file edited in place, that reaches its place in two moves (`sed … a.ts > x; mv x y; mv y a.ts`).
 - An in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`).
 - A file the line names through a symbolic link, since paths are compared as text.
-- An editor that another program starts (`npm run codemod`), unless its name is in `editors`.
+- An editor that another program starts (`npm run codemod`, or `find src -exec sed -i … {} +`, whose `-exec` the parser does not read), unless that program is in `editors`.
 - A file the line changed in another checkout than the one it ran in (`sed -i … <main checkout>/a.ts` from a worktree).
 
 ## Where it lives
@@ -104,3 +106,4 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `editsInPlaceOnly`      | `src/features/protection/model/stream-edits.ts`         |
 | `filesInPlace`          | `src/features/protection/model/stream-edits.ts`         |
 | `editedFiles`           | `src/features/shell-edits/model/edited-files.ts`        |
+| `gitMove`               | `src/features/shell-edits/model/git-moves.ts`           |
