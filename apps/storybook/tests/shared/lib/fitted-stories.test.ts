@@ -1,10 +1,15 @@
 import { assert, layer } from '@effect/vitest';
 import { BROWSER_CASE_TIMEOUT } from '@microeinhundert/test-kit/browsers';
-import { Effect } from 'effect';
+import { Duration, Effect } from 'effect';
 
 import { fixtureStorybookLayer } from '#tests/helpers/fixture-storybook.ts';
 import { storyBoxOf } from '#tests/helpers/shown-frame.ts';
 import { opened, previewOf } from '#tests/helpers/shown-storybook.ts';
+
+/**
+ * Longer than a story takes to be fitted once it is drawn.
+ */
+const SETTLED = Duration.millis(300);
 
 // The live clock, so that the limits of the server and of the page waits run out.
 layer(fixtureStorybookLayer, {
@@ -22,6 +27,9 @@ layer(fixtureStorybookLayer, {
         yield* Effect.promise(() => {
           return preview.locator('#iframe--plain-note--windowed').scrollIntoViewIfNeeded();
         });
+        // It is as high from the start, so it is looked at again once a wrong fit would have made it lower.
+        yield* storyBoxOf(preview, 'plain-note--windowed', 480);
+        yield* Effect.sleep(SETTLED);
         const windowed = yield* storyBoxOf(preview, 'plain-note--windowed', 480);
 
         assert.deepStrictEqual(fitted, {

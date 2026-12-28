@@ -1,7 +1,7 @@
 import { scopedBrowser, scopedContext, scopedPage } from '@microeinhundert/test-kit/browsers';
-import { Array, Effect, pipe, Result, String } from 'effect';
+import { Array, Effect, MutableRef, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
-import type { BrowserContextOptions, Frame, Page } from 'playwright';
+import type { BrowserContext, BrowserContextOptions, Frame, Page } from 'playwright';
 
 import { FIXTURE_PATH } from '#tests/helpers/fixture-storybook.ts';
 
@@ -82,23 +82,30 @@ export const storyFrameOf = (preview: Frame, story: string) => {
 };
 
 /**
- * The addresses a page asked for that are not the served Storybook's.
+ * The addresses the pages of a context ask for over HTTP, from now on: a page itself remembers only its last ones.
  */
-export const outsideOf = Effect.fn('outsideOf')(function* (page: Page, base: string) {
-  const requests = yield* Effect.promise(() => {
-    return page.requests();
+export const askedBy = Effect.fn('askedBy')(function* (context: BrowserContext) {
+  const asked = MutableRef.make<readonly string[]>([]);
+
+  yield* Effect.sync(() => {
+    context.on('request', (request) => {
+      if (pipe(request.url(), String.startsWith('http'))) {
+        MutableRef.set(asked, Array.append(MutableRef.get(asked), request.url()));
+      }
+    });
   });
 
-  return Array.filterMap(requests, (request) => {
-    const address = request.url();
-
-    if (pipe(address, String.startsWith('http')) && !pipe(address, String.startsWith(base))) {
-      return Result.succeed(address);
-    }
-
-    return Result.failVoid;
-  });
+  return asked;
 });
+
+/**
+ * The addresses among those asked for that are not the served Storybook's.
+ */
+export const outsideOf = (asked: MutableRef.MutableRef<readonly string[]>, base: string) => {
+  return Array.filter(MutableRef.get(asked), (address) => {
+    return !pipe(address, String.startsWith(base));
+  });
+};
 
 /**
  * How a reader's browser is set, where a case depends on it.
@@ -113,9 +120,11 @@ export const opened = Effect.fn('opened')(function* (path: string, reader: Reade
   const base = `${HttpServer.formatAddress(address)}${FIXTURE_PATH}/`;
   const browser = yield* scopedBrowser;
   const context = yield* scopedContext(browser, reader);
+  const asked = yield* askedBy(context);
   const page = yield* scopedPage(context, String.concat(base, path));
 
   return {
+    asked,
     base,
     page,
   };

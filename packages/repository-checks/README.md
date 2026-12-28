@@ -4,6 +4,7 @@ This repository's own checks. The package is private and never published. It hol
 
 - **The Checks** that encode the repository's own conventions and files, which ADR 0030 (in the repository's `docs/adr/`) keeps out of the built-ins of `@microeinhundert/workspace-checks`. Each is built with `checkConstructor` of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md). None takes options.
 - **`commit-subject`**, the command that checks a commit's subject or a pull request's title against [the form of commits](../../docs/conventions/commits.md). It stands apart from the Checks, since it judges one text and not the files of the repository.
+- **`issues:stale`**, the root script that lists the open issues that look finished or left behind. It is no Check: it reads GitHub, and a stale issue fails nothing.
 
 ## Usage
 
@@ -26,6 +27,10 @@ printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title
 ```
 
 The [`commit-msg` hook](../../docs/agents/git-workflow.md#the-commit-hook) runs it on every commit, by its path as here, since an install from before the command has no `commit-subject` in `node_modules/.bin`. It needs an install and no build.
+
+### `issues:stale`
+
+`npm run -s issues:stale` at the root lists the open issues of the repository `origin` names that look finished or left behind, each with its reasons ([Issue tracker](../../docs/agents/issue-tracker.md#conventions) says which). It asks GitHub through `gh`, on REST paths alone, and only reads. It exits with 0 once it has read everything, whatever it found, and with 2 where it could not, with no list.
 
 ## Reference
 

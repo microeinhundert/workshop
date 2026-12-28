@@ -114,6 +114,8 @@ export const defineHostMain = (root: string, configuration: string): Promise<Sto
 
     return defineStorybookMain({
       ...sharedMain(root),
+      // For agents, in the Storybook at work alone: it adds nothing to what is built.
+      addons: [...SHARED_ADDONS, '@storybook/addon-mcp'],
       stories: Array.flatMap(contributors, (contributor) => {
         return contributorStories(contributor, path.relative(configuration, contributor));
       }),

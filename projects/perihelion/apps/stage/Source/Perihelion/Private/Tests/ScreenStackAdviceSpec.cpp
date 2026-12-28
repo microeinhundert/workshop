@@ -133,6 +133,16 @@ void FScreenStackAdviceSpec::Define()
 		TestEqual(TEXT("Both"), Advice({Layer}), FString(TEXT("Take out the Split and the Glitch of Mark, or have Mark show a simpler drawing.")));
 	});
 
+	It(TEXT("names the Posterise that asks for a layer three times"), [this]() {
+		FPerihelionScreenLayer Layer = Showing(TEXT("Mark"));
+		Layer.Effects = Of({Echo, Posterise});
+		TestEqual(TEXT("The advice"), Advice({Layer}), FString(TEXT("Take out the Posterise or the Echo of Mark, or have Mark show a simpler drawing.")));
+
+		// Each of the two is enough to ask for it three times.
+		Layer.Effects = Of({Posterise, Invert, Posterise});
+		TestEqual(TEXT("Two of them, taken out together"), Advice({Layer}), FString(TEXT("Take out the Posterise of Mark, or have Mark show a simpler drawing.")));
+	});
+
 	It(TEXT("names the repeats of a drawing and what makes the repeated one small"), [this]() {
 		FPerihelionScreenLayer Layer = Showing(TEXT("Mark"));
 		Layer.RepeatUp.Values = {4};

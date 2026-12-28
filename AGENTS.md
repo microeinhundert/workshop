@@ -27,6 +27,7 @@ Follow the majority convention in all code: before writing, find how the codebas
 Each topic has one file, which holds its rules in full; the line says when it is due. Read the file before the first step it covers, a subagent included, and again after a compaction.
 
 - **Any change to the repository**: [Work tracking](docs/agents/work-tracking.md), the issue before the first edit, the checks, the pull request, the final sweep and papercuts.
+- **A pull request has merged**, as the owner says or as a session finds at its start: [Work tracking](docs/agents/work-tracking.md), step 5, before any other work.
 - **The first shell command, script or edit of a session**: [Commands and permissions](docs/agents/commands-and-permissions.md), what is refused and why, merging, and the traps of the shell, searching, waiting, editing and shelving work.
 - **Any code, test, `package.json` or `README.md`**: [Code conventions](docs/conventions.md), a short core that holds for every change and an index that says when the reference of each topic is due.
 - **Adding, moving or renaming a workspace, a package or a project, or naming one project outside its folder**: [Repository structure](docs/agents/repository-structure.md).

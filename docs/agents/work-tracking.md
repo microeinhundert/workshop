@@ -2,7 +2,7 @@
 
 Every change to the repository runs through issues and ends in a pull request; the issues are the live status of the work, readable by anyone at any time.
 
-The four steps are the session's, which for handed-off work is the orchestrator ([Delegation](delegation.md)). A subagent, which is any agent another session briefed, commits on the branch its brief names and reports: it leaves the issues, the push, the pull request and every merge to that session, and its papercuts go in its report.
+The five steps are the session's, which for handed-off work is the orchestrator ([Delegation](delegation.md)). A subagent, which is any agent another session briefed, commits on the branch its brief names and reports: it leaves the issues, the push, the pull request and every merge to that session, and its papercuts go in its report.
 
 1. **Before the first edit**, find the issue that covers the work or file one (one issue per independently shippable piece, with acceptance criteria as task-list boxes, labelled with its triage role and its project label, `docs/agents/triage-labels.md`). Done when every piece of the planned work has an open issue.
 2. **While working**, keep each issue current: tick an acceptance box once a passing test or check proves it; comment when the plan, scope or approach changes; file a new issue for work found along the way and link it as a sub-issue or blocker, papercuts included (below); add a blocker the moment one appears.
@@ -17,13 +17,22 @@ The four steps are the session's, which for handed-off work is the orchestrator 
 
    The pull request:
    - Its title has [the form of a commit's subject](../conventions/commits.md), since a squash merge makes it the subject on `main`.
-   - Its body ends with `Closes #<n>` for every issue it completes (the PR body follows the `pr` skill where the session has it).
+   - Its body ends with a line for every issue it touches (the PR body follows the `pr` skill where the session has it): `Closes #<n>` for one it completes, its papercuts and sub-issues included, and `Part of #<n>: <what is still missing>` for one it does not. An issue of which nothing is missing takes `Closes`: with `Part of`, GitHub leaves it open.
    - Comment on each touched issue with what was built, the tests that cover it and a link to the pull request.
    - CI checks every pull request, and the `main` ruleset requires its `Tasks`, `Coverage` and `Workflows` jobs to pass and every change to `main` to arrive by a pull request. A workflow of its own checks the title in its job `Title`, on every push and every edit. Correct a wrong title by editing it: the same run started again reads the old one.
    - The owner merges into `main`; an agent may merge a pull request into any other branch ([Commands and permissions](commands-and-permissions.md)).
    - Done when the pull request is open and every issue links to it.
 
-4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Once a pull request has merged, `sh scripts/pr-open-issues.sh <number>` lists the issues it names with a closing keyword that are still open, since GitHub may leave some of a long list open; close each with a comment linking the pull request. Done when no open issue describes work that is finished, abandoned or out of date.
+4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Done when no open issue describes work that is finished, abandoned or out of date, but for what the open pull request will close.
+
+   **Closing an issue includes the issues that lean on it**, whenever it is closed and for whatever reason: find the open ones that name it or wait for it (search for its number as [Issue tracker](issue-tracker.md) searches for a duplicate, and read its `dependencies/blocking`), and correct in each what no longer holds. One that waited for work that will not come now says what it waits for instead.
+
+5. **After the merge**, come back to the tracker. The owner merges after step 4, often when the session has moved on, so this step has two starts: the owner says that a pull request has merged, or a session begins and finds one of its own merged. It comes before any other work.
+   - Run `npm run -s issues:stale`, which lists the open issues that look finished or left behind, each with its reason. It judges by boxes, blockers and pull requests alone, so read each issue before closing it, and close it with a comment linking the pull request. One that stays open says what the merge changed, and loses the blocker that will not come. Where a merged pull request was to close it and it is open on purpose, close it and open it again, which takes it off the list.
+   - Read the parent of each closed issue, up to the top one, and every issue that waited for it. Their text, and not only their boxes, says where the work stands now: what is built, what is decided, what comes next. No command sees a sentence that has stopped being true.
+   - Tell the sessions whose branches build on the merged one, with a comment on their issue, what `main` has now.
+
+   Done when the command lists nothing of the merged pull request's, and no parent describes as open what has landed.
 
 ## Papercuts
 
