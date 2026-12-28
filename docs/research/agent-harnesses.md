@@ -1,6 +1,6 @@
 # How well-run projects set up their agent harnesses
 
-Read on 2026-12-28 for [#3342](https://github.com/microeinhundert/workshop/issues/3342). T3 Code itself and `pingdotgg/t3code` are the subject of a second note; this one covers everyone else, and it does not compare them with this repository.
+Read on 2026-12-28 for issue #3342. T3 Code itself and `pingdotgg/t3code` are the subject of a second note; this one covers everyone else, and it does not compare them with this repository.
 
 **How to read it.** Files are cited at the commit read, so a link shows what was read and not what is there today. _Stated_ marks what the project or its maker says. _Inference_ marks what I conclude from it. _Measured_ marks what I counted through GitHub's API. Line counts and sizes are measured.
 

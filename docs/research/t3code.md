@@ -1,6 +1,6 @@
 # T3 Code: how it is used, and how its makers set up their own agents
 
-Read on 28 December 2026 for [issue #3342](https://github.com/microeinhundert/workshop/issues/3342). The note describes T3 Code alone: it does not compare it with this repository's harness, and other projects' harnesses are in `agent-harnesses.md` beside it.
+Read on 28 December 2026 for issue #3342. The note describes T3 Code alone: it does not compare it with this repository's harness, and other projects' harnesses are in `agent-harnesses.md` beside it.
 
 ## The answer in short
 
