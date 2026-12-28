@@ -26,6 +26,28 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
     });
   });
 
+  it.effect('never leaves the checkout: a worktree whose own manifest is broken is not taken for the one around it', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const main = yield* fileTree({
+        '.git/HEAD': '',
+        'package.json': {
+          workspaces: ['packages/*'],
+        },
+        'worktrees/broken/.git': 'gitdir: elsewhere\n',
+        'worktrees/broken/package.json': '<<<<<<< HEAD\n',
+      });
+
+      const broken = path.join(main, 'worktrees', 'broken');
+
+      const failure = yield* Effect.flip(workspaceRoot(broken));
+
+      assert.strictEqual(failure._tag, 'ManifestFolderMissing');
+      assert.include(failure.message, `up to ${broken} holds`);
+    });
+  });
+
   it.effect('fails when no folder up to the file system root declares workspaces', () => {
     return Effect.gen(function* () {
       const folder = yield* fileTree({

@@ -116,6 +116,64 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
     });
   });
 
+  it.effect('never leaves the checkout: a worktree whose own manifest is broken is not taken for the one around it', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const main = yield* fileTree({
+        '.git/HEAD': '',
+        'package.json': {
+          workspaces: ['packages/*'],
+        },
+        'worktrees/broken/.git': 'gitdir: elsewhere\n',
+        'worktrees/broken/docs/notes.md': '',
+        'worktrees/broken/package.json': '<<<<<<< HEAD\n',
+        'worktrees/broken/packages/kit/package.json': {
+          name: 'kit',
+        },
+        'worktrees/empty/.git': 'gitdir: elsewhere\n',
+      });
+
+      const broken = path.join(main, 'worktrees', 'broken');
+      const empty = path.join(main, 'worktrees', 'empty');
+
+      const failure = yield* Effect.flip(workspaceRoot(path.join(broken, 'packages', 'kit')));
+      const fromFolder = yield* repositoryRoot(path.join(broken, 'docs'));
+      const fromPackage = yield* repositoryRoot(path.join(broken, 'packages', 'kit'));
+      const packageFailure = yield* Effect.flip(packageRoot(empty));
+
+      assert.strictEqual(failure._tag, 'ManifestFolderMissing');
+      assert.include(failure.message, `up to ${broken} holds`);
+      assert.strictEqual(fromFolder, broken);
+      assert.strictEqual(fromPackage, broken);
+      assert.strictEqual(packageFailure._tag, 'ManifestFolderMissing');
+    });
+  });
+
+  it.effect('ends at the nearer of its boundary and the top of the checkout', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const above = yield* fileTree({
+        'checkout/.git/HEAD': '',
+        'checkout/deep/deeper/notes.md': '',
+        'package.json': {
+          workspaces: ['packages/*'],
+        },
+      });
+
+      const checkout = path.join(above, 'checkout');
+      const deep = path.join(checkout, 'deep');
+      const deeper = path.join(deep, 'deeper');
+
+      const boundaryBelow = yield* Effect.flip(workspaceRoot(deeper, deep));
+      const boundaryAbove = yield* Effect.flip(workspaceRoot(deeper, above));
+
+      assert.include(boundaryBelow.message, `up to ${deep} holds`);
+      assert.include(boundaryAbove.message, `up to ${checkout} holds`);
+    });
+  });
+
   it.effect('takes the nearest package for the root of a repository that declares no workspaces', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

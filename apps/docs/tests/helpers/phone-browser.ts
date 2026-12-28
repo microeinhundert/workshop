@@ -2,7 +2,7 @@ import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { measureCutOff, measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measurePageWidth, measureSplitWords, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -134,6 +134,20 @@ export const widthProblems = Effect.fn('widthProblems')(function* (context: Brow
   });
 
   return [`/${path}: ${width.scrollWidth} px wide at a ${width.viewportWidth} px viewport; ${widestText(wide)}`];
+}, Effect.scoped);
+
+/**
+ * The words of the landing page's code, at the URL in the context, that break although a line holds them whole.
+ */
+export const splitWordProblems = Effect.fn('splitWordProblems')(function* (context: BrowserContext, url: string) {
+  const page = yield* scopedPage(context, url);
+
+  return yield* measured({
+    awaited: 'the words the page splits',
+    measure: measureSplitWords,
+    page,
+    url,
+  });
 }, Effect.scoped);
 
 /**

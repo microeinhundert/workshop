@@ -13,7 +13,7 @@ This configuration ships the npm package `@acme/widgets` into one lane, `prod`, 
 
 From there, a release runs like this:
 
-1. You merge a pull request with a changeset. release-kit opens a release pull request, `Release widgets: @acme/widgets 1.4.0`, with the version and the changelog.
+1. You merge a pull request with a changeset. release-kit opens a release pull request, `chore(release): widgets: @acme/widgets 1.4.0`, with the version and the changelog.
 2. You merge the release pull request. The release workflow verifies the commit, builds the tarball once, stages it on npm under the `latest` dist-tag, tags it `@acme/widgets@1.4.0` and drafts its GitHub Release.
 3. You approve it from your machine with `release-kit approve --config release.config.ts @acme/widgets@1.4.0`, confirming with npm's two-factor authentication.
 4. `approve` starts the release workflow again. That run finds the version published on npm and publishes its GitHub Release.

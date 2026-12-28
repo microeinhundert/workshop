@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE } from 'virtual:docs-site';
 
@@ -17,7 +17,7 @@ layer(builtSiteLayer)('The release-kit site built for GitHub Pages', (it) => {
 
       assert.include(html, '<title>release-kit</title>');
       assert.include(html, 'Releases you declare, not script.');
-      assert.include(html, 'tag @acme/widgets@1.4.0');
+      assert.include(visibleText(html), 'tag @acme/widgets@1.4.0');
       assert.includeMembers(
         [...referencedUrls(html)],
         Array.map(['docs', 'docs/getting-started/installation', 'docs/getting-started/first-release', 'docs/concepts/projects-targets-and-lanes', 'docs/concepts/approval', 'docs/operate/approve-and-reject', 'docs/reference/cli'], below),

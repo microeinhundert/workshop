@@ -92,7 +92,7 @@ The check reads the files git tracks and the new files it does not ignore, so it
 ## If the first run fails
 
 - **`The workspace-checks configuration … is invalid`** names the entry and the key or option it could not read. Fix the configuration and run `npx workspace-checks config check` until it passes.
-- **No configuration found**: `workspace-checks` looks for `workspace-checks.config.ts` or `workspace-checks.config.json` in the nearest folder at or above the working directory whose `package.json` declares `workspaces`. Run it from inside the repository, or name the file with `--config`.
+- **No configuration found**: `workspace-checks` looks for `workspace-checks.config.ts` or `workspace-checks.config.json` in the nearest folder at or above the working directory whose `package.json` declares `workspaces`, and never above the git checkout. Run it from inside the repository, or name the file with `--config`.
 - **Both files exist**: keep one of `workspace-checks.config.ts` and `workspace-checks.config.json`.
 
 Every failure ends with a `Fix:` line naming the step that clears it. [The command line](/docs/command-line) lists what each exit code means.
