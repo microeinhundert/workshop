@@ -1,7 +1,7 @@
 import { checkConstructor, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect, pipe, String } from 'effect';
 
-import { ownDocuments } from '#src/features/docs/lib/own-documents.ts';
+import { ownDocuments } from '#src/shared/lib/own-documents.ts';
 
 /**
  * The most characters a line of a document may hold.

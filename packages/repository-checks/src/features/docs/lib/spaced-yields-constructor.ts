@@ -1,8 +1,8 @@
 import { checkConstructor, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect } from 'effect';
 
-import { ownDocuments } from '#src/features/docs/lib/own-documents.ts';
 import { spacedYieldLines } from '#src/features/docs/lib/spaced-yields.ts';
+import { ownDocuments } from '#src/shared/lib/own-documents.ts';
 
 /**
  * How to keep an example's `yield*`: a generator around it, inside which the formatter reads it as a delegation.

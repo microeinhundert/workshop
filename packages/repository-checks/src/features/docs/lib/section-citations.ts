@@ -1,5 +1,7 @@
 import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 
+import { type ProseLine, proseLines } from '#src/shared/lib/prose-lines.ts';
+
 /**
  * A reference to a section of a document: the document as written (empty for the document that holds a link), the
  * anchor, and the line it stands on, numbered from 1.
@@ -9,11 +11,6 @@ export interface SectionReference {
   readonly line: number;
   readonly target: string;
 }
-
-/**
- * The start of a code fence, which opens or closes a code block.
- */
-const FENCE = /^\s*(?:```|~~~)/u;
 
 /**
  * An ATX heading: its text, without the closing hashes.
@@ -56,60 +53,6 @@ const TAG = /<[^>]+>/gu;
  * numbers, connector punctuation, spaces and hyphens.
  */
 const DROPPED = /[^\p{L}\p{M}\p{N}\p{Pc} -]/gu;
-
-/**
- * The lines of a document outside its code blocks, each with its number from 1.
- */
-interface ProseLine {
-  readonly line: number;
-  readonly text: string;
-}
-
-/**
- * Where the reading of a document stands after a line: inside a code block or not, and the prose lines so far.
- */
-interface Reading {
-  readonly inFence: boolean;
-  readonly prose: readonly ProseLine[];
-}
-
-/**
- * Reads one line of a document: a fence opens or closes a code block, and a line outside one is prose.
- */
-const readLine = (reading: Reading, prose: ProseLine): Reading => {
-  if (FENCE.test(prose.text)) {
-    return {
-      ...reading,
-      inFence: !reading.inFence,
-    };
-  }
-
-  if (reading.inFence) {
-    return reading;
-  }
-
-  return {
-    ...reading,
-    prose: Array.append(reading.prose, prose),
-  };
-};
-
-/**
- * The lines of a document outside its code blocks.
- */
-const proseLines = (text: string): readonly ProseLine[] => {
-  const start: Reading = {
-    inFence: false,
-    prose: [],
-  };
-
-  return Array.reduce(String.split(text, '\n'), start, (reading, line, index) => {
-    return readLine(reading, {
-      line: index + 1,
-      text: line,
-    });
-  }).prose;
-};
 
 /**
  * The anchor GitHub gives a heading's text, before a repeated one is numbered.

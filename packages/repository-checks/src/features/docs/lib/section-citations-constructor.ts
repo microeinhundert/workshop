@@ -1,8 +1,8 @@
 import { checkConstructor, NoOptionsSchema, type TextFile } from '@microeinhundert/workspace-checks';
 import { Array, Effect, HashMap, HashSet, Option, pipe, String, Tuple } from 'effect';
 
-import { isDocument, ownDocuments } from '#src/features/docs/lib/own-documents.ts';
 import { linkedDocument, sectionAnchors, sectionCitations, sectionLinks, type SectionReference } from '#src/features/docs/lib/section-citations.ts';
+import { isDocument, ownDocuments } from '#src/shared/lib/own-documents.ts';
 
 /**
  * How to repair a citation whose section is gone.
