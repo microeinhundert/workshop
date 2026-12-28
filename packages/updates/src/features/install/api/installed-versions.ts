@@ -50,7 +50,7 @@ interface VersionFolder<Listed extends Version> {
  * The folders of the installed Versions, whether they fit and are whole or not, none where nothing was ever installed.
  * What stands beside them under another name than the number its record holds is no Version, whatever it holds: a copy
  * that a person made of one would be taken for the Version itself, whose folder may be gone. A folder without a
- * readable record is one, since nobody but the installation names a folder by a number alone.
+ * readable record counts as one, or a broken installation that is never fetched again would stay for good.
  */
 const versionFolders = Effect.fnUntraced(function* <Listed extends Version>({ record }: StoredProduct<Listed>) {
   const fileSystem = yield* FileSystem.FileSystem;
