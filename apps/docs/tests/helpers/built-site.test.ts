@@ -3,40 +3,9 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { recordSourcesAtStart, takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
 import { SHELL_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { APP, builtRepository } from '#tests/helpers/built-repository.ts';
 import { builtSiteOf, selectPagePaths } from '#tests/helpers/built-site.ts';
-
-/**
- * The docs app of the project `atlas`, below the repository's root.
- */
-const APP = 'projects/atlas/apps/docs';
-
-/**
- * A repository with the docs app of the project `atlas`, built: its page, its example, its own source and one of the
- * docs shell, the built site, and the record of the sources a build writes beside it.
- */
-const builtRepository = Effect.fn('builtRepository')(function* () {
-  const path = yield* Path.Path;
-
-  const root = yield* temporaryDirectory({
-    [`${APP}/content/page.mdx`]: '# Page',
-    [`${APP}/dist/pages/index.html`]: '<html/>',
-    [`${APP}/examples/config.ts`]: 'export {};',
-    [`${APP}/src/app/contribution.ts`]: 'export {};',
-    'apps/docs/src/app/app.css': 'body {}',
-  });
-
-  const app = path.join(root, APP);
-
-  yield* recordSourcesAtStart(app);
-  yield* takeRecordedSources(app, path.join(app, 'dist', SOURCE_HASHES_FILE));
-
-  return {
-    app,
-    root,
-  };
-});
 
 layer(NodeServices.layer)('built-site', (it) => {
   it.effect('fails with the command that builds the site when the app has none', () => {
@@ -52,15 +21,26 @@ layer(NodeServices.layer)('built-site', (it) => {
     });
   });
 
-  it.effect('gives the folder of the built site below the docs app, one without an index page too, which is no site to compare', () => {
+  it.effect('gives the folder of the built site below the docs app', () => {
+    return Effect.gen(function* () {
+      const { app } = yield* builtRepository();
+
+      const site = yield* builtSiteOf(app);
+
+      assert.strictEqual(site, `${app}/dist/pages`);
+    });
+  });
+
+  it.effect('fails with the command that builds the site when it has no index page, as a build that broke off leaves it', () => {
     return Effect.gen(function* () {
       const app = yield* temporaryDirectory({
         'dist/pages/404.html': '<html/>',
       });
 
-      const site = yield* builtSiteOf(app);
+      const failure = yield* Effect.flip(builtSiteOf(app));
 
-      assert.strictEqual(site, `${app}/dist/pages`);
+      assert.include(failure.message, 'has no index page');
+      assert.include(failure.message, 'npm run build');
     });
   });
 

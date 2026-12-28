@@ -1,6 +1,6 @@
-import { Effect, FileSystem, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Path, String } from 'effect';
 
-import { stageSources } from '#src/shared/lib/named-sources.ts';
+import { sourcesAmong, stageSources } from '#src/shared/lib/named-sources.ts';
 import { type FileText, fileText } from '#src/shared/model/file-text.ts';
 
 /**
@@ -43,10 +43,11 @@ export const writeSource = Effect.fnUntraced(function* ({ held, place }: SourceF
 });
 
 /**
- * Reads every C++, C# and HLSL file of the stage, sorted by path; fails as {@link stageSources} does.
+ * Reads the C++, C# and HLSL files of the stage, sorted by path: every one, failing as {@link stageSources} does, or
+ * where names are given those alone that are among them ({@link sourcesAmong}).
  */
-export const readSources = Effect.fn('readSources')(function* (root: string) {
-  const files = yield* stageSources(root);
+export const readSources = Effect.fn('readSources')(function* (root: string, names: readonly string[] = []) {
+  const files = yield* Array.isReadonlyArrayEmpty(names) ? stageSources(root) : sourcesAmong(root, names);
 
   return yield* Effect.forEach(files, readSource(root), {
     concurrency: 1,

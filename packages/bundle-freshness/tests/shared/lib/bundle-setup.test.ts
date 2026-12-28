@@ -64,7 +64,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
     });
   });
 
-  it.effect('says before the build that it rebuilds the bundle, and why', () => {
+  it.effect('says before the build that it builds the kit, and why', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const root = yield* builtPackage;
@@ -86,9 +86,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
         ),
       );
 
-      assert.deepStrictEqual(printed.logLines, [
-        `${path.basename(root)}: rebuilding the stale bundle (\`npm run build\` shows the build output); the check found: dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build. This is no failure: the run reads ${path.basename(root)}'s build, and goes on once it is rebuilt.`,
-      ]);
+      assert.deepStrictEqual(printed.logLines, [`${path.basename(root)}: building the kit before this run, which reads the kit's build: src/app/cli.ts differs from what dist/cli.mjs was built from.`]);
     });
   });
 
@@ -102,7 +100,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
     });
   });
 
-  it.effect('hands the tests what differs where the bundle is stale', () => {
+  it.effect('hands the tests what differs where the bundle is stale, and what to do about it', () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
       yield* writeFiles(root, {
@@ -111,7 +109,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
 
       const text = yield* bundleProblemText(root, STAGED_CONFIG);
 
-      assert.include(text, 'src/app/cli.ts differs');
+      assert.strictEqual(text, 'dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build.');
     });
   });
 

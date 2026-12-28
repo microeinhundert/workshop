@@ -1,17 +1,4 @@
-import {
-  bracedPlaceholders,
-  type ConfigFile,
-  type DeclaringFolders,
-  invalidConfig,
-  loosenedConfig,
-  mergeEntries,
-  overriddenEntries,
-  relativeFileLoosenings,
-  requireConstructor,
-  requireUniqueIds,
-  undecodableOptions,
-  unknownPlaceholders,
-} from '@microeinhundert/kit-foundation';
+import { bracedPlaceholders, type ConfigFile, type DeclaringFolders, invalidConfig, loosenedConfig, mergeEntries, overriddenEntries, relativeFileLoosenings, requireConstructor, requireUniqueIds, unknownPlaceholders } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, Function, Option, pipe, Record, Struct } from 'effect';
 
 import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
@@ -20,6 +7,7 @@ import { overrideLoosenings, type PolicySettings, repeatedPolicyId, scopeLooseni
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor, RuleEntry } from '#src/features/config/model/policy-constructor.ts';
+import { optionsProblem } from '#src/features/config/model/removed-options.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { requireKinds } from '#src/features/project/model/project-kinds.ts';
 import type { ProjectSettings } from '#src/features/project/model/project-settings.ts';
@@ -67,7 +55,7 @@ interface OverridingPair {
  * Each way a local entry loosens the extended configuration's entry with its id, each naming the Policy.
  */
 const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, pair: OverridingPair) {
-  const { central, folders, local } = pair;
+  const { central, centralFile, folders, local } = pair;
 
   if (!isPolicyEntry(central) || !isPolicyEntry(local) || central.use !== local.use) {
     return [`Policy ${central.id} is replaced instead of tightened: only an entry of the same constructor may override it, changing its options, fail mode or timeout`];
@@ -75,7 +63,11 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
 
   const constructor = yield* entryConstructor(constructors, file, central);
 
-  const options = yield* optionLoosenings(constructor, file, pair);
+  const options = yield* optionLoosenings(constructor, file, {
+    central,
+    centralFile,
+    local,
+  });
 
   return Array.map(
     [
@@ -241,13 +233,16 @@ const entryOverride = (entry: PolicyEntry) => {
 };
 
 /**
- * The entry a constructor builds its rule for, with the folder of the configuration file that names it when known.
+ * The entry a constructor builds its rule for, with its fail mode and timeout, its own or the constructor's, and the
+ * folder of the configuration file that names it when known.
  */
-const ruleEntryOf = (file: EntriesConfigFile, entry: PolicyEntry): RuleEntry => {
+const ruleEntryOf = (file: EntriesConfigFile, constructor: PolicyConstructor, entry: PolicyEntry): RuleEntry => {
+  const settled = Struct.assign(entry, entrySettings(constructor, entry));
+
   return Option.match(Record.get(file.entryFolders, entry.id), {
-    onNone: Function.constant(entry),
+    onNone: Function.constant(settled),
     onSome: (configFolder) => {
-      return Struct.assign(entry, {
+      return Struct.assign(settled, {
         configFolder,
       });
     },
@@ -266,9 +261,9 @@ const entryRule = Effect.fnUntraced(function* (file: EntriesConfigFile, construc
     return yield* invalidConfig(HARNESS_KIT_TOOL, file, `the hint of ${entry.id} names ${bracedPlaceholders(unknown)}, which ${entry.use} does not fill (it fills ${bracedPlaceholders(known)})`);
   }
 
-  const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(
+  const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, constructor, entry))).pipe(
     Effect.mapError((error) => {
-      return invalidConfig(HARNESS_KIT_TOOL, file, undecodableOptions(entry.id, error));
+      return invalidConfig(HARNESS_KIT_TOOL, file, optionsProblem(entry, error));
     }),
   );
 

@@ -34,7 +34,7 @@ const optionValues = (invocation: GitInvocation, name: string) => {
  * parser knows stand in its words: one whose value it could not know. A path that holds a `$` of its own (`'$x'`) reads
  * as unknown too.
  */
-const unknownPath = (path: string) => {
+const isUnknownPath = (path: string) => {
   if (pipe(path, String.startsWith('~'))) {
     return true;
   }
@@ -54,7 +54,7 @@ const locatedWords = (command: ScreenedCommand) => {
 
 /**
  * The folder a git command runs in: its shell folder moved by each `-C`; an absolute `-C` places a command whose shell
- * folder is unknown, and one whose value cannot be known ({@link unknownPath}) leaves it unplaced. The path is
+ * folder is unknown, and one whose value cannot be known ({@link isUnknownPath}) leaves it unplaced. The path is
  * normalised once, after every move: a `..` climbs the same folder then.
  */
 const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
@@ -65,7 +65,7 @@ const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
   }
 
   const written = Array.reduce(targets, cwd, (folder, target) => {
-    if (unknownPath(target)) {
+    if (isUnknownPath(target)) {
       return Option.none();
     }
 
@@ -107,7 +107,7 @@ const pointedPath = (command: GitCommandParts, option: string, variable: string)
     return Record.get(command.command.environment, variable);
   });
 
-  return Option.flatMap(Option.filter(given, Predicate.not(unknownPath)), (path) => {
+  return Option.flatMap(Option.filter(given, Predicate.not(isUnknownPath)), (path) => {
     if (pipe(path, String.startsWith('/'))) {
       return Option.some(resolvedPath('/', path));
     }

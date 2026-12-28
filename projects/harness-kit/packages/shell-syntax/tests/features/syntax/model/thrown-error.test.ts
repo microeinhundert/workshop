@@ -86,14 +86,14 @@ const limitOf = Function.flow(Result.getFailure, Option.flatMap(engineLimit));
 /**
  * An answer no call stack holds the way to.
  */
-const bottomless = (): boolean => {
-  return !bottomless();
+const isBottomless = (): boolean => {
+  return !isBottomless();
 };
 
 /**
  * A text whose check overflows the call stack.
  */
-const OverflowingText = Schema.String.pipe(Schema.check(Schema.makeFilter(bottomless)));
+const OverflowingText = Schema.String.pipe(Schema.check(Schema.makeFilter(isBottomless)));
 
 /**
  * A node with such a text, as the syntax tree's are made.
@@ -204,7 +204,7 @@ describe('A thrown error', () => {
 
   it.effect('finds a limit behind any reason of a cause, a failure Effect makes a defect of before it', () => {
     return Effect.gen(function* () {
-      const overflow = Effect.sync(bottomless);
+      const overflow = Effect.sync(isBottomless);
 
       const causes = yield* Effect.forEach(
         [Effect.fail('an issue').pipe(Effect.ensuring(overflow)), Effect.die(cyclic()).pipe(Effect.ensuring(overflow)), overflow],
@@ -226,7 +226,7 @@ describe('A thrown error', () => {
   });
 
   it('names each limit of the engine a line may exceed: the call stack, a string and a pattern', () => {
-    const limits = [limitOf(Result.try(bottomless)), limitOf(tooLongString), limitOf(tooLargePattern), engineLimit(overflownLiteral)];
+    const limits = [limitOf(Result.try(isBottomless)), limitOf(tooLongString), limitOf(tooLargePattern), engineLimit(overflownLiteral)];
 
     assert.deepStrictEqual(limits, [
       Option.some('RangeError: Maximum call stack size exceeded'),

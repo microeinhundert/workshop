@@ -8,6 +8,6 @@ The documentation of programming the Perihelion stage: guides to its lights, its
 
 ## Development
 
-`npm test` builds the pages where `dist/pages` is missing. The built-site suites need Chromium (`npx playwright install --only-shell chromium`, once). One suite runs from the repository root with `npx vp test <file> --root projects/perihelion/apps/docs`.
+`npm test` builds the site first where `dist/pages` is missing or older than the pages, examples and code it is built from. The built-site suites need Chromium (`npx playwright install --only-shell chromium`, once). One suite runs from the repository root with `npx vp test <file> --root projects/perihelion/apps/docs`.
 
 Its [`AGENTS.md`](AGENTS.md) says how the docs are kept true to the stage and how the guides are laid out.

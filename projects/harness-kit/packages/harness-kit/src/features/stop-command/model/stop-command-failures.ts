@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * A stop command could not run, or was stopped by a signal; its message names the command and why.
+ * A stop command could not run, was stopped by a signal, or did not end in time where its Policy fails open; its
+ * message names the command and why.
  */
 export class StopCommandFailed extends Schema.TaggedError<
   StopCommandFailed,

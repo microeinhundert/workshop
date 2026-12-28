@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/
 
 import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isServiceCall } from '../../shared/lib/effect/service-call-generator.ts';
-import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -68,7 +68,7 @@ const receivingInvocation = (node: InspectedFunction) => {
     Option.fromNullishOr(node.parent),
     Option.filter(isInvocation),
     Option.filter((invocation) => {
-      return listContainsNode(invocation.arguments, node);
+      return listsNode(invocation.arguments, node);
     }),
   );
 };

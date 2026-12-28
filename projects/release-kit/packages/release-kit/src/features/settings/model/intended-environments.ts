@@ -135,7 +135,7 @@ export const requiredSecrets = (config: ReleaseConfig) => {
  * Whether the part of an environment's name after `<project>/` is a lane instance of a template: the template's text
  * around `{number}`, with a number in its place.
  */
-const instanceOf = (rest: string) => {
+const isInstanceOf = (rest: string) => {
   return (template: string) => {
     const [prefix, ...after] = String.split(template, NUMBER_PLACEHOLDER);
     const suffix = Array.join(after, NUMBER_PLACEHOLDER);
@@ -168,7 +168,7 @@ export const isLaneInstance = (config: ReleaseConfig): Predicate.Predicate<strin
   const project = `${config.name}/`;
 
   return (environment) => {
-    return pipe(environment, String.startsWith(project)) && Array.some(templates, instanceOf(pipe(environment, String.slice(project.length))));
+    return pipe(environment, String.startsWith(project)) && Array.some(templates, isInstanceOf(pipe(environment, String.slice(project.length))));
   };
 };
 
@@ -243,18 +243,18 @@ const reviewerKeys = (reviewers: readonly Reviewer[]) => {
 /**
  * Whether two sets of reviewers are the same people and teams, in any order.
  */
-const sameReviewers = (first: readonly Reviewer[], second: readonly Reviewer[]) => {
+const areSameReviewers = (first: readonly Reviewer[], second: readonly Reviewer[]) => {
   return sameTexts(reviewerKeys(first), reviewerKeys(second));
 };
 
 /**
  * Whether an environment, where it exists, lacks the given protection.
  */
-export const protectionDiffers = (actual: Option.Option<Environment>, protection: EnvironmentProtection) => {
+export const lacksProtection = (actual: Option.Option<Environment>, protection: EnvironmentProtection) => {
   return Option.match(actual, {
     onNone: Function.constTrue,
     onSome: (environment) => {
-      return environment.refMode !== protection.refMode || !sameReviewers(environment.reviewers, protection.reviewers);
+      return environment.refMode !== protection.refMode || !areSameReviewers(environment.reviewers, protection.reviewers);
     },
   });
 };

@@ -1,40 +1,23 @@
 import { absentWhenUnreadable, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { executableOnPath, firstExecutable } from '#src/shared/api/program-lookup.ts';
-import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { findProgram, programVariables } from '#src/shared/api/program-lookup.ts';
 
 /**
- * The `PATH` of the environment the hook runs in, which Claude Code gives it from the session's start; none when unset.
+ * Whether the program of the given name is installed: the name itself when it holds a `/`, else an executable file of
+ * that name in a folder of `PATH`.
  */
-export const searchPath = sessionVariable('PATH');
+export const isInstalled = (name: string) => {
+  return Effect.map(findProgram(name, [name]), Option.isSome);
+};
 
 /**
- * Where the program of the given name is: the name itself when it holds a `/`, else the first executable file of that
- * name in a folder of the given `PATH`; none when it is not installed.
+ * What a tool's version command prints, standard output then standard error, run without a shell with the hook's `PATH`
+ * so it finds the program {@link isInstalled} found; none when it exits with anything but 0.
  */
-export const findProgram = Effect.fn('findProgram')(function* (name: string, pathValue: Option.Option<string>) {
-  if (pipe(name, String.includes('/'))) {
-    return yield* firstExecutable([name]);
-  }
-
-  return yield* executableOnPath(name, pathValue);
-});
-
-/**
- * What a tool's version command prints, standard output then standard error, run without a shell with the given `PATH`
- * so it finds the program {@link findProgram} found; none when it exits with anything but 0.
- */
-export const versionOutput = Effect.fn('versionOutput')(function* (command: readonly [string, ...string[]], pathValue: Option.Option<string>) {
-  const env = Option.match(pathValue, {
-    onNone: Function.constant({}),
-    onSome: (value) => {
-      return {
-        PATH: value,
-      };
-    },
-  });
+export const versionOutput = Effect.fn('versionOutput')(function* (command: readonly [string, ...string[]]) {
+  const env = yield* programVariables;
 
   const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(Array.headNonEmpty(command), Array.tailNonEmpty(command), {

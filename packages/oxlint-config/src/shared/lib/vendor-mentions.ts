@@ -4,7 +4,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { VENDOR_PROGRAMS } from '../model/vendors.ts';
 import { memberName } from './member-name.ts';
 import { ancestorsBelowProgram } from './node-ancestors.ts';
-import { listContainsNode } from './node-types.ts';
+import { listsNode } from './node-types.ts';
 import { staticKeyName } from './static-name.ts';
 
 /**
@@ -114,7 +114,7 @@ const isDocumentation = (nodes: readonly ESTree.Node[]): boolean => {
         return (
           callsMember(call, DOCUMENTING_CALLS) &&
           Option.exists(Array.last(call.arguments), (documentation) => {
-            return listContainsNode(nodes, documentation);
+            return listsNode(nodes, documentation);
           })
         );
       }),

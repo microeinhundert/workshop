@@ -8,7 +8,7 @@ description: Prove what your configuration refuses and lets through with runHook
 <Callout title="Before you start">
 
 - A `harness.config.ts` to test, and a test runner. The example uses [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), whose `it.effect` runs an Effect as a test.
-- `runHook` runs every Policy of the configuration and the Policies that act after the answer.
+- `runHook` runs every Policy of the configuration and the Policies that act after the decision.
 - `runHook` runs commands and git where the call says. A test of a stop check or a session-start check needs a temporary repository of its own.
 
 </Callout>

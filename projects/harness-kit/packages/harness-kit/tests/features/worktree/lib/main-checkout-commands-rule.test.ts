@@ -5,7 +5,7 @@ import { Array, Effect, Option, Path, Result } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
-import { inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { isInMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { decide, denial, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -87,6 +87,19 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
     });
   });
 
+  it.effect('leaves an argument with an equals sign as it is in the reason and the fix, and quotes a program that would assign', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const option = yield* decide(worktree, `cd ${main} && OPTIONS=--a=b tsc --outDir=${worktree}/dist`);
+      const program = yield* decide(worktree, `cd ${main} && 'MODE=strict' run`);
+
+      assert.include(Option.getOrThrow(denial(option)).reason, `\`tsc --outDir=${worktree}/dist\` runs in the main checkout`);
+      assert.strictEqual(Option.getOrThrow(denial(option)).fix, `cd ${worktree} && OPTIONS=--a=b tsc --outDir=${worktree}/dist`);
+      assert.strictEqual(Option.getOrThrow(denial(program)).fix, `cd ${worktree} && 'MODE=strict' run`);
+    });
+  });
+
   it.effect('writes the fix as a command line that runs as written, a newline inside a word included', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithTwoWorktrees();
@@ -119,7 +132,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
       const optioned = yield* decide(worktree, `GIT_PAGER=cat git -C ${main} -c core.pager=less log`);
       const other = yield* decide(worktree, `cd ${main} && make -C sub all`);
 
-      assert.strictEqual(Option.getOrThrow(denial(optioned)).fix, `GIT_PAGER=cat git -C ${worktree} -c 'core.pager=less' log`);
+      assert.strictEqual(Option.getOrThrow(denial(optioned)).fix, `GIT_PAGER=cat git -C ${worktree} -c core.pager=less log`);
       assert.strictEqual(Option.getOrThrow(denial(other)).fix, `cd ${worktree} && make -C sub all`);
     });
   });
@@ -153,8 +166,8 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
         worktrees: [],
       };
 
-      assert.isFalse(inMainCheckout(path, '/repo/.claude/worktrees/agent/src', checkouts));
-      assert.isTrue(inMainCheckout(path, '/repo/src', checkouts));
+      assert.isFalse(isInMainCheckout(path, '/repo/.claude/worktrees/agent/src', checkouts));
+      assert.isTrue(isInMainCheckout(path, '/repo/src', checkouts));
     });
   });
 

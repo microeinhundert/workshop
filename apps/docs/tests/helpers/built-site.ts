@@ -1,87 +1,29 @@
 import { Array, Config, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
+import { siteProblem } from '#src/shared/lib/site-problem.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
-import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { BUILT_SITE, INDEX_FILE } from '#src/shared/model/site-sources.ts';
 import { PageFilterMatchesNothing, SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
- * The folder the build lays the site out in, below the docs app, as GitHub Pages serves it below the base path. The
- * shared suites read it below the working directory, where a docs app's test run is; a suite that names its app
- * resolves it from its own file with `builtSiteOf`.
- */
-export const BUILT_SITE = 'dist/pages';
-
-/**
- * The file of a folder that Pages serves at the folder's path.
- */
-const INDEX_FILE = 'index.html';
-
-/**
- * The first file the site of a docs app is built from whose content differs from what the build recorded, where the
- * site, in the given folder, has an index page; none where it has no index page, which is no site built. A build with
- * no record counts as changed.
- */
-const changedSource = Effect.fn('changedSource')(function* (app: string, folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const indexed = yield* fileSystem.exists(path.join(folder, INDEX_FILE));
-
-  if (!indexed) {
-    return Option.none();
-  }
-
-  return yield* changedSinceBuild(path.join(path.dirname(folder), SOURCE_HASHES_FILE), app);
-});
-
-/**
- * Fails with the command that rebuilds the site when a source file changed since the build, or when the build has no
- * record of its sources, which a missing record of hashes (`changedSinceBuild` names it as the changed file) means.
- */
-const failWhenStale = Effect.fn('failWhenStale')(function* (folder: string, changed: Option.Option<string>) {
-  const path = yield* Path.Path;
-
-  if (
-    Option.exists(changed, (file) => {
-      return path.basename(file) === SOURCE_HASHES_FILE;
-    })
-  ) {
-    return yield* SiteNotBuilt.make({
-      message: `${folder} records no hashes of the files it is built from (${SOURCE_HASHES_FILE} is missing beside it, as in a build of before the record or a partial \`dist/\`): the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
-    });
-  }
-
-  if (Option.isSome(changed)) {
-    return yield* SiteNotBuilt.make({
-      message: `${folder} is older than the files it is built from (${changed.value} differs from the build): the suites of the built site read the build, so rebuild it with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
-    });
-  }
-});
-
-/**
  * The folder of the built site of a docs app, given the app's folder. Fails with the command that builds the site when
- * that folder is missing, as it is in a checkout that has not been built, instead of the bare `ENOENT` of reading it or
- * the 404 of serving it; and when the content of a file the site is built from, the app's or the shell's, is not what
- * the build recorded, since a suite would then judge a site the change is not in. The times of the files are no
- * measure: a checkout and a cache restore set them anew.
+ * the site is missing or built from other files than the current ones (`siteProblem`), instead of the bare `ENOENT` of
+ * reading it or the 404 of serving it, and since a suite would else judge a site the change is not in. `npm test`
+ * builds such a site first (`buildSiteIfStale`); a run of Vitest alone does not. The shared suites read the site below
+ * the working directory, where a docs app's test run is; a suite that names its app passes the folder from its own
+ * file.
  */
 export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = path.join(app, BUILT_SITE);
-  const built = yield* fileSystem.exists(folder);
+  const problem = yield* siteProblem(app);
 
-  if (!built) {
+  if (Option.isSome(problem)) {
     return yield* SiteNotBuilt.make({
-      message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
+      message: `${problem.value}: the suites of the built site read the build, so build it first with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
     });
   }
 
-  const changed = yield* changedSource(app, folder);
-
-  yield* failWhenStale(folder, changed);
-
-  return folder;
+  return path.join(app, BUILT_SITE);
 });
 
 /**

@@ -49,7 +49,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
     });
   });
 
-  it.effect('names the source whose content changed since the build, and says to build', () => {
+  it.effect('names the source whose content changed since the build', () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
       yield* writeFiles(root, {
@@ -58,16 +58,11 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* kitBundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(
-        problem,
-        Option.some(
-          'dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, and the bundled-bin tests run the bundle, so run `npm run build` in projects/harness-kit/packages/harness-kit first (turbo builds it before the tests).',
-        ),
-      );
+      assert.deepStrictEqual(problem, Option.some('src/app/cli.ts differs from what dist/cli.mjs was built from'));
     });
   });
 
-  it.effect('names a source added since the build, and asks to build a bundle without the hashes of its sources', () => {
+  it.effect('names a source added since the build, and the missing hashes of a bundle without them', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -80,12 +75,12 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
       yield* fileSystem.remove(path.join(root, SOURCE_HASHES_FILE));
       const unhashed = yield* kitBundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(Option.map(added, String.includes('src/app/added.ts differs')), Option.some(true));
-      assert.deepStrictEqual(Option.map(unhashed, String.startsWith('dist is not current, run build: dist/sources.sha256, which says what it was built from, is missing')), Option.some(true));
+      assert.deepStrictEqual(added, Option.some('src/app/added.ts differs from what dist/cli.mjs was built from'));
+      assert.deepStrictEqual(unhashed, Option.some('dist/sources.sha256, which says what it was built from, is missing'));
     });
   });
 
-  it.effect('names a chunk of another build that a cache restore left in dist, and says to build', () => {
+  it.effect('names a chunk of another build that a cache restore left in dist', () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
       // The cache restore of a newer build: its files and its lists replace the same names, and the older build's chunk
@@ -96,7 +91,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* kitBundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(Option.map(problem, String.startsWith('dist is not current, run build: dist/rule-OLD.mjs is not among the files the build listed in dist/files.txt, another build left it')), Option.some(true));
+      assert.deepStrictEqual(Option.map(problem, String.startsWith('dist/rule-OLD.mjs is not among the files the build listed in dist/files.txt, another build left it')), Option.some(true));
     });
   });
 
@@ -109,11 +104,11 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* kitBundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(Option.map(problem, String.startsWith('dist is not current, run build: dist/.compile-cache/v1/abc is not among the files the build listed')), Option.some(true));
+      assert.deepStrictEqual(Option.map(problem, String.startsWith('dist/.compile-cache/v1/abc is not among the files the build listed')), Option.some(true));
     });
   });
 
-  it.effect('names a listed file that is missing, and asks to build a bundle without the list of its files', () => {
+  it.effect('names a listed file that is missing, and the missing list of a bundle without one', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -127,12 +122,12 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
       yield* fileSystem.remove(path.join(root, 'dist', 'files.txt'));
       const unlisted = yield* kitBundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(Option.map(missing, String.includes('dist/rule-NEW.mjs, which the build listed in dist/files.txt, is missing')), Option.some(true));
-      assert.deepStrictEqual(Option.map(unlisted, String.startsWith('dist is not current, run build: dist/files.txt, which lists what the build wrote, is missing')), Option.some(true));
+      assert.deepStrictEqual(missing, Option.some('dist/rule-NEW.mjs, which the build listed in dist/files.txt, is missing'));
+      assert.deepStrictEqual(unlisted, Option.some('dist/files.txt, which lists what the build wrote, is missing'));
     });
   });
 
-  it.effect('says to build a bundle that was never built', () => {
+  it.effect('says that a bundle that was never built is not built', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         'src/app/cli.ts': '',
@@ -140,7 +135,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* kitBundleProblem(root, ['src']);
 
-      assert.deepStrictEqual(problem, Option.some('dist/cli.mjs is not built, and the bundled-bin tests run the bundle, so run `npm run build` in projects/harness-kit/packages/harness-kit first (turbo builds it before the tests).'));
+      assert.deepStrictEqual(problem, Option.some('dist/cli.mjs is not built'));
     });
   });
 

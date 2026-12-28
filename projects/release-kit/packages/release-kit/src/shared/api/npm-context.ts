@@ -22,7 +22,7 @@ const CREDENTIAL_CODES = ['E401', 'E403', 'ENEEDAUTH'];
 /**
  * Whether npm refused a command for its credentials.
  */
-export const refusedCredentials = (run: NpmRun) => {
+export const isCredentialRefusal = (run: NpmRun) => {
   return Option.exists(run.code, (code) => {
     return Array.contains(CREDENTIAL_CODES, code);
   });

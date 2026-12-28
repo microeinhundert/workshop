@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing';
 import { captureException, captureMessage, flush } from '#src/app/sentry.ts';
 import { markInternal } from '#src/shared/lib/sentry-internal.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
-import { runWithSentry, type SentryAnswer, sentText } from '#tests/helpers/recording-sentry.ts';
+import { holdsText, runWithSentry, type SentryAnswer } from '#tests/helpers/recording-sentry.ts';
 
 /**
  * Two errors captured one after the other, the second once the first was answered.
@@ -72,7 +72,7 @@ describe('the transport', () => {
       );
 
       assert.strictEqual(sent.length, 2);
-      assert.isTrue(sentText(sent, 'third'));
+      assert.isTrue(holdsText(sent, 'third'));
     });
   });
 
@@ -146,8 +146,8 @@ describe('the transport', () => {
         enableLogs: true,
       });
 
-      assert.isTrue(sentText(sent, 'cart_expired'));
-      assert.isFalse(sentText(sent, 'sentry_envelope_dropped'));
+      assert.isTrue(holdsText(sent, 'cart_expired'));
+      assert.isFalse(holdsText(sent, 'sentry_envelope_dropped'));
     });
   });
 });

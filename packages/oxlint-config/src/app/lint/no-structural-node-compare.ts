@@ -31,7 +31,7 @@ const isAnnotatedNode = (sourceCode: SourceCode, argument: ESTree.Argument): boo
 };
 
 /**
- * Requires nodes of the syntax tree to be compared by identity (`containsNode` and `listContainsNode` of
+ * Requires nodes of the syntax tree to be compared by identity (`containsNode` and `listsNode` of
  * `node-types.ts`), not with `Option.contains`, `Array.contains` or `Equal.equals`, which compare structure: a node
  * links to its parent, so the comparison walks the whole tree through the links, and caches its result on objects that
  * a later mutation of the tree can leave stale. It reads the arguments that are a binding annotated with an `ESTree`
@@ -68,7 +68,7 @@ export const noStructuralNodeCompare = defineRule({
     },
     messages: {
       structuralNodeCompare:
-        'This compares syntax-tree nodes by structure, which walks the tree through the parent links and caches on objects a later edit can leave stale. Compare them by identity: `containsNode(option, node)` for an `Option` and `listContainsNode(nodes, node)` for a list, from `shared/lib/node-types.ts`, or `===` for two nodes.',
+        'This compares syntax-tree nodes by structure, which walks the tree through the parent links and caches on objects a later edit can leave stale. Compare them by identity: `containsNode(option, node)` for an `Option` and `listsNode(nodes, node)` for a list, from `shared/lib/node-types.ts`, or `===` for two nodes.',
     },
     type: 'problem',
   },

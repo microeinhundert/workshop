@@ -9,7 +9,7 @@ import { isConstruction, isShownNoFailure } from '../../shared/lib/effect/failur
 import { alternativesOf } from '../../shared/lib/effect/held-values.ts';
 import { lostCauses } from '../../shared/lib/effect/lost-causes.ts';
 import { constructedObject } from '../../shared/lib/effect/object-constructions.ts';
-import { isFunctionLike, isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
+import { isFunctionLike, isNodeOfType, listsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { returnedExpressions } from '../../shared/lib/returned-expressions.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
@@ -188,7 +188,7 @@ const failuresOf = (references: References, returned: ESTree.Node): readonly EST
  */
 const isOtherEffect = ({ call, references }: HandlerCall, returned: ESTree.Node): boolean => {
   const unwrapped = unwrapSyntax<ESTree.Node>(returned);
-  const isGivenToFail = !listContainsNode(failuresOf(references, returned), unwrapped);
+  const isGivenToFail = !listsNode(failuresOf(references, returned), unwrapped);
 
   if (isGivenToFail || !isReferenceTo(references, call.callee, EFFECT_HANDLERS)) {
     return false;

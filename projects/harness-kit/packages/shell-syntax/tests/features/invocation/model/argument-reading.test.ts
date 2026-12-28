@@ -100,6 +100,19 @@ describe('readArguments', () => {
     );
   });
 
+  it('reads the value only the own word of an option carries, wherever the option stands in a cluster', () => {
+    const grammar = argumentGrammar(['-I'], {
+      attached: true,
+      clusters: true,
+      ownValue: /^(?:d:.*|i.*|0x[\dA-F]+)/u,
+    });
+
+    assert.deepStrictEqual(summary(['-wd:Trace', '-dn', '-i', '-ni.bak', '-0xFFn', '-Id:in', 'file', '--', '-i.bak'], grammar), {
+      operands: ['file', '-i.bak'],
+      options: ['-w', '-d=:Trace', '-d', '-n', '-i', '-n', '-i=.bak', '-0=xFF', '-n', '-I=d:in'],
+    });
+  });
+
   it('stops at the first operand when the grammar says so, leaving every word from it on unread', () => {
     assert.deepStrictEqual(
       summary(

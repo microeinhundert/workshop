@@ -5,12 +5,14 @@ import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferConstructorCallback } from '../prefer-constructor-callback.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
+import { preferEffectDelay } from '../prefer-effect-delay.ts';
 import { preferEffectFindFirstFilter } from '../prefer-effect-find-first-filter.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFilterFromPredicate } from '../prefer-filter-from-predicate.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
 import { preferFromOptionOnNone } from '../prefer-from-option-on-none.ts';
+import { preferJsonGuard } from '../prefer-json-guard.ts';
 import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
@@ -56,6 +58,10 @@ export const effectPreferRules: RuleTable = {
     level: 'error',
     rule: preferContainsWith,
   },
+  'prefer-effect-delay': {
+    level: 'error',
+    rule: preferEffectDelay,
+  },
   'prefer-effect-find-first-filter': {
     level: 'error',
     rule: preferEffectFindFirstFilter,
@@ -79,6 +85,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-from-option-on-none': {
     level: 'error',
     rule: preferFromOptionOnNone,
+  },
+  'prefer-json-guard': {
+    level: 'error',
+    rule: preferJsonGuard,
   },
   'prefer-lift-throwable': {
     level: 'error',

@@ -10,19 +10,19 @@ import { Effect, Schema } from 'effect';
 export const MainCheckoutCommandsOptionsSchema = Schema.Struct({
   decision: Schema.Literals(['ask', 'deny'])
     .annotate({
-      description: 'What the Policy answers for a command that runs in the main checkout: `deny` refuses it, `ask` lets the user confirm it (`deny` when absent).',
+      description: 'What the Policy answers for a command that runs in the main checkout: `deny` refuses it, `ask` lets the user confirm it.',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'deny'>('deny'))),
   paths: Schema.Literals(['ignore', 'refuse'])
     .annotate({
       description:
-        "What the Policy answers for a command that runs outside the main checkout but names a path in its own files, as an argument (`cat /repo/src/a.ts`, `--outDir=/repo/dist`, `../../src`) or a redirection (`> /repo/notes.txt`): `ignore` judges only the folders commands run in, `refuse` answers as `decision` says, with the same path in the worktree as the fix. The main checkout's git dir, a worktree and any path outside the repository stay allowed (`ignore` when absent).",
+        "What the Policy answers for a command that runs outside the main checkout but names a path in its own files, as an argument (`cat /repo/src/a.ts`, `--outDir=/repo/dist`, `../../src`) or a redirection (`> /repo/notes.txt`): `ignore` judges only the folders commands run in, `refuse` answers as `decision` says, with the same path in the worktree as the fix. The main checkout's git dir, a worktree and any path outside the repository stay allowed.",
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'ignore'>('ignore'))),
   unknown: Schema.Literals(['allow', 'refuse'])
     .annotate({
       description:
-        'What the Policy answers for a command it cannot judge (a folder named by a variable, a command substitution or `cd -`, a line that ends somewhere it cannot follow, a line the parser reads only in part): `allow` lets it through, `refuse` answers as `decision` says, with a fix that names a form it can judge, such as the folder written as an absolute path (`allow` when absent).',
+        'What the Policy answers for a command it cannot judge (a folder named by a variable, a command substitution or `cd -`, a line that ends somewhere it cannot follow, a line the parser reads only in part): `allow` lets it through, `refuse` answers as `decision` says, with a fix that names a form it can judge, such as the folder written as an absolute path.',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'allow'>('allow'))),
 });

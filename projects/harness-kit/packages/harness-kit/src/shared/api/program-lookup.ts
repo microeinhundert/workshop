@@ -1,5 +1,13 @@
 import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { isProgramPath } from '#src/shared/model/program-path.ts';
+
+/**
+ * The `PATH` of the environment the hook runs in, which Claude Code gives it from the session's start; none when unset.
+ */
+const searchPath = sessionVariable('PATH');
 
 /**
  * The execute bits of a file's mode, for its owner, its group and everyone else.
@@ -23,21 +31,15 @@ const isExecutableFile = (file: string) => {
 };
 
 /**
- * The first of the given paths that names an executable file; none when none of them does.
+ * Where a program of the given name may be: in each folder of `PATH`, its empty folders left out; nowhere when `PATH`
+ * is not set.
  */
-export const firstExecutable = (files: readonly string[]) => {
-  return Effect.findFirst(files, isExecutableFile);
-};
-
-/**
- * The first executable file of the given name in a folder of the given `PATH`, its empty folders left out; none when no
- * folder holds one or `PATH` is not set.
- */
-export const executableOnPath = Effect.fnUntraced(function* (name: string, pathValue: Option.Option<string>) {
+const placesOnPath = Effect.fnUntraced(function* (name: string) {
   const path = yield* Path.Path;
+  const folders = yield* searchPath;
 
-  const candidates = pipe(
-    pathValue,
+  return pipe(
+    folders,
     Option.map(String.split(':')),
     Option.getOrElse(Array.empty<string>),
     Array.filterMap((folder) => {
@@ -48,6 +50,29 @@ export const executableOnPath = Effect.fnUntraced(function* (name: string, pathV
       return Result.succeed(path.join(folder, name));
     }),
   );
+});
 
-  return yield* firstExecutable(candidates);
+/**
+ * Where a program is installed: the first executable file among the given places for one written as a path
+ * (`isProgramPath`), which its caller resolves, or in the folders of `PATH` for a name; none when it is not installed.
+ */
+export const findProgram = Effect.fn('findProgram')(function* (program: string, places: readonly string[]) {
+  const candidates = isProgramPath(program) ? places : yield* placesOnPath(program);
+
+  return yield* Effect.findFirst(candidates, isExecutableFile);
+});
+
+/**
+ * The variables a program the kit found runs with beside the hook's own: the `PATH` it was looked up on, as the
+ * configuration's environment gives it.
+ */
+export const programVariables = Effect.map(searchPath, (variable): { readonly [Name in string]: string } => {
+  return Option.match(variable, {
+    onNone: Function.constant({}),
+    onSome: (folders) => {
+      return {
+        PATH: folders,
+      };
+    },
+  });
 });

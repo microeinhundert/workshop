@@ -55,9 +55,9 @@ A Policy that fails or runs out of time follows its fail mode. Every built-in Po
   The hook's own time limit in `.claude/settings.json` is derived from the longest Policy timeout. Raise an entry's `timeoutMillis`, then run `harness-kit settings sync` again.
 </Callout>
 
-## Policies that act after the answer
+## Policies that act after the decision
 
-Some Policies decide nothing and act once the call is answered. `format-on-edit` formats the file an edit changed, and `keep-awake` holds the machine awake while a turn runs. They see the merged answer and cannot change it. A failure of theirs never blocks the agent.
+Some Policies decide nothing and act once the others have decided. `format-on-edit` formats the file an edit changed, and `keep-awake` holds the machine awake while a turn runs. They see what was decided and cannot change it; `format-on-edit` can only add a note for the agent, as when the formatter cannot parse the file. A failure of theirs never blocks the agent.
 
 [`harness-kit explain`](/docs/operate/debugging) does not run them, so it never shows their effect.
 

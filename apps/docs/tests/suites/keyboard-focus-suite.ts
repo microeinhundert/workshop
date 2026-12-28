@@ -8,7 +8,7 @@ import { SITE_BASE } from 'virtual:docs-site';
 import { COLOR_SCHEMES } from '#tests/helpers/accessibility.ts';
 import { ringProblems } from '#tests/helpers/focus-ring.ts';
 import { hydrated } from '#tests/helpers/hydrated.ts';
-import { measureFocus } from '#tests/helpers/in-page.ts';
+import { measureFocus } from '#tests/helpers/in-page-focus.ts';
 import { DESKTOP_WIDTH, measured } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 

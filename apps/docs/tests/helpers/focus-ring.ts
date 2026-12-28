@@ -1,6 +1,6 @@
 import { Array, Boolean, Function, Number, Option, pipe, String } from 'effect';
 
-import type { DrawnRing, FocusedStop, ScreenBox } from '#tests/helpers/in-page.ts';
+import type { DrawnRing, FocusedStop, ScreenBox } from '#tests/helpers/in-page-focus.ts';
 
 /**
  * The least width of the ring, in CSS pixels (WCAG 2.2, Focus Appearance).

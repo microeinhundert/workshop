@@ -1,53 +1,47 @@
-import { type ConfigFile, invalidConfig, undecodableOptions } from '@microeinhundert/kit-foundation';
-import { Effect, Function, Option } from 'effect';
+import { type ConfigFile, invalidConfig } from '@microeinhundert/kit-foundation';
+import { Effect, Function, Option, type Schema } from 'effect';
 
-import { type ConfigEntry, isPolicyEntry } from '#src/features/config/model/harness-config.ts';
+import type { PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import { optionsProblem } from '#src/features/config/model/removed-options.ts';
 
 /**
  * The extended configuration's entry and the local entry that overrides it, and the file that declares the extended
  * one, when known.
  */
 interface OptionsPair {
-  readonly central: ConfigEntry;
+  readonly central: PolicyEntry;
   readonly centralFile: Option.Option<string>;
-  readonly local: ConfigEntry;
+  readonly local: PolicyEntry;
 }
 
 /**
- * Nothing when the options of the extended entry decode; the configuration's failure naming the extended file that
- * writes the entry otherwise, so the comparison with its override blames the side whose options failed.
+ * The configuration's failure for options of an entry that do not decode, naming the file that writes the entry.
  */
-const requireCentralDecodable = (constructor: PolicyConstructor, file: ConfigFile, pair: OptionsPair) => {
-  const { central, centralFile } = pair;
-
-  return Effect.fromResult(constructor.requireOptions(isPolicyEntry(central) ? (central.options ?? {}) : {})).pipe(
-    Effect.mapError((error) => {
-      return invalidConfig(
-        HARNESS_KIT_TOOL,
-        {
-          files: file.files,
-          path: Option.getOrElse(centralFile, Function.constant(file.path)),
-        },
-        undecodableOptions(central.id, error),
-      );
-    }),
-  );
+const invalidOptions = (file: ConfigFile, entry: PolicyEntry) => {
+  return (error: Schema.SchemaError) => {
+    return invalidConfig(HARNESS_KIT_TOOL, file, optionsProblem(entry, error));
+  };
 };
 
 /**
- * The ways the options of a local entry loosen those of the extended entry it overrides, once the options of the
- * extended one decode (a failure of theirs blames the extended file; one of the local options blames the local file).
+ * The ways the options of a local entry loosen those of the extended entry it overrides, once the options of both
+ * decode. Each side is decoded first, so the failure blames the file that writes the options, and a constructor that
+ * compares options as written does not call an unknown one a loosening.
  */
 export const optionLoosenings = Effect.fnUntraced(function* (constructor: PolicyConstructor, file: ConfigFile, pair: OptionsPair) {
-  yield* requireCentralDecodable(constructor, file, pair);
-  const { central, local } = pair;
-  const [centralOptions, localOptions] = [isPolicyEntry(central) ? central.options : undefined, isPolicyEntry(local) ? local.options : undefined];
+  const { central, centralFile, local } = pair;
+  const centralOptions = central.options ?? {};
+  const localOptions = local.options ?? {};
 
-  return yield* Effect.fromResult(constructor.requireLoosenings(centralOptions ?? {}, localOptions ?? {})).pipe(
-    Effect.mapError((error) => {
-      return invalidConfig(HARNESS_KIT_TOOL, file, undecodableOptions(central.id, error));
-    }),
-  );
+  const extendedFile: ConfigFile = {
+    files: file.files,
+    path: Option.getOrElse(centralFile, Function.constant(file.path)),
+  };
+
+  yield* Effect.fromResult(constructor.requireOptions(centralOptions)).pipe(Effect.mapError(invalidOptions(extendedFile, central)));
+  yield* Effect.fromResult(constructor.requireOptions(localOptions)).pipe(Effect.mapError(invalidOptions(file, local)));
+
+  return yield* Effect.fromResult(constructor.requireLoosenings(centralOptions, localOptions)).pipe(Effect.mapError(invalidOptions(file, local)));
 });

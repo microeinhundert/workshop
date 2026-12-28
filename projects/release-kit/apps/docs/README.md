@@ -8,6 +8,6 @@ The documentation of release-kit ([`@microeinhundert/release-kit`](../../package
 
 ## Development
 
-Lint, the type check and the tests read release-kit's types and run its reference tooling, so `npm run lint` and `npm run typecheck` build release-kit first where its `dist/` is missing, and `npm test` builds the pages where `dist/pages` is missing. The built-site suites need Chromium (`npx playwright install --only-shell chromium`, once). One suite runs from the repository root with `npx vp test <file> --root projects/release-kit/apps/docs`.
+Lint, the type check and the tests read release-kit's types and run its reference tooling, so `npm run lint`, `npm run typecheck` and `npm test` build release-kit first where its `dist/` is missing or older than its sources. `npm test` then builds the site where `dist/pages` is missing or older than the pages, examples and code it is built from. The built-site suites need Chromium (`npx playwright install --only-shell chromium`, once). One suite runs from the repository root with `npx vp test <file> --root projects/release-kit/apps/docs`.
 
 Its [`AGENTS.md`](AGENTS.md) says how the docs are kept true to the code and how the guides are laid out.

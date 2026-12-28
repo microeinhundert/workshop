@@ -200,6 +200,6 @@ export const registerRule = (source: string, rule: NewRule): string => {
 /**
  * Whether a registry stays within the line limit of the lint with the rule added.
  */
-export const registryHasRoom = (source: string, rule: NewRule): boolean => {
+export const hasRoomForRule = (source: string, rule: NewRule): boolean => {
   return countedLines(registerRule(source, rule)) <= MAX_LINES;
 };

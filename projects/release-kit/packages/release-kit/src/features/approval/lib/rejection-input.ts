@@ -10,7 +10,7 @@ import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { type FilesVersion, recordFilesRejection } from '#src/features/steps/lib/files-rejection.ts';
 import { recordRejection } from '#src/features/steps/lib/npm-approval-step.ts';
-import { inScope, type JobScope, type StageRun } from '#src/features/steps/model/job-scope.ts';
+import { isInScope, type JobScope, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import type { RejectionReport } from '#src/features/steps/model/run-summary.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
@@ -119,7 +119,7 @@ const leftToAnotherLane = (named: Option.Option<RejectedVersion>, { target }: Jo
  */
 export const recordRejectionInput = Effect.fn('recordRejectionInput')(function* (config: ReleaseConfig, { configFlag, event }: StageRun, scope: JobScope) {
   const named = yield* rejectedRelease(config, event);
-  const ours = Option.filter(named, inScope(scope));
+  const ours = Option.filter(named, isInScope(scope));
 
   if (Option.isNone(ours)) {
     return leftToAnotherLane(named, scope);

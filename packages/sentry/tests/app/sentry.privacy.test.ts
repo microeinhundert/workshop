@@ -3,7 +3,7 @@ import { Effect, Option, String } from 'effect';
 
 import { addBreadcrumb, captureEvent, captureException, captureMessage, type SentryOptions, withContext, withExtra, withTags } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
-import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentry.ts';
+import { countOf, holdsText, runWithSentry } from '#tests/helpers/recording-sentry.ts';
 
 /**
  * Options that send everything with one word replaced wherever it stands.
@@ -99,14 +99,14 @@ describe('what leaves the program', () => {
     return Effect.gen(function* () {
       const { sent } = yield* runWithSentry(reportSecrets, SCRUBBED);
 
-      assert.isTrue(sentText(sent, '[gone] breadcrumb'));
-      assert.isTrue(sentText(sent, '"body":"[gone]_opened"'));
-      assert.isTrue(sentText(sent, '"[gone] annotation"'));
-      assert.isTrue(sentText(sent, '"value":"[gone] cause"'));
-      assert.isTrue(sentText(sent, '"filename":"/[gone]/file.js"'));
-      assert.isTrue(sentText(sent, '"transaction":"[gone] root"'));
-      assert.isTrue(sentText(sent, '"description":"[gone] child"'));
-      assert.isFalse(sentText(sent, 'secret'));
+      assert.isTrue(holdsText(sent, '[gone] breadcrumb'));
+      assert.isTrue(holdsText(sent, '"body":"[gone]_opened"'));
+      assert.isTrue(holdsText(sent, '"[gone] annotation"'));
+      assert.isTrue(holdsText(sent, '"value":"[gone] cause"'));
+      assert.isTrue(holdsText(sent, '"filename":"/[gone]/file.js"'));
+      assert.isTrue(holdsText(sent, '"transaction":"[gone] root"'));
+      assert.isTrue(holdsText(sent, '"description":"[gone] child"'));
+      assert.isFalse(holdsText(sent, 'secret'));
     });
   });
 
@@ -116,7 +116,7 @@ describe('what leaves the program', () => {
         scrub: String.replaceAll('platform', '[gone]'),
       });
 
-      assert.isTrue(sentText(sent, '"platform":"javascript"'));
+      assert.isTrue(holdsText(sent, '"platform":"javascript"'));
     });
   });
 
@@ -126,8 +126,8 @@ describe('what leaves the program', () => {
         scrub: String.replaceAll('info', '[gone]'),
       });
 
-      assert.isTrue(sentText(sent, '"level":"info"'));
-      assert.isTrue(sentText(sent, 'an [gone] for all'));
+      assert.isTrue(holdsText(sent, '"level":"info"'));
+      assert.isTrue(holdsText(sent, 'an [gone] for all'));
     });
   });
 
@@ -136,13 +136,13 @@ describe('what leaves the program', () => {
       const { sent } = yield* runWithSentry(reportOnce, SELF);
 
       assert.strictEqual(countOf(sent, '"tags":{"app":"shop"}'), 2);
-      assert.isTrue(sentText(sent, '"app":{"type":"string","value":"shop"}'));
-      assert.isTrue(sentText(sent, '"sentry.environment":{"type":"string","value":"app-stage"}'));
-      assert.isTrue(sentText(sent, '"sentry.release":{"type":"string","value":"shop-app@1"}'));
+      assert.isTrue(holdsText(sent, '"app":{"type":"string","value":"shop"}'));
+      assert.isTrue(holdsText(sent, '"sentry.environment":{"type":"string","value":"app-stage"}'));
+      assert.isTrue(holdsText(sent, '"sentry.release":{"type":"string","value":"shop-app@1"}'));
       // The event, the transaction, and the trace in the header of each.
       assert.strictEqual(countOf(sent, '"environment":"app-stage"'), 4);
       assert.strictEqual(countOf(sent, '"release":"shop-app@1"'), 4);
-      assert.isTrue(sentText(sent, '"formatted":"[gone] closed"'));
+      assert.isTrue(holdsText(sent, '"formatted":"[gone] closed"'));
     });
   });
 
@@ -156,7 +156,7 @@ describe('what leaves the program', () => {
       });
 
       assert.strictEqual(countOf(sent, '"tags":{"environment":"shop"}'), 2);
-      assert.isTrue(sentText(sent, '"environment":{"type":"string","value":"shop"}'));
+      assert.isTrue(holdsText(sent, '"environment":{"type":"string","value":"shop"}'));
       assert.strictEqual(countOf(sent, '"environment":"app-stage"'), 4);
     });
   });
@@ -176,9 +176,9 @@ describe('what leaves the program', () => {
         },
       });
 
-      assert.isFalse(sentText(sent, 'app of somebody'));
-      assert.isTrue(sentText(sent, '"release":"[gone] of somebody"'));
-      assert.isTrue(sentText(sent, '"[gone]":"[gone] of somebody"'));
+      assert.isFalse(holdsText(sent, 'app of somebody'));
+      assert.isTrue(holdsText(sent, '"release":"[gone] of somebody"'));
+      assert.isTrue(holdsText(sent, '"[gone]":"[gone] of somebody"'));
     });
   });
 
@@ -214,8 +214,8 @@ describe('what leaves the program', () => {
       );
 
       assert.strictEqual(countOf(sent, '"settings":{"infer_ip":"never"}'), 2);
-      assert.isTrue(sentText(sent, '"infer_ip":"never","infer_user_agent":"never"'));
-      assert.isTrue(sentText(sent, '"version":2'));
+      assert.isTrue(holdsText(sent, '"infer_ip":"never","infer_user_agent":"never"'));
+      assert.isTrue(holdsText(sent, '"version":2'));
     });
   });
 });

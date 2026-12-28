@@ -2,7 +2,7 @@ import { Array, Function, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { namedDefinition } from '../called-definition.ts';
-import { listContainsNode } from '../node-types.ts';
+import { listsNode } from '../node-types.ts';
 import type { References } from '../references.ts';
 import { unwrapSyntax } from '../typed-wrappers.ts';
 import { isConstruction, mayGiveFailure } from './failure-constructions.ts';
@@ -47,7 +47,7 @@ const standsFor = (references: References, value: ESTree.Node, depth = 0): ESTre
 const searched = (references: References, search: Search, value: ESTree.Node): Search => {
   const written = standsFor(references, value);
 
-  if (search.found || listContainsNode(search.seen, written)) {
+  if (search.found || listsNode(search.seen, written)) {
     return search;
   }
 

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { changedSource } from '@microeinhundert/effect-kit';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Layer, Option, Path, String } from 'effect';
+import { Effect, FileSystem, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/bundle-hashes.ts';
@@ -57,7 +57,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
     });
   });
 
-  it.effect('names the source whose content changed since the build, and says to build', () => {
+  it.effect('names the source whose content changed since the build', () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
       yield* writeFiles(root, {
@@ -66,11 +66,11 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* standInProblem(root, ['src']);
 
-      assert.deepStrictEqual(problem, Option.some('dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build.'));
+      assert.deepStrictEqual(problem, Option.some('src/app/cli.ts differs from what dist/cli.mjs was built from'));
     });
   });
 
-  it.effect('names a source added since the build, and asks to build a bundle without the hashes of its sources', () => {
+  it.effect('names a source added since the build, and the missing hashes of a bundle without them', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -83,12 +83,12 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
       yield* fileSystem.remove(path.join(root, SOURCE_HASHES_FILE));
       const unhashed = yield* standInProblem(root, ['src']);
 
-      assert.deepStrictEqual(Option.map(added, String.includes('src/app/added.ts differs')), Option.some(true));
-      assert.deepStrictEqual(Option.map(unhashed, String.startsWith('dist is not current, run build: dist/sources.sha256, which says what it was built from, is missing')), Option.some(true));
+      assert.deepStrictEqual(added, Option.some('src/app/added.ts differs from what dist/cli.mjs was built from'));
+      assert.deepStrictEqual(unhashed, Option.some('dist/sources.sha256, which says what it was built from, is missing'));
     });
   });
 
-  it.effect('says to build where there is no bundle at all', () => {
+  it.effect('says that a bundle that is not there is not built', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         'src/app/cli.ts': 'export {};\n',
@@ -96,7 +96,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Bundle freshness'
 
       const problem = yield* standInProblem(root, ['src']);
 
-      assert.deepStrictEqual(Option.map(problem, String.startsWith('dist/cli.mjs is not built')), Option.some(true));
+      assert.deepStrictEqual(problem, Option.some('dist/cli.mjs is not built'));
     });
   });
 

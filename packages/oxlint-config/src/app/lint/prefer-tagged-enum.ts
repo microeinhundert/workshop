@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
-import { createTypeAliasEnvironment, type ResolvedTypeMatcher, resolvedTypeMatches, type TypeAliasEnvironment, visibleTypeAlias } from '../../shared/lib/type-alias-resolution.ts';
+import { createTypeAliasEnvironment, matchesResolvedType, type ResolvedTypeMatcher, type TypeAliasEnvironment, visibleTypeAlias } from '../../shared/lib/type-alias-resolution.ts';
 
 /**
  * Whether a member of a type literal is its `_tag` property.
@@ -71,7 +71,7 @@ export const preferTaggedEnum = defineRule({
         const argument = Array.get(node.typeArguments?.params ?? [], 0);
 
         const handWritten = Option.filter(argument, (type) => {
-          return resolvedTypeMatches(type, environment, HAND_WRITTEN_TAGGED) && !namesReportedAlias(type, environment);
+          return matchesResolvedType(type, environment, HAND_WRITTEN_TAGGED) && !namesReportedAlias(type, environment);
         });
 
         if (Option.isNone(handWritten) || !isReferenceTo(references, node.callee, ['Data.taggedEnum'])) {

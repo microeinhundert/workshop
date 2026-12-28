@@ -35,7 +35,8 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR with paths set to
       const variable = yield* decide(worktree, `D=${main}; ls "$D/src"`, PATHS);
       const climbing = yield* decide(worktree, `ls ${up}/src`, PATHS);
 
-      assert.strictEqual(Option.getOrThrow(denial(flagged)).fix, `tsc '--outDir=${worktree}/dist'`);
+      assert.include(Option.getOrThrow(denial(flagged)).reason, `\`tsc --outDir=${main}/dist\` names`);
+      assert.strictEqual(Option.getOrThrow(denial(flagged)).fix, `tsc --outDir=${worktree}/dist`);
       assert.strictEqual(Option.getOrThrow(denial(variable)).fix, `ls ${worktree}/src`);
       assert.include(Option.getOrThrow(denial(climbing)).reason, `names ${main}/src`);
     });
@@ -87,7 +88,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR with paths set to
       const unresolvable = yield* decide(worktree, `cat ${main}/.git/HEAD/x ${main}/notes.txt`, PATHS);
 
       assert.strictEqual(Option.getOrThrow(denial(included)).fix, `cc -I${worktree}/include a.c`);
-      assert.strictEqual(Option.getOrThrow(denial(destination)).fix, `make install 'DESTDIR=${worktree}/out'`);
+      assert.strictEqual(Option.getOrThrow(denial(destination)).fix, `make install DESTDIR=${worktree}/out`);
       assert.include(Option.getOrThrow(denial(unresolvable)).reason, `names ${main}/notes.txt`);
     });
   });

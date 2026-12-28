@@ -15,6 +15,11 @@ export interface ArgumentGrammar {
   readonly clusters: boolean;
   readonly isOption: Predicate.Predicate<string>;
   /**
+   * The short options whose value only their own word carries, never the next word, such as the suffix of `sed -i.bak`:
+   * a pattern of one with its value, from its letter on, as a cluster may go on with it.
+   */
+  readonly ownValue: Option.Option<RegExp>;
+  /**
    * Whether the first operand ends the options, as it does for the subcommand of a program: every word from it on is
    * an operand, unread.
    */
@@ -55,15 +60,26 @@ interface OptionStep {
 }
 
 /**
+ * The forms of a grammar that `argumentGrammar` turns on, each off when absent.
+ */
+interface GrammarForm extends Partial<Pick<ArgumentGrammar, 'attached' | 'clusters' | 'stopsAtOperand'>> {
+  /**
+   * The pattern of {@link ArgumentGrammar.ownValue}, read in clusters only.
+   */
+  readonly ownValue?: RegExp;
+}
+
+/**
  * The grammar of a program whose options start with `-`, with the given options taking a value; its forms are the ones
  * `form` turns on, and none by default: a value in the next word (or after `=` for a long option), no clusters, options
  * and operands in any order.
  */
-export const argumentGrammar = (valueOptions: readonly string[], form: Partial<Pick<ArgumentGrammar, 'attached' | 'clusters' | 'stopsAtOperand'>> = {}): ArgumentGrammar => {
+export const argumentGrammar = (valueOptions: readonly string[], form: GrammarForm = {}): ArgumentGrammar => {
   return {
     attached: form.attached ?? false,
     clusters: form.clusters ?? false,
     isOption: pipe(String.startsWith('-'), Predicate.and(String.isNonEmpty)),
+    ownValue: Option.fromUndefinedOr(form.ownValue),
     stopsAtOperand: form.stopsAtOperand ?? false,
     valueOptions,
   };
@@ -120,42 +136,77 @@ const carriedValue = (letters: string, grammar: ArgumentGrammar) => {
 };
 
 /**
- * The flag of a letter.
+ * The letters of a cluster that an option and the value its own word carries take ({@link ArgumentGrammar.ownValue});
+ * none where the cluster does not go on with one.
  */
-const letterFlag = (letter: string): ParsedOption => {
+const ownLetters = (letters: string, grammar: ArgumentGrammar) => {
+  return pipe(
+    grammar.ownValue,
+    Option.flatMap((pattern) => {
+      return pipe(letters, String.match(pattern));
+    }),
+    Option.flatMap(Array.head),
+    Option.filter(String.isNonEmpty),
+  );
+};
+
+/**
+ * The step of an option written with the value its own word carries, or alone.
+ */
+const ownStep = (name: string, value: string): OptionStep => {
   return {
-    name: `-${letter}`,
-    value: Option.none(),
+    options: [
+      {
+        name,
+        value: Option.liftPredicate(value, String.isNonEmpty),
+      },
+    ],
+    taken: 1,
   };
 };
 
 /**
- * The options of a word of short options: one flag per letter up to the first letter that takes a value, which takes
- * the letters after it or the next word.
+ * The option a cluster of short options goes on with, and the letters after it: one that takes a value takes every
+ * letter that is left, or the next word.
+ */
+const readLetter = (letters: string, next: Option.Option<string>, grammar: ArgumentGrammar): readonly [OptionStep, string] => {
+  const name = `-${pipe(letters, String.slice(0, 1))}`;
+  const own = ownLetters(letters, grammar);
+
+  if (Option.isSome(own)) {
+    return [ownStep(name, pipe(own.value, String.slice(1))), pipe(letters, String.slice(own.value.length))];
+  }
+
+  const rest = pipe(letters, String.slice(1));
+
+  if (Array.contains(grammar.valueOptions, name)) {
+    return [valueStep(name, carriedValue(rest, grammar), next), ''];
+  }
+
+  return [flagStep(name), rest];
+};
+
+/**
+ * The options of a word of short options, read letter by letter ({@link readLetter}).
  */
 const readCluster = (word: string, next: Option.Option<string>, grammar: ArgumentGrammar): OptionStep => {
-  const letters = pipe(word, String.slice(1), String.split(''));
-
-  const valued = Array.findFirstIndex(letters, (letter) => {
-    return Array.contains(grammar.valueOptions, `-${letter}`);
+  const steps = Array.unfold(pipe(word, String.slice(1)), (letters) => {
+    return pipe(
+      letters,
+      Option.liftPredicate(String.isNonEmpty),
+      Option.map((left) => {
+        return readLetter(left, next, grammar);
+      }),
+    );
   });
 
-  return Option.match(valued, {
-    onNone: () => {
-      return {
-        options: Array.map(letters, letterFlag),
-        taken: 1,
-      };
-    },
-    onSome: (index) => {
-      const value = valueStep(`-${letters[index]}`, carriedValue(Array.join(Array.drop(letters, index + 1), ''), grammar), next);
-
-      return {
-        options: [...Array.map(Array.take(letters, index), letterFlag), ...value.options],
-        taken: value.taken,
-      };
-    },
-  });
+  return {
+    options: Array.flatMap(steps, Struct.get('options')),
+    taken: Option.match(Array.last(steps), {
+      onNone: Function.constant(1),
+      onSome: Struct.get('taken'),
+    }),
+  };
 };
 
 /**

@@ -1,7 +1,7 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Schema } from 'effect';
+import { Array, Effect, Schema } from 'effect';
 
 import { RemoteNameSchema } from '#src/features/git/model/remote-name.ts';
 
@@ -35,22 +35,20 @@ export const WorkSavedOptionsSchema = Schema.Struct({
       description: "Globs of the branches that are never judged; the repository's default branch when absent. The deploy branches of the repository's project are never judged either.",
     })
     .pipe(Schema.optionalKey),
-  remote: Schema.optionalKey(
-    RemoteNameSchema.annotate({
-      description: 'The remote a branch that was never pushed is pushed to; `origin` when absent.',
-      examples: ['origin'],
-    }),
-  ),
+  remote: RemoteNameSchema.annotate({
+    description: 'The remote a branch that was never pushed is pushed to.',
+    examples: ['origin'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
   require: RequirementSchema.pipe(Schema.Array)
     .annotate({
-      description: 'What a touched branch must be: `committed`, `pushed`, or both (the default).',
+      description: 'What a touched branch must be: `committed`, `pushed`, or both.',
     })
-    .pipe(Schema.optionalKey),
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(RequirementSchema.literals))),
   skipStates: SkipStateSchema.pipe(Schema.Array)
     .annotate({
-      description: 'The operations in progress that spare a branch: `merge`, `rebase`, `cherry-pick`, `revert` (all four when absent).',
+      description: 'The operations in progress that spare a branch: `merge`, `rebase`, `cherry-pick`, `revert`.',
     })
-    .pipe(Schema.optionalKey),
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(SkipStateSchema.literals))),
 });
 
 /**
@@ -59,10 +57,10 @@ export const WorkSavedOptionsSchema = Schema.Struct({
 export type WorkSavedOptions = typeof WorkSavedOptionsSchema.Type;
 
 /**
- * Whether the options require something of a branch; everything where they name nothing.
+ * Whether the options require something of a branch.
  */
 export const isRequired = (options: WorkSavedOptions, requirement: typeof RequirementSchema.Type) => {
-  return Array.contains(options.require ?? RequirementSchema.literals, requirement);
+  return Array.contains(options.require, requirement);
 };
 
 /**
@@ -76,10 +74,10 @@ const SKIP_STATE_MARKERS = LookupTable.make<SkipState, readonly string[]>({
 });
 
 /**
- * The git dir entries that show one of the given operations in progress; every operation when the options name none.
+ * The git dir entries that show one of the given operations in progress.
  */
-export const skipMarkers = (options: WorkSavedOptions) => {
-  return Array.flatMap(options.skipStates ?? SkipStateSchema.literals, (state) => {
+export const skipMarkers = (states: readonly SkipState[]) => {
+  return Array.flatMap(states, (state) => {
     return SKIP_STATE_MARKERS.get(state);
   });
 };

@@ -28,14 +28,22 @@ export const projectOf = Effect.fnUntraced(function* (files: FileTree) {
 });
 
 /**
+ * The text of this workspace's `.clang-format`.
+ */
+export const stageStyle = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const workspace = yield* packageRoot(import.meta.dirname);
+
+  return yield* fileSystem.readFileString(path.join(workspace, '.clang-format'));
+});
+
+/**
  * A project with this workspace's `.clang-format`, a shader and a header laid out in it, and the given files, and with
  * a further setting in the style of the C++ where one is given.
  */
 export const projectWith = Effect.fnUntraced(function* (sources: FileTree, setting = '') {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const workspace = yield* packageRoot(import.meta.dirname);
-  const style = yield* fileSystem.readFileString(path.join(workspace, '.clang-format'));
+  const style = yield* stageStyle;
 
   return yield* projectOf({
     '.clang-format': String.replace(style, 'Language: Cpp\n', `Language: Cpp\n${setting}`),
