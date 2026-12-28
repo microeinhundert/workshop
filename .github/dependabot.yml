@@ -32,6 +32,9 @@ updates:
       react-major:
         patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
         update-types: [major]
+      react-aria-major:
+        patterns: ['react-aria', 'react-aria-components', 'react-stately']
+        update-types: [major]
       react-router-major:
         patterns: ['react-router', '@react-router/*']
         update-types: [major]
