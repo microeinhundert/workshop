@@ -3,7 +3,7 @@ import { expect, fn } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { FORCED_COLORS, Ground, HIGHER_CONTRAST, Row, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 
 /**
  * What a person presses. Its look says how much it asks to be pressed, and nothing else does.
@@ -13,6 +13,8 @@ import { Button } from '#src/shared/ui/button.tsx';
  * - `quiet` for a way out. It has no frame, so it needs the room a frame would take.
  * - The label begins with what happens, and says it alone: "Play with softened flashes", not "OK".
  * - While its command is under way it is busy: it keeps its place and the focus. It is never taken away or disabled.
+ *
+ * @summary Starts a command, one for each thing a person can do now; to load another page, take the button link.
  */
 const meta = preview.meta({
   args: {
@@ -23,7 +25,7 @@ const meta = preview.meta({
     onPress: fn<() => void>(),
     size: 'normal',
   },
-  component: Button,
+  component: ButtonCommand,
   decorators: [
     (Story) => {
       return (
@@ -85,10 +87,10 @@ export const Looks = meta.story({
   render: ({ look: _look, ...args }) => {
     return (
       <Row>
-        <Button {...args} label="Start" look="slab" />
-        <Button {...args} look="main" />
-        <Button {...args} label="Try again" look="other" />
-        <Button {...args} label="Close the Stage" look="quiet" />
+        <ButtonCommand {...args} label="Start" look="slab" />
+        <ButtonCommand {...args} look="main" />
+        <ButtonCommand {...args} label="Try again" look="other" />
+        <ButtonCommand {...args} label="Close the Stage" look="quiet" />
       </Row>
     );
   },

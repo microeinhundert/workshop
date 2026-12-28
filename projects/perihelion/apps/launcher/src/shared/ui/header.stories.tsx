@@ -3,7 +3,7 @@ import { expect } from 'storybook/test';
 
 import preview from '#.storybook/preview.ts';
 import { EmptyWindow, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
 import { Status } from '#src/shared/ui/status.tsx';
@@ -11,12 +11,12 @@ import { Status } from '#src/shared/ui/status.tsx';
 /**
  * The line that opens the page about reports.
  */
-const LINK = <Button buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
+const LINK = <ButtonCommand buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />;
 
 /**
  * The step on from what goes on.
  */
-const STEP = <Button buttonRef={null} isBusy={false} label="Start it again" look="other" onPress={Function.constVoid} size="small" />;
+const STEP = <ButtonCommand buttonRef={null} isBusy={false} label="Start it again" look="other" onPress={Function.constVoid} size="small" />;
 
 /**
  * The strip at the upper edge of the window, beside the window's own buttons. It has no line below it: the space to
@@ -25,6 +25,8 @@ const STEP = <Button buttonRef={null} isBusy={false} label="Start it again" look
  * - At its left stands what goes on, with the step on from there: only while a page about something else is shown.
  * - At its right stands the way to a page of its own: only while no such page is.
  * - It does not grow with the window, as little as the window's own buttons do.
+ *
+ * @summary Keeps what goes on elsewhere, or the way to a page of its own, within reach over every screen.
  */
 const meta = preview.meta({
   args: {

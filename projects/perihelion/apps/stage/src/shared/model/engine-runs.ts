@@ -183,6 +183,23 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option
 };
 
 /**
+ * The engine's commandlet that compiles the global shaders, its own and the project's, for the Mac
+ * (`CookGlobalShaderCommandlet.cpp`), headless and in agent mode, into the stage's folder of cooked shaders. It is
+ * given the null renderer by name, so nothing hangs on the engine's choice of one for a commandlet, and none of the
+ * switches that deploy or reload shaders on a device.
+ */
+export const globalShadersRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+  return {
+    args: [stage.project, ...OFFLINE_SWITCHES, '-run=CookGlobalShaders', '-platform=Mac', '-AgentMode', '-nullrhi', ...UNATTENDED_BOUNDS],
+    command: engine.editorCommandLine,
+    cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
+    environment: NO_SDK_CHECK,
+    title: 'The global shaders',
+  };
+};
+
+/**
  * The editor with the project open, serving Epic's MCP server on its port for agents.
  */
 export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {

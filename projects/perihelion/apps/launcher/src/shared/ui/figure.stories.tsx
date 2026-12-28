@@ -11,6 +11,8 @@ import { Figure } from '#src/shared/ui/figure.tsx';
  * - Its digits are of one width, so that nothing beside it moves while it counts.
  * - It is decorative where something beside it says the same to a screen reader, as the timeline does.
  * - A number that does not count, such as a version, is plain text.
+ *
+ * @summary Says how far something is, as a number that counts on by itself; a number that stays is plain text.
  */
 const meta = preview.meta({
   args: {

@@ -4,7 +4,7 @@ import { type ReactElement, useState } from 'react';
 import { millisecondsOf } from '#.storybook/milliseconds.ts';
 import { SheetPart } from '#.storybook/sheet.tsx';
 import { Row } from '#.storybook/surroundings.tsx';
-import { Button } from '#src/shared/ui/button.tsx';
+import { ButtonCommand } from '#src/shared/ui/button.tsx';
 
 /**
  * One thing that moves while a screen changes: the tokens of how long it waits, if it does, how long it takes, and how
@@ -75,7 +75,7 @@ export const Change = ({ explanation, movements, name }: ChangeProps): ReactElem
         })}
       </div>
       <Row>
-        <Button
+        <ButtonCommand
           buttonRef={null}
           isBusy={false}
           label="Move again"

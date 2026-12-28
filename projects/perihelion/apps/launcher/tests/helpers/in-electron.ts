@@ -16,12 +16,14 @@ export const reachInPage = () => {
 };
 
 /**
- * Moves a timeline to a moment as a hand does, and lets go of it: gives every moment it then shows, in seconds, until
- * it shows one past `end`. It runs in the page.
+ * Moves a timeline to a moment as a screen reader does, in one step: gives every moment it then shows, in seconds,
+ * until it shows one past `end`. It runs in the page.
  */
 export const seekInPage = (timeline: Element, { end, start }: { readonly end: number; readonly start: number }) => {
   return new Promise<readonly number[]>((resolve) => {
-    if (!(timeline instanceof HTMLInputElement)) {
+    const line = timeline.closest('[data-part]');
+
+    if (!(timeline instanceof HTMLInputElement) || line === null) {
       return;
     }
 
@@ -43,14 +45,9 @@ export const seekInPage = (timeline: Element, { end, start }: { readonly end: nu
         bubbles: true,
       }),
     );
-    watcher.observe(timeline, {
+    watcher.observe(line, {
       attributeFilter: ['data-part'],
     });
-    timeline.dispatchEvent(
-      new PointerEvent('pointerup', {
-        bubbles: true,
-      }),
-    );
   });
 };
 
@@ -93,22 +90,20 @@ export const refuseAgainInPage = (button: HTMLElement | SVGElement) => {
 };
 
 /**
- * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. No style of the knob can
- * be read, so its width is what the timeline is wider by than the name. It runs in the page.
+ * How far the middle of a timeline's knob is from the edge of the light behind it, in pixels. It
+ * runs in the page.
  */
-export const knobFromLight = (timeline: Element) => {
-  const name = document.querySelector('.name');
+export const knobFromLight = () => {
+  const knob = document.querySelector('.timeline-knob');
   const beyond = document.querySelector('.name-beyond');
 
-  if (!(timeline instanceof HTMLInputElement) || name === null || beyond === null) {
+  if (knob === null || beyond === null) {
     return Number.NaN;
   }
 
-  const { left, width } = timeline.getBoundingClientRect();
-  const knob = width - name.getBoundingClientRect().width;
-  const middle = left + knob / 2 + (timeline.valueAsNumber / Number(timeline.max)) * (width - knob);
+  const { left, right } = knob.getBoundingClientRect();
 
-  return Math.abs(middle - beyond.getBoundingClientRect().left);
+  return Math.abs((left + right) / 2 - beyond.getBoundingClientRect().left);
 };
 
 /**
