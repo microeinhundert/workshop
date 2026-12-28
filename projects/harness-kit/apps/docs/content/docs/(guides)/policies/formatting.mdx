@@ -138,6 +138,8 @@ What it still gets wrong:
 
 An oxfmt configuration file is a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Where your project has none of them, the preset leaves every file as it is, and nothing tells you or the agent. `npx oxfmt --init` writes one with oxfmt's defaults.
 
+`prettier` and `ruff` run wherever the tool is installed, and format with its defaults where your project has no configuration for it. Their presets cannot tell, since each tool can also read its configuration from a file that projects have for other reasons: `package.json` for Prettier, `pyproject.toml` for Ruff. To keep one to configured projects, name your configuration file in the entry, as in `{ preset: 'prettier', whenFile: '.prettierrc.json' }` or `{ preset: 'ruff', whenFile: 'ruff.toml' }`.
+
 No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
 
 Write `glob` or `whenFile` beside `preset` to replace the preset's own. Standard needs no configuration, but its preset does not run without a `.standard.yml`: name a file your project has instead, as in `{ preset: 'standardrb', whenFile: 'Gemfile' }`. Do the same where a tool's configuration is not in the Policy's folder.
