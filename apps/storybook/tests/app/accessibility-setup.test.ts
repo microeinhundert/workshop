@@ -121,7 +121,7 @@ layer(NodeServices.layer, {
         assert.include(renamed, 'mismatched');
         // One run tells both: what is wrong with the story, and that what is kept of it has changed.
         assert.include(both, '"Second" has the focus after "First" and stands before it in the window');
-        assert.include(both, 'mismatched');
+        assert.include(both, 'what a screen reader is given of the story differs from what is kept in tests/accessibility/faulty-fault--turned-and-renamed.txt');
       });
     },
     {

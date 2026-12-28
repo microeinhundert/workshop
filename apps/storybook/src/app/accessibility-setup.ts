@@ -104,45 +104,49 @@ const keptFile = (id: StoryContext['id']) => {
 };
 
 /**
- * Compares what a screen reader is given of a story, and what it read out by itself, with what is kept.
+ * What a screen reader is given of a story, and what it read out by itself, as it is kept.
  */
-const expectKept = async (id: StoryContext['id'], tree: string, heard: readonly Spoken[]) => {
+const givenText = (tree: string, heard: readonly Spoken[]) => {
   const said = Array.map(heard, ({ words }) => {
     return `# read out by itself: ${words}\n`;
   });
 
-  await expect(`${tree}\n${Array.join(said, '')}`).toMatchFileSnapshot(keptFile(id));
+  return `${tree}\n${Array.join(said, '')}`;
 };
 
 /**
- * Whether anything is kept of a story yet.
+ * What is kept of a story, none where nothing is yet.
  */
-const isKept = async (id: StoryContext['id']) => {
-  try {
-    await commands.readFile(keptFile(id));
-
-    return true;
-  } catch {
-    return false;
-  }
+const keptOf = async (id: StoryContext['id']) => {
+  // A file that is not there fails the read, which is the answer here.
+  return await commands
+    .readFile(keptFile(id))
+    .then(Option.some<string>)
+    .catch(Option.none<string>);
 };
 
 /**
- * Whether a story is compared with what is kept: one with nothing wrong always, which keeps it for the first time, and
- * one with something wrong where it is kept already.
+ * Compares what a screen reader is given of a story with what is kept. A story with nothing wrong keeps it for the
+ * first time and takes an `--update`. One with something wrong is only read against what is kept: nothing is written
+ * for it, since that would keep what its repair changes.
  */
-const isCompared = async (id: StoryContext['id'], faults: readonly string[]) => {
-  if (Array.isReadonlyArrayNonEmpty(faults)) {
-    return await isKept(id);
+const expectKept = async (id: StoryContext['id'], given: string, faults: readonly string[]) => {
+  if (!Array.isReadonlyArrayNonEmpty(faults)) {
+    await expect(given).toMatchFileSnapshot(keptFile(id));
+
+    return;
   }
 
-  return true;
+  const kept = await keptOf(id);
+
+  if (Option.isSome(kept)) {
+    expect(given, `what a screen reader is given of the story differs from what is kept in tests/accessibility/${id}.txt`).toBe(kept.value);
+  }
 };
 
 /**
  * Looks into the accessibility of each story once it has passed, and compares what a screen reader is given of it with
- * what is kept. One run tells both, what is wrong and what has changed; of a story with something wrong nothing is
- * kept for the first time, since that would keep what its repair changes.
+ * what is kept. One run tells both, what is wrong and what has changed.
  */
 afterEach(async ({ signal, story, task }) => {
   const heard = Option.match(MutableRef.get(listener), {
@@ -176,7 +180,7 @@ afterEach(async ({ signal, story, task }) => {
 
   const own = ownStoryId(task.meta);
 
-  if (Option.isSome(own) && (await isCompared(own.value, faults))) {
-    await expectKept(own.value, tree, heard);
+  if (Option.isSome(own)) {
+    await expectKept(own.value, givenText(tree, heard), faults);
   }
 });
