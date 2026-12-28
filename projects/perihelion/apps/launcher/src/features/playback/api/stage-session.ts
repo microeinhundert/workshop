@@ -4,7 +4,7 @@ import { Cause, Duration, Effect, ErrorReporter, Function, Option, pipe, Predica
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { dialStage, isUnanswered, type StageConnection } from '#src/features/playback/api/stage-connection.ts';
-import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
+import { isPortFree } from '#src/features/playback/api/stage-port.ts';
 import { startStage } from '#src/features/playback/api/stage-process.ts';
 import { type StageEnded, StageNeverReady, StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
@@ -110,14 +110,14 @@ const dialStarted = Effect.fnUntraced(function* (pid: ChildProcessSpawner.Proces
 });
 
 /**
- * Starts the Stage and connects to it, for the scope. It starts nothing where something else answers on the Stage's
- * port already, which says nothing of the Version. One whose program cannot be started has failed.
+ * Starts the Stage and connects to it, for the scope. It starts nothing where something else has the Stage's port
+ * already, which says nothing of the Version. One whose program cannot be started has failed.
  */
 const startConnected = Effect.fnUntraced(function* (trial: VersionTrial) {
   const stageEndpoint = yield* StageEndpoint;
-  const isTaken = yield* isPortAnswering(stageEndpoint);
+  const isFree = yield* isPortFree(stageEndpoint);
 
-  if (isTaken) {
+  if (!isFree) {
     return yield* StagePortTaken.make({});
   }
 
