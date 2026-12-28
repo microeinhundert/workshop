@@ -81,7 +81,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       assert.include(context, `git -C ${worktree} merge --ff-only ${second}`);
       assert.include(context, 'is behind the main checkout');
       assert.include(context, 'meant to build on the session tip');
-      assert.include(context, 'keeps it');
+      assert.include(context, 'keep it and change nothing here');
     });
   });
 
