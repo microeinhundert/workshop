@@ -6,7 +6,7 @@ import { TestClock } from 'effect/testing';
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-options.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
+import { bareRoot, codeGraphStarted, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 import { installScript, managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -173,6 +173,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
         Duration.millis(300),
       );
 
+      yield* codeGraphStarted(root);
       yield* TestClock.adjust(Duration.millis(300));
       const context = yield* Fiber.join(session);
 

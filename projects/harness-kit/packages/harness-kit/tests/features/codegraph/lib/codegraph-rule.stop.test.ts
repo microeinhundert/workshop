@@ -8,7 +8,7 @@ import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-o
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
-import { fakeCodeGraphCheckout, hangingCodeGraphCheckout, LOCK_FILE, lockedCodeGraphCheckout, RECORDED_ARGUMENTS, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
+import { codeGraphStarted, fakeCodeGraphCheckout, hangingCodeGraphCheckout, LOCK_FILE, lockedCodeGraphCheckout, RECORDED_ARGUMENTS, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
@@ -242,6 +242,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
         Duration.millis(300),
       );
 
+      yield* codeGraphStarted(root);
       yield* TestClock.adjust(Duration.millis(300));
       const decision = yield* Fiber.join(stop);
       const lines = yield* Effect.flatMap(TestConsole.logLines, decodeStopSyncFailedLogs);

@@ -56,9 +56,17 @@ export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Arr
 };
 
 /**
+ * A spawner whose processes never write and never exit; each spawn first runs `spawned`, such as the signal that the
+ * process has started (`startSignal`).
+ */
+export const hangingSpawnerAfter = (spawned: Effect.Effect<unknown>) => {
+  return standInSpawner(lastingExit(Effect.never), Stream.never, spawned);
+};
+
+/**
  * A spawner whose processes never write and never exit.
  */
-export const hangingSpawner = standInSpawner(lastingExit(Effect.never), Stream.never);
+export const hangingSpawner = hangingSpawnerAfter(Effect.void);
 
 /**
  * A spawn that cannot start a program: it fails as Node's does for a program that is not there, before anything runs.

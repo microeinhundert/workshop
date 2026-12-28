@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { forkUntilSleeping, printing, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, inRealTime, printing, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Function, pipe, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
@@ -10,7 +10,7 @@ import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
-import { gatedFileSystem } from '#tests/helpers/gated-file-system.ts';
+import { gatedFileSystem, stopOf } from '#tests/helpers/gated-file-system.ts';
 import { arrivingNow, leavePermit, livingProcess } from '#tests/helpers/permit-files.ts';
 import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -76,12 +76,14 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
       const project = yield* builtStageRoot;
       const { engineLine } = yield* StageProject.pipe(inStage(project));
 
+      const { reached, stand } = yield* stopOf;
+
       const hanging = yield* gatedFileSystem((call, _path, made) => {
         if (call !== 'readFile') {
           return made;
         }
 
-        return Effect.never;
+        return Effect.andThen(stand, made);
       });
 
       const living = yield* livingProcess;
@@ -90,6 +92,7 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
         return forkUntilSleeping(editor, MAXIMUM_WAIT);
       });
 
+      yield* reached.pipe(inRealTime('The start of the first look'));
       yield* TestClock.adjust(MAXIMUM_WAIT);
 
       const failure = yield* Effect.flip(Fiber.join(waiting));
