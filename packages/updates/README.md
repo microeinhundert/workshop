@@ -176,7 +176,7 @@ const runShelf = Effect.gen(function* () {
 - Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Where `confirm` says `false`, the old one is on its way, and `confirm` has run `quit`: begin nothing more.
 - Run `handOver` where the person asks for the newer Version now. It runs `quit` once the newer one is to open, and the app has 30 seconds to end. Otherwise the newer one takes its place at the next start.
 - Run `move` where the person asks for it, which is only useful while the state names a `move`. It runs `quit` once the copy lies there, and the copy opens by itself where the app ends within 30 seconds. Say what to do by hand where it says `failed` or `taken`.
-- In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
+- In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `node:original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
 - Until `confirm` has said `true`, change no file of the person's in a way the old app cannot read. It may have to read them again.
 - Show `changes` as quietly as those of an installation. Where the app cannot be replaced, say why and what the person can do about it.
 
