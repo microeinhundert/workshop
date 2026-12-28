@@ -7,12 +7,6 @@ import { Array, Function, Option, pipe, Record, Result, Schema, String } from 'e
 export const BUILD_STEP = 'tooling/pack/build-if-stale.ts';
 
 /**
- * The scripts that report on the code a package reads: run on a stale build of a kit, each would report on the kit as
- * it was.
- */
-const REPORTING_SCRIPTS: readonly string[] = ['lint', 'test', 'test:coverage', 'typecheck'];
-
-/**
  * The part of a workspace's `turbo.json` that says which tasks run before which.
  */
 const TurboSchema = Schema.fromJsonString(
@@ -41,9 +35,18 @@ export interface SteppedKit {
 }
 
 /**
- * A script that reads the build of a kit with no step before it that builds a stale one.
+ * A script whose `pre` script and whose task in the `turbo.json` disagree on whether it reads the build of a kit.
  */
-interface UnguardedScript {
+export interface StepDeparture {
+  /**
+   * The name the workspace's `turbo.json` gives the kit's build.
+   */
+  readonly buildTask: string;
+  /**
+   * Whether the `pre` script runs the kit's step, which the `turbo.json` gives no reason for; otherwise the
+   * `turbo.json` says that the script reads the build, and no step rebuilds a stale one.
+   */
+  readonly isRebuilt: boolean;
   readonly kit: SteppedKit;
   readonly script: string;
 }
@@ -81,9 +84,10 @@ const withAwaited = (turbo: typeof TurboSchema.Type, tasks: readonly string[]): 
 };
 
 /**
- * The names a workspace's `turbo.json` gives the build of a kit: `<package>#build`, and `build` for its own.
+ * The names a workspace's `turbo.json` may give the build of a kit, the usual one first: `<package>#build`, and `build`
+ * for its own.
  */
-const buildTasks = (workspace: Workspace, kit: SteppedKit): readonly string[] => {
+const buildTasks = (workspace: Workspace, kit: SteppedKit): readonly [string, ...string[]] => {
   const named = `${kit.name}#build`;
 
   if (kit.name === workspace.name) {
@@ -94,30 +98,32 @@ const buildTasks = (workspace: Workspace, kit: SteppedKit): readonly string[] =>
 };
 
 /**
- * The scripts of a workspace that report on its code from the build of one of the kits, as its `turbo.json` says, and
- * whose `pre` script does not run the kit's step.
+ * The scripts of a workspace, with each kit whose build the workspace's `turbo.json` says they read and whose step
+ * their `pre` script does not run, or the other way round. A script does not read what it writes itself: a kit's
+ * `build` has no step to rebuild its own.
  */
-export const unguardedScripts = (workspace: Workspace, turbo: typeof TurboSchema.Type, kits: readonly SteppedKit[]): readonly UnguardedScript[] => {
+export const stepDepartures = (workspace: Workspace, turbo: typeof TurboSchema.Type, kits: readonly SteppedKit[]): readonly StepDeparture[] => {
   const scripts = workspace.manifest.scripts ?? {};
 
-  const written = Array.filter(REPORTING_SCRIPTS, (script) => {
-    return Record.has(scripts, script);
-  });
-
-  return Array.flatMap(written, (script) => {
-    const awaited = withAwaited(turbo, [script]);
+  return Array.flatMap(Record.keys(scripts), (script) => {
+    const awaited = pipe(withAwaited(turbo, [script]), Array.difference([script]));
     const before = pipe(Record.get(scripts, `pre${script}`), Option.getOrElse(Function.constant('')), String.split(' && '));
 
     return Array.filterMap(kits, (kit) => {
-      const readsKit = Array.some(buildTasks(workspace, kit), (task) => {
+      const tasks = buildTasks(workspace, kit);
+      const isRebuilt = Array.contains(before, kit.step);
+
+      const isRead = Array.some(tasks, (task) => {
         return Array.contains(awaited, task);
       });
 
-      if (!readsKit || Array.contains(before, kit.step)) {
+      if (isRead === isRebuilt) {
         return Result.failVoid;
       }
 
       return Result.succeed({
+        buildTask: Array.headNonEmpty(tasks),
+        isRebuilt,
         kit,
         script,
       });

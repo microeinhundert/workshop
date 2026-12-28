@@ -9,6 +9,10 @@
       "env": ["DOCS_BASE_PATH"],
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/tooling/harness/**", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
     },
+    "dev": {
+      "description": "Generates the reference pages from harness-kit's build, as the build does, then serves the sub-site with hot reload.",
+      "dependsOn": ["@microeinhundert/harness-kit#build"]
+    },
     "test": {
       "description": "Runs every suite, including the ones that serve the built sub-site from dist/pages below the base path.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"],

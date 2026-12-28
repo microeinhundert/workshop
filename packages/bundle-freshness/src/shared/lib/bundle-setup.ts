@@ -38,14 +38,20 @@ export const ensureBundle = Effect.fn('ensureBundle')(function* <Failure = never
 });
 
 /**
- * What is wrong with the bundle of the package at `root`, or an empty text when nothing is: what a Vitest global setup
- * hands the tests, so that a run where the build is switched off or failed to leave a current bundle stops on one
- * built from other sources instead of failing like a regression of the code.
+ * What is wrong with the bundle of the package at `root` and what to do about it (the config's `buildAdvice`), or an
+ * empty text when nothing is: what a Vitest global setup hands the tests, so that a run where the build is switched off
+ * or failed to leave a current bundle stops on one built from other sources instead of failing like a regression of the
+ * code.
  */
 export const bundleProblemText = Effect.fn('bundleProblemText')(function* <Failure = never, Services = never>(root: string, config: BundleConfig, further?: (root: string) => Effect.Effect<Option.Option<string>, Failure, Services>) {
   const sources = yield* bundledSources(root, config);
 
   const problem = yield* bundleProblem(root, config, bundleCheck(sources, further));
 
-  return Option.getOrElse(problem, Function.constant(''));
+  return Option.match(problem, {
+    onNone: Function.constant(''),
+    onSome: (found) => {
+      return `dist is not current, run build: ${found}, ${config.buildAdvice}`;
+    },
+  });
 });

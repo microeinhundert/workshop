@@ -13,6 +13,8 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",
+    "prebuild": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts",
+    "predev": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts",
     "prelint": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts",
     "pretest": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts && node ../../../../apps/docs/src/app/build-if-stale.ts",
     "pretest:coverage": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts && node ../../../../apps/docs/src/app/build-if-stale.ts",
