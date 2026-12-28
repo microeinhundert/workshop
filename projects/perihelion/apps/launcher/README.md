@@ -348,6 +348,34 @@ A new space also needs an example on the page about spacing, and a new colour it
 
 ## Development
 
+### Try a packaged Launcher
+
+A packaged Launcher has the identifier and the folder of the one you play with. Opened as it is, it uses your Stage, your answer about reports and your updates, and macOS may later open it in the place of yours. Give a trial its own:
+
+1. **Change two lines, and don't commit them**: `identifier` in `src/features/launcher-update/model/launcher-product.ts` to `com.microeinhundert.perihelion.trial`, and the folder in `src/app/main.ts` to `Config.succeed('Perihelion trial')`. Two Launchers that are to follow each other need the same two lines.
+2. **Run `npm run package`**, and open the app from `packaged/`.
+3. **Clean up**, once the trial has quit. In this folder:
+
+   ```sh
+   LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+   "$LSREGISTER" -u "$PWD/packaged/Perihelion-darwin-arm64/Perihelion.app"
+   rm -r packaged ~/"Library/Application Support/Perihelion trial"
+   defaults delete com.microeinhundert.perihelion.trial
+   rm ~/Library/Preferences/com.microeinhundert.perihelion.trial.plist
+   ```
+
+   `defaults` empties the trial's preferences, and leaves the empty file. Then undo the two lines.
+
+The second command takes the app out of the list by which macOS finds apps, which deleting an app does not. **Run it for every packaged Launcher before you delete it or the worktree it is in**, a trial or not, and for each place a trial put a copy. This shows which ones are listed, also those that are gone, and `-u` takes those out as well:
+
+```sh
+"$LSREGISTER" -dump | grep 'path:.*Perihelion'
+```
+
+A trial that crashed also leaves macOS's own count of its crashes, `Perihelion_<id>.plist` in `~/Library/Application Support/CrashReporter/`. The Launcher you play with has one of the same name, so look at its date before you delete it.
+
+### Tests
+
 `npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Each Launcher the tests open is built once in a run, when the first of them asks for it (`tests/helpers/served-builds.ts`), and all of them share that build, whose files nobody can change. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
 
 `npm test` also runs every story in headless Chromium (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and with `--update` it keeps the pictures and the texts they have now. The files to run come before `--update`, which takes a word after it for its own value and then keeps nothing, without a word:
