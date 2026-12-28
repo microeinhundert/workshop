@@ -79,7 +79,7 @@ const targetFolder = (program: string, args: readonly string[]) => {
 /**
  * The destination of a copy or move, which may be a folder, and its sources.
  */
-const copyDestination = (program: string, args: readonly string[]) => {
+export const copyDestination = (program: string, args: readonly string[]) => {
   const operands = operandsOf(args, copyGrammar(program));
 
   return Option.match(targetFolder(program, args), {

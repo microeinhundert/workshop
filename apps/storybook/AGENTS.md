@@ -57,7 +57,6 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
 - **The build sets `NODE_ENV` itself.** Under a test run's, React's JSX writes the path of every source file into the pages, which are public.
 - **A build is never cached.** The contributors depend on the shell, so the shell's task cannot depend on them, and Turborepo would restore a Storybook of older stories. It takes about two seconds.
 - **`dist/sources.json`** records what the pages were built from, hashed before the build; the assembler of the site refuses pages whose sources have changed since. It knows the workspaces that took part then, so one that has joined since goes unnoticed; the site's own build always builds the Storybook first.
-- **`@typescript/native`** is TypeScript 7.1 for `docgenSpecifier` alone: 7.0, which checks the workspace, has no API to read a part's props with. It goes once the workspace is on 7.1.
 
 ## Raising the version
 

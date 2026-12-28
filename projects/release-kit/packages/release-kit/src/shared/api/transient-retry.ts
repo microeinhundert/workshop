@@ -47,8 +47,9 @@ export const isStatusCodeFailure = (error: unknown): error is StatusCodeFailure 
 
 /**
  * Fails each answer the predicate holds for (a transient status, and any other the platform asks to wait out) with a
- * `StatusCodeError`, so that `HttpClient.retryTransient` with `retryOn: 'errors-only'` retries answers and failures
- * on one budget of {@link TRANSIENT_TRIES} tries, rather than repeating answers inside each retry of failures.
+ * `StatusCodeError`, so that `HttpClient.retryTransient` with `retryOn: 'errors-only'` retries them on the one budget
+ * of {@link TRANSIENT_TRIES} tries failures have. A status it does not count as transient also needs a `while` that
+ * accepts it.
  */
 export const withResponsesFailed = (failed: Predicate.Predicate<HttpClientResponse.HttpClientResponse>) => {
   return HttpClient.filterOrFail(Predicate.not(failed), (response) => {

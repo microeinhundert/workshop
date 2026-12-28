@@ -65,7 +65,9 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     run: ['node_modules/.bin/oxfmt', '--write', '--no-error-on-unmatched-pattern', FILE_PLACEHOLDER],
-    whenFiles: [],
+    // A `vite.config.*` is none of them: oxfmt reads one only where `vp` started it, and would write its own defaults
+    // here.
+    whenFiles: ['.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts'],
     wrapIf: Option.none(),
   },
   prettier: {

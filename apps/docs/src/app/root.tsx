@@ -88,6 +88,11 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
           search={{
             SearchDialog: StaticSearchDialog,
           }}
+          theme={{
+            // fumadocs would switch between light and dark at a bare `d`, which nothing on the page says and which who
+            // speaks to the browser presses by chance (WCAG 2.1.4).
+            hotKey: false,
+          }}
         >
           {children}
         </RootProvider>

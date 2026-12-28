@@ -24,7 +24,7 @@ export { DESKTOP_WIDTH, measured, PHONE_WIDTH, READING_WIDTHS, scopedWidthContex
 
 export { RENDER_TIMEOUT, routeResponse } from '#tests/helpers/route-response.ts';
 
-export { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '#tests/helpers/served-site.ts';
+export { builtSiteLayer, referencedUrls, servedText, visibleText } from '#tests/helpers/served-site.ts';
 
 export { accessibilitySuite } from '#tests/suites/accessibility-suite.ts';
 
@@ -35,5 +35,7 @@ export { copyMarkdownSuite } from '#tests/suites/copy-markdown-suite.ts';
 export { keyboardFocusSuite } from '#tests/suites/keyboard-focus-suite.ts';
 
 export { phoneWidthSuite } from '#tests/suites/phone-width-suite.ts';
+
+export { searchSuite } from '#tests/suites/search-suite.ts';
 
 export { storySuite } from '#tests/suites/story-suite.ts';

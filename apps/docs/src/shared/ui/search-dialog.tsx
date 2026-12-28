@@ -9,11 +9,12 @@ import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
  * What the dialog says of a search without a result: what it looked for, and what to try.
  */
 const NothingFound = (): ReactElement => {
-  const { search } = useSearch();
+  // What the list answers: the field may already hold more, which the next search looks for.
+  const { query } = useSearch();
 
   return (
     <div className="flex flex-col gap-1 px-6 py-12 text-center text-sm text-balance" role="status">
-      <p className="wrap-anywhere text-fd-foreground">Nothing matches “{search}”.</p>
+      <p className="wrap-anywhere text-fd-foreground">Nothing matches “{query}”.</p>
       <p className="text-fd-muted-foreground">Try a single word, or the first letters of a name.</p>
     </div>
   );

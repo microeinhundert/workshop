@@ -50,11 +50,12 @@ const changedTracked = Effect.fnUntraced(function* (input: HookInput, entry: Con
     return Option.none<ShellWritten>();
   }
 
-  const { files, folder } = written.value;
+  const { cwd, files, folder } = written.value;
   const tracked = yield* trackedFiles(folder);
 
   return Option.liftPredicate<ShellWritten>(
     {
+      cwd,
       files: Array.intersection(files, tracked),
       folder,
     },
@@ -82,9 +83,15 @@ const noteOf = Effect.fnUntraced(function* (input: HookInput, line: string, { en
     return Option.none<string>();
   }
 
-  const start = yield* commandStart(input.cwd);
+  const start = yield* commandStart(changed.value.cwd);
 
-  return Option.map(editedFiles(changed.value.files, screenedLine(line, start), options.editors), (edited) => {
+  const found = editedFiles(screenedLine(line, start), {
+    changed: changed.value.files,
+    editors: options.editors,
+    path,
+  });
+
+  return Option.map(found, (edited) => {
     const files = Array.map(edited.files, (file) => {
       return path.relative(changed.value.folder, file);
     });

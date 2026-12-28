@@ -4,14 +4,23 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite-plus';
 
-// The root holds no lint configuration: a lint run from here would lint a package's files without the package's rules
-// and pass them, so it stops and names the command that lints them from the package. Only a process that may run
-// Oxlint loads the check, which brings Effect, so `vp fmt` reads this file as fast as before.
-if (process.argv[1]?.includes('oxlint')) {
-  const { refuseRootLint } = await import('@microeinhundert/oxlint-config/check-wrapper');
+/**
+ * The lint configuration of the root, which has no rules: a lint run from here would lint a package's files without the
+ * package's rules and pass them, so it stops and names the command that lints them from the package. Only a process that
+ * may run Oxlint loads the check, which brings Effect, so `vp fmt` reads this file as fast as before.
+ *
+ * It is a field that has to be computed for the check to run at all: Vite+ reads the fields it can from the text of this
+ * file, and where the text has no `lint` it lets Oxlint run without a configuration and never evaluates the file.
+ */
+const rootLint = async () => {
+  if (process.argv[1]?.includes('oxlint')) {
+    const { refuseRootLint } = await import('@microeinhundert/oxlint-config/check-wrapper');
 
-  refuseRootLint();
-}
+    refuseRootLint();
+  }
+
+  return {};
+};
 
 /**
  * The repository root, the folder of this configuration.
@@ -70,4 +79,5 @@ export default defineConfig({
       sortScripts: true,
     },
   },
+  lint: await rootLint(),
 });

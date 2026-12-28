@@ -10,7 +10,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 const RESULT = "import { Result } from 'effect';\n";
 
 /**
- * The functions of `effect`'s `Result` module that produce a `Result` (checked against `Result.ts` of effect 4.2.1).
+ * The functions of `effect`'s `Result` module that produce a `Result` (checked against `Result.ts` of effect 4.2.2).
  */
 const FUNCTIONS: readonly string[] = [
   'all',
