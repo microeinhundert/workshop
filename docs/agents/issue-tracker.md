@@ -27,9 +27,7 @@ In the commands, `R` stands for `repos/microeinhundert/workshop` and `<n>` for a
   - **What it cannot see**: an issue without boxes that a pull request names in passing alone (`(#3003)`), since most such mentions finish nothing.
 - **Close**: post the explanation as a comment, then `gh api --method PATCH R/issues/<n> -f state=closed -f state_reason=completed` (`state_reason=not_planned` for `wontfix`). The close call carries no comment, so the explanation always goes in its own comment.
 
-The repository is `microeinhundert/workshop`. `gh api` also fills `{owner}` and `{repo}` in a path from the clone's git remote, but a cloud session's remote can be a proxy, so write the names out.
-
-File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, the upstream parent can look like the target, so before the first issue of a session, check the target with `gh api repos/<owner>/<repo> --jq .full_name` and confirm it with the user if it is not their repo.
+The repository is `microeinhundert/workshop`: file issues there alone, never into `mattpocock/skills`, where some of the skills come from. `gh api` also fills `{owner}` and `{repo}` in a path from the clone's git remote, but a cloud session's remote can be a proxy, so write the names out.
 
 ## A ticket's own pull request
 

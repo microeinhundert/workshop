@@ -1,5 +1,5 @@
 ---
-description: Which @effect/ui-kit component to build on before hand-writing a widget, motion, notification or form validation in an Effect UI application. A project's own rule maps each component to its primitive.
+description: Which @effect/ui-kit component to build on before hand-writing a widget, motion, notification or form validation in an Effect UI application.
 alwaysApply: false
 ---
 
@@ -7,7 +7,7 @@ alwaysApply: false
 
 `@effect/ui-kit` is Effect UI's kit of headless, accessible components, installed (pinned) in the packages that build an Effect UI interface. Treat it as the **first source** for any interactive widget: before writing a component, mount or helper for one of the jobs below, build on the component named for it. Its source is the reference (`node_modules/@effect/ui-kit/src/<Component>.ts`), with `node_modules/@effect/ui-kit/AGENTS.md` and `node_modules/@effect/ui-kit/ai-docs/` for how a headless component composes, mounts and server-renders.
 
-Wrap a kit component once in the project's UI package, in the project's terms and styles, and have the applications use the primitive. A project's own rule (in `projects/<project>/.agents/rules/`) maps each component below to its primitive and records which are in use.
+Wrap a kit component once in the project's UI package, in the project's terms and styles, and have the applications use the primitive.
 
 ## Components
 
@@ -48,4 +48,4 @@ A component built on the kit or a primitive is checked with axe in its suite (`a
 
 ## Upgrades
 
-The kit is versioned with `@effect/ui`, both pinned to the same build in every package that installs them: upgrade them together, then re-read the changed components' source and update the project's rule.
+The kit is versioned with `@effect/ui`, both pinned to the same build in every package that installs them: upgrade them together, then re-read the changed components' source and update the primitives that wrap them.
