@@ -96,19 +96,23 @@ export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: En
  * Fails with what the log of a failed run tells of it, and with the run's own failure where the log tells nothing or
  * cannot be read.
  */
-const failAsLogged = Effect.fnUntraced(function* <Failure, Told>(failure: Failure, file: string, toldBy: (log: string) => Option.Option<Told>) {
+const failAsLogged = Effect.fnUntraced(function* <Failure, Told>(failure: Failure, file: string, toldBy: (text: string, log: string) => Option.Option<Told>) {
   const log = yield* Effect.option(readRunLog(file));
 
-  return yield* pipe(log, Option.flatMap(toldBy), Option.getOrElse(Function.constant(failure)), Effect.fail);
+  const told = Option.flatMap(log, (text) => {
+    return toldBy(text, file);
+  });
+
+  return yield* pipe(told, Option.getOrElse(Function.constant(failure)), Effect.fail);
 });
 
 /**
  * Runs an agent-mode run of the engine as {@link runEngineInto} does, with a log and a result file of its own, for a
  * run whose log may tell why it failed, such as the errors of the shader compiler: where it ended badly, fails with
- * what `toldBy` reads out of the log, and as {@link runEngineInto} does where
- * that is nothing. A run that may still go on (`EngineRunUnfinished`) says so whatever its log holds.
+ * what `toldBy` reads out of the log's text, which it is given with the log's place, and as {@link runEngineInto} does
+ * where that is nothing. A run that may still go on (`EngineRunUnfinished`) says so whatever its log holds.
  */
-export const runEngineExplained = Effect.fn('runEngineExplained')(function* <Told>(run: EngineRun, toldBy: (log: string) => Option.Option<Told>) {
+export const runEngineExplained = Effect.fn('runEngineExplained')(function* <Told>(run: EngineRun, toldBy: (text: string, log: string) => Option.Option<Told>) {
   const files = yield* runFilesOf(run);
 
   yield* runEngineInto(run, files).pipe(
