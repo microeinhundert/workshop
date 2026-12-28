@@ -42,8 +42,8 @@ const printedFiles = (line: EditingLine, programs: readonly LineProgram[]): Line
 
 /**
  * Whether a program of a line may have written a changed file that the line does not name as one it writes: one that
- * runs code of its own, one given a file the line does not tell, and a filter where the line copies or moves what it
- * printed onto a changed file.
+ * runs code of its own, one given a file the line does not tell, and a stream editor where the line then copies or
+ * moves onto a changed file what it edited in place, or for a filter what the line printed.
  */
 const mayWriteUntold = (line: EditingLine, programs: readonly LineProgram[], call: CallChanges) => {
   const copies = pipe(programs, Array.map(Struct.get('copy')), Array.getSomes);
@@ -59,6 +59,9 @@ const mayWriteUntold = (line: EditingLine, programs: readonly LineProgram[], cal
 
   return ({ given, role }: LineProgram) => {
     return Match.value(role).pipe(
+      Match.when('edits-in-place', () => {
+        return Array.some(given, Option.isNone) || isPlaced(given);
+      }),
       Match.when('filters', () => {
         return isPlaced(printedFiles(line, programs));
       }),

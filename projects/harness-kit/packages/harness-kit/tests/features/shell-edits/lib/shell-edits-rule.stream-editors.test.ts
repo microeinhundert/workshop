@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { A_CHANGED, firstSentence, namesA, NONE, notesOf, noteText } from '#tests/helpers/shell-edits-project.ts';
+import { A_CHANGED, type Files, firstSentence, namesA, NONE, notesOf, noteText } from '#tests/helpers/shell-edits-project.ts';
 
 layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (it) => {
   it.effect('says nothing of what a formatter wrote on a line that also runs sed or awk without an in-place flag', () => {
@@ -59,6 +59,37 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
       );
 
       assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sed', 'sed', 'sed', 'sed', 'sed', 'gsed', 'gawk', 'awk', 'perl', 'ruby'], namesA));
+    });
+  });
+
+  it.effect('says nothing of what a formatter or another program wrote on a line that edits another file in place', () => {
+    return Effect.gen(function* () {
+      const notes = yield* notesOf(
+        [
+          "sed -i '' s/1/2/ message.txt && npx vp fmt src",
+          'S=/tmp/scratch; npm run -s lint -- --fix; sed -i.bak s/1/2/ "$S/check.mjs"',
+          "npx vp fmt src; perl -pi -e 's/1/2/' notes.md",
+          "gawk -i inplace '{ print }' n=1 notes.md; npx vp fmt src",
+          'git show HEAD:a.ts > a.tmp && mv a.tmp src/a.ts && sed -i s/1/2/ message.txt',
+        ],
+        A_CHANGED,
+      );
+
+      assert.deepStrictEqual(notes, [NONE, NONE, NONE, NONE, NONE]);
+    });
+  });
+
+  it.effect('names of the files a call changed those the line edits in place, and a script beside it only where another changed', () => {
+    return Effect.gen(function* () {
+      const both: Files = {
+        ...A_CHANGED,
+        'README.md': '# Read me\n',
+      };
+
+      const beside = yield* notesOf(["npx vp fmt README.md; sed -i '' s/1/2/ src/a.ts", "sed -i '' s/1/2/ src/a.ts; python3 fix.py"], both);
+      const alone = yield* noteText("sed -i '' s/1/2/ src/a.ts; python3 check.py", A_CHANGED);
+
+      assert.deepStrictEqual(Array.map([...beside, alone], firstSentence), [namesA('sed'), 'This Bash call changed 2 tracked files through `sed` and `python3`: `README.md`, `src/a.ts`', namesA('sed')]);
     });
   });
 

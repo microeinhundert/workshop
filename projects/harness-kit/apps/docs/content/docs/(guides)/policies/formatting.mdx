@@ -91,6 +91,7 @@ It judges by what the working copy the call ran in shows, so an agent in a linke
 What the line runs decides which of the changed files are named:
 
 - **An editor** (one of `editors`, by default interpreters and stream editors) has every tracked file the call changed named.
+- **A stream editor in place** (`sed -i`, `perl -pi`) writes only the files it is given, so of the changed files only those are named: `sed -i s/1/2/ message.txt && npx vp fmt src` names nothing.
 - **A stream editor that only filters** does not count: `sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`. It counts all the same where the line also writes into a file and moves or copies that one onto a changed file (`sed … a.ts > tmp && mv tmp a.ts`).
 - **`tee` and `sponge`**, which are among the default `editors`, write only the files they are given, so of the changed files only those are named.
 - **Without an editor**, only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
@@ -105,7 +106,7 @@ This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's
 
 What it still gets wrong:
 
-- A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `tee src/*.ts`).
+- A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `sed -i`, `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `sed -i … src/*.ts`).
 - A filter that only reads is blamed where the line copies or moves what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`).
 - A file that a stream editor's own program names (`sed 'w a.ts'`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`) are not seen.
 - A filter's output that reaches the file in two moves (`sed … a.ts > x; mv x y; mv y a.ts`) and a file the line names through a symbolic link are not seen.

@@ -177,6 +177,24 @@ export const filtersOnly = (program: string, args: readonly string[]) => {
 };
 
 /**
+ * Whether a program, by its name without a folder, edits files in place and writes no other, as its arguments say: it
+ * is a stream editor with its in-place option, whose files are those of {@link filesInPlace}. Not `perl` or `ruby`
+ * where they run a program of their own (`perl -i fix.pl`). A file the program's text itself names is not read here
+ * either.
+ */
+export const editsInPlaceOnly = (program: string, args: readonly string[]) => {
+  return Option.exists(STREAM_EDITORS.lookup(program), ({ filters, grammar, inPlace }) => {
+    const { options } = readArguments(args, grammar);
+
+    if (!filters(options)) {
+      return false;
+    }
+
+    return Array.some(options, inPlace);
+  });
+};
+
+/**
  * The files a stream editor, by its name without a folder, edits in place: its operands, the first of them left out
  * where no option gives the program, since it is the program then or names its file. None for one that edits no file in
  * place; the empty suffix of BSD `sed -i ''` is no file either.

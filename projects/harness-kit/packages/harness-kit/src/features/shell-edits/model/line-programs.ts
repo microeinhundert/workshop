@@ -2,7 +2,7 @@ import { programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Result } from 'effect';
 
 import { copyDestination, replacesFiles } from '#src/features/protection/model/copy-targets.ts';
-import { filtersOnly } from '#src/features/protection/model/stream-edits.ts';
+import { editsInPlaceOnly, filesInPlace, filtersOnly } from '#src/features/protection/model/stream-edits.ts';
 import { toldArguments, toldPath } from '#src/features/shell-edits/model/told-words.ts';
 import type { ScreenedCommand } from '#src/shared/model/screened-commands.ts';
 
@@ -22,9 +22,10 @@ export interface LineCopy {
 
 /**
  * What a program does with files, as its name and its arguments say: it writes what it reads into those it is given
- * (`tee`), only filters what it reads (`sed` without `-i`), or runs code that may write any (`python3`, `sed -i`).
+ * (`tee`), edits those it is given in place (`sed -i`), only filters what it reads (`sed` without `-i`), or runs code
+ * of its own, which may write any (`python3`).
  */
-type ProgramRole = 'filters' | 'runs-code' | 'writes-input';
+type ProgramRole = 'edits-in-place' | 'filters' | 'runs-code' | 'writes-input';
 
 /**
  * A program a line runs, by its name without a folder: its role, the files it is given to write, for one that writes
@@ -61,6 +62,10 @@ const roleOf = ({ args, program }: ReadCommand): ProgramRole => {
 
   if (filtersOnly(program, args)) {
     return 'filters';
+  }
+
+  if (editsInPlaceOnly(program, args)) {
+    return 'edits-in-place';
   }
 
   return 'runs-code';
@@ -104,10 +109,27 @@ const isHandedArguments = ({ command }: ReadCommand) => {
 };
 
 /**
+ * The files a stream editor is given to edit in place, with one the line does not tell beside them where another
+ * program hands it more or the line gives it none.
+ */
+const inPlaceFiles = (read: ReadCommand): LineFiles => {
+  const files = pathsOf(read, filesInPlace(read.program, read.args));
+
+  if (Array.isReadonlyArrayNonEmpty(files) && !isHandedArguments(read)) {
+    return files;
+  }
+
+  return Array.append(files, Option.none<string>());
+};
+
+/**
  * The files a program of the given role is given to write; none for one that writes no file by its arguments.
  */
 const givenFiles = (role: ProgramRole, read: ReadCommand): LineFiles => {
   return Match.value(role).pipe(
+    Match.when('edits-in-place', () => {
+      return inPlaceFiles(read);
+    }),
     Match.when('writes-input', () => {
       return inputWriterFiles(read);
     }),
