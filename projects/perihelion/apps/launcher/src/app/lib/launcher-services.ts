@@ -9,6 +9,7 @@ import { threadedVoiceLayer, type VoicePlace } from '#src/features/announcement/
 import { spokenAnnouncementsLayer } from '#src/features/announcement/lib/spoken-announcements.ts';
 import { stageInstallLayerNoDeps } from '#src/features/install/lib/stage-installer.ts';
 import { LauncherStageSource, type StageSource } from '#src/features/install/model/stage-source.ts';
+import { keptOpeningSettingLayer } from '#src/features/opening/api/kept-opening-setting.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
 
@@ -31,7 +32,7 @@ const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.laye
 
 /**
  * The services of the Launcher: an installation that downloads the Stage from the source, the control of the Stage it
- * installs, and the announcements that Stage plays, in the voice at its place.
+ * installs, the announcements that Stage plays, in the voice at its place, and the kept setting of the Opening.
  */
 export const launcherServices = (source: Option.Option<StageSource>, voice: VoicePlace) => {
   const stageInstallLayer = stageInstallLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, Layer.succeed(LauncherStageSource, source)]));
@@ -40,5 +41,5 @@ export const launcherServices = (source: Option.Option<StageSource>, voice: Voic
   // The Stage closes before what serves it.
   const playbackLayer = stageControlLayer.pipe(Layer.provide(startedStageLayer), Layer.provideMerge(announcementsLayer));
 
-  return Layer.merge(stageInstallLayer, playbackLayer);
+  return Layer.mergeAll(stageInstallLayer, playbackLayer, keptOpeningSettingLayer);
 };
