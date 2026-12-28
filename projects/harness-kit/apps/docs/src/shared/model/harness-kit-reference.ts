@@ -56,12 +56,14 @@ const FormatterPresetSchema = Schema.Struct({
 export type ReferenceFormatterPreset = typeof FormatterPresetSchema.Type;
 
 /**
- * A linter preset of `lint-on-stop`: what a formatter preset holds, the shape its findings have, what the project must
- * have for it, and the changed files besides its own that run it again after it passed.
+ * A linter preset of `lint-on-stop`: what a formatter preset holds, the shape its findings have, the exit codes that
+ * say it found something, what the project must have for it, and the changed files besides its own that run it again
+ * after it passed.
  */
 const LinterPresetSchema = Schema.Struct({
   ...FormatterPresetSchema.fields,
   findings: Schema.NullOr(Schema.String),
+  findingsExitCodes: Schema.NullOr(Schema.Array(Schema.Int)),
   needs: Schema.NullOr(Schema.String),
   rerunOn: Schema.String.pipe(Schema.Array),
 });

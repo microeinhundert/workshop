@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, String } from 'effect';
 
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
@@ -73,38 +74,70 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
-  it.effect('shows a formatter with the file it needs and no hint, a finding shape with what it does, and an operation under its contract', () => {
+  it.effect('shows a finding shape with what it does, and an operation under its contract', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
-      assert.include(text, '| `xfmt` | `**/*.x` | `xfmt {file}` | — | `x.json` | — |');
-      assert.include(text, '| `xlint` | shows a finding once |');
+      assert.include(text, '- `xlint` shows a finding once\n');
       assert.include(text, '### custom ping');
     });
   });
 
-  it.effect('shows a linter preset with its files, its command, what that runs behind, the files of which it needs one, its finding shape and its hint, and below them the files that run it again', () => {
+  it.effect('gives a formatter preset a section of its own: its command in a block, then its files and the file it needs, and no line for the hint it lacks', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
-      const rows = [
-        '| Linter | Files | Command | Runs behind | Only with | Finding shape | When missing |',
-        '| `xlint` | `**/*.x` | `xlint {files}` | — | — | `xlint` | install xlint |',
-        '| `ylint` | `**/*.y` | `ylint` | `y run` with a `y.lock` | `.ylint` or `ylint.json` | — | — |',
-        '| Linter | Also runs again on |',
-        '| `xlint` | `x.json`, `**/*.xh` |',
-        '| `ylint` | — |',
-      ];
+      assert.include(
+        text,
+        unindent`
+          ### \`xfmt\`
 
-      assert.includeMembers(String.split(text, '\n'), rows);
+          \`\`\`text
+          xfmt {file}
+          \`\`\`
+
+          - **Files**: \`**/*.x\`
+          - **Only with**: \`x.json\`
+
+          ##
+        `,
+      );
     });
   });
 
-  it.effect('shows what a linter preset needs of the project, for those alone that need something', () => {
+  it.effect('gives a linter preset a section with all that is said of it, and one that says less no line for the rest', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
-      assert.include(text, '| Linter | What the project needs |\n| --- | --- |\n| `xlint` | an `x.json` that names its files |\n\n');
+      assert.include(
+        text,
+        unindent`
+          ### \`xlint\`
+
+          \`\`\`text
+          xlint {files}
+          \`\`\`
+
+          - **Files**: \`**/*.x\`
+          - **Runs again on**: \`x.json\`, \`**/*.xh\`
+          - **Needs**: an \`x.json\` that names its files
+          - **Finding shape**: \`xlint\`
+          - **Exits with findings**: \`1\` or \`3\`
+          - **When missing**: install xlint
+
+          ### \`ylint\`
+
+          \`\`\`text
+          ylint
+          \`\`\`
+
+          - **Files**: \`**/*.y\`
+          - **Runs behind**: \`y run\` with a \`y.lock\`
+          - **Only with**: \`.ylint\` or \`ylint.json\`
+
+          ##
+        `,
+      );
     });
   });
 

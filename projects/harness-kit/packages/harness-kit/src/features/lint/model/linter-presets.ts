@@ -59,11 +59,13 @@ interface LinterPreset extends Linter {
  * a changed file the project tells it to ignore: the flags that make it so are part of its command
  * (`docs/research/linter-commands.md` of the project says why each is there). ESLint and Oxlint name no file they need,
  * and Ruff none either: each has several names for its configuration, and ESLint says itself where it finds none or
- * one of the old form, which a skip would hide.
+ * one of the old form, which a skip would hide. A code that a tool uses for its findings and for its own trouble alike
+ * counts as findings (`findingsExitCodes`), since the agent reads the tool's words either way.
  */
 export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   biome: {
     findings: Option.none(),
+    findingsExitCodes: Option.some([1]),
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     needs: Option.none(),
@@ -74,6 +76,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   },
   'clang-tidy': {
     findings: Option.some('clang-tidy'),
+    findingsExitCodes: Option.some([1]),
     globs: CPP_SOURCE_GLOBS,
     missingHint: CLANG_TIDY_HINT,
     needs: Option.some('a compile database (`compile_commands.json`) in the folder of a source or one above it'),
@@ -84,6 +87,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   },
   eslint: {
     findings: Option.none(),
+    findingsExitCodes: Option.some([1]),
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     needs: Option.some('ESLint 8.51 or later with a flat configuration (`eslint.config.js`); with an `.eslintrc` file ESLint refuses the command'),
@@ -95,6 +99,8 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   // Go checks packages, and refuses files of more than one folder on a command line.
   'go-vet': {
     findings: Option.none(),
+    // Up to Go 1.19 a finding exits with 2.
+    findingsExitCodes: Option.some([1, 2]),
     globs: GO_GLOBS,
     missingHint: Option.some('install Go'),
     needs: Option.none(),
@@ -105,6 +111,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   },
   oxlint: {
     findings: Option.none(),
+    findingsExitCodes: Option.some([1]),
     globs: ['**/*'],
     missingHint: NODE_PACKAGE_HINT,
     needs: Option.none(),
@@ -115,6 +122,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   },
   rubocop: {
     findings: Option.none(),
+    findingsExitCodes: Option.some([1]),
     globs: RUBY_GLOBS,
     missingHint: rubyHint('rubocop'),
     needs: Option.none(),
@@ -125,6 +133,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   },
   ruff: {
     findings: Option.none(),
+    findingsExitCodes: Option.some([1]),
     globs: PYTHON_GLOBS,
     missingHint: RUFF_HINT,
     needs: Option.none(),
@@ -136,6 +145,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   },
   standardrb: {
     findings: Option.none(),
+    findingsExitCodes: Option.some([1]),
     globs: RUBY_GLOBS,
     missingHint: rubyHint('standard'),
     needs: Option.none(),
@@ -147,6 +157,7 @@ export const LINTER_PRESETS = LookupTable.make<LinterPresetName, LinterPreset>({
   // A file named beside a `tsconfig.json` is an error, and a type error may lie in a file that did not change.
   tsc: {
     findings: Option.some('tsc'),
+    findingsExitCodes: Option.some([1, 2]),
     globs: ['**/*.{ts,mts,cts,tsx}'],
     missingHint: NODE_PACKAGE_HINT,
     needs: Option.some('a `tsconfig.json` that names the files to check; one that only lists `references` has nothing checked'),

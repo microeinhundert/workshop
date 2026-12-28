@@ -1,6 +1,6 @@
 # The commands of the linter Presets
 
-How nine linters check files named on their command line, and the command each linter Preset of harness-kit 3.0 runs. Everything was read and measured on 27 December 2026.
+How nine linters check files named on their command line, and the command each linter Preset of harness-kit 3.0 runs. Everything was read and measured on 27 December 2026, and which exit codes say findings on the day after.
 
 **The command of each Preset.** `{files}` stands for the changed files, each an argument of its own. No command runs through a shell, so `*` in an argument reaches the tool as it is written.
 
@@ -29,6 +29,12 @@ How nine linters check files named on their command line, and the command each l
 | `ruff`       | 1                                     | 2                            | 0, with a warning on stderr  | lints the whole folder |
 | `standardrb` | 1                                     | 1                            | 0                            | lints the whole folder |
 | `tsc`        | 1 or 2                                | 1 or 2                       | takes no files               | checks `tsconfig.json` |
+
+**Which codes a Preset takes for findings.** The ones under "Findings", and for `go-vet` 2 as well, the code of a finding up to Go 1.19 ([below](#go-vet)). Every other code but 0 says that the tool could not run. That tells a usage error apart for `eslint`, `rubocop` and `ruff`, and for every Preset the codes no table of the tool has:
+
+- **`bundle exec` ends with Bundler's own code where it cannot start the gem's program** ([`errors.rb`](https://github.com/ruby/rubygems/blob/v4.1.4/lib/bundler/errors.rb), [`exec.rb`](https://github.com/ruby/rubygems/blob/v4.1.4/lib/bundler/cli/exec.rb)): 7 for a gem that is not installed (`GemNotFound`), 10 for no `Gemfile` (`GemfileNotFound`), 127 for a program that no gem of the bundle has, with the words "Install missing gem executables with `bundle install`", and 126 for one that is not executable. A fresh worktree of a project whose gems lie in its own folder ends so.
+- **Biome's launcher ends with 128 and the number of the signal** that ended the program it started ([`biome`](https://github.com/biomejs/biome/blob/%40biomejs/biome%402.6.12/packages/%40biomejs/biome/bin/biome)), as a shell does.
+- **RuboCop ends with 128 and the signal's number when it is interrupted** ([`cli.rb`](https://github.com/rubocop/rubocop/blob/v1.93.0/lib/rubocop/cli.rb)).
 
 ## What a builder has to know first
 
@@ -365,7 +371,7 @@ src/second.cpp:3:30: error: 6 is a magic number; consider replacing it with a na
 
 - **Command.** `go vet [build flags] [-vettool prog] [vet flags] [packages]` reports. It changes a source only with `-fix` ([`vet.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/vet/vet.go)), and leaves `go.mod` alone, since the default is `-mod=readonly` or `-mod=vendor` ([module reference](https://go.dev/ref/mod#build-commands)).
 - **Why it takes no file list.** It takes packages. Named files "must all be in one directory" ([`pkg.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/load/pkg.go)), so changed files of two packages would fail.
-- **Exit codes.** "Vet's exit code is non-zero for erroneous invocation of the tool or if a problem was reported, and 0 otherwise" ([`doc.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/vet/doc.go)). In the source it is 1 for a finding and for "no packages to vet" (`vet.go`), and 2 for an unknown flag ([`vetflag.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/vet/vetflag.go)).
+- **Exit codes.** "Vet's exit code is non-zero for erroneous invocation of the tool or if a problem was reported, and 0 otherwise" ([`doc.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/vet/doc.go)). In the source it is 1 for a finding and for "no packages to vet" (`vet.go`), and 2 for an unknown flag ([`vetflag.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/vet/vetflag.go)). Up to Go 1.19 a finding ends with 2: `go vet` set that status for what a check printed ([`exec.go`](https://github.com/golang/go/blob/go1.19/src/cmd/go/internal/work/exec.go)), which [1.20](https://github.com/golang/go/blob/go1.20/src/cmd/go/internal/work/exec.go) no longer does. So 2 cannot be read as trouble alone.
 - **Marker file.** `go.mod`, which the formatter Preset `gofmt` has no need of. `./...` in a folder that belongs to no module fails with "directory prefix . does not contain main module or its selected dependencies", or in a workspace "modules listed in go.work" ([`load.go`](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/modload/load.go)). A repository with only a `go.work` at its root scopes the linter to each module, or writes it out.
 - **Repeats.** The tool runs "only once for each source file", among other reasons to avoid "duplicate reporting of diagnostics" (`vet.go`).
 - **Form of a finding.** `file:line:col: message` on stderr, without the name of the check. A related place follows on a line of its own, its message behind a tab (`printJSONDiagnostic` in `vet.go`). The findings of a package are printed by walking a Go map, whose order changes from run to run (`printJSONDiagnostics`).
@@ -383,7 +389,7 @@ src/second.cpp:3:30: error: 6 is a magic number; consider replacing it with a na
 
 - **Command.** `rubocop file…` corrects only with `-a`, `-A` or `-x` ([CLI reference](https://github.com/rubocop/rubocop/blob/v1.93.0/docs/modules/ROOT/pages/usage/cli_reference.adoc)). Options are also read from a `.rubocop` file and from `RUBOCOP_OPTS` (same page), and no option turns `--autocorrect` off again. A project that puts it there has its files changed by the linter too.
 - **A named file it excludes** is inspected, unless `--force-exclusion` is passed ([include and exclude](https://github.com/rubocop/rubocop/blob/v1.93.0/docs/modules/ROOT/pages/configuration/include_exclude.adoc)). The same flag passes over a named file that is not a Ruby file and that no `Include` lists; without it such a file is read as Ruby ([`target_finder.rb`](https://github.com/rubocop/rubocop/blob/v1.93.0/lib/rubocop/target_finder.rb), `process_explicit_path`).
-- **Exit codes** (CLI reference, "Exit codes"). 0 without an offense at or above `--fail-level`, 1 with one, 2 for an invalid configuration, invalid options or an internal error. A run whose files were all excluded has no offense, so 0.
+- **Exit codes** (CLI reference, "Exit codes"). 0 without an offense at or above `--fail-level`, 1 with one, 2 for an invalid configuration, invalid options or an internal error. A run whose cops raised an error on a file still ends with 1 ([`execute_runner.rb`](https://github.com/rubocop/rubocop/blob/v1.93.0/lib/rubocop/cli/command/execute_runner.rb)). A run whose files were all excluded has no offense, so 0.
 - **Marker file.** RuboCop reads `.rubocop.yml`, and `.config/.rubocop.yml` and `.config/rubocop/config.yml` at the project's root ([configuration](https://github.com/rubocop/rubocop/blob/v1.93.0/docs/modules/ROOT/pages/configuration.adoc)). Both RuboCop Presets name all three.
 - **Form of a finding.** `lib/foo.rb:6:5: C: Style/Documentation: Missing top-level class documentation comment.`, then the code and a line of carets. The default format starts with a character per file and ends with `26 files inspected, 46 offenses detected` ([formatters](https://github.com/rubocop/rubocop/blob/v1.93.0/docs/modules/ROOT/pages/formatters.adoc)). A project can set another format (`AllCops: DefaultFormatter`).
 
