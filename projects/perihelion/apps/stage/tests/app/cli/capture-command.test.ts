@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
 import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
@@ -154,12 +154,12 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('capture refuses a point that starts with a minus after a space, which the parser reads as flags and not as the value of --camera, so it must be joined with =, before anything runs', () => {
+  it.effect('capture refuses a point that starts with a minus after a space, which the parser reads as a flag and not as the value of --camera, so it must be joined with =, before anything runs', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['capture', '--camera', '-7.6,2.1,2.8', '--target', '0,1.5,0']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      // The parser reads each character after the minus as a short flag of its own.
+      // The parser reads the point as a flag of its own, one it does not know.
       deepStrictEqual(
         failure,
         CliError.ShowHelp.make({
@@ -171,12 +171,10 @@ layer(NodeServices.layer, {
               option: 'camera',
               value: '',
             }),
-            ...Array.map(String.split('7.6,2.1,2.8', ''), (character) => {
-              return CliError.UnrecognizedOption.make({
-                command: CAPTURE,
-                option: `-${character}`,
-                suggestions: [],
-              });
+            CliError.UnrecognizedOption.make({
+              command: CAPTURE,
+              option: '-7.6,2.1,2.8',
+              suggestions: [],
             }),
           ],
         }),

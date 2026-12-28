@@ -107,14 +107,22 @@ a[data-active] {
 }
 
 /**
- * The code of a block and the titles of an accordion fill a box that clips.
+ * The code of a block, the titles of an accordion and the entries of the sidebar, which scroll by the arrow keys, fill
+ * a box that clips.
  */
-:is(.fd-scroll-container, [data-accordion-value] > [aria-expanded]) {
+:is(.fd-scroll-container, [data-accordion-value] > [aria-expanded], [data-id$='-viewport']) {
   --focus-offset: -4px;
 
   &:focus-visible {
     border-radius: 0.75rem;
   }
+}
+
+/**
+ * The entries of the sidebar fade out at its top and bottom, which would take the ring there with them.
+ */
+[data-id$='-viewport']:focus-visible {
+  mask: none;
 }
 
 /**
@@ -308,7 +316,7 @@ a[data-active] {
 /**
  * The table of contents of a narrow screen, open, covers the page below it whole.
  */
-[data-toc-popover][data-state='open'] > header {
+[data-toc-popover][data-open] > header {
   background: var(--color-fd-background);
 }
 

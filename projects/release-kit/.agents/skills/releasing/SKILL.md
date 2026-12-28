@@ -17,6 +17,8 @@ A Project is one `release.config.ts` (`git ls-files '*release.config.ts'`); its 
 
 Run `release-kit check --base origin/main` before handing a change off; the stop check runs it too. It passes, or names each target whose feeding workspaces changed with no changeset covering them.
 
+**A dependency update needs none**, whoever makes it: a change that only raises versions of dependencies a manifest already names (`dependencies`, `devDependencies`, `optionalDependencies`), or of actions a workflow already uses. It ships with the package's next release, and the notice of each release run names it until then. **A security fix is released at once** by a changeset written by hand, `patch` and naming each published package the fix reaches. It goes into the pull request that raises the version, or into one of its own where that one has merged; then release (section 2).
+
 For each target it names, write one changeset, `.changeset/<kebab-case-summary>.md`:
 
 ```md

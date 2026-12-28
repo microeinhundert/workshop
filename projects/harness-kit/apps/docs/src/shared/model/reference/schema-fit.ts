@@ -46,16 +46,13 @@ const fitsObject = (value: JsonRecord, properties: JsonRecord) => {
   return Record.every(value, (field, key) => {
     return pipe(
       Record.get(properties, key),
-      Option.match({
-        onNone: Function.constFalse,
-        onSome: (property) => {
-          return Option.match(tagOf(property), {
-            onNone: Function.constTrue,
-            onSome: (tag) => {
-              return tag === field;
-            },
-          });
-        },
+      Option.exists((property) => {
+        return Option.match(tagOf(property), {
+          onNone: Function.constTrue,
+          onSome: (tag) => {
+            return tag === field;
+          },
+        });
       }),
     );
   });
