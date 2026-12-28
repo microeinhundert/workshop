@@ -4,7 +4,7 @@ import { BROWSER_CASE_TIMEOUT, scopedBlankPage, scopedBrowser } from '@microeinh
 import { Effect } from 'effect';
 
 import { ringProblems } from '#tests/helpers/focus-ring.ts';
-import { measureFocus } from '#tests/helpers/in-page.ts';
+import { measureFocus } from '#tests/helpers/in-page-focus.ts';
 import { measured } from '#tests/helpers/phone-browser.ts';
 
 /**

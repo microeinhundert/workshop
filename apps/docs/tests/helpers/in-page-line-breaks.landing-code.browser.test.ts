@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CodeText } from '#src/shared/ui/landing-text.tsx';
-import { measureSplitLandingNames } from '#tests/helpers/in-page.ts';
+import { measureSplitLandingNames } from '#tests/helpers/in-page-line-breaks.ts';
 import { measured } from '#tests/helpers/phone-browser.ts';
 
 /**
@@ -27,7 +27,7 @@ const codeText = (text: string) => {
 };
 
 /**
- * What a page shows, and the words found to break on it.
+ * What a page shows, and the names found to break on it.
  */
 const PAGES = [
   {
@@ -76,7 +76,7 @@ const PAGES = [
 // up.
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('The words a line of code splits, measured in a browser', (it) => {
+})('The names the code of the landing page splits, measured in a browser', (it) => {
   it.effect.each(PAGES)(
     'finds $name',
     ({ body, problems }) => {
@@ -89,7 +89,7 @@ layer(NodeServices.layer, {
         });
 
         const split = yield* measured({
-          awaited: 'the words the page splits',
+          awaited: 'the names split in the code',
           measure: measureSplitLandingNames,
           page,
           url: page.url(),

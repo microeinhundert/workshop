@@ -2,7 +2,8 @@ import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { measureCutOff, measurePageWidth, measureSplitLandingNames, measureSplitTableWords, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page-fit.ts';
+import { measureSplitLandingNames, measureSplitTableWords } from '#tests/helpers/in-page-line-breaks.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -81,7 +82,7 @@ export const scopedWidthContext = (browser: Browser, width: number) => {
 };
 
 /**
- * A measurement in a page: the page and its URL, what it measures, and the function of `tests/helpers/in-page.ts` that
+ * A measurement in a page: the page and its URL, what it measures, and the function of an `in-page-*.ts` module that
  * measures it inside the page.
  */
 export interface Measurement<Value> {

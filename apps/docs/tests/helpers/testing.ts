@@ -6,7 +6,7 @@ export { CONTENT_FOLDER, contentPages, guideText, pagesWithReadme, PRINT_TIMEOUT
 
 export { innerEdge, ringProblems } from '#tests/helpers/focus-ring.ts';
 
-export { measureFocus } from '#tests/helpers/in-page.ts';
+export { measureFocus } from '#tests/helpers/in-page-focus.ts';
 
 export { internalMentionsIn } from '#tests/helpers/internal-names.ts';
 
