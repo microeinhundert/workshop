@@ -94,7 +94,15 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
 
       yield* fileSystem.chmod(launcher.folder, 0o700);
 
-      deepStrictEqual(logLines, [lineOf('LibraryUnusable', 'PermissionDenied')]);
+      deepStrictEqual(logLines, [
+        {
+          annotations: {
+            reason: 'PlatformError',
+          },
+          message: 'accepted_list_not_kept',
+        },
+        lineOf('LibraryUnusable', 'PermissionDenied'),
+      ]);
     });
   });
 

@@ -9,8 +9,8 @@ import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
 import { Platform, VersionNumber } from '#src/features/version-list/model/version.ts';
 import { fileSha256 } from '#src/shared/api/file-digest.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
-import { PLAYER, PLAYER_PROGRAM, READER, READER_PROGRAM, VIEWER, VIEWER_PROGRAM } from '#tests/helpers/example-products.ts';
-import { runSignViewer, signingArguments, viewerArguments } from '#tests/helpers/signing-runs.ts';
+import { PLAYER, PLAYER_PROGRAM, READER, READER_PROGRAM, VIEWER_PROGRAM } from '#tests/helpers/example-products.ts';
+import { runSignViewer, signingArguments, viewerArguments, viewerListIn } from '#tests/helpers/signing-runs.ts';
 
 /**
  * Signs a Version of the player, which has no fields of its own.
@@ -31,11 +31,6 @@ const runSignReader = commandRuns(
     signingHandler(READER),
   ),
 );
-
-/**
- * Reads the Version list of the viewer.
- */
-const readViewerList = listVerifier(VIEWER);
 
 /**
  * Reads the Version list of the player.
@@ -70,17 +65,15 @@ const decodeRawList = Schema.decodeEffect(
 );
 
 /**
- * The file at the address of a list that a command wrote: its text, and the text of the list it holds.
+ * What the one Version of a list that a command wrote says, whatever it is.
  */
 const publishedIn = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const text = yield* fileSystem.readFileString(file);
   const { list } = yield* decodeSigned(text);
+  const { versions } = yield* decodeRawList(list);
 
-  return {
-    list,
-    text,
-  };
+  return yield* firstOf(versions);
 });
 
 // A test console per case, so each reads only what its own run printed.
@@ -91,31 +84,29 @@ layer(COMMAND_PLATFORM, {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const key = yield* createdKey;
-      const publicKey = yield* decodeBytes(key.logText);
       const { archive, args, list } = yield* viewerArguments(key.file);
       const { logText } = yield* printedBy(runSignViewer(args));
-      const { text } = yield* publishedIn(list);
-
-      const versions = yield* readViewerList(text, {
-        publicKey,
-      });
-
+      const listed = yield* viewerListIn(list, key.logText);
       const { size } = yield* fileSystem.stat(archive);
       const sha256 = yield* fileSha256(archive);
 
-      assert.strictEqual(logText, `signed ${list}`);
-      deepStrictEqual(versions, [
-        {
-          archive: 'viewer%201.4.0.tar.gz',
-          platform: Platform.make('darwin-arm64'),
-          program: VIEWER_PROGRAM,
-          protocol: 3,
-          sha256,
-          size: ByteSize.toNumberUnsafe(size),
-          unpackedSize: 13,
-          version: VersionNumber.make('1.4.0'),
-        },
-      ]);
+      assert.strictEqual(logText, `signed ${list} as number 1 with the key ${key.logText}`);
+      deepStrictEqual(listed, {
+        product: 'invalid.example.viewer',
+        sequence: 1,
+        versions: [
+          {
+            archive: 'viewer%201.4.0.tar.gz',
+            platform: Platform.make('darwin-arm64'),
+            program: VIEWER_PROGRAM,
+            protocol: 3,
+            sha256,
+            size: ByteSize.toNumberUnsafe(size),
+            unpackedSize: 13,
+            version: VersionNumber.make('1.4.0'),
+          },
+        ],
+      });
     });
   });
 
@@ -125,9 +116,7 @@ layer(COMMAND_PLATFORM, {
       const { args, list } = yield* viewerArguments(file);
 
       yield* runSignViewer(args);
-      const published = yield* publishedIn(list);
-      const { versions } = yield* decodeRawList(published.list);
-      const listed = yield* firstOf(versions);
+      const listed = yield* publishedIn(list);
 
       assert.hasAllKeys(listed, ['archive', 'platform', 'program', 'protocol', 'sha256', 'size', 'unpackedSize', 'version']);
     });
@@ -139,9 +128,7 @@ layer(COMMAND_PLATFORM, {
       const { args, list } = yield* signingArguments(file, 'reader', READER_PROGRAM);
 
       yield* runSignReader([...args, '--guide', 'guide.txt', '--index', 'index.txt', '--chapter', 'one.txt']);
-      const published = yield* publishedIn(list);
-      const { versions } = yield* decodeRawList(published.list);
-      const listed = yield* firstOf(versions);
+      const listed = yield* publishedIn(list);
 
       deepStrictEqual(Struct.pick(listed, ['file', 'list', 'privateKey']), {
         file: 'guide.txt',
@@ -153,16 +140,14 @@ layer(COMMAND_PLATFORM, {
 
   it.effect('signs a Version of a product without fields of its own, whose program the product knows', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
       const key = yield* createdKey;
       const publicKey = yield* decodeBytes(key.logText);
       const { args, list } = yield* signingArguments(key.file, 'player', PLAYER_PROGRAM);
 
       yield* runSignPlayer(args);
-      const { text } = yield* publishedIn(list);
-
-      const versions = yield* readPlayerList(text, {
-        publicKey,
-      });
+      const text = yield* fileSystem.readFileString(list);
+      const { versions } = yield* readPlayerList(text, [publicKey]);
 
       const { unpackedSize, version } = yield* firstOf(versions);
 
@@ -181,16 +166,10 @@ layer(COMMAND_PLATFORM, {
   ])('names the archive at $address where it is told so, with the hash of the file here', ({ address }) => {
     return Effect.gen(function* () {
       const key = yield* createdKey;
-      const publicKey = yield* decodeBytes(key.logText);
       const { archive, args, list } = yield* viewerArguments(key.file);
 
       yield* runSignViewer([...args, '--archive-address', address]);
-      const { text } = yield* publishedIn(list);
-
-      const versions = yield* readViewerList(text, {
-        publicKey,
-      });
-
+      const { versions } = yield* viewerListIn(list, key.logText);
       const listed = yield* firstOf(versions);
       const hashHere = yield* fileSha256(archive);
 

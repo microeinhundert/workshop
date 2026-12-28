@@ -29,5 +29,6 @@ export const STAGE: Product<StageVersion> = {
   executableOf: ({ executable }) => {
     return executable;
   },
+  identifier: 'com.microeinhundert.perihelion.stage',
   version: StageVersion,
 };

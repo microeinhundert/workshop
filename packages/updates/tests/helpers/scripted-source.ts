@@ -1,4 +1,5 @@
 import { Array, Effect, Function, MutableRef, Option, Record, Schema, String } from 'effect';
+import { Base64 } from 'effect/encoding';
 import { Headers, HttpClient, HttpClientResponse } from 'effect/http';
 
 import { VersionSource } from '#src/features/version-list/model/version-source.ts';
@@ -35,7 +36,7 @@ export const A_VERSION: ViewerVersion = {
  */
 export const A_SOURCE = Schema.decodeEffect(VersionSource)({
   list: LIST_ADDRESS,
-  publicKey: '',
+  publicKeys: [Base64.encode(new Uint8Array(32))],
 });
 
 /**

@@ -4,11 +4,14 @@ import { Effect, FileSystem, Layer, Path, String } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 
 import { createKeyCommand } from '#src/app/cli/create-key-command.ts';
+import { AppSeal } from '#src/shared/api/app-seal.ts';
+import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
 /**
- * The platform of the commands: Node's own services, with keys and signatures.
+ * The platform of the commands: Node's own services, with keys and signatures, on a machine that finds every seal
+ * whole.
  */
-export const COMMAND_PLATFORM = Layer.merge(NodeServices.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)));
+export const COMMAND_PLATFORM = Layer.mergeAll(NodeServices.layer, Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)), Layer.succeed(AppSeal, WHOLE_SEAL));
 
 /**
  * Runs `create-key` on arguments.

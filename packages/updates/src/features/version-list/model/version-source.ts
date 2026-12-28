@@ -1,6 +1,8 @@
 import { Array, Function, Match, Option, Result, Schema, String } from 'effect';
 import { NetAddress } from 'effect/net';
 
+import { PublicKey } from '#src/features/version-list/model/public-key.ts';
+
 /**
  * The names by which a program reaches its own machine, where nobody else can listen in or answer.
  */
@@ -85,12 +87,17 @@ export const SourceAddress = Schema.URLFromString.check(
 );
 
 /**
- * Where Versions are downloaded from: the address of the signed Version list, and the Ed25519 public key that has to
- * have signed it.
+ * Where Versions are downloaded from: the address of the signed Version list, and the Ed25519 public keys that are
+ * trusted, of which one has to have signed it. With a second key an app can be brought a list, and by it a newer app,
+ * after the first one is lost. A key that stands there twice is refused, since the second one is then no spare.
  */
 export const VersionSource = Schema.Struct({
   list: SourceAddress,
-  publicKey: Schema.Uint8ArrayFromBase64,
+  publicKeys: Schema.NonEmptyArray(PublicKey).check(
+    Schema.isUnique({
+      expected: 'public keys that differ',
+    }),
+  ),
 });
 
 /**

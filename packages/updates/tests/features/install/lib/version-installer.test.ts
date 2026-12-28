@@ -82,7 +82,7 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
-  it.effect('leaves nothing but the installed Version, with its record under the name its owner gives', () => {
+  it.effect('leaves nothing but the installed Version and the number of the list, with its record under the name its owner gives', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -94,7 +94,7 @@ layer(INSTALL_PLATFORM, {
       const left = yield* fileSystem.readDirectory(app.folder);
       const kept = yield* fileSystem.readDirectory(path.join(app.folder, 'versions', '1.0.0'));
 
-      deepStrictEqual(left, ['versions']);
+      assert.sameMembers(left, ['accepted-list.json', 'versions']);
       assert.sameMembers(kept, ['content', VIEWER_RECORD]);
     });
   });

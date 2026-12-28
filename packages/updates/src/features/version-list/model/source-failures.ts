@@ -15,7 +15,8 @@ export class SourceFault extends Schema.TaggedError<
 }) {}
 
 /**
- * The Version list is not signed with the key it has to be signed with, or is no list.
+ * The Version list is not to be trusted: no trusted key has signed it, it is of another product, it is older than one
+ * that was accepted before, or it is no list.
  */
 export class VersionListUntrusted extends Schema.TaggedError<
   VersionListUntrusted,

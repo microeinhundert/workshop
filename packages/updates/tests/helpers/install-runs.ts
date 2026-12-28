@@ -6,7 +6,9 @@ import { Url } from 'effect/http';
 import { openVersionInstall } from '#src/features/install/lib/version-installer.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { VersionInstall } from '#src/features/install/model/version-install.ts';
+import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
 import { listVerifier } from '#src/features/version-list/lib/list-verifier.ts';
+import { readSigningKey } from '#src/features/version-list/lib/signing-key.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import type { VersionNumber } from '#src/features/version-list/model/version.ts';
 import { FreeSpace } from '#src/shared/api/free-space.ts';
@@ -15,7 +17,6 @@ import { PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
 import { statesToEnd } from '#tests/helpers/install-states.ts';
 import { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
 import { packagedViewer, VIEWER_PLATFORM, VIEWER_PROTOCOL } from '#tests/helpers/packaged-viewer.ts';
-import { signedAsIs } from '#tests/helpers/signed-as-is.ts';
 import { nextVersion } from '#tests/helpers/viewer-starts.ts';
 
 /**
@@ -27,6 +28,11 @@ export const VIEWER_RECORD = 'viewer.json';
  * Reads a signed list of the viewer's Versions.
  */
 const verifyList = listVerifier(VIEWER);
+
+/**
+ * Signs a list of the viewer's Versions.
+ */
+const signList = listSigner(VIEWER);
 
 /**
  * An app of a test that installs the viewer: the folder it keeps it in, the source it downloads from, the room its disk
@@ -51,25 +57,29 @@ export const offer = versionOffer(VIEWER);
  */
 export const describedIn = Effect.fnUntraced(function* ({ server, source }: TestApp) {
   const file = yield* Effect.fromOption(Record.get(MutableRef.get(server.files), '/list.json'));
-  const trusted = yield* Effect.fromOption(MutableRef.get(source));
-  const versions = yield* verifyList(new TextDecoder().decode(file), trusted);
+  const { publicKeys } = yield* Effect.fromOption(MutableRef.get(source));
+  const { versions } = yield* verifyList(new TextDecoder().decode(file), publicKeys);
 
   return yield* firstOf(versions);
 });
 
 /**
- * Signs the list on the server of an app's source again after a change to its one Version, as a source would that lists
- * what the signing refuses.
+ * Puts the next list of an app's source on its server after a change to its one Version, as a source would that lists
+ * what the signing command refuses.
  */
 export const listOtherwise = Effect.fnUntraced(function* (app: TestApp, change: Partial<ViewerVersion>) {
   const version = yield* describedIn(app);
+  const key = yield* readSigningKey(app.keyFile);
 
-  const text = yield* signedAsIs(VIEWER, app.keyFile, [
-    {
-      ...version,
-      ...change,
-    },
-  ]);
+  const text = yield* signList(key, {
+    sequence: MutableRef.incrementAndGet(app.sequence),
+    versions: [
+      {
+        ...version,
+        ...change,
+      },
+    ],
+  });
 
   MutableRef.update(app.server.files, Record.set('/list.json', new TextEncoder().encode(text)));
 });

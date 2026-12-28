@@ -26,7 +26,7 @@ The Launcher needs a source to download the Stage from, or it says that it has n
 
 ```sh
 export PERIHELION_STAGE_VERSIONS=https://example.com/stage/stage-versions.json
-export PERIHELION_STAGE_KEY=<the public key create-key printed>
+export PERIHELION_VERSION_KEYS=<the public key in use>,<the spare public key>
 npm run package
 ```
 
@@ -34,33 +34,44 @@ npm run package
 
 A Launcher finds the Versions of the Stage in a signed Version list, and downloads the newest that fits it. One that has a Stage already gets the newer one within hours, without asking ([How a newer Stage arrives](#how-a-newer-stage-arrives)).
 
-1. **Create the key**, once. The command writes the private key into a new file that only you can read, and prints the public key, which is the value of `PERIHELION_STAGE_KEY`:
+1. **Create two keys**, once: the one in use and a spare one. The command writes the private key into a new file that only you can read, never over one that is there, and prints the public key, which is also the name of the key:
 
    ```sh
-   node src/app/cli.ts create-key --private-key ~/perihelion-stage.key
+   node src/app/cli.ts create-key --private-key ~/perihelion-version.key
    ```
 
-   Keep the private key out of the repository, and keep a copy of it in a safe place: a Launcher trusts only the key it was built with, so a lost key means a new Launcher for everyone.
+   For the spare key, run it a second time on another machine, or into a file on a drive you then unplug. The file of the spare private key stays off the machine you sign on until you need it. `PERIHELION_VERSION_KEYS` holds both public keys, apart by a comma.
 
-2. **Pack the Stage** as a `.tar.gz` that holds the packaged Unreal app, under a name with its version, such as `stage-1.4.0.tar.gz`. `--executable` below is the path of the app's program inside it.
+   Keep both private keys out of the repository, and a copy of each in a safe place. A Launcher trusts only the keys it was built with, and one of them has to sign the list: a lost or stolen key is changed for the spare one ([Change to the spare key](#change-to-the-spare-key)), but once both are lost, everyone needs a new Launcher.
+
+2. **Pack the Stage**: check the signature of the packaged Unreal app, and pack it from the folder it lies in, under a name with its version:
+
+   ```sh
+   codesign --verify --deep --strict Perihelion.app
+   tar --no-xattrs --no-mac-metadata -czf stage-1.4.0.tar.gz Perihelion.app
+   ```
+
+   The first command prints nothing where the signature holds. Where it does not, `codesign --force --deep --sign - Perihelion.app` signs the app without an Apple Developer account. Leave out neither of the two long flags of `tar`: a Mac keeps attributes beside some files, and packed with the app they break its signature. Step 4 refuses such an archive.
 
 3. **Attach the archive to a GitHub Release** of this repository, and publish the release: the files of a draft are not public. GitHub takes files of less than 2 GiB.
 
-4. **Sign the Version list** that names it, with the address of the attached file, as the GitHub Release's page links it. The command reads the archive on your disk, unpacks it once to prove that the Launcher can, and asks nothing of the address:
+4. **Add it to the signed Version list**, with the address of the attached file, as the GitHub Release's page links it. `--list` is the file of the list as it is published now, which the command changes; add `--new-list` for the first Version there is, when there is no such file yet:
 
    ```sh
    node src/app/cli.ts sign-stage-version \
-     --private-key ~/perihelion-stage.key \
+     --private-key ~/perihelion-version.key \
      --archive stage-1.4.0.tar.gz \
      --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/stage-1.4.0.tar.gz" \
      --executable Perihelion.app/Contents/MacOS/Perihelion \
      --stage-version 1.4.0 \
-     --api-version 8 \
+     --api-version <the version of its API> \
      --platform darwin-arm64 \
      --list stage-versions.json
    ```
 
-   `--api-version` is the version of the Remote Control API that Stage speaks, which `npm run unreal:remote -- get-api` prints in the [Stage's workspace](../stage/README.md) while it runs. A Launcher downloads only a Stage that speaks its own version.
+   `--api-version` is the version of the Remote Control API that Stage speaks, which `npm run unreal:remote -- get-api` prints in the [Stage's workspace](../stage/README.md) while it runs. `--executable` is the path of the app's program inside the archive.
+
+   The command reads the archive on your disk and asks nothing of the address. It unpacks the archive once and refuses one that the Launcher cannot unpack, or whose app has a broken signature, so it runs on a Mac. Every other Version stays in the list: a Launcher downloads only a Stage that speaks its own version of the API, so an older Launcher still needs the older Stage.
 
    Sign the very file you attached. A Launcher throws away an archive with other bytes, and the same Stage packed again has others.
 
@@ -68,15 +79,46 @@ A Launcher finds the Versions of the Stage in a signed Version list, and downloa
 
 Both files can also lie in one folder of any server: leave `--archive-address` out, and upload the archive first and the list after it. The server should answer range requests, so that a broken download goes on where it stopped.
 
+**Never go back to an older list**, such as by reverting the commit. The list has a number that grows by one each time it is signed, and a Launcher refuses every list with a lower number than the highest it has accepted, so that nobody can send it an old one. Change the newest list instead.
+
+To take a Version back, such as one that turns out broken, remove it from the list and publish the list again. Nothing else removes one, and a Launcher that has installed it keeps it:
+
+```sh
+node src/app/cli.ts remove-stage-version \
+  --private-key ~/perihelion-version.key \
+  --stage-version 1.4.0 \
+  --platform darwin-arm64 \
+  --list stage-versions.json
+```
+
+### Change to the spare key
+
+Do this where the key in use is lost, or where somebody else may have it. Every Launcher trusts the spare key already, so all of them go on getting newer Stages.
+
+1. **Sign the list with the spare key** from now on. Name the public key of the old one, once, with the next Version you add or remove, since the list still has its signature:
+
+   ```sh
+   node src/app/cli.ts sign-stage-version \
+     --private-key <the file of the spare private key> \
+     --current-key <the public key of the old key> \
+     …
+   ```
+
+   Publish the list.
+
+2. **Create a new spare key**, as in step 1 above, and build the next Launcher with the two public keys that are good now: `PERIHELION_VERSION_KEYS=<the spare that is now in use>,<the new spare>`.
+
+A Launcher that was built with the old key goes on trusting it. So a stolen key can still sign for every Launcher that has not been replaced by that build.
+
 ## Reference
 
 ### Settings
 
-| Variable                    | What it is                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `PERIHELION_STAGE_VERSIONS` | The address of the Stage's signed Version list: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`). |
-| `PERIHELION_STAGE_KEY`      | The Ed25519 public key that has to have signed the list, as `create-key` prints it. It is no secret.                      |
-| `PERIHELION_SENTRY_DSN`     | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.    |
+| Variable                    | What it is                                                                                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PERIHELION_STAGE_VERSIONS` | The address of the Stage's signed Version list: `https`, or `http` on this machine (`localhost`, `127.0.0.1` or `[::1]`).                                                                          |
+| `PERIHELION_VERSION_KEYS`   | The Ed25519 public keys, as `create-key` prints them, apart by commas: the one in use and the spare one. One of them has to have signed the list. They are no secret, and none stands there twice. |
+| `PERIHELION_SENTRY_DSN`     | The address (DSN) of the project in Sentry the Launcher and the Stage report to. Without it, neither reports anything.                                                                             |
 
 Set the first two or neither: one without the other fails the build, as an address that is none of a project in Sentry does. An empty variable counts as not set. A build keeps them all, and a packaged Launcher reads nothing else. One started with `npm run dev` reads them from its environment too, which then takes the place of what was built in.
 
@@ -148,6 +190,7 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 
 - `stage/versions/` holds the Stages it installed, each in a folder named after its version, and `stage/archives/` a download that has not ended.
 - `stage/history.json` holds which of them have worked and which were set aside. Delete it, while the Launcher is closed, to give a Stage that was set aside another try.
+- `stage/accepted-list.json` holds the number of the newest Version list it has accepted. It refuses every older one.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 

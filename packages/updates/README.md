@@ -25,6 +25,7 @@ const VIEWER: Product<ViewerVersion> = {
   executableOf: ({ program }) => {
     return program;
   },
+  identifier: 'com.example.viewer', // names the product in its Version list; never change it
   version: ViewerVersion,
 };
 ```
@@ -53,7 +54,7 @@ const openInstall = openVersionInstall({
   },
   product: VIEWER,
   recordFile: 'version.json',
-  source, // an Option of a VersionSource: the list's address and the public key the app is built with
+  source, // an Option of a VersionSource: the list's address and the public keys the app is built with
 });
 
 const viewerInstallLayer = Layer.effect(ViewerInstall, openInstall);
@@ -96,7 +97,7 @@ const startViewer = Effect.gen(function* () {
 Give whoever publishes the product a command line:
 
 ```ts
-import { createKeyCommand, signingFlags, signingHandler } from '@microeinhundert/updates/signing';
+import { createKeyCommand, removalFlags, removalHandler, signingFlags, signingHandler } from '@microeinhundert/updates/signing';
 import { Command, Flag } from 'effect/cli';
 
 const signViewerCommand = Command.make(
@@ -108,8 +109,12 @@ const signViewerCommand = Command.make(
   signingHandler(VIEWER),
 );
 
-const command = Command.make('viewer').pipe(Command.withSubcommands([createKeyCommand, signViewerCommand]));
+const removeViewerCommand = Command.make('remove-viewer-version', removalFlags('Viewer'), removalHandler(VIEWER));
+
+const command = Command.make('viewer').pipe(Command.withSubcommands([createKeyCommand, signViewerCommand, removeViewerCommand]));
 ```
+
+Create two keys with it, one to use and a spare one that is kept elsewhere, and build the app with both public keys. A lost or stolen key is then changed by signing the next list with the spare one, which every app out there trusts already.
 
 ## Reference
 
@@ -132,12 +137,12 @@ This entry can be bundled for a page.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
-  - `VersionListUntrusted`: the file is no signed list, another key signed it, or the product's schema refuses a Version in it. One wrong Version refuses the whole list.
+  - `VersionListUntrusted`: the file is no signed list, none of the app's keys signed it, it is another product's, it is older than one the app has accepted, or the product's schema refuses a Version in it. One wrong Version refuses the whole list.
   - `VersionMissing`: no Version in the list fits.
   - `DiskFull`: `missing` says how many bytes have to be freed.
   - `ArchiveDamaged`: the archive is not the one the list names, or cannot be unpacked.
   - `LibraryUnusable`: the folder cannot be read or written, or an attempt crashed.
-- `VersionSource` is the schema of where Versions come from: the list's address (HTTPS, or HTTP on this machine) and the public key.
+- `VersionSource` is the schema of where Versions come from: the list's address (HTTPS, or HTTP on this machine) and the public keys, one at least and none twice. A list with a valid signature by any one of them is trusted.
 - `Version`, `VersionNumber`, `Platform` and `InnerPath` are the schemas a product is described with. An `InnerPath` never leaves its folder.
 
 ### `@microeinhundert/updates/installing`
@@ -149,6 +154,7 @@ What works on the machine. It is an entry of its own because it runs only in Nod
   - The newest Version starts, unless one that is as new or newer was refused: then the newest that has worked does, and where none has, the newest that was not refused. A refused Version is never started or fetched again, unless there is no other one at all.
   - Once a Version works, the older ones and the refused ones are removed. One whose start still goes on stays until a Version works the next time.
   - An archive that arrives damaged twice as an update is not fetched again until the list names another one.
+  - It keeps the number of the newest list it has accepted in `accepted-list.json` in its folder, and refuses a list with a lower one from then on, so nobody can bring back a Version by sending an old list again. The installed Version stays in use.
 
   The settings:
   - `folder`: the folder the Versions are kept in, for this product alone.
@@ -169,17 +175,21 @@ The command line of whoever publishes. It is an entry of its own so that no app 
 
 - `createKeyCommand` is `create-key`: it writes a new Ed25519 private key into a file only its owner reads, prints the public key, and never writes over a file.
 - `signingFlags(word, own)` gives the flags of a signing command, worded with what the product is called; the Version's number is `--<word>-version`. `own` holds a flag for each field your product adds, with the field's name as its key. The flag itself may have any name that is not taken.
-- `signingHandler(product)` signs a list of one Version and writes it. It reads the size, the unpacked size and the hash off the archive, unpacks it once, and refuses one without the program that starts it. Only the fields of the product's schema are published.
+- `signingHandler(product)` adds a Version to the signed list of a file and keeps every other one. It reads the size, the unpacked size and the hash off the archive, unpacks it once, and refuses one without the program that starts it. Where that program lies in an app of macOS, it refuses one whose signature does not hold once it is unpacked, and says how to pack it. Only the fields of the product's schema are published.
+- `removalFlags(word)` and `removalHandler(product)` make the command that takes one Version off the list, which nothing else does.
+- `AppSeal` is the service that checks the signature of an app of macOS. `signingHandler` needs it, beside Effect's `FileSystem`, `Path`, `ChildProcessSpawner` and `Signature`; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
+
+Both commands change a list only as it was signed: by the key they sign with, or by the one that `--current-key` names, which is how a list goes over to the spare key. They sign it under its next number and say which key they used, by its public key. A file that does not exist is refused, unless `--new-list` begins the first list. A Version that is listed is never replaced, and a list that another command changes meanwhile is not written.
 
 ### `@microeinhundert/updates/testing`
 
 Helpers for the tests of an app.
 
-- `offeringSource` starts a source on this machine with a key of its own, and `versionOffer(product)` makes what offers a packaged build there. Its `server` records what was asked for and can hold, break off or refuse an archive; `FIRST_PART` is how much of one arrives before that.
+- `offeringSource` starts a source on this machine with a key of its own and a spare one, and `versionOffer(product)` makes what offers a packaged build there, alone in the source's next list. Its `server` records what was asked for and can hold, break off or refuse an archive; `FIRST_PART` is how much of one arrives before that.
 - `bundleFiles(program, text)` gives the files of a stand-in build, large enough to arrive in several pieces, and `packedArchive` packs them.
 - `INSTALL_PLATFORM` is the platform an installation runs on. `roomOf(free)` is a disk with as much room as the test says, and `PLENTY` is enough for any build.
 - `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one. `nextVersion(install)` gives the Version that a start would run now, and starts nothing.
-- `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands.
+- `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands. `WHOLE_SEAL` is an `AppSeal` that finds every signature whole, since a stand-in build has none.
 
 ## Limits
 
@@ -187,7 +197,10 @@ Helpers for the tests of an app.
 - A refused Version is never tried again, even where the fault was the machine's: publish a newer one.
 - Where `history.json` cannot be written, nothing is removed, and what is known of the Versions is lost with the app. Where it cannot be read, the app goes on as if nothing were known of them. The log says `version_history_not_kept` or `version_history_not_read`, with the reason.
 - The HTTP client you provide must not follow redirects by itself, as `NodeHttpClient`'s do not. The installation follows them and checks each address.
-- A list is signed by one key, and signing writes a list of one Version.
+- A list does not expire. Whoever can answer for the source can hold an app on the newest list it has seen, but never bring it back to an older one.
+- An app that trusts a stolen key goes on trusting it until a build without that key takes its place. Whoever has the key can also sign a list with a very high number; an app that has accepted it refuses your lists until it is closed and its `accepted-list.json` deleted.
+- Where `accepted-list.json` cannot be written, the number is kept only while the app is open. Where it is damaged, deleted or cannot be read, the app accepts the next list whatever its number once it is opened anew. The log says `accepted_list_not_kept` or `accepted_list_not_read`, with the reason.
+- An app of macOS is signed for on a Mac alone, which has the program that checks its signature.
 - An archive is a `.tar.gz`, unpacked with `/usr/bin/tar` as macOS has it.
 
 ## Development

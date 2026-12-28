@@ -30,6 +30,7 @@ export const VIEWER: Product<ViewerVersion> = {
   executableOf: ({ program }) => {
     return program;
   },
+  identifier: 'invalid.example.viewer',
   version: ViewerVersion,
 };
 
@@ -59,6 +60,7 @@ export const READER_PROGRAM = InnerPath.make('Reader.app/Contents/MacOS/Reader')
  */
 export const READER: Product<ReaderVersion> = {
   executableOf: Function.constant(READER_PROGRAM),
+  identifier: 'invalid.example.reader',
   version: ReaderVersion,
 };
 
@@ -72,5 +74,6 @@ export const PLAYER_PROGRAM = InnerPath.make('Player.app/Contents/MacOS/Player')
  */
 export const PLAYER: Product<Version> = {
   executableOf: Function.constant(PLAYER_PROGRAM),
+  identifier: 'invalid.example.player',
   version: Version,
 };

@@ -1,28 +1,35 @@
 import { VersionSource } from '@microeinhundert/updates';
-import { Array, Config, Effect, Option, Schema, String, Struct } from 'effect';
+import { Array, Config, Effect, Function, Option, Schema, SchemaTransformation, String, Struct } from 'effect';
 
 import { type BuiltVariables, settingOfLauncher } from '#src/app/lib/built-setting.ts';
 
 /**
- * How many bytes an Ed25519 public key has.
+ * The public keys as the text of a variable, apart by commas.
  */
-const KEY_BYTES = 32;
-
-/**
- * The source of the Stage under the names of its two variables, by what follows `PERIHELION_STAGE_` in them. A key of
- * another length would only fail once a person opens the Launcher, as a signature that is wrong.
- */
-const StageSourceVariables = Schema.Struct({
-  KEY: VersionSource.fields.publicKey.check(
-    Schema.makeFilter(({ length }) => {
-      return length === KEY_BYTES || 'an Ed25519 public key, as create-key prints it';
+const KeysText = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.Array(Schema.String),
+    SchemaTransformation.transform({
+      decode: (text): readonly string[] => {
+        return String.split(text, ',');
+      },
+      encode: Array.join(','),
     }),
   ),
-  VERSIONS: VersionSource.fields.list,
+  Schema.decodeTo(VersionSource.fields.publicKeys),
+);
+
+/**
+ * The source of the Stage under the names of its two variables. The keys are the ones every Version list is signed
+ * with, whatever product it is of; the address is the Stage's list's.
+ */
+const StageSourceVariables = Schema.Struct({
+  PERIHELION_STAGE_VERSIONS: VersionSource.fields.list,
+  PERIHELION_VERSION_KEYS: KeysText,
 });
 
 /**
- * The text of a variable, empty where it is not set. None of them is a secret: the key is the public one.
+ * The text of a variable, empty where it is not set. None of them is a secret: the keys are the public ones.
  */
 const textOf = (name: string) => {
   return Config.withDefault(Config.String(name), '');
@@ -34,7 +41,7 @@ const textOf = (name: string) => {
 const isUnset = Config.map(Config.all(Array.map(Struct.keys(StageSourceVariables.fields), textOf)), Array.every(String.isEmpty));
 
 /**
- * Where the Stage is downloaded from: `PERIHELION_STAGE_VERSIONS` and `PERIHELION_STAGE_KEY`, none where neither is
+ * Where the Stage is downloaded from: `PERIHELION_STAGE_VERSIONS` and `PERIHELION_VERSION_KEYS`, none where neither is
  * set. One of them alone, or one that cannot be read, fails.
  */
 const stageSourceSetting = isUnset.pipe(
@@ -43,15 +50,13 @@ const stageSourceSetting = isUnset.pipe(
       return Config.succeed(Option.none());
     }
 
-    return Config.map(Config.schema(StageSourceVariables), ({ KEY, VERSIONS }) => {
+    return Config.map(Config.schema(StageSourceVariables), ({ PERIHELION_STAGE_VERSIONS, PERIHELION_VERSION_KEYS }) => {
       return Option.some({
-        list: VERSIONS,
-        publicKey: KEY,
+        list: PERIHELION_STAGE_VERSIONS,
+        publicKeys: PERIHELION_VERSION_KEYS,
       });
     });
   }),
-  Config.nested('STAGE'),
-  Config.nested('PERIHELION'),
 );
 
 /**
@@ -63,27 +68,22 @@ const encodeVariables = Schema.encodeEffect(StageSourceVariables);
  * Reads the setting from the environment of a build, to be written into it. A setting that is half there or cannot be
  * read stops the build.
  */
-export const stageSourceOfBuild = Effect.gen(function* () {
-  const setting = yield* stageSourceSetting;
-
-  if (Option.isNone(setting)) {
-    return {};
-  }
-
-  const { KEY, VERSIONS } = yield* encodeVariables({
-    KEY: setting.value.publicKey,
-    VERSIONS: setting.value.list,
-  });
-
-  return {
-    PERIHELION_STAGE_KEY: KEY,
-    PERIHELION_STAGE_VERSIONS: VERSIONS,
-  };
-});
+export const stageSourceOfBuild: Effect.Effect<BuiltVariables, Config.ConfigError | Schema.SchemaError> = Effect.flatMap(
+  stageSourceSetting,
+  Option.match({
+    onNone: Function.constant(Effect.succeed({})),
+    onSome: ({ list, publicKeys }) => {
+      return encodeVariables({
+        PERIHELION_STAGE_VERSIONS: list,
+        PERIHELION_VERSION_KEYS: publicKeys,
+      });
+    },
+  }),
+);
 
 /**
  * Reads the setting as the Launcher starts, from its build or, where it is not packaged, from the environment. It is
- * replaced as a whole: an address with another source's key would only fail later, as a signature that is wrong.
+ * replaced as a whole: an address with another source's keys would only fail later, as a signature that is wrong.
  */
 export const stageSourceOfLauncher = (built: BuiltVariables, isPackaged: boolean) => {
   return settingOfLauncher(stageSourceSetting, built, isPackaged);

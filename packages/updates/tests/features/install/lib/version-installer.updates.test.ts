@@ -82,7 +82,7 @@ layer(INSTALL_PLATFORM, {
 
       deepStrictEqual(after, before);
       assert.sameMembers(versions, ['1.0.0', '1.1.0']);
-      deepStrictEqual(left, ['versions']);
+      assert.sameMembers(left, ['accepted-list.json', 'versions']);
     });
   });
 

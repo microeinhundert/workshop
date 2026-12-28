@@ -12,6 +12,11 @@ export const libraryFolders = Effect.gen(function* () {
 
   return {
     /**
+     * The file that keeps the number of the last accepted Version list. It is apart from the history, which a person
+     * may delete to have a refused Version tried again: that must not bring an older list back.
+     */
+    acceptedList: path.join(libraryFolder, 'accepted-list.json'),
+    /**
      * Where an archive arrives, in a file named by its hash, so that another archive never goes on in it.
      */
     archives: path.join(libraryFolder, 'archives'),

@@ -1,6 +1,7 @@
 import { createKeyCommand } from '@microeinhundert/updates/signing';
 import { Command } from 'effect/cli';
 
+import { removeStageVersionCommand } from '#src/app/cli/remove-stage-version-command.ts';
 import { signStageVersionCommand } from '#src/app/cli/sign-stage-version-command.ts';
 
 /**
@@ -11,4 +12,7 @@ const launcherKeyCommand = createKeyCommand.pipe(Command.withDescription('Create
 /**
  * `launcher` with every subcommand.
  */
-export const launcherCommand = Command.make('launcher').pipe(Command.withDescription('Prepare what the Launcher downloads the Stage from: the signing key and the signed Version list'), Command.withSubcommands([launcherKeyCommand, signStageVersionCommand]));
+export const launcherCommand = Command.make('launcher').pipe(
+  Command.withDescription('Prepare what the Launcher downloads the Stage from: the signing keys and the signed Version list'),
+  Command.withSubcommands([launcherKeyCommand, signStageVersionCommand, removeStageVersionCommand]),
+);

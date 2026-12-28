@@ -55,7 +55,7 @@ layer(INSTALL_PLATFORM, {
       yield* opened(launcher, statesToEnd);
       const left = yield* fileSystem.readDirectory(path.join(launcher.folder, 'stage'));
 
-      deepStrictEqual(left, ['versions']);
+      assert.sameMembers(left, ['accepted-list.json', 'versions']);
     });
   });
 

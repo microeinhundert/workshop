@@ -158,16 +158,16 @@ const listText = Effect.fnUntraced(function* (list: URL) {
 });
 
 /**
- * Makes what asks a source for the Versions of a product it lists, once the signature of the list holds: until then
- * nothing of the list is read.
+ * Makes what asks a source for the Version list of a product, once a trusted key is found to have signed it: until then
+ * nothing of the list is read. Whether the list is older than one that was accepted before is not asked here.
  */
 export const listReader = <Listed extends Version>(product: Product<Listed>) => {
   const verifyList = listVerifier(product);
 
-  return Effect.fn('listVersions')(function* (source: VersionSource) {
-    const text = yield* listText(source.list);
+  return Effect.fn('listVersions')(function* ({ list, publicKeys }: VersionSource) {
+    const text = yield* listText(list);
 
-    return yield* verifyList(text, source);
+    return yield* verifyList(text, publicKeys);
   });
 };
 

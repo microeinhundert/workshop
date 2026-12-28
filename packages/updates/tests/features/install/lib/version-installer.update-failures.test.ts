@@ -185,7 +185,7 @@ layer(INSTALL_PLATFORM, {
       );
 
       assert.notInclude(found, 'unpacking');
-      deepStrictEqual(atRest, ['versions']);
+      assert.sameMembers(atRest, ['accepted-list.json', 'versions']);
     });
   });
 
@@ -198,7 +198,7 @@ layer(INSTALL_PLATFORM, {
       yield* opened(app, updatesToRest);
       const left = yield* fileSystem.readDirectory(app.folder);
 
-      assert.sameMembers(left, ['archives', 'versions']);
+      assert.sameMembers(left, ['accepted-list.json', 'archives', 'versions']);
     });
   });
 

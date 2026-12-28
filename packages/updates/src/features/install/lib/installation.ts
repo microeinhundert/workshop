@@ -1,4 +1,4 @@
-import { Effect, Equal, Option, type Queue, Struct, SubscriptionRef, Tuple } from 'effect';
+import { Effect, Equal, Option, type Queue, type Ref, Struct, SubscriptionRef, Tuple } from 'effect';
 
 import { tellApp } from '#src/features/install/lib/crash-guard.ts';
 import type { InstallSettings } from '#src/features/install/model/install-settings.ts';
@@ -13,6 +13,11 @@ import type { Version, VersionNumber } from '#src/features/version-list/model/ve
  * What the attempts to install and to update, and the starts of what is installed share with those who follow them.
  */
 export interface Installation {
+  /**
+   * The highest number of a Version list that was accepted since the installation was opened, 0 before the first. The
+   * disk has the one of every opening.
+   */
+  readonly acceptedSequence: Ref.Ref<number>;
   /**
    * Keeps what is known of the Versions on the disk, and says whether it could.
    */

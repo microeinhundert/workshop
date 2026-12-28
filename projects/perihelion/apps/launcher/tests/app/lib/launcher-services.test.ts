@@ -24,7 +24,7 @@ const goneSource = Effect.gen(function* () {
 
   return yield* decodeSource({
     list: `http://127.0.0.1:${port}/list.json`,
-    publicKey: '',
+    publicKeys: ['AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE='],
   });
 });
 

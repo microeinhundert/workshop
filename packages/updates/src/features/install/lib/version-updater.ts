@@ -2,7 +2,7 @@ import { Array, Duration, Effect, Function, Match, Option, Predicate, Subscripti
 
 import type { StoredProduct } from '#src/features/install/api/installed-versions.ts';
 import { clearDownloads } from '#src/features/install/api/library-clearing.ts';
-import { listReader } from '#src/features/install/api/listed-versions.ts';
+import { listAccepter } from '#src/features/install/lib/accepted-lists.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import { changeLibrary, type Installation, showLack, showReady, showRest, showStep } from '#src/features/install/lib/installation.ts';
 import { awaitRoom } from '#src/features/install/lib/room-wait.ts';
@@ -107,11 +107,11 @@ const newerFetcher = <Listed extends Version>(installation: Installation, stored
  * it goes on for as long as the app is open, and mostly comes back with nothing.
  */
 const updateFetcher = <Listed extends Version>(installation: Installation, { aroundFetch = Function.identity, isFitting, product }: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
-  const listVersions = listReader(product);
+  const acceptVersions = listAccepter(product);
   const fetchNewer = newerFetcher(installation, stored);
 
   return Effect.fnUntraced(function* (source: VersionSource) {
-    const versions = yield* Effect.scoped(listVersions(source));
+    const versions = yield* acceptVersions(installation.acceptedSequence, source);
     const library = yield* SubscriptionRef.get(installation.library);
 
     const newer = Option.flatMap(nextOf(library), ({ version }) => {

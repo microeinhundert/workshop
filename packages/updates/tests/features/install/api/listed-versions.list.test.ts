@@ -67,7 +67,7 @@ layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
   it.effect('asks for the list with the query of its address as it is written', () => {
     return Effect.gen(function* () {
       const address = `${LIST_ADDRESS}?name=the%20list`;
-      const { publicKey } = yield* A_SOURCE;
+      const { publicKeys } = yield* A_SOURCE;
       const list = yield* Effect.fromResult(Url.fromString(address));
 
       const { asked } = yield* askedOf(
@@ -78,7 +78,7 @@ layer(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))
         },
         listVersions({
           list,
-          publicKey,
+          publicKeys,
         }).pipe(Effect.scoped, Effect.flip),
       );
 

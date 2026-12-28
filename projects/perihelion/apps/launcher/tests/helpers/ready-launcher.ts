@@ -1,5 +1,5 @@
 import { VersionSource } from '@microeinhundert/updates';
-import { Effect, MutableRef, Schema } from 'effect';
+import { Array, Effect, MutableRef, Schema } from 'effect';
 
 import { freshLauncher, offer, type TestLauncher } from '#tests/helpers/install-runs.ts';
 import { buildLauncher, openedLauncher } from '#tests/helpers/opened-launcher.ts';
@@ -56,7 +56,7 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
   yield* offerVersion('1.0.0');
 
   const source = yield* Effect.fromOption(MutableRef.get(launcher.source));
-  const { list, publicKey } = yield* encodeSource(source);
+  const { list, publicKeys } = yield* encodeSource(source);
 
   return {
     folder: launcher.folder,
@@ -65,8 +65,8 @@ export const readyToOpen = Effect.fnUntraced(function* (folder: string) {
     open: (variables: { readonly [Name in string]: string } = {}) => {
       return openedLauncher(build, {
         PATH: FINDER_PATH,
-        PERIHELION_STAGE_KEY: publicKey,
         PERIHELION_STAGE_VERSIONS: list,
+        PERIHELION_VERSION_KEYS: Array.join(publicKeys, ','),
         WHOLE_FOLDER: launcher.folder,
         WHOLE_STAGE_PORT: `${endpoint.webSocketPort}`,
         ...variables,

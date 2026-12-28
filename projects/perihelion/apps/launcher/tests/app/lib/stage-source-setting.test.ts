@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ConfigProvider, Effect, Option } from 'effect';
+import { Array, ConfigProvider, Effect, Option } from 'effect';
 
 import { stageSourceOfBuild, stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
 
@@ -14,19 +14,24 @@ type Variables = { readonly [Name in string]: string };
 const KEY = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
 
 /**
+ * A public key of 32 bytes that are all 2: the spare one.
+ */
+const SPARE_KEY = 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=';
+
+/**
  * The variables of a build that knows where the Stage is downloaded from.
  */
 const VARIABLES = {
-  PERIHELION_STAGE_KEY: KEY,
   PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
+  PERIHELION_VERSION_KEYS: `${KEY},${SPARE_KEY}`,
 };
 
 /**
- * The variables of a developer who downloads it from elsewhere, with a key of bytes that are all 2.
+ * The variables of a developer who downloads it from elsewhere, with a key of bytes that are all 3.
  */
 const OTHER_VARIABLES = {
-  PERIHELION_STAGE_KEY: 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=',
   PERIHELION_STAGE_VERSIONS: 'https://other.test/versions.json',
+  PERIHELION_VERSION_KEYS: 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=',
 };
 
 /**
@@ -37,22 +42,24 @@ const inEnvironment = (variables: Variables) => {
 };
 
 /**
- * The address and the key's first byte a Launcher downloads with, none where it has none, with the developer's
+ * The address and the first byte of each key a Launcher downloads with, none where it has none, with the developer's
  * variables around it.
  */
 const sourceOf = Effect.fnUntraced(function* (built: Variables, isPackaged: boolean) {
   const source = yield* stageSourceOfLauncher(built, isPackaged);
 
-  return Option.map(source, ({ list, publicKey }) => {
+  return Option.map(source, ({ list, publicKeys }) => {
     return {
-      key: publicKey[0],
+      keys: Array.map(publicKeys, ([first]) => {
+        return first;
+      }),
       list: list.href,
     };
   });
 }, inEnvironment(OTHER_VARIABLES));
 
 describe('the setting of where the Stage is downloaded from', () => {
-  it.effect('is written into a build with both variables', () => {
+  it.effect('is written into a build with both variables, the spare key included', () => {
     return Effect.gen(function* () {
       const built = yield* stageSourceOfBuild;
 
@@ -68,8 +75,8 @@ describe('the setting of where the Stage is downloaded from', () => {
     {
       name: 'more than empty',
       variables: {
-        PERIHELION_STAGE_KEY: '',
         PERIHELION_STAGE_VERSIONS: '',
+        PERIHELION_VERSION_KEYS: '',
       },
     },
   ])('leaves a build empty where neither variable is $name', ({ variables }) => {
@@ -82,30 +89,44 @@ describe('the setting of where the Stage is downloaded from', () => {
 
   it.effect.each([
     {
-      name: 'a key alone',
+      name: 'keys alone',
       variables: {
-        PERIHELION_STAGE_KEY: KEY,
+        PERIHELION_VERSION_KEYS: KEY,
       },
     },
     {
-      name: 'a key beside an empty address',
+      name: 'keys beside an empty address',
       variables: {
-        PERIHELION_STAGE_KEY: KEY,
         PERIHELION_STAGE_VERSIONS: '',
+        PERIHELION_VERSION_KEYS: KEY,
       },
     },
     {
-      name: 'an address beside an empty key',
+      name: 'an address beside empty keys',
       variables: {
-        PERIHELION_STAGE_KEY: '',
         PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
+        PERIHELION_VERSION_KEYS: '',
       },
     },
     {
-      name: 'a key that is too short',
+      name: 'a spare key that is too short',
       variables: {
-        PERIHELION_STAGE_KEY: 'AQID',
         PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
+        PERIHELION_VERSION_KEYS: `${KEY},AQID`,
+      },
+    },
+    {
+      name: 'the same key twice, which leaves no spare one',
+      variables: {
+        PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
+        PERIHELION_VERSION_KEYS: `${KEY},${KEY}`,
+      },
+    },
+    {
+      name: 'a comma after the last key',
+      variables: {
+        PERIHELION_STAGE_VERSIONS: 'https://stage.test/versions.json',
+        PERIHELION_VERSION_KEYS: `${KEY},`,
       },
     },
     {
@@ -117,8 +138,8 @@ describe('the setting of where the Stage is downloaded from', () => {
     {
       name: 'an address that is none',
       variables: {
-        PERIHELION_STAGE_KEY: KEY,
         PERIHELION_STAGE_VERSIONS: 'no address',
+        PERIHELION_VERSION_KEYS: KEY,
       },
     },
   ])('stops a build with $name', ({ variables }) => {
@@ -136,7 +157,7 @@ describe('the setting of where the Stage is downloaded from', () => {
       assert.deepStrictEqual(
         source,
         Option.some({
-          key: 2,
+          keys: [3],
           list: 'https://other.test/versions.json',
         }),
       );
@@ -175,7 +196,7 @@ describe('the setting of where the Stage is downloaded from', () => {
       assert.deepStrictEqual(
         source,
         Option.some({
-          key: 1,
+          keys: [1, 2],
           list: 'https://stage.test/versions.json',
         }),
       );

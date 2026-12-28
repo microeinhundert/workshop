@@ -115,7 +115,7 @@ export const failureScreen = Match.typeTags<InstallFailure, PageScreen<StageKey>
       help: ['Try again on another network.'],
       key: 'version-list-untrusted',
       title: ['The download', 'can’t be trusted'],
-      what: 'The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded.',
+      what: 'The list of downloads isn’t one that this Launcher trusts, so nothing was downloaded.',
     });
   },
   VersionMissing: () => {

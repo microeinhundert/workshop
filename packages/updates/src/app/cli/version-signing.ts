@@ -1,21 +1,24 @@
-import { writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Console, Effect, type Option, String } from 'effect';
+import { Array, Console, Effect, Function, Option, Result, Struct } from 'effect';
 import { type Command, Flag } from 'effect/cli';
 
-import { listSigner } from '#src/features/version-list/lib/list-signer.ts';
+import { LIST_FLAGS, placeFlags } from '#src/app/cli/list-flags.ts';
+import { listEditor, type ListFiles, orRefusedList } from '#src/features/version-list/lib/list-editor.ts';
+import { versionDescriber } from '#src/features/version-list/lib/version-describer.ts';
+import { requireFreePlace } from '#src/features/version-list/model/list-changes.ts';
 import type { NamedVersion, Product } from '#src/features/version-list/model/product.ts';
+import type { VersionList } from '#src/features/version-list/model/version-list.ts';
 import { SourceAddress } from '#src/features/version-list/model/version-source.ts';
-import { Platform, type Version, VersionNumber } from '#src/features/version-list/model/version.ts';
+import type { Version } from '#src/features/version-list/model/version.ts';
 
 /**
  * The flags of a product's signing command, for a product called by a word such as `Viewer`, with a flag for each field
- * the product's Version has of its own, under the field's name. The number of the Version is `--viewer-version`, since
- * `--version` is the command line's own. What is published and what the command is told of its files lie apart, so no
- * field of a product can take the place of a file.
+ * the product's Version has of its own, under the field's name. What is published and what the command is told of its
+ * files lie apart, so no field of a product can take the place of a file.
  */
 export const signingFlags = <const Own extends Command.Command.Config>(word: string, own: Own) => {
   return {
     files: {
+      ...LIST_FLAGS,
       archive: Flag.File('archive', {
         mustExist: true,
       }).pipe(Flag.withDescription(`The .tar.gz of the packaged ${word}, to be published as it is`)),
@@ -24,32 +27,26 @@ export const signingFlags = <const Own extends Command.Command.Config>(word: str
         Flag.withDescription('The full address the archive is published at, which is not asked for anything here (default: beside the list, under the name of its file)'),
         Flag.optional,
       ),
-      list: Flag.Path('list').pipe(Flag.withDescription('The file the signed list is written into')),
-      privateKey: Flag.File('private-key', {
-        mustExist: true,
-      }).pipe(Flag.withDescription('The file of the private key, as create-key writes it')),
+      isNewList: Flag.Boolean('new-list').pipe(Flag.withDefault(false), Flag.withDescription('Begin the first list, in a file that does not exist yet. An app refuses it where it has read a list of the product before')),
     },
-    named: {
-      ...own,
-      platform: Flag.String('platform').pipe(Flag.withSchema(Platform), Flag.withDescription(`The kind of machine the ${word} runs on, as Node names its platform and processor: darwin-arm64`)),
-      version: Flag.String(`${String.toLowerCase(word)}-version`).pipe(Flag.withSchema(VersionNumber), Flag.withDescription(`The version of the packaged ${word}, such as 1.4.0`)),
-    },
+    named: Struct.assign(own, placeFlags(word)),
   };
 };
+
+/**
+ * The files a signing reads and writes, and the address the archive is published at.
+ */
+interface SigningFiles extends ListFiles {
+  readonly archive: string;
+  readonly archiveAddress: Option.Option<URL>;
+  readonly isNewList: boolean;
+}
 
 /**
  * What a signing command is told, by {@link signingFlags}.
  */
 interface SigningInput<Listed extends Version> {
-  /**
-   * The files it reads and writes, and the address the archive is published at.
-   */
-  readonly files: {
-    readonly archive: string;
-    readonly archiveAddress: Option.Option<URL>;
-    readonly list: string;
-    readonly privateKey: string;
-  };
+  readonly files: SigningFiles;
   /**
    * What it publishes of the Version, beside what it reads off the archive.
    */
@@ -57,19 +54,41 @@ interface SigningInput<Listed extends Version> {
 }
 
 /**
- * Makes the handler of a product's signing command, which signs a list that names one packaged Version, and writes it
- * into a file.
+ * The Versions a signing adds to: those of the list there is, and none for a new one. A file that is missing begins no
+ * list by itself, since a mistyped name would leave out every Version that is published, and start the numbers again.
+ */
+const requireBegun = <Listed extends Version>(current: Option.Option<VersionList<Listed>>, isNewList: boolean): Result.Result<readonly Listed[], string> => {
+  return Option.match(current, {
+    onNone: () => {
+      return Result.liftPredicate([], Function.constant(isNewList), Function.constant('does not exist. Name the list that is published, or begin the first one with --new-list'));
+    },
+    onSome: ({ versions }) => {
+      return Result.liftPredicate(versions, Function.constant(!isNewList), Function.constant('exists already. Leave --new-list out to add to it'));
+    },
+  });
+};
+
+/**
+ * Makes the handler of a product's signing command, which adds one packaged Version to the signed list of a file and
+ * keeps every other one.
  */
 export const signingHandler = <Listed extends Version>(product: Product<Listed>) => {
-  const signList = listSigner(product);
+  const describeVersion = versionDescriber(product);
+  const openList = listEditor(product);
 
-  return Effect.fn('writeSignedList')(function* ({ files, named }: SigningInput<Listed>) {
-    const signed = yield* signList(files.privateKey, named, {
+  return Effect.fn('signVersion')(function* ({ files, named }: SigningInput<Listed>) {
+    const { current, save } = yield* openList(files);
+    const versions = yield* orRefusedList(files.list, requireBegun(current, files.isNewList));
+
+    yield* orRefusedList(files.list, requireFreePlace(versions, named));
+
+    const version = yield* describeVersion(named, {
       address: files.archiveAddress,
       file: files.archive,
     });
 
-    yield* writeFileAtomic(files.list, signed);
-    yield* Console.log(`signed ${files.list}`);
+    const saved = yield* save(Array.append(versions, version));
+
+    yield* Console.log(saved);
   });
 };

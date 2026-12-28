@@ -1,10 +1,10 @@
-import { Array, Context, Effect, FileSystem, Function, Option, Path, Queue, Stream, Struct, SubscriptionRef, Tuple } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Option, Path, Queue, Ref, Stream, Struct, SubscriptionRef, Tuple } from 'effect';
 
 import { findInstalled, type StoredProduct } from '#src/features/install/api/installed-versions.ts';
 import { keepHistory, readHistory } from '#src/features/install/api/kept-history.ts';
 import { clearInterrupted } from '#src/features/install/api/library-clearing.ts';
-import { listReader } from '#src/features/install/api/listed-versions.ts';
 import { versionRecord } from '#src/features/install/api/version-record.ts';
+import { listAccepter } from '#src/features/install/lib/accepted-lists.ts';
 import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
 import { type Installation, showInstalled } from '#src/features/install/lib/installation.ts';
 import { type FetchFollower, versionFetcher } from '#src/features/install/lib/version-fetcher.ts';
@@ -42,7 +42,7 @@ const installFollower = ({ state }: Installation, { size }: Version): FetchFollo
  * Makes what gets the newest Version that fits from the source.
  */
 const newestFetcher = <Listed extends Version>(installation: Installation, { isFitting, product, source }: InstallSettings<Listed>, stored: StoredProduct<Listed>) => {
-  const listVersions = listReader(product);
+  const acceptVersions = listAccepter(product);
   const fetchVersion = versionFetcher(stored);
 
   return Effect.gen(function* () {
@@ -50,7 +50,7 @@ const newestFetcher = <Listed extends Version>(installation: Installation, { isF
       return SourceUnknown.make({});
     });
 
-    const versions = yield* Effect.scoped(listVersions(known));
+    const versions = yield* acceptVersions(installation.acceptedSequence, known);
 
     const { history } = yield* SubscriptionRef.get(installation.library);
 
@@ -161,6 +161,7 @@ const makeInstallation = Effect.fnUntraced(function* <Listed extends Version>({ 
   const files = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
 
   const installation: Installation = {
+    acceptedSequence: yield* Ref.make(0),
     keep: (history) => {
       return keepHistory(history).pipe(Effect.provideService(LibraryFolder, folder), Effect.provideContext(files));
     },

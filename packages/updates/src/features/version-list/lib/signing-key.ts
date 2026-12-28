@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Schema } from 'effect';
 import { type CryptoError, Signature } from 'effect/crypto';
+import { Base64 } from 'effect/encoding';
 
 import { refused } from '#src/features/version-list/model/signing-failures.ts';
 
@@ -7,11 +8,6 @@ import { refused } from '#src/features/version-list/model/signing-failures.ts';
  * The mode of the file that holds a private key: its owner alone reads and writes it.
  */
 const PRIVATE_MODE = 0o600;
-
-/**
- * Writes the bytes of a key as text.
- */
-const encodeKey = Schema.encodeEffect(Schema.Uint8ArrayFromBase64);
 
 /**
  * Reads the bytes of a key from the text of a key file, whose line break at the end is not part of it.
@@ -28,10 +24,10 @@ export const createSigningKey = Effect.fn('createSigningKey')(function* (file: s
   const signature = yield* Signature.Signature;
   const { privateKey, publicKey } = yield* signature.generateKeyPair(Signature.ed25519);
   const privateBytes = yield* Signature.toBytes(privateKey);
-  const privateText = yield* encodeKey(privateBytes);
+  const publicBytes = yield* Signature.toBytes(publicKey);
 
   yield* fileSystem
-    .writeFileString(file, `${privateText}\n`, {
+    .writeFileString(file, `${Base64.encode(privateBytes)}\n`, {
       flag: 'wx',
       mode: PRIVATE_MODE,
     })
@@ -41,9 +37,7 @@ export const createSigningKey = Effect.fn('createSigningKey')(function* (file: s
       }),
     );
 
-  const publicBytes = yield* Signature.toBytes(publicKey);
-
-  return yield* encodeKey(publicBytes);
+  return Base64.encode(publicBytes);
 });
 
 /**
@@ -57,12 +51,28 @@ const refusedKey = (file: string) => {
 };
 
 /**
- * The private key a file holds.
+ * A key that signs lists. It is told of by its public key alone.
+ */
+export interface SigningKey {
+  readonly privateKey: Signature.PrivateKey;
+  readonly publicKey: Uint8Array;
+}
+
+/**
+ * The key pair of the private key a file holds.
  */
 export const readSigningKey = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const signature = yield* Signature.Signature;
   const text = yield* fileSystem.readFileString(file);
   const bytes = yield* Effect.mapError(decodeKey(text), refusedKey(file));
+  const privateKey = yield* Effect.mapError(Signature.privateKey(Signature.ed25519, bytes), refusedKey(file));
+  const publicKey = yield* signature.publicKeyOf(privateKey);
 
-  return yield* Effect.mapError(Signature.privateKey(Signature.ed25519, bytes), refusedKey(file));
+  const signingKey: SigningKey = {
+    privateKey,
+    publicKey: yield* Signature.toBytes(publicKey),
+  };
+
+  return signingKey;
 });
