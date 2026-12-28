@@ -775,6 +775,11 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
       flatMap map
   `,
   },
+  'crypto.Kdf': {
+    2: `
+      withPepper
+  `,
+  },
   'encoding.Ndjson': {
     2: `
       duplexSchema duplexSchemaString
@@ -783,6 +788,11 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
   'encoding.SchemaBinary': {
     2: `
       duplex
+  `,
+  },
+  'encoding.Xml': {
+    2: `
+      child children
   `,
   },
   'graphql.GraphQLResolver': {
@@ -821,13 +831,13 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
   },
   'http.HttpClientRequest': {
     2: `
-      accept appendUrl appendUrlParams bearerToken bodyFormData bodyFormDataRecord bodyJson
-      bodyJsonUnsafe bodyUrlParams modify prependUrl removeHeader setBody setHash setHeaders
-      setMethod setUrl setUrlParams updateHeaders updateUrl upgrade
+      accept appendUrl appendUrlParams bearerToken bodyFormData bodyFormDataRecord bodyUrlParams
+      modify prependUrl removeHeader setBody setHash setHeaders setMethod setUrl setUrlParams
+      updateHeaders updateUrl upgrade
   `,
     3: `
-      appendHeader appendUrlParam basicAuth bodyFile bodyStream bodyText bodyUint8Array compressBody
-      setHeader setUrlParam
+      appendHeader appendUrlParam basicAuth bodyFile bodyJson bodyJsonUnsafe bodyStream bodyText
+      bodyUint8Array compressBody setHeader setUrlParam
   `,
   },
   'http.HttpClientResponse': {
@@ -901,7 +911,7 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
   },
   'persistence.KeyValueStore': {
     2: `
-      prefix
+      prefix toSchemaStore
   `,
   },
   'persistence.RateLimiter': {
@@ -1379,7 +1389,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   SchemaAST: `
       collectSentinels getAST getCandidateIndex getConstructorDescriptor getLastEncoding isMutable
       isOptional mutable requiresOwnProperty resolve resolveDescription resolveIdentifier
-      resolveTitle templateLiteralParser toEncoded
+      resolveTitle tag templateLiteralParser toEncoded
   `,
   SchemaGetter: `
       makeTreeRecord withDefault
@@ -1388,7 +1398,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       hasInput
   `,
   SchemaParser: `
-      _is _issue run
+      _is _issue
   `,
   SchemaRepresentation: `
       fromJson fromJsonMultiDocument toJson toJsonMultiDocument toMultiDocument
@@ -1516,6 +1526,12 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   'ai.IdGenerator': `
       layer
   `,
+  'ai.LanguageModel': `
+      layerProviderTransformer
+  `,
+  'ai.McpApps': `
+      isSupported
+  `,
   'ai.McpSchema': `
       isParam
   `,
@@ -1570,8 +1586,8 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       optional withHidden withoutNegation
   `,
   'cli.Param': `
-      extractSingleParams getParamMetadata getUnderlyingSingleOrThrow isFlagParam isSingle optional
-      withHidden withoutNegation
+      collectEntries extractSingleParams getParamMetadata getUnderlyingSingleOrThrow isFlagParam
+      isSingle optional withHidden withoutNegation
   `,
   'cli.Primitive': `
       Choice getChoiceKeys getPathType getTypeName isBoolean
@@ -1633,11 +1649,17 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   'crypto.WebCrypto': `
       layer
   `,
+  'encoding.Crc32': `
+      compute
+  `,
+  'encoding.Crc32c': `
+      compute
+  `,
   'encoding.Ndjson': `
       duplex duplexString
   `,
   'encoding.Xml': `
-      toEvents
+      text toEvents
   `,
   'eventlog.EventJournal': `
       entryIdMillis
@@ -1833,6 +1855,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   'rpc.RpcSchema': `
       getStreamSchemas isStreamSchema
   `,
+  'rpc.RpcServer': `
+      forkStdioSession
+  `,
   'schema.Model': `
       FieldOption UuidV4BytesInsert UuidV4BytesWithGenerate UuidV4Insert UuidV4WithGenerate
       UuidV7Insert UuidV7WithGenerate fields
@@ -1862,7 +1887,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       adjust withLive
   `,
   'ui.Command': `
-      asNoop nameOf skipOnRestore
+      asNoop nameOf skipOnRestore skipOnServer
   `,
   'ui.Component': `
       withElements
@@ -1896,6 +1921,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   'ui.html.HtmlFiles': `
       download readAsBytes readAsDataUrl
+  `,
+  'ui.html.HtmlMount': `
+      size
   `,
   'ui.html.HtmlServer': `
       serializeState

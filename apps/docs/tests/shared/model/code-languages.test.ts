@@ -4,7 +4,7 @@ import { Array } from 'effect';
 import { infoLanguage, isKnownLanguage } from '#src/shared/model/code-languages.ts';
 
 describe('code languages', () => {
-  it('knows the languages Shiki highlights by id and alias, plain text and the package manager blocks, in any case', () => {
+  it('knows the languages Highlights reads by name and alias, plain text and the package manager blocks, in any case', () => {
     const known = Array.filter(['ts', 'TypeScript', 'sh', 'text', 'npm', 'package-install', '', 'tsx2', 'nolang'], isKnownLanguage);
 
     assert.deepStrictEqual(known, ['ts', 'TypeScript', 'sh', 'text', 'npm', 'package-install']);

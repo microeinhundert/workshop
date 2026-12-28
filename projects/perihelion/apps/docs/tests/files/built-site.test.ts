@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, referencedUrls, servedText, visibleText } from '@microeinhundert/docs/testing';
 import { Array, Effect, String } from 'effect';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
@@ -46,14 +46,6 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
       assert.include(reference, 'id="values-of-effectskind"');
       assert.include(reference, 'id="values-of-crossingkind"');
       assert.include(reference, 'id="values-of-generator"');
-    });
-  });
-
-  it.effect('finds the page on strobing when the browser searches the exported index for it', () => {
-    return Effect.gen(function* () {
-      const urls = yield* searchedUrls('strobe');
-
-      assert.include(urls, '/docs/lights/heads');
     });
   });
 

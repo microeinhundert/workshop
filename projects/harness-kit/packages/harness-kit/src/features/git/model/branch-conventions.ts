@@ -63,11 +63,8 @@ const matchesParts = (parts: readonly [string, ...string[]], rest: string): bool
   return pipe(
     rest,
     String.indexOf(part),
-    Option.match({
-      onNone: Function.constFalse,
-      onSome: (at) => {
-        return matchesParts(others, pipe(rest, String.slice(at + part.length)));
-      },
+    Option.exists((at) => {
+      return matchesParts(others, pipe(rest, String.slice(at + part.length)));
     }),
   );
 };

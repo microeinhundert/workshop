@@ -143,11 +143,13 @@ jobs:
         uses: ./.github/actions/install
       # The browser suites launch the headless shell of the Chromium that the workspace's Playwright pins. It lives
       # outside the checkout (~/.cache/ms-playwright), so the Actions cache keeps it under that Playwright's version and a
-      # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs.
+      # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs. The version is that of
+      # `playwright`, which the tests launch and the install below runs: an update of the lockfile can leave an older
+      # `playwright-core` beside it that neither uses.
       - name: Read the Playwright version
         id: playwright
         run: |
-          version="$(node --input-type=module -e 'import manifest from "playwright-core/package.json" with { type: "json" }; console.log(manifest.version);')"
+          version="$(node --input-type=module -e 'import manifest from "playwright/package.json" with { type: "json" }; console.log(manifest.version);')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Restore the browsers
         id: browsers

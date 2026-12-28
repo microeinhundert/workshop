@@ -4,6 +4,7 @@
 
 - Every dependency of every manifest is pinned to an exact version, never a range (`^`, `~`, `>=`); the root `.npmrc` sets `save-exact=true`, so `npm install <package>` writes one, and `fund=false` and `audit=false`, so an install prints no funding notice and sends no audit request (the `npm-audit` workflow runs `npm audit`, which the `audit` setting does not affect). A tool a package's script runs (`vp`, `house-lint`, `effect-tsgo`, `vite-css-modules`) is a dependency of that package, not reached through another package's hoisted copy.
 - A workspace whose bin the root runs (in a script, a hook or the root configuration) is a root `peerDependency`, never a `devDependency`, as the root `package.json` lists them: `turbo boundaries` counts a root `devDependency` (or `dependency`) as a dependency of every workspace, so a `tooling`-tagged one fails every `config` and `library` package, with issues that each name that package and never the root manifest.
+- `fumadocs-core`, `playwright` and `typescript` are root `devDependencies` to keep one copy of each: many workspaces name them, and Dependabot raises a package the root does not name workspace by workspace, which leaves the old version at the top of `node_modules` and nests the new one in every workspace. Two copies break the type check, and the tests then launch a Playwright whose browser CI did not install. A package that a Dependabot pull request splits that way joins them.
 
 ## The manifest and its exports
 
