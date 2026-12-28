@@ -4,6 +4,7 @@ import { keepAcceptedSequence, readAcceptedSequence } from '#src/features/instal
 import { listReader } from '#src/features/install/api/listed-versions.ts';
 import { refusedList } from '#src/features/version-list/lib/list-verifier.ts';
 import type { Product } from '#src/features/version-list/model/product.ts';
+import type { VersionList } from '#src/features/version-list/model/version-list.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
 import type { Version } from '#src/features/version-list/model/version.ts';
 
@@ -28,6 +29,16 @@ const acceptSequence = Effect.fnUntraced(function* (highest: Ref.Ref<number>, se
 });
 
 /**
+ * The Versions of a list that has arrived and is trusted, once its number is accepted. It is told the highest number
+ * accepted since the app was opened.
+ */
+export const acceptedVersions = Effect.fnUntraced(function* <Listed extends Version>(highest: Ref.Ref<number>, { sequence, versions }: VersionList<Listed>) {
+  yield* acceptSequence(highest, sequence);
+
+  return versions;
+});
+
+/**
  * Makes what asks a source for the Versions of a product, in a list that is trusted and no older than any accepted
  * before. It is told the highest number accepted since the app was opened, and one attempt runs at a time. Make it
  * once.
@@ -36,10 +47,8 @@ export const listAccepter = <Listed extends Version>(product: Product<Listed>) =
   const readList = listReader(product);
 
   return Effect.fn('acceptList')(function* (highest: Ref.Ref<number>, source: VersionSource) {
-    const { sequence, versions } = yield* Effect.scoped(readList(source));
+    const list = yield* Effect.scoped(readList(source));
 
-    yield* acceptSequence(highest, sequence);
-
-    return versions;
+    return yield* acceptedVersions(highest, list);
   });
 };

@@ -1,6 +1,6 @@
 import { DETACHED_START_SCRIPT, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { inRealTime, writeFiles } from '@microeinhundert/test-kit';
-import { Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
+import { Deferred, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HAND_OVER_SCRIPT } from '#src/features/app-update/api/hand-over-script.ts';
@@ -62,11 +62,12 @@ export const begunRun = Effect.fnUntraced(function* (manner: StandInManner) {
 });
 
 /**
- * Opens the old app from its place and lets it run for a few seconds, while no other one gets the lock. Then it gives
- * way: it ends, and has what is in its place then opened.
+ * Opens the old app from its place, waits until it runs and lets it for a few seconds, while no other one gets the
+ * lock. Then it gives way: it ends, and has what is in its place then opened.
  */
 export const openedOldApp = Effect.fnUntraced(function* ({ bundle, folder, opener, root }: StandInPlaces) {
   const path = yield* Path.Path;
+  const started = yield* Deferred.make<number>();
   const lock = path.join(folder, LOCK_NAME);
 
   yield* writeFiles(root, {
@@ -80,8 +81,12 @@ export const openedOldApp = Effect.fnUntraced(function* ({ bundle, folder, opene
         forceKillAfter: PROCESS_GRACE,
         stdin: 'ignore',
       }),
+      (pid) => {
+        return Deferred.succeed(started, pid);
+      },
     ),
   );
+  yield* Deferred.await(started);
 });
 
 /**

@@ -281,6 +281,7 @@ const openAnyway = (failure: InstallFailure) => {
  * and that a newer Version which did not work or could not be put in place is noted, so that it never comes again.
  *
  * It never fails, since an app opens whatever is wrong with its update. A program that lies in no app of its own opens.
+ * The HTTP client it runs with must not follow redirects by itself, as with `openAppUpdate`.
  */
 export const startApp = Effect.fn('startApp')(function* (settings: AppStartSettings) {
   const { bundle } = settings.app;

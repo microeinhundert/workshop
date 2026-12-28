@@ -1,7 +1,9 @@
 import { layer } from '@effect/vitest';
 import { assertTrue, deepStrictEqual } from '@effect/vitest/utils';
-import { Duration, Effect, Function, Option, String } from 'effect';
+import { overridingFileSystem, printedBy, structuredLogs } from '@microeinhundert/test-kit';
+import { Duration, Effect, FileSystem, Function, Layer, Option, String } from 'effect';
 import { HttpClient } from 'effect/http';
+import { TestConsole } from 'effect/testing';
 
 import { AppStart } from '#src/features/app-update/model/app-start.ts';
 import { createSigningKey } from '#src/features/version-list/lib/signing-key.ts';
@@ -11,7 +13,7 @@ import { INSTALL_PLATFORM } from '#tests/helpers/install-platform.ts';
 import { ONLY_OLD, placed, PLAIN, READY } from '#tests/helpers/known-starts.ts';
 import { listOffer, type OfferingSource, offeringSource } from '#tests/helpers/offering-source.ts';
 import { buildsOf } from '#tests/helpers/stand-in-apps.ts';
-import { leftHandOver, stagedVersion, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
+import { leftHandOver, SHORT_MEANS, stagedVersion, startedStandIn } from '#tests/helpers/stand-in-starts.ts';
 
 /**
  * Serves a list of editors at a source.
@@ -42,7 +44,21 @@ const startedBeside = Effect.fnUntraced(function* (source: OfferingSource, liste
   };
 });
 
-layer(INSTALL_PLATFORM, {
+/**
+ * The line an app leaves in its log where it cannot learn whether its newer Version was taken back.
+ */
+const uncheckedFor = (reason: string) => {
+  return {
+    annotations: {
+      reason,
+    },
+    message: 'kept_version_not_checked',
+  };
+};
+
+// A test console per case, so each reads only what its own app logged.
+layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
+  buildPerTest: true,
   excludeTestServices: true,
 })('The start of an app whose newer one is ready', (it) => {
   it.effect('changes over to one that the list still names', () => {
@@ -92,19 +108,40 @@ layer(INSTALL_PLATFORM, {
       };
 
       yield* createSigningKey(others.keyFile);
-      const { start } = yield* startedBeside(others, []);
+      const { logLines, value } = yield* printedBy(startedBeside(others, []));
 
-      deepStrictEqual(start, AppStart.Leave());
+      deepStrictEqual(value.start, AppStart.Leave());
+      deepStrictEqual(logLines, [uncheckedFor('VersionListUntrusted')]);
     });
   });
 
   it.effect('waits only a moment for a source that never answers, and goes by the last list then', () => {
     return Effect.gen(function* () {
       const source = yield* offeringSource;
-      const [taken, { start }] = yield* Effect.timed(startedBeside(source, [], HttpClient.make(Function.constant(Effect.never))));
+      const silent = HttpClient.make(Function.constant(Effect.never));
+      const [taken, { logLines, value }] = yield* Effect.timed(printedBy(startedBeside(source, [], silent)));
 
-      deepStrictEqual(start, AppStart.Leave());
+      deepStrictEqual(value.start, AppStart.Leave());
+      deepStrictEqual(logLines, [uncheckedFor('TimeoutError')]);
       assertTrue(Duration.isLessThan(taken, Duration.seconds(8)));
+    });
+  });
+
+  it.effect('goes by a list that arrived in time, however long the disk takes to keep its number', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const source = yield* offeringSource;
+
+      const slow = overridingFileSystem(fileSystem, {
+        rename: (from, to) => {
+          return Effect.delay(fileSystem.rename(from, to), Duration.sum(SHORT_MEANS.asking, Duration.seconds(1)));
+        },
+      });
+
+      const { builds, start } = yield* Effect.provideService(startedBeside(source, []), FileSystem.FileSystem, slow);
+
+      deepStrictEqual(start, PLAIN);
+      deepStrictEqual(builds, placed(ONLY_OLD));
     });
   });
 });
