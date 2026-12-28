@@ -221,7 +221,7 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 ### 3.4 Schema-derived JSON Schema for tool contracts
 
 **Rationale.** huly-mcp builds MCP `inputSchema` from the same Schema it decodes with:
-`JsonSchema.toDocumentDraft07(Schema.toJsonSchemaDocument(schema, { onExcessProperty: 'error' }))`. `toJsonSchemaDocument` ✅; the `JsonSchema` conversion function name is ⚠️.
+`JsonSchema.toDocumentDraft07(Schema.toJsonSchemaDocument(schema, { onExcessProperty: 'error' }))`. Both functions ✅.
 
 ---
 
@@ -267,8 +267,9 @@ export default {
 
 - **Bindings.** Keep `R2Bucket` handles and per-user storage out of the cached layer. Construct them from the request context inside handlers.
 - **User scoping.** Provide user-scoped services per request, through the context.
-- **Status.** This is ⚠️ unverified end-to-end (read on 4.1.4, not rerun on 4.2.1, where `Layer.CurrentMemoMap`, `Layer.buildWithMemoMap` and `Context.omit` still exist). Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
-- **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
+- **The memo map reaches the requests** ✅. A request's context holds the `Layer.CurrentMemoMap` the router was built with, so an `Effect.provide(layer)` inside a handler shares the instance of a layer the application also built, and builds any other layer anew for each request.
+- **To build per request a layer the application has too**, use `Effect.provide(layer, { local: true })`, or copy alchemy, which takes the map out of the context: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))`.
+- **Status.** The whole of it on a Worker is ⚠️ unverified: it was read and not run.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
 
@@ -297,7 +298,7 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 - **ConfigProvider over `env`** (alchemy, liminal): `ConfigProvider.layer(ConfigProvider.fromUnknown(env))` ✅. effect-cf uses `ConfigProvider.fromEnvRecord` ✅ over the string, number and boolean entries only, skipping object bindings. Then `Config.Redacted('CREDENTIAL_ENCRYPTION_KEY')` reads the secret.
 - **peterpme's skill** forbids `Config` for Worker settings and passes explicit, Schema-decoded values instead. Its argument is that config is static per deploy and explicit values are simpler.
 - **Mattrax** decodes `env` with Schema once, from `import { env } from 'cloudflare:workers'`.
-- **The repository** puts a `ConfigProvider.fromUnknown(env)` into each request's context ([Config and Redacted](official-core.md#config-and-redacted)).
+- **A Worker application here** puts a `ConfigProvider.fromUnknown(env)` into each request's context ([Config and Redacted](official-core.md#config-and-redacted)).
 
 ### 4.4 `waitUntil` as a service
 
@@ -391,7 +392,7 @@ const fetchJob = Effect.fn('Generator.fetchJob')(function* (jobId: JobId) {
 
 ## 6. Client data with atoms and reactivity
 
-The repository's client data is Effect UI's `Query.Service` and `Command.Service` over the `RpcClient`, never atoms. The studied codebases use `AtomRpc.Service`, whose forms are in [effect/reactivity](official-platform.md#effectreactivity); to read them:
+The studied codebases use `AtomRpc.Service`. An application here takes Effect UI's services instead; which, and the forms of `AtomRpc`, are in [effect/reactivity](official-platform.md#effectreactivity). To read the codebases:
 
 - beep (`ProviderInstance.service.ts` / `.atoms.ts`) is the only one that shows the full RPC loop, with composite actions as `AppClient.runtime.fn<Arg>()(…)` around a `Reactivity.mutation`.
 - t3code (`state/vcs.ts`) derives with `Atom.map` and adds `Atom.withEquality(Equal.equals)`, so structurally equal results do not re-render.
@@ -454,7 +455,7 @@ Effect.gen(function* () {
 
 - Named `Effect.fn` gives a span plus a call-site stack.
 - Use `Effect.fnUntraced` ✅ for per-chunk or inline handlers.
-- The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout(Duration.seconds(5)))` ⚠️ (check the overload).
+- The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout(Duration.seconds(5)))` ✅.
 
 **Workers cost.** `Effect.fn` captures stack traces, which costs startup CPU (effect#8038). The mitigation in the surveybeat research is `Error.stackTraceLimit = 0` in production builds ⚠️.
 
@@ -463,7 +464,7 @@ Effect.gen(function* () {
 **Rationale.**
 
 - `Effect.log*` + `Effect.annotateLogs({...})` ✅. Never `console`.
-- On Workers, a structured logger makes Workers Logs index the fields: peterpme uses `Logger.consoleStructured` ✅, the repository the leveled JSON logger of [Observability](official-core.md#observability).
+- On Workers, a structured logger makes Workers Logs index the fields: peterpme uses `Logger.consoleStructured` ✅; an application here takes the leveled JSON logger of [Observability](official-core.md#observability).
 - Set the level through `References.MinimumLogLevel` ✅, e.g. from `env.DEBUG` (alchemy).
 - Niser: put `withSpan` inside `Effect.result` so the span records the failure. Use `Clock`, not `Date.now()`.
 
