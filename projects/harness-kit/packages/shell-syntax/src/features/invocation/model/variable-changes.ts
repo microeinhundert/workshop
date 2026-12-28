@@ -6,7 +6,7 @@ import { maybeForgetful } from '#src/features/invocation/model/possible-shells.t
 import type { BuiltinCall } from '#src/features/invocation/model/reading.ts';
 import { type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
 import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
-import type { Parameter, SimpleCommand, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
+import type { Command, Parameter, SimpleCommand, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandWords } from '#src/features/syntax/model/traverse.ts';
 
 /**
@@ -97,6 +97,43 @@ const partParameters = (part: Parameter['parts'][number] | WordPart): readonly P
     Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant([])),
     Match.exhaustive,
   );
+};
+
+/**
+ * What an arithmetic expression that sets a variable holds: `=` of any kind, `++` or `--`; a comparison holds it too.
+ */
+const ASSIGNING_ARITHMETIC = /[=]|\+\+|--/u;
+
+/**
+ * Whether some parts of a word hold arithmetic that may set a variable (`$((i += 1))`, `((i++))`).
+ */
+const partsAssign = (parts: readonly (Parameter['parts'][number] | WordPart)[]): boolean => {
+  return Array.some(parts, (part) => {
+    return Match.value(part).pipe(
+      Match.tag('Arithmetic', ({ text }) => {
+        return ASSIGNING_ARITHMETIC.test(text);
+      }),
+      Match.tag('DoubleQuoted', ({ parts: inner }) => {
+        return partsAssign(inner);
+      }),
+      Match.tag('ArrayValue', ({ elements }) => {
+        return Array.some(elements, ({ parts: inner }) => {
+          return partsAssign(inner);
+        });
+      }),
+      Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', Function.constFalse),
+      Match.exhaustive,
+    );
+  });
+};
+
+/**
+ * Whether arithmetic among the words a command holds itself may set a variable.
+ */
+export const assignsInArithmetic = (command: Command) => {
+  return Array.some(commandWords(command), ({ parts }) => {
+    return partsAssign(parts);
+  });
 };
 
 /**

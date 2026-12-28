@@ -4,7 +4,7 @@ import { steppedClock } from '@microeinhundert/test-kit';
 import { Clock, Duration, Effect, Function, MutableRef, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
+import { readingMeter } from '#src/shared/lib/reading-meter.ts';
 
 /**
  * A time of day, in milliseconds.
