@@ -15,18 +15,18 @@ const COPYING_DEADLINE = Duration.minutes(10);
 
 /**
  * Copies an app into the folder of the update, under the name it is to have, and gives where the copy lies. It is made
- * where a Version is unpacked, so that what an interruption leaves is removed as that is. Nothing is unpacked
- * meanwhile: an app that cannot be replaced fetches nothing.
+ * in a folder that nothing else uses, so that no look for a newer Version, which clears what it unpacks into, ever
+ * takes a copy away that is still being made.
  */
 export const copyApp = Effect.fn('copyApp')(function* (bundle: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { copier } = yield* HandOverMeans;
-  const { unpacking } = yield* libraryFolders;
-  const copy = path.join(unpacking, name);
+  const { moving } = yield* libraryFolders;
+  const copy = path.join(moving, name);
 
-  yield* clearFolder(unpacking);
-  yield* fileSystem.makeDirectory(unpacking, {
+  yield* clearFolder(moving);
+  yield* fileSystem.makeDirectory(moving, {
     recursive: true,
   });
 
@@ -91,10 +91,11 @@ export const takeBackCopy = Effect.fn('takeBackCopy')(
 );
 
 /**
- * Removes what is left of a copy that did not take its place.
+ * Removes what is left of a copy that did not take its place. Run it only where no app moves: after a move, or as the
+ * app starts.
  */
 export const clearCopy = Effect.fn('clearCopy')(function* () {
-  const { unpacking } = yield* libraryFolders;
+  const { moving } = yield* libraryFolders;
 
-  yield* clearFolder(unpacking);
+  yield* clearFolder(moving);
 }, orLeft);

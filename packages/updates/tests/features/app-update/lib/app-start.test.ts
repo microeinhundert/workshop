@@ -56,6 +56,33 @@ layer(INSTALL_PLATFORM, {
     });
   });
 
+  it.effect('removes what a move that was cut short has left', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const places = yield* leftHandOver({
+        builds: {
+          bundle: '1.4.0',
+        },
+      });
+
+      yield* writeFiles(places.folder, {
+        'moving/Editor.app/Contents/build': '1.4.0\n',
+      });
+
+      const start = yield* startedStandIn({
+        places,
+        version: '1.4.0',
+      });
+
+      const isLeft = yield* fileSystem.exists(path.join(places.folder, 'moving'));
+
+      deepStrictEqual(start, PLAIN);
+      assert.isFalse(isLeft);
+    });
+  });
+
   it.effect('changes over to no app that is not the one of its list any more, and removes it', () => {
     return Effect.gen(function* () {
       const places = yield* leftHandOver({

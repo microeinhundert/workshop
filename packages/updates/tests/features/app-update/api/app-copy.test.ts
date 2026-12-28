@@ -54,7 +54,7 @@ layer(NodeServices.layer, {
 
       assert.include(before, QUARANTINE);
       assert.notInclude(after, QUARANTINE);
-      assert.strictEqual(copy, path.join(folder, 'unpacking', 'Editor.app'));
+      assert.strictEqual(copy, path.join(folder, 'moving', 'Editor.app'));
       assert.strictEqual(copied, running);
     }).pipe(provideBuilt(AppSeal.layerNoDeps));
   });

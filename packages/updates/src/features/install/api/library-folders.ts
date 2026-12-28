@@ -25,6 +25,10 @@ export const libraryFolders = Effect.gen(function* () {
      */
     history: path.join(libraryFolder, 'history.json'),
     /**
+     * Where the copy of an app that moves is made and checked before it takes its place among the apps.
+     */
+    moving: path.join(libraryFolder, 'moving'),
+    /**
      * Where a Version is moved before it is removed, so that no half of one is left among the installed ones.
      */
     removing: path.join(libraryFolder, 'removing'),

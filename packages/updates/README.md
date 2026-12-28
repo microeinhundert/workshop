@@ -301,7 +301,7 @@ Renaming the file is what decides between the app and the script: only one of th
 
 #### How an app moves
 
-`move` copies the app that runs into `unpacking/` in the `folder` of the update, checks that copy, and puts it into the folder of apps with one rename, so that no half of an app is ever there. A script then waits for the app to quit and opens the copy.
+`move` copies the app that runs into `moving/` in the `folder` of the update, checks that copy, and puts it into the folder of apps with one rename, so that no half of an app is ever there. A script then waits for the app to quit and opens the copy.
 
 - **The folder** is `shared` where this account may put an app there, and `home` otherwise, which is made where it is missing. Either has to be on the volume of the update's `folder`, or the app could not be replaced there either.
 - **The app that runs stays where it is.** A disk image takes no changes, and of an app that it opened from a random place macOS does not say where it lies. Tell the person that they may delete it: `hasMoved` of the app that opens there is true, for that one opening. The script opens the copy with the word `--moved-here` for it, and nothing is kept.

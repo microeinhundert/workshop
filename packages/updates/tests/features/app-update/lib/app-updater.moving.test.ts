@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Fiber, MutableRef } from 'effect';
 
 import { failuresOf, freshEditor, stateKindsOf, stateNow, statesOfLook, statesTo, whileRunning } from '#tests/helpers/editor-updates.ts';
@@ -31,6 +32,21 @@ layer(INSTALL_PLATFORM, {
       });
       deepStrictEqual(failuresOf(editor), []);
       assert.strictEqual(MutableRef.get(editor.quits), 1);
+    });
+  });
+
+  it.effect('leaves what a newer Version is being unpacked into as it is', () => {
+    return Effect.gen(function* () {
+      const editor = yield* misplacedEditor;
+
+      yield* writeFiles(editor.folder, {
+        'unpacking/content/halfway': 'half of a Version\n',
+      });
+      const { answer } = yield* movedOf(editor);
+      const left = yield* leftBy(editor);
+
+      assert.strictEqual(answer, 'moved');
+      deepStrictEqual(left.folder, ['unpacking']);
     });
   });
 
