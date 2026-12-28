@@ -4,7 +4,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 Read before you act:
 
-- **Running, writing or changing a test of the kit**: [Testing](docs/agents/testing.md), the gates, the stale bundle, the model checks and the traps of each kind of test. After you rename, move or delete one, run `npm run -s tracker:check` (a few seconds): the coverage matrix names tests by their file and title, and a run of the changed file alone does not see it.
+- **Running, writing or changing a test of the kit**: [Testing](docs/agents/testing.md), how the kit is built for a run and the traps of each kind of test. After you rename, move or delete one, run `npm run -s tracker:check` (a few seconds): the coverage matrix names tests by their file and title, and a run of the changed file alone does not see it.
 - **A change its users notice, or a release**: [Releasing](docs/agents/releasing.md), the changeset, the release pull request, the approval and what a maintainer sets up once.
 
 ## The docs of the slices

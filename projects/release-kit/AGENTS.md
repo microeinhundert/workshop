@@ -19,10 +19,8 @@ Operating release-kit in this repository (the release pull request, a failed run
 
 ## Gates and tests
 
-- `lint` and `typecheck` read `release.config.ts`, which imports the package by its name and so reads its types from `dist/`: their `pre` scripts build where `dist/` is missing.
+- `lint` and `typecheck` need the build too ([Running tests](../../docs/conventions/test-runs.md#a-stale-build)), since they read `release.config.ts`, which imports the package by its name and so reads its types from `dist/`.
 - `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs`. kit-foundation, git, effect-kit and workspaces are bundled; `effect`, `@effect/platform-node`, `@changesets/*` and `@manypkg/get-packages` stay dependencies, since apply-release-plan resolves the changelog module from its own folder, which a bundle would move.
-- `npm run test:models` runs the model checks (`tests/**/*.model.test.ts`, `model-checks.config.ts`), which `npm run test` and `npm run test:coverage` leave out; it needs no bundle.
-- `npm run test:coverage` is held to 90%. A block whose cases read the test console builds it per case (`buildPerTest: true` on its `layer(…)`).
 
 ## Domain
 

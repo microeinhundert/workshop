@@ -12,4 +12,3 @@ Adds to the root `AGENTS.md`.
   - `runWithSentry(effect, options, answer)` runs an effect under the layer, closes the layer, and returns the envelopes sent.
   - Failure classes for tests go in `tests/helpers/stand-in-failures.ts`.
   - The aspects of the entry are tested in `tests/app/sentry.<aspect>.test.ts`, and each module in `tests/shared/lib/<module>.test.ts`.
-  - `npm run test:coverage` fails below 90% of lines, branches or functions.

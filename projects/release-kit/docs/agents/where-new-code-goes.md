@@ -11,7 +11,7 @@ Code is sliced by feature under `src/features/<slice>/` (config, workspaces, obs
   - `finishApproval` goes on with the version's open Deployment or makes a new one where it has only closed ones, so a release it publishes has a Deployment that succeeded.
   - `moveLanes` runs after the versions made before are settled.
   - `Step` (`model/step.ts`) only names the four steps a planned release carries in the plan's JSON; the jobs own the order they run in.
-  - A change to how steps probe, write, retry or take a concurrency group changes the TLA+ model with it ([`packages/release-kit/tooling/models/`](../../packages/release-kit/tooling/models/README.md), whose header names the files it models); the package's `npm run test:models` checks the design and asserts the failure of each broken variant, and CI runs it as the turbo task `test:models`.
+  - A change to how steps probe, write, retry or take a concurrency group changes [the TLA+ model](../../packages/release-kit/tooling/models/README.md) first ([Tools of an agent](../../../../docs/agents/tools.md#everystate)); `npm run test:models` checks the design and asserts the failure of each broken variant.
 - **Settings reads.** Every read of `lib/settings-check.ts` may be refused; refused ones are its `unread`, left out of the check, and `plan` reports one notice for them instead of a warning each.
 - **Changesets.** `src/shared/api/changesets.ts` is the one module importing `@changesets/*` (exact-pinned dependencies).
 - **Approval.** `approve` also moves the dist-tag back where the approved version is older than its lane's intended release. Refusals are `ApprovalRefused` (`deploy`: `PlanRefused`). Command tests run through `onMaintainersMachine`.

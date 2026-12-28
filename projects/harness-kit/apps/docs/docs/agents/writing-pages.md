@@ -36,6 +36,5 @@ The pages speak to the person who uses harness-kit, in one voice. The house styl
 - **Use the glossary's words.** A Policy, a Decision, a Preset, a Gate, a Touch, a Stack: each in its one sense, a Policy never a "guard", "hook" or "rule", a Decision never a "verdict" or "outcome" (`GLOSSARY.md` lists the words to avoid). Policy and Decision keep their capital, as in the code.
 - **Name things as the code does**, in code: `format-on-edit`, `harness-kit settings sync`, `failMode`.
 - **Headings in sentence case**, saying what the section gives: "Turning one off", "What the agent sees". No heading skips a level, and a card or a step is never the first heading under the title.
-- **No tests of wording or writing.** The suites check that the docs match the code and that the site works; no test pins a page's text, a heading, the order of sections or a writing style.
 - **Quote what the agent reads word for word**, from a real run, and only from a configuration the page shows.
 - **Lead with the reader's task**: what you get, what you need first, a working example, then what goes wrong and how to fix it. Detail an advanced reader needs goes into an `<Accordion>` or a later section, never out of the docs. A page ends with "Related".

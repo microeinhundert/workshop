@@ -33,4 +33,4 @@ Each topic has one reference in [`conventions/`](conventions/), which holds its 
   - **a new or split test file, a test helper, or a test of a configuration, a document or a stylesheet**: [Test files and helpers](conventions/test-files.md);
   - **a service, a test double, a browser global, or state that outlives a test**: [Services and doubles in tests](conventions/test-doubles.md);
   - **a clock, a wait, concurrency or a component's outcome**: [Time and waiting in tests](conventions/test-time.md);
-  - **a test whose output is missing or unreadable, that sees old text or times out, or a setting of the test run**: [Running tests](conventions/test-runs.md).
+  - **the first test run, one whose output is missing or unreadable, that sees old text or an old build, or that times out, or a setting of the test run**: [Running tests](conventions/test-runs.md), the coverage floor and the model checks included.

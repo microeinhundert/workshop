@@ -1,5 +1,17 @@
 # Running tests
 
+## One suite, the coverage run and the model checks
+
+- **One suite** runs from the package's folder with `npx vp test run <file>`, and from the repository root with `npx vp test run --root <package> <file>`, the file as the package names it.
+- **`npm run test:coverage`** fails below 90% of a package's lines, branches or functions, in every package (`HOUSE_COVERAGE`), and runs the suites `npm run test` does.
+- **The model checks** (`tests/**/*.model.test.ts`, which run `everystate` over the TLA+ models of `tooling/models/`, a few seconds per configuration) are in neither: `npm run test:models` runs them, one file with `npx vp test run --config model-checks.config.ts <file>`. They need no build, and CI runs them as a task of their own.
+
+## A stale build
+
+- **A package script builds first.** Where a gate reads a built `dist/` (a kit's bin and types, a docs site's pages), `npm run lint`, `typecheck`, `test` and `test:coverage` build what is missing or older than its sources, so none needs a separate `npm run build`.
+- **`npx vp test` skips those scripts.** A kit's test run then builds its bundle in its global setup, unless the kit's `<KIT>_TEST_NO_BUILD=true` keeps it from it, which is how the suites that need no bundle run where the build fails. A docs site's test run builds nothing: run its `npm run build` after a change.
+- **Two runs of one package share its build**, in `dist/` and beside it: end one before you start the next, since the second can replace what the first is reading.
+
 ## A test's output
 
 - Seeing a test's output: an agent session sets `AI_AGENT`, which makes Vitest report with its `minimal` reporter, and that reporter hides the console output of a passing test, `console.log` of a passing test included (the config sets no `silent` or `onConsoleLog`). Run `npx vp test run --silent=false <file>` (or `--reporter=default`) to see it; `--silent=passed-only` shows only a failing test's output. That only helps for the global `console`: `it.effect` swaps in `TestConsole`, so both `Console.log` and `Effect.log` write to `TestConsole.logLines` and never to the terminal, with any flag. Read them from there in the test, or log with the global `console` while debugging and remove it before committing.
@@ -11,6 +23,7 @@
   - It must be off (`fsModuleCache: false`, with the reason beside it) in a package where a plugin compiles a module from other files: a macro such as fumadocs-mdx's (a docs contribution's `vite.config.ts`, whose `docs-collection.ts` becomes the list of the content's files and whose MDX pages embed `examples/`), or a transform that inlines a file it reads.
   - A module with an `import.meta.glob` is skipped by Vitest itself, and a virtual module is safe, since its key is what it loads.
   - A stale cache shows as a test that sees an old file list or old text after a build or an edit; clearing it (`npx vp test --clearCache`, which runs no test) and running the suite again confirms it.
+- Node keeps an imported module for the life of its process: a test that rewrites a configuration file in place and loads it again by the same path gets the first version, without a word. Write the changed one into a new folder or under a new name.
 
 ## Timeouts under load
 
