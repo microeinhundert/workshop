@@ -94,7 +94,7 @@ node src/app/cli.ts remove-stage-version \
 
 ### Publish a Version of the Launcher
 
-The Launcher has a signed Version list of its own, `launcher-versions.json`, which the same two keys sign. [Create the keys](#publish-a-version-of-the-stage) first if there are none yet. A Launcher finds newer ones there and downloads them by itself ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)), but does not put them in its own place yet ([Limits](#limits)).
+The Launcher has a signed Version list of its own, `launcher-versions.json`, which the same two keys sign. [Create the keys](#publish-a-version-of-the-stage) first if there are none yet. A Launcher finds newer ones there, downloads them and changes over to them by itself ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)).
 
 1. **Raise the version** in this folder's `package.json`, and run `npm install --package-lock-only --ignore-scripts` at the repository's root. The app takes its version from there, and shows it at the top right. A list takes each version once.
 
@@ -207,9 +207,19 @@ An update that fails shows nothing, and the installed Stage stays in use. `launc
 
 The Launcher looks for a newer build of itself as often as for a newer Stage, and also while a Stage installs or plays. It takes only one that the Mac's version of macOS can run. It unpacks the new build in its own folder, and keeps it only where the app's signature is whole and its code hash, identifier, version and minimum system are the ones the Version list names. A build that is ready is checked again at the next opening. A failure shows nothing here either; `launcher.log` says `launcher_update_failed` with the reason.
 
-The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready" or "New Launcher needs 180.0 MB more". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it.
+The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready", "New Launcher needs 180.0 MB more" or "New Launcher set aside". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it.
 
-**"Restart to update"** stands behind "New Launcher ready". It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. The new build stays ready ([Limits](#limits)).
+**The new build takes the Launcher's place at the next start**, before a window opens. The Launcher that starts checks it once more, starts a small script that goes on by itself, and quits. The script waits for that, moves the old app aside, moves the new one in its place under the same name, and opens it.
+
+**"Restart to update"** stands behind "New Launcher ready" and does the same at once. It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. Where the new build cannot take over, the Launcher stays open and says so beside the button.
+
+**A new build counts as working once its page has answered**, which is when the page asks the Launcher for what it is to show. Only then is the old app deleted. Until then the new build looks for no update of its own.
+
+**One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. `launcher.log` begins anew with each start, so it says nothing of the build that failed.
+
+**A change that was cut short is put right at the next start**, for example after a power failure. Where nothing lies in the Launcher's place then, the old app is in `launcher/aside/`, and a search of the Mac finds it: opening it there puts it back.
+
+Your Stage, your answer about reports and everything else in the folder stay as they are, after an update and after going back. A new build writes no file in a form the build before it cannot read.
 
 **"Launcher can't update"** means that the app cannot be replaced where it is. The Launcher finds that out before it downloads anything, and looks again as often as for a newer build. Behind the notice stands what to do:
 
@@ -221,6 +231,8 @@ The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New L
 | It is on another disk than the home folder                                                       | Move it to the disk of the home folder, and open it there |
 
 One started with `npm run dev` lies in no app and does not update itself.
+
+Two failures of the Stage need a newer Launcher: a Stage that speaks another version of the API, and a list with no Stage for this one. Their pages say how far the newer Launcher is, in the words of the notice, and offer "Restart to update" once it is ready.
 
 ### Reports
 
@@ -273,7 +285,7 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 - `stage/versions/` holds the Stages it installed, each in a folder named after its version, and `stage/archives/` a download that has not ended.
 - `stage/history.json` holds which of them have worked and which were set aside. Delete it, while the Launcher is closed, to give a Stage that was set aside another try.
 - `stage/accepted-list.json` holds the number of the newest Version list it has accepted. It refuses every older one.
-- `launcher/` holds the same for newer builds of the Launcher itself.
+- `launcher/` holds the same for newer builds of the Launcher itself. During a change to one, `launcher/aside/` holds the old app and `launcher/hand-over/` how far the change is. Leave both alone: they are gone once the new build works.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew.
 
@@ -299,12 +311,17 @@ Add one where the same thing is needed on a second screen, or where a thing has 
 2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
 3. Give the tag `picture` to the one story that says most about it, run the stories, and look at the picture before you commit it.
 
-A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts` or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.
+A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts`, `tests/helpers/held-launcher-screens.ts` for one that hangs on a newer Launcher, or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.
 
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
-- **It does not change over to a newer build of itself yet.** It downloads and checks one ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)), but "Restart to update" only quits: the next start opens the old build, and says again that the new one is ready. Until then, download a newer Launcher by hand.
+- **A new build that is quit before its page has answered is set aside**, since the script cannot tell that from a build that does not work. Only a still newer one replaces it.
+- **The change to a new build is not proven everywhere.** Packaged Launchers have changed over on macOS 15 from a folder of their own: at the next start and by "Restart to update", and back again from a build that ended at once and from one that hung. Not tried yet:
+  - a copy that was downloaded with a browser, which the person had to allow, and one in the Applications folder.
+  - macOS 13, 14, 26 and 27.
+  - a Mac that an organisation manages, and one where a second account has the same Launcher open.
+  - a power failure at the very moment of the change. The states it can leave were built by hand, and a start put each right.
 - **It takes a newer Stage only where that speaks this Launcher's version of the API.** Any other waits for a newer Launcher.
 - **It goes back only from a Stage that doesn't start.** One that has worked once stays in use, even where it fails later: the Stages before it are gone. A newer Stage mends it, or starting afresh ([Where it keeps its files](#where-it-keeps-its-files)).
 - **It plays one Stage at a time.** The Stage listens on the fixed port 30020 of this machine, so a Stage started from the project has to be closed first.

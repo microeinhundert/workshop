@@ -51,7 +51,7 @@ export const requestSender = (build: ServerBuild) => {
       calls,
     };
 
-    const servicesLayer = Layer.mergeAll(recordedStageLayer(recorded), recordedReportsLayer(recorded), recordedUpdateLayer(calls), thisLauncherLayer);
+    const servicesLayer = Layer.mergeAll(recordedStageLayer(recorded), recordedReportsLayer(recorded), recordedUpdateLayer(recorded), thisLauncherLayer);
 
     const { status, text } = yield* answered(build, request).pipe(provideBuilt(servicesLayer));
     const told = yield* Ref.get(calls);

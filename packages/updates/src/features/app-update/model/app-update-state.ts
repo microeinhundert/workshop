@@ -8,8 +8,9 @@ import { UpdateState } from '#src/features/install/model/update-state.ts';
  * - `other-volume`: the app is on another volume than the folder its Versions are kept in, so no one step puts a newer
  *   one in its place.
  * - `read-only`: the app is on a volume that takes no changes, such as a disk image.
- * - `translocated`: macOS opened the app from a random place of its own, as it does with a downloaded app nobody has
- *   moved yet. Where the app really is, it does not say.
+ * - `translocated`: the app was opened from a place where no person keeps it. macOS does so with a downloaded app
+ *   nobody has moved yet, from a random place of its own, and does not say where the app really is. The folder the
+ *   update keeps its Versions in is such a place too.
  * - `unwritable`: the account may not change the app or the folder it is in.
  */
 export const PlaceFault = Schema.Literals(['other-volume', 'read-only', 'translocated', 'unwritable']);
@@ -22,7 +23,7 @@ export type PlaceFault = typeof PlaceFault.Type;
 /**
  * The states an update of the app has as one of a product it installs does.
  */
-const { Checking, Downloading, Idle, Off, Ready, Unpacking, WaitingForRoom } = UpdateState.cases;
+const { Checking, Downloading, Idle, Off, Ready, SetAside, Unpacking, WaitingForRoom } = UpdateState.cases;
 
 /**
  * How far a newer Version of the app that runs is from taking its place. As with an {@link UpdateState} it has no
@@ -43,6 +44,11 @@ export const AppUpdateState = Schema.Union([
    * The newer Version is unpacked beside the app and was checked. It is not in the place of the app yet.
    */
   Ready,
+  /**
+   * The newer Version was in the place of the app and did not work, so the one before it is back. It is told for as
+   * long as the app that found itself back is open, and until a newer Version arrives.
+   */
+  SetAside,
   Unpacking,
   WaitingForRoom,
 ]).pipe(Schema.toTaggedUnion('_tag'));

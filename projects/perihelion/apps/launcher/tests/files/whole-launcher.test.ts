@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { FIRST_PART, INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
-import { Array, Duration, Effect, MutableRef, Option } from 'effect';
+import { Array, Duration, Effect, FileSystem, MutableRef, Option, Path } from 'effect';
 import type { ElectronApplication, Page } from 'playwright';
 
 import { electronPath } from '#tests/helpers/electron.ts';
@@ -12,6 +12,11 @@ import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
  * The folder of the Launcher that only has its folder and its port from the test.
  */
 const WHOLE = 'tests/whole';
+
+/**
+ * An archive of Electron's with no file in it: how long what follows is, four times over, and the list of its files.
+ */
+const EMPTY_ARCHIVE = '\u0004\0\0\0\u0014\0\0\0\u0010\0\0\0\u000C\0\0\0{"files":{}}';
 
 /**
  * How long the build, Electron's starts, the whole run and its end may take together on a loaded machine.
@@ -165,6 +170,34 @@ layer(INSTALL_PLATFORM, {
         yield* quit(again.application);
 
         assert.lengthOf(MutableRef.get(server.asked), 2);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'removes a whole app that is made with Electron, whose archive Electron takes for a folder',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { folder, open } = yield* readyToOpen(WHOLE);
+        const removing = path.join(folder, 'stage', 'removing');
+        const resources = path.join(removing, '0.9.0', 'content', 'Shelf.app', 'Contents', 'Resources');
+
+        yield* fileSystem.makeDirectory(resources, {
+          recursive: true,
+        });
+        yield* fileSystem.writeFileString(path.join(resources, 'app.asar'), EMPTY_ARCHIVE);
+
+        const { application, page } = yield* open();
+
+        yield* screenShown(page, 'The Stage is ready');
+        yield* quit(application);
+
+        const isLeft = yield* fileSystem.exists(removing);
+
+        assert.isFalse(isLeft);
       });
     },
     RUN_TIMEOUT,

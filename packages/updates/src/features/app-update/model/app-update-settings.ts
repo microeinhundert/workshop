@@ -1,5 +1,6 @@
 import type { Effect, Option } from 'effect';
 
+import type { AppOpening } from '#src/features/app-update/model/app-start.ts';
 import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
 import type { MacAppProduct } from '#src/features/version-list/model/mac-app.ts';
 import type { VersionSource } from '#src/features/version-list/model/version-source.ts';
@@ -40,6 +41,10 @@ export interface AppUpdateSettings {
    * Hears of each failure, for the app's log: no state shows one.
    */
   readonly onFailed: (failure: InstallFailure) => Effect.Effect<void>;
+  /**
+   * What `startApp` has given of the start of the app.
+   */
+  readonly opening: AppOpening;
   readonly product: MacAppProduct;
   /**
    * Where newer Versions of the app are downloaded from, none where it was built without a source: it then asks for

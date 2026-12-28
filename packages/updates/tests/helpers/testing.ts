@@ -20,6 +20,8 @@ export { packedArchive } from '#tests/helpers/packed-archive.ts';
 
 export { statedManifest } from '#tests/helpers/stated-manifest.ts';
 
+export { withUnusedHandOver } from '#tests/helpers/unused-hand-over.ts';
+
 export { updatesToReady, updatesToRest } from '#tests/helpers/update-states.ts';
 
 export { FIRST_PART } from '#tests/helpers/version-server.ts';

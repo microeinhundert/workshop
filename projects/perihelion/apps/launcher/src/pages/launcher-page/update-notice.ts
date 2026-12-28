@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { AppUpdateState, PlaceFault, UpdateState } from '@microeinhundert/updates';
+import { AppUpdateState, type PlaceFault, type UpdateState } from '@microeinhundert/updates';
 import { Match, Option, Tuple } from 'effect';
 
 import type { ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
@@ -69,6 +69,11 @@ export interface UpdateNotice extends Omit<NoticePart, 'key'> {
  * Something newer that is downloaded.
  */
 type Downloading = (typeof UpdateState.cases.Downloading)['Type'];
+
+/**
+ * Something newer that did not work, and what is in use instead.
+ */
+type SetAside = (typeof UpdateState.cases.SetAside)['Type'];
 
 /**
  * Something newer that is unpacked.
@@ -186,16 +191,27 @@ const readyNotice = (subject: NoticeSubject): Pick<UpdateNotice, 'label' | 'news
 };
 
 /**
- * The notice of a newer Stage that did not start, and of the one that is in use instead.
+ * What was wrong with something newer that was set aside: a Stage never came up, while a Launcher may have opened and
+ * still not have worked.
  */
-const setAsideNotice = ({ inUse, version }: (typeof UpdateState.cases.SetAside)['Type']): UpdateNotice => {
+const FAULT_WORDS = LookupTable.make<NoticeSubject, string>({
+  Launcher: 'didn’t work',
+  Stage: 'didn’t start',
+});
+
+/**
+ * The notice of something newer that did not work, and of the one that is in use instead.
+ */
+const setAsideNotice = (subject: NoticeSubject, { inUse, version }: SetAside): UpdateNotice => {
+  const fault = FAULT_WORDS.get(subject);
+
   return {
     action: Option.none(),
-    details: [`Stage ${version} didn’t start, so it was set aside.`, `Stage ${inUse} is in use until a newer one arrives.`],
-    label: 'New Stage',
-    news: `The new Stage didn’t start and was set aside. Stage ${inUse} is in use.`,
+    details: [`${subject} ${version} ${fault}, so it was set aside.`, `${subject} ${inUse} is in use until a newer one arrives.`],
+    label: `New ${subject}`,
+    news: `The new ${subject} ${fault} and was set aside. ${subject} ${inUse} is in use.`,
     step: 'set-aside',
-    subject: 'Stage',
+    subject,
     value: {
       kind: 'word',
       light: 'none',
@@ -219,7 +235,7 @@ export const stageUpdateNotice = (update: UpdateState): Option.Option<UpdateNoti
       });
     },
     SetAside: (state) => {
-      return Option.some(setAsideNotice(state));
+      return Option.some(setAsideNotice('Stage', state));
     },
   });
 };
@@ -282,5 +298,23 @@ export const launcherUpdateNotice = (update: AppUpdateState, isStageOpen: boolea
     Ready: ({ version }) => {
       return Option.some(restartNotice(version, isStageOpen));
     },
+    SetAside: (state) => {
+      return Option.some(setAsideNotice('Launcher', state));
+    },
   });
+};
+
+/**
+ * How a newer Launcher arrives, while none is known of.
+ */
+export const nextLauncherOf = (update: AppUpdateState): string => {
+  if (AppUpdateState.guards.Off(update)) {
+    return 'This build does not update itself.';
+  }
+
+  if (AppUpdateState.guards.Checking(update)) {
+    return 'The Launcher is looking for a newer one.';
+  }
+
+  return 'A newer Launcher arrives by itself.';
 };

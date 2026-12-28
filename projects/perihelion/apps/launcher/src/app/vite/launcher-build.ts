@@ -39,6 +39,8 @@ export const launcherBuild = (main: string): UserConfig => {
       ssr: {
         build: {
           rolldownOptions: {
+            // A module Electron holds beside Node's own, which is found in no package.
+            external: ['original-fs'],
             input: main,
           },
         },

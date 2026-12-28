@@ -10,6 +10,14 @@ import type { HeldState } from '#tests/stand-in/stand-in-services.ts';
 export type HeldStateMaker = () => typeof HeldState.Type;
 
 /**
+ * A screen about the Stage: its name, and the state that shows it.
+ */
+export interface HeldScreen {
+  readonly name: string;
+  readonly state: HeldStateMaker;
+}
+
+/**
  * An installed Stage, in as long a version as there may be.
  */
 export const INSTALLED = InstallState.cases.Installed.make({

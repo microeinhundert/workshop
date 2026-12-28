@@ -2,6 +2,7 @@ import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, MutableRef, Option, Path, Predicate, Record, Stream, String, Struct } from 'effect';
 
 import { openAppUpdate } from '#src/features/app-update/lib/app-updater.ts';
+import type { AppOpening } from '#src/features/app-update/model/app-start.ts';
 import type { RunningApp } from '#src/features/app-update/model/app-update-settings.ts';
 import { AppUpdateState } from '#src/features/app-update/model/app-update-state.ts';
 import type { AppUpdate } from '#src/features/app-update/model/app-update.ts';
@@ -16,6 +17,7 @@ import { EDITOR } from '#tests/helpers/example-products.ts';
 import { PLENTY, roomOf } from '#tests/helpers/install-platform.ts';
 import { macAppOffer, type OfferedApp } from '#tests/helpers/mac-app-offer.ts';
 import { type OfferingSource, offeringSource, versionOffer } from '#tests/helpers/offering-source.ts';
+import { withUnusedHandOver } from '#tests/helpers/unused-hand-over.ts';
 import { WHOLE_SEAL } from '#tests/helpers/whole-seal.ts';
 
 /**
@@ -56,7 +58,20 @@ export interface TestEditor extends EditorMac, Omit<OfferingSource, 'source'> {
   readonly app: RunningApp;
   readonly failures: MutableRef.MutableRef<readonly InstallFailure[]>;
   readonly folder: string;
+  /**
+   * What the start of the editor gave.
+   */
+  readonly opening: MutableRef.MutableRef<AppOpening>;
 }
+
+/**
+ * What the start of an editor gives that no change concerns.
+ */
+const PLAIN_OPENING: AppOpening = {
+  failure: Option.none(),
+  hasToConfirm: false,
+  setAside: Option.none(),
+};
 
 /**
  * An editor that runs from a folder of its own, has never looked for a newer one, and whose source offers nothing yet.
@@ -83,6 +98,7 @@ export const freshEditor = Effect.gen(function* () {
     folder: yield* temporaryDirectory(),
     free: MutableRef.make(PLENTY),
     manifest: MutableRef.make(manifest),
+    opening: MutableRef.make(PLAIN_OPENING),
     seal: MutableRef.make(WHOLE_SEAL),
     source: MutableRef.make(Option.some(source)),
   };
@@ -142,10 +158,24 @@ export const spoil = ({ server }: TestEditor) => {
 };
 
 /**
+ * How the Mac of an editor looks at seals, which a test may change while the editor runs.
+ */
+const sealOf = ({ seal }: TestEditor) => {
+  return AppSeal.of({
+    check: (app) => {
+      return MutableRef.get(seal).check(app);
+    },
+    codeHashOf: (app) => {
+      return MutableRef.get(seal).codeHashOf(app);
+    },
+  });
+};
+
+/**
  * Lets an editor run for as long as the effect does, which gets the update of itself.
  */
 export const whileRunning = <Value, Failure, Requirements>(editor: TestEditor, use: (update: AppUpdate) => Effect.Effect<Value, Failure, Requirements>) => {
-  const opening = openAppUpdate({
+  const update = openAppUpdate({
     app: editor.app,
     folder: editor.folder,
     onFailed: (failure) => {
@@ -153,11 +183,12 @@ export const whileRunning = <Value, Failure, Requirements>(editor: TestEditor, u
         MutableRef.update(editor.failures, Array.append(failure));
       });
     },
+    opening: MutableRef.get(editor.opening),
     product: EDITOR,
     source: MutableRef.get(editor.source),
   });
 
-  return Effect.flatMap(opening, use).pipe(Effect.scoped, Effect.provideService(FreeSpace, roomOf(editor.free)), Effect.provideService(AppManifest, MutableRef.get(editor.manifest)), Effect.provideService(AppSeal, MutableRef.get(editor.seal)));
+  return Effect.flatMap(update, use).pipe(Effect.scoped, Effect.provideService(FreeSpace, roomOf(editor.free)), Effect.provideService(AppManifest, MutableRef.get(editor.manifest)), Effect.provideService(AppSeal, sealOf(editor)), withUnusedHandOver);
 };
 
 /**

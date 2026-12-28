@@ -1,5 +1,12 @@
 {
   "$schema": "../../node_modules/turbo/schema.json",
   "extends": ["//"],
-  "tags": ["library"]
+  "tags": ["library"],
+  "tasks": {
+    "test:models": {
+      "description": "Model-checks the TLA+ model of how a newer app takes the place of the old one with everystate; reruns only when the model, its test or the hand-over changed.",
+      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "src/features/app-update/**", "model-checks.config.ts", "package.json"],
+      "dependsOn": []
+    }
+  }
 }

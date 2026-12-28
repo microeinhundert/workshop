@@ -1,37 +1,9 @@
-import { AppUpdateState, ArchiveDamaged, DiskFull, InstallState, LibraryUnusable, SourceUnknown, SourceUnreachable, UpdateState, VersionListUntrusted, VersionMissing } from '@microeinhundert/updates';
+import { AppUpdateState, ArchiveDamaged, DiskFull, InstallState, LibraryUnusable, SourceUnknown, SourceUnreachable, UpdateState, VersionListUntrusted } from '@microeinhundert/updates';
 import { Array } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import {
-  DOWNLOADING,
-  DOWNLOADING_A_THIRD,
-  failed,
-  type HeldStateMaker,
-  INSTALLED,
-  installing,
-  LOST,
-  LOST_UNPACKING,
-  LOST_WAITING,
-  NEWER_LAUNCHER,
-  NEWER_STAGE,
-  PLAYING,
-  PORT_TAKEN,
-  READY,
-  running,
-  showing,
-  updated,
-  updating,
-  updatingLauncher,
-  WARNING,
-} from '#tests/helpers/held-states.ts';
-
-/**
- * A screen about the Stage: its name, and the state that shows it.
- */
-interface HeldScreen {
-  readonly name: string;
-  readonly state: HeldStateMaker;
-}
+import { OLDER_LAUNCHER_SCREENS, UPDATING_LAUNCHER_SCREENS } from '#tests/helpers/held-launcher-screens.ts';
+import { DOWNLOADING, DOWNLOADING_A_THIRD, failed, type HeldScreen, INSTALLED, installing, LOST, LOST_UNPACKING, NEWER_STAGE, PLAYING, PORT_TAKEN, READY, running, showing, updated, updating, updatingLauncher, WARNING } from '#tests/helpers/held-states.ts';
 
 /**
  * What a failure of the disk or the network was caused by, which no screen shows.
@@ -41,61 +13,6 @@ const causeOf = () => {
     cause: new Error('not shown'),
   };
 };
-
-/**
- * How far a newer Launcher can be, on the screens a person most often sees it on, and beside a newer Stage.
- */
-const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
-  {
-    name: 'a download while a newer Launcher arrives',
-    state: updatingLauncher(
-      DOWNLOADING_A_THIRD,
-      AppUpdateState.cases.Downloading.make({
-        received: 51_400_000,
-        size: 118_600_000,
-        version: NEWER_LAUNCHER,
-      }),
-    ),
-  },
-  {
-    name: 'a ready Stage while a newer Launcher is ready',
-    state: updatingLauncher(
-      READY,
-      AppUpdateState.cases.Ready.make({
-        version: NEWER_LAUNCHER,
-      }),
-    ),
-  },
-  {
-    name: 'a playing Show while a newer Launcher is ready and a newer Stage arrives',
-    state: updating(
-      updatingLauncher(
-        PLAYING,
-        AppUpdateState.cases.Ready.make({
-          version: NEWER_LAUNCHER,
-        }),
-      ),
-      UpdateState.cases.Downloading.make({
-        received: 47_100_000_000,
-        size: 110_800_000_000,
-        version: NEWER_STAGE,
-      }),
-    ),
-  },
-  {
-    name: 'a ready Stage in a Launcher that cannot be replaced',
-    state: updatingLauncher(
-      READY,
-      AppUpdateState.cases.NotPossible.make({
-        fault: 'translocated',
-      }),
-    ),
-  },
-  {
-    name: 'a closed Stage while a newer Launcher waits for room',
-    state: LOST_WAITING,
-  },
-];
 
 /**
  * How far a newer Stage can be, on the screens a person most often sees it on.
@@ -147,7 +64,7 @@ const UPDATING_SCREENS: readonly HeldScreen[] = [
 ];
 
 /**
- * Every failure of an installation, with its longest texts.
+ * Every failure of an installation that no newer Launcher helps with, with its longest texts.
  */
 const FAILED_SCREENS: readonly HeldScreen[] = [
   {
@@ -168,12 +85,6 @@ const FAILED_SCREENS: readonly HeldScreen[] = [
     name: 'a folder that cannot be used',
     state: failed(() => {
       return LibraryUnusable.make(causeOf());
-    }),
-  },
-  {
-    name: 'no Stage for this computer',
-    state: failed(() => {
-      return VersionMissing.make({});
     }),
   },
   {
@@ -248,12 +159,9 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.flatten([
       name: 'another Stage in its place',
       state: PORT_TAKEN,
     },
-    {
-      name: 'a Stage of another version',
-      state: running(StageRun.cases.VersionMismatch.make({})),
-    },
   ],
   UPDATING_SCREENS,
   UPDATING_LAUNCHER_SCREENS,
+  OLDER_LAUNCHER_SCREENS,
   FAILED_SCREENS,
 ]);

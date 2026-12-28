@@ -1,7 +1,6 @@
 import { NodeHttpClient } from '@effect/platform-node';
 import type { VersionSource } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
-import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { Effect, Function, Layer, type Option, Struct } from 'effect';
 import { SecureRandom, Signature } from 'effect/crypto';
 import { HttpClient } from 'effect/http';
@@ -32,9 +31,9 @@ const INSTALL_PLATFORM = Layer.mergeAll(downloadClientLayer, FreeSpace.layer, Si
 const stageControlLayer = unrealStageControlLayer.pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal));
 
 /**
- * What keeps the Launcher current, with the Mac's own programs that look at an app.
+ * What keeps the Launcher current.
  */
-const launcherUpdateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide([INSTALL_PLATFORM, AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
+const launcherUpdateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide(INSTALL_PLATFORM));
 
 /**
  * The services of the Launcher: an installation that downloads the Stage from the source, the control of the Stage it

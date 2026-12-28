@@ -89,6 +89,21 @@ RefusedAnswer.test('fits the smallest window', SMALLEST_WINDOW, fits);
 RefusedAnswer.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * The newer Launcher that was ready can no longer be opened, on a page that only such a one helps out of.
+ */
+export const RefusedRestart = meta.story({
+  args: {
+    screen: 'a refused restart',
+  },
+  name: 'Refused restart',
+  tags: ['picture'],
+});
+
+RefusedRestart.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedRestart.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
  * The start in the header of the question is refused, and said where the question has its note.
  */
 export const AskedWhileGone = meta.story({

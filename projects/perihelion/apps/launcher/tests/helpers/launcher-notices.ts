@@ -20,6 +20,14 @@ export const LAUNCHER_ARRIVING = AppUpdateState.cases.Downloading.make({
 });
 
 /**
+ * A Launcher whose newer one did not work, so that it was put back.
+ */
+export const LAUNCHER_SET_ASIDE = AppUpdateState.cases.SetAside.make({
+  inUse: VersionNumber.make('0.1.0'),
+  version: NEWER_LAUNCHER,
+});
+
+/**
  * A Launcher whose build names no place to find a newer one.
  */
 export const LAUNCHER_OFF = AppUpdateState.cases.Off.make({});

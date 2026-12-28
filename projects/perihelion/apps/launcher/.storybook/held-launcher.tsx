@@ -4,11 +4,12 @@ import { Array, Effect, Function, Option, Struct } from 'effect';
 import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
+import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
 import { commandOutcome } from '#src/pages/launcher-page/launcher-commands.ts';
-import { StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
+import { type CommandFailure, StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LiveLauncher } from '#src/pages/launcher-page/live-launcher.tsx';
 import { type KeptAnswer, MEASURED_SCREENS, type MeasuredScreen } from '#tests/helpers/measured-screens.ts';
@@ -67,7 +68,7 @@ export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot 
 /**
  * Answers a command with its refusal, as the routes of the Launcher do.
  */
-const refusing = (failure: () => ChoiceNotKept | StageCommandRefused | StageNotInstalled) => {
+const refusing = (failure: () => (typeof CommandFailure)['Type']) => {
   return () => {
     return Effect.runPromise(commandOutcome(Effect.failSync(failure)));
   };
@@ -75,7 +76,7 @@ const refusing = (failure: () => ChoiceNotKept | StageCommandRefused | StageNotI
 
 /**
  * What answers the commands to a Stage that is held: it cannot be started, takes no command, and never says that it
- * has closed, so the screen that waits for that stays, as that of a Launcher does which is about to restart.
+ * has closed, so the screen that waits for that stays.
  */
 const STAGE_ROUTES = [
   {
@@ -106,15 +107,35 @@ const STAGE_ROUTES = [
     action: () => {
       return Effect.runPromise(Effect.never);
     },
-    path: '/launcher/restart',
-  },
-  {
-    action: () => {
-      return Effect.runPromise(Effect.never);
-    },
     path: '/stage/stop',
   },
 ];
+
+/**
+ * What answers a restart: it is refused on a screen that a press leads to, and never answered on any other, as by a
+ * Launcher that is about to restart.
+ */
+const restartRoute = ({ presses }: MeasuredScreen) => {
+  const isRefused = Array.isReadonlyArrayNonEmpty(presses);
+
+  return {
+    action: isRefused
+      ? refusing(() => {
+          return LauncherNotReplaced.make({});
+        })
+      : () => {
+          return Effect.runPromise(Effect.never);
+        },
+    path: '/launcher/restart',
+  };
+};
+
+/**
+ * What answers every command but that about the reports.
+ */
+const commandRoutes = (measured: MeasuredScreen) => {
+  return [...STAGE_ROUTES, restartRoute(measured)];
+};
 
 /**
  * What an answer in a form is.
@@ -215,7 +236,7 @@ export const HeldLauncher = ({ screen }: HeldLauncherProps): ReactElement => {
         Component: HeldPage,
         path: '/',
       },
-      ...STAGE_ROUTES,
+      ...commandRoutes(measured),
       reports,
     ]);
   });

@@ -1,14 +1,22 @@
 import type { AppUpdate } from '@microeinhundert/updates';
 import { Context, type Effect } from 'effect';
 
+import type { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
+
 /**
  * How the Launcher keeps itself current, and what a person can do about it.
  */
-interface LauncherUpdating extends AppUpdate {
+interface LauncherUpdating extends Pick<AppUpdate, 'changes'> {
   /**
-   * Quits the Launcher for the newer one that is ready, which stays ready. A Stage that runs is closed first.
+   * Is told that the page has answered, as often as it does: a newer Launcher in the place of the old one has shown
+   * then that it works. Where it did so too late, the old one is put back and this one quits.
    */
-  readonly restart: Effect.Effect<void>;
+  readonly pageAnswered: Effect.Effect<void>;
+  /**
+   * Has the newer Launcher that is ready take the place of this one, which quits for it, and the newer one opens by
+   * itself. A Stage that runs is closed first. The Launcher stays open where it fails.
+   */
+  readonly restart: Effect.Effect<void, LauncherNotReplaced>;
 }
 
 /**

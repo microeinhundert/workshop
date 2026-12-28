@@ -3,6 +3,7 @@ import { Array, ByteSize, Config, Duration, Effect, FileSystem, Function, Layer,
 
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
+import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
@@ -233,15 +234,19 @@ const standInStage = Effect.gen(function* () {
 });
 
 /**
- * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one as the Launcher does.
+ * Makes an update of the Launcher that stays as far as it is, and restarts for a newer one as the Launcher does, unless
+ * a test wants to see that refused.
  */
 const standInUpdate = Effect.gen(function* () {
   const held = yield* heldSnapshot;
   const { launcherUpdate } = Option.getOrElse(held, Function.constant(BEGINNING));
+  const isRefusing = yield* Config.withDefault(Config.Boolean('STAND_IN_REFUSES_RESTART'), false);
+  const launcherQuit = yield* LauncherQuit;
 
   return LauncherUpdate.of({
     changes: Stream.succeed(launcherUpdate),
-    restart: yield* LauncherQuit,
+    pageAnswered: Effect.void,
+    restart: isRefusing ? LauncherNotReplaced.make({}) : launcherQuit,
   });
 });
 

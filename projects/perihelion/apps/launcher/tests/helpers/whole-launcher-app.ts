@@ -1,3 +1,4 @@
+import { NodeServices } from '@effect/platform-node';
 import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { statedManifest, WHOLE_SEAL } from '@microeinhundert/updates/testing';
 import { Layer, Option } from 'effect';
@@ -16,3 +17,8 @@ export const LAUNCHER_FACTS = {
  * stand-ins of a test have no seal and say nothing, and only a Mac could look.
  */
 export const WHOLE_LAUNCHER_APP = Layer.merge(Layer.succeed(AppSeal, WHOLE_SEAL), Layer.succeed(AppManifest, statedManifest(LAUNCHER_FACTS)));
+
+/**
+ * What a Launcher needs of the machine it runs on.
+ */
+export const LAUNCHER_MACHINE = Layer.merge(NodeServices.layer, WHOLE_LAUNCHER_APP);

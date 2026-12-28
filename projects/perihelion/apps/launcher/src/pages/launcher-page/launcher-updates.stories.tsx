@@ -109,6 +109,21 @@ LauncherNotReplaceable.test('fits the smallest window', SMALLEST_WINDOW, fits);
 LauncherNotReplaceable.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
+ * The newer one did not work, so the Launcher in use came back. It says so until it is opened again.
+ */
+export const NewerLauncherSetAside = meta.story({
+  args: {
+    screen: 'a ready Stage after a newer Launcher was set aside',
+  },
+  name: 'Newer Launcher set aside',
+  tags: ['picture'],
+});
+
+NewerLauncherSetAside.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+NewerLauncherSetAside.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
  * The disk has too little room for it. It arrives by itself once there is enough.
  */
 export const NewerLauncherWaiting = meta.story({

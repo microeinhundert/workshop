@@ -1,5 +1,6 @@
 import type { NodeServices } from '@effect/platform-node';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { type AppManifest, type AppSeal, AppStart, startApp } from '@microeinhundert/updates/mac-app';
 import { Cause, Deferred, Duration, Effect, Exit, Fiber, Function, Layer } from 'effect';
 import { Etag, HttpPlatform } from 'effect/http';
 import type { App, BrowserWindow, Event, Protocol } from 'electron';
@@ -9,6 +10,8 @@ import { launcherAnswers, type LauncherSources } from '#src/app/lib/launcher-ans
 import { launcherLogLayer } from '#src/app/lib/launcher-log.ts';
 import { launcherWindow, showWindow } from '#src/app/lib/launcher-window.ts';
 import { type FaultSources, watchFaults } from '#src/app/lib/process-faults.ts';
+import { launcherAppSettings } from '#src/features/launcher-update/lib/launcher-app-settings.ts';
+import { LauncherOpening } from '#src/features/launcher-update/model/launcher-opening.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import type { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { Reports } from '#src/features/reports/model/reports.ts';
@@ -26,7 +29,8 @@ const FILES_LAYER = HttpPlatform.layer.pipe(Layer.provide(Etag.layer));
  * How long the Launcher may take to close. The Stage and the unpackings of a newer Stage and a newer Launcher get five
  * seconds each to end before they are killed, one after the other at worst; what takes longer than this hangs, as a
  * process the system cannot end does, and must not keep the Launcher from quitting. The last reports then get two
- * seconds more, so a quit takes 20 at most.
+ * seconds more, so a quit takes 20 at most. A newer Launcher that is to take the place waits for this one longer than
+ * that: half a minute.
  */
 const CLOSING_LIMIT = Duration.seconds(18);
 
@@ -40,14 +44,15 @@ export interface LauncherShell extends FaultSources {
 }
 
 /**
- * What the Launcher needs of the machine, and of the build it was started from.
+ * What the Launcher needs of the machine, with the Mac's own programs that look at an app, and of the build it was
+ * started from.
  */
-type LauncherPlatform = LauncherFolder | NodeServices.NodeServices | ThisLauncher;
+type LauncherPlatform = AppManifest | AppSeal | LauncherFolder | NodeServices.NodeServices | ThisLauncher;
 
 /**
  * The services of a Launcher, over what it gives them.
  */
-export type WorkLayer = Layer.Layer<WorkServices, never, LauncherPlatform | LauncherQuit | Reports>;
+export type WorkLayer = Layer.Layer<WorkServices, never, LauncherOpening | LauncherPlatform | LauncherQuit | Reports>;
 
 /**
  * What a Launcher is made of: where its answers come from, the layer of its reports, which also sends what goes wrong
@@ -114,8 +119,14 @@ const reportCrash = (cause: Cause.Cause<unknown>) => {
 };
 
 /**
+ * What the Launcher is to do as it starts: open, or leave for another one that takes its place.
+ */
+const launcherStart = Effect.flatMap(launcherAppSettings, startApp);
+
+/**
  * The Launcher from its page to its services, which runs until it is interrupted. What was opened last closes first:
- * the window, then the routes, then the services.
+ * the window, then the routes, then the services. It opens none of them and ends at once where another one takes its
+ * place.
  */
 const launcher = (shell: LauncherShell, { services, ...sources }: Omit<LauncherParts, 'reports'>) => {
   /**
@@ -142,7 +153,18 @@ const launcher = (shell: LauncherShell, { services, ...sources }: Omit<LauncherP
   });
 
   const running = opened.pipe(Effect.scoped, provideBuilt(Layer.merge(services, FILES_LAYER)), Effect.provideService(LauncherQuit, quit));
-  const watched = Effect.andThen(watchFaults(shell), running).pipe(Effect.scoped);
+
+  const started = Effect.flatMap(
+    launcherStart,
+    AppStart.$match({
+      Leave: Function.constant(Effect.void),
+      Open: (opening) => {
+        return Effect.provideService(running, LauncherOpening, opening);
+      },
+    }),
+  );
+
+  const watched = Effect.andThen(watchFaults(shell), started).pipe(Effect.scoped);
 
   return Effect.onErrorIf(watched, Cause.hasDies, reportCrash).pipe(withoutTraces);
 };
@@ -221,19 +243,26 @@ const runUntil = <Failure, Requirements>(running: Effect.Effect<void, Failure, R
 };
 
 /**
- * Runs the Launcher until the person quits it, and ends once its window, its routes and its services have closed. It
- * ends at once where a Launcher runs already, which comes to the front instead.
+ * Runs the Launcher until the person quits it, and ends once its window, its routes and its services have closed.
  */
-export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherShell, { reports, ...parts }: LauncherParts) {
-  // Before the log is opened, which would take the place of that of the Launcher that runs.
-  if (!shell.app.requestSingleInstanceLock()) {
-    return;
-  }
-
+const runAlone = Effect.fnUntraced(function* (shell: LauncherShell, { reports, ...parts }: LauncherParts) {
   const quitAsked = yield* Deferred.make<void>();
 
   // Around the log, whose last lines are written as it closes.
   yield* holdQuit(shell.app, quitAsked);
-  // The log and the reports are around the Launcher, so they also have what goes wrong as the services open and close.
+  // The log and the reports are around the Launcher, so they also have what its start finds of an earlier change, and
+  // what goes wrong as the services open and close.
   yield* runUntil(launcher(shell, parts), quitAsked).pipe(provideBuilt(reports), provideBuilt(launcherLogLayer));
 }, Effect.scoped);
+
+/**
+ * Runs the Launcher until the person quits it. It ends at once where a Launcher runs already, which comes to the front
+ * instead, and before a window opens where a newer one that is ready takes its place, which opens once this one is
+ * gone.
+ */
+export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherShell, parts: LauncherParts) {
+  // Before the log is opened, which would take the place of that of the Launcher that runs.
+  if (shell.app.requestSingleInstanceLock()) {
+    yield* runAlone(shell, parts);
+  }
+});

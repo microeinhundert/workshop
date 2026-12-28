@@ -64,21 +64,6 @@ UnusableFolder.test('fits the smallest window', SMALLEST_WINDOW, fits);
 UnusableFolder.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * Nothing to download fits.
- */
-export const NoStageForThisComputer = meta.story({
-  args: {
-    screen: 'no Stage for this computer',
-  },
-  name: 'No Stage for this computer',
-  tags: ['picture'],
-});
-
-NoStageForThisComputer.test('fits the smallest window', SMALLEST_WINDOW, fits);
-
-NoStageForThisComputer.test('fits the largest window', LARGEST_WINDOW, fits);
-
-/**
  * The list of downloads does not carry the right signature. Its lead is the longest there is.
  */
 export const UntrustedDownloads = meta.story({

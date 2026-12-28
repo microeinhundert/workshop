@@ -29,7 +29,8 @@ export const FactList = ({ caption, facts }: FactListProps): ReactElement => {
       )}
       <ul aria-labelledby={Option.isSome(caption) ? captionId : undefined} className="facts-items">
         {Array.map(facts, (lines) => {
-          return <Fact key={Array.join(lines, ' ')} lines={lines} />;
+          // The first line says what it is about: a number that counts below it is no new fact.
+          return <Fact key={lines[0]} lines={lines} />;
         })}
       </ul>
     </div>

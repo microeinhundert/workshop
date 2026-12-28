@@ -129,6 +129,18 @@ describe('the routes of the page', () => {
     });
   });
 
+  it.effect('answer a restart for which no newer Launcher can take the place as data', () => {
+    return Effect.gen(function* () {
+      const { status, text } = yield* sentForm(formOf('restart'), {
+        install: INSTALLED,
+        isRefusing: true,
+      });
+
+      assert.strictEqual(status, 200);
+      assert.include(text, 'LauncherNotReplaced');
+    });
+  });
+
   it.effect.each([
     {
       areSent: 'true',
@@ -249,14 +261,15 @@ describe('the routes of the page', () => {
     });
   });
 
-  it.effect('begin the changes the page follows with everything it shows', () => {
+  it.effect('begin the changes the page follows with everything it shows, and know from then on that the page has answered', () => {
     return Effect.gen(function* () {
-      const { text } = yield* sent(new Request('http://launcher.test/changes'), {
+      const { text, told } = yield* sent(new Request('http://launcher.test/changes'), {
         install: CHECKING,
       });
 
       assert.include(text, '"install":{"_tag":"Checking"}');
       assert.include(text, '"run":{"_tag":"Stopped"}');
+      assert.deepStrictEqual(told, ['the page has answered']);
     });
   });
 });

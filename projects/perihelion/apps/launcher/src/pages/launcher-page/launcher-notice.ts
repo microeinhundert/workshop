@@ -3,7 +3,7 @@ import { Array, Function, Option, Order, pipe, Predicate, String, Struct } from 
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { launcherUpdateNotice, type NoticePart, stageUpdateNotice, turnOf, type UpdateNotice } from '#src/pages/launcher-page/update-notice.ts';
+import { launcherUpdateNotice, nextLauncherOf, type NoticePart, stageUpdateNotice, turnOf, type UpdateNotice } from '#src/pages/launcher-page/update-notice.ts';
 
 /**
  * What the header says at a glance, and what there is to know beside it.
@@ -73,21 +73,6 @@ const nextOf = ({ launcherUpdate, update }: NoticeState): string => {
 };
 
 /**
- * How a newer Launcher arrives while there is none and no Stage is installed.
- */
-const nextLauncherOf = ({ launcherUpdate }: NoticeState): string => {
-  if (AppUpdateState.guards.Off(launcherUpdate)) {
-    return 'This build does not update itself.';
-  }
-
-  if (AppUpdateState.guards.Checking(launcherUpdate)) {
-    return 'The Launcher is looking for a newer one.';
-  }
-
-  return 'A newer Launcher arrives by itself.';
-};
-
-/**
  * What the notice says at rest: what is installed, whether something newer is looked for, and how that arrives.
  */
 interface Resting extends Pick<NoticeWords, 'label' | 'phase'> {
@@ -131,7 +116,7 @@ const atRest = (state: NoticeState): NoticeWords => {
       return restingWords({
         isLooking: isLauncherLooked,
         label: 'Launcher',
-        next: nextLauncherOf(state),
+        next: nextLauncherOf(launcherUpdate),
         phase: 'launcher',
         version: launcher.version,
       });

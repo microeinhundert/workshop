@@ -1,14 +1,14 @@
 import type { InstallFailure } from '@microeinhundert/updates';
 import { failureReason } from '@microeinhundert/updates/installing';
 import { openAppUpdate } from '@microeinhundert/updates/mac-app';
-import { Effect, Layer, Path } from 'effect';
+import { Effect, Layer } from 'effect';
 
-import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
+import { launcherAppSettings } from '#src/features/launcher-update/lib/launcher-app-settings.ts';
+import { LauncherOpening } from '#src/features/launcher-update/model/launcher-opening.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
+import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
-import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { traced } from '#src/shared/lib/launcher-trace.ts';
-import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
  * Writes the reason of a failure to the log, since no screen shows that a newer Launcher failed to arrive.
@@ -26,23 +26,45 @@ const logFailure = (failure: InstallFailure) => {
  * Begins to keep the Launcher current, for as long as the scope is open.
  */
 const openUpdate = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const launcherFolder = yield* LauncherFolder;
+  const launcherOpening = yield* LauncherOpening;
   const launcherQuit = yield* LauncherQuit;
-  const { source, ...app } = yield* ThisLauncher;
+  const settings = yield* launcherAppSettings;
 
-  const update = yield* openAppUpdate({
-    app,
+  const { changes, confirm, handOver } = yield* openAppUpdate({
+    ...settings,
     aroundFetch: traced('launcher.update'),
-    folder: path.join(launcherFolder, 'launcher'),
     onFailed: logFailure,
-    product: LAUNCHER,
-    source,
+    opening: launcherOpening,
+  });
+
+  /**
+   * Has the Launcher go on where its page has answered in time, and quits it where the old one is put back.
+   */
+  const pageAnswered = Effect.gen(function* () {
+    const goesOn = yield* confirm;
+
+    if (!goesOn) {
+      yield* launcherQuit;
+    }
+  });
+
+  /**
+   * Quits the Launcher where the newer one takes its place.
+   */
+  const restart = Effect.gen(function* () {
+    const isReplaced = yield* handOver;
+
+    if (!isReplaced) {
+      return yield* LauncherNotReplaced.make({});
+    }
+
+    yield* launcherQuit;
   });
 
   return LauncherUpdate.of({
-    ...update,
-    restart: traced('launcher.restart')(launcherQuit),
+    changes,
+    pageAnswered,
+    restart: traced('launcher.restart')(restart),
   });
 });
 

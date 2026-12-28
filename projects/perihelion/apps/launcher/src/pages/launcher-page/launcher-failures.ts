@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { StageCommandRefused } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 
@@ -16,4 +17,4 @@ export class StageNotInstalled extends Schema.TaggedError<
 /**
  * Why a command of the page's buttons was not carried out.
  */
-export const CommandFailure = Schema.Union([ChoiceNotKept, StageCommandRefused, StageNotInstalled]);
+export const CommandFailure = Schema.Union([ChoiceNotKept, LauncherNotReplaced, StageCommandRefused, StageNotInstalled]);

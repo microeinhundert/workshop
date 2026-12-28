@@ -63,6 +63,13 @@
   padding-inline-end: var(--space-columns);
 
   /**
+   * A button that joins the others while the page stands comes as its words do.
+   */
+  & > * {
+    animation: page-action-arrive var(--time-arrive) var(--ease-soft) backwards;
+  }
+
+  /**
    * Buttons to choose from fill the first column in equal parts, so that the note stands beside them and not away from
    * them.
    */
@@ -75,5 +82,11 @@
    */
   & > [data-look='quiet'] {
     margin-inline-start: var(--space-buttons);
+  }
+}
+
+@keyframes page-action-arrive {
+  from {
+    opacity: 0;
   }
 }

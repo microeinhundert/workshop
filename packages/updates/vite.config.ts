@@ -1,5 +1,6 @@
 import { type Exemptions, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
+import { configDefaults } from 'vite-plus/test/config';
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -44,5 +45,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
 export default defineConfig(
   packageConfig({
     exemptions: PACKAGE_EXEMPTIONS,
+    test: {
+      // The model checks run in a task of their own, `test:models`.
+      exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
+    },
   }),
 );

@@ -218,6 +218,7 @@ export const doCommand = (work: CommandWork) => {
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
+    LauncherNotReplaced: Function.constant(['The newer Launcher can’t open right now.', 'It tries again the next time you start the Launcher.']),
     StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
     StageNotInstalled: Function.constant(['The Stage is no longer on this computer.', 'Close the Launcher and open it again to download it.']),
   });

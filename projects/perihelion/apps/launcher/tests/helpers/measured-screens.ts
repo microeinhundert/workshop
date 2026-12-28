@@ -1,5 +1,6 @@
 import { Array } from 'effect';
 
+import { MISMATCHED_READY } from '#tests/helpers/held-launcher-screens.ts';
 import { HELD_SCREENS } from '#tests/helpers/held-screens.ts';
 import { DOWNLOADING, type HeldStateMaker, LOST, LOST_UNPACKING, LOST_WAITING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-states.ts';
 
@@ -103,6 +104,17 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     name: 'a refused answer to the warning',
     presses: [refused('Play with full flashes')],
     state: WARNING,
+  },
+  {
+    answer: 'agreed',
+    name: 'a refused restart',
+    presses: [
+      {
+        button: 'Restart to update',
+        shown: 'It tries again the next time you start the Launcher.',
+      },
+    ],
+    state: MISMATCHED_READY,
   },
   {
     answer: 'none',

@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
@@ -6,12 +5,21 @@ import { InstallState, VersionSource } from '@microeinhundert/updates';
 import { Effect, Layer, Option, Schema, Stream } from 'effect';
 
 import { launcherServices } from '#src/app/lib/launcher-services.ts';
+import { LauncherOpening } from '#src/features/launcher-update/model/launcher-opening.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import { launcherSnapshots } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { freePort } from '#tests/helpers/playback/stage-fixtures.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
-import { thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
+import { PLAIN_OPENING, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
+
+/**
+ * What a Launcher that opens gives its services, with a folder of its own.
+ */
+const openedLayer = (folder: string) => {
+  return Layer.mergeAll(Layer.succeed(LauncherFolder, folder), Layer.succeed(LauncherOpening, PLAIN_OPENING), Layer.succeed(LauncherQuit, Effect.void));
+};
 
 /**
  * Reads a source from the texts of its setting.
@@ -43,12 +51,12 @@ const failedSnapshot = Effect.fnUntraced(function* (source: Option.Option<Versio
     Stream.runHead,
   );
 
-  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provideMerge(Layer.merge(stillReportsLayer, thisLauncherLayer)), Layer.provide([Layer.succeed(LauncherFolder, folder), Layer.succeed(LauncherQuit, Effect.void)]))));
+  const head = yield* failed.pipe(provideBuilt(launcherServices(source).pipe(Layer.provideMerge(Layer.merge(stillReportsLayer, thisLauncherLayer)), Layer.provide(openedLayer(folder)))));
 
   return yield* Effect.fromOption(head);
 });
 
-layer(NodeServices.layer, {
+layer(LAUNCHER_MACHINE, {
   excludeTestServices: true,
 })('launcherServices', (it) => {
   it.effect('say that there is nowhere to download the Stage from, and run none', () => {

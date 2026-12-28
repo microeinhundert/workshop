@@ -1,0 +1,91 @@
+import { Effect, Function, Option, SubscriptionRef, SynchronizedRef } from 'effect';
+
+import { plainPath } from '#src/features/app-update/api/bundle-moves.ts';
+import { beginHandOver } from '#src/features/app-update/lib/hand-over.ts';
+import { inspectKept, keepOnly } from '#src/features/app-update/lib/staged-version.ts';
+import { canReplace, show, type UpdatableApp } from '#src/features/app-update/lib/updatable-app.ts';
+import { orUnusable } from '#src/features/install/api/library-folders.ts';
+import { attempted } from '#src/features/install/lib/fetch-attempt.ts';
+import { LibraryFolder } from '#src/features/install/model/library-folder.ts';
+import type { MacAppVersion } from '#src/features/version-list/model/mac-app.ts';
+
+/**
+ * Has a Version that has arrived be the one that is ready, and removes the one before it. Nothing changes any more once
+ * that one is to take the place of the app.
+ */
+export const makeReady = (updatable: UpdatableApp, arrived: MacAppVersion) => {
+  return SynchronizedRef.updateEffect(
+    updatable.isLeaving,
+    Effect.fnUntraced(function* (isLeaving) {
+      if (!isLeaving) {
+        yield* show(updatable, {
+          staged: Option.some(arrived),
+        });
+        yield* keepOnly(Option.some(arrived.version));
+      }
+
+      return isLeaving;
+    }),
+  );
+};
+
+/**
+ * The Version that is ready where it can take the place of the app now, none where it cannot. The place and the Version
+ * are looked at again: anything may have changed either since.
+ */
+const readyToTake = Effect.fnUntraced(function* (updatable: UpdatableApp) {
+  const { staged } = yield* SubscriptionRef.get(updatable.progress);
+  const isReplaceable = yield* canReplace(updatable);
+
+  if (Option.isNone(staged) || !isReplaceable) {
+    return Option.none<MacAppVersion>();
+  }
+
+  const ready = yield* inspectKept(updatable.stored, staged.value);
+
+  yield* show(updatable, {
+    staged: ready,
+  });
+
+  return ready;
+});
+
+/**
+ * What an effect is run through that may be interrupted within one that may not.
+ */
+type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
+
+/**
+ * Has the Version that is ready take the place of the app once it has quit, and says whether it does. Only the look at
+ * that Version, which takes a moment, may be interrupted.
+ */
+const handOver = Effect.fnUntraced(function* (updatable: UpdatableApp, restore: Restore) {
+  const ready = yield* restore(readyToTake(updatable));
+
+  if (Option.isNone(ready)) {
+    return false;
+  }
+
+  const bundle = yield* orUnusable(plainPath(updatable.bundle));
+
+  yield* beginHandOver(updatable.settings.product, {
+    bundle,
+    version: ready.value.version,
+  });
+
+  return true;
+});
+
+/**
+ * Hands an app over where it can be, for whoever asks. The app stays open where that fails, and is told why. Once a
+ * change has begun it is known that the app leaves, also where whoever asked is gone meanwhile.
+ */
+export const askedHandOver = (updatable: UpdatableApp) => {
+  const { folder, onFailed } = updatable.settings;
+
+  return Effect.uninterruptibleMask((restore) => {
+    const handing = handOver(updatable, restore).pipe(Effect.provideServiceEffect(LibraryFolder, orUnusable(plainPath(folder))), attempted(onFailed, 'update'), Effect.catch(Function.constant(Effect.succeed(false))));
+
+    return SynchronizedRef.updateAndGetEffect(updatable.isLeaving, Function.constant(handing));
+  });
+};

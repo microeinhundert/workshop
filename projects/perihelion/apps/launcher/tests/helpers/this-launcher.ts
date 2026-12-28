@@ -1,9 +1,19 @@
 import { AppUpdateState, VersionNumber } from '@microeinhundert/updates';
-import { Effect, Layer, Option, Ref, Stream } from 'effect';
+import type { AppOpening } from '@microeinhundert/updates/mac-app';
+import { Array, Effect, Layer, Option, Ref, Stream } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
+import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
+
+/**
+ * Where the update of a Launcher writes down what it was told, and whether it refuses to restart.
+ */
+interface RecordedUpdate {
+  readonly calls: Ref.Ref<readonly string[]>;
+  readonly isRefusing?: boolean;
+}
 
 /**
  * A Launcher that lies in no app, and whose build names no place to download from.
@@ -17,21 +27,44 @@ export const PRIVATE_LAUNCHER = ThisLauncher.of({
 });
 
 /**
+ * What the start of a Launcher gives that no change to another one concerns.
+ */
+export const PLAIN_OPENING: AppOpening = {
+  failure: Option.none(),
+  hasToConfirm: false,
+  setAside: Option.none(),
+};
+
+/**
  * The Launcher that runs, whose build names no place to download from.
  */
 export const thisLauncherLayer = Layer.succeed(ThisLauncher, PRIVATE_LAUNCHER);
 
 /**
- * The update of a Launcher, which stays as it is and writes down in `calls` what it was told.
+ * What becomes of a restart that is asked for where no newer Launcher can take this one's place.
  */
-export const recordedUpdateLayer = (calls: Ref.Ref<readonly string[]>, state: AppUpdateState = AppUpdateState.cases.Off.make({})) => {
+const refuseRestart = Effect.failSync(() => {
+  return LauncherNotReplaced.make({});
+});
+
+/**
+ * The update of a Launcher, which stays as it is and writes down in `calls` what it was told. Where it refuses, no
+ * newer Launcher takes its place.
+ */
+export const recordedUpdateLayer = ({ calls, isRefusing = false }: RecordedUpdate, state: AppUpdateState = AppUpdateState.cases.Off.make({})) => {
+  /**
+   * Writes down what it was told.
+   */
+  const told = (call: string) => {
+    return Ref.update(calls, Array.append(call));
+  };
+
   return Layer.succeed(
     LauncherUpdate,
     LauncherUpdate.of({
       changes: Stream.succeed(state),
-      restart: Ref.update(calls, (earlier) => {
-        return [...earlier, 'restart the Launcher'];
-      }),
+      pageAnswered: told('the page has answered'),
+      restart: isRefusing ? refuseRestart : told('restart the Launcher'),
     }),
   );
 };
@@ -42,7 +75,12 @@ export const recordedUpdateLayer = (calls: Ref.Ref<readonly string[]>, state: Ap
 export const stillUpdateLayer = (state?: AppUpdateState) => {
   return Layer.unwrap(
     Effect.map(Ref.make<readonly string[]>([]), (calls) => {
-      return recordedUpdateLayer(calls, state);
+      return recordedUpdateLayer(
+        {
+          calls,
+        },
+        state,
+      );
     }),
   );
 };

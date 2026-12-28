@@ -1,8 +1,10 @@
 import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
 import { VersionNumber, type VersionSource } from '@microeinhundert/updates';
+import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
 import { type Config, Effect, Layer, Option, Path, Runtime, type Scope, Struct } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
+import { promises } from 'original-fs';
 import * as build from 'virtual:react-router/server-build';
 
 import manifest from '#package.json' with { type: 'json' };
@@ -17,6 +19,7 @@ import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
+import { wholeRemovalLayer } from '#src/shared/api/whole-removal.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
 /**
@@ -134,6 +137,12 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
 }, Effect.scoped);
 
 /**
+ * The machine the Launcher runs on, with the Mac's own programs that look at an app. Folders are removed by the files
+ * as Node has them without Electron's changes.
+ */
+const MACHINE_LAYER = Layer.merge(AppManifest.layerNoDeps, AppSeal.layerNoDeps).pipe(Layer.provideMerge(wholeRemovalLayer(promises.rm)), Layer.provideMerge(NodeServices.layer));
+
+/**
  * Opens the Launcher as the app's main program. It is called as the app's main module loads, since Electron takes a
  * scheme's rights only before it is ready. The process ends once everything of the Launcher's has closed.
  */
@@ -143,7 +152,7 @@ export const openLauncher = (options: LauncherOptions): void => {
   Menu.setApplicationMenu(LAUNCHER_MENU);
 
   launcherProgram(options).pipe(
-    Effect.provide(NodeServices.layer),
+    Effect.provide(MACHINE_LAYER),
     NodeRuntime.runMain({
       teardown: (exit, _onExit) => {
         Runtime.defaultTeardown(exit, (code) => {

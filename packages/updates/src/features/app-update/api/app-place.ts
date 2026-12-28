@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Match, Option, Path, type PlatformError, Schema, String } from 'effect';
 
+import { isWithin } from '#src/features/app-update/api/bundle-moves.ts';
 import type { PlaceFault } from '#src/features/app-update/model/app-update-state.ts';
 import { orUnusable } from '#src/features/install/api/library-folders.ts';
 
@@ -71,16 +72,12 @@ const volumeFault = Effect.fnUntraced(function* (bundle: string, folder: string)
 });
 
 /**
- * Looks at why a newer Version could not take the place of an app where it is, none where it could. An app is replaced
- * by moving the old folder aside and the new one in, so both the folder and the one it is in are asked, and the new
- * one has to come from the same volume. A volume that takes no changes says so of either, and is told of before
- * the account: no other account could write there.
+ * Whether an app may be moved out of its folder and another one in: none where it may, and otherwise why not. An app is
+ * replaced by moving the old folder aside and the new one in, so both the folder and the one it is in are asked. A
+ * volume that takes no changes says so of either, and is told of before the account: no other account could write
+ * there.
  */
-export const findPlaceFault = Effect.fn('findPlaceFault')(function* (bundle: string, folder: string) {
-  if (String.includes(bundle, TRANSLOCATION)) {
-    return Option.some<PlaceFault>('translocated');
-  }
-
+const movingFault = Effect.fnUntraced(function* (bundle: string) {
   const path = yield* Path.Path;
   const parent = yield* writingFault(path.dirname(bundle));
 
@@ -88,10 +85,23 @@ export const findPlaceFault = Effect.fn('findPlaceFault')(function* (bundle: str
     return parent;
   }
 
-  const app = yield* writingFault(bundle);
+  return yield* writingFault(bundle);
+});
 
-  if (Option.isSome(app)) {
-    return app;
+/**
+ * Looks at why a newer Version could not take the place of an app where it is, none where it could.
+ */
+export const findPlaceFault = Effect.fn('findPlaceFault')(function* (bundle: string, folder: string) {
+  const isKept = yield* isWithin(bundle, folder);
+
+  if (isKept || String.includes(bundle, TRANSLOCATION)) {
+    return Option.some<PlaceFault>('translocated');
+  }
+
+  const fault = yield* movingFault(bundle);
+
+  if (Option.isSome(fault)) {
+    return fault;
   }
 
   return yield* volumeFault(bundle, folder);

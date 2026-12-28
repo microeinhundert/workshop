@@ -1,16 +1,16 @@
-import { layer } from '@effect/vitest';
-import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
-import { inRealTime } from '@microeinhundert/test-kit';
-import { AppUpdateState, InstallState } from '@microeinhundert/updates';
-import { INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
-import { Array, Deferred, Effect, Function, Layer, MutableRef } from 'effect';
+import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { inRealTime, writeFiles } from '@microeinhundert/test-kit';
+import { InstallState } from '@microeinhundert/updates';
+import { INSTALL_PLATFORM, withUnusedHandOver } from '@microeinhundert/updates/testing';
+import { Deferred, Effect, FileSystem, Function, Layer, Option, String } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { type FakeShell, fakeShell } from '#tests/helpers/fake-shell.ts';
-import { type AppLauncher, NEWER_LAUNCHER, offeredLauncher, statesTo, updateLayer, whileOpen } from '#tests/helpers/launcher-updates.ts';
+import { type AppLauncher, begunChange, NEWER_LAUNCHER, offeredLauncher, STAND_IN_MAC, statesTo, updateLayer, whileOpen } from '#tests/helpers/launcher-updates.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
@@ -39,52 +39,105 @@ const restartOnceReady = Effect.fnUntraced(function* (electron: FakeShell, opene
 });
 
 /**
- * Runs the program in the folder of a Launcher until a person restarts it.
+ * Runs the program in the folder of a Launcher until it ends by itself, and completes the deferred with its update once
+ * that is there.
  */
-const ranUntilRestart = Effect.fnUntraced(function* ({ folder, identity }: AppLauncher, electron: FakeShell) {
-  const opened = yield* Deferred.make<LauncherUpdate['Service']>();
-
+const ranToEnd = ({ folder, identity }: AppLauncher, electron: FakeShell, opened: Deferred.Deferred<LauncherUpdate['Service']>) => {
   const openedLayer = Layer.effectDiscard(
     Effect.flatMap(LauncherUpdate, (update) => {
       return Deferred.succeed(opened, update);
     }),
   ).pipe(Layer.provideMerge(updateLayer), Layer.provide(INSTALL_PLATFORM));
 
-  const run = runLauncher(electron.shell, {
+  return runLauncher(electron.shell, {
     build: buildOf({}),
     clientFolder: folder,
     reports: stillReportsLayer,
     services: Layer.merge(runningStageLayer(electron), openedLayer),
-  }).pipe(Effect.provideService(LauncherFolder, folder), Effect.provideService(ThisLauncher, identity));
+  }).pipe(Effect.provideService(LauncherFolder, folder), Effect.provideService(ThisLauncher, identity), withUnusedHandOver, inRealTime('the run of the Launcher'));
+};
 
-  yield* Effect.all([run, restartOnceReady(electron, opened)], {
-    concurrency: 'unbounded',
-    discard: true,
-  }).pipe(inRealTime('the run of the Launcher'));
-});
+/**
+ * Whether a change to the {@link NEWER_LAUNCHER} has begun, which its script makes once this process has ended.
+ */
+const hasBegunChange = (launcher: AppLauncher) => {
+  return Effect.map(begunChange(launcher), Option.exists(String.includes(`"version":"${NEWER_LAUNCHER}"`)));
+};
 
-layer(INSTALL_PLATFORM, {
+layer(Layer.provideMerge(STAND_IN_MAC, INSTALL_PLATFORM), {
   excludeTestServices: true,
-})('runLauncher, asked to restart for a newer Launcher', (it) => {
-  it.effect('quits as its menu does, with the Stage closed, and has the newer one ready the next time', () => {
+})('runLauncher, where a newer Launcher is ready', (it) => {
+  it.effect('has it take the place where a restart is asked for, and quits as its menu does, with the Stage closed', () => {
     return Effect.gen(function* () {
       const launcher = yield* offeredLauncher;
       const electron = fakeShell(true);
+      const opened = yield* Deferred.make<LauncherUpdate['Service']>();
 
-      yield* ranUntilRestart(launcher, electron);
+      yield* Effect.all([ranToEnd(launcher, electron, opened), restartOnceReady(electron, opened)], {
+        concurrency: 'unbounded',
+        discard: true,
+      });
+
+      const hasBegun = yield* hasBegunChange(launcher);
 
       deepStrictEqual(electron.deeds(), ['launcher answered', 'loaded launcher://app/', 'window closed', 'launcher closed', 'Stage closed']);
+      assert.isTrue(hasBegun);
+    });
+  });
 
-      MutableRef.set(launcher.server.asked, []);
-      const states = yield* whileOpen(launcher, statesTo('Ready'));
+  it.effect('has one that an earlier opening left ready take the place as it starts, and ends before a window opens', () => {
+    return Effect.gen(function* () {
+      const launcher = yield* offeredLauncher;
 
-      assertSome(
-        Array.last(states),
-        AppUpdateState.cases.Ready.make({
-          version: NEWER_LAUNCHER,
-        }),
-      );
-      deepStrictEqual(MutableRef.get(launcher.server.asked), []);
+      yield* whileOpen(launcher, statesTo('Ready'));
+
+      const electron = fakeShell(true);
+      const opened = yield* Deferred.make<LauncherUpdate['Service']>();
+
+      yield* ranToEnd(launcher, electron, opened);
+
+      const hasBegun = yield* hasBegunChange(launcher);
+
+      deepStrictEqual(electron.deeds(), []);
+      assert.isTrue(hasBegun);
+    });
+  });
+
+  it.effect('logs what it finds of an earlier change as it starts, also where it opens no window', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const launcher = yield* offeredLauncher;
+
+      yield* whileOpen(launcher, statesTo('Ready'));
+      yield* writeFiles(launcher.folder, {
+        'launcher/hand-over/trial.json': 'half a rec',
+      });
+
+      const electron = fakeShell(true);
+      const opened = yield* Deferred.make<LauncherUpdate['Service']>();
+
+      yield* ranToEnd(launcher, electron, opened);
+
+      const log = yield* fileSystem.readFileString(`${launcher.folder}/launcher.log`);
+
+      assert.include(log, 'hand_over_record_not_read');
+    });
+  });
+
+  it.effect('touches nothing of the update where a Launcher runs already', () => {
+    return Effect.gen(function* () {
+      const launcher = yield* offeredLauncher;
+
+      yield* whileOpen(launcher, statesTo('Ready'));
+
+      const electron = fakeShell(false);
+      const opened = yield* Deferred.make<LauncherUpdate['Service']>();
+
+      yield* ranToEnd(launcher, electron, opened);
+
+      const hasBegun = yield* hasBegunChange(launcher);
+
+      assert.isFalse(hasBegun);
     });
   });
 });

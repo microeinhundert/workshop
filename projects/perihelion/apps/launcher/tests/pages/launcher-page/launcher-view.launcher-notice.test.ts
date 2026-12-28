@@ -6,7 +6,7 @@ import { Array, Option, Struct } from 'effect';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import type { ScreenAction } from '#src/pages/launcher-page/screen-parts.ts';
-import { LAUNCHER_ARRIVING, LAUNCHER_CHECKING, LAUNCHER_READY, RESTART } from '#tests/helpers/launcher-notices.ts';
+import { LAUNCHER_ARRIVING, LAUNCHER_CHECKING, LAUNCHER_READY, LAUNCHER_SET_ASIDE, RESTART } from '#tests/helpers/launcher-notices.ts';
 import { NEWER_LAUNCHER } from '#tests/helpers/launcher-updates.ts';
 import { DOWNLOADING, noticeOf, READY, running, showing } from '#tests/helpers/viewed-launcher.ts';
 
@@ -90,6 +90,20 @@ describe('the notice of the header, for a newer Launcher', () => {
           kind: 'word',
           light: 'full',
           text: 'ready',
+        },
+      },
+    },
+    {
+      launcherUpdate: LAUNCHER_SET_ASIDE,
+      notice: {
+        details: ['Launcher 0.2.0 didn’t work, so it was set aside.', 'Launcher 0.1.0 is in use until a newer one arrives.'],
+        label: 'New Launcher',
+        news: 'The new Launcher didn’t work and was set aside. Launcher 0.1.0 is in use.',
+        phase: 'launcher-set-aside',
+        value: {
+          kind: 'word',
+          light: 'none',
+          text: 'set aside',
         },
       },
     },

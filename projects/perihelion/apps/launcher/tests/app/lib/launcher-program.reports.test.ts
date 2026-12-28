@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { InstallState } from '@microeinhundert/updates';
@@ -17,6 +16,7 @@ import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Runs a Launcher whose person agreed to the reports or not, lets something happen once its page is there and quits it:
@@ -129,7 +129,7 @@ const FAULTS: readonly Fault[] = [
 ];
 
 // The live clock, so that the waits for what the Launcher does beside the test run on.
-layer(NodeServices.layer, {
+layer(LAUNCHER_MACHINE, {
   excludeTestServices: true,
 })('the reports of runLauncher', (it) => {
   it.effect.each(FAULTS)('hold $name once, which the log has too', ({ happen, logged, reported }) => {

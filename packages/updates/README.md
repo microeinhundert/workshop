@@ -128,16 +128,14 @@ const SHELF = macAppProduct({
 const signShelfCommand = Command.make('sign-shelf-version', appSigningFlags('Shelf'), appSigningHandler(SHELF));
 ```
 
-Have such an app fetch newer Versions of itself. It leaves each one checked and unpacked in a folder of its own, and says when one is ready; putting it in the place of the app that runs is up to you:
+Have such an app bring newer Versions of itself. Ask `startApp` what to do as the app starts, once you know that no other process of it runs and before it opens a window. It says `Leave` where a newer Version takes the place of the app: quit then, and that one opens by itself. Otherwise open, and give what it said to the update:
 
 ```ts
 import { type AppUpdate, Platform, VersionNumber } from '@microeinhundert/updates';
 import { failureReason } from '@microeinhundert/updates/installing';
-import { AppManifest, AppSeal, openAppUpdate } from '@microeinhundert/updates/mac-app';
+import { AppManifest, type AppOpening, AppSeal, AppStart, type AppStartSettings, openAppUpdate, startApp } from '@microeinhundert/updates/mac-app';
 
-class ShelfUpdate extends Context.Service<ShelfUpdate, AppUpdate>()('shelf/ShelfUpdate') {}
-
-const openUpdate = openAppUpdate({
+const settings: AppStartSettings = {
   app: {
     bundle: Option.some('/Applications/Shelf.app'), // none while a developer runs it outside an app
     platform: Platform.make('darwin-arm64'),
@@ -145,17 +143,38 @@ const openUpdate = openAppUpdate({
     version: VersionNumber.make('1.4.0'),
   },
   folder: '/Users/ada/Library/Application Support/Shelf/shelf',
-  onFailed: (failure) => {
-    return Effect.logWarning('shelf_update_failed').pipe(Effect.annotateLogs({ reason: failureReason(failure) }));
-  },
   product: SHELF,
   source,
-});
+};
 
-const shelfUpdateLayer = Layer.effect(ShelfUpdate, openUpdate).pipe(Layer.provide([AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
+class ShelfUpdate extends Context.Service<ShelfUpdate, AppUpdate>()('shelf/ShelfUpdate') {}
+
+const shelfUpdateLayer = (opening: AppOpening) => {
+  const openUpdate = openAppUpdate({
+    ...settings,
+    onFailed: (failure) => {
+      return Effect.logWarning('shelf_update_failed').pipe(Effect.annotateLogs({ reason: failureReason(failure) }));
+    },
+    opening,
+  });
+
+  return Layer.effect(ShelfUpdate, openUpdate);
+};
+
+const runShelf = Effect.gen(function* () {
+  const start = yield* startApp(settings);
+
+  if (AppStart.$is('Open')(start)) {
+    yield* openShelf.pipe(Effect.provide(shelfUpdateLayer(start)));
+  }
+}).pipe(Effect.provide([AppManifest.layerNoDeps, AppSeal.layerNoDeps]));
 ```
 
-Show its `changes` as quietly as those of an installation. Where the app cannot be replaced, say why and what the person can do about it.
+- Run `confirm` at every opening, once what a person sees of the app has answered. A newer Version that has not said so within 60 seconds is ended, and the old app comes back. Quit where `confirm` says `false`: the old one is on its way.
+- Run `handOver` where the person asks for the newer Version now, and quit within 30 seconds where it says `true`. Otherwise the newer one takes its place at the next start.
+- In an app made with Electron, provide a `FileSystem` that removes folders with `rm` of Electron's `original-fs`. Electron has Node take each `app.asar` for a folder, so Node's own `rm` stops at the archive in an old app: the old app stays, and no newer one is taken any more.
+- Until `confirm` has said `true`, change no file of the person's in a way the old app cannot read. It may have to read them again.
+- Show `changes` as quietly as those of an installation. Where the app cannot be replaced, say why and what the person can do about it.
 
 Create two keys with it, one to use and a spare one that is kept elsewhere, and build the app with both public keys. A lost or stolen key is then changed by signing the next list with the spare one, which every app out there trusts already.
 
@@ -177,10 +196,14 @@ This entry can be bundled for a page.
   - `SetAside`: `version` did not start and `inUse` takes its place. It is there until the next start, or until the app closes.
   - `WaitingForRoom`: `version` needs `missing` more bytes on the disk. The number follows the disk, and the Version arrives by itself once there is enough.
   - It has no failure: an update that fails leaves the installed Version in use, tells `onFailed` and is tried again.
-- `AppUpdate` is the port an app follows its own update through. Its `changes` stream how far a newer Version of the app is, as an `AppUpdateState`.
-- `AppUpdateState` is the schema of that state: `Off`, `Idle`, `Checking`, `Downloading`, `Unpacking`, `WaitingForRoom` and `Ready` are those of an `UpdateState`, and two things differ:
+- `AppUpdate` is the port an app follows its own update through:
+  - `changes` streams how far a newer Version of the app is, as an `AppUpdateState`.
+  - `confirm` says that this app works, and gives whether it goes on. `false` is for a newer Version that was too late. An app with nothing to confirm goes on, so run it at every opening, as often as you like.
+  - `handOver` has the Version that is ready take the place of the app once it has quit, and gives whether it does. It looks at the app's place and at that Version once more before. `false` means that nothing changes: none is ready any more, or something is in the way, which `onFailed` hears.
+- `AppUpdateState` is the schema of that state: `Off`, `Idle`, `Checking`, `Downloading`, `Unpacking`, `WaitingForRoom` and `Ready` are those of an `UpdateState`, and three things differ:
   - `NotPossible`: the app cannot be replaced where it is, so nothing is asked for and nothing downloaded. Its `fault` is a `PlaceFault`: `translocated` (macOS opened the app from a random place of its own, since nobody has moved it yet), `read-only` (it is on a volume that takes no changes, such as a disk image), `unwritable` (the account may not change the app or the folder it is in) or `other-volume` (it is on another volume than `folder`).
   - `Ready` stays while a still newer Version is looked for and fetched.
+  - `SetAside`: `version` did not confirm and `inUse`, the old app, is back in its place. It is said during the first opening since, and by no later one.
 - `InstallFailure` is one of seven, each an error class of its own:
   - `SourceUnknown`: the app has no source.
   - `SourceUnreachable`: the source did not answer or stopped answering. What has arrived is kept.
@@ -221,7 +244,14 @@ What works on the machine. It is an entry of its own because it runs only in Nod
 
 What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
 
-- `openAppUpdate(settings)` begins to look for newer Versions of the app that runs, at once and then as often as an installation does. Each look:
+- `startApp(settings)` says what an app is to do as it starts, as an `AppStart`. It never fails, since an app opens whatever is wrong with its update.
+  - `Leave`: quit. A newer Version that an earlier opening left ready takes the place of the app, once it has passed every check again, or the right app is opened in the place of this copy.
+  - `Open`: open, with an `AppOpening` that `openAppUpdate` needs. It says why the start could not look after the update (`failure`), whether this is a newer Version that has yet to confirm (`hasToConfirm`), and which one was set aside since the last start (`setAside`, a `SetAsideVersion`).
+  - A change that was cut short is put right here. A Version that was set aside is noted as refused in `history.json` and removed, and is never fetched or started again. Such a start begins no change of its own, so a change that fails each time never keeps the app from opening.
+  - `AppStartSettings` are the `app`, `folder`, `product` and `source` of `openAppUpdate`.
+
+- The change itself is made by a shell script that outlives the app ([How an app changes](#how-an-app-changes)).
+- `openAppUpdate(settings)` begins to look for newer Versions of the app that runs, at once and then as often as an installation does. A newer app looks once it has confirmed, and so does one whose start failed, which may have to. Each look:
   - finds out whether the app can be replaced where it is, before anything is asked for. Where it cannot, it says so and looks again the next time.
   - checks a Version that an earlier opening left ready, once per opening, and removes one that was changed since or is not newer than the app that runs.
   - reads the Version list as an installation does, with the same rules for its keys, its product and its number.
@@ -230,12 +260,32 @@ What an app of macOS needs to update itself. It runs only in Node.js, on a Mac.
   The settings:
   - `app`: the app that runs, as a `RunningApp`: the path of its `bundle`, the `platform`, the number of the `system` it runs on, and its `version`. Without a `bundle` it does nothing and says `Off`.
   - `folder`: the folder the newer Versions are kept in, for this app alone. It is laid out as that of an installation.
-  - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`.
+  - `opening`: what `startApp` said, once it said `Open`.
+  - `aroundFetch` (optional), `onFailed`, `product` and `source`: as with `openVersionInstall`, for an update alone. The product is one of `macAppProduct`. `onFailed` also hears what kept `startApp`, `confirm` or `handOver` from its work.
 
-- `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
-- `AppManifest` is the service that reads what an app of macOS says of itself in its `Info.plist`. `openAppUpdate` and `appSigningHandler` need it; provide `AppManifest.layerNoDeps`, which starts the Mac's own `plutil`.
+- `AppSeal` is the service that checks the signature of an app of macOS (`check`) and tells its code hash (`codeHashOf`). `startApp`, `openAppUpdate` and both signing handlers need it; provide `AppSeal.layerNoDeps`, which starts the Mac's own `codesign`.
+- `AppManifest` is the service that reads what an app of macOS says of itself in its `Info.plist`. `startApp`, `openAppUpdate` and `appSigningHandler` need it; provide `AppManifest.layerNoDeps`, which starts the Mac's own `plutil`.
 
-`openAppUpdate` needs what `openVersionInstall` does beside them.
+`openAppUpdate` needs what `openVersionInstall` does beside them, and `startApp` only `FileSystem`, `Path` and `ChildProcessSpawner`.
+
+#### How an app changes
+
+As the app quits, a `/bin/sh` script goes on by itself. It is told every path as a parameter, moves nothing but the two apps and removes nothing. In the `folder` of the update lie:
+
+- `versions/<version>/`, where the newer app was fetched to;
+- `aside/`, where the old one waits under its own name, so that a search of the Mac finds it;
+- `hand-over/`, the record of the change: one file, which says which app changes to which Version, named after how far the change is.
+
+| The record       | What happens                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| `awaited.json`   | The script waits for the old app to end. Where that takes over 30 seconds, nothing changes.                     |
+| `changing.json`  | It moves the old app aside and the newer one in, with two renames.                                              |
+| `trial.json`     | It opens the newer app, which has 60 seconds to confirm.                                                        |
+| `confirmed.json` | The newer app works. It removes the old one, then the record.                                                   |
+| `returning.json` | The newer app ended or said nothing. The script ends what is left of it, moves both back and opens the old one. |
+| `refused.json`   | The old app is back. Its start notes the Version as refused, removes it, then the record.                       |
+
+Renaming the file is what decides between the app and the script: only one of them can, so a newer app that confirms is never put back, and one that is put back cannot confirm. Whatever cuts a change short, the next start of either app finds the record and goes on from it.
 
 ### `@microeinhundert/updates/signing`
 
@@ -261,6 +311,7 @@ Helpers for the tests of an app.
 - `statesToEnd(install)` collects the states of an attempt; `kindsOf`, `failureOf` and `failureTag` read them. `updatesToReady(install)` collects the states of an update until it is ready, and `updatesToRest(install)` those of a look that ends without one. `nextVersion(install)` gives the Version that a start would run now, and starts nothing.
 - `createSigningKey`, `listVerifier(product)` and `fileSha256` create a key, read a signed list and hash a file, for a test of the signing commands. `WHOLE_SEAL` is an `AppSeal` that finds every signature whole and gives every app the `CODE_HASH`, since a stand-in build has none; `statedManifest(facts)` is an `AppManifest` on which every app says those facts of itself.
 - `macAppOffer(product)` makes what offers a stand-in for a newer build of an app of macOS, which has the `CODE_HASH` and says of itself what its list says of it. `bundledManifest` is the `AppManifest` that reads it.
+- `withUnusedHandOver` runs an effect in which every change of an app that is begun comes to nothing, since a test begins it and does not quit. Its record can be read from the folder meanwhile.
 
 ## Limits
 
@@ -272,11 +323,15 @@ Helpers for the tests of an app.
 - An app that trusts a stolen key goes on trusting it until a build without that key takes its place. Whoever has the key can also sign a list with a very high number; an app that has accepted it refuses your lists until it is closed and its `accepted-list.json` deleted.
 - Where `accepted-list.json` cannot be written, the number is kept only while the app is open. Where it is damaged, deleted or cannot be read, the app accepts the next list whatever its number once it is opened anew. The log says `accepted_list_not_kept` or `accepted_list_not_read`, with the reason.
 - An app of macOS is signed for on a Mac alone, which has the programs that check its signature and read its `Info.plist`. That file must hold no date and no raw data, which `plutil` cannot turn into JSON.
-- Whether an app can be replaced is found out by asking the system, which knows nothing of what replaces it: a check that passes is no promise that the replacing does.
-- A Version that is ready is checked once per opening of the app, and one that was changed since is removed and fetched again. The log says `kept_version_changed`, with the reason. Check it once more before you put it in the place of the app.
+- Whether an app can be replaced is found out by asking the system, which knows nothing of what replaces it: a check that passes is no promise that the replacing does. Where a rename fails, the old app opens again, says nothing, and the change is tried anew at the second start after.
+- A Version that is ready is checked once per opening of the app and once more before it takes the app's place, and one that was changed since is removed and fetched again. The log says `kept_version_changed`, with the reason.
+- An app cannot be changed in one step on a Mac that does not know who made it. Between the two renames nothing lies in the app's place: where the power fails in that moment, the old app waits whole in `aside/`, and opening it there puts it back.
+- A newer app that a person or the Mac ends before it has confirmed is refused like one that crashed. The script cannot tell the two apart.
+- Where the script itself is ended while a newer app has yet to confirm, nobody puts the old one back: the newer one is tried again at each start, and the old one waits in `aside/` until one of them works.
+- Another account's app that runs from the same place meanwhile goes on under the newer one's files.
 - Signing compares the minimum system as it is written: `13` and `13.0` differ. An app that updates itself compares the numbers: they are the same.
 - An archive is a `.tar.gz`, unpacked with `/usr/bin/tar` as macOS has it.
 
 ## Development
 
-Contributor notes are in [`AGENTS.md`](AGENTS.md).
+`npm run test:models` checks the model of the change of an app (`tooling/models/HandOver.tla`) in every order its script, its apps and an interruption can take. Contributor notes are in [`AGENTS.md`](AGENTS.md).

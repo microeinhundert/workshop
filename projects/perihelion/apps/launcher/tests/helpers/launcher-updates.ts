@@ -1,18 +1,20 @@
-import { provideBuilt } from '@microeinhundert/effect-kit';
+import { absentWhenMissing, provideBuilt } from '@microeinhundert/effect-kit';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
 import { AppUpdateState, VersionNumber } from '@microeinhundert/updates';
 import { FreeSpace } from '@microeinhundert/updates/installing';
-import { AppManifest, AppSeal } from '@microeinhundert/updates/mac-app';
-import { bundledManifest, macAppOffer, type OfferingSource, offeringSource, PLENTY, roomOf, WHOLE_SEAL } from '@microeinhundert/updates/testing';
-import { Effect, Layer, MutableRef, Option, Path, Predicate, Stream } from 'effect';
+import { AppManifest, type AppOpening, AppSeal } from '@microeinhundert/updates/mac-app';
+import { bundledManifest, macAppOffer, type OfferingSource, offeringSource, PLENTY, roomOf, WHOLE_SEAL, withUnusedHandOver } from '@microeinhundert/updates/testing';
+import { Effect, FileSystem, Layer, MutableRef, Option, Path, Predicate, Stream } from 'effect';
 
 import { THIS_PLATFORM } from '#src/features/install/api/this-platform.ts';
 import { launcherUpdateLayerNoDeps } from '#src/features/launcher-update/lib/launcher-updater.ts';
+import { LauncherOpening } from '#src/features/launcher-update/model/launcher-opening.ts';
 import { LAUNCHER } from '#src/features/launcher-update/model/launcher-product.ts';
 import { LauncherQuit } from '#src/features/launcher-update/model/launcher-quit.ts';
 import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
 import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
+import { PLAIN_OPENING } from '#tests/helpers/this-launcher.ts';
 
 /**
  * The newer Launcher these tests offer.
@@ -20,11 +22,13 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 export const NEWER_LAUNCHER = VersionNumber.make('0.2.0');
 
 /**
- * A Launcher in an app of its own on this Mac, the folder it keeps its files in, and the source of its newer Versions.
+ * A Launcher in an app of its own on this Mac, the folder it keeps its files in, what its start gave, and the source of
+ * its newer Versions.
  */
 export interface AppLauncher extends OfferingSource {
   readonly folder: string;
   readonly identity: ThisLauncher['Service'];
+  readonly opening: AppOpening;
 }
 
 /**
@@ -48,6 +52,7 @@ export const appLauncher = Effect.gen(function* () {
       system: '15.7.2',
       version: VersionNumber.make('0.1.0'),
     }),
+    opening: PLAIN_OPENING,
   };
 
   return launcher;
@@ -73,23 +78,38 @@ export const offeredLauncher = Effect.gen(function* () {
 });
 
 /**
- * The update of a Launcher on a Mac with room, which finds every seal whole and reads what each stand-in says of
- * itself.
+ * What of a change to another Launcher its record says while the old one quits, none where no change has begun.
  */
-export const updateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide([Layer.succeed(FreeSpace, roomOf(MutableRef.make(PLENTY))), Layer.succeed(AppSeal, WHOLE_SEAL), Layer.effect(AppManifest, bundledManifest)]));
+export const begunChange = Effect.fnUntraced(function* ({ folder }: AppLauncher) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* absentWhenMissing(fileSystem.readFileString(path.join(folder, 'launcher', 'hand-over', 'awaited.json')));
+});
+
+/**
+ * A Mac that finds every seal whole and reads what each stand-in says of itself.
+ */
+export const STAND_IN_MAC = Layer.merge(Layer.succeed(AppSeal, WHOLE_SEAL), Layer.effect(AppManifest, bundledManifest));
+
+/**
+ * The update of a Launcher on a Mac with room.
+ */
+export const updateLayer = launcherUpdateLayerNoDeps.pipe(Layer.provide(Layer.succeed(FreeSpace, roomOf(MutableRef.make(PLENTY)))));
 
 /**
  * What the update of a Launcher needs of the Launcher around it, with what quits that one.
  */
-const aroundUpdate = ({ folder, identity }: AppLauncher, quit: Effect.Effect<void>) => {
-  return Layer.mergeAll(Layer.succeed(LauncherFolder, folder), Layer.succeed(LauncherQuit, quit), Layer.succeed(ThisLauncher, identity));
+const aroundUpdate = ({ folder, identity, opening }: AppLauncher, quit: Effect.Effect<void>) => {
+  return Layer.mergeAll(STAND_IN_MAC, Layer.succeed(LauncherFolder, folder), Layer.succeed(LauncherOpening, opening), Layer.succeed(LauncherQuit, quit), Layer.succeed(ThisLauncher, identity));
 };
 
 /**
- * Opens a Launcher for as long as the effect runs, which gets its update.
+ * Opens a Launcher for as long as the effect runs, which gets its update. A change to another one that is begun
+ * meanwhile comes to nothing.
  */
 export const whileOpen = <Value, Failure, Requirements>(launcher: AppLauncher, use: (update: LauncherUpdate['Service']) => Effect.Effect<Value, Failure, Requirements>, quit = Effect.void) => {
-  return Effect.flatMap(LauncherUpdate, use).pipe(provideBuilt(updateLayer.pipe(Layer.provide(aroundUpdate(launcher, quit)))));
+  return Effect.flatMap(LauncherUpdate, use).pipe(provideBuilt(updateLayer.pipe(Layer.provide(aroundUpdate(launcher, quit)))), withUnusedHandOver);
 };
 
 /**
