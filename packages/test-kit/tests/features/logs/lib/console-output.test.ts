@@ -64,6 +64,14 @@ it.effect('gives no lines for an effect that printed nothing', () => {
   });
 });
 
+it.live('fails with a defect that names the missing TestConsole where the effect runs on another console', () => {
+  return Effect.gen(function* () {
+    const defect = yield* printedBy(Effect.void).pipe(Effect.catchDefect(Effect.succeed));
+
+    assert.strictEqual(defect, 'printedBy: the console is no TestConsole, so it keeps no lines to read. Run the effect in `it.effect` or a `layer(…)` block, which provide one, or provide `TestConsole.layer` (`effect/testing`); `it.live` has none.');
+  });
+});
+
 describe('The text of the lines a console kept', () => {
   it('is one line per printed value, a value that is no text as its JSON', () => {
     assert.strictEqual(
