@@ -10,6 +10,8 @@ import { Note } from '#src/shared/ui/note.tsx';
  * - `plain` explains and stays quiet. `alert` stands behind a bar and is as loud as a fact, and nothing else looks so.
  * - An alert says what happened and then what to do, in two lines of about one length.
  * - It is on the page also while it says nothing, or a screen reader would miss what comes.
+ *
+ * @summary Explains the buttons beside it, or says that a press did not work; for work that goes on, take the status.
  */
 const meta = preview.meta({
   args: {

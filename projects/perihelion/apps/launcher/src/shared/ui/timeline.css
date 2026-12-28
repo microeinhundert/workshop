@@ -5,50 +5,62 @@
 .timeline {
   --at: calc(attr(data-part type(<number>), 0) * 100%);
   -webkit-app-region: no-drag;
-  appearance: none;
-  background: none;
+  background: linear-gradient(90deg, var(--color-paper) var(--at), var(--color-ahead) var(--at)) 0 calc(100% - var(--timeline-rail)) / 100% var(--stroke-line) no-repeat;
   block-size: calc(var(--name-cap) + var(--timeline-room));
   inline-size: calc(var(--measure) + var(--stroke-edge));
   inset-block-start: var(--name-top);
   inset-inline-start: calc(var(--margin) - var(--stroke-edge) / 2);
-  margin: 0;
-  outline: none;
   position: absolute;
+  touch-action: none;
+}
 
-  &::-webkit-slider-runnable-track {
-    background: linear-gradient(90deg, var(--color-paper) var(--at), var(--color-ahead) var(--at)) 0 calc(100% - var(--timeline-rail)) / 100% var(--stroke-line) no-repeat;
-    block-size: 100%;
-  }
+/**
+ * What the knob's middle moves along: as wide as the name.
+ */
+.timeline-rail {
+  block-size: 100%;
+  margin-inline: calc(var(--stroke-edge) / 2);
+}
 
-  &::-webkit-slider-thumb {
-    appearance: none;
-    background: var(--color-paper);
-    block-size: 100%;
-    box-shadow: 0 0 0 var(--stroke-line) var(--color-ground);
-    inline-size: var(--stroke-edge);
-  }
+.timeline-knob {
+  background: var(--color-paper);
+  block-size: 100%;
+  box-shadow: 0 0 0 var(--stroke-line) var(--color-ground);
+  inline-size: var(--stroke-edge);
+  margin-inline-start: calc(var(--at) - var(--stroke-edge) / 2);
+}
 
-  &:focus-visible::-webkit-slider-thumb {
-    outline: var(--stroke-focus) solid var(--color-paper);
-    outline-offset: var(--stroke-focus);
-  }
+.timeline-knob[data-focused='true'] {
+  outline: var(--stroke-focus) solid var(--color-paper);
+  outline-offset: var(--stroke-focus);
+}
+
+/**
+ * What the keyboard and a screen reader find, as large as the whole timeline. It is not seen, and lets the pointer
+ * through to the timeline.
+ */
+.timeline-input {
+  block-size: 100%;
+  inline-size: 100%;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
 }
 
 @media (forced-colors: active) {
   .timeline {
+    background-image: linear-gradient(90deg, Highlight var(--at), CanvasText var(--at));
     forced-color-adjust: none;
+  }
 
-    &::-webkit-slider-runnable-track {
-      background-image: linear-gradient(90deg, Highlight var(--at), CanvasText var(--at));
-    }
+  .timeline-knob {
+    background: Highlight;
+    box-shadow: 0 0 0 var(--stroke-line) Canvas;
+  }
 
-    &::-webkit-slider-thumb {
-      background: Highlight;
-      box-shadow: 0 0 0 var(--stroke-line) Canvas;
-    }
-
-    &:focus-visible::-webkit-slider-thumb {
-      outline-color: CanvasText;
-    }
+  .timeline-knob[data-focused='true'] {
+    outline-color: CanvasText;
   }
 }
