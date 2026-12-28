@@ -49,6 +49,13 @@ An agreement that only `unrealengine.com` holds can be read in a copy others pub
 
 No copy is Epic's page. The note lists the pages and sections for the owner to open and compare before a decision rests on them.
 
+## Reading Apple's hosts
+
+What Apple's hosts answered an agent on 27 December 2026:
+
+- **A page of `developer.apple.com/documentation` gives `WebFetch` only its title**: the page builds its text in the browser. The text is in a JSON document of the same path, `https://developer.apple.com/tutorials/data/documentation/<path>.json` (for `developer.apple.com/documentation/<path>`). Fetch that, and cite the page.
+- **The developer forums (`developer.apple.com/forums`) sit behind a browser check** and cannot be fetched. Say so in the findings, and mark each claim that rests on a search snippet of them as such.
+
 ## Reading the OpenAI docs through the `openai-docs` MCP server
 
 `search_openai_docs` answers each hit with its whole page and highlighted copies of it, so one search returns 80,000 to 190,000 characters on a single line, even with `limit` 3, and overflows the tool result limit. Its hits are also dominated by generic API reference pages.

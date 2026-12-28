@@ -78,7 +78,7 @@ ruleTester.run('house/no-wall-clock-elapsed', noWallClockElapsed, {
       name: 'the limits of a schedule in a const',
     },
     {
-      code: 'const policy = Schedule.min([Schedule.spaced(Duration.millis(50)), Schedule.during(Duration.seconds(10))]);',
+      code: 'const policy = Schedule.max([Schedule.spaced(Duration.millis(50)), Schedule.during(Duration.seconds(10))]);',
       errors: [SCHEDULE_ERROR],
       name: 'a schedule that lasts a duration',
     },

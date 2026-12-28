@@ -94,7 +94,7 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
       const fileSystem = yield* FileSystem.FileSystem;
       const kept = yield* Ref.make<readonly string[]>([]);
 
-      const stuck = FileSystem.make({
+      const stuck = FileSystem.FileSystem.of({
         ...fileSystem,
         remove: (path) => {
           return Ref.update(kept, Array.append(path)).pipe(
