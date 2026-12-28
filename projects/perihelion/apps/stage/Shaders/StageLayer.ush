@@ -170,3 +170,12 @@ float StageStroke(float Distance, float HalfWidth, float Softness, float Glow, f
 	const float Halo = 0.3 * exp(-1.4 * max(Away - 1.0, 0.0)) * smoothstep(5.0, 2.0, Away);
 	return Kept * (Line * Heat + Glow * (1.0 - Line) * Halo);
 }
+
+/**
+ * How far from its middle a line as wide as this gives no light any more, a little more than where `StageStroke` is 0:
+ * a generator that leaves out what lies beyond draws the same.
+ */
+float StageStrokeReach(float HalfWidth, float Footprint)
+{
+	return 5.01 * max(HalfWidth, 0.5 * Footprint);
+}

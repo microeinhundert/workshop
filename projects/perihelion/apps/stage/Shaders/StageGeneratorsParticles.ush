@@ -86,6 +86,8 @@ FStageInk StageStarfield(FStagePicturePoint Point, FStageLayer Layer)
 		const float Tube = lerp(2.4, 0.9, Nearness);
 		const float Away = Tube / Radius;
 		const int Slice = int(floor(Away + Flown));
+		// The largest star is as wide as this at most, for no radius takes more than 2 to the power of 0.7.
+		const float Aside = StageStrokeReach(max(0.147 * Layer.Width * lerp(0.35, 1.0, Nearness), 0.006), Point.Footprint);
 
 		for (int Back = 0; Back < 2; ++Back)
 		{
@@ -94,13 +96,20 @@ FStageInk StageStarfield(FStagePicturePoint Point, FStageLayer Layer)
 			const int Sector = int(floor(Around));
 			const float Across = (Around - float(Sector) - 0.5 - 0.5 * (StageChance(Star, Sector, Seed + 1) - 0.5)) * StageFullTurn / float(Sectors) * Radius;
 			const float HeadAway = float(Slice - Back) + 0.15 + 0.7 * StageChance(Star, Sector, Seed + 2) - Flown;
-			const float HeadRadius = Tube / max(HeadAway, 0.01);
 			const float Tail = saturate(1.0 - max(Away - HeadAway, 0.0) / Streak);
+
+			// One that is missing gives no light here, nor does one too far to the side or whose streak has passed.
+			if (StageChance(Star, Sector, Seed + 4) >= Layer.Density || Tail <= 0.0 || abs(Across) > Aside)
+			{
+				continue;
+			}
+
+			const float HeadRadius = Tube / max(HeadAway, 0.01);
 			const float Size = (0.4 + 0.6 * StageChance(Star, Sector, Seed + 3)) * lerp(0.35, 1.0, Nearness);
 			const float HalfWidth = max(0.09 * Layer.Width * Size * pow(min(Radius, 2.0), 0.7), 0.006) * lerp(0.35, 1.0, Tail);
-			const float Lit = (StageChance(Star, Sector, Seed + 4) < Layer.Density ? 1.0 : 0.0) * smoothstep(0.5, 0.38, abs(Around - float(Sector) - 0.5));
+			const float Inside = smoothstep(0.5, 0.38, abs(Around - float(Sector) - 0.5));
 			const float Core = StageStroke(length(float2(Across, max(Radius - HeadRadius, 0.0))), HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
-			Stars = StageWithParticle(Stars, Lit * Core * Tail * Tail * lerp(0.45, 1.3, Size), Tail * lerp(0.45, 1.0, Size));
+			Stars = StageWithParticle(Stars, Inside * Core * Tail * Tail * lerp(0.45, 1.3, Size), Tail * lerp(0.45, 1.0, Size));
 		}
 	}
 
@@ -218,6 +227,8 @@ FStageInk StageBurst(FStagePicturePoint Point, FStageLayer Layer)
 	const float Left = 1.0 - Layer.Cycle;
 	const float Bins = 4.0;
 	const float Crowding = 1.6;
+	// How far out a tail ends as a share of how far its head is, both counted in bins, and a little less than that.
+	const float Ending = 0.999 * pow(Trailing, Crowding);
 	FStageThrongLight Points;
 	Points.Light = 0.0;
 	Points.Toned = 0.0;
@@ -229,25 +240,33 @@ FStageInk StageBurst(FStagePicturePoint Point, FStageLayer Layer)
 		const int Sectors = Layer.Count * (StageThrongs - Throng);
 		const float Reach = lerp(1.5, 3.4, Nearness) * Thrown;
 		const float Out = pow(Radius / Reach, Crowding) * Bins;
-		const int Bin = int(floor(Out));
+		const float Aside = StageStrokeReach(max(0.1 * Layer.Width * lerp(0.5, 1.0, Nearness), 0.0075), Point.Footprint);
+		const int Bin = int(min(floor(Out), Bins));
 
-		for (int Ahead = 0; Ahead < 3; ++Ahead)
+		// No point flies further out than the bins.
+		for (int Ring = Bin; Ring < min(Bin + 3, int(Bins)); ++Ring)
 		{
-			const int Ring = Bin + Ahead;
 			const float Around = frac(Bearing + StageChance(Ring, -1, Seed)) * float(Sectors);
 			const int Sector = int(floor(Around));
 			const float Across = (Around - float(Sector) - 0.5 - 0.5 * (StageChance(Ring, Sector, Seed + 1) - 0.5)) * StageFullTurn / float(Sectors) * Radius;
-			const float Head = pow((float(Ring) + 0.15 + 0.7 * StageChance(Ring, Sector, Seed + 2)) / Bins, 1.0 / Crowding) * Reach;
+			const float Flown = StageChance(Ring, Sector, Seed + 2);
+			const float Life = sqrt(saturate(1.0 - Layer.Cycle / (0.55 + 0.45 * StageChance(Ring, Sector, Seed + 6))));
+
+			// One that is missing or burnt out gives no light here, nor does one too far to the side or still ahead.
+			if (StageChance(Ring, Sector, Seed + 4) >= Layer.Density || Life <= 0.0 || abs(Across) > Aside || Out < Ending * (float(Ring) + 0.15 + 0.7 * Flown))
+			{
+				continue;
+			}
+
+			const float Head = pow((float(Ring) + 0.15 + 0.7 * Flown) / Bins, 1.0 / Crowding) * Reach;
 			const float Tail = saturate((Radius / Head - Trailing) / max(1.0 - Trailing, 0.02));
 			const float Size = StageChance(Ring, Sector, Seed + 3);
 			const float Room = 0.8 * Head / float(Sectors);
 			const float HalfWidth = min(max(0.1 * Layer.Width * lerp(0.3, 1.0, Size * Size) * lerp(0.5, 1.0, Nearness), 0.0075), Room) * lerp(0.3, 1.0, Tail);
-			const float Lit = Ring < 4 && StageChance(Ring, Sector, Seed + 4) < Layer.Density ? 1.0 : 0.0;
 			const float Inside = smoothstep(0.5, 0.38, abs(Around - float(Sector) - 0.5));
 			const float Twinkle = lerp(1.0, 0.5 + 0.5 * sin(StageFullTurn * (9.0 * Layer.Cycle + StageChance(Ring, Sector, Seed + 5))), smoothstep(0.35, 0.7, Layer.Cycle));
-			const float Life = sqrt(saturate(1.0 - Layer.Cycle / (0.55 + 0.45 * StageChance(Ring, Sector, Seed + 6))));
 			const float Core = StageStroke(length(float2(Across, max(Radius - Head, 0.0))), HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
-			Points = StageWithParticle(Points, Lit * Inside * Core * Tail * Tail * Twinkle * Life * lerp(0.7, 1.5, Size), Tail * lerp(0.25, 1.0, Life));
+			Points = StageWithParticle(Points, Inside * Core * Tail * Tail * Twinkle * Life * lerp(0.7, 1.5, Size), Tail * lerp(0.25, 1.0, Life));
 		}
 	}
 

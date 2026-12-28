@@ -11,6 +11,12 @@ import type { ScreenMask, ScreenMaskChange } from '#src/shared/model/screen-mask
 const COLOUR_PARTS = 3;
 
 /**
+ * How many places the colour of a posterised layer is asked for at: its own and two beside it, which say how wide the
+ * edge between two steps is.
+ */
+const STEP_PLACES = 3;
+
+/**
  * Whether an effect is an echo.
  */
 const isEcho = ScreenEffect.isAnyOf(['echo']);
@@ -19,6 +25,11 @@ const isEcho = ScreenEffect.isAnyOf(['echo']);
  * Whether an effect parts a layer's colours.
  */
 const isParting = ScreenEffect.isAnyOf(['glitch', 'split']);
+
+/**
+ * Whether an effect cuts a layer's light into steps.
+ */
+const isPosterise = ScreenEffect.isAnyOf(['posterise']);
 
 /**
  * The most pictures an echo lays over one another: its value, or the highest step of its phaser.
@@ -46,14 +57,14 @@ const echoesOf = (effects: readonly ScreenEffect[]) => {
 };
 
 /**
- * How many pictures a layer with some effects draws.
+ * How many pictures a layer with some effects draws. Several that part its colours, or several that posterise it, count
+ * once.
  */
 const picturesWith = (effects: readonly ScreenEffect[]) => {
-  if (Array.some(effects, isParting)) {
-    return echoesOf(effects) * COLOUR_PARTS;
-  }
+  const parts = Array.some(effects, isParting) ? COLOUR_PARTS : 1;
+  const places = Array.some(effects, isPosterise) ? STEP_PLACES : 1;
 
-  return echoesOf(effects);
+  return echoesOf(effects) * parts * places;
 };
 
 /**
@@ -95,10 +106,10 @@ const layerPictures = ({ effects, mask, name }: ScreenLayer, overrides: readonly
 
 /**
  * Whether the layers of a picture draw no more than the stage has time for, a use's overrides laid over them, or why
- * not. A layer draws one picture, times its echoes, times three where a split or a glitch parts its colours, whether
- * the effect shows (`wet`) or not, and its mask one more, times its own echoes. A drawing takes as many pictures as its
- * lines and surfaces need, which only the stage knows, so it counts as the one it takes at least and the stage may
- * refuse what the client lets through.
+ * not. A layer draws one picture, times its echoes, times three where a split or a glitch parts its colours and times
+ * three where it is posterised, whether the effect shows (`wet`) or not, and its mask one more, times its own echoes. A
+ * drawing takes as many pictures as its lines and surfaces need, which only the stage knows, so it counts as the one it
+ * takes at least and the stage may refuse what the client lets through.
  */
 export const picturesRefusal = (layers: readonly ScreenLayer[], overrides: readonly ScreenOverride[] = []) => {
   const pictures = Number.sumAll(
@@ -112,7 +123,7 @@ export const picturesRefusal = (layers: readonly ScreenLayer[], overrides: reado
   }
 
   return {
-    issue: `the layers draw ${pictures} pictures, and may draw ${MOST_PICTURES}: one for each layer, more for a drawing, times its echoes, times three where a split or a glitch parts its colours, and one or more for a mask, times its echoes. Take out a layer, a mask, an echo, a split or a glitch`,
+    issue: `the layers draw ${pictures} pictures, and may draw ${MOST_PICTURES}: one for each layer, more for a drawing, times its echoes, times three where a split or a glitch parts its colours, times three where a posterise cuts its light into steps, and one or more for a mask, times its echoes. Take out a layer, a mask, an echo, a split, a glitch or a posterise, or lower the count of an echo`,
     path: ['layers'],
   };
 };
