@@ -1,4 +1,4 @@
-import { Function, Match } from 'effect';
+import { Array, Function, Match } from 'effect';
 import { type FocusEvent, type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
 
 /**
@@ -35,6 +35,23 @@ interface Details {
    */
   readonly showUnderPointer: () => void;
 }
+
+/**
+ * Tells of a press on anything but the button and the details beside it, until the signal ends it.
+ */
+const watchElsewhere = (signal: AbortSignal, { current }: Details['buttonRef'], onElsewhere: () => void) => {
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (!Array.contains(event.composedPath(), current?.parentElement)) {
+        onElsewhere();
+      }
+    },
+    {
+      signal,
+    },
+  );
+};
 
 /**
  * Takes the Escape key for this alone until the signal ends it, wherever the keyboard is: the window closes a page with
@@ -76,11 +93,19 @@ const takeKeyboardBack = (button: HTMLButtonElement | null) => {
 };
 
 /**
- * Keeps how details stand. Escape hides them while they are shown.
+ * Keeps how details stand. They show themselves once they have an answer. Escape hides them while they are shown, and
+ * so does a press on something else.
  */
-const useDetailsState = (buttonRef: RefObject<HTMLButtonElement | null>) => {
+const useDetailsState = (buttonRef: RefObject<HTMLButtonElement | null>, isAnswer: boolean) => {
   const [state, setState] = useState<DetailsState>('hidden');
+  const [wasAnswer, setWasAnswer] = useState(isAnswer);
   const isShown = state === 'shown';
+
+  // What is shown follows as the answer comes. React renders again at once.
+  if (isAnswer !== wasAnswer) {
+    setWasAnswer(isAnswer);
+    setState(isAnswer ? 'shown' : state);
+  }
 
   useEffect(() => {
     const watch = new AbortController();
@@ -89,6 +114,9 @@ const useDetailsState = (buttonRef: RefObject<HTMLButtonElement | null>) => {
       takeEscape(watch.signal, () => {
         // The focus shows them, so they are hidden after it.
         takeKeyboardBack(buttonRef.current);
+        setState('hidden');
+      });
+      watchElsewhere(watch.signal, buttonRef, () => {
         setState('hidden');
       });
     }
@@ -105,11 +133,12 @@ const useDetailsState = (buttonRef: RefObject<HTMLButtonElement | null>) => {
 };
 
 /**
- * Details that are shown while they are asked for. Escape hides them, wherever the keyboard is, and nothing else then.
+ * Details that are shown while they are asked for, and as they come to hold the answer to something the person did,
+ * wherever that person is by then. Escape hides them, wherever the keyboard is, and nothing else then.
  */
-export const useDetails = (): Details => {
+export const useDetails = (isAnswer: boolean): Details => {
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { isShown, setState } = useDetailsState(buttonRef);
+  const { isShown, setState } = useDetailsState(buttonRef, isAnswer);
 
   return {
     buttonRef,

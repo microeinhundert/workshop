@@ -36,9 +36,10 @@ export interface NoticePart {
 
 /**
  * How far something newer is, in the order in which it is said at a glance where two things are newer at once: what
- * waits for the person, what the person can do, what goes on, and what only is so.
+ * waits for the person, the newer Launcher they can have at once, what goes on, and what only is so. A Launcher that
+ * can be moved can be moved later too, so what goes on comes before it.
  */
-const STEPS = Tuple.make('waiting', 'restartable', 'movable', 'moving', 'downloading', 'unpacking', 'set-aside', 'ready', 'not-possible');
+const STEPS = Tuple.make('waiting', 'restartable', 'moving', 'downloading', 'unpacking', 'movable', 'set-aside', 'ready', 'not-possible');
 
 /**
  * How far something newer is.

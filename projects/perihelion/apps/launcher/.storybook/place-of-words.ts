@@ -1,4 +1,22 @@
-import { Array, Option, Predicate, String, Tuple } from 'effect';
+import { Array, Option, Predicate, Record, String, Tuple } from 'effect';
+
+/**
+ * Where something is and how large it is, in whole pixels, which a story can compare. The browser's own boxes are no
+ * plain records, so a test takes any two of them for equal, and a layout that stays may differ by a hundredth.
+ */
+export const placeOf = (element: Element) => {
+  const { height, left, top, width } = element.getBoundingClientRect();
+
+  return Record.map(
+    {
+      height,
+      left,
+      top,
+      width,
+    },
+    Math.round,
+  );
+};
 
 /**
  * Where the words of something are, which may be less than the room it takes, or more. Of an element with

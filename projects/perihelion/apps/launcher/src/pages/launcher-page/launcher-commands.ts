@@ -214,14 +214,15 @@ export const doCommand = (work: CommandWork) => {
 
 /**
  * What the page says of a command that was refused, what happened and what to do, in two lines of about one length, so
- * that it stands beside the buttons of the narrowest window in no more than two.
+ * that it stands beside the buttons of the narrowest window in no more than two. What the button of the notice can be
+ * refused with is no wider than the lines it takes the place of there.
  */
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
-    LauncherNotMoved: Function.constant(['The Launcher couldn’t move itself.', 'Drag it to Applications yourself, and open it there.']),
-    LauncherNotReplaced: Function.constant(['The newer Launcher can’t open right now.', 'It tries again the next time you start the Launcher.']),
-    LauncherPlaceTaken: Function.constant(['Another Perihelion is already in Applications.', 'Quit this one and open that, or delete that and try again.']),
+    LauncherNotMoved: Function.constant(['The Launcher couldn’t move itself.', 'Drag it to Applications, and open it there.']),
+    LauncherNotReplaced: Function.constant(['The new Launcher can’t open now.', 'It tries again at the next start.']),
+    LauncherPlaceTaken: Function.constant(['Another Perihelion is already in Applications.', 'Quit to open it, or delete it and try again.']),
     StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
     StageNotInstalled: Function.constant(['The Stage is no longer on this computer.', 'Close the Launcher and open it again to download it.']),
   });

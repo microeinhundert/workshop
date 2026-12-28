@@ -1,7 +1,7 @@
 import { expect, within } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
-import { DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
+import { coversNameAlone, DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -18,7 +18,7 @@ const MOVE = {
  * what the move changes, and the one button that does it.
  *
  * - The words over the button stay while the Launcher moves, and the button keeps the focus of whoever pressed it.
- * - A move that comes to nothing is said where every refused press is, with what to do by hand.
+ * - A move that comes to nothing is said over its button, in place of those words, with what to do by hand.
  * - On the two pages that only a newer Launcher helps out of, the button stands among the page's own (Older Launcher).
  */
 const meta = preview.meta({
@@ -90,6 +90,28 @@ export const MovableBesideAShow = meta.story({
 MovableBesideAShow.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 MovableBesideAShow.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * A newer Stage arrives meanwhile. The notice counts it, since that goes on and is what the person came for; that the
+ * Launcher can move stays true until they look. Nothing the notice says takes more room.
+ */
+export const MovableWhileAStageArrives = meta.story({
+  args: {
+    screen: 'a playing Show in a Launcher that can move while a newer Stage arrives',
+  },
+  name: 'Movable while a Stage arrives',
+  play: async (context) => {
+    await SCREEN_META.play(context);
+    await openNotice(context);
+  },
+  tags: ['picture'],
+});
+
+MovableWhileAStageArrives.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+MovableWhileAStageArrives.test('fits the largest window', LARGEST_WINDOW, fits);
+
+MovableWhileAStageArrives.test('covers the name alone in the smallest window', SMALLEST_WINDOW, coversNameAlone);
 
 /**
  * It moves, which takes a few seconds, and quits once it has. Nothing that would be lost with that can be begun.

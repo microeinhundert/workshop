@@ -125,11 +125,52 @@
   justify-items: start;
 }
 
+/**
+ * What was refused lies over the lines it takes the place of, which alone say how much room there is.
+ */
+.notice-lines {
+  display: grid;
+  justify-self: stretch;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
 .notice-next,
+.notice-refusal,
 .notice-versions-list {
   display: grid;
   gap: var(--space-word);
   margin: 0;
+}
+
+/**
+ * Lines that something takes the place of give way at once, and come back softly.
+ */
+.notice-next {
+  transition: opacity var(--time-answer) var(--ease-soft);
+
+  &[aria-hidden='true'] {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/**
+ * What did not work looks as it does in a note: as loud as what is read first, behind a bar.
+ */
+.notice-refusal {
+  align-self: start;
+  inline-size: 0;
+  min-inline-size: 100%;
+
+  &:not(:empty) {
+    animation: notice-arrive var(--time-arrive) var(--ease-soft) backwards;
+    border-inline-start: var(--stroke-line) solid var(--color-paper);
+    color: var(--color-paper);
+    padding-inline-start: var(--space-word);
+  }
 }
 
 /**
@@ -193,6 +234,7 @@
   }
 
   .notice-panel,
+  .notice-refusal,
   .notice-next > :first-child {
     color: CanvasText;
   }

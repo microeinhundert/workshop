@@ -1,6 +1,9 @@
-import { expect, fn, within } from 'storybook/test';
+import { Array, Boolean } from 'effect';
+import { type ComponentProps, type ReactElement, useState } from 'react';
+import { expect, fireEvent, fn, within } from 'storybook/test';
 
-import { newsIn, NoticeInWindow, partOf, shown } from '#.storybook/notice-stories.tsx';
+import { hidden, newsIn, NoticeInWindow, partOf, shown } from '#.storybook/notice-stories.tsx';
+import { placeOf } from '#.storybook/place-of-words.ts';
 import preview from '#.storybook/preview.ts';
 import { SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
 import { Button } from '#src/shared/ui/button.tsx';
@@ -18,6 +21,21 @@ const RESTART = {
   action: <Button buttonRef={null} isBusy={false} label="Restart to update" look="main" onPress={onRestart} size="small" />,
   details: ['Launcher 0.2.0 is ready.', 'Restarting closes the Stage.'],
   key: 'restart',
+  refusal: [],
+};
+
+/**
+ * The button that restarts for the newer Launcher.
+ */
+const RESTARTING = {
+  name: 'Restart to update',
+};
+
+/**
+ * The part of the notice once the restart was refused.
+ */
+const REFUSED = {
+  name: 'The new Launcher can’t open now. It tries again at the next start.',
 };
 
 /**
@@ -26,6 +44,7 @@ const RESTART = {
  * - Each thing the notice is about has a part of its own, in the order of the versions below.
  * - A part says what is so and what follows from it. Its button takes the next step, and stands below the line that
  *   says what the step costs.
+ * - Where a press on the button is refused, that is said over it in place of those lines, behind the bar of a note.
  * - One button of a panel at most has the main look.
  */
 const meta = preview.meta({
@@ -102,6 +121,85 @@ TwoAtOnce.test('describes itself with both, and tells the news of each', async (
     }),
   ).toHaveAccessibleDescription('Launcher 0.2.0 is ready. Restarting closes the Stage. Stage 1.5.0 is on its way. 1.1 GB of 2.6 GB Launcher 0.1.0 Stage 1.4.0');
   await expect(newsIn(canvas)).toStrictEqual(['A new Launcher is ready.', 'A new Stage is on its way.']);
+});
+
+/**
+ * A notice whose button is refused at one press and under way at the next, as a command that is asked for again is.
+ */
+const RefusingNotice = (props: ComponentProps<typeof Notice>): ReactElement => {
+  const [isRefused, setRefused] = useState(false);
+
+  const restart = {
+    ...RESTART,
+    action: (
+      <Button
+        buttonRef={null}
+        isBusy={false}
+        label="Restart to update"
+        look="main"
+        onPress={() => {
+          setRefused(Boolean.not);
+        }}
+        size="small"
+      />
+    ),
+    refusal: isRefused ? ['The new Launcher can’t open now.', 'It tries again at the next start.'] : [],
+  };
+
+  return <NoticeInWindow {...props} parts={[restart]} />;
+};
+
+/**
+ * A press that did not work. What became of it takes the place of the lines over the button, where the person looks,
+ * and the button stays under the pointer.
+ */
+export const Refused = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: 'New Launcher ready',
+      }),
+    );
+    await shown(canvas);
+    await userEvent.click(canvas.getByRole('button', RESTARTING));
+    await canvas.findByRole('group', REFUSED);
+  },
+  render: RefusingNotice,
+  tags: ['picture'],
+});
+
+Refused.test('is told as it comes, and names the button in place of the lines', async ({ canvas }) => {
+  const group = canvas.getByRole('group', REFUSED);
+
+  await expect(within(group).getByRole('button', RESTARTING)).toHaveFocus();
+  await expect(within(group).getByRole('status')).toHaveTextContent(REFUSED.name);
+});
+
+Refused.test('moves nothing as it comes and goes', async ({ canvas, userEvent }) => {
+  const button = canvas.getByRole('button', RESTARTING);
+  const details = await shown(canvas);
+  const refused = Array.map([button, details], placeOf);
+
+  await userEvent.click(button);
+  await canvas.findByRole('group', {
+    name: 'Launcher 0.2.0 is ready. Restarting closes the Stage.',
+  });
+  await expect(Array.map([button, details], placeOf)).toStrictEqual(refused);
+});
+
+Refused.test('is shown to a person who has gone on meanwhile, until they press something else', async ({ canvas, userEvent }) => {
+  const button = canvas.getByRole('button', RESTARTING);
+
+  await userEvent.click(button);
+  await userEvent.unhover(button);
+  await userEvent.keyboard('{Escape}');
+  await hidden(canvas);
+  // The answer to the press comes only now.
+  await fireEvent.click(button);
+  await shown(canvas);
+  await expect(canvas.getByRole('group', REFUSED)).toBeVisible();
+  await fireEvent.pointerDown(document.body);
+  await hidden(canvas);
 });
 
 /**

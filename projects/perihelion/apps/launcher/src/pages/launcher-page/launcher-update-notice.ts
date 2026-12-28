@@ -114,6 +114,18 @@ export const isLauncherMoving = (update: AppUpdateState): boolean => {
 };
 
 /**
+ * The key of the place the button of the notice stands in: the same for as long as it offers the same, on every screen,
+ * and another for the next newer Launcher.
+ */
+export const noticePlaceOf = (update: AppUpdateState): string => {
+  if (AppUpdateState.guards.Ready(update)) {
+    return `notice-${update._tag}-${update.version}`;
+  }
+
+  return `notice-${update._tag}`;
+};
+
+/**
  * The notice of a newer Launcher that is ready, with the button that restarts for it.
  */
 const restartNotice = (version: string, isStageOpen: boolean): UpdateNotice => {

@@ -2,6 +2,7 @@ import { Array, Function, pipe, Struct } from 'effect';
 import type { ComponentProps, ReactElement } from 'react';
 import { expect, type screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import { EmptyWindow } from '#.storybook/surroundings.tsx';
 import { Button } from '#src/shared/ui/button.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
@@ -65,6 +66,7 @@ export const partOf = (...details: readonly string[]) => {
     action: null,
     details,
     key: Array.join(details, ' '),
+    refusal: [],
   };
 };
 
@@ -90,6 +92,34 @@ export const shown = async (canvas: DetailsCanvas): Promise<HTMLElement> => {
   await expect(details).toBeVisible();
 
   return details;
+};
+
+/**
+ * How high the strip below the name is that holds the line of a timeline, in pixels. The timeline itself reaches up
+ * over the whole name, so that a hand can take it anywhere there.
+ */
+const TIMELINE_STRIP = 20;
+
+/**
+ * The details of a notice lie over the name and over nothing else: whatever is read or pressed below it stays free
+ * while they are open.
+ */
+export const coversNameAlone = async ({ canvasElement }: NoticeContext): Promise<void> => {
+  const canvas = within(canvasElement);
+  const header = canvas.getByRole('banner');
+  const details = await shown(canvas);
+  const { bottom } = details.getBoundingClientRect();
+
+  const coveredTexts = Array.filter(textsIn(canvasElement), (text) => {
+    return !header.contains(text) && placeOfWords(text).top < bottom;
+  });
+
+  const coveredTimelines = Array.filter(canvas.queryAllByRole('slider'), (timeline) => {
+    return timeline.getBoundingClientRect().bottom - TIMELINE_STRIP < bottom;
+  });
+
+  await expect(coveredTexts).toStrictEqual([]);
+  await expect(coveredTimelines).toStrictEqual([]);
 };
 
 /**

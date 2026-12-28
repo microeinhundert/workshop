@@ -1,6 +1,6 @@
 import { Array } from 'effect';
 
-import { MISMATCHED_MOVABLE, MISMATCHED_READY, READY_MOVABLE } from '#tests/helpers/held-launcher-screens.ts';
+import { MISMATCHED_MOVABLE, MISMATCHED_READY, READY_MOVABLE, READY_RESTARTABLE } from '#tests/helpers/held-launcher-screens.ts';
 import { HELD_SCREENS } from '#tests/helpers/held-screens.ts';
 import { DOWNLOADING, type HeldStateMaker, LOST, LOST_UNPACKING, LOST_WAITING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-states.ts';
 
@@ -111,10 +111,25 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     presses: [
       {
         button: 'Restart to update',
-        shown: 'It tries again the next time you start the Launcher.',
+        shown: 'It tries again at the next start.',
       },
     ],
     state: MISMATCHED_READY,
+  },
+  {
+    answer: 'agreed',
+    name: 'a refused restart beside a ready Stage',
+    presses: [
+      {
+        button: 'New Launcher ready',
+        shown: 'It opens the next time you start the Launcher.',
+      },
+      {
+        button: 'Restart to update',
+        shown: 'It tries again at the next start.',
+      },
+    ],
+    state: READY_RESTARTABLE,
   },
   {
     answer: 'agreed',
@@ -126,7 +141,7 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
       },
       {
         button: 'Move to Applications',
-        shown: 'Quit this one and open that, or delete that and try again.',
+        shown: 'Quit to open it, or delete it and try again.',
       },
     ],
     state: READY_MOVABLE,
@@ -137,7 +152,7 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     presses: [
       {
         button: 'Move to Applications',
-        shown: 'Drag it to Applications yourself, and open it there.',
+        shown: 'Drag it to Applications, and open it there.',
       },
     ],
     state: MISMATCHED_MOVABLE,

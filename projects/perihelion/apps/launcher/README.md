@@ -207,13 +207,13 @@ An update that fails shows nothing, and the installed Stage stays in use. `launc
 
 The Launcher looks for a newer build of itself as often as for a newer Stage, and also while a Stage installs or plays. It takes only one that the Mac's version of macOS can run. It unpacks the new build in its own folder, and keeps it only where the app's signature is whole and its code hash, identifier, version and minimum system are the ones the Version list names. A build that is ready is checked again at the next opening. A failure shows nothing here either; `launcher.log` says `launcher_update_failed` with the reason.
 
-The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready", "New Launcher needs 180.0 MB more" or "New Launcher set aside". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it.
+The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready", "New Launcher needs 180.0 MB more" or "New Launcher set aside". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it. A download that goes on is more pressing than a Launcher that can move.
 
 **The new build takes the Launcher's place at the next start**, before a window opens. The Launcher that starts checks it once more, starts a small script that goes on by itself, and quits. The script waits for that, moves the old app aside, moves the new one in its place under the same name, and opens it.
 
 **One that was taken back never does, as far as the Launcher can know.** Where a new build is ready, the Launcher that starts asks for the Version list first, for 3 seconds at most, and deletes a build the list no longer names. Each look while it is open does the same. Without a network the list it saw last counts, so the build takes over and no start is held up. `launcher.log` says `kept_version_taken_back` with the version.
 
-**"Restart to update"** stands behind "New Launcher ready" and does the same at once. It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. Where the new build cannot take over, the Launcher stays open and says so beside the button.
+**"Restart to update"** stands behind "New Launcher ready" and does the same at once. It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. Where the new build cannot take over, the Launcher stays open and says so where the button is: in the notice, or on the page beside its buttons.
 
 **A new build counts as working once its page has answered**, which is when the page asks the Launcher for what it is to show. Only then is the old app deleted. Until then the new build looks for no update of its own.
 

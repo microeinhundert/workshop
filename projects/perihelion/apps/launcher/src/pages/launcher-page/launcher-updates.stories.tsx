@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test';
 
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
-import { DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
+import { coversNameAlone, DETAILS, openNotice } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -10,6 +10,9 @@ import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
  * What a newer Launcher looks like as it arrives, with what there is to know of it open. It has the place that says how
  * far a newer Stage is, and shares it where both are newer: the notice says one of them at a glance, and beside it each
  * has a part of its own.
+ *
+ * What is open lies over part of the name. The name is a picture, and whoever opened the notice reads the notice: so it
+ * may be covered until the pointer leaves, Escape or a press elsewhere. Whatever else is read or pressed stays free.
  */
 const meta = preview.meta({
   ...SCREEN_META,
@@ -78,6 +81,8 @@ export const BothAtOnce = meta.story({
 BothAtOnce.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 BothAtOnce.test('fits the largest window', LARGEST_WINDOW, fits);
+
+BothAtOnce.test('covers the name alone in the smallest window', SMALLEST_WINDOW, coversNameAlone);
 
 BothAtOnce.test('says that the restart closes the Stage, and how far the newer one is', async ({ canvas }) => {
   await expect(canvas.getByRole('group', DETAILS)).toHaveTextContent('Launcher 10.21.31 is ready. Restarting closes the Stage.Restart to updateStage 10.21.30 is on its way. 47.1 GB of 110.8 GB');

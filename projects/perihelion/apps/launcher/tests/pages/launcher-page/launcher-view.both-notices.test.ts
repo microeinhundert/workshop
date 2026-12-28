@@ -93,6 +93,20 @@ describe('the notice of the header, for a newer Launcher and a newer Stage', () 
       what: 'what is new before what cannot be',
     },
     {
+      glance: 'New Stage 42%',
+      launcherUpdate: LAUNCHER_MOVABLE,
+      update: STAGE_ARRIVING,
+      what: 'the Stage while it arrives, though the Launcher could be moved',
+    },
+    {
+      glance: 'New Stage unpacking',
+      launcherUpdate: LAUNCHER_MOVABLE,
+      update: UpdateState.cases.Unpacking.make({
+        version: VersionNumber.make('1.5.0'),
+      }),
+      what: 'the Stage while it is unpacked, though the Launcher could be moved',
+    },
+    {
       glance: 'Launcher can’t update',
       launcherUpdate: LAUNCHER_MOVABLE,
       update: STAGE_READY,

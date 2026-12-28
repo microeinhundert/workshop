@@ -35,6 +35,11 @@ interface NoticePart {
    * What the lines say but for their numbers, so that lines which take the place of others come anew.
    */
   readonly key: string;
+  /**
+   * What became of the last press on the button where it was refused, in its lines, which take the place of the others:
+   * none where there is nothing to say of it.
+   */
+  readonly refusal: readonly string[];
 }
 
 /**
@@ -108,14 +113,22 @@ const partIdIn = (anchor: string, place: number) => {
 };
 
 /**
- * What there is to know of one thing. Its lines name the group, so a screen reader says them with the button.
+ * What there is to know of one thing. Its lines name the group, so a screen reader says them with the button. Lines
+ * that a refusal takes the place of keep their room, so that the button stays where it was pressed.
  */
-const NoticePartView = ({ action, anchor, details }: NoticePartViewProps) => {
+const NoticePartView = ({ action, anchor, details, refusal }: NoticePartViewProps) => {
+  const isRefused = Array.isReadonlyArrayNonEmpty(refusal);
+
   return (
     <div aria-labelledby={anchor} className="notice-part" role="group">
-      <p className="notice-next" id={anchor}>
-        <Lines lines={details} />
-      </p>
+      <div className="notice-lines">
+        <p aria-hidden={isRefused} className="notice-next" id={isRefused ? undefined : anchor}>
+          <Lines lines={details} />
+        </p>
+        <p className="notice-refusal" id={isRefused ? anchor : undefined} role="status">
+          <Lines lines={refusal} />
+        </p>
+      </div>
       {action}
     </div>
   );
@@ -129,10 +142,10 @@ const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetails
   return (
     <div aria-label="Details" className="notice-details" data-shown={isShown} role="group">
       <div className="notice-panel" tabIndex={-1}>
-        {Array.map(parts, ({ action, details, key }, place) => {
+        {Array.map(parts, ({ key, ...part }, place) => {
           return (
             <Fragment key={key}>
-              <NoticePartView action={action} anchor={partIdIn(anchor, place)} details={details} />
+              <NoticePartView {...part} anchor={partIdIn(anchor, place)} />
               <Rule />
             </Fragment>
           );
@@ -150,11 +163,17 @@ const NoticeDetails = ({ anchor, copy, isShown, parts, versions }: NoticeDetails
 
 /**
  * What stands in the header on every screen: a word or a number with a label, and what there is to know beside it under
- * the pointer, with the keyboard on it or on them, and after a tap.
+ * the pointer, with the keyboard on it or on them, and after a tap. What became of a press on a button in them is shown
+ * also to a person who has gone on meanwhile.
  */
 export const Notice = ({ copy, news, parts, phase, versions, ...words }: NoticeProps): ReactElement => {
   const anchor = useId();
-  const { buttonRef, hideAfterFocus, hideAfterPointer, isShown, meetPointer, show, showUnderPointer } = useDetails();
+
+  const isRefused = Array.some(parts, ({ refusal }) => {
+    return Array.isReadonlyArrayNonEmpty(refusal);
+  });
+
+  const { buttonRef, hideAfterFocus, hideAfterPointer, isShown, meetPointer, show, showUnderPointer } = useDetails(isRefused);
 
   const partIds = Array.map(parts, (_, place) => {
     return partIdIn(anchor, place);

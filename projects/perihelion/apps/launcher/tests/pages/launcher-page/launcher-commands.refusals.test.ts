@@ -38,17 +38,17 @@ describe('refusalWords', () => {
     {
       failure: Function.constant(LauncherNotReplaced.make({})),
       name: 'a restart without a newer Launcher in its place',
-      way: 'It tries again the next time you start the Launcher.',
+      way: 'It tries again at the next start.',
     },
     {
       failure: Function.constant(LauncherNotMoved.make({})),
       name: 'a move that failed',
-      way: 'Drag it to Applications yourself, and open it there.',
+      way: 'Drag it to Applications, and open it there.',
     },
     {
       failure: Function.constant(LauncherPlaceTaken.make({})),
       name: 'a move to where another one lies',
-      way: 'Quit this one and open that, or delete that and try again.',
+      way: 'Quit to open it, or delete it and try again.',
     },
   ])('say what happened, and then how to go on after $name', ({ failure, way }) => {
     return Effect.gen(function* () {

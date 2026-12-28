@@ -31,6 +31,7 @@ const NOTICE = (
         action: null,
         details: ['Stage 10.21.30 has arrived.', 'The Launcher is unpacking it.'],
         key: 'stage-unpacking',
+        refusal: [],
       },
     ]}
     phase="stage-unpacking"

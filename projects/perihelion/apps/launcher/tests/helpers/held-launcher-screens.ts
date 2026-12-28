@@ -14,6 +14,15 @@ const ARRIVING = AppUpdateState.cases.Downloading.make({
 });
 
 /**
+ * A newer Stage that is downloaded beside what the Launcher says of itself.
+ */
+const STAGE_ARRIVING = UpdateState.cases.Downloading.make({
+  received: 47_100_000_000,
+  size: 110_800_000_000,
+  version: NEWER_STAGE,
+});
+
+/**
  * A newer Launcher that is ready.
  */
 const NEWER_READY = AppUpdateState.cases.Ready.make({
@@ -44,6 +53,11 @@ const UNMOVED = AppUpdateState.cases.SetAside.make({
 export const READY_MOVABLE = updatingLauncher(READY, LAUNCHER_MOVABLE);
 
 /**
+ * A Stage that waits to be started while a newer Launcher is ready.
+ */
+export const READY_RESTARTABLE = updatingLauncher(READY, NEWER_READY);
+
+/**
  * How far a newer Launcher can be, on the screens a person most often sees it on, and beside a newer Stage.
  */
 export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
@@ -53,18 +67,11 @@ export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
   },
   {
     name: 'a ready Stage while a newer Launcher is ready',
-    state: updatingLauncher(READY, NEWER_READY),
+    state: READY_RESTARTABLE,
   },
   {
     name: 'a playing Show while a newer Launcher is ready and a newer Stage arrives',
-    state: updating(
-      updatingLauncher(PLAYING, NEWER_READY),
-      UpdateState.cases.Downloading.make({
-        received: 47_100_000_000,
-        size: 110_800_000_000,
-        version: NEWER_STAGE,
-      }),
-    ),
+    state: updating(updatingLauncher(PLAYING, NEWER_READY), STAGE_ARRIVING),
   },
   {
     name: 'a ready Stage in a Launcher that cannot be replaced',
@@ -77,6 +84,10 @@ export const UPDATING_LAUNCHER_SCREENS: readonly HeldScreen[] = [
   {
     name: 'a playing Show in a Launcher that can move',
     state: updatingLauncher(PLAYING, LAUNCHER_MOVABLE_HOME),
+  },
+  {
+    name: 'a playing Show in a Launcher that can move while a newer Stage arrives',
+    state: updating(updatingLauncher(PLAYING, LAUNCHER_MOVABLE_HOME), STAGE_ARRIVING),
   },
   {
     name: 'a playing Show in a Launcher that moves',

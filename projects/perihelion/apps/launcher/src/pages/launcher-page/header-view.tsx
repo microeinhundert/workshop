@@ -5,7 +5,7 @@ import { copyText } from '#src/pages/launcher-page/copy-text.ts';
 import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import type { LauncherHeader } from '#src/pages/launcher-page/launcher-view.ts';
 import { ScreenButtons } from '#src/pages/launcher-page/screen-buttons.tsx';
-import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
+import type { ButtonHands, ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
 import { Button } from '#src/shared/ui/button.tsx';
 import { Figure } from '#src/shared/ui/figure.tsx';
 import { Header } from '#src/shared/ui/header.tsx';
@@ -28,7 +28,7 @@ interface HeaderViewProps {
  * worked with.
  */
 interface LauncherNoticeViewProps {
-  readonly hands: ScreenHands;
+  readonly hands: ButtonHands;
   readonly notice: LauncherNotice;
 }
 
@@ -44,6 +44,8 @@ const LauncherNoticeView = ({ hands, notice: { parts, value, ...said } }: Launch
         action: Option.isSome(action) && <ScreenButtons actions={[action.value]} hands={hands} place="notice" />,
         details,
         key,
+        // Only one part has a button, so what was refused was pressed there.
+        refusal: Option.isSome(action) ? Option.getOrElse(hands.refusal, Array.empty) : [],
       };
     }),
   };
@@ -62,7 +64,7 @@ export const HeaderView = ({ hands, header: { link, notice, start, status }, lin
   return (
     <Header
       link={Option.isSome(link) && <Button buttonRef={linkRef} isBusy={false} label={link.value} look="quiet" onPress={onReports} size="small" />}
-      notice={<LauncherNoticeView hands={hands} notice={notice} />}
+      notice={<LauncherNoticeView hands={hands.notice} notice={notice} />}
       status={Option.match(status, {
         onNone: Function.constNull,
         onSome: ({ figure, text }) => {

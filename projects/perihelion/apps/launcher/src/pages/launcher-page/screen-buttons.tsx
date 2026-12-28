@@ -2,7 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 
-import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
+import type { ButtonHands } from '#src/pages/launcher-page/screen-hands.ts';
 import type { LauncherScreen, ScreenAction } from '#src/pages/launcher-page/screen-parts.ts';
 import { Button, type ButtonLook, type ButtonSize } from '#src/shared/ui/button.tsx';
 
@@ -21,7 +21,7 @@ type LooksByRank = { readonly [Rank in ScreenAction['rank']]: ButtonLook };
  */
 interface ScreenButtonsProps {
   readonly actions: readonly ScreenAction[];
-  readonly hands: ScreenHands;
+  readonly hands: ButtonHands;
   readonly place: ButtonPlace;
 }
 
