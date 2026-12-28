@@ -5,7 +5,7 @@ import { Effect, Option, Struct } from 'effect';
 
 import { bashAfter, bashBefore, formatOutcome, type FormatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { A_CHANGED, editsProject, type Files, firstSentence, worktreeOf } from '#tests/helpers/shell-edits-project.ts';
+import { A_CHANGED, editsProject, type Files, withoutStep, worktreeOf } from '#tests/helpers/shell-edits-project.ts';
 
 /**
  * A new text for the tracked `README.md`.
@@ -15,7 +15,7 @@ const README_CHANGED: Files = {
 };
 
 /**
- * What a note says first of a call that changed `src/a.ts` with `sed` and nothing else.
+ * What a note says before its step of a call that changed `src/a.ts` with `sed` and nothing else.
  */
 const NAMES_A = Option.some('This Bash call changed a tracked file through `sed`: `src/a.ts`');
 
@@ -40,15 +40,15 @@ const callIn = (folder: string, command: string): AgentCall => {
 };
 
 /**
- * The first sentence of the note the project's Policies gave the agent after a Bash call, while which the given writes
- * were made; none where they gave none.
+ * The note the project's Policies gave the agent after a Bash call, without its step, while which the given writes were
+ * made; none where they gave none.
  */
 const noteAfter = Effect.fnUntraced(function* <Failure, Requirements>(project: FormatProject, call: AgentCall, writes: Effect.Effect<void, Failure, Requirements>) {
   yield* formatOutcome(project, bashBefore(call.from, call.command));
   yield* writes;
   const outcome = yield* formatOutcome(project, bashAfter(call.to, call.command));
 
-  return Option.map(outcome.verdict.context, firstSentence);
+  return Option.map(outcome.verdict.context, withoutStep);
 });
 
 layer(SESSION_STATE_LAYER)('shell-edits in another checkout than the session', (it) => {

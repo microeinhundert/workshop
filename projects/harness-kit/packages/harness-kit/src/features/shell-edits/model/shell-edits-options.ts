@@ -18,13 +18,13 @@ export const ShellEditsOptionsSchema = Schema.Struct({
   editors: Schema.Array(Schema.NonEmptyString)
     .annotate({
       description:
-        'The programs, by their name without a folder, that make every tracked file a Bash call changed count as edited through code when the line runs one; a formatter, git, a package manager or a build stays off the list, since what they write is meant. A stream editor that only filters (`sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`) does not count, unless the line also writes into a file and moves or copies that one onto a changed file, and `tee`, `sponge` and a stream editor in place (`sed -i`) count for the files they are given alone. A redirection (`>`, `>>`) onto a tracked file counts whatever the line runs.',
+        'The programs, by their name without a folder, that make every tracked file a Bash call changed count as edited through code when the line runs one; a formatter, git, a package manager or a build stays off the list, since what they write is meant. A stream editor that only filters (`sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`) does not count, unless the line also writes into a file and moves or copies that one onto a changed file, and `tee`, `sponge` and a stream editor in place (`sed -i`) count for the files they are given alone. Where the line does not tell what wrote a file, the note names the first of these programs on the line that can have written it, and says that it may have changed the file. A redirection (`>`, `>>`) onto a tracked file counts whatever the line runs.',
       examples: [['python3', 'node', 'sed', 'perl']],
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_EDITORS))),
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
-      description: "The step the note gives, in place of the kit's own.",
+      description: "The step the note gives, in place of the kit's own, also where it says that an editor may have changed the files.",
       examples: ['Edit files with the Edit and Write tools, so the formatter and the review see the change.'],
     }),
   ),
