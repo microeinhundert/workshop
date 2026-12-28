@@ -1,7 +1,7 @@
 import { applyMdxPreset } from 'fumadocs-mdx/config';
 
 import { rehypeCellLabels } from '#src/app/vite/cell-labels.ts';
-import { rehypeCodeBreaks } from '#src/app/vite/code-breaks.ts';
+import { rehypeTableBreaks } from '#src/app/vite/table-breaks.ts';
 import { PACKAGE_MANAGER_TABS } from '#src/shared/model/package-managers.ts';
 
 /**
@@ -23,8 +23,8 @@ export const DOCS_POSTPROCESS = {
  * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from the source text,
  * so the project writes those literals and cannot spread options): code blocks highlighted by Shiki in themes that keep
  * WCAG AA contrast, a `text` block shown as written, an `npm` code block turned into tabs for the package managers, the
- * cells of a table labelled for where it is narrow and their code broken where a reader would, and the project's remark
- * plugins.
+ * cells of a table labelled for where it is narrow and their code and names broken where a reader would, and the
+ * project's remark plugins.
  */
 export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
   return applyMdxPreset({
@@ -38,7 +38,7 @@ export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
         light: 'github-light-high-contrast',
       },
     },
-    rehypePlugins: [rehypeCellLabels, rehypeCodeBreaks],
+    rehypePlugins: [rehypeCellLabels, rehypeTableBreaks],
     remarkNpmOptions: {
       packageManagers: [...PACKAGE_MANAGER_TABS],
       persist: {

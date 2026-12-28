@@ -172,20 +172,45 @@ a[data-active] {
 }
 
 /**
+ * A short name goes to the next line whole, but for a table of two columns on the narrowest phone, whose columns may be
+ * narrower than the name. There the space beside the text gives way a little as well.
+ */
+.prose .short-name-break {
+  display: none;
+}
+
+@container (width < 20rem) {
+  .prose table:not(:has(th:nth-child(3))) {
+    & :is(th, td) {
+      padding-inline: 0.5rem;
+    }
+
+    & .short-name-break {
+      display: inline;
+    }
+  }
+}
+
+/**
  * A narrow table has no room for three columns or more: each row stands as a record of its own, its name first, then
  * its values, each after the head of its column (`rehypeCellLabels`), then what it says. The heads stay for a screen
- * reader. In a table of two columns a name is as wide as it needs to be, as long as it leaves the other column the larger
- * half. A part that is still too long, with nothing to break at, breaks anywhere instead of scrolling sideways.
+ * reader. A part that is too long, with nothing to break at, breaks anywhere instead of scrolling sideways.
  */
 @container (width < 40rem) {
   .prose table code {
     overflow-wrap: anywhere;
   }
 
+  /**
+   * In a table of two columns the name of a row is as wide as it needs to be, as long as it leaves the other column the
+   * larger half: a longer one breaks between its words, and none is narrower than its longest word.
+   */
   .prose table:not(:has(th:nth-child(3))) td:first-child code {
     display: inline-block;
-    width: max-content;
-    max-width: 40cqi;
+    width: 40cqi;
+    min-width: min-content;
+    max-width: max-content;
+    overflow-wrap: normal;
   }
 
   .prose table:has(th:nth-child(3)) {
@@ -238,7 +263,7 @@ a[data-active] {
 
 /**
  * In a wider one each column keeps the room of a short word, the name of a row stays on one line, and a value breaks only
- * between its parts, where `rehypeCodeBreaks` offers it. The breaks inside a long name serve the sentences of the last
+ * between its parts, where `rehypeTableBreaks` offers it. The breaks inside a long name serve the sentences of the last
  * column alone: every other column keeps a name whole.
  */
 @container (width >= 40rem) {
