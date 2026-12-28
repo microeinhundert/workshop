@@ -2,7 +2,7 @@ import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { measureCutOff, measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measurePageWidth, measureSplitWords, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -37,6 +37,17 @@ export const READING_WIDTHS = [
   },
   {
     width: DESKTOP_WIDTH,
+  },
+];
+
+/**
+ * The widths a table is read at: beside those of a page, an upright tablet's, where the sidebar leaves the page less
+ * room than a wide phone has.
+ */
+export const TABLE_WIDTHS = [
+  ...READING_WIDTHS,
+  {
+    width: 768,
   },
 ];
 
@@ -137,10 +148,10 @@ export const widthProblems = Effect.fn('widthProblems')(function* (context: Brow
 }, Effect.scoped);
 
 /**
- * The tables, and the command of the landing page, that the page at the URL in the context cuts at the edge of their
- * box, named by its path.
+ * What is wrong with the tables of the page at the URL in the context, named by its path: one that is cut at the edge
+ * of its box, as the command of the landing page may be too, and code in one that breaks inside a word.
  */
-export const cutOffProblems = Effect.fn('cutOffProblems')(function* (context: BrowserContext, url: string, path: string) {
+export const tableProblems = Effect.fn('tableProblems')(function* (context: BrowserContext, url: string, path: string) {
   const page = yield* scopedPage(context, url);
 
   const cut = yield* measured({
@@ -150,7 +161,18 @@ export const cutOffProblems = Effect.fn('cutOffProblems')(function* (context: Br
     url,
   });
 
-  return Array.map(cut, (problem) => {
+  const split = yield* measured({
+    awaited: 'the words split in the code of its tables',
+    measure: measureSplitWords,
+    page,
+    url,
+  });
+
+  const splitTexts = Array.map(split, (code) => {
+    return `${code} breaks inside a word`;
+  });
+
+  return Array.map(Array.appendAll(cut, splitTexts), (problem) => {
     return `/${path}: ${problem}`;
   });
 }, Effect.scoped);
