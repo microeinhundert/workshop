@@ -2,7 +2,7 @@
 
 Adds to the root `AGENTS.md`.
 
-- **Layering**: Turborepo's boundaries tag the package `library`. It depends only on `effect` and `@microeinhundert/effect-kit`, and imports no Node.js module in `src/`, because it runs in Cloudflare Workers.
+- **Layering**: it depends only on `effect` and `@microeinhundert/effect-kit`, and imports no Node.js module in `src/`, because it runs in Cloudflare Workers.
 - **The entry**: `src/app/sentry.ts` is the entry that the `exports` map points `.` at. Each module goes in `src/shared/lib/<module>.ts` and holds one concern. A module's failure classes go in `sentry-failures.ts`. Export only what a program needs from the entry; the client's internals stay unexported.
 - **Wire shapes**: events, envelopes, logs and transactions are encoded through the schemas in `sentry-event.ts`, `sentry-log.ts` and `sentry-envelope.ts`. When Sentry adds a field, add it to the schema there; never build JSON by hand. Ids are branded (`house/require-branded-ids`).
 - **The official SDK as the reference**: option names, defaults and behaviour follow `@sentry/core`, as listed in the README. A difference from it is written in the README.
@@ -12,4 +12,3 @@ Adds to the root `AGENTS.md`.
   - `runWithSentry(effect, options, answer)` runs an effect under the layer, closes the layer, and returns the envelopes sent.
   - Failure classes for tests go in `tests/helpers/stand-in-failures.ts`.
   - The aspects of the entry are tested in `tests/app/sentry.<aspect>.test.ts`, and each module in `tests/shared/lib/<module>.test.ts`.
-  - `npm run test:coverage` fails below 90% of lines, branches or functions.

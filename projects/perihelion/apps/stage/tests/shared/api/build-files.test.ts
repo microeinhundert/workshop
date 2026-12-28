@@ -27,9 +27,9 @@ const AS_BUILT = [
 ];
 
 /**
- * Many more response files than are moved at once.
+ * Three times as many response files as are moved at once.
  */
-const MANY_RESPONSES = Array.makeBy(200, (index) => {
+const MANY_RESPONSES = Array.makeBy(48, (index) => {
   return `Unit${index}.cpp.o.rsp`;
 });
 

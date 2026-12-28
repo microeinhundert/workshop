@@ -1,5 +1,7 @@
 import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 
+import { type ProseLine, proseLines } from '#src/shared/lib/prose-lines.ts';
+
 /**
  * A reference to a section of a document: the document as written (empty for the document that holds a link), the
  * anchor, and the line it stands on, numbered from 1.
@@ -9,11 +11,6 @@ export interface SectionReference {
   readonly line: number;
   readonly target: string;
 }
-
-/**
- * The start of a code fence, which opens or closes a code block.
- */
-const FENCE = /^\s*(?:```|~~~)/u;
 
 /**
  * An ATX heading: its text, without the closing hashes.
@@ -56,60 +53,6 @@ const TAG = /<[^>]+>/gu;
  * numbers, connector punctuation, spaces and hyphens.
  */
 const DROPPED = /[^\p{L}\p{M}\p{N}\p{Pc} -]/gu;
-
-/**
- * The lines of a document outside its code blocks, each with its number from 1.
- */
-interface ProseLine {
-  readonly line: number;
-  readonly text: string;
-}
-
-/**
- * Where the reading of a document stands after a line: inside a code block or not, and the prose lines so far.
- */
-interface Reading {
-  readonly inFence: boolean;
-  readonly prose: readonly ProseLine[];
-}
-
-/**
- * Reads one line of a document: a fence opens or closes a code block, and a line outside one is prose.
- */
-const readLine = (reading: Reading, prose: ProseLine): Reading => {
-  if (FENCE.test(prose.text)) {
-    return {
-      ...reading,
-      inFence: !reading.inFence,
-    };
-  }
-
-  if (reading.inFence) {
-    return reading;
-  }
-
-  return {
-    ...reading,
-    prose: Array.append(reading.prose, prose),
-  };
-};
-
-/**
- * The lines of a document outside its code blocks.
- */
-const proseLines = (text: string): readonly ProseLine[] => {
-  const start: Reading = {
-    inFence: false,
-    prose: [],
-  };
-
-  return Array.reduce(String.split(text, '\n'), start, (reading, line, index) => {
-    return readLine(reading, {
-      line: index + 1,
-      text: line,
-    });
-  }).prose;
-};
 
 /**
  * The anchor GitHub gives a heading's text, before a repeated one is numbered.
@@ -264,6 +207,87 @@ export const sectionCitations = (text: string): readonly SectionReference[] => {
     }),
     SECTION_CITATION,
   );
+};
+
+/**
+ * A section named by a quotation: the quoted text, the document as written before it (empty where none is), whether
+ * that is the target of a link, and the line.
+ */
+export interface QuotedSection {
+  readonly isLink: boolean;
+  readonly line: number;
+  readonly section: string;
+  readonly target: string;
+}
+
+/**
+ * A document, as the target of a link or as a path, with a quotation behind a comma or in parentheses right after it.
+ */
+const QUOTED_AFTER_DOCUMENT = /(?:\]\(([^)\s#]+\.mdx?)\)|([\w@.-][\w@./-]*\.mdx?)`?)(?:,? \(|, )["“]([^"”]+)["”]/gu;
+
+/**
+ * A quotation alone in parentheses that starts as a heading does, with a capital letter.
+ */
+const QUOTED_ALONE = /\(["“](\p{Lu}[^"”]*)["”]\)/gu;
+
+/**
+ * The quotations of a line that stand right after a document.
+ */
+const quotedAfterDocument = ({ line, text }: ProseLine): readonly QuotedSection[] => {
+  return pipe(
+    text,
+    String.matchAll(QUOTED_AFTER_DOCUMENT),
+    Array.fromIterable,
+    Array.flatMap((match) => {
+      return Option.toArray(
+        Option.all({
+          isLink: Option.some(Predicate.isNotUndefined(match[1])),
+          line: Option.some(line),
+          section: Option.fromUndefinedOr(match[3]),
+          target: Option.fromUndefinedOr(match[1] ?? match[2]),
+        }),
+      );
+    }),
+  );
+};
+
+/**
+ * The quotations of a line that stand alone in parentheses, as links to the document itself.
+ */
+const quotedAlone = ({ line, text }: ProseLine): readonly QuotedSection[] => {
+  return pipe(
+    text,
+    String.replaceAll(CODE_SPAN, ''),
+    String.matchAll(QUOTED_ALONE),
+    Array.fromIterable,
+    Array.flatMap((match) => {
+      return Option.toArray(
+        Option.all({
+          isLink: Option.some(true),
+          line: Option.some(line),
+          section: Option.fromUndefinedOr(match[1]),
+          target: Option.some(''),
+        }),
+      );
+    }),
+  );
+};
+
+/**
+ * The quotations of a document that may name a section by its heading's text: one right after a document, which may be
+ * a section of it, and one alone in parentheses, which may be a section of the document itself.
+ */
+export const quotedSections = (text: string): readonly QuotedSection[] => {
+  return Array.flatMap(proseLines(text), (prose) => {
+    return Array.appendAll(quotedAfterDocument(prose), quotedAlone(prose));
+  });
+};
+
+/**
+ * Whether a document has a heading of a text, read as its anchor is made: without upper case, punctuation and markup.
+ */
+export const hasHeading = (text: string, heading: string): boolean => {
+  return Array.contains(headingAnchors(proseLines(text)), slug(heading));
 };
 
 /**

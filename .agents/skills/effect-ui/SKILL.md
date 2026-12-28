@@ -5,7 +5,7 @@ description: Playbook for writing, reviewing or refactoring a frontend on Effect
 
 # Effect UI playbook
 
-`node_modules/` is the repository root's. Read the installed documentation first, since it matches the installed version and wins over this file: `node_modules/@effect/ui/AGENTS.md` and `ai-docs/src/10_ui/` (one runnable example per topic, `index.md` for the rules), `node_modules/@effect/ui-kit/AGENTS.md` and `ai-docs/`, then the source under `node_modules/@effect/ui/src/`. Which kit component to build on before hand-writing a widget is [`.agents/rules/effect-ui.md`](../../rules/effect-ui.md); how a project composes its pages and which primitives wrap the kit is in its own skill (in `projects/<project>/.agents/skills/`) and its `ARCHITECTURE.md`. The Effect-side patterns (commands as `Command.Service`, `Effect.run*` placement, layers) are in the [`effect`](../effect/SKILL.md) playbook; this file does not repeat them.
+`node_modules/` is the repository root's. Read the installed documentation first, since it matches the installed version and wins over this file: `node_modules/@effect/ui/AGENTS.md` and `ai-docs/src/10_ui/` (one runnable example per topic, `index.md` for the rules), `node_modules/@effect/ui-kit/AGENTS.md` and `ai-docs/`, then the source under `node_modules/@effect/ui/src/`. Which kit component to build on before hand-writing a widget is [`.agents/rules/effect-ui.md`](../../rules/effect-ui.md); how a project composes its pages and which primitives wrap the kit is in its own skill, where it has one (in `projects/<project>/.agents/skills/`). The Effect-side patterns (commands as `Command.Service`, `Effect.run*` placement, layers) are in the [`effect`](../effect/SKILL.md) playbook; this file does not repeat them.
 
 Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: code is plain `.ts` view functions, and a `.tsx` file does not compile.
 
@@ -63,8 +63,6 @@ No `…Skeleton` components (`house/no-skeleton-components`). A component draws 
 2. While nothing is loaded, `Placeholder.of` shows values built by `Placeholder.make` from the query's own success Schema, inside a `LoadingRegion` with its label (the UI package's `loading` and `placeholder` primitives), each leaf in `LoadingText`, `LoadingImage`, and so on.
 3. While loaded content is fetched again, pass `isWaiting`: the region is busy but live, so focus and presses keep working.
 4. A typed failure maps to its copy and shows only while no page was ever loaded; an empty listing shows explicit empty copy.
-
-A project's own skill names its worked examples and the full pattern.
 
 ## Testing with TestHost
 

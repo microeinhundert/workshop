@@ -12,7 +12,8 @@ layer(NodeServices.layer)('The Generator steps', (it) => {
       const workspace = yield* packageRoot(import.meta.dirname);
       const steps = yield* generatorSteps(path.join(workspace, 'Source'));
 
-      assert.includeMembers(steps, ['Materials', 'ShowCollection', 'StageMap']);
+      // `EffectMaterials` is registered on an indented line.
+      assert.includeMembers(steps, ['EffectMaterials', 'Materials', 'ShowCollection', 'StageMap']);
       assert.notInclude(steps, 'Map');
     });
   });

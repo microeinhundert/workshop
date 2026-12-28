@@ -1,8 +1,8 @@
 # Scripts
 
-- **`lint:rule`** (`scripts/lint-rule-command.ts`) lints every workspace package with a configuration of its own once, whatever the number of rules, since Oxlint's command line cannot switch on one plugin rule alone. A run over the whole workspace took 2m07s on four cores, longer than an agent's two-minute tool call, so name the packages you changed: `npm run lint:rule -- house/no-throw @microeinhundert/atlas-site`.
+- **`lint:rule`** (`scripts/lint-rule-command.ts`) lints every workspace package with a configuration of its own once, whatever the number of rules, since Oxlint's command line cannot switch on one plugin rule alone. A run over the whole workspace takes about two minutes (1m42s to 2m07s on four cores): name the packages the rule touches (`npm run lint:rule -- house/no-throw @microeinhundert/atlas-site`), or run the sweep [in the background](../../../docs/agents/commands-and-permissions.md) with its output in a file.
   - Packages are named by package name (two projects may each have a `site` folder); an argument that is a package's name names a package, every other names a rule, and one that is neither fails the run.
-  - Exemptions apply, so the rule has to be enabled in the configuration first (step 3).
+  - Exemptions apply, so the rule has to be enabled in the configuration first (step 3 of [Adding a rule](adding-a-rule.md)).
   - A project's rule (`acme/no-bare-ignore-in-client-module`) reports in the packages whose configuration enables it; the run fails on a rule that is neither a house rule nor turned on by any chosen package, so a misspelled rule fails instead of printing 0 reports.
   - It exits with 1 for a rule that is not known, and with 2 when a lint could not run or printed no usable report, as `lint:fix` does.
   - `--quiet` leaves out the progress lines on standard error; each `linted <package>` line ends with the time that package took, so the slow package of a sweep is the longest one (#1974).
@@ -10,7 +10,7 @@
   - It prints what no fix could repair and exits with 1 when there is any, or when the fixes of a package did not settle.
   - It exits with 2 when a lint could not run or a file does not parse, which leaves the packages under way as they are then, fixed in part and perhaps not formatted.
   - Suggested fixes can change behavior: review the diff.
-  - A run over every package takes several minutes and an agent's tool call then moves it to the background without saying so: name the packages, or run it in the background with its output in a file.
+  - A run over every package takes several minutes: name the packages, or run it in the background as a sweep of `lint:rule`.
 - **`house-lint`** (`src/app/cli.ts`) is every package's `lint` script. Oxlint prints nothing on success when it detects a coding agent, so the bin prints one line itself (`Lint passed: 0 problems.`), and a clean run differs from one that never started.
   - It pipes Oxlint's report and writes it out unchanged (asking for colours with `FORCE_COLOR` when its own standard output is a terminal), then, on a failure, lists the names and modules TypeScript cannot resolve (`unresolvedNames` of `src/features/lint-runs/lib/unresolved-names.ts`, read from the compact and the graphical format) above the failure line: one missing import otherwise buries its `TS2304` among dozens of `no-unsafe-*` and `effecttsgo(…)` reports (#2215).
   - A bare `npx vp lint --fix` fails with `Failed to load config` and a message naming the command to use.

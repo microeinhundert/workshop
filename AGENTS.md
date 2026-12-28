@@ -18,6 +18,8 @@ Follow the majority convention in all code: before writing, find how the codebas
 - **A denial is final.** Do not reach a denied command or edit another way, and do not run for an agent what was refused to it: say what you needed. `harness.config.ts`, its modules in `tooling/harness/` and the settings are the owner's to edit.
 - **ES modules only**, never CommonJS, in one-off commands and scratch scripts too.
 - **A project's name stays in its folder**, but for the consumption points of [`workspace-checks.config.ts`](workspace-checks.config.ts).
+- **Nothing goes to the internet that the task does not need**, and what listens stays on the loopback address: a run, a test or a tool started here has its telemetry off and reaches no live service to prove something (a stand-in on `127.0.0.1` does).
+- **Docs move with the public surface.** A change to what users meet (a command or flag, a configuration key, an export, a behaviour a page states) updates every hand-written page and `README.md` that covers it, in the same change.
 - **A commit's subject and a pull request's title read `type(scope): description`**, the scope left out for a change across the repository; a hook refuses any other commit. The types and scopes: [Commits](docs/conventions/commits.md).
 - **One ticket, one session**, which ends when its ticket does. It decides what is technical itself, and asks the owner only when it is blocked, once.
 - **`npm run -s workspace:check` passes after every commit**; the root check is CI's, on the pull request.
@@ -32,13 +34,15 @@ Each topic has one file, which holds its rules in full; the line says when it is
 - **The owner says that a pull request has merged**: [Work tracking](docs/agents/work-tracking.md#after-a-merge-into-main), before any other work.
 - **The first shell command, script or edit of a session**: [Commands and permissions](docs/agents/commands-and-permissions.md), what is refused and why, merging, and the traps of the shell, searching, waiting, editing and shelving work.
 - **Any code, test, `package.json` or `README.md`**: [Code conventions](docs/conventions.md), a short core that holds for every change and an index that says when the reference of each topic is due.
+- **A change to a published package or to the documentation site**: [Releases](docs/conventions/releases.md), the changeset it needs and how its version comes about.
 - **Adding, moving or renaming a workspace, a package or a project, or naming one project outside its folder**: [Repository structure](docs/agents/repository-structure.md).
-- **Anything a user sees**: [User interface](docs/agents/user-interface.md), the craft bar, its rules and the gestalt principles. Before a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, also [`.agents/rules/effect-ui.md`](.agents/rules/effect-ui.md).
-- **Handing work to an agent, or being one**: [Delegation](docs/agents/delegation.md), which agent takes what, the brief, the channels and the Effect audit.
+- **Anything a user sees**: [User interface](docs/agents/user-interface.md), the craft bar, its rules and the gestalt principles. Before a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, also [`.agents/rules/effect-ui.md`](.agents/rules/effect-ui.md). Before a story or its test, in any workspace, [Working on stories](apps/storybook/AGENTS.md#working-on-stories-in-any-workspace).
+- **Anything a user reads to learn a product** (a page of a docs site, a README's usage, an example): the `writing-user-docs` skill, and for a docs site [what every project's docs hold to](apps/docs/AGENTS.md#what-every-projects-docs-hold-to).
+- **Handing work to an agent, being one, or cutting work into pieces that could run side by side**: [Delegation](docs/agents/delegation.md), which agent takes what, when side by side ends sooner, the brief, the channels and the Effect audit.
 - **Any change to Effect code**: the `effect` skill, and [the audit](docs/agents/delegation.md#the-effect-audit) before it is committed.
 - **A question about how the code hangs together, or a change to skills, rules, hooks, MCP servers, `turbo.json` or an install, or a design to model-check**: [Tools of an agent](docs/agents/tools.md), CodeGraph first.
 - **Git in a worktree, or an agent's worktree**: [Worktree agents](docs/agents/worktree-agents.md).
-- **Parallel work or a heavy step on the owner's Mac**: [The owner's Mac](docs/agents/owners-mac.md), which carries at most three sessions or agents that build or test.
+- **Parallel work or a heavy step on the owner's Mac, or a `git` or another `/usr/bin` tool that fails there**: [The owner's Mac](docs/agents/owners-mac.md), which carries at most three sessions or agents that build or test.
 - **Being given an issue, asking the owner anything, or telling them anything**: [The loop](docs/agents/loop.md), since the owner works through issues alone: the states, the one signal that an issue needs them, the form of a question, and the dispatcher that starts the sessions.
 - **Reading or writing an issue**: [Issue tracker](docs/agents/issue-tracker.md) (GitHub's REST endpoints through `gh api`) and its [Triage labels](docs/agents/triage-labels.md).
 - **A commit the hook refused or did not check, or a session branch whose pull request has merged**: [Git workflow](docs/agents/git-workflow.md), which goes on without a force push.

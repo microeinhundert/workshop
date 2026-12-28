@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 
-import { linkedDocument, sectionAnchors, sectionCitations, sectionLinks } from '#src/features/docs/lib/section-citations.ts';
+import { hasHeading, linkedDocument, quotedSections, sectionAnchors, sectionCitations, sectionLinks } from '#src/features/docs/lib/section-citations.ts';
 
 describe('Section citations', () => {
   it('names the anchor of each heading as GitHub does, and each explicit anchor, leaving out the headings of a code block', () => {
@@ -69,6 +69,47 @@ describe('Section citations', () => {
         target: 'kit/AGENTS.md',
       },
     ]);
+  });
+
+  it('finds the quotations right after a document, linked or named, and those alone in parentheses', () => {
+    const quoted = quotedSections(unindent`
+      Read [the kit](kit/README.md), "Usage", and \`kit/AGENTS.md\` ("Tests").
+
+      It holds here too ("Releasing"), but not ("in passing").
+    `);
+
+    assert.deepStrictEqual(quoted, [
+      {
+        isLink: true,
+        line: 1,
+        section: 'Usage',
+        target: 'kit/README.md',
+      },
+      {
+        isLink: false,
+        line: 1,
+        section: 'Tests',
+        target: 'kit/AGENTS.md',
+      },
+      {
+        isLink: true,
+        line: 1,
+        section: 'Tests',
+        target: '',
+      },
+      {
+        isLink: true,
+        line: 3,
+        section: 'Releasing',
+        target: '',
+      },
+    ]);
+  });
+
+  it('knows a heading by its text, whatever its case and markup', () => {
+    const text = '# Kit\n\n## The `check` command\n';
+
+    assert.deepStrictEqual([hasHeading(text, 'the check command'), hasHeading(text, 'check')], [true, false]);
   });
 
   it('resolves a link against the folder of the document that holds it, and an empty target to the document itself', () => {
