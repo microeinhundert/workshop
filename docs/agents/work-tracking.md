@@ -27,13 +27,35 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **One watch command either way**: `gh pr checks <number> --watch --fail-fast` in the Bash tool's `run_in_background`, started after each push. With Auto-fix it is there for the green run, which Auto-fix does not report. Once it is green, the waiter of [Issue tracker](issue-tracker.md#a-tickets-own-pull-request) reports the merge. Leave the app's `auto_archive_on_close` off: it would end the session at the merge, before step 7.
    - **A conflict** with the base is resolved on your branch with the `reconcile` skill, then pushed.
    - **A review comment** is answered like a failure: fix what holds, say why for what does not, push and wait again.
-   - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed. `Coverage` is missing until the tests are through, since GitHub adds that job only then: wait again. Where no check is listed at all, CI has not started yet, or the pull request conflicts with its base and never will: merge the base into your branch.
+   - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed. `Coverage` is missing until the tests are through, since GitHub adds that job only then: wait again. Where no check is listed at all, CI has not started yet, or the pull request conflicts with its base and never will: merge the base into your branch (but never into that of a [release pull request](#a-low-risk-pull-request)).
    - **Red**: read the failed job's log, fix it, push and wait again, at most three rounds; after the third, you are [blocked](#when-to-ask). A failure your change cannot reach is run again once and filed as a papercut.
    - **A wrong title** is corrected by editing it: the job `Title`, run again by hand, reads the old one.
-6. **Merge and close.** Into the spec's branch, merge the pull request yourself, squashed, in the form [Commands and permissions](commands-and-permissions.md) gives. GitHub closes an issue only on a merge into `main`, so close the ticket by hand: its boxes ticked, a comment with what was built, the tests that cover it, what is unverified and the pull request, and [the issues that lean on it](#closing-an-issue) corrected. A pull request into `main` is the owner's to merge: once it is green, say so on the ticket with ["Ready to merge"](loop.md#a-sessions-comments), and go on waiting for the merge.
+6. **Merge and close**, once it is green. A merge of yours is squashed, in the form [Commands and permissions](commands-and-permissions.md) gives.
+   - **Into the spec's branch**, merge the pull request yourself. GitHub closes an issue only on a merge into `main`, so close the ticket by hand: its boxes ticked, a comment with what was built, the tests that cover it, what is unverified and the pull request, and [the issues that lean on it](#closing-an-issue) corrected.
+   - **Into `main`, a [low-risk](#a-low-risk-pull-request) one**: merge it yourself, and put the same comment on the ticket, which is how the owner hears of it.
+   - **Into `main`, any other** is the owner's to merge: say so on the ticket with ["Ready to merge"](loop.md#a-sessions-comments), and go on waiting for the merge.
 7. **Clean up after the merge, and end.** After a merge into `main`, do what [After a merge into main](#after-a-merge-into-main) says. Then [start the sessions](#starting-a-tickets-session) of the issues that are free now, remove your worktree on the Mac (as [Worktree agents](worktree-agents.md) says of the disk) and your branch on the remote, and name the sessions you started in your `## Session` comment. A pull request that was closed unmerged gets a comment on its ticket saying so, and the same clean-up.
    - **Archive yourself as the last act**, since no setting does it: the app's archiving at the merge is off, because it would cut this step short. On the Mac call `mcp__ccd_session_mgmt__archive_session` with `"self"`, which ends the conversation; in a cloud session `archive_session` with your own id, as `get_session` gives it. The owner has agreed to this for every session that finished its ticket (#3342). A session that asked a question and ended archives itself the same way: the answer starts a new one.
    - **Before it, make sure nothing of yours is left**: no worktree, no branch on the remote that is merged or closed, no background command, no `in-progress` on an issue you no longer hold.
+
+### A low-risk pull request
+
+A ticket's session merges its own pull request into `main` when both of these hold. The owner merges every other one.
+
+**The `merge-target` Policy finds it low-risk**, by what GitHub answers when you run the merge:
+
+- **Tested as it will land**: `Tasks`, `Coverage`, `Workflows` and `Title` passed on its head commit, and its branch holds `main`'s tip.
+- **Small**: it changes 1 to 15 files and at most 300 lines, added and deleted ones together.
+- **Unopposed**: no reviewer's last word asks for changes.
+- **Unguarded**: it changes no file that instructs an agent, decides what one may do or checks its work, none that says what is installed or released, and none that CI cannot run. `LOW_RISK` in `tooling/harness/low-risk-merge.ts` lists the paths; a file moved out of one counts too.
+- **No release**: a release pull request, on `changeset-release/<name>`, is always the owner's. The release workflow opens it and rewrites its branch, and no check ever runs on it: push nothing to it, wait for no check there, and hand it over as the `releasing` skill ([Releases](../conventions/releases.md)) says.
+
+**You find nothing against it**, in what no Policy sees:
+
+- **Nothing in it is judged by eye**, such as an interface, a scene or a picture.
+- **It was reviewed with fresh context**, by Claude Code's own `code-review` skill, and no finding is left.
+
+A refusal names the first rule that is broken. Where the branch is behind `main` or a check has yet to pass, mend that, wait for green and merge the new head commit. Where it is any other rule, the pull request is the owner's.
 
 ### A small fix
 

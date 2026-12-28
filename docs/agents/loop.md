@@ -14,7 +14,7 @@ A label is both the instruction to the agents and the status for the owner ([Tri
 | `ready-for-agent`                                           | Decided and free, once no blocker is open     | The dispatcher, or a session at its end |
 | `ready-for-agent` and `in-progress`                         | A session holds it                            | That session                            |
 | `ready-for-human`, assigned to the owner                    | A step only the owner can take, with its text | The owner                               |
-| Open, assigned to the owner, with "Ready to merge"          | Its pull request into `main` is green         | The owner, with the merge               |
+| Open, assigned to the owner, with "Ready to merge"          | Its pull request into `main` waits for them   | The owner, with the merge               |
 | Closed                                                      | Done, or will not be done, with the reason    | Nobody                                  |
 
 **One signal says "this needs you": the issue is assigned to the owner.** A session assigns it with the comment that says what is needed, and takes the assignment off when it goes on. The owner's list of assigned issues is the whole inbox, and nothing outside it waits for them.
@@ -40,7 +40,7 @@ A label is both the instruction to the agents and the status for the owner ([Tri
   Several open decisions go into one comment, each with its own recommendation and options. Then the label `needs-info` takes the place of `ready-for-agent` and `in-progress`, the issue is assigned to the owner, and the session ends.
 
 - **Silence means wait.** A product decision is never assumed, and a question is never asked again or chased.
-- **"Ready to merge"** is one comment with the pull request, what changes for users, the decisions made and what is unverified, with the issue assigned to the owner. It names the order too: the other pull requests that wait for the owner and change a file this one changes ([Issue tracker](issue-tracker.md#a-tickets-own-pull-request)), and which of them to merge first, the older one unless one builds on the other.
+- **"Ready to merge"**, for a pull request into `main` that is not [low-risk](work-tracking.md#a-low-risk-pull-request), is one comment with the pull request, what changes for users, the decisions made and what is unverified, with the issue assigned to the owner. It names the order too: the other pull requests that wait for the owner and change a file this one changes ([Issue tracker](issue-tracker.md#a-tickets-own-pull-request)), and which of them to merge first, the older one unless one builds on the other.
 
 ## What a session does with an issue
 
@@ -63,7 +63,7 @@ Two scheduled tasks start the sessions, one in the cloud and one on the owner's 
    - a `ready-for-agent` issue with no open blocker and without `in-progress`.
 4. **Keep to your machine.** The cloud's run leaves every issue with `runs-on-mac`; the Mac's run takes only those.
 5. **Start a session for each**, oldest first, up to the cap: in the cloud **three** sessions that hold an issue at once, on the Mac what [The owner's Mac](owners-mac.md) carries. One that [forms a chain](delegation.md#side-by-side-or-one-after-another) with an issue in progress waits for it. Put `in-progress` on the issue before you start its session ([Work tracking](work-tracking.md#starting-a-tickets-session)). Where no tool of yours starts a session, take the oldest one yourself and leave the rest for the next run.
-   - **At five pull requests into `main` that wait for the owner, begin nothing new**: no session for a new issue, and none for a ticket of a spec that has no ticket closed or `in-progress` yet. What is begun is finished: answered questions, the remaining tickets of a spec under way, a failed `main`. More pull requests than the owner merges only pile up and conflict.
+   - **At five pull requests into `main` that wait for the owner, begin nothing new**: no session for a new issue, and none for a ticket of a spec that has no ticket closed or `in-progress` yet. What is begun is finished: answered questions, the remaining tickets of a spec under way, a failed `main`. More pull requests than the owner merges only pile up and conflict. A [low-risk](work-tracking.md#a-low-risk-pull-request) one does not count: its session merges it, and where that session is gone, the one you start in its place (6) does.
 6. **Restart what stalled, once.** An `in-progress` issue whose session no longer runs, that has no open pull request with a check still running, and that was quiet for two hours gets a new session, with a line in its `## Session` comment that says so. One that stalls a second time is asked about as a question: what happened, twice, and what you recommend.
 7. **Clear what sessions left behind.** A session that is idle while its issue is closed, or `needs-info`, has ended without archiving itself: archive it, and on the Mac remove a worktree whose branch is merged, as [Worktree agents](worktree-agents.md) says of the disk. Never one that still runs.
 8. **End**, archiving yourself ([Work tracking](work-tracking.md), step 7). Nothing is reported where nothing needs the owner.
