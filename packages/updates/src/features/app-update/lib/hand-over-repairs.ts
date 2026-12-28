@@ -57,7 +57,7 @@ const isOtherBuild = Effect.fnUntraced(function* (place: string, running: Versio
         return (stated === newer) !== (running === newer);
       });
     }),
-    Effect.catchTag('ManifestUnread', Function.constant(Effect.succeed(false))),
+    Effect.catchTag(['ManifestBroken', 'ManifestUnread'], Function.constant(Effect.succeed(false))),
   );
 });
 

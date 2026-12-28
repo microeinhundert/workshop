@@ -73,6 +73,13 @@ const inspectApp = Effect.fn('inspectApp')(
   },
   (looking, { bundle }) => {
     return Effect.catchTags(looking, {
+      ManifestBroken: ({ message }) => {
+        return Effect.fail(
+          SourceFault.make({
+            message: `What ${bundle} says of itself cannot be read: ${message}`,
+          }),
+        );
+      },
       ManifestUnread: notLooked,
       SealBroken: ({ message }) => {
         return Effect.fail(

@@ -86,11 +86,12 @@ layer(NodeServices.layer)('AppManifest', (it) => {
       message: '/usr/bin/plutil cannot read its Info.plist: it does not say why',
       what: 'has one the program says nothing of',
     },
-  ])('says why it is unread where an app $what', ({ answer, message }) => {
+  ])('says what is wrong with it where an app $what', ({ answer, message }) => {
     return Effect.gen(function* () {
       const { result } = yield* readAnswered(answer);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
+      assert.strictEqual(failure._tag, 'ManifestBroken');
       assert.strictEqual(failure.message, message);
     });
   });
@@ -111,6 +112,7 @@ layer(NodeServices.layer)('AppManifest', (it) => {
       const { result } = yield* readAnswered(answer);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
+      assert.strictEqual(failure._tag, 'ManifestBroken');
       assert.strictEqual(failure.message, 'its Info.plist does not say in words what it is');
       assert.include(String(failure.cause), cause);
     });

@@ -4,7 +4,7 @@ import { Effect, FileSystem, Option } from 'effect';
 
 import { type AppFacts, AppManifest } from '#src/shared/api/app-manifest.ts';
 import { AppSeal } from '#src/shared/api/app-seal.ts';
-import { ManifestUnread } from '#src/shared/model/manifest-failures.ts';
+import { ManifestBroken } from '#src/shared/model/manifest-failures.ts';
 import { SealUnchecked } from '#src/shared/model/seal-failures.ts';
 import { editorArguments, editorManifest, packedEditor, runSignEditor } from '#tests/helpers/app-signing-runs.ts';
 import { COMMAND_PLATFORM, createdKey } from '#tests/helpers/command-platform.ts';
@@ -89,7 +89,7 @@ layer(COMMAND_PLATFORM, {
       const manifest = AppManifest.of({
         read: () => {
           return Effect.fail(
-            ManifestUnread.make({
+            ManifestBroken.make({
               cause: undefined,
               message: '/usr/bin/plutil cannot read its Info.plist',
             }),
