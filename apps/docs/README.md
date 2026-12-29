@@ -76,6 +76,7 @@ The docs of a package describe the version that npm's `latest` names. The `packa
 
 - **Deployment.** The `site` script runs `docs released` before it assembles. This command asks the registry (`npm_config_registry`) for `latest` and its commit, and builds the docs from that commit.
 - **Where it shows.** Every page shows the version beside the project's name (`v1.4.2`). `llms.txt` and the Markdown of each page name it with the package.
+- **The link to npm.** Every page links to the package on npmjs.com, beside the link to GitHub. A project without a package has no such link, and neither has a package before its first release.
 - **Before the first release.** While the manifest has `0.0.0`, the pages show "Unreleased" and say that the install commands do not work yet. Only a build from a checkout shows this.
 - **No release.** A package is left out of the site if it has no `latest`, or if its `latest` is a prerelease. A staged version is not `latest` until it is approved.
 - **No answer.** If the registry does not answer, or records no commit, the deployment stops and names the package.
