@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Match, Option, pipe, String } from 'effect';
-import type { Folder, Node } from 'fumadocs-core/page-tree';
+import { Array, Option, pipe, String } from 'effect';
+import { flattenTree, type Folder, type Node } from 'fumadocs-core/page-tree';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 
@@ -36,31 +36,10 @@ const tab = (name: string) => {
 /**
  * The URLs of a tab's pages, its folders' included.
  */
-const tabUrls = (folder: Folder): readonly string[] => {
-  const index = Array.fromNullishOr(folder.index?.url);
-
-  return [
-    ...index,
-    ...Array.flatMap(folder.children, (node) => {
-      return Match.value(node).pipe(
-        Match.when(
-          {
-            type: 'page',
-          },
-          (page) => {
-            return [page.url];
-          },
-        ),
-        Match.when(
-          {
-            type: 'folder',
-          },
-          tabUrls,
-        ),
-        Match.orElse(Function.constant<readonly string[]>([])),
-      );
-    }),
-  ];
+const tabUrls = (folder: Folder) => {
+  return Array.map(flattenTree([folder]), ({ url }) => {
+    return url;
+  });
 };
 
 /**
