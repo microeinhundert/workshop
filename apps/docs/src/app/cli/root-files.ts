@@ -4,7 +4,7 @@ import { Array, Function, Option, pipe, String } from 'effect';
 
 import { FONTS_FOLDER } from '#src/app/cli/root-style.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
-import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
+import { type CoveredRelease, versionLabel } from '#src/shared/model/covered-release.ts';
 import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 import type { SitePart } from '#src/shared/model/site-part.ts';
 
@@ -157,9 +157,7 @@ const indexItem = (basePath: string, { description, folder, title, version }: In
 const versionLine = (release: Option.Option<CoveredRelease>) => {
   const text = Option.match(release, {
     onNone: Function.constant('No npm release'),
-    onSome: ({ version }) => {
-      return `v${version}`;
-    },
+    onSome: versionLabel,
   });
 
   return `<p class="version">${escapeHtml(text)}</p>`;
