@@ -6,7 +6,7 @@ The release workflow of a project turns its pending changesets into a release pu
 
 ## Dependents are never bumped
 
-**A release of a package never releases the packages that depend on it.** A changeset releases only the packages that it names. This is intended: each project releases on its own, and a shared package must not cause version bumps in other projects ([ADR 0015](../docs/adr/0015-one-monorepo-of-projects.md)).
+**A release of a package never releases the packages that depend on it.** A changeset releases only the packages that it names. This is intended: each project releases on its own, and a shared package must not cause version bumps in other projects.
 
 The setting `bumpVersionsWithWorkspaceProtocolOnly` in `config.json` causes this. With it, Changesets counts only `workspace:` ranges as dependencies between workspaces. npm has no `workspace:` protocol, so Changesets ignores every internal range here (`^x.y.z`, `*`). This section records the reason because JSON allows no comment.
 

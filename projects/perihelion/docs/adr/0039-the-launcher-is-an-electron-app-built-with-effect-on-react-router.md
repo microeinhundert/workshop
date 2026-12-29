@@ -20,7 +20,6 @@ The Director was planned as a page in the browser. The owner now wants a program
 ## Considered options
 
 - **Tauri.** Rejected: it draws with each system's own web view, WebKitGTK on Linux, so the editor's timeline would have to be right in two engines, and its native side is Rust, which the repository has none of. Its small download saves little beside the Unreal app's.
-- **Effect UI (`@effect/ui`)**, which the repository has lint rules for. Not chosen: the owner wants React Router, whose routes, loaders and actions the framework builds on.
 - **The browser, as planned.** Rejected: a page can neither install nor start the Unreal app.
 - **Electron's own updater.** Rejected. It installs only a build that meets the running app's designated requirement. That of an ad hoc signature is the hash of the one build, so no later build meets it. A requirement that names only the identifier would pass, but anybody can meet it, and that updater does not go back from a build that does not start ([how the Launcher can replace itself](../research/launcher-self-update.md#1-why-electrons-updater-is-out)).
 

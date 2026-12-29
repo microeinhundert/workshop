@@ -10,7 +10,7 @@ What the stage is, in numbers, and the decisions that shaped it: the design shee
 
 ## 1. The design sheet
 
-**The stage plan's frame.** Metres; x across the stage to the audience's right, y up, z toward the audience; x = 0 on the centre line, y = 0 on the hall floor, z = 0 the plan's zero line, 16.9 m downstage of the LED wall. `StageSpace` converts it to Unreal's world (ADR 0035, amended by 0038). Angles are degrees, with the radians beside them where a number is a round one in radians. Colours are given in sRGB hex, and become linear through `FLinearColor::FromSRGBColor`.
+**The stage plan's frame.** Metres; x across the stage to the audience's right, y up, z toward the audience; x = 0 on the centre line, y = 0 on the hall floor, z = 0 the plan's zero line, 16.9 m downstage of the LED wall. `StageSpace` converts it to Unreal's world. Angles are degrees, with the radians beside them where a number is a round one in radians. Colours are given in sRGB hex, and become linear through `FLinearColor::FromSRGBColor`.
 
 ### (a) Counts
 

@@ -36,7 +36,7 @@ No engine system makes a realistic person from code alone, and the launcher buil
 - **Fab packs** of motion capture, retargeted by `RTG_MH_IKRig` through `IKRetargetBatchOperation`. Listings seen, not read **(search snippets)**: [a stadium crowd pack](https://forums.unrealengine.com/t/nilan-stadium-crowd-mocap-pack-30-loopable-animations-standing-seated/2716066), [a stadium pack](https://www.fab.com/listings/94817284-0413-4be5-b444-4b176e5d434c), [a music performance pack for MetaHumans](https://www.fab.com/listings/d1f44d50-1257-4795-9700-c509cfcd5f5b). Prices, skeletons and licences are the owner's to check; no documented way to download a listing by script was found.
 - **Kimodo**, NVIDIA's text to motion (`Plugins/Experimental/Animation/Kimodo`, code under Apache-2.0, models under the NVIDIA Open Model License), needs CUDA. On the CPU its text encoder wants 32 GB, so it does not fit this Mac; a Windows machine could author clips once.
 
-## What ADR 0034 leaves open
+## Assets from outside
 
 Everything under `Content/` is a build product of the Generator, and an asset from outside needs a decision of its own. People need three inputs C++ cannot make: Core Data, the cloud's results and motion capture. The proposal: the inputs lie in a git-ignored folder the owner fills, a committed manifest names each with its listing, licence, version and SHA-256, and the Generator's first step fails naming what is missing. Git LFS stays rejected, and may be unlawful in a public repository.
 

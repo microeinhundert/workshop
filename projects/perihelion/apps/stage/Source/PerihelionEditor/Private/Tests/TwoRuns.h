@@ -10,7 +10,7 @@ namespace Perihelion
 }
 
 /**
- * How the Specs check that the Generator writes the same bytes in two runs (ADR 0034): each run in a context of its
+ * How the Specs check that the Generator writes the same bytes in two runs: each run in a context of its
  * own, saved, and its files read back.
  */
 namespace Perihelion::TwoRuns

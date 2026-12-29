@@ -1,6 +1,6 @@
 # @microeinhundert/repository-checks
 
-This package contains the checks that only this repository needs: the Checks for its conventions, and two commands. They are not built into `@microeinhundert/workspace-checks` ([ADR 0030](../../docs/adr/0030-workspace-checks-is-a-configurable-kit.md)). The package is private.
+This package contains the checks that only this repository needs: the Checks for its conventions, and two commands. They are not built into `@microeinhundert/workspace-checks`, because other repositories use that package. The package is private.
 
 ## Usage
 

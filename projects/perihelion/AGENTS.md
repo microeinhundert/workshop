@@ -14,7 +14,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 ## Where things are
 
-- `<Stage>/Source/`: the runtime module `Perihelion` and the editor module `PerihelionEditor` with the Generator; `Shaders/` the HLSL; `Config/Default*.ini` the settings, decided in the ADRs (`docs/adr/`, from 0033).
+- `<Stage>/Source/`: the runtime module `Perihelion` and the editor module `PerihelionEditor` with the Generator; `Shaders/` the HLSL; `Config/Default*.ini` the settings, each with its reason beside it.
 - `<Stage>/Content/` is a build product of `npm run unreal:generate` and is git-ignored: a change to an asset is a change to the Generator's C++, never an asset saved from the editor or edited as text ([Assets](docs/conventions/building.md#assets)).
 - `<Stage>/src/`: the workspace's Effect command line, which every `unreal:*` script runs. A new kind of engine run is a builder in `src/shared/model/engine-runs.ts`, a command in `src/app/cli/` and an `unreal:<name>` script.
 - [`apps/docs/`](apps/docs/AGENTS.md): the docs of programming the stage, a docs contribution whose reference comes from the client's schemas and the stage's `tooling/reference/print-reference.ts`.

@@ -78,7 +78,7 @@ const isReleaseConfig = (file: TextFile): boolean => {
 /**
  * The workspaces in a project's folder whose manifest is not `private` and that no target of a `release.config.ts` in
  * the same project's folder names, sorted by folder as the workspaces are. A package that is not private counts as
- * published to the boundary checks (ADR 0031), so one that no release ships opens the boundary without a release.
+ * published to the boundary checks, so one that no release ships opens the boundary without a release.
  * `projectsFolder` is the layout's folder of the projects, relative to the root.
  */
 export const unshippedPackages = (projectsFolder: string, workspaces: readonly Workspace[], files: CheckContext['files']): readonly UnshippedPackage[] => {

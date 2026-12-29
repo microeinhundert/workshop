@@ -130,7 +130,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The kit answers the hooks of Claude Code and of no other agent (ADR 0008).
+    // The kit answers the hooks of Claude Code and of no other agent.
     files: ['src/**'],
     rules: {
       'house/vendor-module-name': [

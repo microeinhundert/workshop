@@ -2,7 +2,7 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-The workspace's gates (`fmt:check`, `lint`, `typecheck` and [the test tasks](../../../../docs/conventions/tests.md#running-tests)) need no engine and run in CI (ADR 0033). CI has no engine, so the pull request gives the last lines of each check below as the proof that it passed on the Mac, with how long it ran, which every `unreal:*` command and `compare:reaches` print last on standard error (such as `unreal:lint ran for 13m 54s.`).
+The workspace's gates (`fmt:check`, `lint`, `typecheck` and [the test tasks](../../../../docs/conventions/tests.md#running-tests)) need no engine and run in CI. The workspace has no `build` script, so that `turbo run build` never asks for the engine. CI has no engine, so the pull request gives the last lines of each check below as the proof that it passed on the Mac, with how long it ran, which every `unreal:*` command and `compare:reaches` print last on standard error (such as `unreal:lint ran for 13m 54s.`).
 
 ## What to run
 

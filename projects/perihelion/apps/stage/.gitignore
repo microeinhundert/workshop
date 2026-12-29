@@ -1,5 +1,5 @@
 # What the engine builds, caches and writes as it runs: the source of truth is the C++ under `Source/` and the settings under
-# `Config/` (the project's ADR 0034).
+# `Config/`.
 /Binaries/
 /DerivedDataCache/
 /Intermediate/

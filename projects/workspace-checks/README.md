@@ -19,4 +19,3 @@ Contributors read [`AGENTS.md`](AGENTS.md).
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions.
 - [`GLOSSARY.md`](GLOSSARY.md): the terms.
-- The decisions are in the repository's `docs/adr/`: ADR 0030 (a configurable kit) and ADR 0031 (published from this folder).

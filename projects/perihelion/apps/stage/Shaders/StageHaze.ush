@@ -11,7 +11,7 @@
  */
 
 /**
- * A world position in centimetres, as a position on the stage plan in metres (`Perihelion::StageSpace`, ADR 0035): the
+ * A world position in centimetres, as a position on the stage plan in metres (`Perihelion::StageSpace`): the
  * plan's x is Unreal's y, its y Unreal's z, its z Unreal's -x.
  */
 float3 StageHazePlanFromWorld(float3 World)

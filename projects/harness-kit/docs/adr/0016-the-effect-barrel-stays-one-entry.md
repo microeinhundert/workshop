@@ -6,7 +6,7 @@
 
 ## Context
 
-A configuration written in code imports Effect from `@microeinhundert/harness-kit/effect`, the one copy of Effect the bin runs on (ADR 0010). That entry is a barrel: an ES module must evaluate every module it re-exports, about 50 of Effect's that only the barrel holds, before the configuration runs. #766 measured the cost at 7.7 % more instructions and 8–10 ms of CPU time on a warm hook; a configuration that imports no Effect pays nothing.
+A configuration written in code imports Effect from `@microeinhundert/harness-kit/effect`, the one copy of Effect the bin runs on. That entry is a barrel: an ES module must evaluate every module it re-exports, about 50 of Effect's that only the barrel holds, before the configuration runs. #766 measured the cost at 7.7 % more instructions and 8–10 ms of CPU time on a warm hook; a configuration that imports no Effect pays nothing.
 
 #826 asked whether the kit should export each module as a subpath (`<kit>/effect/Option`, `<kit>/effect/Schema`, and so on), so that a configuration imports only the modules it uses and skips the barrel.
 

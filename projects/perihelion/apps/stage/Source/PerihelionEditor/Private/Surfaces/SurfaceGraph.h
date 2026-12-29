@@ -20,7 +20,7 @@ namespace Perihelion
 	{
 		/**
 		 * The surface's point in the stage plan's metres, float3: across from the centre line, up from the deck, toward
-		 * the audience (`StageSpace`'s frame, ADR 0035).
+		 * the audience (`StageSpace`'s frame).
 		 */
 		FGraphValue PlanPoint(FMaterialGraph& Graph);
 

@@ -8,7 +8,7 @@ Workshop is a monorepo of projects that agents build on one stack: Effect 4 on N
 - [`packages/`](packages/): the packages that projects share. They name no project.
 - [`apps/`](apps/): the docs site and the Storybook. Each shows the part of every project.
 
-[ADR 0015](docs/adr/0015-one-monorepo-of-projects.md) gives the reason for this layout. [`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) enforces it.
+[`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) enforces this layout.
 
 ### Adding a project
 
@@ -43,4 +43,3 @@ npm run lint:workflows    # lint the GitHub workflows as CI does (Docker, or act
 - [`AGENTS.md`](AGENTS.md): the agent instructions. The `AGENTS.md` of each project adds to them.
 - [`docs/conventions.md`](docs/conventions.md): the code conventions.
 - [`GLOSSARY.md`](GLOSSARY.md): the terms of the whole repository.
-- [`docs/adr/`](docs/adr/): the decisions for the whole repository.

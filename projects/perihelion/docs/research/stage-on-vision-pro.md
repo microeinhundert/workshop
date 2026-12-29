@@ -32,7 +32,7 @@ Whether the stage can run on an Apple Vision Pro with an M5, later (#2663): the 
   | The same, at a screen percentage of 50   | about 82 ms   | about 7          |
 
 - **A Mac that renders for the headset [estimate]**: the owner's M2 Max would be about 47 times over the budget, 34 with foveation. It needs a far larger GPU with ray tracing hardware (an M3 or later Max or Ultra), a lighter frame, and a source build with code for `RemoteImmersiveSpace`.
-- NVIDIA's CloudXR and ALVR stream to the headset from a PC with an NVIDIA GPU, which ADR 0036 (Metal on the Mac) does not cover.
+- NVIDIA's CloudXR and ALVR stream to the headset from a PC with an NVIDIA GPU, which the project's renderer (Metal on the Mac) does not cover.
 
 ## Talking to it, sound and storage
 

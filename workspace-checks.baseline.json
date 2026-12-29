@@ -1,7 +1,4 @@
 {
-  "adr-numbers": [
-    "ADR 0028"
-  ],
   "document-length": [
     "projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md",
     "projects/harness-kit/docs/reference-harness/inventory/02-core-scripts.md",

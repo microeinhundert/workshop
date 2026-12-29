@@ -8,7 +8,7 @@ Take the first that fits:
 
 1. **The code shows it** (a name, a type, a test's title, `--help`, a configuration): write nothing.
 2. **It explains one place in the code** (a quirk, a workaround, a constraint, a choice that looks wrong): a [comment](../conventions.md#comments-and-citations) there that says why.
-3. **It is a decision that is hard to take back**: an ADR, with the reason and the rejected alternatives.
+3. **It is reasoning that keeps a later change from a specific mistake**, such as a rejected way that looks right, and it belongs to no one place in the code: an [ADR](../agents/domain.md#adrs).
 4. **It cannot be read off the code and belongs to no one place in it** (domain knowledge, an outside system's behaviour, an operational step, a rule for contributors): the one document that owns the topic, as briefly as it can be said.
 
 Status, plans and progress go on the issue, never into a document.

@@ -1,6 +1,6 @@
 # Repository structure
 
-The structure checks of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md) hold most of this and name what is wrong; the decision is [ADR 0015](../adr/0015-one-monorepo-of-projects.md), with the published-package exception of [ADR 0031](../adr/0031-workspace-checks-is-published-and-shared-code-may-use-a-published-project-package.md).
+The structure checks of [`@microeinhundert/workspace-checks`](../../projects/workspace-checks/packages/workspace-checks/README.md) hold most of this and name what is wrong.
 
 - **A package is shared** (the root `packages/`, `apps/docs/`, `apps/storybook/`) only when it is stack-level or used by at least two projects. A shared package is `@microeinhundert/<name>`, a project's `@microeinhundert/<project>-<name>` (its main package may be `@microeinhundert/<project>`). A project's own lint rules carry its name as their namespace.
 - **After adding, moving or renaming a workspace**, run `npm install --package-lock-only --ignore-scripts`, since `npm ci` stops on a lockfile with the old folder. Then link it with `npm install --ignore-scripts --no-audit` at the root, which leaves the rest of `node_modules` in place, so other agents can keep reading it.

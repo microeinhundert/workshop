@@ -69,7 +69,7 @@ const withRootDefaults = (constructors: readonly CheckConstructor[], config: Wor
 
 /**
  * A file's own settings applied to the configuration it extends: its entries merged by id, refusing a loosening, its
- * own baseline alone, since the baseline lives in the repository whose configuration a run loads (ADR 0030), and every
+ * own baseline alone, since the baseline lives in the repository whose configuration a run loads, and every
  * other top-level field it sets in place of the extended configuration's.
  */
 const applyExtension = (constructors: readonly CheckConstructor[], file: ConfigFile, { central, local }: ExtendingConfigs<FileConfig, ChainConfig>) => {

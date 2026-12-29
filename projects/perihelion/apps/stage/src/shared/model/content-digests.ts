@@ -59,7 +59,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (HashMap.isEmpty(first) && HashMap.isEmpty(second)) {
     return Result.fail(
       ContentNotSaved.make({
-        message: "Neither run of the Generator saved a file of Content/ (ADR 0034): two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
+        message: "Neither run of the Generator saved a file of Content/: two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
       }),
     );
   }
@@ -69,7 +69,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (HashMap.isEmpty(second) && Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(
       ContentNotReproducible.make({
-        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')} (ADR 0034): only the first run saved ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
+        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')}: only the first run saved ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
       }),
     );
   }
@@ -77,7 +77,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(
       ContentNotReproducible.make({
-        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first (ADR 0034): ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
+        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first: ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
       }),
     );
   }

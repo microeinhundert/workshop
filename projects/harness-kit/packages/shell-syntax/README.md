@@ -2,7 +2,7 @@
 
 This package is a POSIX shell parser on Effect. It gives a syntax tree of Schema classes with source spans, and the commands that a line of shell would run. It knows only the shell. The options of git, tables of tools and policies belong to its callers. The package is private.
 
-[ADR 0011](../../docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md) says why it is written by hand.
+The parser is written by hand. A quoting library such as `shell-quote` knows no heredocs, substitutions, wrappers or folders. A full Bash grammar in WebAssembly makes the start of every hook slow.
 
 ## Usage
 

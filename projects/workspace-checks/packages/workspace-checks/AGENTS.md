@@ -22,4 +22,4 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 ## Releasing
 
-The package is released by release-kit (ADR 0031) and versioned with Changesets; its Project is [`release.config.ts`](release.config.ts), which packs [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md) as the tarball's README. A change adds the changeset [Releases](../../../../docs/conventions/releases.md) asks for, naming this package alone; its `tests/`, README and agent instructions are the target's `ignore`. Operating a release (the release pull request, a failed run, a rollback) follows release-kit's `releasing` skill.
+The package is released by release-kit and versioned with Changesets; its Project is [`release.config.ts`](release.config.ts), which packs [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md) as the tarball's README. A change adds the changeset [Releases](../../../../docs/conventions/releases.md) asks for, naming this package alone; its `tests/`, README and agent instructions are the target's `ignore`. Operating a release (the release pull request, a failed run, a rollback) follows release-kit's `releasing` skill.

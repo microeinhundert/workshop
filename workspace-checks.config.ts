@@ -2,7 +2,7 @@ import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';
 import { defineConfig } from '@microeinhundert/workspace-checks';
 
 /**
- * The repository's workspace-checks configuration: the layout of its monorepo of projects (ADR 0015), the naming rule,
+ * The repository's workspace-checks configuration: the layout of its monorepo of projects, the naming rule,
  * the files every project holds, the glossary map, the name lists (the consumption points, each with its reason, the
  * retired names and the repository's name with its places) and the Checks that run: the built-in ones by their
  * entries and this repository's own Checks of `@microeinhundert/repository-checks`, placed as Checks written in code.
@@ -155,7 +155,7 @@ export default defineConfig({
       {
         file: 'docs/agents/repository-structure.md',
         projects: ['workspace-checks'],
-        reason: 'The agent instructions link the package that checks the boundary rule and the ADR that publishes it.',
+        reason: 'The agent instructions link the package that checks the boundary rule.',
       },
       {
         file: 'apps/docs/AGENTS.md',
@@ -171,11 +171,6 @@ export default defineConfig({
         file: 'apps/docs/release.config.ts',
         projects: ['harness-kit', 'perihelion', 'release-kit'],
         reason: "The docs release's configuration, read by release-kit: its Pages target follows the packages the site documents and bundles the workspaces whose stories the site shows, by their package names.",
-      },
-      {
-        file: 'docs/adr/',
-        projects: ['workspace-checks'],
-        reason: "The decisions about workspace-checks: ADR 0030 made it a configurable kit and ADR 0031 publishes it and lets shared code depend on it, and the boundary rule's decision (ADR 0015) links both by their file names.",
       },
       {
         file: 'docs/conventions/releases.md',
@@ -211,23 +206,18 @@ export default defineConfig({
       {
         file: 'packages/repository-checks/',
         projects: ['workspace-checks'],
-        reason: "The repository's own Checks are built on workspace-checks' library (ADR 0031): its dependency entry, imports, turbo tasks after the kit's build, and the README and descriptions that say so.",
+        reason: "The repository's own Checks are built on workspace-checks' library: its dependency entry, imports, turbo tasks after the kit's build, and the README and descriptions that say so.",
       },
       {
         file: 'projects/harness-kit/AGENTS.md',
         projects: ['release-kit'],
-        reason: 'harness-kit is released by release-kit (its ADR 0028): the doc names the tool, its commands and its reusable workflow where it says how the kit is released.',
-      },
-      {
-        file: 'projects/harness-kit/docs/adr/',
-        projects: ['release-kit', 'workspace-checks'],
-        reason: "harness-kit's decisions name release-kit, which releases it (ADR 0028, and the status lines of ADRs 0017 and 0018 that point to it), and workspace-checks, one of the kits the shared foundation was extracted for (ADR 0019).",
+        reason: 'harness-kit is released by release-kit: the doc names the tool, its commands and its reusable workflow where it says how the kit is released.',
       },
       {
         file: 'projects/harness-kit/packages/harness-kit/',
         projects: ['release-kit'],
         reason:
-          "harness-kit is released by release-kit (its ADR 0028): its release configuration imports release-kit's defineConfig, its manifest holds the devDependency, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the kit is released.",
+          "harness-kit is released by release-kit: its release configuration imports release-kit's defineConfig, its manifest holds the devDependency, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the kit is released.",
       },
       {
         file: 'projects/harness-kit/packages/harness-kit/tests/helpers/repository-guarded-paths.ts',
@@ -238,12 +228,12 @@ export default defineConfig({
         file: 'projects/workspace-checks/packages/workspace-checks/',
         projects: ['release-kit'],
         reason:
-          "workspace-checks is released by release-kit (ADR 0031): its release configuration imports release-kit's defineConfig, its manifest holds the devDependency and the scripts that build it, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the package is released.",
+          "workspace-checks is released by release-kit: its release configuration imports release-kit's defineConfig, its manifest holds the devDependency and the scripts that build it, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the package is released.",
       },
       {
         file: 'README.md',
         projects: ['workspace-checks'],
-        reason: 'The root README links the package that checks the boundary rule and the ADR whose exception lets shared code depend on it.',
+        reason: 'The root README links the package that checks the boundary rule.',
       },
       {
         file: 'scripts/',
@@ -284,10 +274,6 @@ export default defineConfig({
         {
           file: 'apps/docs/CHANGELOG.md',
           reason: "The release tool writes the docs site's changelog, whose links to the followed packages' releases carry the repository's address.",
-        },
-        {
-          file: 'docs/adr/0015-one-monorepo-of-projects.md',
-          reason: 'The decision that named the repository records the name it chose.',
         },
         {
           file: 'docs/agents/issue-tracker.md',

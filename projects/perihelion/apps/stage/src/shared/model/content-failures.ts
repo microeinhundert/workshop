@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A second run of the Generator saved files of `Content/` otherwise than the first, or none at all, against ADR 0034's
+ * A second run of the Generator saved files of `Content/` otherwise than the first, or none at all, against the
  * promise that the same source saves the same assets: the files that differ.
  */
 export class ContentNotReproducible extends Schema.TaggedError<
