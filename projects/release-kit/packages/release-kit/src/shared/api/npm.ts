@@ -10,6 +10,7 @@ import { addDistTag } from '#src/shared/api/npm-dist-tags.ts';
 import { packWithCommit } from '#src/shared/api/npm-packing.ts';
 import { DEFAULT_REGISTRY, distTagsOf, publishedOf, registryConnection } from '#src/shared/api/npm-registry.ts';
 import { publishDryRun, registryVersion, stagePublish } from '#src/shared/api/npm-staging.ts';
+import { setRunPlace } from '#src/shared/api/run-place.ts';
 import type { NpmCommandFailed, VersionAlreadyExists } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } from '#src/shared/model/npm-records.ts';
 
@@ -20,7 +21,8 @@ import type { RegistryVersion, StagedPublish, StagedVersion, StageId, Tarball } 
 export interface NpmPort {
   /**
    * Points a dist-tag of a package at a published version (`npm dist-tag add`, OIDC with npm 11.21 or later); a refusal
-   * of the credentials names the trusted publisher's "Allow npm dist-tag" setting.
+   * of the credentials names the trusted publisher's "Allow npm dist-tag" setting, and a one-time password asked for
+   * the command that moves it by hand.
    */
   readonly addDistTag: (name: string, version: string, distTag: string) => Effect.Effect<void, NpmCommandFailed>;
   /**
@@ -97,11 +99,13 @@ const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const httpClient = yield* HttpClient.HttpClient;
   const path = yield* Path.Path;
+  const place = yield* setRunPlace;
   const registry = yield* optionalVariable('npm_config_registry');
   const floor = yield* Effect.cached(checkNpmFloor(childProcessSpawner));
 
   const context: NpmContext = {
     floor,
+    place,
     registry: registryConnection(httpClient, Option.getOrElse(registry, Function.constant(DEFAULT_REGISTRY))),
     spawner: childProcessSpawner,
   };

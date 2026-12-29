@@ -59,13 +59,29 @@ Send `false`, or `--no-soften` in the shell, to let the lights flash again.
 
 If your own page has warned the viewer, take the Stage's warning down:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
 <include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-flashes.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="answer-the-warning.ts"'>../../../../examples/client/answer-the-warning.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-flashes --soften --warned
+```
+
+</Tab>
+</Tabs>
 
 Send this only once the viewer has read a warning. The Show starts right away.
 
-`"bIsWarningGiven": false` does the opposite. It holds the Show where it is and shows the warning, for the next person who sits down.
-
-In the shell, `--warned` and `--no-warned` of the same command do this.
+`"bIsWarningGiven": false`, or `--no-warned` in the shell, does the opposite. It holds the Show where it is and shows the warning, for the next person who sits down.
 
 The [state](/docs/remote-control/state) tells you both: `bAreFlashesSoftened` and `bIsFlashWarningGiven`.
 

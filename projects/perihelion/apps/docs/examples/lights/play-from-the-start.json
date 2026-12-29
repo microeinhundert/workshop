@@ -1,0 +1,11 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetTransport",
+  "parameters": {
+    "Command": {
+      "Seconds": { "Seconds": 0 },
+      "bIsPlaying": true
+    }
+  },
+  "generateTransaction": false
+}

@@ -1,9 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { contentPages, PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
-import { Array, Effect, pipe, String } from 'effect';
+import { PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
+import { Array, Effect } from 'effect';
 
-import { REFERENCE_FOLDER } from '#src/shared/model/reference/reference-pages.ts';
 import { unknownNames } from '#tests/helpers/docs-names.ts';
+import { guides } from '#tests/helpers/guide-requests.ts';
 import { knownNames } from '#tests/helpers/known-names.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
 
@@ -27,9 +27,7 @@ layer(PrintedCommandLine.layer, {
     return Effect.gen(function* () {
       const known = yield* knownNames;
 
-      const pages = yield* contentPages((file) => {
-        return !pipe(file, String.startsWith(`${REFERENCE_FOLDER}/`));
-      });
+      const pages = yield* guides;
 
       const problems = Array.flatMap(pages, ({ file, text }) => {
         return Array.map(unknownNames(known, text), (problem) => {

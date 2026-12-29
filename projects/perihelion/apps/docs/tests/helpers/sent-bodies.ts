@@ -56,7 +56,7 @@ const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSecon
 
 /**
  * The bodies an example of the client sends to a stage that answers as the recorded one did, the question for the
- * version left out.
+ * version it asks before its first command included.
  */
 export const bodiesSentBy = Effect.fnUntraced(function* <Value, Failure>(example: Effect.Effect<Value, Failure, StageRemote>) {
   const requests = yield* Ref.make<readonly RemoteRequest[]>([]);
@@ -81,10 +81,6 @@ export const bodiesSentBy = Effect.fnUntraced(function* <Value, Failure>(example
   const sent = yield* Ref.get(requests);
 
   return Array.flatMap(sent, (request) => {
-    if (asksVersion(request)) {
-      return [];
-    }
-
     return Option.toArray(request.body);
   });
 });

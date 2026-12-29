@@ -11,7 +11,25 @@ Perihelion is a concert stage that runs on your Mac: 498 moving heads, 26 lasers
 
 This request aims one head and turns it on:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
 <include meta='title="PUT http://127.0.0.1:30010/remote/object/call"'>../../../examples/requests/set-fixtures.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="aim-a-head.ts"'>../../../examples/client/aim-a-head.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group rails --index 3 --pan 30 --tilt 45 --dimmer 1
+```
+
+</Tab>
+</Tabs>
 
 The head turns there at the speed a real one does. Its colour stays the Show's until you program that too, and it goes back to the Show when you release it.
 

@@ -1,0 +1,33 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetLasers",
+  "parameters": {
+    "Command": {
+      "Lasers": [
+        {
+          "Bank": {
+            "Bank": "Gaps"
+          },
+          "Parameters": {
+            "Phase": {
+              "Phaser": {
+                "Beats": 8,
+                "Steps": [
+                  {
+                    "Value": 0,
+                    "Transition": 0,
+                    "Width": 0.01
+                  },
+                  {
+                    "Value": 360
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

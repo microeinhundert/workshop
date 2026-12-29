@@ -18,6 +18,8 @@ export { configurationKeyProblems } from '#src/shared/model/configuration-keys.t
 
 export { type ConfigurationPageOptions, configurationReferencePage, type SectionNaming } from '#src/shared/model/configuration-page.ts';
 
+export { groupValues } from '#src/shared/model/group-values.ts';
+
 export { codeBlock, encodeJson, frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '#src/shared/model/markdown.ts';
 
 export { ReferenceUnreadable } from '#src/shared/model/reference-failures.ts';

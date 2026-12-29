@@ -30,13 +30,7 @@ This stores a lamp, with a beam of two lines and a pool of light:
 Save the drawing as `lamp.svg` in the Stage's folder:
 
 ```xml title="projects/perihelion/apps/stage/lamp.svg"
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
-  <g id="beam">
-    <path d="M12 2.75 4.75 18.25" />
-    <path d="M12 2.75 19.25 18.25" />
-  </g>
-  <ellipse id="pool" cx="12" cy="18.25" rx="7.25" ry="2.75" />
-</svg>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><g id='beam'><path d='M12 2.75 4.75 18.25'/><path d='M12 2.75 19.25 18.25'/></g><ellipse id='pool' cx='12' cy='18.25' rx='7.25' ry='2.75'/></svg>
 ```
 
 Then give the command the file:
@@ -238,10 +232,15 @@ A mask counts towards the 24 pictures as its drawing does on a layer, times its 
 
 ## Remove it
 
-<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
 
 <include meta='title="PUT /remote/object/call"'>../../../../examples/requests/remove-screen-drawings.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="remove-the-lamp.ts"'>../../../../examples/client/remove-the-lamp.ts</include>
 
 </Tab>
 <Tab value="Shell">

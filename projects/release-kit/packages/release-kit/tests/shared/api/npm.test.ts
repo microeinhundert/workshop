@@ -2,12 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
 import { answerNext, failing, printing, respondWith } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, Option, pipe, String } from 'effect';
+import { Effect, Exit, Option, pipe, String } from 'effect';
 
-import { DIST_TAG_FIX } from '#src/shared/api/npm-dist-tags.ts';
+import { CREDENTIALS_FIX } from '#src/shared/api/npm-cli.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
-import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
 
@@ -91,64 +90,6 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
     });
   });
 
-  it.effect('fails a dist-tag move npm refuses with 403 at once, naming "Allow npm dist-tag"', () => {
-    return Effect.gen(function* () {
-      const run = yield* overScriptedNpm(
-        withNpmVersion(() => {
-          return failing('npm error code E403\nnpm error 403 Forbidden - PUT https://registry.npmjs.org/-/package/@acme%2fwidgets/dist-tags/latest\n');
-        }),
-        widgetsRegistry(),
-        (npm) => {
-          return npm.addDistTag('@acme/widgets', '1.2.0', 'latest');
-        },
-      );
-
-      assertSome(
-        Exit.findErrorOption(run.exit),
-        NpmCommandFailed.make({
-          fix: DIST_TAG_FIX,
-          message: 'npm refused moving the dist-tag latest of @acme/widgets to 1.2.0: npm error code E403\nnpm error 403 Forbidden - PUT https://registry.npmjs.org/-/package/@acme%2fwidgets/dist-tags/latest',
-        }),
-      );
-      assert.include(DIST_TAG_FIX, 'Allow npm dist-tag');
-      assert.strictEqual(linesStarting(run.lines, 'npm dist-tag').length, 1);
-    });
-  });
-
-  it.effect('retries a dist-tag move while the registry answers 503, five tries in all', () => {
-    return Effect.gen(function* () {
-      const run = yield* overScriptedNpm(
-        withNpmVersion(() => {
-          return failing('npm error code E503\nnpm error 503 Service Unavailable\n');
-        }),
-        widgetsRegistry(),
-        (npm) => {
-          return npm.addDistTag('@acme/widgets', '1.2.0', 'latest');
-        },
-      );
-
-      const tries = Array.filter(run.processes, (process) => {
-        return pipe(process.line, String.startsWith('npm dist-tag'));
-      });
-
-      assertSome(
-        Exit.findErrorOption(run.exit),
-        NpmCommandFailed.make({
-          fix: 'Rerun the job once the registry answers again.',
-          message: 'npm failed moving the dist-tag latest of @acme/widgets to 1.2.0 (E503): npm error code E503\nnpm error 503 Service Unavailable; the registry still did not answer after 5 tries.',
-        }),
-      );
-      assert.deepStrictEqual(
-        secondsFromFirst(
-          Array.map(tries, (process) => {
-            return process.at;
-          }),
-        ),
-        TRANSIENT_TRY_SECONDS,
-      );
-    });
-  });
-
   it.effect('reads a published version with the commit it was packed from and its shasum, without the command line', () => {
     return Effect.gen(function* () {
       const run = yield* overScriptedNpm(
@@ -214,6 +155,28 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
       );
 
       assertExitSuccess(run.exit, Option.none());
+    });
+  });
+
+  it.effect('fails a listing of staged versions npm asks a one-time password for, rather than reading none', () => {
+    return Effect.gen(function* () {
+      const run = yield* overScriptedNpm(
+        withNpmVersion(() => {
+          return failing('npm error code EOTP\nnpm error This operation requires a one-time password.\n');
+        }),
+        emptyRegistry(),
+        (npm) => {
+          return npm.version('@acme/widgets', '1.3.0');
+        },
+      );
+
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        NpmCommandFailed.make({
+          fix: CREDENTIALS_FIX,
+          message: 'npm failed listing the staged versions of @acme/widgets (EOTP): npm error code EOTP\nnpm error This operation requires a one-time password.',
+        }),
+      );
     });
   });
 

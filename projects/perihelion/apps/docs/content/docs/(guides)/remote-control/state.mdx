@@ -64,9 +64,27 @@ After Ctrl-C npm reports that the script failed with code 130. That is the Ctrl-
 
 ## Read one value
 
-To read the moment alone, send this to `PUT /remote/object/property`:
+To read the moment alone, ask for the property `Seconds`:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
 
 <include meta='title="PUT /remote/object/property"'>../../../../examples/requests/read-seconds.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="read-the-moment.ts"'>../../../../examples/client/read-the-moment.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- get-property --property Seconds
+```
+
+</Tab>
+</Tabs>
 
 <include meta='title="200"'>../../../../examples/answers/read-seconds.json</include>
 

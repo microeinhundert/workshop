@@ -1,0 +1,27 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetStrobes",
+  "parameters": {
+    "Command": {
+      "Strobes": [
+        {
+          "Parameters": {
+            "Mode": {
+              "Mode": "Sparkle"
+            },
+            "Density": {
+              "Density": 0.05
+            },
+            "Intensity": {
+              "Intensity": 0.6
+            },
+            "FlashSeconds": {
+              "FlashSeconds": 0.05
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

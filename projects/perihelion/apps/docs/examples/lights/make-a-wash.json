@@ -1,0 +1,27 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {
+          "Group": {
+            "Group": "FlownFront"
+          },
+          "Parameters": {
+            "Zoom": {
+              "Values": [45]
+            },
+            "HeavyFrost": {
+              "Values": [1]
+            },
+            "Dimmer": {
+              "Values": [0.4]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}
