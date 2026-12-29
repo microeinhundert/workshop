@@ -5,8 +5,8 @@ import { Effect, Function, Match, Schema } from 'effect';
 import { ProcessIdRefused } from '#src/shared/lib/process-failures.ts';
 
 /**
- * The part of Node's `process` global this module reads. The package's sources are type-checked without Node's types,
- * since all but the modules that run a process also run in a browser or a Worker.
+ * The part of Node's `process` global this module reads. The package's sources are type-checked
+ * without Node's types, since all but the modules that run a process also run in a browser.
  */
 declare const process: {
   readonly kill: (id: number, signal: number | string) => true;
