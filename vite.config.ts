@@ -42,8 +42,8 @@ if (process.argv[1]?.includes('oxfmt') && process.cwd() === ROOT && process.argv
 const LOCKED_SKILLS: { readonly [key: string]: unknown } = JSON.parse(readFileSync(new URL('./skills-lock.json', import.meta.url), 'utf8')).skills;
 
 /**
- * Skills installed from skills.sh; `skills-lock.json` pins their content, so they stay byte for byte as installed
- * (`.agents/VENDORED.md`). They come from the lock file, so installing one needs no edit here.
+ * Skills installed from skills.sh; `skills-lock.json` pins their content, so they stay byte for byte as
+ * installed (`.agents/VENDORED.md`). They come from the lock file, so installing one needs no edit here.
  */
 const VENDORED_AGENT_FILES = Object.keys(LOCKED_SKILLS).map((skill) => `.agents/skills/${skill}/**`);
 

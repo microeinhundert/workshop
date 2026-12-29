@@ -3,7 +3,6 @@ import { declaredDependencies } from '../declared-dependencies.ts';
 import { noImportInPageFunction } from '../no-import-in-page-function.ts';
 import { noReExport } from '../no-re-export.ts';
 import { noRedundantConfigExemption } from '../no-redundant-config-exemption.ts';
-import { noWorkerEnvironmentImport } from '../no-worker-environment-import.ts';
 import { packageLayout } from '../package-layout.ts';
 import { pagePlacement } from '../page-placement.ts';
 import { vendorModuleName } from '../vendor-module-name.ts';
@@ -28,11 +27,6 @@ export const projectRules: RuleTable = {
   'no-redundant-config-exemption': {
     level: 'error',
     rule: noRedundantConfigExemption,
-  },
-  'no-worker-environment-import': {
-    level: 'off',
-    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
-    rule: noWorkerEnvironmentImport,
   },
   'package-layout': {
     level: 'error',

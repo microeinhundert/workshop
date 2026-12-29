@@ -55,7 +55,7 @@ describe('house/no-manual-semaphore-permits message', () => {
     assert.include(messageOf(noManualSemaphorePermits, 'manualPermit'), 'semaphore.withPermits(n)(effect)');
   });
 
-  it('no longer constructs semaphores: that is house/no-semaphore-in-workers', () => {
+  it('has no message for constructing a semaphore, which stays allowed', () => {
     assert.isUndefined(noManualSemaphorePermits.meta?.messages?.semaphoreConstruction);
   });
 });
