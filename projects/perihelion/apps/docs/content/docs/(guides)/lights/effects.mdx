@@ -31,22 +31,22 @@ This fires them 61.25 seconds into the Show, for 1.9 seconds:
 </Tab>
 </Tabs>
 
-- **`StartSeconds`** alone is enough to fire an effect.
+- **`StartSeconds`** alone is enough to fire an effect, at any moment of the Show.
 - **`DurationSeconds`** is how long it runs. Without it, it runs as long as the Show's own.
 
-`FlameLevel` sets how bright the fireballs are. They light the Stage, and the heads dim while they burn.
+`FlameLevel` sets how bright the fireballs are. Without it, they rise and fall with the burst. They light the Stage, and the heads dim while they burn.
 
 ## Fire the other effects
 
 They take the same fields under their own name:
 
-| Effect         | Fires                                                    | Good to know                                                                       |
-| -------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `Sparks`       | Sparks from the ten flame units                          |                                                                                    |
-| `Jets`         | Six CO2 jets                                             | `JetMask` [picks which of the six](/docs/reference/set-show#effects) blast.        |
-| `SmokeColumns` | Six columns of smoke, straight up along the Stage's lip  | A column stands after about ten seconds. The machines blow for 15 seconds at most. |
-| `SmokeBed`     | A bed of smoke over the deck, from upstage and the wings | The machines blow for 30 seconds at most.                                          |
-| `Confetti`     | Twelve cannons under the roof, all at once               | [Fire the confetti](#fire-the-confetti) says how it falls.                         |
+| Effect         | Fires                                                    | Good to know                                                                                    |
+| -------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Sparks`       | Sparks from the ten flame units                          |                                                                                                 |
+| `Jets`         | Six CO2 jets                                             | `JetMask` [picks which of the six](/docs/reference/set-show#effects) blast. Without it, all do. |
+| `SmokeColumns` | Six columns of smoke, straight up along the Stage's lip  | A column stands after about ten seconds. The machines blow for 15 seconds at most.              |
+| `SmokeBed`     | A bed of smoke over the deck, from upstage and the wings | The machines blow for 30 seconds at most.                                                       |
+| `Confetti`     | Twelve cannons under the roof, all at once               | [Fire the confetti](#fire-the-confetti) says how it falls.                                      |
 
 In the shell their flags are `--sparks-at`, `--jets-at` with `--jet-mask`, `--smoke-columns-at` and `--smoke-bed-at`.
 
