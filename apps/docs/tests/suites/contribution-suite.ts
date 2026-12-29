@@ -3,6 +3,7 @@ import { builtSiteSuite } from '#tests/suites/built-site-suite.ts';
 import { discoverySuite } from '#tests/suites/discovery-suite.ts';
 import { docsSourceSuite } from '#tests/suites/docs-source-suite.ts';
 import { linksSuite } from '#tests/suites/links-suite.ts';
+import { npmLinkSuite } from '#tests/suites/npm-link-suite.ts';
 
 /**
  * What a contribution gives the checks every docs contribution runs: the URLs its docs source must serve, and the
@@ -27,6 +28,7 @@ export const contributionSuite = ({ expectedUrls, minimumPages }: ContributionSu
   docsSourceSuite(expectedUrls);
   builtPageMarkdownSuite(minimumPages);
   builtSiteSuite();
+  npmLinkSuite();
   discoverySuite();
   linksSuite();
 };
