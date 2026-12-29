@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { ActIndex, Beat, ClockTempo, ConfettiPieces, JetMask, Level, ScreenLook, ScreenMotif, ShowSeconds, StageColour } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';

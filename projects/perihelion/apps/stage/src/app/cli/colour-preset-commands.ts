@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { type LightColour, PresetName } from '@microeinhundert/perihelion-remote-control';
 import { Array, Console, Effect, Tuple } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';

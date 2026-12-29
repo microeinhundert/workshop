@@ -6,6 +6,8 @@ export { type ReadOptions, repositoryAt, workspacesAt, workspacesMatching } from
 
 export { workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
 
+export { carriesMarker } from '#src/shared/model/marker.ts';
+
 export { decodeManifest, DEPENDENCY_FIELDS, type PackageManifest, PackageManifestSchema, type RepositoryField } from '#src/shared/model/package-manifest.ts';
 
 export type { Repository, Workspace } from '#src/shared/model/workspace.ts';

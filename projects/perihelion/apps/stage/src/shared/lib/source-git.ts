@@ -1,5 +1,5 @@
-import { changedPaths, type GitFailed, gitStdout, gitText, mergeBase } from '@microeinhundert/git';
-import { Array, Duration, Effect, Function, Match, Option, Path, pipe, String } from 'effect';
+import { changedPaths, type GitFailed, gitText, mergeBase, untrackedPaths } from '@microeinhundert/git';
+import { Array, Duration, Effect, Function, Match, Option, Path, String } from 'effect';
 
 import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
 
@@ -73,11 +73,9 @@ export const sharedCommit = Effect.fnUntraced(function* (root: string, base: str
  * The files of some folders of the stage that git does not know
  * yet and does not ignore, each as seen from the stage's folder.
  */
-export const newFiles = Effect.fnUntraced(function* (root: string, folders: readonly string[]) {
-  const listed = yield* gitStdout(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...folders], GIT_DEADLINE).pipe(askGit());
-
-  return pipe(listed, String.split('\0'), Array.filter(String.isNonEmpty));
-});
+export const newFiles = (root: string, folders: readonly string[]) => {
+  return untrackedPaths(root, GIT_DEADLINE, folders).pipe(askGit());
+};
 
 /**
  * The files of the stage changed since a commit, each as seen from the stage's folder: committed since, staged, or in

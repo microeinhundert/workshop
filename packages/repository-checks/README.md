@@ -31,6 +31,18 @@ printf '%s' "$TITLE" | npx --no-install repository-checks commit-subject --title
 
 This command lists each branch that a pull request merged into `main`. With `--delete` it deletes them. A branch stays if a pull request is open on it, or if it has commits that were not merged. The command does not see a branch that was merged without a pull request. A [daily workflow](../../.github/workflows/merged-branches.yml) runs it.
 
+### `repository-checks public-surface`
+
+This command checks that the docs of each project moved with its public surface. The public surface is every module in a `src/` folder of the project with a line that starts `// @public-surface`. The command fails if such a module changed but no page in `projects/<project>/apps/docs/content/docs` did. It counts the changes since the branch left `--base`, and those that are not committed.
+
+```sh
+npx --no-install repository-checks public-surface --base origin/main
+```
+
+- Exit code 1: the docs of a project did not move. The command names the docs and each changed module.
+- Exit code 2: the command could not check, for example because git does not know the commit.
+- It does not see a project without a docs site, a deleted module, or whether the page that changed is the right one.
+
 ### `repository-checks screenshots`
 
 This command shows screenshots in the "Artifacts" tab of a pull request, without a commit. Put them into a folder of their own, and name each pair `before-<what>.png` and `after-<what>.png`. Each pair becomes one artifact. If you run the command again, it replaces the artifacts with the same names.

@@ -1,4 +1,4 @@
-import { changedPaths, gitStdout, mergeBase, verifyCommit } from '@microeinhundert/git';
+import { changedPaths, mergeBase, untrackedPaths, verifyCommit } from '@microeinhundert/git';
 import { Array, Console, Duration, Effect, FileSystem, Filter, Option, Path, Schema, String } from 'effect';
 
 import { NoCommonCommit } from '#src/app/cli/review-failures.ts';
@@ -107,10 +107,10 @@ const changedFiles = Effect.fn('changedFiles')(function* (change: ReviewedChange
     GIT_DEADLINE,
   );
 
-  const added = yield* gitStdout(change.root, ['ls-files', '--others', '--exclude-standard', '-z'], GIT_DEADLINE);
+  const added = yield* untrackedPaths(change.root, GIT_DEADLINE);
 
   return yield* Effect.filter(
-    lookFiles(Array.appendAll(followed, String.split(added, '\0'))),
+    lookFiles(Array.appendAll(followed, added)),
     (file) => {
       return fileSystem.exists(path.join(change.root, file));
     },

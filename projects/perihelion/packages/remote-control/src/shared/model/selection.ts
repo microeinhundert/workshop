@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Number, Record, Schema } from 'effect';
 
 import { FIXTURE_GROUP_SIZES } from '#src/shared/model/fixture-groups.ts';

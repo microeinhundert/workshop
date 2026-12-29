@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { LaserSelection, PanelSelection, Selection, SelectionCount, SelectionGroups, SelectionOffset, SelectionOrder } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Option, Record, Schema, Struct } from 'effect';
 import { Flag, Primitive } from 'effect/cli';

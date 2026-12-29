@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageTransport, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
 import { Array, Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';

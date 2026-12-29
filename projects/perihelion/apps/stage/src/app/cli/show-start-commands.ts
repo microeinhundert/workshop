@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { AnnouncementId, ArtistName, ShowStart } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Function, Option, Schema, Tuple } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';

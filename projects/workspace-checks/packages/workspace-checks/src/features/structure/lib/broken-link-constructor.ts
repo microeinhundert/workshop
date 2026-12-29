@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import type { LooseningResolvers } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Option, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
 

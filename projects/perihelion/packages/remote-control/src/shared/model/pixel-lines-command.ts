@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Array, Number, Schema } from 'effect';
 
 import { Level } from '#src/shared/model/desk-measures.ts';

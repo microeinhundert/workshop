@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Effect } from 'effect';
 
 import { functionSpan } from '#src/shared/api/sentry-operations.ts';

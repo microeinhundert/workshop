@@ -1,3 +1,5 @@
+// @public-surface: part of release-kit's public surface, so a change here updates its docs in the same change.
+
 import { Array, Option, pipe, Predicate, Record, Result, Schema, Tuple } from 'effect';
 
 import { ReleaseFileSchema } from '#src/features/config/model/release-files.ts';

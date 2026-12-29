@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Predicate, Schema } from 'effect';
 
 import { ANGLE, LEVEL, SCAN_OFFSET, SCAN_SIZE } from '#src/shared/model/channel-measures.ts';
