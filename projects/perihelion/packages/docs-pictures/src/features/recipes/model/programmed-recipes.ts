@@ -10,7 +10,7 @@ const STORE_THE_LAMP = {
 /**
  * The second the lamp is shown at: the lines that draw themselves over eight beats stand at a third of the way.
  */
-const LAMP_SECOND = 16.25;
+const LAMP_SECOND = 8.75;
 
 /**
  * How long the Show plays into the picture of an effect that is fired, seconds.
@@ -126,7 +126,7 @@ export const PROGRAMMED_RECIPES = {
   }),
   'rails-gradient': rails('lights/lay-a-gradient.json'),
   'red-rails': rails('lights/red-rails.json'),
-  'rings-over-curtains': sent('visuals/ring-the-curtains.json', 2.8),
+  'rings-over-curtains': sent('visuals/ring-the-curtains.json', 16.25),
   smoke: fired('lights/blow-the-smoke.json', 32),
   sparks: fired('lights/fire-the-sparks.json', 12.5),
   'torn-rings': sent('visuals/tear-the-rings.json', 2.8),
