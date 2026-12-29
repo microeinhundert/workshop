@@ -60,7 +60,52 @@ namespace Perihelion::AnnouncementFetch
 	TOptional<FString> AddressOf(int32 Port, FStringView Id, EPart Part);
 
 	/**
-	 * Fetches a sound and hands it over on the game thread, once.
+	 * A sound that is being fetched, held by who asked for it. What the fetch ends in is handed over only while this
+	 * is held: letting it go, or putting another fetch in its place, ends the fetch, and nothing of it comes after.
 	 */
-	void Fetch(int32 Port, FStringView Id, EPart Part, TFunction<void(FOutcome&&)> OnDone);
+	class FFetch
+	{
+	public:
+		/**
+		 * A fetch of nothing.
+		 */
+		FFetch();
+
+		/**
+		 * Takes a fetch over from another holder.
+		 */
+		FFetch(FFetch&& Other);
+
+		/**
+		 * Ends the fetch it held and takes another over.
+		 */
+		FFetch& operator=(FFetch&& Other);
+
+		/**
+		 * Ends the fetch.
+		 */
+		~FFetch();
+
+	private:
+		friend FFetch Fetch(int32 Port, FStringView Id, EPart Part, TFunction<void(FOutcome&&)> OnDone);
+
+		struct FAsked;
+
+		/**
+		 * Holds a request.
+		 */
+		explicit FFetch(TSharedRef<FAsked> Asked);
+
+		/**
+		 * The request; none where nothing is fetched. Its answer looks for it, and hands nothing over once it is gone.
+		 */
+		TSharedPtr<FAsked> Asked;
+	};
+
+	/**
+	 * Fetches a sound and hands it over on the game thread, once, for as long as what it returns is held. What cannot
+	 * be asked for is handed over at once, as an error. A body longer than the longest sound's file
+	 * (`SoundClips::LongestWavBytes`) is not taken to its end: the fetch stops where it passes that.
+	 */
+	[[nodiscard]] FFetch Fetch(int32 Port, FStringView Id, EPart Part, TFunction<void(FOutcome&&)> OnDone);
 }

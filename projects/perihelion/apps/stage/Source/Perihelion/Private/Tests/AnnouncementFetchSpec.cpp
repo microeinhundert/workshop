@@ -98,18 +98,27 @@ TOptional<Perihelion::AnnouncementFetch::FOutcome> Fetched(const FString& Asked,
 	using namespace Perihelion;
 
 	TOptional<AnnouncementFetch::FOutcome> Outcome;
-	AnnouncementFetch::Fetch(Port, Asked, Part, [&Outcome](AnnouncementFetch::FOutcome&& Got) {
+	const AnnouncementFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Asked, Part, [&Outcome](AnnouncementFetch::FOutcome&& Got) {
 		Outcome.Emplace(MoveTemp(Got));
 	});
+	Wait([&Outcome]() {
+		return Outcome.IsSet();
+	});
 
-	for (int32 Wait = 0; Wait < 1000 && !Outcome; ++Wait)
+	return Outcome;
+}
+
+/**
+ * Has the server and the client work until something holds, or for five seconds.
+ */
+static void Wait(const TFunctionRef<bool()>& IsDone)
+{
+	for (int32 Tick = 0; Tick < 1000 && !IsDone(); ++Tick)
 	{
 		FHttpServerModule::Get().Tick(0.01f);
 		FHttpModule::Get().GetHttpManager().Tick(0.01f);
 		FPlatformProcess::Sleep(0.005f);
 	}
-
-	return Outcome;
 }
 
 END_DEFINE_SPEC(FAnnouncementFetchSpec)
@@ -190,6 +199,51 @@ void FAnnouncementFetchSpec::Define()
 			TestTrue(TEXT("A page"), Page && Page->HasError());
 			TestTrue(TEXT("Nothing there"), Missing && Missing->HasError());
 			TestTrue(TEXT("No ID"), Refused && Refused->HasError());
+		});
+
+		It(TEXT("stops a body that is longer than the longest sound's file where it passes that"), [this]() {
+			TArray<uint8> Long = VoiceFile();
+			Long.AddZeroed(SoundClips::LongestWavBytes + 4 * 1024 * 1024 - Long.Num());
+			Serve(GreetingPath(), Long);
+			const TOptional<AnnouncementFetch::FOutcome> Outcome = Fetched(Id, EPart::Greeting);
+
+			if (TestTrue(TEXT("It ends in an error"), Outcome && Outcome->HasError()))
+			{
+				TestTrue(FString::Printf(TEXT("It was stopped as it came: %s"), *Outcome->GetError()), Outcome->GetError().Contains(TEXT("was stopped there")));
+			}
+		});
+
+		It(TEXT("hands nothing over of a fetch that was let go, or that another took the place of"), [this]() {
+			Serve(GreetingPath(), VoiceFile());
+			Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile());
+			TArray<FString> Came;
+
+			/**
+			 * Notes that a part came.
+			 */
+			const auto Noting = [&Came](const TCHAR* const Name) {
+				return [&Came, Name](AnnouncementFetch::FOutcome&&) {
+					Came.Add(Name);
+				};
+			};
+
+			{
+				const AnnouncementFetch::FFetch LetGo = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, Noting(TEXT("let go")));
+			}
+
+			// A show that is started twice asks twice, into the same place.
+			AnnouncementFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, Noting(TEXT("first")));
+			Held = AnnouncementFetch::Fetch(Port, Id, EPart::Welcome, Noting(TEXT("second")));
+			Wait([&Came]() {
+				return Came.Contains(TEXT("second"));
+			});
+			// Long enough for an answer to the others to have come too.
+			int32 Ticks = 0;
+			Wait([&Ticks]() {
+				return ++Ticks > 60;
+			});
+
+			TestEqual(TEXT("What came"), FString::Join(Came, TEXT(", ")), FString(TEXT("second")));
 		});
 
 		It(TEXT("refuses a sound it is sent on to, and one that comes with an error"), [this]() {

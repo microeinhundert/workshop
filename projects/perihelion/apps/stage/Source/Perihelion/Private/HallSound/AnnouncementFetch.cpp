@@ -1,5 +1,7 @@
 #include "HallSound/AnnouncementFetch.h"
 
+#include <atomic>
+
 #include "Algo/AllOf.h"
 #include "HAL/PlatformMisc.h"
 #include "HttpModule.h"
@@ -16,6 +18,23 @@ namespace Perihelion::AnnouncementFetch
 		 * The ports a program may listen on without being the system's.
 		 */
 		const FInt32Interval Ports(1024, 65535);
+
+		/**
+		 * What has come of an answer, which the thread that receives it writes and the game thread reads once the
+		 * request has ended.
+		 */
+		struct FBody
+		{
+			/**
+			 * The bytes that came.
+			 */
+			TArray<uint8> Bytes;
+
+			/**
+			 * Whether more came than the longest sound's file holds, and the request was ended for it.
+			 */
+			std::atomic<bool> bIsTooLong = false;
+		};
 
 		/**
 		 * The name of a sound's file, as the Launcher serves it.
@@ -59,22 +78,79 @@ namespace Perihelion::AnnouncementFetch
 		return FString::Printf(TEXT("http://127.0.0.1:%d/%.*s/%s"), Port, Id.Len(), Id.GetData(), FileOf(Part));
 	}
 
-	void Fetch(const int32 Port, const FStringView Id, const EPart Part, TFunction<void(FOutcome&&)> OnDone)
+	/**
+	 * A request that is under way, for as long as who asked holds it.
+	 */
+	struct FFetch::FAsked
+	{
+		/**
+		 * What asks the Launcher.
+		 */
+		TSharedRef<IHttpRequest> Request;
+
+		/**
+		 * Ends the request where it is still under way.
+		 */
+		~FAsked()
+		{
+			if (Request->GetStatus() == EHttpRequestStatus::Processing)
+			{
+				Request->CancelRequest();
+			}
+		}
+	};
+
+	FFetch::FFetch() = default;
+
+	FFetch::FFetch(FFetch&& Other) = default;
+
+	FFetch& FFetch::operator=(FFetch&& Other) = default;
+
+	FFetch::~FFetch() = default;
+
+	FFetch::FFetch(TSharedRef<FAsked> Asked) : Asked(MoveTemp(Asked))
+	{
+	}
+
+	FFetch Fetch(const int32 Port, const FStringView Id, const EPart Part, TFunction<void(FOutcome&&)> OnDone)
 	{
 		const TOptional<FString> Address = AddressOf(Port, Id, Part);
 
 		if (!Address)
 		{
 			OnDone(MakeError(FString(TEXT("An announcement is asked for by an ID of 64 hexadecimal digits alone."))));
-			return;
+			return FFetch();
 		}
 
 		const TSharedRef<IHttpRequest> Request = FHttpModule::Get().CreateRequest();
+		const TSharedRef<FFetch::FAsked> Asked = MakeShared<FFetch::FAsked>(Request);
+		const TSharedRef<FBody, ESPMode::ThreadSafe> Body = MakeShared<FBody, ESPMode::ThreadSafe>();
 		Request->SetVerb(TEXT("GET"));
 		Request->SetURL(*Address);
 		Request->SetTimeout(TimeoutSeconds);
-		Request->OnProcessRequestComplete().BindLambda([Address = *Address, OnDone = MoveTemp(OnDone)](const FHttpRequestPtr&, const FHttpResponsePtr& Response, const bool bIsConnected) mutable {
-			if (!bIsConnected || !Response)
+		// The engine keeps a whole body, however long, unless it is told where the body goes.
+		Request->SetResponseBodyReceiveStreamDelegateV2(FHttpRequestStreamDelegateV2::CreateLambda([Body](void* const Bytes, int64& Length) {
+			if (Body->Bytes.Num() + Length > SoundClips::LongestWavBytes)
+			{
+				Body->bIsTooLong = true;
+				// Taking fewer bytes than came is what ends the request.
+				Length = 0;
+				return;
+			}
+
+			Body->Bytes.Append(static_cast<const uint8*>(Bytes), static_cast<int32>(Length));
+		}));
+		Request->OnProcessRequestComplete().BindLambda([Address = *Address, Body, Wanted = Asked.ToWeakPtr(), OnDone = MoveTemp(OnDone)](const FHttpRequestPtr&, const FHttpResponsePtr& Response, const bool bIsConnected) {
+			if (!Wanted.IsValid())
+			{
+				return;
+			}
+
+			if (Body->bIsTooLong)
+			{
+				OnDone(MakeError(FString::Printf(TEXT("%s sends more than the %d bytes of the longest sound, and was stopped there."), *Address, SoundClips::LongestWavBytes)));
+			}
+			else if (!bIsConnected || !Response)
 			{
 				OnDone(MakeError(FString::Printf(TEXT("Nothing answers at %s."), *Address)));
 			}
@@ -85,9 +161,11 @@ namespace Perihelion::AnnouncementFetch
 			}
 			else
 			{
-				OnDone(SoundClips::OfWav(Response->GetContent()));
+				OnDone(SoundClips::OfWav(Body->Bytes));
 			}
 		});
 		Request->ProcessRequest();
+
+		return FFetch(Asked);
 	}
 }
