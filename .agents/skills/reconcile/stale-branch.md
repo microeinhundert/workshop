@@ -23,7 +23,7 @@ Run each script from the repository root as `node .agents/skills/reconcile/scrip
 
 1. Name the two refs. When the request names neither, the source is the head of the open pull request in question and the target is its base. Fetch both by name.
 2. Run `survey.mjs <target> <source>`.
-3. Read the issue of the source. Where its session still runs, the branch is in that session's hands: leave it ([The loop](../../../docs/agents/loop.md#what-a-session-does-with-an-issue)).
+3. Read the issue of the source. Where its session still runs, the branch is in that session's hands: leave it ([Work tracking](../../../docs/agents/work-tracking.md#what-a-session-does-with-an-issue)).
 
 Done when you can name the merge base, the target's commits since the fork, each area the target removed whole, each suspect pairing, and each conflict outside the removed areas.
 
@@ -67,7 +67,7 @@ Done when every relapse is moved, or named in the pull request as a copy that st
 
 ## 5. Check rounds
 
-Each round, run the checks of the workspaces that differ from the target in the background, `VITEST_MAX_WORKERS=4 npx turbo run fmt:check lint typecheck test --filter='[<target>]' --concurrency=34% --continue=dependencies-successful --output-logs=errors-only > <scratchpad>/check-<n>.log 2>&1`, a saturating step on [the owner's Mac](../../../docs/agents/owners-mac.md). Then run `check-failures.mjs <scratchpad>/check-<n>.log`, and fix in this order:
+Each round, run the checks of the workspaces that differ from the target in the background, `VITEST_MAX_WORKERS=4 npx turbo run fmt:check lint typecheck test --filter='[<target>]' --concurrency=34% --continue=dependencies-successful --output-logs=errors-only > <scratchpad>/check-<n>.log 2>&1`, a saturating step on [the owner's Mac](../../../docs/agents/worktree-agents.md#the-owners-mac). Then run `check-failures.mjs <scratchpad>/check-<n>.log`, and fix in this order:
 
 1. **Lint**: `npm run -s lint --prefix <root>/<folder> -- --fix` per failing package, then by hand. The source's checkpoint commits often never ran it.
 2. **Format**: `npx vp fmt <files>` once from the root, over the `--fmt-list` output and every file you edited, always after `lint --fix`.

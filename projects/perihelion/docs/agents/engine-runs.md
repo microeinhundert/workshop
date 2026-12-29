@@ -10,7 +10,7 @@ Run the engine through the workspace's scripts (`npm run unreal:<command>` in `<
 - **Close the editor** before a build that relinks its modules (Live Coding is Windows-only).
 - **Change nothing under `Source/` while a build of the checkout runs**: the files it compiled before and after the edit do not match, and its errors name neither the edit nor the file.
 - **"Invalidating makefile … (ispc deleted)"** in every build's log is noise: the launcher's engine for the Mac ships no ISPC compiler, and no setting of the project turns the line off.
-- **One build or lint at a time across every worktree of the host** ([The owner's Mac](../../../../docs/agents/owners-mac.md)); nothing keeps two worktrees' lint runs apart. A session that changed the C++ in a checkout with a built stage starts a lint itself when it stops, so end its turn only when no other build or lint runs.
+- **One build or lint at a time across every worktree of the host** ([The owner's Mac](../../../../docs/agents/worktree-agents.md#the-owners-mac)); nothing keeps two worktrees' lint runs apart. A session that changed the C++ in a checkout with a built stage starts a lint itself when it stops, so end its turn only when no other build or lint runs.
   - **Memory.** A build starts a compiler per core, of up to 1.7 GiB each, and a lint eight clang-tidy, of up to 1.8 GiB each.
   - **Disk.** A worktree in which the stage is built, generated and tested takes about 15 GiB.
 - **Queue no engine run while the same checkout builds**: the run starts without the game module, asks to exit, and has hung in the engine's `AppExit` holding the line until it was ended by hand (#2520).

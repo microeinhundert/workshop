@@ -10,7 +10,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 - **Read the sheet for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/design-sheet.md`](docs/design-sheet.md), in the stage plan's frame; a number missing there is decided and added there first.
 - **Build it the engine's way**, with the system the engine has for each job ([Building with the engine](docs/conventions/building.md#the-engines-system-for-each-job)). Writing a computation that one of them makes already is the moment to stop and decide how that system produces the result instead.
-- **Prove it by design facts and by eye**: [Specs](docs/conventions/tests.md) assert the design sheet's numbers, and captures show each View at the moments the change touches.
+- **Prove it by design facts and by eye**: [Specs](CONVENTIONS.md#tests) assert the design sheet's numbers, and captures show each View at the moments the change touches.
 
 ## Where things are
 
@@ -22,7 +22,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 ## The GPU
 
-- **A wedged GPU.** The sign: `ioreg -r -d 1 -c IOAccelerator` reports Device, Renderer and Tiler utilisation at 100 % with `recoveryCount` 0 while nothing draws, and an engine program that was ended stays in `ps` in state `E` and takes no signal. On this sign end every engine program at once, whether it draws or not, start none, and open a `ready-for-human` issue assigned to the owner ([The loop](../../docs/agents/loop.md#the-states-of-an-issue)) before anything else, since they alone restart the Mac: the window server can stop answering and take the Mac down with it (on 24 December within 28 minutes, while runs that drew nothing went on). One wedge cleared by itself (on 25 December after about 20 minutes with nothing running), so read the sign again before a restart, and draw nothing until all three read 0 %.
+- **A wedged GPU.** The sign: `ioreg -r -d 1 -c IOAccelerator` reports Device, Renderer and Tiler utilisation at 100 % with `recoveryCount` 0 while nothing draws, and an engine program that was ended stays in `ps` in state `E` and takes no signal. On this sign end every engine program at once, whether it draws or not, start none, and open a `ready-for-human` issue assigned to the owner ([Issue tracker](../../docs/agents/issue-tracker.md#the-states-of-an-issue)) before anything else, since they alone restart the Mac: the window server can stop answering and take the Mac down with it (on 24 December within 28 minutes, while runs that drew nothing went on). One wedge cleared by itself (on 25 December after about 20 minutes with nothing running), so read the sign again before a restart, and draw nothing until all three read 0 %.
 - **A run that draws starts only on the owner's word, until #2831 is closed**: their comment on the ticket that answers the question naming the runs, which holds for those runs alone. A run that draws can hang in its first frames and wedge the GPU, and the window server has then failed within 50 s, before anyone could read the sign. It happened four times: three in runs held after the confetti's shot with the confetti on (45.02 s, 52.5 s, 61 s), and once at 16.25 s with the confetti off, after 23 clean captures of the same sitting, so no moment and no setting is known to be safe.
   - **The runs that draw:** `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`. A ticket that needs one is blocked until that comment ([When to ask](../../docs/agents/work-tracking.md#when-to-ask)): do everything else first, and have the question name the runs, how many they are, and that the owner saves their work before they answer.
   - **The runs that draw nothing:** `unreal:build`, `unreal:lint`, `unreal:global-shaders`, `unreal:generate` and `unreal:test`, the last three on the engine's null driver.
@@ -40,7 +40,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 
 Each topic has one file, which holds its rules in full. Read it before the first step it covers.
 
-- **Any C++, C# or HLSL**: [Conventions](CONVENTIONS.md), a short core that holds for every change and an index that says when the reference of each topic is due.
+- **Any C++, C# or HLSL**: [Conventions](CONVENTIONS.md), all that nearly every change needs in one file, and when one of the three others is due.
 - **The first engine run or build, a failed one, or its log**: [Engine runs](docs/agents/engine-runs.md) and [what needs a generate](docs/agents/engine-runs.md#what-needs-a-generate). A zero exit is not success, and `unreal:build` and `unreal:lint` run one at a time.
 - **A picture, a film or a comparison of two, or any claim about how the stage looks**: [Captures](docs/agents/captures.md).
 - **What a setting costs, or any claim about how fast the stage runs**: [GPU times](docs/agents/gpu-times.md).

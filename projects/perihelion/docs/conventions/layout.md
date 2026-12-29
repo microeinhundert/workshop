@@ -1,6 +1,0 @@
-# Layout
-
-- **clang-format decides it.** `npm run fmt` lays out the C++, the C# and the shaders with the pinned WebAssembly clang-format and the workspace's [`.clang-format`](../../apps/stage/.clang-format), never a system one. No one formats by hand against it.
-- **The engine's layout, the repository's width**: tabs, each brace on its own line (Allman), namespaces indented, as in the engine headers the code sits among; lines up to 260 columns, the repository's width, so a call stays on one line.
-- **A lambda opens on the line of the call it is passed to** (`It(TEXT("…"), [this]() {`) and its body is indented one step from that line, so a Spec's `Describe` and `It` read as a nested outline rather than a staircase.
-- **HLSL is laid out as the C++ is**: clang-format has no language for it and reads it as C++, which holds for all the stage writes. It would only join an attribute (`[numthreads(8, 8, 1)]`) to the function below it and sort the includes, whose order the compiler reads, so `fmt:source` keeps both as they are; and it compares a shader token by token before and after, writing nothing where more than white space differs. A table keeps a row to a line by a comma after its last one, as in the C++. The HLSL of a raw string in the C++ is laid out the same way where the string says what it holds, `R"hlsl(…)hlsl"`.

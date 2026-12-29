@@ -9,7 +9,7 @@ Operating release-kit in this repository (the release pull request, a failed run
 ## Where the code is
 
 - The package is [`packages/release-kit/`](packages/release-kit/README.md), `@microeinhundert/release-kit`: a bundled command line behind the committed stub `bin/release-kit.mjs`, and a library entry (`src/app/release-kit.ts`) that exports only `defineConfig` and the configuration types.
-- Its layers are checked twice: by `house/package-layout` ([Modules](../../docs/conventions/modules.md#where-a-module-sits)) and by the hexagonal architecture lint, `release-kit/hexagonal-architecture` (`tooling/architecture.ts`: `model` is the domain, `lib` the application, `api` the outbound adapters, `app` the composition).
+- Its layers are checked twice: by `house/package-layout` ([Modules](../../docs/conventions.md#where-a-module-sits)) and by the hexagonal architecture lint, `release-kit/hexagonal-architecture` (`tooling/architecture.ts`: `model` is the domain, `lib` the application, `api` the outbound adapters, `app` the composition).
 - The fixtures use neutral names (`widgets`, `@acme/widgets`).
 
 ## Differences from the conventions
@@ -19,7 +19,7 @@ Operating release-kit in this repository (the release pull request, a failed run
 
 ## Gates and tests
 
-- `lint` and `typecheck` need the build too ([Running tests](../../docs/conventions/test-runs.md#a-stale-build)), since they read `release.config.ts`, which imports the package by its name and so reads its types from `dist/`.
+- `lint` and `typecheck` need the build too ([Running tests](../../docs/conventions/tests.md#a-stale-build)), since they read `release.config.ts`, which imports the package by its name and so reads its types from `dist/`.
 - `npm run build` (`vp pack`) bundles `dist/cli.mjs` and `dist/release-kit.mjs`, with the repository's private packages in it ([Packages](../../docs/conventions/packages.md#dependencies)); `effect`, `@effect/platform-node`, `@changesets/*` and `@manypkg/get-packages` stay dependencies, since apply-release-plan resolves the changelog module from its own folder, which a bundle would move.
 
 ## Domain
@@ -31,8 +31,7 @@ Operating release-kit in this repository (the release pull request, a failed run
 
 Each topic has one file, which holds its rules in full. Read it before the first step it covers.
 
-- **Adding or moving code**: [Where new code goes](docs/agents/where-new-code-goes.md), the rules of each slice: configuration, planning, steps, settings, approval, commands and the shipped workflow.
+- **Adding or moving code, a new failure, or a command's output or exit**: [Where new code goes](docs/agents/where-new-code-goes.md), the rules of each slice (configuration, planning, steps, settings, approval, commands, the shipped workflow) and how a command fails.
 - **A change to a job, a step, an artifact or a concurrency group**: [How the reusable workflow's jobs agree](docs/agents/reusable-workflow.md), and the model that changes with it.
-- **A new failure, or a command's output or exit**: [How a command fails](docs/agents/command-failures.md).
 - **A port, a fake or a retry**: [Platform services](docs/platform-services.md).
 - **release-kit's own release**: [Releasing release-kit](docs/agents/releasing-release-kit.md).

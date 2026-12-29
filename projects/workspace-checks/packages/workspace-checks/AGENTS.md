@@ -18,7 +18,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 ## Testing
 
 - The tests import the package by its name and run its bin, so `turbo.json` builds `dist/` before this package's lint, type check and tests, and before those of `repository-checks`.
-- [A stale build](../../../../docs/conventions/test-runs.md#a-stale-build) says when it is rebuilt; under `WORKSPACE_CHECKS_TEST_NO_BUILD=true` the bin tests stop with the sources that changed, so none passes against an old build.
+- [A stale build](../../../../docs/conventions/tests.md#a-stale-build) says when it is rebuilt; under `WORKSPACE_CHECKS_TEST_NO_BUILD=true` the bin tests stop with the sources that changed, so none passes against an old build.
 
 ## Releasing
 

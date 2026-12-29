@@ -8,13 +8,22 @@ The **base** is the branch a ticket's pull request merges into: the spec's branc
 
 **A ticket's session runs in the cloud**, and on the owner's Mac only where the ticket needs what is there alone (Unreal, a local tool or MCP server, what a project's `AGENTS.md` keeps there); its body then says so. In a cloud session nothing outlives the session but what is pushed, so push before you end a turn.
 
+## What a session does with an issue
+
+A session that was given an issue reads it, its parent and their comments, and takes the first that applies:
+
+1. **Another session holds it** (`in-progress`, and that session is running): leave it.
+2. **A product decision is open** (what is built, for whom, in what order), or the answer to a question opened another: [ask](#when-to-ask). Find the facts first, through a `mapper` or a `researcher`, so that no question is one the code or a source could answer.
+3. **It is more than one short session's work**: plan it as [the planning session](../../.agents/agents/orchestrator.md) does, into a spec and its tickets.
+4. **Otherwise** build it, by the steps below.
+
 ## The steps of a ticket's session
 
 A subagent takes none of these steps but the building and checking it was briefed for ([Delegation](delegation.md)).
 
-1. **Take the ticket.** Read it, its parent and their comments, and do what [the loop](loop.md#what-a-session-does-with-an-issue) says. Work without an issue gets one first: one per piece that ships alone, with acceptance criteria as boxes and the [labels](triage-labels.md). Work on a branch of your own cut from the base's tip, on the Mac in a [worktree](worktree-agents.md); where the ticket has a `## Session` comment, go on from it and its branch. Done when the ticket carries `in-progress` and its `## Session` comment names your branch.
+1. **Take the ticket.** Read it, its parent and their comments, and find that it is [yours to build](#what-a-session-does-with-an-issue). Work without an issue gets one first: one per piece that ships alone, with acceptance criteria as boxes and the [labels](issue-tracker.md#labels). Work on a branch of your own cut from the base's tip, on the Mac in a [worktree](worktree-agents.md); where the ticket has a `## Session` comment, go on from it and its branch. Done when the ticket carries `in-progress` and its `## Session` comment names your branch.
 2. **Build.** Where the code or a better design speaks against the ticket, build what serves the spec's problem best; the acceptance boxes still bind.
-   - Go [red first](#testing-first), and have a change to Effect code [audited](delegation.md#the-effect-audit) before you commit it.
+   - Go [red first](#testing-first), and have a change to Effect code [audited](../conventions/effect.md#the-effect-audit) before you commit it.
    - For work judged by eye, take the pictures the ticket asks for, or before and after, look at each yourself and rework what falls short.
    - Every call the ticket leaves open and that is no [reason to ask](#when-to-ask) is yours: decide it, and list it in the pull request.
    - Tick a box once a passing check proves it, and comment when the plan or the scope changes. Work you find along the way gets an issue of its own.
@@ -28,10 +37,10 @@ A subagent takes none of these steps but the building and checking it was briefe
    - **Green** means that `Tasks`, `Coverage` and `Workflows` are all listed and passed, and into `main` `Title` too. `Coverage` is listed only once the tests are through. Where no check is listed at all, the pull request may conflict with its base: merge the base in (but never into the branch of a [release pull request](#a-low-risk-pull-request)).
    - **Red**: read the failed job's log, fix it and push, at most three rounds; after the third, you are [blocked](#when-to-ask). A failure your change cannot reach is run again once and filed as a papercut.
    - **A wrong title** is corrected by editing it; a run of the job `Title` by hand reads the old one.
-6. **Merge and close**, once it is green, squashed, in the form [Commands and permissions](commands-and-permissions.md) gives.
+6. **Merge and close**, once it is green, squashed, in the form [Merging](issue-tracker.md#merging) gives.
    - **Into the spec's branch**, merge it yourself. GitHub closes an issue only on a merge into `main`, so close the ticket by hand: its boxes ticked, a comment with what was built, the tests that cover it, what is unverified and the pull request, and [the issues that lean on it](#closing-an-issue) corrected.
    - **Into `main`, a [low-risk](#a-low-risk-pull-request) one**: merge it yourself, and put the same comment on the ticket.
-   - **Into `main`, any other** is the owner's to merge: say so on the ticket with ["Ready to merge"](loop.md#a-sessions-comments), and wait.
+   - **Into `main`, any other** is the owner's to merge: say so on the ticket with ["Ready to merge"](issue-tracker.md#a-sessions-comments), and wait.
 7. **Clean up after the merge, and end.** Do what [After a merge into main](#after-a-merge-into-main) says, [start the sessions](#starting-a-tickets-session) of the issues that are free now and name them in your `## Session` comment, and leave nothing of yours behind: no worktree, no remote branch, no background command, no `in-progress`. A pull request closed unmerged gets a comment on its ticket saying so, and the same clean-up.
    - **Archive yourself as the last act** (the owner agreed to this for every session that finished its ticket or asked its question, #3342): on the Mac `mcp__ccd_session_mgmt__archive_session` with `"self"`, in the cloud `archive_session` with your own id from `get_session`.
 
@@ -57,13 +66,13 @@ A test-only follow-up, for code already committed, proves each test's sensitivit
 
 ## When to ask
 
-A session asks only when it is **blocked**: the ticket and the spec leave a product decision open, the change cannot be proven, three rounds of CI have failed, or a step is denied. Finish and push what does not hang on it, then ask once, on the ticket, in the form of [The loop](loop.md#a-sessions-comments), and end. The owner reads issues and no session's conversation.
+A session asks only when it is **blocked**: the ticket and the spec leave a product decision open, the change cannot be proven, three rounds of CI have failed, or a step is denied. Finish and push what does not hang on it, then ask once, on the ticket, in [the form of a question](issue-tracker.md#a-sessions-comments), and end. The owner reads issues and no session's conversation.
 
 ## Starting a ticket's session
 
 The planning session starts the first ones, and every ticket's session the next at its end; the owner has asked for these sessions (#3342).
 
-- **Which.** The spec's open tickets with no open blocker and without `in-progress`, and after a merge into `main` the `ready-for-agent` issues that waited for what it closed: all that run in the cloud, and of those for the Mac as many as it carries ([The owner's Mac](owners-mac.md)). Several start together only where they pass [the test for side by side](delegation.md#side-by-side-or-one-after-another).
+- **Which.** The spec's open tickets with no open blocker and without `in-progress`, and after a merge into `main` the `ready-for-agent` issues that waited for what it closed: all that run in the cloud, and of those for the Mac as many as it carries ([The owner's Mac](worktree-agents.md#the-owners-mac)). Several start together only where they pass [the test for side by side](delegation.md#side-by-side-or-one-after-another).
 - **Say so first.** Put `in-progress` on the ticket before you start its session, so nothing starts a second one.
 - **The brief** names the ticket, the base, the research notes and maps, and the earlier commits that matter.
 - **In the cloud**, with `create_session`: `source_url` the repository, `source_revision` the base, pushed before, `environment_id` a cloud environment of `list_environments` where you run on the Mac yourself, and `model` the one of `.claude/settings.json`, since the session otherwise inherits yours.
@@ -75,7 +84,7 @@ The planning session starts the first ones, and every ticket's session the next 
 Every spec ends in a ticket that all its others block. Its session works on the spec's branch itself, with `main` as the base:
 
 - **Review the whole branch** with Claude Code's own `code-review` skill at its default level, and fix the findings that hold.
-- **Hold the whole against the repository**: do the projects, packages and modules still have one job each, does each new module's name say what it holds ([Modules](../conventions/modules.md#generic-code-apart-from-one-vendors-or-cases)), and do the borders still match what the work has made clear? What is wrong is fixed here, or gets an issue where it reaches further.
+- **Hold the whole against the repository**: do the projects, packages and modules still have one job each, does each new module's name say what it holds ([Modules](../conventions.md#generic-code-apart-from-one-vendors-or-cases)), and do the borders still match what the work has made clear? What is wrong is fixed here, or gets an issue where it reaches further.
 - **Clear the documents**: what the work wrote down to get here, such as a plan or a research note whose decision has landed, goes ([Documentation](../conventions/documentation.md#keeping-it-small)).
 - **Run what CI cannot**, where a project's `AGENTS.md` names such checks.
 - **Open the spec's pull request**: it closes the spec, gathers the decisions and what is unverified from the tickets' pull requests, says plainly what is unfinished, and shows pictures before words where the work is judged by eye.

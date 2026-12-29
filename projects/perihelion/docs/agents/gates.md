@@ -2,7 +2,7 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-The workspace's gates (`fmt:check`, `lint`, `typecheck` and [the test tasks](../../../../docs/conventions/test-runs.md)) need no engine and run in CI (ADR 0033). CI has no engine, so the pull request gives the last lines of each check below as the proof that it passed on the Mac, with how long it ran, which every `unreal:*` command and `compare:reaches` print last on standard error (such as `unreal:lint ran for 13m 54s.`).
+The workspace's gates (`fmt:check`, `lint`, `typecheck` and [the test tasks](../../../../docs/conventions/tests.md#running-tests)) need no engine and run in CI (ADR 0033). CI has no engine, so the pull request gives the last lines of each check below as the proof that it passed on the Mac, with how long it ran, which every `unreal:*` command and `compare:reaches` print last on standard error (such as `unreal:lint ran for 13m 54s.`).
 
 ## What to run
 
@@ -40,4 +40,4 @@ For a change to `Source/`, `Shaders/` or `Config/` ([Work tracking](../../../../
   - **A `clang-diagnostic-error`** means that it did not read the whole file, so the result is never clean. Where the error is a name of the engine's that is not declared, the file leans on the precompiled header, which this database leaves out: give it the include.
   - **After an edit to a header**, run `npm run unreal:build` before it. The generated header names the lines `GENERATED_BODY`, `UENUM` and their like are on, so once those have moved, clang-tidy reports errors that are none (`a type specifier is required for all declarations`, `unknown type name 'FID_…'`).
   - **Its findings are not the lint's.** It also reports what the engine's and the reflection tool's macros expand to: a finding whose first note is `expanded from macro '…'` of a file outside `Source/` is not yours.
-- Homebrew's LLVM and Xcode's Metal toolchain (`xcodebuild -downloadComponent metalToolchain`) are the owner's to install, handed over as [Xcode's license](../../../../docs/agents/owners-mac.md) is.
+- Homebrew's LLVM and Xcode's Metal toolchain (`xcodebuild -downloadComponent metalToolchain`) are the owner's to install, handed over as [Xcode's license](../../../../docs/agents/worktree-agents.md#the-owners-mac) is.

@@ -12,7 +12,7 @@ const LIMIT = 2500;
 /**
  * How to shorten a document: by deletion, before it is split.
  */
-const FIX = 'Delete what the code or another document already says, and move a reason to a comment at the code it explains (docs/conventions/documentation.md#keeping-it-small); split the document only where it holds two topics.';
+const FIX = 'Delete what the code or another document already says, and move a reason to a comment at the code it explains (docs/conventions/documentation.md#keeping-it-small); split the document only where its parts serve different tasks.';
 
 /**
  * A word: a run without white space that holds a letter or a digit, so a table's pipes and dashes, a heading's marks

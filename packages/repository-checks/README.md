@@ -22,7 +22,7 @@ Checks a commit's subject, or with `--title` a pull request's title, against [th
 printf '%s' "$TITLE" | node packages/repository-checks/src/app/cli.ts --title
 ```
 
-It exits with 65 where the subject breaks the form. Any other code but 0 means that the subject was not checked, and the [`commit-msg` hook](../../docs/agents/git-workflow.md#the-commit-hook) then lets the commit through.
+It exits with 65 where the subject breaks the form. Any other code but 0 means that the subject was not checked, and the [`commit-msg` hook](../../docs/conventions/commits.md#the-commit-hook) then lets the commit through.
 
 ### `issues:stale`
 

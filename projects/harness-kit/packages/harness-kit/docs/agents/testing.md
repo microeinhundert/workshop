@@ -1,6 +1,6 @@
 # Testing
 
-What holds for every package is in [Running tests](../../../../../../docs/conventions/test-runs.md); this is what the kit adds.
+What holds for every package is in [Running tests](../../../../../../docs/conventions/tests.md#running-tests); this is what the kit adds.
 
 - **The build**: the package's scripts run `tooling/pack/build-if-stale.ts` first, and a test run builds in the global setup `tests/helpers/bundle-build.ts`.
   - Builds go through `ensureKitBuilt` (`tooling/pack/ensure-built.ts`, which runs the shared one of `@microeinhundert/bundle-freshness`, `packages/bundle-freshness/` at the repository root, with this kit's `BUNDLE` of `tooling/pack/bundle-config.ts`) under a lock, so runs that start together build once.

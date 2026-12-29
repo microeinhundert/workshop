@@ -5,7 +5,7 @@ Read or probed on effect 4.2.2. The basics are in `node_modules/effect/ai-docs/s
 ## Shapes at a boundary
 
 - A value decodes straight into the shape the use case takes and encodes straight from the domain value, through views made with `mapFields(Struct.pick(…))` and its like. Encoding a struct drops keys the schema does not declare and writes the rest in field order.
-- Own boundaries share one camelCase name per field ([Naming](../../../../docs/conventions/naming.md#data-fields)). `Schema.encodeKeys` renames keys only at a foreign seam, in the adapter. Its result has no `.fields` (read `.to.fields`), so all renames of one schema go in one mapping, applied last.
+- Own boundaries share one camelCase name per field ([Naming](../../../../docs/conventions.md#data-fields)). `Schema.encodeKeys` renames keys only at a foreign seam, in the adapter. Its result has no `.fields` (read `.to.fields`), so all renames of one schema go in one mapping, applied last.
 - **Absent stays absent**: own schemas use `Schema.optionalKey`. `Schema.toCodecJson` writes a `Schema.optional` key that holds `undefined` as `null`.
 - **A value that can be cleared** is an `Option` stored as `Schema.OptionFromOptionalKey(X).pipe(Schema.withConstructorDefault(Effect.succeedNone))`, which omits the key for `None`.
 - **A foreign value that may be absent or `null`** is `Schema.OptionFromOptionalNullOr(X)` with the same constructor default, so `null` stops at the adapter and a fake can leave the key out.
@@ -17,7 +17,7 @@ Read or probed on effect 4.2.2. The basics are in `node_modules/effect/ai-docs/s
 ## Text that holds a number, JSON or a form
 
 - `NumberFromString` and `FiniteFromString` read as `Number(text)` does: blank is 0 and `0x10` is 16. Check the text first (`Schema.isStringFinite`, `Schema.isPattern`), or use `DigitsNumberSchema` of effect-kit for digits alone. `Schema.TemplateLiteralParser` checks its own parts.
-- An object of JSON values is `Schema.JsonObject`. Its decoded type is a mapped type that `Record.get` and `Record.remove` accept, while the interface of the same name is not (`Index signature for type 'symbol' is missing`). Where such a value needs an annotation, name the open dictionary of [the conventions](../../../../docs/conventions/types-and-data.md#types-without-a-schema), never `typeof Schema.JsonObject.Type`, which `effecttsgo/unnecessary-typeof-type` rewrites to the interface.
+- An object of JSON values is `Schema.JsonObject`. Its decoded type is a mapped type that `Record.get` and `Record.remove` accept, while the interface of the same name is not (`Index signature for type 'symbol' is missing`). Where such a value needs an annotation, name the open dictionary of [the conventions](../../../../docs/conventions.md#types-without-a-schema), never `typeof Schema.JsonObject.Type`, which `effecttsgo/unnecessary-typeof-type` rewrites to the interface.
 - A query string is `Schema.RecordFromUrlParams` piped through `Schema.decodeTo`, a flat record in which a repeated key is an array. `Schema.fromURLSearchParams` parses bracket paths and takes the platform's class, which lint bans.
 - `FormData` is `Schema.fromFormData(Schema.toCodecStringTree(S))`.
 

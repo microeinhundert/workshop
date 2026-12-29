@@ -27,12 +27,3 @@ The agents are in `.agents/agents/`, and each file's description says when to us
 ## The attribution line of a commit
 
 A commit ends with the attribution line of the session or agent that writes it, which Claude Code tells each. So a brief holds none, and an agent whose brief gives one uses its own all the same and says so in its report.
-
-## The Effect audit
-
-Every change that writes or changes Effect code, whoever wrote it, is reviewed by the `effect-auditor` before it is committed (a `worker`'s commit before it is pushed), and its findings that do not hold or hold partially are fixed in the same change. Also run it before relying on the playbook for a new pattern.
-
-- **Scope.** Brief it with the diff as a file, since it has no shell, and the checkout that holds the changed files, never the package.
-- **At most two rounds**: resume the same auditor for the second, on the fixes of the first alone.
-- **Fix the kind, not the case.** Where a finding is one of a kind, change the design that lets the kind through, such as a list of what is allowed in place of a list of what is refused.
-- **After the second round**, a finding that is wrong for code the workspace has is still fixed before the merge; one about a case no code reaches is filed as a [papercut](work-tracking.md#papercuts).

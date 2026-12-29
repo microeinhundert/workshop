@@ -34,7 +34,7 @@ layer(NodeServices.layer)('Document length', (it) => {
       assert.deepStrictEqual(run.newViolations, [
         {
           entry: CheckIdSchema.make('document-length'),
-          fix: 'Delete what the code or another document already says, and move a reason to a comment at the code it explains (docs/conventions/documentation.md#keeping-it-small); split the document only where it holds two topics.',
+          fix: 'Delete what the code or another document already says, and move a reason to a comment at the code it explains (docs/conventions/documentation.md#keeping-it-small); split the document only where its parts serve different tasks.',
           message: 'docs/long.md holds 2501 words, over the 2500 a document may hold.',
           subject: 'docs/long.md',
         },

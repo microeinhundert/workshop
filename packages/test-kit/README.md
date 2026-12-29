@@ -11,7 +11,7 @@ import { scriptedSpawner } from '@microeinhundert/test-kit';
 import { renderedView } from '@microeinhundert/test-kit/views';
 ```
 
-A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see [A test's output](../../docs/conventions/test-runs.md#a-tests-output).
+A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see [A test's output](../../docs/conventions/tests.md#a-tests-output).
 
 ## Reference
 

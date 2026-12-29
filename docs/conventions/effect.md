@@ -29,3 +29,12 @@
 
 - A wait on something other requests share is bounded by the waiting request. A limit across several processes is a fair permit line a project builds (permits, check interval, maximum wait and stale age; its `withPermit` fails with the caller's `busy` failure), since a `Semaphore`, a queue or a lock in memory limits one process only.
   - An application-level test that runs such requests at once runs them on the live clock; the line's own unit tests drive it with `TestClock`.
+
+## The Effect audit
+
+Every change that writes or changes Effect code, whoever wrote it, is reviewed by the `effect-auditor` before it is committed (a `worker`'s commit before it is pushed), and its findings that do not hold or hold partially are fixed in the same change. Also run it before relying on the playbook for a new pattern.
+
+- **Scope.** Brief it with the diff as a file, since it has no shell, and the checkout that holds the changed files, never the package.
+- **At most two rounds**: resume the same auditor for the second, on the fixes of the first alone.
+- **Fix the kind, not the case.** Where a finding is one of a kind, change the design that lets the kind through, such as a list of what is allowed in place of a list of what is refused.
+- **After the second round**, a finding that is wrong for code the workspace has is still fixed before the merge; one about a case no code reaches is filed as a [papercut](../agents/work-tracking.md#papercuts).

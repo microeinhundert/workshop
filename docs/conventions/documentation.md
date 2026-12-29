@@ -7,7 +7,7 @@ The code is the single source of truth. Prefer self-explanatory code over a comm
 Take the first that fits:
 
 1. **The code shows it** (a name, a type, a test's title, `--help`, a configuration): write nothing.
-2. **It explains one place in the code** (a quirk, a workaround, a constraint, a choice that looks wrong): a [comment](comments.md) there that says why.
+2. **It explains one place in the code** (a quirk, a workaround, a constraint, a choice that looks wrong): a [comment](../conventions.md#comments-and-citations) there that says why.
 3. **It is a decision that is hard to take back**: an ADR, with the reason and the rejected alternatives.
 4. **It cannot be read off the code and belongs to no one place in it** (domain knowledge, an outside system's behaviour, an operational step, a rule for contributors): the one document that owns the topic, as briefly as it can be said.
 
@@ -19,7 +19,8 @@ Status, plans and progress go on the issue, never into a document.
 - **Delete rather than rewrite** what repeats the code or another document, has gone stale, or describes what is not built. Git keeps the old text.
 - **Before you delete**, move each reason, constraint or measurement that stands nowhere else to its place above, and mend what cites the document.
 - **A research note serves an open decision.** Once that lands, its conclusions stand in the ADR, the design or a comment, and the note goes. It stays only while its sources or measurements are still needed and would be costly to find again.
-- **The length limit** of the `document-length` Check (2,500 words) is a ceiling and no target. A document over it retells the code or holds two topics; one that must stay longer, such as a tool's input, is recorded in the baseline.
+- **What is read together stands in one file.** A document is cut by the task it serves, not by its topics: the reader of one task opens one file and is done. Say a short fact where it is needed instead of linking to it, and link only for a case that most readers skip. Split a document only where its parts serve different tasks.
+- **The length limit** of the `document-length` Check (2,500 words) is a ceiling and no target. A document over it retells the code or serves two tasks; one that must stay longer, such as a tool's input, is recorded in the baseline.
 
 ## The parts of a README
 

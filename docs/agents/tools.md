@@ -46,7 +46,7 @@ For a structural question (how something works, what calls a function, what a ch
 
 everystate is a TLA+ model checker with TLC's command line, and needs no Java. Use it through the `formal-verification` skill, which is vendored and says none of this:
 
-- **The model changes first.** Code whose design has a model in its package's `tooling/models/` (the model's header names the files) changes only after the model says that the new design holds; [Running tests](../conventions/test-runs.md#one-suite-the-coverage-run-and-the-model-checks) says how the models are run.
+- **The model changes first.** Code whose design has a model in its package's `tooling/models/` (the model's header names the files) changes only after the model says that the new design holds; [Running tests](../conventions/tests.md#one-suite-the-coverage-run-and-the-model-checks) says how the models are run.
 - **Give the spec a path with a folder in it** (`npx everystate <package>/tooling/models/Spec.tla`): a bare `Spec.tla` fails with `error reading the configuration file Spec.cfg: File not found`. `-config` takes an absolute path.
 - **It evaluates both operands of `A \/ B`** in an action's guard, where TLC stops at the first true one, so `l.by = Ghost \/ ~alive[l.by]` fails with `Attempted to apply tuple …`: write `IF l.by = Ghost THEN TRUE ELSE ~alive[l.by]`.
 

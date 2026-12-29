@@ -7,7 +7,7 @@ import { instructionSentences } from '#src/features/agents/lib/instruction-sente
 /**
  * How to send an agent to the owner.
  */
-const FIX = 'Say which issue carries it: a question on the ticket, or a `ready-for-human` issue for a step only the owner can take (docs/agents/loop.md).';
+const FIX = 'Say which issue carries it: a question on the ticket, or a `ready-for-human` issue for a step only the owner can take (docs/agents/issue-tracker.md).';
 
 /**
  * An instruction to turn to the owner: the verb opens the sentence, or follows a comma or a word that joins clauses, so

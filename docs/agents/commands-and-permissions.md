@@ -2,17 +2,10 @@
 
 Claude Code screens every tool call with the rules of [`.claude/settings.json`](../../.claude/settings.json), written from [`harness.config.ts`](../../harness.config.ts) and [`tooling/harness/`](../../tooling/harness/), whose comments say what each refuses and why.
 
-## Merging
-
-Merge with one plain command in one of these forms. The `merge-target` Policy asks GitHub about the pull request the command names, and refuses any merge whose target it cannot read (no number, shell syntax around it, `--repo`, `--auto`).
-
-- **Into any branch but `main`**: `gh pr merge <number> --squash` or `gh api -X PUT repos/microeinhundert/workshop/pulls/<number>/merge -f merge_method=squash`.
-- **Into `main`, a [low-risk](work-tracking.md#a-low-risk-pull-request) one alone**: the same command with the full hash of the head commit the checks passed on, `--match-head-commit <sha>` or `-f sha=<sha>`.
-
 ## What is refused
 
-- **A denial is final.** Do not reach a denied command another way (a script, an alias, another tool, another agent), and do not run for an agent what was refused to it. Say what you needed on the ticket, as a [question](loop.md#a-sessions-comments) where the owner has to decide it.
-- **A step only the owner can take gets an issue of its own**, such as an edit to a denied file, labelled `ready-for-human` and [assigned to the owner](issue-tracker.md#conventions). Its body holds everything the owner needs without opening another page: the whole text of each file to copy into place (not a diff), the commands to run after it, and the checks that proved the text. A proposed configuration is proven before it is in place, by the kit's suites run on the folder that holds it (the kit's `AGENTS.md` says how). A subagent reports the need, and its session files the issue.
+- **A denial is final.** Do not reach a denied command another way (a script, an alias, another tool, another agent), and do not run for an agent what was refused to it. Say what you needed on the ticket, as a [question](issue-tracker.md#a-sessions-comments) where the owner has to decide it.
+- **A step only the owner can take gets an issue of its own**, such as an edit to a denied file, labelled `ready-for-human` and [assigned to the owner](issue-tracker.md#commands). Its body holds everything the owner needs without opening another page: the whole text of each file to copy into place (not a diff), the commands to run after it, and the checks that proved the text. A proposed configuration is proven before it is in place, by the kit's suites run on the folder that holds it (the kit's `AGENTS.md` says how). A subagent reports the need, and its session files the issue.
 - **A declined call.** Where the owner's reason names a part, rewrite that part and run it again. A refusal by auto mode that names no rule or reason is no hint to reword the call: stop, leave the files as they are, and put on the ticket which call was refused, its exact message and the exact text you wanted to write.
 
 ## Shell

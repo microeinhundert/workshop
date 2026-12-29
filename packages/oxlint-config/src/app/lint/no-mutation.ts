@@ -305,8 +305,7 @@ export const noMutation = defineRule({
   },
   meta: {
     messages: {
-      browserGlobal:
-        'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions/test-doubles.md#browser-globals`).',
+      browserGlobal: 'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions/tests.md#browser-globals`).',
       delete: 'Do not delete properties; derive a new object without the key (`Struct.omit`, `Record.remove`).',
       memberWrite: 'Do not write to object members; derive a new value, or keep changing state in an Effect `Ref` or `MutableRef`.',
       mutatingFunction: 'Do not write to an existing object through a global function; build a new object instead (`{ ...source, key }`).',
