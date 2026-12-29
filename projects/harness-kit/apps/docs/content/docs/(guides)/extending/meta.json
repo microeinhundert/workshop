@@ -1,0 +1,4 @@
+{
+  "title": "Write your own Policy",
+  "pages": ["index", "testing", "external-adapter", "how-a-hook-call-is-decided"]
+}

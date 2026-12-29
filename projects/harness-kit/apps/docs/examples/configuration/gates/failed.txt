@@ -1,0 +1,4 @@
+harness-kit gate: test · log /home/ada/gates/runs/test.20261201T100929364.27212.log · record /home/ada/gates/runs/test.20261201T100929364.27212.exit
+harness-kit gate: test started
+harness-kit gate: test exited 3
+The gate test did not pass: exited 3. Its output is in /home/ada/gates/runs/test.20261201T100929364.27212.log.

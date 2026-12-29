@@ -1,0 +1,1 @@
+Override: the environment variable ALLOW_OLD_MIGRATIONS lets through what Policy migrations refuses (The new file /work/acme/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.).

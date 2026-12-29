@@ -1,0 +1,5 @@
+No pull request carries the commits of `feat/142-cart`.
+Fix: Push it and open a draft pull request against main:
+git push -u origin HEAD
+gh pr create --draft --base main --title "<the issue’s title>" --body-file <file>
+If the work rightly stays without a pull request, say why in your hand-off and end the turn again.

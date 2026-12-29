@@ -309,7 +309,7 @@ export const HarnessConfigSchema = Schema.Struct({
   hookRuntime: Schema.NonEmptyString.check(Schema.isPattern(HOOK_RUNTIME_PATTERN))
     .annotate({
       description:
-        'The Node program every hook entry `harness-kit settings sync` writes runs, `node` when absent: an absolute path or one that starts with an environment variable, which the shell expands. The entry tests that it exists and refuses when it does not; replaces the one of the configuration it extends.',
+        'The Node program every hook entry `harness-kit settings sync` writes runs, `node` when absent: an absolute path or one that starts with an environment variable, which the shell expands. Where it does not exist, the entry prints a note that names it and the call goes on; replaces the one of the configuration it extends.',
       examples: ['$HOME/.harness/node/bin/node', `\${CLAUDE_PLUGIN_ROOT}/node/bin/node`],
     })
     .pipe(Schema.optionalKey),

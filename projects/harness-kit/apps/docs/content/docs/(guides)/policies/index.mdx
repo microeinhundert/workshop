@@ -1,61 +1,44 @@
 ---
-title: Overview
-description: Every built-in Policy by area, and what it guards against.
+title: Choose your Policies
+description: Look up what you do not want the agent to do, and find the rule or the Policy that stops it.
 ---
 
-Find the built-in Policy that stops what you do not want the agent to do, then follow its area's guide to a working configuration. An entry's `use` names a Policy and its `options` configure it; [presets](/docs/concepts/configuration#presets) fill the options in for common tools.
+Nothing is on until your configuration names it. Look up the problem you have, and take only what answers it.
 
-<Callout title="No Policy is on without an entry">
-  Every built-in Policy runs once your configuration names it. What Claude Code can do itself, refusing a command or a file edit and confining commands in a sandbox, you write as [permission rules](/docs/policies/permissions), not as Policies.
-</Callout>
+| What goes wrong                                                    | What stops it                                                                                                                                                   |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The agent runs a command that loses work or changes a cluster      | [`permissions`](/docs/policies/permissions), rules Claude Code enforces                                                                                         |
+| It reads or writes a secret                                        | [`permissions`](/docs/policies/permissions#keep-files-out-of-reach), with the sandbox                                                                           |
+| It leaves edited files unformatted                                 | [`format-on-edit`](/docs/policies/formatting)                                                                                                                   |
+| It stops while the linters fail on what it changed                 | [`lint-on-stop`](/docs/policies/linting)                                                                                                                        |
+| It stops while the tests fail                                      | [`stop-command`](/docs/policies/stop-checks#run-the-tests)                                                                                                      |
+| It stops with work that is only on this machine                    | [`work-saved`](/docs/policies/stop-checks#have-the-work-committed-and-pushed)                                                                                   |
+| It invents the timestamp of a migration                            | [`new-file`](/docs/policies/new-files)                                                                                                                          |
+| It edits files with `sed` or a script, past your review            | [`shell-edits`](/docs/policies/new-files#notice-edits-made-through-the-shell)                                                                                   |
+| It leaves its worktree and works in the main checkout              | [`main-checkout-commands`](/docs/policies/worktrees)                                                                                                            |
+| It starts in a stale or half-installed checkout, or on a full disk | [`worktree-health`, `workspace-links`](/docs/policies/worktrees#check-the-checkout-at-the-start)                                                                |
+| It works with the wrong version of a tool or a plugin              | [`toolchain`](/docs/policies/session-start#pin-the-tools), [`plugin-freshness`](/docs/policies/session-start#notice-an-outdated-plugin)                         |
+| It does not know your team's rules                                 | [`rules`](/docs/policies/session-start#hand-the-agent-your-teams-rules)                                                                                         |
+| It reads file after file to find its way                           | [`codegraph`](/docs/policies/session-start#keep-a-codegraph-index-current)                                                                                      |
+| The laptop falls asleep in the middle of a turn                    | [`keep-awake`](/docs/policies/session-start#keep-the-machine-awake)                                                                                             |
+| The pull request is missing, stale, or names no issue              | [`pull-request`](/docs/adapters/hand-off#a-pull-request-for-every-branch)                                                                                       |
+| The final reply names an issue without its link                    | [`references`](/docs/adapters/hand-off#a-link-for-every-reference)                                                                                              |
+| The issue's status or fields do not tell the truth                 | [`status-sync`](/docs/adapters/hand-off#a-status-that-follows-the-pull-request), [`tracker-fields`](/docs/adapters/hand-off#an-issue-with-its-fields-filled-in) |
+| Two sessions run the same heavy check at once                      | [gates](/docs/configuration/gates)                                                                                                                              |
+| Something only your team cares about                               | [your own Policy](/docs/extending), or [`external`](/docs/extending/external-adapter) for one in another language                                               |
 
-## Find the Policy for your problem
+## A good first set
 
-| I want to stop the agent from …                                                                | Area                                                                | Policies                                                                                    |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| running a dangerous command, editing a protected file, or running outside a sandbox            | [Permissions and the sandbox](/docs/policies/permissions)           | none: the `permissions` and `sandbox` keys                                                  |
-| creating a file named with a timestamp that is no real time                                    | [New files](/docs/policies/new-files)                               | `new-file`                                                                                  |
-| leaving edited files unformatted, or editing files past the Edit and Write tools               | [Formatting](/docs/policies/formatting)                             | `format-on-edit`, `shell-edits`                                                             |
-| ending a turn with changed files that fail the project's linters                               | [Linting](/docs/policies/linting)                                   | `lint-on-stop`                                                                              |
-| ending a turn with failing tests, unsaved work or an incomplete hand-off                       | [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off) | `stop-command`, `work-saved`, `pull-request`, `references`, `status-sync`, `tracker-fields` |
-| running a check twice at once, or waiting on one forever                                       | [Gates](/docs/policies/gates)                                       | none: the `gates` key and `harness-kit gate`                                                |
-| starting in a checkout that loads another checkout's packages, a stale worktree or a full disk | [Session start](/docs/policies/session-start)                       | `codegraph`, `workspace-links`, `worktree-health`                                           |
-| running commands in the main checkout while working in a worktree                              | [Worktrees](/docs/policies/worktrees)                               | `main-checkout-commands`                                                                    |
-| letting the machine sleep while it works                                                       | [Keep awake](/docs/policies/keep-awake)                             | `keep-awake`                                                                                |
-| working on the wrong tool versions, an outdated plugin, or without your team's rules           | [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `plugin-freshness`, `rules`                                                    |
+Start with three, and add another when you see the problem it stops:
 
-Outside these areas, `external` runs an [external Policy](/docs/extend/protocol) over the protocol.
+1. [`permissions`](/docs/policies/permissions) with `GIT_SAFETY`, since lost work does not come back.
+2. [`format-on-edit`](/docs/policies/formatting), which costs the agent nothing.
+3. [`lint-on-stop`](/docs/policies/linting), so that "done" means your linters pass.
 
-<Callout title="API reference">The guides teach; the [API reference](/docs/reference/policies) lists every default and option, generated from the code.</Callout>
+## What every Policy has in common
 
-## How each guide reads
+- **You turn it on with an entry and off by removing the entry.** Run `npx harness-kit settings sync` after either.
+- **It says what to do.** What it refuses ends with a `Fix:` line. Most Policies take a `hint` that puts your team's words there.
+- **It has a fail mode** for when it cannot tell, such as when git does not answer: a Policy whose job is to refuse then refuses, and one that reminds or formats lets the call through. [An entry can change that](/docs/configuration#what-every-entry-can-hold).
 
-Each Policy on a guide has the same parts, in the same order:
-
-1. what it guards against, with its main options;
-2. what the agent reads when it fires, quoted from a real run;
-3. how to turn it off.
-
-A guide opens with a working configuration for the whole area.
-
-## What a Policy answers
-
-| Answer                      | What happens                                                      |
-| --------------------------- | ----------------------------------------------------------------- |
-| <Decision kind="deny" />    | the call is blocked; the agent reads the reason and a `Fix:` line |
-| <Decision kind="ask" />     | Claude Code's permission prompt: the person decides               |
-| <Decision kind="allow" />   | the call runs                                                     |
-| <Decision kind="context" /> | text is added to what the agent reads                             |
-
-[How a hook call is decided](/docs/concepts/how-a-hook-call-is-decided) shows how the answers of several Policies merge.
-
-## Defaults that hold in every area
-
-- **A Policy follows its fail mode.** One whose job is to refuse can refuse when it cannot decide; one that checks, formats or reminds lets the call through and logs why. An entry's `failMode` changes it. A broken configuration or a missing install never blocks the agent.
-- **Every refusal names its fix.** Many options include a `hint` or `message` that replaces the fix with your team's own words.
-- **To turn a Policy off, remove its entry**, or, for one option, set it as the guide says. A [central configuration](/docs/concepts/configuration#extending-a-central-configuration) can keep a repository from doing either, and an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) lets a person loosen one Policy for a session.
-
-## Related
-
-- [Policies and Decisions](/docs/concepts/policies-and-decisions): what a Policy is.
-- [Recipes](/docs/recipes): real tasks that combine these Policies.
+The [reference](/docs/reference/policies) lists each Policy's options and defaults.

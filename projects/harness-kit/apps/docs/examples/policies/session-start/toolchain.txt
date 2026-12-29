@@ -1,0 +1,3 @@
+`overmind` is not installed: no program of that name is on PATH. Install it: brew install overmind
+
+ruby 3.3.6 is installed, but /work/acme/.ruby-version pins ruby 3.4.7. This session refuses every prompt: rbenv install, then start a new session.

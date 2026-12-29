@@ -1,0 +1,2 @@
+/work/acme/harness.config.ts loads, with 3 Policies.
+/work/acme/.claude/settings.json holds the hook entries and permission rules the configuration needs.

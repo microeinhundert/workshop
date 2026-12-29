@@ -1,0 +1,7 @@
+`npm test` failed (exit 1). Fix these issues:
+
+FAIL tests/cart.test.ts > total > adds the prices
+AssertionError: expected 3 to equal 5
+
+The full output is in /work/acme/.git/harness-kit/session-1/stop-output/tests.log.
+Fix: Fix these issues, then end the turn again; `npm test` in /work/acme checks them.

@@ -1,0 +1,12 @@
+{
+  "policies": [
+    {
+      "id": "tests",
+      "options": {
+        "run": "npm test",
+        "whenChange": ["src/**"]
+      },
+      "use": "stop-command"
+    }
+  ]
+}

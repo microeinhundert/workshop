@@ -1,0 +1,3 @@
+The new file /work/acme/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: On feat/shop-142-cart, run bin/rails generate migration <name> and move your code from /work/acme/db/migrate/20250230120000_add_orders.rb into the new file.
+See docs/migrations.md.

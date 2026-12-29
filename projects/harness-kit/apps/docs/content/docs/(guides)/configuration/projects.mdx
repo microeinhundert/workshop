@@ -1,0 +1,54 @@
+---
+title: Projects and stacks
+description: Tell harness-kit what a folder is built with and what a repository is, so that one configuration fits many.
+---
+
+A configuration that serves several projects has to tell them apart. harness-kit knows three things about where it runs:
+
+- the **stack** of a folder: what it is built with. It is found by itself.
+- the **package manager** of the project. It is found by itself too.
+- the **project**: what your team says about the repository. You write it down in a catalog.
+
+## Stacks
+
+A folder has the first stack whose marker it holds:
+
+| Stack       | Marker                                                  |
+| ----------- | ------------------------------------------------------- |
+| `ruby`      | `Gemfile`                                               |
+| `node`      | `package.json` or `pnpm-lock.yaml`                      |
+| `kustomize` | `kustomization.yaml`, in the folder or two levels below |
+
+An entry with `stack: 'ruby'` [runs only there](/docs/configuration#limit-an-entry-to-a-folder). To know others, set `stacks`, which replaces the list. The next example does, with a stack for Python.
+
+## List your repositories
+
+`projects` holds the catalog. It usually stands in the [central configuration](/docs/configuration/share) of a team:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/projects/projects.config.ts</include>
+
+A project belongs to a **group**, the team or product, and is of a **kind**, which says how such repositories work. The repository is found by the last part of its `origin` address, `shop` for `git@github.com:acme/shop.git`; `identity` can take the name of the folder instead.
+
+This is what reads the catalog:
+
+| In the catalog                       | Read by                                                                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `kinds.<name>`                       | an entry with `projectKind`                                                                                      |
+| `kinds.<name>.gates`                 | [`harness-kit gates resolve`](/docs/configuration/gates)                                                         |
+| `kinds.<name>.deploy_branches`       | [`work-saved`](/docs/policies/stop-checks#have-the-work-committed-and-pushed), which leaves these branches alone |
+| `groups.<name>.tracker.projects`     | [`references`](/docs/adapters/hand-off#a-link-for-every-reference), to know your issue keys                      |
+| the names of the stack and the group | [`rules`](/docs/policies/session-start#hand-the-agent-your-teams-rules), as `{stack}` and `{group}`              |
+
+The catalog can live elsewhere: `source: { file: './projects.json' }` reads it from a file, and `source: { command: './bin/projects' }` asks [a program of yours](/docs/extending/external-adapter#answer-for-a-forge-a-tracker-or-a-catalog).
+
+A repository that is not in the catalog has no kind and no gates; entries that ask for one do not run in it. `excluded` lists the ones you left out on purpose. A catalog that contradicts itself, such as with a kind it does not define, fails `npx harness-kit config check`.
+
+## The package manager
+
+Messages name your install command, and some checks run programs of `node_modules`. The package manager comes from the first of these:
+
+1. `packageManager` in the configuration: `npm`, `pnpm` or `bun`.
+2. The `packageManager` field of `package.json`, or the lockfile.
+3. npm.
+
+The lockfiles of two managers are an error: remove one, or set `packageManager`. Yarn is not supported.

@@ -1,0 +1,14 @@
+{
+  "policies": [
+    {
+      "id": "types",
+      "options": {
+        "output": {
+          "dedupe": "tsc"
+        },
+        "run": "npx tsc --noEmit"
+      },
+      "use": "stop-command"
+    }
+  ]
+}

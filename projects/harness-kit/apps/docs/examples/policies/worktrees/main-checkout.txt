@@ -1,0 +1,2 @@
+`git -C ../../.. add src/cart.ts` runs in the main checkout (/work/acme) from the worktree /work/acme/.claude/worktrees/cart, whose files the session and other agents are working on.
+Fix: git -C /work/acme/.claude/worktrees/cart add src/cart.ts

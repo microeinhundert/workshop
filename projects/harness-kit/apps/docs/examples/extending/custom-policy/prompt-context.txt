@@ -1,0 +1,1 @@
+Releases follow docs/releasing.md: bump the version in a pull request of its own, and let a person tag the merged commit.

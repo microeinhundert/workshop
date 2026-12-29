@@ -1,0 +1,6 @@
+PreToolUse of Bash in session session-1
+- migrations denies (12.5 ms): The new file /work/acme/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
+The hook exits with 2 and writes to standard error:
+The new file /work/acme/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.

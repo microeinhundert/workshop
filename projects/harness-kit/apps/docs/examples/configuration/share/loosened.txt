@@ -1,0 +1,3 @@
+ERROR
+  The harness configuration /work/acme/harness.config.ts loosens the configuration it extends: Policy work-saved changes options its constructor cannot compare; keep them as the extended configuration has them.
+Fix: Remove those changes from /work/acme/harness.config.ts: a configuration that extends another one may only add Policies, narrow their allows, close their fail modes, lengthen their timeouts, ask about the commands the guards cannot resolve and add a log of them. Loosen a Policy in the extended configuration itself.

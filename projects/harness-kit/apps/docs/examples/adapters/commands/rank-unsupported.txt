@@ -1,0 +1,3 @@
+ERROR
+  gh rank: unsupported: GitHub Issues has no board, sprints or custom fields
+Show the board before ranking again: issues before the one that failed may have moved.

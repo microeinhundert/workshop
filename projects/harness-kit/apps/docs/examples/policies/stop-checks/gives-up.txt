@@ -1,0 +1,6 @@
+The stop check tests blocked the stop 3 times in a row and still objects, so it lets the session stop: `npm test` failed (exit 1). Fix these issues:
+
+FAIL tests/cart.test.ts > total > adds the prices
+AssertionError: expected 7 to equal 5
+
+The full output is in /work/acme/.git/harness-kit/session-1/stop-output/tests.log. It blocks again once it has passed; until then CI is where it runs.

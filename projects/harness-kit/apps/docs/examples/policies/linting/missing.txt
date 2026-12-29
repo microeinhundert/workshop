@@ -1,0 +1,2 @@
+node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.
+Fix: Make every linter run in /work/acme, then end the turn again, which lints the changed files again.

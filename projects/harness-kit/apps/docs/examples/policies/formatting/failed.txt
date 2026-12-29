@@ -1,0 +1,3 @@
+format-on-edit: node_modules/.bin/prettier exited with code 2 on `src/cart.ts`, so the file may not be formatted. The edit stands. What node_modules/.bin/prettier wrote:
+
+[error] src/cart.ts: SyntaxError: Expression expected. (1:13)

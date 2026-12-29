@@ -12,7 +12,7 @@ harness-kit is the configurable kit of agent-harness guardrails on Effect that a
 
 ## Docs move with the public surface
 
-A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides). Why the code is as it is stands in its comments; the kit has no document per slice.
+A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates the hand-written pages of the docs contribution that cover it (for a built-in Policy, the guide `POLICY_AREAS` names). Why the code is as it is stands in its comments; the kit has no document per slice.
 
 A module of the public surface starts with the line `// @public-surface: <why>`, which the repository's `harness.config.ts` finds the surface by, so a new one gets that line, and nothing else lists it.
 

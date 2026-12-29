@@ -1,0 +1,3 @@
+ERROR
+  The harness configuration /work/acme/harness.config.json is invalid: the options of types name `output.dedupe`, which harness-kit 3.0 removed from stop-command; "From 2.x to 3.0" says what replaces it (https://microeinhundert.com/harness-kit/docs/operate/migrating#from-2x-to-30).
+Fix: Correct /work/acme/harness.config.json, then run `harness-kit config check` until it passes.

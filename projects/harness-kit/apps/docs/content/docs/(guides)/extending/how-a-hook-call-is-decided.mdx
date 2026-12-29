@@ -1,0 +1,69 @@
+---
+title: How a hook call is decided
+description: What happens between Claude Code calling a hook and the agent reading the answer, and what each Decision does on each event.
+---
+
+Read this when you want to write a Policy, or when an answer surprises you. To use the built-in Policies you do not need it.
+
+<HookFlow />
+
+Claude Code's own rules come first: a call that `permissions` denies is refused whatever a Policy says.
+
+## The events
+
+| Event                | When Claude Code calls it         | Used, for example, by                  |
+| -------------------- | --------------------------------- | -------------------------------------- |
+| `SessionStart`       | A session starts or resumes.      | `toolchain`, `worktree-health`         |
+| `UserPromptSubmit`   | You send a prompt.                | `toolchain`, to refuse it              |
+| `PreToolUse`         | The agent is about to use a tool. | `new-file`, `main-checkout-commands`   |
+| `PostToolUse`        | The tool did its work.            | `format-on-edit`, `tracker-fields`     |
+| `PostToolUseFailure` | The tool ran and failed.          | no built-in Policy                     |
+| `Stop`               | The agent wants to end its turn.  | `lint-on-stop`, `work-saved`           |
+| `SubagentStop`       | A subagent wants to report.       | `lint-on-stop`, for the types you name |
+
+## What a Policy answers
+
+A Policy answers with one of five Decisions:
+
+- **Allow**: nothing to say.
+- **Deny**: refuse it. It carries a reason and a fix.
+- **BlockStop**: keep the agent working. It carries a reason and a fix too.
+- **Ask**: let the person decide. It carries a reason.
+- **Context**: add a text to what the agent reads.
+
+What becomes of it depends on the event, since a call that has run can no longer be refused:
+
+| Event                | Deny          | BlockStop     | Ask           | Context |
+| -------------------- | ------------- | ------------- | ------------- | ------- |
+| `SessionStart`       | note          | note          | note          | note    |
+| `UserPromptSubmit`   | refused       | refused       | refused       | note    |
+| `PreToolUse`         | refused       | refused       | question      | note    |
+| `PostToolUse`        | objection     | objection     | objection     | note    |
+| `PostToolUseFailure` | objection     | objection     | objection     | note    |
+| `Stop`               | keeps working | keeps working | keeps working | message |
+| `SubagentStop`       | keeps working | keeps working | keeps working | message |
+
+- **note**: the agent reads the text, and everything goes on.
+- **refused**: the call does not run, or the prompt is not sent. The reason and the fix are shown instead.
+- **question**: Claude Code asks you. The agent reads the reason too.
+- **objection**: the agent reads the reason beside the result of the tool.
+- **keeps working**: the turn goes on, with the reason in front of the agent.
+- **message**: you see the text; the agent does not.
+
+## When several Policies answer
+
+They all run at once, and their answers become one, in the order of the configuration:
+
+- The first **Deny** wins.
+- Every **BlockStop** is joined, so the agent reads all that is left to do in one go. So is every **Ask**.
+- Every **Context** is joined and added.
+
+`format-on-edit` and `keep-awake` are different: they act after the answer is settled and cannot change it.
+
+## When something breaks
+
+harness-kit never refuses a call because it cannot work itself.
+
+- **A Policy fails or takes too long.** Its fail mode answers. `closed` refuses, and names the Policy and the problem. `open` lets the call through, and [the log](/docs/operate/debugging#read-the-log-of-a-real-session) holds a line `policy_failed_open`.
+- **The configuration does not load.** No Policy runs. The agent reads why at the session's start and at each prompt. The `permissions` rules still hold, since Claude Code enforces those.
+- **harness-kit is not installed, or Node.js is too old.** The same: a note, and the calls go on.

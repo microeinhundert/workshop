@@ -1,143 +1,158 @@
 ---
 title: Troubleshooting
-description: What the most common messages mean and how to clear them.
+description: Look up a message or a symptom of harness-kit, and what clears it. Common questions are at the end.
 ---
 
-Find the message or symptom you see, then read its cause and fix. To look closer at any single call, see [Debugging a configuration](/docs/operate/debugging).
+Search this page for the words you see. When you know the call but not the reason, [try it with `harness-kit explain`](/docs/operate/debugging).
 
-## The Policies are off: "has no node_modules/@microeinhundert/harness-kit/dist/cli.mjs yet"
+## Messages
 
-**Cause:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Until you install, the hook prints a note and no Policy runs. It blocks nothing; the `permissions` rules in `.claude/settings.json` still hold, since Claude Code enforces them.
+A configuration that does not load turns every Policy off. The calls go on, the `permissions` rules hold, and the agent reads a note like this one at the session's start and at each prompt. `npx harness-kit config check` shows the same problem.
 
-<Callout type="success" title="Fix">
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../examples/operate/troubleshooting/notice.txt
+</include>
 
-Run the install the message names, `npm ci --prefix` with the project's folder (such as `npm ci --prefix /work/app`), typed alone: it installs the whole project from any folder (for a plugin's hooks, the folder is the plugin's, since the kit is installed there and not in the project's `node_modules`). A bare `npm ci` passes only from the project root, since in a workspace folder npm installs that workspace alone and removes the kit; with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well.
+### Cannot use import statement outside a module
 
-If an install or a build is running in the checkout (another agent's `npm ci` empties `node_modules` for minutes), that is the cause: the note says so. Wait for it to finish; do not start a second install.
+<include lang="text" meta='title="Output"'>
+  ../../../examples/operate/troubleshooting/commonjs.txt
+</include>
 
-</Callout>
+Node.js takes `harness.config.ts` for CommonJS, since `package.json` does not say otherwise. `npm init` may write `"type": "commonjs"`.
 
-## At a session start: "The installed dependencies do not match package-lock.json"
+**Fix:** run `npm pkg set type=module`. If your project has to stay CommonJS, write the configuration as JSON in `harness.config.json`.
 
-**Cause:** `node_modules` was installed from another `package-lock.json` than the one checked out, such as a cached container that predates a new workspace. Commands and the harness configuration then fail with `Cannot find package`, so the kit skips its session-start checks.
+### The options of … do not decode
 
-<Callout type="success" title="Fix">
+<include lang="text" meta='title="Output"'>
+  ../../../examples/operate/troubleshooting/misspelt.txt
+</include>
 
-Run the install the message names, `npm ci --prefix` with the project's folder, typed alone, once no other install or check runs in the checkout. It works from any folder.
+An option is misspelt, or has a value of the wrong type. The brackets at the end hold its name, here `whenChange` for `whenChanged`.
 
-</Callout>
+**Fix:** correct it; the [reference](/docs/reference/policies) lists the options.
 
-## "The harness configuration … is invalid" (or missing, or cannot be loaded)
+### An option was removed
 
-**Cause:** the configuration does not load. Until it does, no Policy runs, and nothing is blocked: the session start and each prompt carry a notice that names the problem and the fix, and the `permissions` rules still hold.
+The message names the version that removed it.
 
-<Callout type="success" title="Fix">
+**Fix:** [Migrate](/docs/operate/migrating) says what replaces it.
 
-Run `npx harness-kit config check`. It names each problem and its fix. The usual ones:
+### The configuration loosens the configuration it extends
 
-- an unknown option or key, or a wrong type;
-- a Policy id listed twice;
-- an option that loosens an extended configuration;
-- a configuration module that takes longer than 5 seconds to load.
+A repository [may only tighten](/docs/configuration/share#a-repository-can-only-tighten) the central configuration.
 
-</Callout>
+**Fix:** remove what the message names, or change it in the central configuration.
 
-## `settings check` says "… does not match the harness configuration"
+### Unsupported Node.js Type Stripping under node_modules
 
-**Cause:** `.claude/settings.json` no longer holds what the configuration needs: the hook entries, the `permissions` rules or the sandbox. A Policy for another hook event was added, a rule was changed, or the settings were edited by hand. The message names each difference, such as `permissions.deny lacks Read(/.env), which the configuration writes`.
+A central configuration in a package is TypeScript, which Node.js does not run from there.
 
-<Callout type="success" title="Fix">
+**Fix:** [write it as `.mjs` or `.json`](/docs/configuration/share#extend-a-central-configuration).
 
-Run `npx harness-kit settings sync` and commit the file. Sync drops a deny or ask rule the configuration does not write, and names it: to keep one, add it to `permissions` of the configuration, or to `.claude/settings.local.json` for yourself.
+### The settings do not match the configuration
 
-</Callout>
+<include lang="text" meta='title="Output"'>
+  ../../../examples/operate/troubleshooting/not-synced.txt
+</include>
 
-## Nothing happens: the hook never refuses or comments
+The configuration changed, or someone edited `.claude/settings.json` by hand.
 
-**Cause:** Claude Code runs no hook entry of the kit. The hooks were never turned on, `.claude/settings.json` was overwritten, or the session started before the entries were written.
+**Fix:** run `npx harness-kit settings sync` and commit the file. Sync drops a `deny` or `ask` rule your configuration does not have, and names it.
 
-<Callout type="success" title="Fix">
+### harness-kit is not built, so its hooks do not run
 
-Run `npx harness-kit settings check`. If it reports a difference, run `npx harness-kit settings sync`, then start a new Claude Code session. To see what a call would get without the agent, use `harness-kit explain` ([quick start](/docs/getting-started/quick-start#try-it-without-an-agent)).
+The packages are not installed, as in a fresh clone or a new worktree.
 
-</Callout>
+**Fix:** run the command the note names, `npm ci --prefix` with the folder of the project. If another install is running there, wait for it instead.
 
-## The agent's call is refused but should pass
+### harness-kit cannot run its hooks: its Node runtime … is missing
 
-First find out who refused it. Claude Code refuses a call a deny rule of `.claude/settings.json` matches, without running the hook, and `harness-kit explain` shows only the Policies (the [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows how). Then find the cause here:
+The Node.js that `hookRuntime` names is not on this machine.
 
-| Refused by                | Cause                                                          | Fix                                                                                           |
-| ------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| a `permissions` deny rule | a rule of `.claude/settings.json` matches the text of the call | remove or narrow the rule in `permissions` of the configuration, then sync                    |
-| `new-file`                | the new file's timestamp is no real time or too far from now   | name the file with the current UTC time, or let a person [override](/docs/policies/new-files) |
-| a stop check              | lint, a command or the hand-off failed                         | fix what it names, then end the turn again                                                    |
+**Fix:** install it there, or change [`hookRuntime`](/docs/reference/configuration#hookruntime) and sync.
 
-## Claude Code asks permission for a command
+### harness-kit cannot run here
 
-**Cause:** an `ask` rule of `permissions` matches it, such as `Bash(git push *)`, or Claude Code's own permission mode asks about it. A Policy can also ask: <Decision kind="ask" />. The question names its reason.
+The hook found an older Node.js than 26, or another system than macOS or Linux. Claude Code runs hooks with the `PATH` it was started with, which may differ from that of your terminal.
 
-<Callout type="success" title="Fix">
+**Fix:** start Claude Code from a shell where `node -v` says 26 or newer. For the desktop app, make that version your default and open the app again.
 
-Approve it when it is harmless. To stop the question, remove the `ask` rule from `permissions` and sync, or add an allow rule to `.claude/settings.local.json`.
+### The installed dependencies do not match package-lock.json
 
-</Callout>
+`node_modules` was installed from another lockfile, so the checks at the session's start were skipped.
 
-## A guardrail did not apply: `policy_failed_open`
+**Fix:** run the command the message names, once no other install runs there.
 
-**Cause:** the Policy failed or ran out of time, and its fail mode let the call through. The agent is not told. The line that names the Policy and the problem is in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log), and in [the kit's](/docs/operate/debugging#what-happened-in-a-real-session) when that is on. Common causes:
+### It holds the lockfiles of several package managers
 
-- git or `gh` missing from the hook's `PATH`;
-- a slow network call;
-- a timeout too short for a large repository.
+**Fix:** remove the lockfile you do not use, or set [`packageManager`](/docs/configuration/projects#the-package-manager).
 
-<Callout type="success" title="Fix">
+### yarn is not supported
 
-Raise the entry's `timeoutMillis` and run `harness-kit settings sync` again.
+harness-kit runs with npm, pnpm and bun.
 
-</Callout>
+## Nothing happens
 
-## The agent cannot stop: a stop check keeps blocking
+The session is older than the settings, or the settings hold no hooks.
 
-**Cause:** a stop check blocks once for each state of what it objects to, and again only when that state changes. An agent that keeps changing things without fixing the cause (a flaky test that fails differently each time) keeps it blocking, until the check has blocked 3 times in a row since it last passed: the next stop then goes through, with a note that names the check, and it blocks again once it has passed.
+**Fix:** run `npx harness-kit settings check`. If it finds a difference, sync. Then start a new session.
 
-<Callout type="success" title="Fix">
+## A Policy did not refuse what it should
 
-Fix the cause, or ask the agent to say in its hand-off why it stops. To end one session regardless, start Claude Code with the entry's [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) variable.
+It failed or ran out of time, and its fail mode let the call through. [The log](/docs/operate/debugging#read-the-log-of-a-real-session) holds a line `policy_failed_open` with the reason, often a `git` or `gh` that is not on the `PATH`, or a slow network.
 
-</Callout>
+**Fix:** repair that, or raise the entry's `timeoutMillis` and sync. If the Policy must rather refuse, set `failMode: 'closed'`.
 
-## "harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer"
+## A call is refused that should pass
 
-**Cause:** the hook runs with the Node on Claude Code's `PATH`, which can differ from your shell's, for example when a version manager is set up only in your interactive shell. The desktop app reads your shell's environment as it starts, and goes on without it when your shell answers too slowly, as it can right after you log in. The hook prints this note and runs no Policy; it blocks nothing.
+- **The refusal has a `Fix:` line:** it is a Policy's. [Try the call](/docs/operate/debugging#try-one-call) to see which one, and change its options or give it an [override](/docs/configuration#let-a-person-override-one-policy).
+- **It has none:** a rule matched the text of the call. Narrow it in `permissions` and sync.
 
-<Callout type="success" title="Fix">
+## Claude Code asks about a command
 
-Quit the app and open it again, or start Claude Code from a shell whose `node -v` says 26 or newer. If the note comes back, make Node 26 or newer your version manager's default.
+An `ask` rule matches it, or Claude Code's own permission mode wants to know. For the first, change `permissions.ask`. For the second, allow the command in `.claude/settings.local.json`.
 
-</Callout>
+## Every prompt is refused
 
-## Every prompt is refused at the start of a session
+A tool has [another version than your project pins](/docs/policies/session-start#pin-the-tools). Install the right one and start a new session, or start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`.
 
-**Cause:** a [`toolchain`](/docs/policies/toolchain-and-rules) pin does not match the installed version.
+## The agent cannot stop
 
-<Callout type="success" title="Fix">
+A stop check finds something new each time, such as a test that fails in another way. It [lets go after three times](/docs/policies/stop-checks#when-a-stop-check-runs). To end the session at once, press Escape and close it.
 
-Install the pinned version and start a new session. When the check misread your setup, start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`.
+## Common questions
 
-</Callout>
+<Accordions>
+<Accordion title="Can the agent switch harness-kit off?">
 
-## "Lockfiles of several managers" or "yarn is not supported"
+Not with its editing tools or a plain command: [rules that sync adds](/docs/policies/permissions#what-sync-writes-and-what-it-leaves) refuse it the configuration and the settings. A script can still write them, unless the [sandbox](/docs/policies/permissions#turn-on-the-sandbox) is on.
 
-**Cause:** the kit finds the project's package manager from its lockfiles, and yarn is not supported.
+</Accordion>
+<Accordion title="Does it slow the agent down?">
 
-<Callout type="success" title="Fix">
+Hardly. A hook answers in a fraction of a second, and all Policies run at the same time. What takes time is what you ask for: your linters and your tests at the end of a turn.
 
-Remove the lockfile of the manager you do not use, or set the configuration's `packageManager`.
+</Accordion>
+<Accordion title="Does it send anything over the network?">
 
-</Callout>
+Only the Policies that read pull requests and issues do, to GitHub or Jira, and only if you connect them.
 
-## Related
+</Accordion>
+<Accordion title="Where does it keep its files?">
 
-- [Debugging a configuration](/docs/operate/debugging) to look closer at one call.
-- [Installation](/docs/getting-started/installation) and the [quick start](/docs/getting-started/quick-start) for setup.
-- [FAQ](/docs/faq) for short answers about what the kit does and does not do.
+In the git directory of the checkout, below `.git/harness-kit/`, in a folder for each session. So they are never committed, and each worktree has its own. A folder nobody used for 14 days is removed.
+
+</Accordion>
+<Accordion title="Can I use it without TypeScript?">
+
+Yes. The configuration can be [JSON](/docs/configuration), and a Policy of your own [a program in any language](/docs/extending/external-adapter).
+
+</Accordion>
+<Accordion title="Which version do these pages describe?">
+
+The one [Get started](/docs/getting-started#install-harness-kit) installs. npm also has versions tagged `next`, which are tried out before a release.
+
+</Accordion>
+</Accordions>

@@ -55,59 +55,59 @@ export const DEMO_BAND: DocsBand = {
 export const INSTALL: DocsInstall = {
   command: 'npm install --save-dev @microeinhundert/harness-kit@2.0.0',
   guide: {
-    label: 'Read the installation guide',
-    to: `${DOCS_ROUTE}/getting-started/installation`,
+    label: 'Set it up step by step',
+    to: `${DOCS_ROUTE}/getting-started`,
   },
   title: 'Install',
 };
 
 /**
- * The two ways through the docs: setting the kit up, and learning how it decides.
+ * The two ways through the docs: setting the kit up, and making it a team's own.
  */
 export const READING_PATHS: readonly ReadingPath[] = [
   {
     anchor: 'set-it-up',
-    lead: 'Install harness-kit and see your first refused call.',
+    lead: 'From an empty folder to an agent that keeps to your rules.',
     pages: [
       {
-        description: 'Add the package from npm and check that it runs.',
-        title: 'Installation',
-        to: `${DOCS_ROUTE}/getting-started/installation`,
+        description: 'Install harness-kit, write a first configuration and watch a call being refused.',
+        title: 'Get started',
+        to: `${DOCS_ROUTE}/getting-started`,
       },
       {
-        description: 'Write a first configuration, turn the hooks on and watch a call being refused.',
-        title: 'Quick start',
-        to: `${DOCS_ROUTE}/getting-started/quick-start`,
+        description: 'Look up what you want to prevent, and find the guard that does it.',
+        title: 'Choose your Policies',
+        to: `${DOCS_ROUTE}/policies`,
       },
       {
-        description: 'Copy a tested configuration for a real task, such as stopping force-pushes with a permission rule.',
-        title: 'Recipes',
-        to: `${DOCS_ROUTE}/recipes`,
+        description: 'Copy one that formats, lints, tests and protects your secrets, and trim it.',
+        title: 'A complete configuration',
+        to: `${DOCS_ROUTE}/configuration/complete`,
       },
     ],
     title: 'Set it up',
   },
   {
-    anchor: 'learn-how-it-works',
-    lead: 'How harness-kit decides what the agent may do.',
+    anchor: 'make-it-your-own',
+    lead: 'Rules only your team has, in one repository or in all of them.',
     pages: [
       {
-        description: "From the agent's call to the answer it reads, and what happens when a Policy fails.",
+        description: 'Refuse a call or add a note with a few lines of TypeScript.',
+        title: 'Write your own Policy',
+        to: `${DOCS_ROUTE}/extending`,
+      },
+      {
+        description: 'Keep the rules in one place, and let each repository tighten them.',
+        title: 'Share a configuration',
+        to: `${DOCS_ROUTE}/configuration/share`,
+      },
+      {
+        description: "From the agent's call to the answer it reads, and what happens when something breaks.",
         title: 'How a hook call is decided',
-        to: `${DOCS_ROUTE}/concepts/how-a-hook-call-is-decided`,
-      },
-      {
-        description: 'Policies, Decisions, the configuration, sessions and Stacks.',
-        title: 'Concepts',
-        to: `${DOCS_ROUTE}/concepts/policies-and-decisions`,
-      },
-      {
-        description: 'Each guardrail by area: what it refuses and what the agent reads.',
-        title: 'Built-in Policies',
-        to: `${DOCS_ROUTE}/policies`,
+        to: `${DOCS_ROUTE}/extending/how-a-hook-call-is-decided`,
       },
     ],
-    title: 'Learn how it works',
+    title: 'Make it your own',
   },
 ];
 
@@ -116,14 +116,14 @@ export const READING_PATHS: readonly ReadingPath[] = [
  */
 export const MORE_LINKS: readonly DocsLink[] = [
   {
-    description: 'Write your own Policy, or an executable in any language that speaks the JSON protocol.',
-    title: 'Extend',
-    to: `${DOCS_ROUTE}/extend/custom-policy`,
+    description: 'Check pull requests and issues when the agent hands off its work.',
+    title: 'Connect GitHub or Jira',
+    to: `${DOCS_ROUTE}/adapters/github`,
   },
   {
-    description: 'Connect GitHub or Jira, move over hand-written hooks, and test and debug a configuration.',
-    title: 'Connect and operate',
-    to: `${DOCS_ROUTE}/adapters/github`,
+    description: 'Look up a message you got, and what clears it.',
+    title: 'Troubleshooting',
+    to: `${DOCS_ROUTE}/troubleshooting`,
   },
   {
     description: 'Every command, configuration key, built-in Policy, preset and protocol message.',
