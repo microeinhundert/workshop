@@ -1,6 +1,6 @@
 import { Option, Predicate } from 'effect';
 
-import { type AgentIdSchema, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type AgentIdSchema, type HookInput, isToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
  * A Bash tool call as the command guards read it: the command line, the folder it starts in and the agent that makes
@@ -17,10 +17,11 @@ interface BashCall {
 }
 
 /**
- * The Bash call a hook call makes, before or after it runs; none for any other call, or one without a command.
+ * The Bash call a hook call makes, before it runs or after it succeeded or failed; none for any other call, or one
+ * without a command.
  */
 export const bashCallOf = (input: HookInput): Option.Option<BashCall> => {
-  return Option.flatMap(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PreToolUse', 'PostToolUse'])), (toolCall) => {
+  return Option.flatMap(Option.liftPredicate(input, isToolUse), (toolCall) => {
     const command = Option.filter(toolCall.toolInput.command, Predicate.isString);
 
     return Option.map(

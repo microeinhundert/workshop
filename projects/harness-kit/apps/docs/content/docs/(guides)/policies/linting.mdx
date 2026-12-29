@@ -181,6 +181,20 @@ That holds the turn once for the same files, as a failed linter does, and counts
 
 If it happens often, raise `timeoutMillis` and run `npx harness-kit settings sync`, or give the linter fewer files.
 
+## Lint before a subagent reports
+
+By default the linters run only when the main agent ends its turn, on what its subagents changed too. To have a subagent clean up its own changes before it reports, name its type in `subagentTypes`:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/linting-subagents.config.ts</include>
+
+Then run `npx harness-kit settings sync`, which adds the hook for the end of a subagent.
+
+A type is the whole `name` in the agent's file, or a built-in one such as `general-purpose`. A subagent of any other type is not linted at its end.
+
+<Callout title="It costs the parent's time">A parent that waits for the subagent waits for the linters and the fixes too, up to 3 blocks for each linter.</Callout>
+
+[Hold a subagent at its end](/docs/concepts/sessions-and-stop-checks#hold-a-subagent-at-its-end) says which changes count as the subagent's own.
+
 ## Turn it off
 
 Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end though a linter ran out of time, with a note that names it; a linter that fails, is missing or cannot run still holds the turn.

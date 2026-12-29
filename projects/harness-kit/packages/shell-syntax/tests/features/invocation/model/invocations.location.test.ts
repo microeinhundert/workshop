@@ -107,6 +107,12 @@ describe('invocations: the folder and environment of each command (lib.sh comman
     assert.include(foldersOf(source), `git push @ ${expected}`);
   });
 
+  it('reads a home folder the line sets as any path of a cd: an empty one leaves the folder, a relative one is below it', () => {
+    assert.include(foldersOf('HOME=; cd; git push'), 'git push @ /work/repo');
+    assert.include(foldersOf('HOME=sub; cd; git push'), 'git push @ /work/repo/sub');
+    assert.include(foldersOf('cd $SOMEWHERE; HOME=sub; cd; git push'), 'git push @ ?');
+  });
+
   it.each([
     {
       source: 'cd "$(git rev-parse --show-toplevel)"; git push',

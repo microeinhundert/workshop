@@ -82,7 +82,7 @@ layer(INSTALL_PLATFORM, {
     },
     {
       named: {
-        minimumSystem: '15.7.3',
+        minimumSystem: '27.3.2',
       },
       what: 'a newer Version that needs a newer macOS',
     },

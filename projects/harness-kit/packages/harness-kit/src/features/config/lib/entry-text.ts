@@ -3,7 +3,7 @@ import { Effect, Function, Match, Option, Predicate, String, Struct } from 'effe
 
 import { CALL_PLACEHOLDERS } from '#src/features/config/model/hint-placeholders.ts';
 import type { ConstructorServices, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookInput, isToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema, type Facts } from '#src/features/hook/model/decision.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -52,7 +52,7 @@ const branchOf = Effect.fnUntraced(function* (input: HookInput) {
  * call gives them, and the call's branch, looked up only when the hint names it.
  */
 const callFacts = Effect.fnUntraced(function* (input: HookInput, hint: string) {
-  const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse']));
+  const call = Option.liftPredicate(input, isToolUse);
 
   const command = Option.flatMap(call, ({ toolInput }) => {
     return toolInput.command;

@@ -178,7 +178,7 @@ const script = unindent`
 
 ### provideBuilt
 
-`effect.pipe(provideBuilt(layer))` gives an effect what a layer builds. The layer is built in a scope of its own that lasts as long as the effect and is released when the effect ends. A `Scope` the effect itself requires stays in its requirements and is the caller's. The services the layer does not provide stay in the effect's requirements, and a failure of the layer is the effect's failure. It is the form for code below the composition root (a function, a test, a test helper), where `Effect.provide(layer)` is refused (`effecttsgo/strict-effect-provide`, `house/no-bare-layer-provide`). It runs in the browser and the Worker too.
+`effect.pipe(provideBuilt(layer))` gives an effect what a layer builds. The layer is built in a scope of its own that lasts as long as the effect and is released when the effect ends. A `Scope` the effect itself requires stays in its requirements and is the caller's. The services the layer does not provide stay in the effect's requirements, and a failure of the layer is the effect's failure. It is the form for code below the composition root (a function, a test, a test helper), where `Effect.provide(layer)` is refused (`effecttsgo/strict-effect-provide`, `house/no-bare-layer-provide`). It runs in the browser too.
 
 ### ServerOnlyCause
 

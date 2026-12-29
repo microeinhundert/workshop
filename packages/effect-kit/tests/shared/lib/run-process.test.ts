@@ -10,7 +10,7 @@ import { signalProcess } from '#src/shared/lib/signal-process.ts';
 import { failingExitSpawner } from '#tests/helpers/stand-in-spawners.ts';
 
 /**
- * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).
+ * More than a pipe buffer holds (64 KiB on Linux and on macOS 27).
  */
 const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 

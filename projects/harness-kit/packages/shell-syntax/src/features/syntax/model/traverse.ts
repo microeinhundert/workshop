@@ -46,6 +46,7 @@ const expandedBody = ({ bodySpan, parts, quoted }: Heredoc): readonly Word[] => 
         DoubleQuoted.make({
           parts,
           span,
+          translated: false,
         }),
       ],
       span,

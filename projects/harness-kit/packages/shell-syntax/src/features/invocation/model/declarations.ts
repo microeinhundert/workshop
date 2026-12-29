@@ -12,9 +12,23 @@ import type { Word } from '#src/features/syntax/model/syntax-tree.ts';
 const DECLARING = ['declare', 'export', 'local', 'readonly', 'typeset'];
 
 /**
+ * Whether a program is a builtin that declares variables or functions.
+ */
+export const isDeclaring = (program: string) => {
+  return Array.contains(DECLARING, program);
+};
+
+/**
  * The name of a shell variable.
  */
 export const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/u;
+
+/**
+ * What an operand of a declaration (`NAME`, `NAME=value`) names its variable by: its text up to the `=`.
+ */
+export const declaredName = (text: string) => {
+  return pipe(text, String.split('='), Array.headNonEmpty);
+};
 
 /**
  * An option of a declaration: a cluster that turns something on (`-gx`) or off (`+x`), or `--`.
@@ -250,7 +264,7 @@ const afterDeclaration = (shell: Shell, call: BuiltinCall): readonly Shell[] => 
 export const shellsAfterDeclaration = (shell: Shell, call: BuiltinCall) => {
   return pipe(
     Option.liftPredicate(call, ({ program }) => {
-      return Array.contains(DECLARING, program);
+      return isDeclaring(program);
     }),
     Option.map((declaration) => {
       return afterDeclaration(shell, declaration);

@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/browser-tests",
   "private": true,
-  "description": "Browser tests of any page a browser can reach, on Playwright's own test runner: a configuration builder for a deployed site, a dev server or a Cloudflare Worker that a start command serves, fixtures that fail a test on page errors, console errors and failed responses, axe checks for WCAG 2.2 AA, full-page screenshots compared with baselines, and a `browser-tests check <url>` command that runs those checks without a spec.",
+  "description": "Browser tests of any page a browser can reach, on Playwright's own test runner: a configuration builder for a deployed site or a dev server that a start command serves, fixtures that fail a test on page errors, console errors and failed responses, axe checks for WCAG 2.2 AA, full-page screenshots compared with baselines, and a `browser-tests check <url>` command that runs those checks without a spec.",
   "bin": {
     "browser-tests": "src/app/cli.ts"
   },

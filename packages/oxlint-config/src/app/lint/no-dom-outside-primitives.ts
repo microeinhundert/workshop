@@ -29,12 +29,12 @@ const DOM_GLOBALS: readonly string[] = [
 ];
 
 /**
- * The members of `navigator` a Worker has too, which reach no document or window.
+ * The members of `navigator` a web worker has too (its `WorkerNavigator`), which reach no document or window.
  */
 const WORKER_NAVIGATOR_MEMBERS: readonly string[] = ['hardwareConcurrency', 'language', 'languages', 'userAgent'];
 
 /**
- * The event target methods an `AbortSignal` has too, which Workers have.
+ * The event target methods an `AbortSignal` has too, which web workers have.
  */
 const EVENT_TARGET_METHODS: readonly string[] = ['addEventListener', 'dispatchEvent', 'removeEventListener'];
 
@@ -79,7 +79,7 @@ const readsMemberIn = (member: ESTree.MemberExpression, names: readonly string[]
 };
 
 /**
- * Whether a node is the owner of a member read a Worker's `navigator` has too: `navigator.userAgent`.
+ * Whether a node is the owner of a member read a web worker's `navigator` has too: `navigator.userAgent`.
  */
 const ownsWorkerNavigatorMember = (node: ESTree.Node): boolean => {
   return Match.value(node.parent).pipe(
@@ -91,7 +91,7 @@ const ownsWorkerNavigatorMember = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a member calls an event target method of an abort signal, which Workers have: `signal.addEventListener`,
+ * Whether a member calls an event target method of an abort signal, which web workers have: `signal.addEventListener`,
  * `controller.signal.removeEventListener`, the listener of a `const` that holds a signal or of a binding declared
  * `AbortSignal`. A receiver that only has a name ending in `signal` (`designSignal`) is not one.
  */
@@ -209,13 +209,13 @@ const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
 };
 
 /**
- * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or the window
- * (`document`, `window`, `location`, `matchMedia`, the observers, …), a call of a method only DOM nodes and event
- * targets have (`querySelector`, `addEventListener`, `focus`, …) and a property only DOM nodes have (`innerHTML`,
- * `classList`). What a Worker has too stays allowed: the `navigator` members `userAgent` and its kind, and an abort
- * signal's listeners. A component draws with its view helper and reaches the element through a mount or a primitive;
- * the primitives, the kit's DOM helpers and the page's boot modules, which hand the document to Effect UI, are exempt
- * in the lint configuration.
+ * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or
+ * the window (`document`, `window`, `location`, `matchMedia`, the observers, …), a call of a method only
+ * DOM nodes and event targets have (`querySelector`, `addEventListener`, `focus`, …) and a property only
+ * DOM nodes have (`innerHTML`, `classList`). What a web worker has too stays allowed: the `navigator`
+ * members `userAgent` and its kind, and an abort signal's listeners. A component draws with its view
+ * helper and reaches the element through a mount or a primitive; the primitives, the kit's DOM helpers and
+ * the page's boot modules, which hand the document to Effect UI, are exempt in the lint configuration.
  */
 export const noDomOutsidePrimitives = defineRule({
   create: (context) => {

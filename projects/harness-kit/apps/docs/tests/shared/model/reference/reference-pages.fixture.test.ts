@@ -105,6 +105,14 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
+  it.effect('says before the formatter presets that prettier and ruff need no file, so they run with the defaults of their tool', () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+
+      assert.include(text, '`prettier` and `ruff` have no "Only with": each runs wherever its tool is installed, and formats with the tool\'s defaults where your project has no configuration for it. An entry\'s `whenFile` keeps one to configured projects.');
+    });
+  });
+
   it.effect('gives a linter preset a section with all that is said of it, and one that says less no line for the rest', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;

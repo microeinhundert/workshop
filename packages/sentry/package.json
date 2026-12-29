@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/sentry",
   "private": true,
-  "description": "Sentry reporting built on Effect's own services, for Cloudflare Workers and Node.js: error and message events from a `Cause`, a `Tracer` that sends transactions, a `Logger` that records breadcrumbs and Sentry logs, an `ErrorReporter`, `sentry-trace` and `baggage` propagation, and an envelope transport that honours Sentry's rate limits.",
+  "description": "Sentry reporting built on Effect's own services, for Node.js and any runtime that gives it an `HttpClient`: error and message events from a `Cause`, a `Tracer` that sends transactions, a `Logger` that records breadcrumbs and Sentry logs, an `ErrorReporter`, `sentry-trace` and `baggage` propagation, and an envelope transport that honours Sentry's rate limits.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

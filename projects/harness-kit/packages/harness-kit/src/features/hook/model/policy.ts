@@ -1,6 +1,6 @@
 import { Array, type Context, type Duration, Effect, Option, Predicate, Schema } from 'effect';
 
-import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookEvent, type HookInput, isToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { namesTool } from '#src/shared/model/tool-matcher.ts';
@@ -129,8 +129,9 @@ export interface Policy<Requirements = never> {
    */
   readonly timeout: Duration.Duration;
   /**
-   * The tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a name with `*` for any run
-   * of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
+   * The tools it runs for on `PreToolUse`, `PostToolUse` and `PostToolUseFailure`, each an exact name (`Bash`) or a
+   * name with `*` for any run of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events
+   * without a tool ignore it.
    */
   readonly tools?: readonly string[];
 }
@@ -144,7 +145,7 @@ type PolicyMatchers = Pick<Policy, 'agentTypes' | 'events' | 'tools'>;
  * The tool a hook call is about, when its event has one.
  */
 const toolOf = (input: HookInput) => {
-  return Option.map(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])), (call) => {
+  return Option.map(Option.liftPredicate(input, isToolUse), (call) => {
     return call.toolName;
   });
 };

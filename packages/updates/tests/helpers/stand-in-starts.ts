@@ -195,7 +195,7 @@ export const startedStandIn = Effect.fnUntraced(function* ({ from, network = NO_
     app: {
       bundle: Option.some(from ?? places.bundle),
       platform: Platform.make('darwin-arm64'),
-      system: '15.7.2',
+      system: '27.3.1',
       version: VersionNumber.make(version),
     },
     folder: places.folder,

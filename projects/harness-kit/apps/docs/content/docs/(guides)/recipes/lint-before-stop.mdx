@@ -74,6 +74,11 @@ Replace `eslint` with the preset of your linter, or list several. All of them ru
 The preset passes a file that has only warnings. To hold the turn for those as well, write the linter out with `--max-warnings=0`; [Linting](/docs/policies/linting#write-a-linter-out) shows it.
 
 </Accordion>
+<Accordion title="Lint before a subagent reports, too">
+
+Name the subagent's type beside `linters`, as in `subagentTypes: ['builder']`, and run `npx harness-kit settings sync`. The subagent then fixes its own lint errors before it reports, and a parent that waits for it waits for that too; [Linting](/docs/policies/linting#lint-before-a-subagent-reports) shows it.
+
+</Accordion>
 <Accordion title="Lint through a task runner">
 
 Turborepo and Nx find the changed packages themselves and need a shell command. Run them with [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command), as in `run: 'npx turbo run lint --filter=...[{diff_base}]'`.

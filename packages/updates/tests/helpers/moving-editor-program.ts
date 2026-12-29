@@ -29,7 +29,7 @@ const movingSettings = Effect.fnUntraced(function* (root: string) {
     app: {
       bundle: Option.some(bundle),
       platform: Platform.make('darwin-arm64'),
-      system: '15.7.2',
+      system: '27.3.1',
       version: VersionNumber.make('1.4.0'),
     },
     applications: Option.some({

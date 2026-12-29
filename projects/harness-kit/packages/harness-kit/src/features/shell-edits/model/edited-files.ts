@@ -10,12 +10,27 @@ import type { ScreenedLine } from '#src/shared/model/screened-commands.ts';
 type EditingLine = Pick<ScreenedLine, 'commands' | 'writes'>;
 
 /**
- * The tracked files a line edited through code, and through what: the programs and redirections that wrote just these,
- * and the first editor it runs that may have written any file.
+ * Files edited through code, and through what.
  */
 export interface EditedFiles {
   readonly files: readonly string[];
   readonly through: string;
+}
+
+/**
+ * The tracked files a Bash call changed that its line edited through code, by how sure that is. No file is in both, and
+ * each holds one file at least.
+ */
+export interface CallEdits {
+  /**
+   * Those whose writer the line does not tell, through the first editor it runs that may have written them.
+   */
+  readonly guessed: Option.Option<EditedFiles>;
+
+  /**
+   * Those the line tells it wrote, through the programs and redirections that wrote them.
+   */
+  readonly told: Option.Option<EditedFiles>;
 }
 
 /**
@@ -103,6 +118,13 @@ const toldWrites = (line: EditingLine, programs: readonly LineProgram[]): readon
 };
 
 /**
+ * Whether an edit is one of any file.
+ */
+const holdsFiles = ({ files }: EditedFiles) => {
+  return Array.isReadonlyArrayNonEmpty(files);
+};
+
+/**
  * Of the given writes, those of a changed file, each with the changed ones of its files.
  */
 const changedBy = (changed: readonly string[], writes: readonly EditedFiles[]): readonly EditedFiles[] => {
@@ -113,9 +135,7 @@ const changedBy = (changed: readonly string[], writes: readonly EditedFiles[]): 
     };
   });
 
-  return Array.filter(edits, ({ files }) => {
-    return Array.isReadonlyArrayNonEmpty(files);
-  });
+  return Array.filter(edits, holdsFiles);
 };
 
 /**
@@ -133,11 +153,11 @@ const joinedEdits = (changed: readonly string[], edits: readonly EditedFiles[]):
 };
 
 /**
- * The tracked files a Bash call changed that its line edited through code: those an editor was given to write or a
- * redirection writes. Where a changed file is left that no program or redirection of the line was given to write, the
- * rest too, through the first editor that may have written it. None where neither holds.
+ * The tracked files a Bash call changed that its line edited through code: told are those an editor was given to write
+ * or a redirection writes. Where a changed file is left that no program or redirection of the line was given to write,
+ * the rest is guessed, through the first editor that may have written it.
  */
-export const editedFiles = (line: EditingLine, call: CallChanges): Option.Option<EditedFiles> => {
+export const editedFiles = (line: EditingLine, call: CallChanges): CallEdits => {
   const { changed } = call;
   const programs = linePrograms(line.commands);
 
@@ -156,7 +176,11 @@ export const editedFiles = (line: EditingLine, call: CallChanges): Option.Option
         through: namedProgram(editor),
       };
     }),
+    Option.filter(holdsFiles),
   );
 
-  return joinedEdits(changed, [...told, ...changedBy(changed, Option.toArray(guessed))]);
+  return {
+    guessed,
+    told: joinedEdits(changed, told),
+  };
 };

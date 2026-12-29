@@ -1,6 +1,6 @@
 # Unreal Engine 5.9 on Apple silicon
 
-Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
+Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB.
 
 Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems; the facts are unchanged.
 
@@ -40,7 +40,7 @@ The stage's sizes, from the [design sheet](../design-sheet.md#1-the-design-sheet
 **The M2 qualifies for SM6.**
 
 - `Source/Runtime/Apple/MetalRHI/Private/MetalRHI.cpp:256-269` grants SM6 only with `@available(macOS 15.0)` and `supportsFamily(MTL::GPUFamilyApple8)`. The comment there says an M2 or newer Apple GPU is required.
-- The M2 Max on macOS 15.7 passes both checks.
+- The M2 Max on macOS 27 passes both checks.
 - Lines 415-441 use SM6 when it is requested and supported. Otherwise they fall back to SM5 with a warning.
 - Line 506 sets `GRHISupportsAtomicUInt64=true` on SM6. That is the Nanite atomics gate.
 - Lines 515-522 force `r.Lumen.LightingDataFormat=1` when SM6 is missing.

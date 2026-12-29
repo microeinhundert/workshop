@@ -6,9 +6,9 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { type Decision, DecisionSchema, type Facts } from '#src/features/hook/model/decision.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
-import { sessionTouches } from '#src/features/session/lib/touches.ts';
+import { sessionTouches, subagentTouches } from '#src/features/session/lib/touches.ts';
 import { type AgentId, runningBackgroundAgents } from '#src/features/session/model/background-agents.ts';
-import { stateName } from '#src/features/session/model/state-name.ts';
+import { agentStateName, stateName } from '#src/features/session/model/state-name.ts';
 import { blockAnswer, MAX_BLOCKS } from '#src/features/session/model/stop-blocks.ts';
 import type { StopWhen } from '#src/features/session/model/stop-when.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
@@ -69,11 +69,26 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const MARKERS = 'stop';
 
 /**
- * The background agents of the stop's transcript that still run; a transcript that cannot be read shows none, so the
- * check runs. The stop checks of one hook call share one read of the transcript (`transcriptText`).
+ * The transcript of the agent that stops: a subagent's own, since `transcript_path` is its session's, and none where
+ * Claude Code names none.
+ */
+export const stoppingTranscript = Match.type<StopInput>().pipe(
+  Match.tag('Stop', ({ transcriptPath }) => {
+    return Option.some(transcriptPath);
+  }),
+  Match.tag('SubagentStop', ({ agentTranscriptPath }) => {
+    return agentTranscriptPath;
+  }),
+  Match.exhaustive,
+);
+
+/**
+ * The background agents of the stopping agent's transcript that still run; a transcript that cannot be read shows none,
+ * so the check runs. The stop checks of one hook call share one read of the transcript (`transcriptText`). A session's
+ * transcript would show a subagent that ran in the background still running at its own stop.
  */
 const runningAgents = Effect.fnUntraced(function* (input: StopInput) {
-  const transcript = yield* transcriptText(input.transcriptPath);
+  const transcript = yield* pipe(stoppingTranscript(input), Option.map(transcriptText), Effect.transposeOption, Effect.map(Option.flatten));
 
   return Option.match(transcript, {
     onNone: Array.empty<AgentId>,
@@ -82,26 +97,20 @@ const runningAgents = Effect.fnUntraced(function* (input: StopInput) {
 });
 
 /**
- * The name of a stop check's marker in the session state.
+ * The name of a stop check's marker of the stopping agent in the session state: one for the main agent and one per
+ * subagent (`agent_id`), since a subagent's stop carries its session's id, and what one agent was blocked for must
+ * still block another.
  */
-const markerOf = (id: PolicyId) => {
-  return `${MARKERS}/${stateName(id)}`;
+const markerOf = (id: PolicyId, input: StopInput) => {
+  return `${MARKERS}/${agentStateName(stateName(id), input.agentId)}`;
 };
 
 /**
  * The name of the session state entry that counts a stop check's blocks of the stopping agent since the check last
- * passed: one count for the main agent and one per subagent (`agent_id`), since a subagent's stop carries its
- * session's id and the blocks of different agents must not add up.
+ * passed, beside the agent's marker: the blocks of different agents must not add up.
  */
 const blocksOf = (id: PolicyId, input: StopInput) => {
-  return Option.match(input.agentId, {
-    onNone: () => {
-      return `${markerOf(id)}.blocks`;
-    },
-    onSome: (agentId) => {
-      return `${markerOf(id)}.${stateName(agentId)}.blocks`;
-    },
-  });
+  return `${markerOf(id, input)}.blocks`;
 };
 
 /**
@@ -158,14 +167,14 @@ const countedBlock = (id: PolicyId, objection: Objection, blocks: number) => {
 const blockOnce = Effect.fnUntraced(function* (id: PolicyId, input: StopInput, objection: Objection) {
   const sessionState = yield* SessionState;
   const fingerprint = yield* sessionState.fingerprint(objection.state);
-  const blocked = yield* sessionState.read(input, markerOf(id));
+  const blocked = yield* sessionState.read(input, markerOf(id, input));
 
   if (Option.contains(blocked, fingerprint)) {
     return ALLOW;
   }
 
   const blocks = yield* blocksSincePass(id, input);
-  yield* sessionState.write(input, markerOf(id), fingerprint);
+  yield* sessionState.write(input, markerOf(id, input), fingerprint);
   yield* sessionState.write(input, blocksOf(id, input), `${blocks + 1}`);
 
   return countedBlock(id, objection, blocks);
@@ -181,7 +190,7 @@ const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopIn
   }
 
   const sessionState = yield* SessionState;
-  yield* sessionState.remove(input, markerOf(id));
+  yield* sessionState.remove(input, markerOf(id, input));
   yield* sessionState.remove(input, blocksOf(id, input));
 
   return ALLOW;
@@ -240,10 +249,37 @@ interface Judged<Failure, Requirements, AdmitFailure, AdmitRequirements> {
 }
 
 /**
+ * The Touches the stopping agent is judged by: the session's for the main agent, which answers for its subagents too,
+ * and a subagent's own.
+ */
+const stoppingTouches = Match.type<StopInput>().pipe(Match.tag('Stop', sessionTouches), Match.tag('SubagentStop', subagentTouches), Match.exhaustive);
+
+/**
+ * What a held subagent is told beside the objection. The one that started it gets the last report alone, which would
+ * else speak of the fix and not of the work.
+ */
+const REPORT_AGAIN = 'Once this is cleared, give your whole report again: whoever started you reads only the last one.';
+
+/**
+ * The answer to the stopping agent: a subagent that is held is asked for its report again ({@link REPORT_AGAIN}), in
+ * the reason, which no `hint` of the Policy's entry replaces.
+ */
+const answerTo = (input: StopInput, decision: Decision): Decision => {
+  if (HookInputSchema.guards.Stop(input) || !DecisionSchema.guards.BlockStop(decision)) {
+    return decision;
+  }
+
+  return DecisionSchema.cases.BlockStop.make({
+    ...decision,
+    reason: `${decision.reason}\n\n${REPORT_AGAIN}`,
+  });
+};
+
+/**
  * Judges one stop, after the guards every stop check shares.
  */
 const judgeStop = Effect.fnUntraced(function* <Failure, Requirements, AdmitFailure, AdmitRequirements>(judged: Judged<Failure, Requirements, AdmitFailure, AdmitRequirements>, input: StopInput) {
-  const touches = yield* sessionTouches(input);
+  const touches = yield* stoppingTouches(input);
 
   if (!(yield* judged.admits(touches, input))) {
     return ALLOW;
@@ -255,7 +291,9 @@ const judgeStop = Effect.fnUntraced(function* <Failure, Requirements, AdmitFailu
     return ALLOW;
   }
 
-  return yield* judged.answer(touches, input);
+  const decision = yield* judged.answer(touches, input);
+
+  return answerTo(input, decision);
 });
 
 /**
@@ -270,15 +308,34 @@ const oncePerState = <Failure, Requirements>(check: Pick<ScopedStopCheck<Failure
 };
 
 /**
- * Whether a scoped check runs for the session's Touches, by its `when`.
+ * Whether a Touch of the stopping agent makes a scoped check run, which judges one working copy: any Touch of the
+ * session for the main agent, and for a subagent one in the working copy it ends in, where it is judged.
+ */
+const isTouched = Effect.fnUntraced(function* (touches: readonly Touch[], input: StopInput) {
+  if (HookInputSchema.guards.Stop(input) || !Array.isReadonlyArrayNonEmpty(touches)) {
+    return Array.isReadonlyArrayNonEmpty(touches);
+  }
+
+  const sessionState = yield* SessionState;
+  const checkout = yield* sessionState.checkout(input.cwd);
+
+  return Option.exists(checkout, ({ root }) => {
+    return Array.some(touches, (touch) => {
+      return touch.root === root;
+    });
+  });
+});
+
+/**
+ * Whether a scoped check runs for the stopping agent's Touches, by its `when`.
  */
 const scopedAdmits = <Failure, Requirements>(check: StopScope<Failure, Requirements>) => {
-  return (touches: readonly Touch[], input: StopInput) => {
-    if (Array.isReadonlyArrayNonEmpty(touches)) {
-      return Effect.succeed(true);
+  return Effect.fnUntraced(function* (touches: readonly Touch[], input: StopInput) {
+    if (yield* isTouched(touches, input)) {
+      return true;
     }
 
-    return Match.value(check.when).pipe(
+    return yield* Match.value(check.when).pipe(
       Match.when('always', () => {
         return Effect.succeed(true);
       }),
@@ -290,7 +347,7 @@ const scopedAdmits = <Failure, Requirements>(check: StopScope<Failure, Requireme
       }),
       Match.exhaustive,
     );
-  };
+  });
 };
 
 /**

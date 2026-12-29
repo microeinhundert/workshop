@@ -15,7 +15,7 @@ const CALLED_AGENTS = /(`[a-z][a-z\d-]*`(?:(?:,\s(?:and\s|or\s)?|\s(?:and|or)\s)
 
 /**
  * The backticked names that stand where work is handed over ("through a", "for a", "run the", "reviewed by", "goes
- * to"), or in a bracket that lists agents. A name before a noun ("by the `wrangler` skill") is that noun's, and so is a
+ * to"), or in a bracket that lists agents. A name before a noun ("by the `tdd` skill") is that noun's, and so is a
  * bracket with an article between it and "agent" ("the agent a formatter (`prettier`)").
  */
 const HANDED_WORK =

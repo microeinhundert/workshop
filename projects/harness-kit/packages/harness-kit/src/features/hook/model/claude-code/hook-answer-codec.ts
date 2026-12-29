@@ -171,8 +171,8 @@ const answerPreToolUse: EventAnswer = (event, verdict) => {
 };
 
 /**
- * `PostToolUse` cannot undo the call: an objection blocks with its reason, which Claude Code hands the agent, and the
- * context goes beside it.
+ * `PostToolUse` and `PostToolUseFailure` cannot undo the call: an objection blocks with its reason, which Claude Code
+ * hands the agent beside the tool's result or error, and the context goes beside it.
  */
 const answerPostToolUse: EventAnswer = (event, verdict) => {
   const reason = objection(verdict);
@@ -211,7 +211,7 @@ const eventAnswer = Match.type<HookEvent>().pipe(
   Match.when('SessionStart', Function.constant(answerSessionStart)),
   Match.when('UserPromptSubmit', Function.constant(answerPromptSubmit)),
   Match.when('PreToolUse', Function.constant(answerPreToolUse)),
-  Match.when('PostToolUse', Function.constant(answerPostToolUse)),
+  Match.whenOr('PostToolUse', 'PostToolUseFailure', Function.constant(answerPostToolUse)),
   Match.whenOr('Stop', 'SubagentStop', Function.constant(answerStop)),
   Match.exhaustive,
 );

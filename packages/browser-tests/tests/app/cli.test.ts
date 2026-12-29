@@ -80,7 +80,7 @@ layer(NodeServices.layer, {
     () => {
       return Effect.gen(function* () {
         const root = yield* temporaryDirectory();
-        const result = yield* run(root, ['check', 'http://localhost:8787', '--viewport', '0']);
+        const result = yield* run(root, ['check', 'http://localhost:5173', '--viewport', '0']);
 
         assert.strictEqual(result.exitCode, ChildProcessSpawner.ExitCode(2));
         assert.include(result.stderr, '--viewport');
@@ -94,7 +94,7 @@ layer(NodeServices.layer, {
     () => {
       return Effect.gen(function* () {
         const root = yield* temporaryDirectory();
-        const result = yield* run(root, ['check', 'http://localhost:8787', '--help']);
+        const result = yield* run(root, ['check', 'http://localhost:5173', '--help']);
 
         assert.strictEqual(result.exitCode, ChildProcessSpawner.ExitCode(2));
       });

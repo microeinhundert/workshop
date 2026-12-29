@@ -4,19 +4,19 @@ import { ChildProcess } from 'effect/process';
 import { givenValue } from '#src/features/invocation/model/declarations.ts';
 import { expandsInText } from '#src/features/invocation/model/expanded-text.ts';
 import { resolveFrom } from '#src/features/invocation/model/path-resolution.ts';
-import type { Given, GivenEnvironment, TextReader, Walk } from '#src/features/invocation/model/reading.ts';
+import type { ArgumentReader, GivenEnvironment, ScriptStart, Stage, TextReader, Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import type { Stage } from '#src/features/invocation/model/walk.ts';
-import { startsWithTilde, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { Assignment, SimpleCommand, Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { isExpandedWord } from '#src/features/syntax/model/word-expansion.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
- * The shell at a command, how its variables and its words read there, and the walk that came to it.
+ * The shell at a command, how its variables, its words and its arguments read there, and the walk that came to it.
  */
 export interface Scope {
+  readonly argumentOf: ArgumentReader;
   readonly lookup: VariableLookup;
   readonly reader: TextReader;
   readonly shell: Shell;
@@ -68,28 +68,23 @@ const namedFolder = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope)
       return Option.none();
     }
 
-    return pipe(
-      HashMap.get(wrapperWords(command, unwrapped, scope), folder),
-      Option.filter(startsWithTilde),
-      Option.match({
-        onNone: () => {
-          return Option.some(folder);
-        },
-        onSome: (word) => {
-          return wordValue(word, scope.lookup);
-        },
-      }),
-    );
+    return Option.match(HashMap.get(wrapperWords(command, unwrapped, scope), folder), {
+      onNone: () => {
+        return Option.some(folder);
+      },
+      onSome: scope.argumentOf,
+    });
   });
 };
 
 /**
- * The folder a command runs in: none on a remote host, the folder of `env -C` or `sudo -D`, or the shell's.
+ * The folder a command runs in: none on a remote host or where a wrapper names it in a form the walk does not read, the
+ * folder of `env -C` or `sudo -D`, or the shell's.
  */
-const commandFolder = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope) => {
+const commandFolder = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Option.Option<string> => {
   const { shell, walk } = scope;
 
-  if (walk.remote || unwrapped.remote) {
+  if (walk.remote || unwrapped.remote || walk.reading.hidesFolder(unwrapped)) {
     return Option.none();
   }
 
@@ -131,16 +126,14 @@ const commandOptions = (cwd: Option.Option<string>, env: { readonly [name in str
  * The value of each word of an unwrapped command's `argv`, read from the word the line wrote for it (the words a
  * wrapper consumed come before); none where the walk cannot know it, or where the wrapper rewrote the word.
  */
-const argvValues = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, reader }: Scope) => {
+const argvValues = (command: SimpleCommand, unwrapped: Unwrapped, { argumentOf, reader }: Scope) => {
   return Array.map(unwrapped.argv, (text, index) => {
     return pipe(
       Array.get(command.words, unwrapped.consumed + index),
       Option.filter((word) => {
         return reader.wordText(word) === text;
       }),
-      Option.flatMap((word) => {
-        return wordValue(word, lookup);
-      }),
+      Option.flatMap(argumentOf),
     );
   });
 };
@@ -183,11 +176,15 @@ const givenByWrappers = (command: SimpleCommand, unwrapped: Unwrapped, scope: Sc
 };
 
 /**
- * What a command gives the script it runs beside what its shell holds: its prefixes, then what its wrappers set.
+ * What a command hands the script it runs: beside what its shell holds, its prefixes, then what its wrappers set, and
+ * the folder it runs in.
  */
-export const givenEnvironment = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Given => {
-  return () => {
-    return Struct.assign(givenPrefixes(command.assignments, scope.lookup), givenByWrappers(command, unwrapped, scope));
+export const scriptStart = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): ScriptStart => {
+  return {
+    folder: commandFolder(command, unwrapped, scope),
+    given: () => {
+      return Struct.assign(givenPrefixes(command.assignments, scope.lookup), givenByWrappers(command, unwrapped, scope));
+    },
   };
 };
 
@@ -195,12 +192,14 @@ export const givenEnvironment = (command: SimpleCommand, unwrapped: Unwrapped, s
  * The command an unwrapped command runs, in its folder and with its environment.
  */
 export const stageOf = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Stage => {
-  const options = commandOptions(commandFolder(command, unwrapped, scope), commandEnvironment(command, unwrapped, scope), unwrapped.extendEnv);
+  const start = scriptStart(command, unwrapped, scope);
+  const options = commandOptions(start.folder, commandEnvironment(command, unwrapped, scope), unwrapped.extendEnv);
 
   return {
+    ...start,
     argv: unwrapped.argv,
     command: ChildProcess.make(Option.getOrElse(Array.head(unwrapped.argv), Function.constant('')), Array.drop(unwrapped.argv, 1), options),
-    given: givenEnvironment(command, unwrapped, scope),
+    span: command.span,
     values: argvValues(command, unwrapped, scope),
     words: Array.map(command.words, (word) => {
       return {

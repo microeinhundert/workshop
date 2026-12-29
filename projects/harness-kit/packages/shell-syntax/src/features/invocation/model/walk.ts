@@ -1,12 +1,12 @@
-import { Array, Function, MutableList, MutableRef, Option, Predicate, Result, Schema } from 'effect';
+import { Array, Function, MutableList, MutableRef, Option, Predicate, Result, Schema, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import type { FileRedirection, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { resolveFrom } from '#src/features/invocation/model/path-resolution.ts';
-import { type Given, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
+import { type Outcome, type Placed, settled, type Stage, type Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import { affordsPaths, affordsScript } from '#src/features/invocation/model/walk-costs.ts';
-import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
 import type { ParseResult } from '#src/features/syntax/model/parse-result.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
@@ -14,28 +14,12 @@ import { type AnyRedirection, Redirection, type Script } from '#src/features/syn
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
- * A command found behind some wrappers, with the words it runs.
- */
-export interface Stage {
-  readonly argv: readonly string[];
-  readonly command: ChildProcess.StandardCommand;
-  /**
-   * What the command gives a script it runs from its input (`echo … | D=/srv sh`).
-   */
-  readonly given: Given;
-  /**
-   * The values of `argv`, where the walk knows them.
-   */
-  readonly values: readonly Option.Option<string>[];
-  readonly words: readonly WalkedWord[];
-  readonly wrappers: readonly Wrapper[];
-}
-
-/**
- * A script a wrapper runs from a string or its input: its text, the span of the command that holds it, the wrappers
- * that led to it, and whether it runs on a remote host (`ssh host …`).
+ * A script a wrapper runs from a string or its input: its text, the span of the command that holds it, its place among
+ * the scripts of the text that holds it, the wrappers that led to it, and whether it runs on a remote host
+ * (`ssh host …`).
  */
 interface Derivation {
+  readonly place: string;
   readonly remote: boolean;
   readonly span: Span;
   readonly text: string;
@@ -51,6 +35,28 @@ interface Found {
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
+
+/**
+ * The place of what stands at a span of the script the walk is in: where the script stands, then where it starts there,
+ * at which no other command and no other redirection does.
+ */
+const placeAt = ({ place }: Walk, { start }: Span) => {
+  return `${place}/${start}`;
+};
+
+/**
+ * Records a command of the line by its place, with the wrappers of the walk around its own.
+ */
+export const noteStage = (walk: Walk, stage: Stage) => {
+  MutableList.append(walk.stages, {
+    place: placeAt(walk, stage.span),
+    value: {
+      remote: walk.remote,
+      stage,
+      wrappers: [...walk.wrappers, ...stage.wrappers],
+    },
+  });
+};
 
 /**
  * Records a command the line runs, with the wrappers of the walk around its own, its segment, and whether it runs on a
@@ -78,15 +84,41 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shells: readon
 };
 
 /**
- * Notes a derived script the parser read only in part, and why its parse stopped where it did.
+ * The walk inside a script a wrapper runs: behind the wrappers that led to it, with the segment of the command that
+ * holds it.
  */
-const noteUnread = (walk: Walk, parsed: ParseResult) => {
-  if (!Predicate.isTagged(parsed, 'Partial')) {
+const derivedWalk = (walk: Walk, { place, remote, span, wrappers }: Omit<Derivation, 'text'>): Walk => {
+  return {
+    ...walk,
+    place: String.concat(placeAt(walk, span), place),
+    remote: walk.remote || remote,
+    segment: Option.orElse(walk.segment, () => {
+      return Option.some(span);
+    }),
+    wrappers: [...walk.wrappers, ...wrappers],
+  };
+};
+
+/**
+ * Records a script a wrapper runs, given the walk inside it; and, where the parser read it only in part, that it did
+ * and why its parse stopped where it did, of a script on a remote host only for a reading that is told of one
+ * (`doubtsPartial`).
+ */
+const noteDerived = ({ derived, partial, reading, remote, stops, wrappers }: Walk, parsed: ParseResult) => {
+  MutableList.append(derived, {
+    remote,
+    script: parsed.script,
+    wrappers,
+  });
+
+  const isPassedOver = remote && !reading.doubtsPartial;
+
+  if (isPassedOver || !Predicate.isTagged(parsed, 'Partial')) {
     return;
   }
 
-  MutableRef.set(walk.partial, true);
-  MutableList.appendAll(walk.stops, Option.toArray(parsed.stop));
+  MutableRef.set(partial, true);
+  MutableList.appendAll(stops, Option.toArray(parsed.stop));
 };
 
 /**
@@ -94,7 +126,7 @@ const noteUnread = (walk: Walk, parsed: ParseResult) => {
  * the segment of the command that holds it; gives the shells after it, which the caller keeps for a script that runs in
  * the current shell (`eval`). Its parse takes from the walk's meter, past which it is left unread.
  */
-export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation): Outcome => {
+export const walkDerived = (walk: Walk, shell: Shell, { place, remote, span, text, wrappers }: Derivation): Outcome => {
   if (!affordsScript(walk)) {
     return settled([shell]);
   }
@@ -104,29 +136,22 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
     meter: walk.meter,
   });
 
-  const script = parsed.script;
+  const inner = derivedWalk(walk, {
+    place,
+    remote,
+    span,
+    wrappers,
+  });
 
-  const derivedWrappers = [...walk.wrappers, ...wrappers];
-  const derivedRemote = walk.remote || remote;
+  noteDerived(inner, parsed);
 
-  if (!derivedRemote) {
-    noteUnread(walk, parsed);
+  const outcome = walk.walkScript(parsed.script, [shell], inner);
+
+  if (Predicate.isTagged(parsed, 'Partial') && walk.reading.doubtsPartial) {
+    return settled(walk.reading.afterUnread(shell, walk));
   }
 
-  MutableList.append(walk.derived, {
-    remote: derivedRemote,
-    script,
-    wrappers: derivedWrappers,
-  });
-
-  return walk.walkScript(script, [shell], {
-    ...walk,
-    remote: derivedRemote,
-    segment: Option.orElse(walk.segment, () => {
-      return Option.some(span);
-    }),
-    wrappers: derivedWrappers,
-  });
+  return outcome;
 };
 
 /**
@@ -174,16 +199,19 @@ export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirec
       return Result.failVoid;
     }
 
-    const value = wordValue(redirection.target, lookup);
+    const value = walk.reading.argumentValue(redirection.target, lookup, shell);
 
-    const recorded: FileRedirection = {
-      folder,
-      path: redirectedFile(redirection, folder, value),
-      redirection,
-      remote: walk.remote,
-      target: Option.getOrElse(value, () => {
-        return wordText(redirection.target);
-      }),
+    const recorded: Placed<FileRedirection> = {
+      place: placeAt(walk, redirection.span),
+      value: {
+        folder,
+        path: redirectedFile(redirection, folder, value),
+        redirection,
+        remote: walk.remote,
+        target: Option.getOrElse(value, () => {
+          return wordText(redirection.target);
+        }),
+      },
     };
 
     return Result.succeed(recorded);

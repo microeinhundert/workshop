@@ -50,6 +50,29 @@ const optionLength = (grammar: OptionGrammar, word: string) => {
 };
 
 /**
+ * A short option with others behind it in one word: `-nu`.
+ */
+const CLUSTER = /^-[^-]./u;
+
+/**
+ * Whether an option word is a cluster whose last option takes the next word as its value (`-nu` of `sudo -nu bob ls`),
+ * which {@link optionCount} does not count: it reads a cluster as one option without a value.
+ */
+export const isClusterWithValue = (word: string, { valueOptions }: OptionGrammar) => {
+  if (!CLUSTER.test(word)) {
+    return false;
+  }
+
+  const letters = pipe(word, String.split(''), Array.drop(1));
+
+  const firstWithValue = Array.findFirstIndex(letters, (letter) => {
+    return Array.contains(valueOptions, `-${letter}`);
+  });
+
+  return Option.contains(firstWithValue, letters.length - 1);
+};
+
+/**
  * How many of a program's words after its name are options and their values; a `--` ends them and counts.
  */
 export const optionCount = (words: readonly string[], grammar: OptionGrammar) => {
