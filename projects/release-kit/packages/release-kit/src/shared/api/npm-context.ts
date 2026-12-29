@@ -3,13 +3,16 @@ import { Array, Effect, Option } from 'effect';
 import type { Spawner } from '#src/shared/api/bounded-command.ts';
 import { type NpmRun, retryingNpm, runNpmCommand } from '#src/shared/api/npm-cli.ts';
 import type { RegistryConnection } from '#src/shared/api/npm-registry.ts';
+import type { RunPlace } from '#src/shared/api/run-place.ts';
 import { NpmCommandFailed, type NpmUnavailable } from '#src/shared/model/npm-failures.ts';
 
 /**
- * What the npm operations past packing need: the spawner, the registry, and the npm floor's check, run once.
+ * What the npm operations past packing need: the spawner, the registry, the npm floor's check, run once, and where
+ * release-kit runs.
  */
 export interface NpmContext {
   readonly floor: Effect.Effect<void, NpmCommandFailed>;
+  readonly place: RunPlace;
   readonly registry: RegistryConnection;
   readonly spawner: Spawner;
 }
