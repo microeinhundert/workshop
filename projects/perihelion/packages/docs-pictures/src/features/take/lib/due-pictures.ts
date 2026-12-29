@@ -7,14 +7,15 @@ import { recipeDigest } from '#src/features/take/lib/recipe-requests.ts';
 import { dueReason } from '#src/features/take/model/ledger.ts';
 
 /**
- * What each of the given pictures would be recorded with if it were taken now.
+ * What each of the given pictures would be recorded with if it were
+ * taken now; a cut is among them with the picture it is cut from.
  */
 export const entriesNow = Effect.fn('entriesNow')(function* (folders: ProjectFolders, recipes: Recipes) {
   const stage = yield* stageDigest(folders);
 
   return yield* Effect.all(
     Record.map(recipes, (recipe) => {
-      return Effect.map(recipeDigest(folders, recipe), (digest) => {
+      return Effect.map(recipeDigest(folders, recipes, recipe), (digest) => {
         return {
           recipe: digest,
           stage,

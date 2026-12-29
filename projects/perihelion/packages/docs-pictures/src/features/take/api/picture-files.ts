@@ -1,5 +1,5 @@
 import { thrownText } from '@microeinhundert/effect-kit';
-import { Array, Effect, Match, Number, Option, Tuple } from 'effect';
+import { Array, Effect, Function, Match, Option, Result, Tuple } from 'effect';
 import sharp from 'sharp';
 
 import type { Recipe } from '#src/features/recipes/model/recipe.ts';
@@ -23,9 +23,14 @@ export interface ComparedPicture {
 const MOST_BYTES = 300_000;
 
 /**
- * How much of a picture's detail is kept: the first of these it is light enough at, or else the last.
+ * How much of a picture's detail is kept: the first of these it is light enough at.
  */
-const QUALITIES = Tuple.make(88, 80, 72);
+const QUALITIES = Tuple.make(88, 80);
+
+/**
+ * How much of the detail is kept where a picture is too heavy at each of {@link QUALITIES}.
+ */
+const LEAST_QUALITY = 72;
 
 /**
  * The size of one picture on the sheet that compares them, pixels.
@@ -87,25 +92,29 @@ const encoded = (capture: string, recipe: Recipe, quality: number) => {
  * A capture as the docs show it: in the size of its recipe, and light enough for a page.
  */
 export const docsPicture = Effect.fn('docsPicture')(function* (name: string, capture: string, recipe: Recipe) {
-  const candidates = yield* Effect.forEach(
-    QUALITIES,
-    (quality) => {
-      return pictureStep(name, () => {
-        return encoded(capture, recipe, quality);
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  /**
+   * The picture at one quality.
+   */
+  const atQuality = (quality: number) => {
+    return pictureStep(name, () => {
+      return encoded(capture, recipe, quality);
+    });
+  };
 
-  const light = Array.findFirst(candidates, ({ byteLength }) => {
-    return Number.isLessThanOrEqualTo(byteLength, MOST_BYTES);
+  const light = yield* Effect.findFirstFilter(QUALITIES, (quality) => {
+    return Effect.map(
+      atQuality(quality),
+      Result.liftPredicate(({ byteLength }) => {
+        return byteLength <= MOST_BYTES;
+      }, Function.constVoid),
+    );
   });
 
-  return Option.getOrElse(light, () => {
-    return Array.lastNonEmpty(candidates);
-  });
+  if (Option.isSome(light)) {
+    return light.value;
+  }
+
+  return yield* atQuality(LEAST_QUALITY);
 });
 
 /**

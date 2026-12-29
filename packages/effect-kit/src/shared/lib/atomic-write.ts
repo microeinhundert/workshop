@@ -1,6 +1,6 @@
 // @node-only: reads and writes files of the machine, which only Node can.
 
-import { Array, Clock, Duration, Effect, FileSystem, Formatter, Option, Path, pipe, String } from 'effect';
+import { Array, Clock, Duration, Effect, FileSystem, Formatter, Option, Path, pipe, Predicate, String } from 'effect';
 
 import { absentWhenMissing, absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { randomToken } from '#src/shared/lib/random-token.ts';
@@ -182,14 +182,28 @@ const temporaryFile = Effect.fnUntraced(function* (directory: string, name: stri
 });
 
 /**
- * Writes a file atomically: the text goes into a temporary file that is then renamed over the file, so a reader sees
- * the old text or the new one, never a part of either, and a write that fails half way leaves the old file as it was. A
- * file that exists keeps its permission bits; a symbolic link at the file's place is replaced by the file, never
- * written through, so a caller that writes through links names the link's real path. The temporary file is one file in
- * the file's folder (or `directory`), named `.atomic-write-tmp-<name>.<random>` and removed with the write, whatever
- * its end; one a killed write left behind is removed by a later write into the folder, once it is an hour old.
+ * Writes the content of a file, a text or bytes.
  */
-export const writeFileAtomic = Effect.fn('writeFileAtomic')(function* (file: string, text: string, options: AtomicWrite = {}) {
+const writeContent = Effect.fnUntraced(function* (file: string, content: string | Uint8Array) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  if (Predicate.isString(content)) {
+    return yield* fileSystem.writeFileString(file, content);
+  }
+
+  return yield* fileSystem.writeFile(file, content);
+});
+
+/**
+ * Writes a file atomically, from a text or from bytes: the content goes into a temporary file that is then
+ * renamed over the file, so a reader sees the old content or the new one, never a part of either, and a
+ * write that fails half way leaves the old file as it was. A file that exists keeps its permission bits; a
+ * symbolic link at the file's place is replaced by the file, never written through, so a caller that
+ * writes through links names the link's real path. The temporary file is one file in the file's folder (or
+ * `directory`), named `.atomic-write-tmp-<name>.<random>` and removed with the write, whatever its end;
+ * one a killed write left behind is removed by a later write into the folder, once it is an hour old.
+ */
+export const writeFileAtomic = Effect.fn('writeFileAtomic')(function* (file: string, content: string | Uint8Array, options: AtomicWrite = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = options.directory ?? path.dirname(file);
@@ -198,7 +212,7 @@ export const writeFileAtomic = Effect.fn('writeFileAtomic')(function* (file: str
   yield* removeLeftovers(directory);
   const temporary = yield* temporaryFile(directory, path.basename(file));
 
-  yield* fileSystem.writeFileString(temporary, text);
+  yield* writeContent(temporary, content);
 
   if (Option.isSome(mode)) {
     yield* fileSystem.chmod(temporary, mode.value);

@@ -48,7 +48,13 @@ export interface StageRecipe {
  */
 export interface WarningRecipe {
   readonly kind: 'warning';
+  /**
+   * The moment of the warning, as `--warning` of `unreal:capture` takes it.
+   */
+  readonly moment: string;
   readonly resolution: string;
+  readonly seconds: number;
+  readonly view: StageView;
   readonly width: number;
 }
 
@@ -71,3 +77,14 @@ export type Recipe = CutRecipe | StageRecipe | WarningRecipe;
  * The recipes of some pictures, by the names of their files.
  */
 export type Recipes = { readonly [Name in string]: Recipe };
+
+/**
+ * The name of the picture whose capture a picture is made from: its own, or that of the one it is cut from.
+ */
+export const capturedAs = (name: string, recipe: Recipe) => {
+  if (recipe.kind !== 'cut') {
+    return name;
+  }
+
+  return recipe.from;
+};

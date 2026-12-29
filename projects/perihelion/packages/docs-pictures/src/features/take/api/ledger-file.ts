@@ -1,14 +1,21 @@
 import { absentWhenMissing, hashSources, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Formatter, Function, Option, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Formatter, Function, Option, Order, pipe, Record, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { ProjectFolders } from '#src/features/take/api/project-folders.ts';
 import { Ledger } from '#src/features/take/model/ledger.ts';
+import { unreadable } from '#src/shared/model/picture-failures.ts';
 
 /**
- * The folders of the stage that decide how it looks.
+ * What of the stage decides how it looks; the project file names the engine's version and its plugins.
  */
-const LOOKS = ['Config', 'Shaders', 'Source'];
+const LOOKS = ['Config', 'Perihelion.uproject', 'Shaders', 'Source'];
+
+/**
+ * A line of a file that is none of the stage's sources: the input settings the
+ * editor writes at its start, which git ignores, and the hidden files of a system.
+ */
+const NO_SOURCE = /(?: {2}Config\/DefaultInput\.ini|[ /]\.[^/]*)$/u;
 
 /**
  * The ledger as its file holds it.
@@ -27,17 +34,30 @@ export const readLedger = Effect.fn('readLedger')(function* ({ ledger }: Project
   const fileSystem = yield* FileSystem.FileSystem;
   const text = yield* absentWhenMissing(fileSystem.readFileString(ledger));
 
-  return yield* decodeLedger(Option.getOrElse(text, Function.constant('{}')));
+  return yield* decodeLedger(Option.getOrElse(text, Function.constant('{}'))).pipe(Effect.mapError(unreadable(ledger)));
 });
 
 /**
- * Writes the ledger, one picture a line in the order of their names.
+ * The ledger in the order of the pictures' names.
+ */
+const inNameOrder = (entries: Ledger) => {
+  return pipe(
+    Record.toEntries(entries),
+    Array.sortWith(([name]) => {
+      return name;
+    }, Order.String),
+    Record.fromEntries,
+  );
+};
+
+/**
+ * Writes the ledger in the order of the pictures' names, so that two branches that took different ones merge.
  */
 export const writeLedger = Effect.fn('writeLedger')(function* ({ ledger }: ProjectFolders, entries: Ledger) {
   yield* writeFileAtomic(
     ledger,
     String.concat(
-      Formatter.formatJson(entries, {
+      Formatter.formatJson(inNameOrder(entries), {
         space: 2,
       }),
       '\n',
@@ -67,5 +87,9 @@ export const stageDigest = Effect.fn('stageDigest')(function* ({ stage }: Projec
     }),
   );
 
-  return yield* textDigest(lines);
+  const sources = Array.filter(String.split(lines, '\n'), (line) => {
+    return !NO_SOURCE.test(line);
+  });
+
+  return yield* textDigest(Array.join(sources, '\n'));
 });

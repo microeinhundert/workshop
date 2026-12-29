@@ -151,6 +151,21 @@ layer(NodeServices.layer)('Atomic write', (it) => {
     });
   });
 
+  it.effect('writes bytes as they are', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory({});
+      const file = path.join(root, 'picture.webp');
+      const bytes = Uint8Array.of(0, 255, 128);
+
+      yield* writeFileAtomic(file, bytes);
+      const written = yield* fileSystem.readFile(file);
+
+      assert.deepStrictEqual(Array.fromIterable(written), [0, 255, 128]);
+    });
+  });
+
   it.effect('removes a temporary file a killed write left in the folder over an hour ago, and keeps a newer one and every other file', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

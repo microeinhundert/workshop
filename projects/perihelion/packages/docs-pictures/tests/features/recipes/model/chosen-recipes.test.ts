@@ -15,6 +15,12 @@ describe('The recipes chosen by name', () => {
     assert.deepStrictEqual(chosen, Result.succeed(['flames', 'floor-wings', 'social-card']));
   });
 
+  it('are with a picture those cut from it', () => {
+    const chosen = Result.map(requireChosenRecipes(RECIPES, ['floor-wings']), Record.keys);
+
+    assert.deepStrictEqual(chosen, Result.succeed(['floor-wings', 'social-card']));
+  });
+
   it.effect('are refused where a name has none', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(Effect.fromResult(requireChosenRecipes(RECIPES, ['flame'])));

@@ -25,6 +25,13 @@ const runScript = Effect.fn('runScript')(function* (stage: string, script: strin
       stdin: 'ignore',
       stdout: 'inherit',
     }),
+  ).pipe(
+    Effect.catchTag('PlatformError', (error) => {
+      return ToolFailed.make({
+        message: `${script} did not run to its end (${error.message}); no picture of the docs was changed.`,
+        output: '',
+      });
+    }),
   );
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
@@ -52,6 +59,6 @@ export const runSitting = Effect.fn('runSitting')(function* ({ stage }: ProjectF
 /**
  * Takes the picture of the flash warning, which stands before the Show and so in no sitting.
  */
-export const captureWarning = Effect.fn('captureWarning')(function* ({ stage }: ProjectFolders, name: string, { resolution }: WarningRecipe) {
-  yield* runScript(stage, 'unreal:capture', ['--warning=start', '--view=floor', '--time=0', `--resolution=${resolution}`, `--name=${captureName(name)}`]);
+export const captureWarning = Effect.fn('captureWarning')(function* ({ stage }: ProjectFolders, name: string, { moment, resolution, seconds, view }: WarningRecipe) {
+  yield* runScript(stage, 'unreal:capture', [`--warning=${moment}`, `--view=${view}`, `--time=${seconds}`, `--resolution=${resolution}`, `--name=${captureName(name)}`]);
 });

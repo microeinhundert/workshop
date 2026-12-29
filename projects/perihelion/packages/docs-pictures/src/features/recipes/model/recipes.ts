@@ -12,7 +12,10 @@ export const RECIPES: Recipes = {
   ...SHOW_RECIPES,
   'flash-warning': {
     kind: 'warning',
+    moment: 'start',
     resolution: '1366x768',
+    seconds: 0,
+    view: 'floor',
     width: 1366,
   },
   'social-card': {

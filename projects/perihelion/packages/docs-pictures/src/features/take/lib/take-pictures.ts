@@ -1,13 +1,13 @@
-import { absentWhenMissing } from '@microeinhundert/effect-kit';
+import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
-import type { Recipe, Recipes } from '#src/features/recipes/model/recipe.ts';
+import { capturedAs, type Recipe, type Recipes } from '#src/features/recipes/model/recipe.ts';
 import { readLedger, writeLedger } from '#src/features/take/api/ledger-file.ts';
 import { type ComparedPicture, comparisonSheet, docsPicture } from '#src/features/take/api/picture-files.ts';
 import type { ProjectFolders } from '#src/features/take/api/project-folders.ts';
 import { entriesNow } from '#src/features/take/lib/due-pictures.ts';
 import { captureAll } from '#src/features/take/lib/stage-captures.ts';
-import { recorded } from '#src/features/take/model/ledger.ts';
+import { type Ledger, recorded } from '#src/features/take/model/ledger.ts';
 import { pictureFile } from '#src/features/take/model/picture-file.ts';
 import { captureName } from '#src/features/take/model/sittings.ts';
 
@@ -17,17 +17,6 @@ import { captureName } from '#src/features/take/model/sittings.ts';
 interface ConvertedPicture extends ComparedPicture {
   readonly file: string;
 }
-
-/**
- * The name of the picture whose capture a picture is made from.
- */
-const capturedAs = (name: string, recipe: Recipe) => {
-  if (recipe.kind !== 'cut') {
-    return name;
-  }
-
-  return recipe.from;
-};
 
 /**
  * Converts the capture of a picture, beside the picture the docs show so far.
@@ -49,28 +38,39 @@ const converted = Effect.fnUntraced(function* (folders: ProjectFolders, name: st
 });
 
 /**
- * Writes the sheet that shows each picture before and after, then the pictures. Answers with the file of the sheet.
+ * Writes the sheet that shows each picture before and after. Answers with its file.
  */
-const writePictures = Effect.fnUntraced(function* ({ captures }: ProjectFolders, pictures: readonly ConvertedPicture[]) {
+const writeSheet = Effect.fnUntraced(function* ({ captures }: ProjectFolders, pictures: readonly ConvertedPicture[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const sheet = path.join(captures, 'docs-pictures.png');
   const bytes = yield* comparisonSheet(pictures);
 
   yield* fileSystem.writeFile(sheet, bytes);
+
+  return sheet;
+});
+
+/**
+ * Writes the pictures into the docs and records what they were taken by. An interruption
+ * waits until both are done, so the ledger never tells of a picture the docs do not show.
+ */
+const publish = Effect.fnUntraced(function* (folders: ProjectFolders, pictures: readonly ConvertedPicture[], record: (ledger: Ledger) => Ledger) {
   yield* Effect.forEach(
     pictures,
     ({ after, file }) => {
-      return fileSystem.writeFile(file, after);
+      return writeFileAtomic(file, after);
     },
     {
-      concurrency: 4,
+      concurrency: 1,
       discard: true,
     },
   );
 
-  return sheet;
-});
+  const ledger = yield* readLedger(folders);
+
+  yield* writeLedger(folders, record(ledger));
+}, Effect.uninterruptible);
 
 /**
  * Takes the pictures of the given recipes, writes them into the docs and records what they were taken by. Nothing in
@@ -80,6 +80,8 @@ export const takePictures = Effect.fn('takePictures')(function* (folders: Projec
   // Read before the runs, so a change made to the stage meanwhile leaves its pictures due.
   const entries = yield* entriesNow(folders, recipes);
 
+  // A ledger that cannot be read fails here rather than after an hour of runs.
+  yield* readLedger(folders);
   yield* captureAll(folders, recipes);
 
   const pictures = yield* Effect.forEach(
@@ -92,10 +94,11 @@ export const takePictures = Effect.fn('takePictures')(function* (folders: Projec
     },
   );
 
-  const sheet = yield* writePictures(folders, pictures);
-  const ledger = yield* readLedger(folders);
+  const sheet = yield* writeSheet(folders, pictures);
 
-  yield* writeLedger(folders, recorded(ledger, entries, names));
+  yield* publish(folders, pictures, (ledger) => {
+    return recorded(ledger, entries, names);
+  });
 
   return sheet;
 });

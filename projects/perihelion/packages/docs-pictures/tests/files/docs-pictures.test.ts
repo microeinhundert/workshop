@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, Record, Schema, String, Struct } from 'effect';
 
+import { capturedAs } from '#src/features/recipes/model/recipe.ts';
 import { RECIPES } from '#src/features/recipes/model/recipes.ts';
 import { projectFolders } from '#src/features/take/api/project-folders.ts';
 import { requestBodies } from '#src/features/take/lib/recipe-requests.ts';
@@ -61,6 +62,19 @@ layer(NodeServices.layer)('The pictures of the docs', (it) => {
 
       assert.deepStrictEqual(Array.sort(files, Order.String), Array.sort(expected, Order.String));
     });
+  });
+
+  it('that are cut are cut from a picture of the stage', () => {
+    const astray = Record.filter(RECIPES, (recipe, name) => {
+      return RECIPES[capturedAs(name, recipe)]?.kind === 'cut';
+    });
+
+    assert.deepStrictEqual(Record.keys(astray), []);
+    assert.isTrue(
+      Array.every(Record.toEntries(RECIPES), ([name, recipe]) => {
+        return Record.has(RECIPES, capturedAs(name, recipe));
+      }),
+    );
   });
 
   it('named for a View show that View', () => {
