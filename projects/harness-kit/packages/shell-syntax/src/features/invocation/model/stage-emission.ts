@@ -1,8 +1,8 @@
 import { Array, Option, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import type { Walk } from '#src/features/invocation/model/reading.ts';
-import { emit, type Stage } from '#src/features/invocation/model/walk.ts';
+import type { Stage, Walk } from '#src/features/invocation/model/reading.ts';
+import { emit, noteStage } from '#src/features/invocation/model/walk.ts';
 import type { Pipeline } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
@@ -34,6 +34,7 @@ const pipedCommand = (pipeline: Pipeline, stages: readonly [Stage, ...Stage[]]) 
  */
 export const emitEach = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[]) => {
   Array.forEach(stages, (stage) => {
+    noteStage(walk, stage);
     emit(
       walk,
       {
@@ -56,6 +57,10 @@ export const emitPipe = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[
 
     return;
   }
+
+  Array.forEach(stages, (stage) => {
+    noteStage(walk, stage);
+  });
 
   emit(
     walk,

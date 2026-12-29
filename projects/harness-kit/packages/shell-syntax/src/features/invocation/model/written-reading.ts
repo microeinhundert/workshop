@@ -1,8 +1,10 @@
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 
-import { shellAfterUnset } from '#src/features/invocation/model/current-shell.ts';
+import { isSourcing, shellAfterUnset, wrapsInCurrentShell } from '#src/features/invocation/model/current-shell.ts';
+import { afterDefinition } from '#src/features/invocation/model/function-definitions.ts';
 import { type Reading, settled } from '#src/features/invocation/model/reading.ts';
 import { changeDirectory, childShell, lostShell } from '#src/features/invocation/model/shell-state.ts';
+import { wordValue } from '#src/features/invocation/model/word-value.ts';
 import { commandScripts } from '#src/features/syntax/model/traverse.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
@@ -20,7 +22,7 @@ export const WRITTEN_READING: Reading = {
     const changed = pipe(
       shellAfterUnset(shell, call),
       Option.orElse(() => {
-        return changeDirectory(shell, call.lookup, call);
+        return changeDirectory(shell, call);
       }),
       Option.getOrElse(Function.constant(shell)),
     );
@@ -38,6 +40,7 @@ export const WRITTEN_READING: Reading = {
       return walk.walkScript(script, after, walk);
     });
   },
+  afterDefinition,
   afterList: ({ pipelines }, shells, walk) => {
     if (Predicate.isTupleOf(pipelines, 1)) {
       return walk.walkPipeline(pipelines[0], shells, walk);
@@ -47,17 +50,25 @@ export const WRITTEN_READING: Reading = {
       return walk.walkPipeline(pipeline, after, walk);
     });
   },
+  afterPipe: Function.identity,
   afterUnread: (shell) => {
     return [lostShell(shell)];
   },
+  argumentValue: wordValue,
+  assignedValue: wordValue,
   childShell,
+  doubtsPartial: false,
   endsShell: Function.constFalse,
   evalShell: Function.identity,
   expandedShell: Function.identity,
+  hidesFolder: Function.constFalse,
+  isUnread: isSourcing,
+  sharesShell: wrapsInCurrentShell,
   textReader: Function.constant({
     bodyText: ({ body }) => {
       return body;
     },
+    printsPlainly: Function.constTrue,
     wordText,
   }),
 };

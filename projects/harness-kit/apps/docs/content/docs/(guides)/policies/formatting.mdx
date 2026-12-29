@@ -90,26 +90,32 @@ It judges by what the working copy the call ran in shows, so an agent in a linke
 
 What the line runs decides which of the changed files are named:
 
-- **An editor** (one of `editors`, by default interpreters and stream editors) has every tracked file the call changed named.
+- **An editor** (one of `editors`, by default interpreters and stream editors) has every tracked file the call changed named. Where the line does not tell what wrote a file, the note says that the editor may have changed it.
 - **A stream editor in place** (`sed -i`, `perl -pi`) writes only the files it is given, so of the changed files only those are named: `sed -i s/1/2/ message.txt && npx vp fmt src` names nothing.
 - **A stream editor that only filters** does not count: `sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`. It counts all the same where the line also writes into a file and moves or copies that one onto a changed file (`sed … a.ts > tmp && mv tmp a.ts`).
 - **`tee` and `sponge`**, which are among the default `editors`, write only the files they are given, so of the changed files only those are named.
 - **Without an editor**, only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
 
-The agent reads <Decision kind="context" />:
+The agent reads <Decision kind="context" />, here after `sed -i … src/a.ts`:
 
 ```text title="What the agent reads"
 This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.
 ```
 
-`hint` replaces the last sentence. It never refuses a call. Remove the entry to turn it off.
+After `npx vp fmt src && node check.mjs`, either program may have written the file, so the note does not claim that `node` did:
+
+```text title="What the agent reads"
+A tracked file changed during this Bash call, and `node` may have changed it: `src/a.ts`. If it did, change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.
+```
+
+Where one call has files of both kinds, one note names those the line tells the writer of first. `hint` replaces the last sentence of every note, so word it to fit a file the editor may not have changed. It never refuses a call. Remove the entry to turn it off.
 
 What it still gets wrong:
 
-- A line that runs an editor which may write any file is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So is one that gives `sed -i`, `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `sed -i … src/*.ts`).
-- A filter that only reads is blamed where the line copies or moves what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`).
+- A line that runs an editor which may write any file has every changed file named that the line does not tell the writer of, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So has one that gives `sed -i`, `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `sed -i … src/*.ts`). The note then says that the editor may have changed them, never that it did.
+- A filter that only reads is named the same way where the line copies or moves what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`).
 - A file that a stream editor's own program names (`sed 'w a.ts'`, `sed -i 's/1/2/;w b.ts' a.ts`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`) are not seen.
-- A stream editor whose file the line moves onto a changed one is blamed for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`).
+- A stream editor whose file the line moves onto a changed one is named the same way for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`).
 - A filter's output, or a file edited in place, that reaches its place in two moves (`sed … a.ts > x; mv x y; mv y a.ts`) and a file the line names through a symbolic link are not seen.
 - An editor started by another program (`npm run codemod`, `npx jscodeshift`, `find src -exec sed -i … {} +`) is not seen, unless its name is in `editors`.
 - A file another process changed while the call ran (a second agent in the same checkout, a watcher) counts as the call's.
@@ -131,6 +137,8 @@ What it still gets wrong:
 | `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
 
 An oxfmt configuration file is a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Where your project has none of them, the preset leaves every file as it is, and nothing tells you or the agent. `npx oxfmt --init` writes one with oxfmt's defaults.
+
+`prettier` and `ruff` run wherever the tool is installed, and format with its defaults where your project has no configuration for it. Their presets cannot tell, since each tool can also read its configuration from a file that projects have for other reasons: `package.json` for Prettier, `pyproject.toml` for Ruff. To keep one to configured projects, name your configuration file in the entry, as in `{ preset: 'prettier', whenFile: '.prettierrc.json' }` or `{ preset: 'ruff', whenFile: 'ruff.toml' }`.
 
 No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
 

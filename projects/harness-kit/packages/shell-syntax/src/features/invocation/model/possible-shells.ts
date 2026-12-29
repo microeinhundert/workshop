@@ -1,4 +1,4 @@
-import { Array, Equal, HashMap, HashSet, Option } from 'effect';
+import { Array, Equal, HashMap, HashSet, Option, pipe } from 'effect';
 
 import type { Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
@@ -13,7 +13,7 @@ const MOST_SHELLS = 16;
 /**
  * A value two shells agree on, or none.
  */
-const agreed = <Value>(left: Option.Option<Value>, right: Option.Option<Value>) => {
+export const agreed = <Value>(left: Option.Option<Value>, right: Option.Option<Value>) => {
   return Option.filter(left, () => {
     return Equal.equals(left, right);
   });
@@ -46,6 +46,21 @@ const joined = (left: Shell, right: Shell): Shell => {
 };
 
 /**
+ * The one shell that stands for all the given ones; none for no shell, or past what the walk may cost.
+ */
+export const joinedOf = (walk: Walk, shells: readonly Shell[]) => {
+  return pipe(
+    Option.liftPredicate(shells, Array.isReadonlyArrayNonEmpty),
+    Option.filter((some) => {
+      return affordsJoining(walk, some);
+    }),
+    Option.map((some) => {
+      return Array.reduce(Array.tailNonEmpty(some), Array.headNonEmpty(some), joined);
+    }),
+  );
+};
+
+/**
  * The shells of every list, each once and at most {@link MOST_SHELLS}. Telling them apart reads all they hold, which
  * grows with the line, so it is a cost of the walk; where the walk may not go on the first stands for all, since shells
  * no one tells apart would double with every part of the line still to come.
@@ -64,17 +79,20 @@ export const anyOf = (walk: Walk, ...lists: readonly (readonly Shell[])[]): read
   const shells = Array.dedupe(given);
   const [followed, rest] = Array.splitAt(shells, MOST_SHELLS - 1);
 
-  if (!Array.isReadonlyArrayNonEmpty(rest) || !affordsJoining(walk, rest)) {
-    return Array.take(shells, MOST_SHELLS);
-  }
-
-  return Array.append(followed, Array.reduce(Array.tailNonEmpty(rest), Array.headNonEmpty(rest), joined));
+  return Option.match(joinedOf(walk, rest), {
+    onNone: () => {
+      return Array.take(shells, MOST_SHELLS);
+    },
+    onSome: (last) => {
+      return Array.append(followed, last);
+    },
+  });
 };
 
 /**
  * The shell with every variable the line set unknown, as after a script that may have set any of them.
  */
-const forgetful = (shell: Shell): Shell => {
+export const forgetful = (shell: Shell): Shell => {
   return {
     ...shell,
     variables: HashMap.map(shell.variables, () => {

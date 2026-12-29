@@ -6,6 +6,7 @@ import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts'
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
+import { agentStateName } from '#src/features/session/model/state-name.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
@@ -20,11 +21,25 @@ const TOUCHES = 'touches';
 const TOUCH_TIMEOUT = Duration.seconds(2);
 
 /**
+ * A call that touches a branch: its session, and the subagent it comes from, if any.
+ */
+type TouchingCall = Partial<Pick<HookInput, 'agentId'>> & SessionCall;
+
+/**
+ * The folders a call's Touches are recorded in, in that order: its session's, and for a call of a subagent the
+ * subagent's own beside it, by which the subagent's stop is judged.
+ */
+const touchLists = ({ agentId = Option.none() }: TouchingCall) => {
+  return Array.dedupe([TOUCHES, agentStateName(TOUCHES, agentId)]);
+};
+
+/**
  * Records that the call's session touched the branch checked out in the working copy the given folder lies in, and
  * returns the Touch; records nothing outside a repository or on a detached `HEAD`. A Touch is one state entry named by
- * its text (`SessionState.keyed`), so recording it again, or from two hooks at once, keeps one.
+ * its text (`SessionState.keyed`), so recording it again, or from two hooks at once, keeps one. A Touch of a subagent
+ * is recorded as that subagent's too.
  */
-export const recordTouch = Effect.fn('recordTouch')(function* (call: SessionCall, folder: string) {
+export const recordTouch = Effect.fn('recordTouch')(function* (call: TouchingCall, folder: string) {
   const sessionState = yield* SessionState;
   const checkout = yield* sessionState.checkout(folder);
 
@@ -42,18 +57,29 @@ export const recordTouch = Effect.fn('recordTouch')(function* (call: SessionCall
   }
 
   const text = yield* encodeTouch(touch.value);
-  const entry = yield* sessionState.keyed(TOUCHES, text);
-  yield* sessionState.write(call, entry, text);
+
+  // One after the other, so a subagent's list that cannot be written leaves the session's Touch in place.
+  yield* Effect.forEach(
+    touchLists(call),
+    Effect.fnUntraced(function* (list) {
+      const entry = yield* sessionState.keyed(list, text);
+      yield* sessionState.write(call, entry, text);
+    }),
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 
   return touch;
 });
 
 /**
- * Every Touch the call's session recorded; an entry that is no Touch is skipped.
+ * The Touches in a folder of the session state; an entry that is no Touch is skipped.
  */
-export const sessionTouches = Effect.fn('sessionTouches')(function* (call: SessionCall) {
+const listedTouches = Effect.fnUntraced(function* (call: SessionCall, folder: string) {
   const sessionState = yield* SessionState;
-  const texts = yield* sessionState.list(call, TOUCHES);
+  const texts = yield* sessionState.list(call, folder);
 
   const touches = yield* Effect.forEach(
     texts,
@@ -66,6 +92,21 @@ export const sessionTouches = Effect.fn('sessionTouches')(function* (call: Sessi
   );
 
   return Array.getSomes(touches);
+});
+
+/**
+ * Every Touch the call's session recorded, those of its subagents included.
+ */
+export const sessionTouches = Effect.fn('sessionTouches')(function* (call: SessionCall) {
+  return yield* listedTouches(call, TOUCHES);
+});
+
+/**
+ * Every Touch the subagent of the given call recorded itself, without those of its session and of other subagents; the
+ * session's where the call names no agent.
+ */
+export const subagentTouches = Effect.fn('subagentTouches')(function* (call: Pick<HookInput, 'agentId'> & SessionCall) {
+  return yield* listedTouches(call, agentStateName(TOUCHES, call.agentId));
 });
 
 /**

@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { encodeJson } from '@microeinhundert/test-kit';
 import { Array, Effect, Layer, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -193,6 +194,18 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
       const [printed] = yield* decodePrinted(lines);
 
       assert.deepStrictEqual(reference.protocol, printed);
+    });
+  });
+
+  it.effect('describes a tool call that failed in the protocol, by the names Claude Code gives its fields', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      const protocol = yield* encodeJson(reference.protocol);
+
+      assert.include(protocol, '"PostToolUseFailure"');
+      assert.include(protocol, '"is_interrupt":{"type":"boolean"');
+      assert.include(protocol, 'What went wrong, as a text whose form depends on the tool');
     });
   });
 

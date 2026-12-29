@@ -1,5 +1,6 @@
-import { Array, Match, Option, pipe, String } from 'effect';
+import { Array, Match, Option, pipe, Predicate, String } from 'effect';
 
+import { isMarked } from '#src/features/invocation/model/left-over-text.ts';
 import { partValue, type VariableLookup } from '#src/features/invocation/model/word-value.ts';
 import type { DoubleQuotedPart, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
@@ -48,8 +49,6 @@ export const expandedWord = ({ parts }: Word, lookup: VariableLookup) => {
 
 /**
  * Whether a text still holds an expansion or a substitution (`$X`, `$(…)`, a backtick), which the walk keeps as written
- * where it cannot know its value.
+ * where it cannot know its value, or a text the shell splits (`leftOver`).
  */
-export const expandsInText = (text: string) => {
-  return pipe(text, String.includes('$')) || pipe(text, String.includes('`'));
-};
+export const expandsInText: Predicate.Predicate<string> = pipe(isMarked, Predicate.or(String.includes('$')), Predicate.or(String.includes('`')));

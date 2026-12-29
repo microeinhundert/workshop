@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Function, Option, type Schema } from 'effect';
+import { Effect, Function, Option, type Schema, Struct } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
-import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { bashIn, editIn } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -54,6 +54,17 @@ const answerTo = Effect.fnUntraced(function* (root: string, sessionFolder: strin
   return Option.getOrElse(Option.orElse(verdict.denial, Function.constant(verdict.context)), Function.constant('nothing'));
 });
 
+/**
+ * A `PostToolUseFailure` call of `Write` on the given file, from the given folder.
+ */
+const failedWriteIn = (cwd: string, file: string) => {
+  return HookInputSchema.cases.PostToolUseFailure.make({
+    ...Struct.omit(editIn(cwd, 'Write', file), ['_tag', 'toolResponse']),
+    error: 'File has not been read yet.',
+    isInterrupt: Option.none(),
+  });
+};
+
 layer(SESSION_STATE_LAYER)('Placed Policies by the files a call touches', (it) => {
   it.effect('an edit places a scoped Policy at the stack folder above the edited file, the session at a root of no stack', () => {
     return Effect.gen(function* () {
@@ -63,6 +74,16 @@ layer(SESSION_STATE_LAYER)('Placed Policies by the files a call touches', (it) =
       const api = yield* answerTo(root, root, editIn(`${root}/api`, 'Write', 'app/models/user.rb'));
 
       assert.deepStrictEqual([web, api], [`works in ${root}/web`, `works in ${root}/api`]);
+    });
+  });
+
+  it.effect('an edit that failed places a scoped Policy at the stack folder above the file it was to change', () => {
+    return Effect.gen(function* () {
+      const root = yield* monorepo;
+
+      const answer = yield* answerTo(root, root, failedWriteIn(root, 'web/src/app.ts'));
+
+      assert.strictEqual(answer, `works in ${root}/web`);
     });
   });
 

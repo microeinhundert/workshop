@@ -3,7 +3,7 @@ import { Effect, Option } from 'effect';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
-import { stateName } from '#src/features/session/model/state-name.ts';
+import { agentStateName, stateName } from '#src/features/session/model/state-name.ts';
 
 /**
  * The file of the session state that keeps the full output of a check's last failing run.
@@ -20,12 +20,13 @@ export interface OutputLog {
 }
 
 /**
- * The output log of the check of the given Policy.
+ * The output log of the check of the given Policy for the stopping agent: one per agent, since subagents may stop at
+ * the same time.
  */
 export const outputLog = Effect.fnUntraced(function* (id: PolicyId, input: StopInput) {
   const sessionState = yield* SessionState;
   const folder = yield* sessionState.folder(input);
-  const logName = `stop-output/${stateName(id)}.log`;
+  const logName = `stop-output/${agentStateName(stateName(id), input.agentId)}.log`;
 
   const log: OutputLog = {
     log: `${folder}/${logName}`,

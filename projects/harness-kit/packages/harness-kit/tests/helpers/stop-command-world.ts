@@ -4,6 +4,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, pipe, type Schema, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { STOP_COMMAND_CONSTRUCTOR } from '#src/features/stop-command/lib/stop-command-constructor.ts';
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';
@@ -75,18 +76,25 @@ export const optionsFor = (tools: string) => {
 };
 
 /**
- * The stop check's answer to a stop in the given working copy, with the given options, run as the kit runs a
- * configured Policy working in that folder.
+ * The stop check's answer to the given stop, with the given options, run as the kit runs a configured Policy working in
+ * the given folder.
  */
-export const checkAnswer = Effect.fnUntraced(function* (root: string, tools: string, options: Schema.Json) {
+export const checkAnswerTo = Effect.fnUntraced(function* (root: string, stop: StopInput, options: Schema.Json) {
   const rule = yield* Effect.fromResult(
     STOP_COMMAND_CONSTRUCTOR.requireRule(options, {
       id: PolicyIdSchema.make('lint'),
     }),
   );
 
-  return yield* rule.run(stopIn(root, tools)).pipe(placedAt(root));
+  return yield* rule.run(stop).pipe(placedAt(root));
 });
+
+/**
+ * The stop check's answer to a stop of the main agent in the given working copy ({@link checkAnswerTo}).
+ */
+export const checkAnswer = (root: string, tools: string, options: Schema.Json) => {
+  return checkAnswerTo(root, stopIn(root, tools), options);
+};
 
 /**
  * A clone on `feature/login` from `main`, touched by the session, and the tools of a session that started after the

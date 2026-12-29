@@ -5,7 +5,7 @@ import { Array, Effect, Option } from 'effect';
 
 import { bashAfter, bashBefore, formatOutcome } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { A_CHANGED, editsProject, type Files, firstSentence, namesA, NONE, notesOf, noteText } from '#tests/helpers/shell-edits-project.ts';
+import { A_CHANGED, editsProject, type Files, guessesA, namesA, NONE, notesOf, noteText, withoutStep } from '#tests/helpers/shell-edits-project.ts';
 
 layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (it) => {
   it.effect('says nothing of what a formatter wrote on a line that also runs sed or awk without an in-place flag', () => {
@@ -51,7 +51,6 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
           'sed s/1/2/ -i src/a.ts',
           "sed -I '' s/1/2/ src/a.ts",
           'FLAG=-i; sed $FLAG s/1/2/ src/a.ts',
-          'git ls-files src | xargs sed -i s/1/2/',
           'gsed --in-place=.bak s/1/2/ src/a.ts',
           "gawk -i inplace '{ print }' src/a.ts",
           "awk --include=inplace '{ print }' src/a.ts",
@@ -61,7 +60,7 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
         A_CHANGED,
       );
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sed', 'sed', 'sed', 'sed', 'sed', 'gsed', 'gawk', 'awk', 'perl', 'ruby'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['sed', 'sed', 'sed', 'sed', 'gsed', 'gawk', 'awk', 'perl', 'ruby'], namesA));
     });
   });
 
@@ -92,15 +91,16 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
       const beside = yield* notesOf(["npx vp fmt README.md; sed -i '' s/1/2/ src/a.ts", "sed -i '' s/1/2/ src/a.ts; python3 fix.py"], both);
       const alone = yield* noteText("sed -i '' s/1/2/ src/a.ts; python3 check.py", A_CHANGED);
 
-      assert.deepStrictEqual(Array.map([...beside, alone], firstSentence), [namesA('sed'), 'This Bash call changed 2 tracked files through `sed` and `python3`: `README.md`, `src/a.ts`', namesA('sed')]);
+      assert.deepStrictEqual(Array.map([...beside, alone], withoutStep), [namesA('sed'), `${namesA('sed')}. Another tracked file changed in the same call, and \`python3\` may have changed it: \`README.md\``, namesA('sed')]);
     });
   });
 
-  it.effect('names a file edited in place where the line does not tell the file, or then moves the edited copy onto it', () => {
+  it.effect('says that a stream editor in place may have changed a file where the line does not tell the file, or then moves the edited copy onto it', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(
         [
           'sed -i s/1/2/ $(git ls-files src)',
+          'git ls-files src | xargs sed -i s/1/2/',
           'sed -i s/1/2/ src/*.ts',
           'FILES="src/a.ts src/b.ts"; sed -i s/1/2/ $FILES',
           'git ls-files src | xargs sed -i s/1/2/ README.md',
@@ -111,43 +111,43 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
         A_CHANGED,
       );
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sed', 'sed', 'sed', 'sed', 'sed', 'sed', 'perl'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['sed', 'sed', 'sed', 'sed', 'sed', 'sed', 'sed', 'perl'], guessesA));
     });
   });
 
-  it.effect('names a file a script or a bare -e of perl or ruby changed, which needs no in-place flag', () => {
+  it.effect('says that a script or a bare -e of perl or ruby may have changed a file, which needs no in-place flag', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['perl fix.pl', 'perl fix.pl -n', "perl -e 'rename q(new.ts), q(src/a.ts)'", 'ruby fix.rb', 'ruby -W:no-experimental fix.rb', 'git diff | sed -n 1,20p; python3 fix.py'], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['perl', 'perl', 'perl', 'ruby', 'ruby', 'python3'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['perl', 'perl', 'perl', 'ruby', 'ruby', 'python3'], guessesA));
     });
   });
 
-  it.effect('names a file a script of perl or ruby changed, where an option before it holds a value in its own word', () => {
+  it.effect('says that a script of perl or ruby may have changed a file, where an option before it holds a value in its own word', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['perl -0xFF fix.pl', 'perl -dt:Trace fix.pl', 'perl -wd:Trace fix.pl', 'perl -CSDa fix.pl', 'ruby -Kn fix.rb', 'ruby -wW:no-experimental fix.rb'], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['perl', 'perl', 'perl', 'perl', 'ruby', 'ruby'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['perl', 'perl', 'perl', 'perl', 'ruby', 'ruby'], guessesA));
     });
   });
 
-  it.effect('names a file a filter edited through a copy the line then moves or copies onto it', () => {
+  it.effect('says that a filter may have changed a file through a copy the line then moves or copies onto it', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(['sed s/1/2/ src/a.ts > a.tmp && mv a.tmp src/a.ts', 'for f in src/*.ts; do sed s/1/2/ "$f" > "$f.tmp" && /bin/mv "$f.tmp" "$f"; done', "awk '{ print }' src/a.ts > a.tmp; cp a.tmp src/a.ts"], A_CHANGED);
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.map(['sed', 'sed', 'awk'], namesA));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.map(['sed', 'sed', 'awk'], guessesA));
     });
   });
 
-  it.effect('names a file a filter edited through a copy tee wrote, which the line then moves onto it', () => {
+  it.effect('says that a filter may have changed a file through a copy tee wrote, which the line then moves onto it', () => {
     return Effect.gen(function* () {
       const note = yield* noteText('sed s/1/2/ src/a.ts | tee a.tmp && mv a.tmp src/a.ts', A_CHANGED);
 
-      assert.strictEqual(firstSentence(note), namesA('sed'));
+      assert.strictEqual(withoutStep(note), guessesA('sed'));
     });
   });
 
-  it.effect('names a file a filter edited through a folder of copies, or through a copy the line does not tell', () => {
+  it.effect('says that a filter may have changed a file through a folder of copies, or through a copy the line does not tell', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(
         [
@@ -162,11 +162,11 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
         A_CHANGED,
       );
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.replicate(namesA('sed'), 7));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.replicate(guessesA('sed'), 7));
     });
   });
 
-  it.effect('names a file edited in place by the name git mv then gives it', () => {
+  it.effect('says that a stream editor may have changed the file git mv moved its edit to, by the new name', () => {
     return Effect.gen(function* () {
       const project = yield* editsProject();
       const command = 'sed -i s/1/2/ src/a.ts && git mv src/a.ts src/b.ts';
@@ -176,11 +176,11 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
       yield* git(project.root, ['mv', 'src/a.ts', 'src/b.ts']);
       const { verdict } = yield* formatOutcome(project, bashAfter(project.root, command));
 
-      assert.deepStrictEqual(Option.map(verdict.context, firstSentence), Option.some('This Bash call changed a tracked file through `sed`: `src/b.ts`'));
+      assert.deepStrictEqual(Option.map(verdict.context, withoutStep), Option.some('A tracked file changed during this Bash call, and `sed` may have changed it: `src/b.ts`'));
     });
   });
 
-  it.effect('names a file a stream editor edited, in place or through a copy, that git mv then moves onto it', () => {
+  it.effect('says that a stream editor may have changed a file, in place or through a copy, that git mv then moves onto it', () => {
     return Effect.gen(function* () {
       const notes = yield* notesOf(
         [
@@ -196,7 +196,7 @@ layer(SESSION_STATE_LAYER)('shell-edits of a line that runs a stream editor', (i
         A_CHANGED,
       );
 
-      assert.deepStrictEqual(Array.map(notes, firstSentence), Array.replicate(namesA('sed'), 8));
+      assert.deepStrictEqual(Array.map(notes, withoutStep), Array.replicate(guessesA('sed'), 8));
     });
   });
 
