@@ -9,7 +9,7 @@ The package is public and is released to npm from its first release on. Its code
 Requirements: Node.js 26 or newer, on macOS or Linux; git; a repository whose root `package.json` declares npm-style `workspaces`.
 
 ```sh
-npm install --save-dev @microeinhundert/workspace-checks
+npm install --save-dev @microeinhundert/workspace-checks@0.2.2
 ```
 
 Create `workspace-checks.config.ts` at the root of the repository. This one places four of the built-in Checks for a monorepo with shared workspaces in `apps/` and `packages/` and projects in `projects/<project>/`, whose packages are named `@acme/<name>` and `@acme/<project>-<name>`:

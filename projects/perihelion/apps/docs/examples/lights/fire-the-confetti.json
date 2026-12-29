@@ -1,0 +1,19 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Effects": {
+        "Confetti": {
+          "StartSeconds": {
+            "StartSeconds": 12
+          }
+        },
+        "ConfettiPieces": {
+          "ConfettiPieces": 250000
+        }
+      }
+    }
+  },
+  "generateTransaction": false
+}

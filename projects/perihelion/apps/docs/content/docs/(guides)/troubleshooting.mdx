@@ -28,12 +28,49 @@ If a request worked yesterday, the Stage may have been updated: [check the API v
 
 **A warning stands in the window.** The Show waits for someone to [answer it](/docs/lights/flash-warning). Until then your strobes glow and do not flash.
 
-**No warning is there.** Someone still holds values, or the transport is held. This gives everything back and plays on:
+**No warning is there.** Someone still holds values, or the transport is held. Give everything back to Playback:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../examples/lights/release-everything.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="release-everything.ts"'>../../../examples/client/release-everything.ts</include>
+
+</Tab>
+<Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- release
+```
+
+</Tab>
+</Tabs>
+
+Then play the Show from the start:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../examples/lights/play-from-the-start.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="play-from-the-start.ts"'>../../../examples/client/play-from-the-start.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-transport --time 0 --playing
 ```
+
+</Tab>
+</Tabs>
 
 ## The Stage does not start
 

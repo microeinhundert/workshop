@@ -6,6 +6,7 @@ import { Effect, FileSystem, Option, Path } from 'effect';
 import { docsBuildEnd } from '#src/app/vite/react-router-site.ts';
 import { recordSourcesAtStart } from '#src/app/vite/source-record-plugin.ts';
 import { changedSinceBuild } from '#src/shared/lib/site-hashes.ts';
+import { decodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
@@ -67,6 +68,38 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
 
       assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
       assert.isTrue(laidOut);
+    });
+  });
+
+  it.effect('writes the release the docs cover beside the pages: the package the profile names, at the version of its manifest', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { directory } = yield* builtApp();
+      const root = path.join(directory, '..', '..', '..', '..');
+
+      yield* writeText(path.join(root, 'package.json'), '{"workspaces":["projects/*/packages/*"]}');
+      yield* writeText(path.join(root, 'projects', 'atlas', 'packages', 'atlas', 'package.json'), '{"name":"@acme/atlas","version":"3.1.0"}');
+
+      const end = docsBuildEnd({
+        basePath: '/fixture-base/',
+        directory,
+        profile: {
+          ...PROFILE,
+          package: '@acme/atlas',
+        },
+      });
+
+      yield* recordSourcesAtStart(directory);
+      yield* Effect.promise(end);
+
+      const text = yield* fileSystem.readFileString(path.join(directory, 'dist', PROJECT_METADATA_FILE));
+      const metadata = yield* decodeProjectMetadata(text);
+
+      assert.deepStrictEqual(metadata.release, {
+        package: '@acme/atlas',
+        version: '3.1.0',
+      });
     });
   });
 

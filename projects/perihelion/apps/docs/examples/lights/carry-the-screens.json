@@ -1,0 +1,21 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetPixelLines",
+  "parameters": {
+    "Command": {
+      "Lines": [
+        {
+          "Parameters": {
+            "Source": {
+              "Source": "Screens"
+            },
+            "Level": {
+              "Level": 0.2
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

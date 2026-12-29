@@ -5,6 +5,7 @@ import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
+import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
  * The base path the shell's own tests build and serve the fixture under; the environment's value never reaches them.
@@ -109,6 +110,7 @@ export default defineConfig(
       basePath: FIXTURE_BASE,
       directory: `${import.meta.dirname}/tests/fixtures/projects/fixture/apps/docs`,
       framework: false,
+      profile: PROFILE,
       // A repository of its own beside the fixture project: a manifest above the fixture's sources would become the
       // `package.json` their `#src/*` imports resolve through.
       repositoryRoot: `${import.meta.dirname}/tests/fixtures/repository`,
