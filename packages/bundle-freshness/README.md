@@ -1,10 +1,10 @@
 # @microeinhundert/bundle-freshness
 
-The guard that keeps a kit's tests from running on a stale `dist/`: it hashes what a bundle is built from (the kit's own sources and the workspace packages it bundles), writes the hashes beside the bundle (`dist/sources.sha256`), compares them before the tests run and builds under a lock, so that runs that start together build once. The package is private; a kit takes it as a devDependency and never imports it at runtime.
+This package keeps the tests of a kit from running on an old `dist/`. It hashes the sources of a bundle: the kit's own files and the workspace packages that it bundles. It writes the hashes to `dist/sources.sha256` and compares them before the tests run. If the bundle is old, it builds it. A lock makes sure that runs which start together build only once. The package is private.
 
 ## Usage
 
-A kit describes itself with a `BundleConfig`:
+Add the package as a devDependency. Do not import it at runtime. Describe the kit with a `BundleConfig`:
 
 ```ts
 import type { BundleConfig } from '@microeinhundert/bundle-freshness';
@@ -18,16 +18,22 @@ export const BUNDLE: BundleConfig = {
 };
 ```
 
-## Development
-
-`npm run test`, `npm run test:models` (the lock's model checks), `npm run typecheck` and `npm run lint` in this folder; see [`AGENTS.md`](AGENTS.md).
+## Reference
 
 ### Running a kit's suites without writing into the checkout
 
-A kit's `npm run test` builds a missing or stale `dist/` first, and so does `npx vp test` in its global setup. To run the suites without that write (a read-only agent timing them, a checkout whose build fails), set the kit's no-build variable, the `noBuildVariable` of its `BundleConfig` (`tooling/pack/bundle-config.ts` of the kit), in the kit's folder:
+`npm run test` of a kit builds a missing or old `dist/` first. `npx vp test` does the same in its global setup. To prevent this build, set the no-build variable of the kit in the kit's folder. Its name is the `noBuildVariable` of the `BundleConfig` (`tooling/pack/bundle-config.ts` of the kit):
 
 ```sh
 <KIT>_TEST_NO_BUILD=true npm run test
 ```
 
-Nothing is then built. Where the bundle is stale, the tests that run the bundled bin fail with `dist is not current, run build` and the sources that changed. They are not skipped, so no run passes against an old build. The run still writes Vitest's own caches (`node_modules/.vitest-cache` at the root and `node_modules/.vite/` in the package), which git ignores, and the tests write only into temporary folders.
+Use this for a read-only agent, or for a checkout whose build fails.
+
+- If the bundle is old, the tests that run the bundled bin fail with `dist is not current, run build` and the sources that changed. They are not skipped, so no run passes on an old build.
+- The run still writes the caches of Vitest, which git ignores: `node_modules/.vitest-cache` at the root and `node_modules/.vite/` in the package.
+- The tests write only into temporary folders.
+
+## Development
+
+`npm run test:models` checks the model of the lock. Contributors read [`AGENTS.md`](AGENTS.md).

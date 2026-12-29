@@ -1,12 +1,17 @@
 # Rule fixtures
 
-A rule that reads the package a file belongs to (its `package.json`, or the modules next to the file) is tested against a fixture package: a folder here that looks like a small package, which a suite points its `filename` into. A rule that reads only the code it is given needs no fixture and is tested with inline cases.
+This folder contains the fixture packages for the tests of the lint rules. A fixture package is a folder that looks like a small package. A rule needs one if it reads the package of a file: its `package.json`, or the modules next to the file. A rule that reads only the code of the file needs no fixture. Test it with inline cases.
 
 ## Layout of a fixture package
 
-- One folder per fixture, named `<what-it-shows>-package` (`<what-it-shows>-directory` for a bare folder of modules without a manifest).
-- A `package.json` at its root with a `name` (`@acme/<name>-fixture` for a package of someone else, `@microeinhundert/<name>-fixture` where the rule treats the package as a workspace one), `"type": "module"`, and only the fields the rule reads (`exports`, `imports`, `dependencies`, `devDependencies`, `files`, `scripts`).
-- The modules a rule opens, at the paths it looks for them (`src/shared/lib/`, `scripts/`), each holding a line or two of valid code: a rule never lints them here, it only finds them. A module the manifest names but the rule never opens (the `exports` of `entry-package/`, a `dist/` build) stays absent.
-- A fixture is never a workspace: the root `package.json` globs do not match `packages/oxlint-config/tests/fixtures/`.
+- **Folder**: one for each fixture, with the name `<what-it-shows>-package`. A folder of modules without a manifest has the name `<what-it-shows>-directory`.
+- **`package.json`** at the root of the fixture:
+  - `name` is `@acme/<name>-fixture` for an outside package. It is `@microeinhundert/<name>-fixture` if the rule treats the package as a workspace.
+  - `type` is `"module"`.
+  - The other fields are only those that the rule reads (`exports`, `imports`, `dependencies`, `devDependencies`, `files`, `scripts`).
+- **Modules that a rule opens**: at the paths where the rule looks (`src/shared/lib/`, `scripts/`), with one or two lines of valid code. The rule finds these modules but does not lint them.
+- **Modules that a rule never opens**: leave them out, also if the manifest names them (the `exports` of `entry-package/`, a `dist/` build).
 
-A suite gives each case a `filename` under the fixture, since the rule finds the package from the file's own path. The code of the case need not match the file on disk.
+A fixture is never a workspace, because the globs of the root `package.json` do not match this folder.
+
+Give each case of a suite a `filename` in the fixture. The rule finds the package from that path. The code of the case can differ from the file on disk.

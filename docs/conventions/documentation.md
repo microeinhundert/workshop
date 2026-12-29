@@ -26,17 +26,27 @@ Status, plans and progress go on the issue, never into a document.
 
 A `README.md` is for the person who uses what its folder holds. **A workspace's README** (a package or an app) has these parts, in this order, each only where it has something to say, and no other second-level heading:
 
-1. `# <name>`, the `name` of its manifest, then what it is, who uses it and whether it is private or published.
+1. `# <name>`, the `name` of its manifest. Then one paragraph that opens with "This package" or "This app", says what it does, and ends with "The package is private." or "The package is published to npm." (for an app, "The app is private.").
 2. `## Usage`: the install, the import or the command, with one real example.
 3. `## Documentation`: the link to its docs site, for a package that has one. Such a README stops at a quick start.
 4. `## Reference`: what a user must know that types, a Schema or `--help` do not say.
 5. `## Limits`: what it leaves out on purpose that a user would otherwise expect.
-6. `## Development`: commands that differ from `npm run <lint|typecheck|test> --workspace=<name>`, and a link to its `AGENTS.md`.
+6. `## Development`: commands that differ from `npm run <lint|typecheck|test> --workspace=<name>`. It ends with the sentence "Contributors read `AGENTS.md`.", whose file name is a link.
 7. `## License`: for a published package.
 
 **A project's README** (`projects/<project>/README.md`, and the root's) has the project's name as its title and what it is, then `## Workspaces`, `## Usage`, `## Development` and `## Knowledge`, under the same rule. A README of any other folder has no fixed parts.
 
 A README names none of its package's consumers.
+
+### The language of a README
+
+A README is written in simple technical English, so that a reader who learned English as a second language understands it at the first reading:
+
+- **One idea per sentence**, at most 25 words, and 20 in an instruction. No semicolon joins two sentences; three or more items become a list, and cases with one property each become a table.
+- **Active voice and present tense.** An instruction starts with its verb ("Run", "Set"). A condition comes before its instruction: "If the build is old, run …".
+- **One word for one meaning**, the glossary's where it has one: "if" for a condition and "when" for a time, "contains", "because", "old" for a build that is stale. No idiom, no contraction, no image.
+- **Say who acts**: "you" for the reader, the name of the command or the package for the rest.
+- **A warning stands before the step it is about**, in bold.
 
 ## AGENTS.md
 

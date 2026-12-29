@@ -1,6 +1,8 @@
 # @microeinhundert/harness-kit-shell-syntax
 
-A hand-written POSIX shell parser on Effect: a syntax tree of Schema classes with source spans, and the commands a shell command line would run. It knows shell semantics only; git's options, tool tables and policies stay with its callers. The package is private and not published ([ADR 0011](../../docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md), [ADR 0013](../../docs/adr/0013-harness-kit-is-published-from-the-monorepo.md)).
+This package is a POSIX shell parser on Effect. It gives a syntax tree of Schema classes with source spans, and the commands that a line of shell would run. It knows only the shell. The options of git, tables of tools and policies belong to its callers. The package is private.
+
+[ADR 0011](../../docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md) says why it is written by hand.
 
 ## Usage
 
@@ -13,37 +15,52 @@ const commands = invocations(result.script, { cwd: process.cwd(), environment: {
 
 ## Reference
 
-The entry, `src/app/shell-syntax.ts`, names the whole public API; the types and their comments say what each export gives. This is what a caller has to know beyond them.
+`src/app/shell-syntax.ts` lists the whole public API. The types and their comments say what each export gives. A caller must also know the rules below. In them, a **guard** is a caller that refuses dangerous lines.
 
 ### A result may be only a part
 
-- Text the parser cannot read completely gives `Partial` with what it recovered, so a guard can fall back to the raw text and say so.
-- A `Partial` with a `stop` reads as a line that runs nothing: the engine or a defect of the parser ended the parse. A guard refuses such a line, and one whose walk has `stops`.
-- A walk, unlike a parse, throws where a line exceeds what the engine holds; `engineLimit(cause)` tells that from a defect. No caller may take a walk that threw for a line that runs nothing. A parse deep in a walk can throw as well, where the call stack has no room left to tell of the stop.
+- If the parser cannot read the whole text, it gives `Partial` with the part that it read. A guard can then use the raw text and say so.
+- **A `Partial` with a `stop` looks like a line that runs nothing.** The engine or a defect of the parser ended the parse. A guard must refuse such a line. It must also refuse a line whose walk has `stops`.
+- **A walk can throw**, if a line exceeds what the engine can hold. `engineLimit(cause)` tells this from a defect. Never treat a walk that threw as a line that runs nothing.
+- A parse deep in a walk can throw too, if the call stack has no space left to report the stop.
 
 ### Three readings of a line
 
-- **As it is written** (`invocations`, `fileRedirections`, `commandLineWalk`): one shell, in which every part of the line runs, one after another. `D=/srv; false || D=/tmp; ls "$D"` reads `/tmp`.
-- **The shells it may leave** (`possibleWalk`): up to sixteen shells at once, with and without each part that may not run. It may know less than the first reading (a folder that two shells give up), so read alone it could let a command pass. A guard judges it beside `commandLineWalk`, never in its place, and refuses what either finds.
-- **What the line itself tells** (`certainWalk`): only what every such shell agrees on, in bash and in zsh; the rest is none, never a guess. It is for a reader that says something of a line rather than refuse it.
+- **As it is written** (`invocations`, `fileRedirections`, `commandLineWalk`): one shell runs every part of the line in sequence. `D=/srv; false || D=/tmp; ls "$D"` reads `/tmp`.
+- **All shells that are possible** (`possibleWalk`): up to sixteen shells at once, with and without each part that may not run. This reading can know less than the first one, for example a folder that two shells do not agree on. Alone, it can let a dangerous command pass. A guard uses it together with `commandLineWalk` and refuses what either finds.
+- **Only what is certain** (`certainWalk`): what all these shells agree on, in bash and in zsh. The rest is none, never a guess. Use it to describe a line, not to refuse one.
 
 ### What a line may cost
 
-A short line may cost any amount to read: a variable that doubles, a script nested in scripts, heredocs in substitutions. A caller that must answer in time gives `parse`, the walks and `unwrap` one meter (`makeMeter`). Past a bound all of them end at once with a part, and only the meter says so (`limitReached`): a guard refuses such a line, whatever was found in it. Without a meter a line is read whatever it costs.
+A short line can take very long to read. Examples are a variable that doubles, a script nested in scripts, and heredocs in substitutions. If a caller must answer in time, it gives one meter (`makeMeter`) to `parse`, the walks and `unwrap`.
+
+At the limit, all of them end with a part of the result. Only the meter shows this (`limitReached`). A guard must refuse such a line, whatever was found in it. Without a meter, there is no limit.
 
 ## Limits
 
-`possibleWalk` is no complete account of what a shell may do, and `certainWalk` leaves out the same. They do not follow:
+`possibleWalk` does not cover everything that a shell can do. `certainWalk` has the same gaps. They do not follow:
 
-- a move behind `time`, a program or option held in a variable (`$GO`, `git $IN_SRV log`), an alias, and zsh's own forms: `chdir`, `noglob cd`, `cd -q`, `cd old new`, `repeat`, `hash -d`, and the last command of a pipe, which zsh runs in the current shell;
-- the script of a `trap` or of `find -exec`, a script a substitution prints, a placeholder (`xargs -I{}`), and a substitution in backticks where backticks read as text;
-- what a call of a function does beside moving the shell: a variable it sets, a function it defines, a call of one defined after it that moves;
-- a second run of a loop's body, a move that fails before `;`, `HOME=/srv cd`, an assignment to `PWD` or `CDPATH`, the numbered entries of `pushd`, and an assignment that reads another of the same command (`A=/srv B=$A`);
-- a script fed to a shell that also has an operand (`bash -s x <<'E'`, `bash - <<'E'`), one that comes through more than one pipe (`cat <<E | tee x | sh`), and one `printf` writes behind a format (`printf '%s\n' 'git log' | sh`);
-- a folder from a glob or braces (`cd /sr*`, `cd {/srv,}`), a group whose own redirection fails, and the folder of a wrapper that is attached to its option (`env --chdir=/srv`) or that runs a script (`env -C /srv sh -c '…'`).
+- **Changes of folder in special forms:**
+  - behind `time`, in an alias, or in a program or option that a variable holds (`$GO`, `git $IN_SRV log`);
+  - in zsh: `chdir`, `noglob cd`, `cd -q`, `cd old new`, `repeat`, `hash -d`, and the last command of a pipe, which zsh runs in the current shell;
+  - a folder from a glob or braces (`cd /sr*`, `cd {/srv,}`);
+  - `HOME=/srv cd`, an assignment to `PWD` or `CDPATH`, and the numbered entries of `pushd`;
+  - a change of folder that fails before `;`.
+- **Scripts in other commands:**
+  - the script of a `trap` or of `find -exec`, and a script that a substitution prints;
+  - a placeholder (`xargs -I{}`), and a substitution in backticks where backticks read as text;
+  - a script for a shell that also has an operand (`bash -s x <<'E'`, `bash - <<'E'`);
+  - a script that comes through more than one pipe (`cat <<E | tee x | sh`);
+  - a script that `printf` writes with a format (`printf '%s\n' 'git log' | sh`).
+- **Functions, loops and groups:**
+  - what a function call does except a change of folder: a variable that it sets, a function that it defines, or a call of a function that is defined later and changes the folder;
+  - the second run of the body of a loop;
+  - a group whose own redirection fails.
+- **Assignments** that read another assignment of the same command (`A=/srv B=$A`).
+- **Wrappers:** the folder of a wrapper that is joined to its option (`env --chdir=/srv`), or that runs a script (`env -C /srv sh -c '…'`).
 
-A wrapper is read by the options its grammar knows, so behind an unknown option with a value (`xargs -J %`) that value reads as the program.
+The parser reads a wrapper by the options in its grammar. If an unknown option has a value (`xargs -J %`), the parser reads that value as the program.
 
 ## Development
 
-The gates are the workspace's own (`npm run test --workspace=@microeinhundert/harness-kit-shell-syntax`); see [`AGENTS.md`](AGENTS.md), which holds the rules for code that reads a line.
+Contributors read [`AGENTS.md`](AGENTS.md), which has the rules for code that reads a line.

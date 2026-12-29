@@ -1,17 +1,17 @@
 # @microeinhundert/perihelion-stage
 
-The Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`) and the command line that builds, generates, tests, runs and drives it on a Mac, and measures its captures. It is private.
+This app is the Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`) and its command line. The command line builds, generates, tests, runs and drives the stage on a Mac, and measures its captures. The app is private.
 
 ## Usage
 
-It needs, on an Apple silicon Mac:
+You need a Mac with Apple silicon and:
 
-- **Unreal Engine 5.9**, installed by the Epic Games Launcher to `/Users/Shared/Epic Games/UE_5.9`, or anywhere `UNREAL_ENGINE_ROOT` names.
-- **Xcode 15.2 to 27.9** (27.3 is what the host runs, on macOS 27.3.1), selected with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and its license accepted with `sudo xcodebuild -license accept`.
-- **Xcode's Metal toolchain**, which Xcode 26 downloads separately: `xcodebuild -downloadComponent metalToolchain`.
-- **Homebrew's LLVM**, for `unreal:lint` alone: `brew install llvm`, whose clang-tidy must have the major version of the pinned clang-format (`@wasm-fmt/clang-format` in this workspace's `package.json`).
+- **Unreal Engine 5.9**. The Epic Games Launcher installs it to `/Users/Shared/Epic Games/UE_5.9`. For another folder, set `UNREAL_ENGINE_ROOT`.
+- **Xcode 15.2 to 27.9**. The host uses 27.3 on macOS 27.3.1. Select it with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Accept its license with `sudo xcodebuild -license accept`.
+- **Xcode's Metal toolchain**. From Xcode 26 on, it is a separate download: `xcodebuild -downloadComponent metalToolchain`.
+- **Homebrew's LLVM**, only for `unreal:lint`: `brew install llvm`. The major version of its clang-tidy must be equal to that of the pinned clang-format (`@wasm-fmt/clang-format` in the `package.json` of this workspace).
 
-Each command checks what it needs and fails with the command that fixes it. From a fresh checkout:
+Each command checks what it needs. If something is missing, it fails and names the command that repairs it. In a new checkout, run:
 
 ```sh
 npm run unreal:build      # build the editor and the project's modules
@@ -19,24 +19,32 @@ npm run unreal:generate   # write the stage's meshes, materials and map into Con
 npm run unreal:game       # play the stage in a window
 ```
 
-`package.json` lists the other scripts, and `npm run <script> -- --help` says what each does and its flags. `unreal:remote -- --help` lists the commands that drive a running stage, and the [docs](../docs/README.md) teach them.
+`package.json` lists the other scripts. `npm run <script> -- --help` describes a script and its flags. `unreal:remote -- --help` lists the commands that drive a running stage. The [docs](../docs/README.md) explain them.
 
 ## Reference
 
 ### The engine line
 
-An engine run takes many gigabytes, and the host has no memory to spare for a second one. So each of them (`unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`) takes its turn on the host's engine line, one at a time across every checkout, in the order they asked.
+A run of the engine uses many gigabytes, and the host does not have the memory for two. Thus all engine runs on the host wait in one line, for every checkout, and run one at a time in the order of their requests. These commands use the line: `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`.
 
-- **Waiting.** A run that has to wait names the runs ahead of it on standard error, and gives up after three hours with `EngineLineBusy`.
-- **The line** is the folder `~/Library/Caches/Perihelion/EngineLine-3`, whose number is the version of its protocol. A run that was killed leaves its files there, and the next one removes them: nothing needs clearing by hand.
-- **An editor or a game left open** holds the line until the person at it closes it, also where its command was killed. The next run ends an unattended program itself.
-- **What it does not cover.** `unreal:build`, `unreal:lint`, `npm ci`, a workspace's tests and an engine program started by hand take no turn: run them with no engine run beside them. A run the system ended for want of memory fails with `EngineRunSignalled`, naming `SIGKILL`; run it again alone.
+- **Waiting.** A run that waits names the runs before it on standard error. After three hours it fails with `EngineLineBusy`.
+- **The folder of the line** is `~/Library/Caches/Perihelion/EngineLine-3`. Its number is the version of the protocol. If a run is killed, its files stay there and the next run removes them. Do not delete anything by hand.
+- **An open editor or game** keeps the line until a person closes it, also if its command was killed. The next run ends an unattended program itself.
+- **What does not use the line.** `unreal:build`, `unreal:lint`, `npm ci`, the tests of a workspace, and an engine program that you start by hand. Do not run them while the engine runs.
+- **Too little memory.** If the system ends a run because of this, the run fails with `EngineRunSignalled` and names `SIGKILL`. Run it again alone.
 
-An unattended run gives up after an hour, or after ten minutes without progress. `unreal:lint` gives the build tool half an hour to write the compile database, and clang-tidy ten minutes per translation unit.
+The time limits are:
+
+| Run                      | Limit                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| An unattended engine run | One hour, or ten minutes without progress.                                      |
+| `unreal:lint`            | 30 minutes for the compile database, and ten minutes for each translation unit. |
 
 ### The beams' shafts
 
-`compare:shafts` holds what no Automation test can, since those render nothing: that a gobo, a prism or a split colour wheel leaves a head's shaft in the haze, from the lens on (#2464, #2530). It compares captures from one place of the apron's middle head alone, the open gate first, in air eight times as thick as the show's, where the shaft outshines the balconies' strips and the lasers behind it:
+`compare:shafts` checks that a gobo, a prism or a split colour wheel changes the shaft of a head in the haze, from the lens on. The Automation tests cannot check this, because they render nothing.
+
+The command compares captures from one place. They show only the middle head of the apron, and the first capture has the open gate. The air is eight times as thick as in the show, so the shaft is brighter than the strips of the balconies and the lasers behind it:
 
 ```sh
 npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 --time 40 --set Perihelion.Air.Haze=8 --set Perihelion.RigLights.Optics=15 --name shafts_open
@@ -44,11 +52,11 @@ npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 -
 npm run compare:shafts -- Saved/Agent/shafts_open.png Saved/Agent/shafts_images.png
 ```
 
-A closed iris leaves 2 % of the open shaft, less than the check takes for a shaft, so it cannot be compared.
+You cannot compare a closed iris. It leaves 2 % of the open shaft, which is less than the check needs.
 
 ### The crowd's portrait
 
-What the crowd's people look like is judged in a portrait, twelve of them far behind the hall, where no light of the show reaches. The camera stands 6 m before them, so a change to a head is set beside the head before it at one distance and in one light. The help texts of `Perihelion.Crowd.Lineup`, `LineupTurn` and `LineupMotion` say what their numbers mean:
+Use a portrait to judge how the people of the crowd look. It shows twelve of them far behind the hall, where no light of the show reaches. The camera is 6 m in front of them. Thus you compare a changed head with the old one at the same distance and in the same light. The help texts of `Perihelion.Crowd.Lineup`, `LineupTurn` and `LineupMotion` explain their numbers:
 
 ```sh
 npm run unreal:capture -- --camera=0,1.86,206.2 --target=0,1.86,199.7 --focal-length 58 --time 42 --frames 240 --set Perihelion.Crowd.Lineup=1 --set Perihelion.Crowd.LineupTurn=45 --name crowd_portrait
@@ -56,7 +64,7 @@ npm run unreal:capture -- --camera=0,1.86,206.2 --target=0,1.86,199.7 --focal-le
 
 ### Ports
 
-What the stage serves, on this machine only:
+The stage serves these ports, only on this machine:
 
 | Port  | Server                                                                                                                           |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,29 +74,29 @@ What the stage serves, on this machine only:
 
 ### Reports
 
-A game a person plays can report what goes wrong to Sentry, where whoever starts it asks for that in its environment, as the Launcher does once the person has agreed ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md) says what is sent and what never is). It takes a build with Sentry's plugin: run `npm run unreal:sentry`, then `unreal:build`. The editor, a test, a capture and every other unattended run report nothing.
+A game that a person plays can report faults to Sentry. The program that starts it must ask for this in the environment, as the Launcher does after the person agrees. [ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md) says what is sent and what is never sent. The build needs Sentry's plugin: run `npm run unreal:sentry`, then `npm run unreal:build`. The editor, a test, a capture and every other unattended run report nothing.
 
-| Variable                         | What it says                                                                                                                                 |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SENTRY_DSN`                     | The address reports go to. Without it nothing of Sentry's starts, and what an earlier run left to send is deleted.                           |
-| `SENTRY_CONSENT`                 | The id of the person's yes, a UUID. What was left to send under another is deleted. Runs without a well-formed one share a yes of their own. |
-| `SENTRY_ENVIRONMENT`             | The environment they are filed under, `development` where it is not set.                                                                     |
-| `SENTRY_RELEASE`                 | The version they are filed under, `perihelion-stage@development` where it is not set.                                                        |
-| `SENTRY_TRACES_SAMPLE_RATE`      | The share of starts that send a trace, from 0 to 1; none where it is not set or no such number.                                              |
-| `SENTRY_TRACE`, `SENTRY_BAGGAGE` | The trace the start goes on with, as Sentry's headers of the same names write it. Without a well-formed one the start has its own trace.     |
+| Variable                         | Meaning                                                                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SENTRY_DSN`                     | The address for the reports. Without it, Sentry does not start, and reports that an earlier run did not send are deleted.                                        |
+| `SENTRY_CONSENT`                 | The id of the person's agreement, a UUID. Reports that were not sent under another id are deleted. All runs without a valid id share one agreement of their own. |
+| `SENTRY_ENVIRONMENT`             | The environment of the reports. The default is `development`.                                                                                                    |
+| `SENTRY_RELEASE`                 | The version of the reports. The default is `perihelion-stage@development`.                                                                                       |
+| `SENTRY_TRACES_SAMPLE_RATE`      | The share of starts that send a trace, from 0 to 1. Without a valid number, no start sends one.                                                                  |
+| `SENTRY_TRACE`, `SENTRY_BAGGAGE` | The trace that the start continues, in the form of Sentry's headers with these names. Without a valid one, the start has its own trace.                          |
 
-- **What a report says of the Mac**: its chip and number of cores, the memory, the graphics processor, and the version of macOS and of its kernel.
-- **A crash is sent by the next start**, if that has the same `SENTRY_CONSENT`. Until then it lies in `Saved/Sentry/`.
-- **A Stage that hangs before its first frame** reports nothing itself: the Launcher ends it after three minutes and reports that it never answered.
+- **What a report says about the Mac**: the chip and its number of cores, the memory, the graphics processor, and the versions of macOS and its kernel.
+- **A crash** is sent by the next start, if it has the same `SENTRY_CONSENT`. Until then, the report is in `Saved/Sentry/`.
+- **A stage that hangs before its first frame** does not report itself. The Launcher ends it after three minutes and reports that it did not answer.
 
 ## Limits
 
-- The project does not build in CI: no runner has the engine. CI runs the workspace's gates; the C++ is built, tested and linted on the Mac.
-- Mac only: the project targets Metal SM6, and no other platform.
-- Nothing under `Content/` is committed: a fresh checkout has an empty stage until `unreal:generate` has run.
-- One port is open beyond this machine while the engine runs: the launcher build binds its trace control port, 1985, on every interface, and no setting closes it.
-- A head's own shaft is drawn and is no light, so it lights nothing beside it. A real head at full gets a little from its shaft, about 6 of 255 on the arm of its yoke from 2 m.
+- The project does not build in CI, because no runner has the engine. CI runs the gates of the workspace. Build, test and lint the C++ on the Mac.
+- The project supports only the Mac, with Metal SM6.
+- `Content/` is not committed. In a new checkout, the stage is empty until you run `unreal:generate`.
+- **While the engine runs, one port is open to other machines.** The launcher build opens its trace control port, 1985, on every interface. No setting closes it.
+- The shaft of a head is drawn. It is not a light, so it lights nothing beside it. A real head at full power gets a little light from its shaft: about 6 of 255 on the arm of its yoke, seen from 2 m.
 
 ## Development
 
-The gates need no engine. `npm run test:models` checks the model of the engine line, which `npm run test` leaves out. [`AGENTS.md`](../../AGENTS.md) of the project says how to work on it, and its [`CONVENTIONS.md`](../../CONVENTIONS.md) how its Unreal code is written.
+The gates need no engine. `npm run test:models` checks the model of the engine line, which `npm run test` leaves out. Contributors read the [`AGENTS.md`](../../AGENTS.md) of the project, and its [`CONVENTIONS.md`](../../CONVENTIONS.md) for the Unreal code.

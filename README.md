@@ -1,17 +1,24 @@
 # Workshop
 
-One monorepo of agent-built projects on one stack: Effect 4 on Node.js, built with Vite+ and run by [Turborepo](https://turborepo.dev). [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects.
+Workshop is a monorepo of projects that agents build on one stack: Effect 4 on Node.js, built with Vite+ and run by [Turborepo](https://turborepo.dev). [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the projects.
 
 ## Workspaces
 
-Every project owns one folder under [`projects/`](projects/), with its apps, packages and decisions. Everything outside is shared and names no project: the packages in [`packages/`](packages/), and in [`apps/`](apps/) the one docs site and the one Storybook that show every project's part. [ADR 0015](docs/adr/0015-one-monorepo-of-projects.md) says why, and [`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) holds the repository to it.
+- [`projects/`](projects/): one folder for each project, with its apps, packages and decisions.
+- [`packages/`](packages/): the packages that projects share. They name no project.
+- [`apps/`](apps/): the docs site and the Storybook. Each shows the part of every project.
+
+[ADR 0015](docs/adr/0015-one-monorepo-of-projects.md) gives the reason for this layout. [`@microeinhundert/workspace-checks`](projects/workspace-checks/packages/workspace-checks/README.md) enforces it.
 
 ### Adding a project
 
-1. Create `projects/<project>/` (a short, kebab-case name) with its `README.md` and `AGENTS.md` (and a `CLAUDE.md` symlink to it), and list its `GLOSSARY.md` in `GLOSSARY-MAP.md` once it has one.
-2. Put its workspaces in `projects/<project>/apps/` and `projects/<project>/packages/`, named `@microeinhundert/<project>-<name>`, then run `npm install`. The workspace globs, Turborepo and CI pick them up without a change.
-3. Give it docs, if it has any, as a docs contribution in `projects/<project>/apps/docs/` ([`apps/docs/README.md`](apps/docs/README.md)); the docs site serves it at `/<project>/`.
-4. Give its releases and deployments workflows of their own, named after it (`.github/workflows/<project>*.yml`), and tag its releases `<project>@x.y.z`.
+1. Create `projects/<project>/`. Use a short name in kebab-case.
+2. Add a `README.md`, an `AGENTS.md` and a `CLAUDE.md` that is a symlink to `AGENTS.md`.
+3. If the project has a `GLOSSARY.md`, list it in `GLOSSARY-MAP.md`.
+4. Put the workspaces in `projects/<project>/apps/` and `projects/<project>/packages/`. Name them `@microeinhundert/<project>-<name>`.
+5. Run `npm install`. The workspace globs, Turborepo and CI find the workspaces without a change.
+6. If the project has docs, add a docs contribution in `projects/<project>/apps/docs/` ([`apps/docs/README.md`](apps/docs/README.md)). The docs site serves it at `/<project>/`.
+7. If the project has releases or deployments, give them their own workflows, `.github/workflows/<project>*.yml`. Tag the releases `<project>@x.y.z`.
 
 ## Development
 
@@ -25,15 +32,15 @@ npm run storybook:review  # show the parts and screens your branch changed, on a
 npm run lint:workflows    # lint the GitHub workflows as CI does (Docker, or actionlint and shellcheck on the PATH)
 ```
 
-- **Load.** `npm run check` runs a third as many tasks at once as the machine has logical processors, and each Vitest as many workers: with more, tests ran into their time limits by the check's own load. Measure a change to one of the two numbers with `--force` added to its `turbo run`.
-- **Memory.** A task that ends with `exited (137)` and a bare `Killed` line was killed for lack of memory, not failed: stop what else holds memory and rerun it, or pass `--concurrency=2`.
-- **Git worktrees** each need their own `npm ci`: without it, their apps run the main checkout's packages.
-- **There is no root `tsconfig.json`.** A package imports its own modules through Node subpath imports (`#src/*`, `#tests/*`), so its imports resolve the same wherever another package type-checks them.
-- **The browser suites** need the Chromium of the pinned Playwright: `npx playwright install --only-shell chromium`.
+- **Load.** `npm run check` runs one third as many tasks at a time as the machine has logical processors. Each Vitest uses the same number of workers. With more, the load of the check itself made tests time out. To measure a change to one of the two numbers, add `--force` to its `turbo run`.
+- **Memory.** If a task ends with `exited (137)` and a `Killed` line, the system stopped it because memory ran out. The task did not fail. Stop other programs that use much memory and run the task again, or pass `--concurrency=2`.
+- **Git worktrees.** Run `npm ci` in each worktree. Without it, the apps there run the packages of the main checkout.
+- **TypeScript.** There is no `tsconfig.json` at the root. A package imports its own modules through Node subpath imports (`#src/*`, `#tests/*`). These imports resolve to the same files when another package checks the types.
+- **Browser suites.** They need the Chromium of the pinned Playwright. Install it once: `npx playwright install --only-shell chromium`.
 
 ## Knowledge
 
-- [`AGENTS.md`](AGENTS.md): the agent instructions, which every project's own add to.
-- [`docs/conventions.md`](docs/conventions.md): the conventions, with an index of their references.
-- [`GLOSSARY.md`](GLOSSARY.md): the repository-wide terms.
-- [`docs/adr/`](docs/adr/): the repository-wide decisions.
+- [`AGENTS.md`](AGENTS.md): the agent instructions. The `AGENTS.md` of each project adds to them.
+- [`docs/conventions.md`](docs/conventions.md): the code conventions.
+- [`GLOSSARY.md`](GLOSSARY.md): the terms of the whole repository.
+- [`docs/adr/`](docs/adr/): the decisions for the whole repository.

@@ -1,9 +1,15 @@
 # Changesets
 
-The pending changes of the packages and the site this repository publishes, one Markdown file each, in the form of [Changesets](https://github.com/changesets/changesets). [Releases](../docs/conventions/releases.md) says when a change needs one and how it is written. The release workflow of the package's project turns the pending changesets into a release pull request, and releases the version once that pull request is merged; the next one deletes an empty changeset.
+This folder contains the pending changes of the packages and the site that this repository publishes. Each change is one Markdown file in the form of [Changesets](https://github.com/changesets/changesets). [Releases](../docs/conventions/releases.md) says when a change needs a changeset and how to write it.
+
+The release workflow of a project turns its pending changesets into a release pull request. When that pull request merges, the workflow releases the version. The next release pull request deletes an empty changeset.
 
 ## Dependents are never bumped
 
-`config.json` sets `bumpVersionsWithWorkspaceProtocolOnly`, so Changesets counts only `workspace:` ranges as a dependency between workspaces. npm has no `workspace:` protocol, so every internal range here (`^x.y.z`, `*`) is ignored: **a package is never released because a dependency of it was**, and a changeset releases exactly the packages it names. This is intended. Each project releases on its own, and a release of a shared package must not ripple version bumps into other projects ([ADR 0015](../docs/adr/0015-one-monorepo-of-projects.md)). JSON allows no comment, so this section records it.
+**A release of a package never releases the packages that depend on it.** A changeset releases only the packages that it names. This is intended: each project releases on its own, and a shared package must not cause version bumps in other projects ([ADR 0015](../docs/adr/0015-one-monorepo-of-projects.md)).
 
-When a dependent needs a release (it uses the new behaviour, or its range must move), change its range in its `package.json` and add a changeset that names it. Removing the setting would turn dependent bumps on for every range, so do that only as a decision of its own. A release tool added later reads the same setting and gets the same result.
+The setting `bumpVersionsWithWorkspaceProtocolOnly` in `config.json` causes this. With it, Changesets counts only `workspace:` ranges as dependencies between workspaces. npm has no `workspace:` protocol, so Changesets ignores every internal range here (`^x.y.z`, `*`). This section records the reason because JSON allows no comment.
+
+A dependent needs a release when it uses the new behaviour or when its range must move. Then change the range in its `package.json` and add a changeset that names it.
+
+Do not remove the setting as part of another change. Without it, every range causes bumps of its dependents. Other release tools read the same setting and get the same result.

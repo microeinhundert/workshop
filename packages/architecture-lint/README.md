@@ -1,17 +1,26 @@
 # @microeinhundert/architecture-lint
 
-The hexagonal-architecture Oxlint rule, `<name>/hexagonal-architecture`. A package declares its layers, the roles its paths imply and what each role may import, and the rule rejects every import that breaks them. It is private.
+This package is an Oxlint rule for a hexagonal architecture, `<name>/hexagonal-architecture`. You declare the layers of a package, the roles that its paths imply, and what each role may import. The rule reports every import that breaks them. The package is private.
 
 ## Usage
 
-A package builds `architectureRulePlugin('<name>', ARCHITECTURE)` (`@microeinhundert/architecture-lint/plugin`) in a module of its own, default-exports its `plugin` there and adds its `config('<that module>')` to its lint configuration with `withRulePlugins` of `@microeinhundert/oxlint-config/rule-plugins`, which lists the module in `jsPlugins` and enables `<name>/hexagonal-architecture` as an error. `ARCHITECTURE` is an `Architecture` (`@microeinhundert/architecture-lint/architecture`), documented field by field in its type.
+1. Write an `Architecture` (`@microeinhundert/architecture-lint/architecture`). Its type documents each field.
+2. In a module of its own, call `architectureRulePlugin('<name>', ARCHITECTURE)` (`@microeinhundert/architecture-lint/plugin`). Export its `plugin` as the default export.
+3. In the lint configuration, add its `config('<that module>')` with `withRulePlugins` of `@microeinhundert/oxlint-config/rule-plugins`. This lists the module in `jsPlugins` and enables the rule as an error.
 
-The rule checks imports, exports, dynamic imports with a static specifier (a string, or a template literal without expressions) and import types (`import('#src/app/main.ts').Main`). It reads each file's path relative to the nearest directory above it from which the architecture classifies it, so it checks the same files wherever the linter starts, an editor at the repository root included. A crash of the rule is reported once, cause first, not once per linted file.
+The rule checks:
+
+- imports and exports;
+- dynamic imports with a static specifier (a string, or a template literal without expressions);
+- import types (`import('#src/app/main.ts').Main`).
+
+The rule classifies a file by its path below the nearest folder that the architecture knows. Thus it checks the same files from every start folder, also in an editor that starts at the repository root. If the rule crashes, it reports the crash once, not once for each file.
 
 ## Limits
 
-The `#src/` subpath import must map to `src/`. Relative imports and files outside the layers are not checked.
+- The `#src/` subpath import must map to `src/`.
+- The rule does not check relative imports and files outside the layers.
 
 ## Development
 
-[`AGENTS.md`](AGENTS.md).
+Contributors read [`AGENTS.md`](AGENTS.md).

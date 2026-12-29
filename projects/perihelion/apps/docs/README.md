@@ -1,13 +1,14 @@
 # @microeinhundert/perihelion-docs
 
-The documentation of programming the Perihelion stage: guides to its lights, its visuals and its Remote Control, the requests and client programs they embed, and a reference generated from the schemas of the stage's client ([`@microeinhundert/perihelion-remote-control`](../../packages/remote-control/README.md)) and the commands of its command line. It is private: Perihelion's **docs contribution** to the docs shell ([`@microeinhundert/docs`](../../../../apps/docs/README.md)), which builds it into the sub-site served at `/perihelion/`.
+This app is the documentation for people who program the Perihelion stage: guides to its lights, visuals and Remote Control, with example requests and client programs. The reference is generated from the schemas of the stage's client ([`@microeinhundert/perihelion-remote-control`](../../packages/remote-control/README.md)) and from its command line. The app is a docs contribution to the docs shell ([`@microeinhundert/docs`](../../../../apps/docs/README.md)), which serves it at `/perihelion/`. The app is private.
 
 ## Usage
 
-`npm run dev` generates the reference pages and serves the site with hot reload. `npm run build` generates them and prerenders the sub-site into `dist/pages/`. Neither needs the engine or a running stage.
+- `npm run dev` serves the site with hot reload.
+- `npm run build` writes the sub-site into `dist/pages/`.
+
+Both commands generate the reference pages first. They need no engine and no running stage.
 
 ## Development
 
-`npm test` builds the site first where `dist/pages` is missing or older than the pages, examples and code it is built from. The built-site suites need Chromium (`npx playwright install --only-shell chromium`, once). One suite runs from the repository root with `npx vp test <file> --root projects/perihelion/apps/docs`.
-
-Its [`AGENTS.md`](AGENTS.md) says how the docs are kept true to the stage and how the guides are laid out.
+`npm test` builds the site if `dist/pages` is missing or old. The browser suites need Chromium. Install it once: `npx playwright install --only-shell chromium`. To run one suite, use this command at the repository root: `npx vp test run <file> --root projects/perihelion/apps/docs`. Contributors read [`AGENTS.md`](AGENTS.md).

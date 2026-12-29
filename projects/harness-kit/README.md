@@ -1,24 +1,24 @@
 # harness-kit
 
-Policies for agent harnesses, run as Claude Code hooks from one TypeScript configuration. It is published to the npm registry as `@microeinhundert/harness-kit`.
+harness-kit is a kit of guardrails for coding agents. You write one TypeScript configuration, and the kit runs its Policies as Claude Code hooks.
 
 ## Workspaces
 
-- [`packages/harness-kit`](packages/harness-kit/README.md): the kit, `@microeinhundert/harness-kit`.
-- [`packages/shell-syntax`](packages/shell-syntax/README.md): its shell parser, `@microeinhundert/harness-kit-shell-syntax`, bundled into the kit and not published.
-- [`apps/docs`](apps/docs/README.md): the documentation, `@microeinhundert/harness-kit-docs`, which the repository's docs site serves at `/<base>/harness-kit/`.
+- [`packages/harness-kit/`](packages/harness-kit/README.md): `@microeinhundert/harness-kit`, the kit. It is published to npm.
+- [`packages/shell-syntax/`](packages/shell-syntax/README.md): `@microeinhundert/harness-kit-shell-syntax`, the shell parser that the kit bundles. It is private.
+- [`apps/docs/`](apps/docs/README.md): `@microeinhundert/harness-kit-docs`, the documentation. The docs site serves it at `/harness-kit/`. It is private.
 
 ## Usage
 
-Install the kit from npm and follow its [quick start](packages/harness-kit/README.md#usage); the guides are on the documentation site.
+Install the kit from npm and follow its [quick start](packages/harness-kit/README.md#usage). The guides are on the [documentation site](https://microeinhundert.com/harness-kit/).
 
 ## Development
 
-Contributors read [`AGENTS.md`](AGENTS.md), then the `AGENTS.md` of the workspace they touch. The release steps are in the kit's [Releasing](packages/harness-kit/docs/agents/releasing.md).
+Contributors read [`AGENTS.md`](AGENTS.md), then the `AGENTS.md` of the workspace that they change. [Releasing](packages/harness-kit/docs/agents/releasing.md) gives the steps of a release.
 
 ## Knowledge
 
-- [`AGENTS.md`](AGENTS.md): the agent instructions for harness-kit.
-- [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- [`docs/adr/`](docs/adr): its decisions, 0008 to 0014, 0016 to 0019, 0028, 0032, 0045 and 0048.
-- [`docs/reference-harness/`](docs/reference-harness): the reference harness the kit is measured against, with its inventory of cases.
+- [`AGENTS.md`](AGENTS.md): the agent instructions.
+- [`GLOSSARY.md`](GLOSSARY.md): the terms.
+- [`docs/adr/`](docs/adr): the decisions.
+- [`docs/reference-harness/`](docs/reference-harness): the harness that the kit is measured against, with its inventory of cases.

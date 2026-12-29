@@ -1,29 +1,39 @@
 # @microeinhundert/docs
 
-The docs shell: [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index. It holds what is the same for every project's docs (routing, layout, search, page metadata, the files for search engines and coding agents, and the checks of a built site) and the assembler that serves the projects' sub-sites, and the other parts of the site, together on GitHub Pages. It is private and names no project: a project contributes its docs from `projects/<project>/apps/docs/`, and the shell finds them by that folder.
+This app is the docs shell. It uses [fumadocs](https://fumadocs.dev) on React Router and Vite, and prerenders static HTML with a static search index. The app is private.
+
+- It contains what is the same for the docs of every project: routing, layout, search, page metadata, the files for search engines and coding agents, and the checks of a built site.
+- Its assembler joins the sub-sites of the projects and the other parts of the site for GitHub Pages.
+
+The shell names no project. It finds the docs of a project by the folder `projects/<project>/apps/docs/`.
 
 ## Usage
 
-A project adds a private workspace at `projects/<project>/apps/docs/` that depends on `@microeinhundert/docs`; the shell serves it at `/<project>/` with no change to the shell. The workspace holds:
+To add docs to a project, add a private workspace at `projects/<project>/apps/docs/` that depends on `@microeinhundert/docs`. The shell then serves it at `/<project>/`, and you change nothing in the shell. The workspace contains:
 
-| File                                    | What it holds                                                                                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content/docs/`                         | The MDX pages, with a `meta.json` per folder for the sidebar.                                                                                                                   |
-| `src/app/contribution.ts`               | The default export, the project's `DocsContribution`: its profile, its pages, MDX components, landing page and social card.                                                     |
-| A module with the `defineDocs` call     | `defineDocs` with a literal `dir: 'content/docs'` and `async: true`, since fumadocs-mdx reads both from the source text and rejects a spread.                                   |
-| `src/app/contribution.css`              | The project's look: its colours (`@theme`), the styles of its own components and an `@source` for the folders Tailwind should scan.                                             |
-| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode }))`.                                                                     |
-| `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                |
-| `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`.                                                   |
-| `package.json`, `turbo.json`            | A `build` script that generates the project's pages (if any) and runs `react-router build`; the turbo tasks `build`, `test` and `test:coverage` list `DOCS_BASE_PATH` in `env`. |
+| File                                    | Content                                                                                                                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content/docs/`                         | The MDX pages, with one `meta.json` in each folder for the sidebar.                                                                                                                  |
+| `src/app/contribution.ts`               | The default export, the `DocsContribution` of the project: its profile, pages, MDX components, landing page and social card.                                                         |
+| A module with the `defineDocs` call     | `defineDocs` with a literal `dir: 'content/docs'` and `async: true`. fumadocs-mdx reads both from the source text and rejects a spread.                                              |
+| `src/app/contribution.css`              | The look of the project: its colours (`@theme`), the styles of its own components, and an `@source` for the folders that Tailwind must scan.                                         |
+| `vite.config.ts`                        | `defineConfig(({ mode }) => docsContributionConfig({ directory: import.meta.dirname, exemptions, mode }))`.                                                                          |
+| `react-router.config.ts`                | `docsRouterConfig({ directory: import.meta.dirname, profile })`.                                                                                                                     |
+| `src/app/virtual.d.ts`, `tsconfig.json` | `/// <reference types="@microeinhundert/docs/virtual-docs-site" />`, and a `tsconfig.json` that excludes `src/app/**/+types`.                                                        |
+| `package.json`, `turbo.json`            | A `build` script that generates the pages of the project (if any) and runs `react-router build`. The turbo tasks `build`, `test` and `test:coverage` list `DOCS_BASE_PATH` in `env`. |
 
-The project's tests register the suites of `@microeinhundert/docs/testing`: `contributionSuite` in one file, and each that drives a browser in a file of its own, since those take most of the run and a runner spreads files. They run against the project's `dist/pages`, so the project's `pretest` scripts run `node ../../../../apps/docs/src/app/build-if-stale.ts`; a run of `npx vp test` alone does not build. They need Chromium (`npx playwright install --only-shell chromium`, once). `DOCS_PAGES=getting-started npx vp test run <file>` checks only the pages whose path holds that text.
+**Tests.** Register the suites of `@microeinhundert/docs/testing` in the tests of the project:
 
-A change to a project's docs app is released with the site: it adds a changeset naming `@microeinhundert/docs` (an empty one where nothing on the site changes), or the repository's release check refuses the pull request.
+- Put `contributionSuite` in one file. Put each suite that drives a browser in its own file, because these suites take most of the time and a runner spreads files.
+- The suites test the project's `dist/pages`. Let the `pretest` scripts of the project run `node ../../../../apps/docs/src/app/build-if-stale.ts`. `npx vp test` alone does not build.
+- The suites need Chromium. Install it once: `npx playwright install --only-shell chromium`.
+- To check only the pages whose path contains a text, set `DOCS_PAGES`: `DOCS_PAGES=getting-started npx vp test run <file>`.
+
+**Releases.** A change to the docs app of a project is released with the site. Add a changeset that names `@microeinhundert/docs`. If nothing on the site changes, add an empty changeset. Without one, the release check refuses the pull request.
 
 ### Block Markdown inside a component
 
-Leave a blank line after a component's opening tag and before its closing tag, and those of a lowercase HTML element such as `<details>`, when it holds block Markdown (a list, a heading, a block quote, a code block or a table):
+A component can contain block Markdown: a list, a heading, a block quote, a code block or a table. Then leave a blank line after its opening tag and before its closing tag. Do the same for a lowercase HTML element such as `<details>`:
 
 ```mdx
 <Callout title="Before you start">
@@ -34,11 +44,11 @@ Leave a blank line after a component's opening tag and before its closing tag, a
 </Callout>
 ```
 
-Without the blank lines, `vp fmt` (oxfmt) joins the block into the tag's line, and the page renders one run-on line; a list directly before the closing tag takes the tag into its last item. The repository's `component-blocks` check fails on both.
+Without the blank lines, `vp fmt` (oxfmt) joins the block into the line of the tag, and the page shows one long line. A list immediately before the closing tag takes the tag into its last item. The `component-blocks` check of the repository fails on both.
 
 ### A story in a page
 
-Every page can show a story of the repository's [Storybook](../storybook/README.md), live:
+Every page can show a live story of the repository's [Storybook](../storybook/README.md):
 
 ```mdx
 <Story id="acme-app-screens-settings--open" title="The settings, with the theme chosen" width={960} height={600}>
@@ -46,37 +56,46 @@ Every page can show a story of the repository's [Storybook](../storybook/README.
 </Story>
 ```
 
-- **`id`** is the end of the story's address in the Storybook (`?path=/story/<id>`). The build fails for one no workspace has.
-- **`title`** says what is to be seen, for a reader who does not see it. The line inside is the caption and may be left out.
-- **`width` and `height`** are the window the story is drawn in, in pixels. It is then made as wide as the column, as a picture is, so take the smallest window the story is made for: its words stay largest on a phone.
+- **`id`** is the end of the address of the story in the Storybook (`?path=/story/<id>`). If no workspace has that story, the build fails.
+- **`title`** says what the story shows, for a reader who does not see it. The line inside is the caption. You can leave it out.
+- **`width` and `height`** are the size of the window for the story, in pixels. The page then scales the story to the width of the column. Use the smallest window that the story supports, so that its text stays large on a phone.
 
-A story is a picture to look at: it takes no focus, no click and no scrolling, and the link below it leads to the Storybook, where it can be tried. Show one only where the page is about what it shows: the first loads some 60 files, some 600 kB as sent.
+A story on a page is only a picture. It takes no focus, no click and no scrolling. The link below it opens the Storybook, where a reader can try it. Use a story only if the page is about what it shows, because the first one loads about 60 files (600 kB).
 
-The docs app's `turbo.json` lists the files of the stories (`<app>/.storybook/**` and `<app>/src/**/*.stories.tsx`, from `$TURBO_ROOT$`) in the `inputs` of its `build`, or a cached build would hide that a story is gone.
+List the files of the stories in the `inputs` of `build` in the `turbo.json` of the docs app: `<app>/.storybook/**` and `<app>/src/**/*.stories.tsx`, from `$TURBO_ROOT$`. Without them, a cached build hides that a story was removed.
 
 ## Reference
 
-- **The base path.** GitHub Pages serves a repository's site below its name, so every URL starts with a base path only the deployment knows. `DOCS_BASE_PATH` is that value, `/` when unset. The `site` script reads it as `PAGES_BASE_PATH` and passes it to the builds.
-- **For coding agents** every sub-site has `llms.txt`, `llms-full.txt` and each page's Markdown at `markdown/<page URL>.md`. No page links to an outside AI tool.
-- **The assembler**, `npm run -s assemble --prefix apps/docs -- <out>`, writes the deployment into `<out>`, which it replaces. It skips a project without built pages, and fails when no project has any.
+- **The base path.** GitHub Pages serves the site of a repository below its name. Thus every URL starts with a base path that only the deployment knows. `DOCS_BASE_PATH` is that value. The default is `/`. The `site` script reads it as `PAGES_BASE_PATH` and passes it to the builds.
+- **For coding agents**, every sub-site has `llms.txt`, `llms-full.txt` and the Markdown of each page at `markdown/<page URL>.md`. No page links to an outside AI tool.
+- **The assembler**, `npm run -s assemble --prefix apps/docs -- <out>`, writes the deployment into `<out>`. **It replaces that folder.** It skips a project without built pages. If no project has built pages, it fails.
 
 ### Another part of the site
 
-A shared app (`apps/<app>`) whose pages belong to every project becomes a part of the site with a `site-part.json` in its folder:
+A shared app (`apps/<app>`) can be a part of the site if its pages belong to every project. Add a `site-part.json` to its folder:
 
 ```json
 { "path": "catalogue", "title": "Catalogue", "description": "What the first page says of it." }
 ```
 
-Its `build` script writes the pages to `dist/pages/`, with relative links, since it is not told the base path, and `dist/sources.json` beside them: `folders`, the folders it was built from by their path from the repository's root, and `hashes`, what `hashSources` of `@microeinhundert/effect-kit` says of them. The assembler stops where the pages are missing, where a file they were built from has changed since, and where the path is taken by a project or another part.
+The `build` script of the app writes two things:
+
+- the pages in `dist/pages/`, with relative links, because the app does not know the base path;
+- `dist/sources.json`, with `folders` (the folders that the pages were built from, relative to the repository root) and `hashes` (the result of `hashSources` of `@microeinhundert/effect-kit` for them).
+
+The assembler stops if:
+
+- the pages are missing;
+- a source file changed after the build;
+- a project or another part already uses the path.
 
 ## Limits
 
-- A remark plugin of a contribution must change the syntax tree in place. fumadocs writes a page's Markdown for agents from its source by node identity, so a plugin that returns a copy of a node garbles that Markdown without failing the build.
-- The pages are React. A project's rule of plain `.ts` Effect UI views does not reach its docs app.
-- The built-site suites run at the default base path, not under the deployment's.
-- `commandLinePage` shows a flag's negated form only where the flag is on in every run that leaves it out. A flag with no default, or one the environment or a prompt may decide, shows none, so its description must name the negated form where it matters. A mapped boolean flag (`Flag.map`, `orElse`) may be shown wrongly.
-- `commandLineProblems` reads the command line a page writes as `effect/cli` does, but the reference lists no aliases and no hidden flags or commands, so a page that writes one is told the tool lacks it. An unknown short flag, a missing value, and what follows a `|` between round brackets (`(--a | --b)`) go unnoticed.
+- A remark plugin of a contribution must change the syntax tree in place. fumadocs finds the source of a page's Markdown for agents by node identity. If a plugin returns a copy of a node, that Markdown is wrong and the build does not fail.
+- The pages are React. The rule that a project writes its Effect UI views in plain `.ts` does not apply to its docs app.
+- The suites test the site at the default base path, not at the base path of the deployment.
+- `commandLinePage` shows the negated form of a flag only if the flag is on by default in every run. It shows none for a flag without a default, or for one that the environment or a prompt can decide. Name the negated form in the description if it is important. The page can show a mapped boolean flag (`Flag.map`, `orElse`) incorrectly.
+- `commandLineProblems` reads a command line on a page as `effect/cli` does. The reference lists no aliases, hidden flags or hidden commands, so it reports a page that uses one. It does not find an unknown short flag, a missing value, or an error after a `|` in round brackets (`(--a | --b)`).
 
 ## Development
 
@@ -84,4 +103,4 @@ Its `build` script writes the pages to `dist/pages/`, with relative links, since
 npx turbo run lint typecheck test --filter=@microeinhundert/docs
 ```
 
-Run the gates through the package scripts, not the bare tools. The shell's suites run against a fixture project, so they need no project's build. Contributors read [`AGENTS.md`](AGENTS.md).
+Run the gates through the package scripts, not with the bare tools. The suites of the shell test a fixture project, so they need no build of a real project. Contributors read [`AGENTS.md`](AGENTS.md).

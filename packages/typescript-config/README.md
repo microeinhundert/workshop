@@ -1,15 +1,16 @@
 # @microeinhundert/typescript-config
 
-The shared TypeScript configurations, to extend from a package's own `tsconfig.json`: `base.json`, `portable.json` and `node.json`. It is private; there is no root `tsconfig.json`.
+This package contains the shared TypeScript configurations: `base.json`, `portable.json` and `node.json`. The `tsconfig.json` of a package extends one of them. There is no `tsconfig.json` at the repository root. The package is private.
 
 ## Usage
-
-Code that leans on no Node.js type, because it also runs elsewhere (in a browser) or reaches Node.js through Effect's services alone, checks with `portable.json` (no ambient types); tooling, configuration and tests check with `node.json` (Node.js types). A package of such code checks its sources with `portable.json` and its tests and tooling with `node.json`; every other package extends `node.json` only.
 
 ```json
 { "extends": "@microeinhundert/typescript-config/node.json" }
 ```
 
+- **`node.json`** has the types of Node.js. Use it for tooling, configuration and tests, and for the sources of most packages.
+- **`portable.json`** has no ambient types. Use it for the sources of a package that uses no Node.js type: code that also runs in a browser, or that reaches Node.js only through Effect's services. The tests and tooling of such a package still use `node.json`.
+
 ## Limits
 
-An Effect language-service suggestion fails the type check on purpose (`ignoreEffectSuggestionsInTscExitCode: false` in `base.json`, for example `effect(preferTypedSchemaDecoder)`, TS377112). Apply the suggestion, as its message says; do not route around it with an untyped API (`Schema.decodeUnknownSync`) or by silencing it.
+A suggestion of the Effect language service fails the type check (`ignoreEffectSuggestionsInTscExitCode: false` in `base.json`). This is intended. An example is `effect(preferTypedSchemaDecoder)`, TS377112. Do what the message says. Do not silence it, and do not avoid it with an untyped API (`Schema.decodeUnknownSync`).

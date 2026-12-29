@@ -1,6 +1,11 @@
 # @microeinhundert/harness-kit
 
-Guardrails for coding agents, written as one TypeScript configuration. It writes [Claude Code's own permission rules](https://docs.claude.com/en/docs/claude-code/settings#permission-settings) and sandbox into the project's settings, and runs [Claude Code hooks](https://docs.claude.com/en/docs/claude-code/hooks) for what Claude Code cannot do alone: checks at a session start, formatting after an edit, and checks that keep a turn going until the work is tested, committed and handed off.
+This package is a kit of guardrails for coding agents. You write one TypeScript configuration, and one command line applies it to Claude Code.
+
+- It writes [Claude Code's own permission rules](https://docs.claude.com/en/docs/claude-code/settings#permission-settings) and sandbox into the settings of the project.
+- It runs [Claude Code hooks](https://docs.claude.com/en/docs/claude-code/hooks) for what Claude Code cannot do alone: checks when a session starts, formatting after an edit, and checks that continue a turn until the work is tested, committed and handed off.
+
+For example, this check stops the agent from ending its turn while the lint fails:
 
 ```text
 `npm run lint` failed (exit 1). Fix these issues:
@@ -13,7 +18,7 @@ Fix: Fix these issues, then end the turn again; `npm run lint` in /work/app chec
 
 ## Usage
 
-You need Node.js 26 or newer on macOS or Linux, Claude Code, and a project that uses npm, pnpm or bun.
+You need Node.js 26 or newer on macOS or Linux, Claude Code, and a project that uses npm, pnpm or bun. Install the package as a development dependency:
 
 ```sh
 npm install --save-dev @microeinhundert/harness-kit
@@ -40,24 +45,24 @@ npm install --save-dev @microeinhundert/harness-kit
    });
    ```
 
-2. Check it. A misspelt option is an error, so a typo never loosens a guardrail:
+2. Check it. A misspelt option is an error, so a typing mistake never weakens a guardrail:
 
    ```sh
    npx harness-kit config check
    ```
 
-3. Turn it on. This writes the permission rules and the hook entries into `.claude/settings.json` and leaves every other setting as it was:
+3. Turn it on. This command writes the permission rules and the hook entries into `.claude/settings.json`. It does not change your other settings:
 
    ```sh
    npx harness-kit settings sync
    ```
 
-4. Commit `harness.config.ts` and `.claude/settings.json` together, and add `npx harness-kit settings check` to CI so the two never drift apart.
+4. Commit `harness.config.ts` and `.claude/settings.json` together. Run `npx harness-kit settings check` in CI, so that the two files always agree.
 
 ## Documentation
 
-Read the [documentation](https://microeinhundert.com/harness-kit/). The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) walks through the steps above, and the [built-in Policies](https://microeinhundert.com/harness-kit/docs/policies) list everything a configuration can turn on.
+The [documentation site](https://microeinhundert.com/harness-kit/) has the guides and the reference. The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) explains the steps above. The [built-in Policies](https://microeinhundert.com/harness-kit/docs/policies) list everything that a configuration can turn on.
 
 ## License
 
-MIT. The license text ships with the package, in `LICENSE`.
+MIT. The package contains the text of the license in `LICENSE`.

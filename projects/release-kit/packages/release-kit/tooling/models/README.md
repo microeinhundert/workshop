@@ -1,26 +1,37 @@
 # The models of release-kit's step protocol
 
-Two TLA+ models: `ReleaseSteps.tla`, how release-kit's runs release an npm target through check-then-act steps, and `ReleaseFiles.tla`, how they release a `files` target, alone or beside an npm target ([below](#the-model-of-files-and-their-gate)). They share no state. The header of each names the source files it models (`Models:`): a change to how those probe, write, retry or take a concurrency group changes the model with it. The comments in the specs say what each action, property and constant stands for.
+This folder contains two TLA+ models. They share no state.
 
-`npm run test:models` in the package checks every configuration with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each one's result (`tests/features/steps/lib/*.model.test.ts`). Run one by hand from the repository root:
+- `ReleaseSteps.tla` models how runs release an npm target through steps that check and then act.
+- `ReleaseFiles.tla` models how runs release a `files` target, alone or beside an npm target.
+
+The header of each model names the source files that it models (`Models:`). If you change how those files probe, write, retry or take a concurrency group, change the model too. The comments in the models explain each action, property and constant.
+
+`npm run test:models` in the package checks every configuration with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each result (`tests/features/steps/lib/*.model.test.ts`). To run one by hand, use this command at the repository root. It reads `ReleaseSteps.cfg`:
 
 ```sh
 npx everystate -workers auto projects/release-kit/packages/release-kit/tooling/models/ReleaseSteps.tla
 ```
 
-That reads `ReleaseSteps.cfg`. Another configuration needs absolute paths, since everystate resolves a relative `-config` against its own package:
+For another configuration, use absolute paths, because everystate resolves a relative `-config` against its own package:
 
 ```sh
 npx everystate -config "$PWD/projects/release-kit/packages/release-kit/tooling/models/ReleaseStepsStageGap.cfg" "$PWD/projects/release-kit/packages/release-kit/tooling/models/ReleaseSteps.tla"
 ```
 
-In both models a step that reads and then writes is two actions, unless the platform makes the write create-if-absent or the step's concurrency group keeps every other writer of that fact out.
+In both models, a step that reads and then writes is two actions. There are two exceptions: the platform makes the write create-if-absent, or the concurrency group of the step keeps every other writer of that fact out.
 
 ## The model of an npm release
 
-`ReleaseSteps.cfg` proves for two runs, two versions and two crashes (about 1,240,000 states, a minute or two): no version is ever offered with two contents, a rejected one is never deployed or published, a tag has one GitHub Release, a release is published only for a version on the registry, and every version ends released or closed out as rejected with `latest` at the intended release.
+`ReleaseSteps.cfg` covers two runs, two versions and two crashes (about 1,240,000 states, one to two minutes). It proves:
 
-The last one assumes that runs keep being started and that a person eventually merges, decides every staged version and records every rejection made on npmjs.com. A version counts as rejected by its Deployment's history, which is what the planner reads, whatever the newest status.
+- No version is offered with two different contents.
+- A rejected version is never deployed or published.
+- A tag has one GitHub Release.
+- A release is published only for a version that is on the registry.
+- Every version ends as released, or as closed after a rejection. `latest` is then at the intended release.
+
+The last point assumes that runs continue to start. It also assumes that a person merges, decides every staged version, and records every rejection made on npmjs.com. A version is rejected if the history of its Deployment says so, whatever the newest status is. The planner reads the same history.
 
 Each of these configurations turns one design choice off and fails:
 
@@ -32,30 +43,46 @@ Each of these configurations turns one design choice off and fails:
 | `ReleaseStepsUnguarded.cfg` (`HandledGuard`)      | A second run stages a version whose rejection is recorded, and the person approves it.                                                     |
 | `ReleaseStepsNoSweep.cfg` (`SweepRejectedDrafts`) | A run probes the tag, the version is rejected, the run creates the draft and is cut off: nothing ever deletes it.                          |
 
-Two more show what the code cannot rule out:
+Two more configurations show what the code cannot prevent:
 
-- **`ReleaseStepsStageGap.cfg`** drops the assumption that no rejection is recorded between `Publish` reading its guard and `npm stage publish`. A rejected version is then staged again, and an approval publishes it. The guard reads GitHub and the stage writes npm, so no lock of the code covers both: a residual the code keeps.
-- **`ReleaseStepsRejectedStatus.cfg`** checks what the design does not promise, that a rejection is the newest status. A deploy job that read before the rejection adds `pending` after it, so every reader of a rejection asks the history (`recordsRejection`).
+- **`ReleaseStepsStageGap.cfg`**: a rejection can be recorded after `Publish` reads its guard and before `npm stage publish`. The rejected version is then staged again, and an approval publishes it. The guard reads GitHub and the stage writes npm, so no lock covers both. The code accepts this gap.
+- **`ReleaseStepsRejectedStatus.cfg`**: a rejection is not always the newest status. A deploy job that read before the rejection adds `pending` after it. Thus every reader of a rejection asks the history (`recordsRejection`).
 
-`supersede` publishes the draft before it sets `inactive`. The model's first draft did not, and a version approved late kept its draft for ever.
+`supersede` publishes the draft before it sets `inactive`. In the other order, a version that is approved late keeps its draft for ever.
 
-It leaves out:
+The model leaves out:
 
-- An approval between the sweep's read of npm's staged publishes and its `npm stage reject`: npm refuses the reject, the job fails, and the next run plans the published version afresh.
-- A second Deployment of one version, which `versionDeployment` and `release-kit reject` can make side by side: the code reads the newest.
+- An approval between the sweep's read of npm's staged publishes and its `npm stage reject`. npm refuses the reject, the job fails, and the next run plans the published version again.
+- A second Deployment of one version, which `versionDeployment` and `release-kit reject` can make at the same time. The code reads the newest.
 - Promotion along an `after` chain, rollback, snapshot lanes, teardown, Pages, follow-on releases, prerelease trains, the release pull request and verification.
-- The dist-tag that `release-kit approve` restores right after a late approval: the model leaves it to the next run's drift correction.
-- Uploads to a GitHub Release, transient failures retried inside a step, permissions, and stale reads of the registry.
+- The dist-tag that `release-kit approve` restores immediately after a late approval. In the model, the next run corrects it.
+- Uploads to a GitHub Release, short failures that a step retries, permissions, and old reads of the registry.
 
 ## The model of files and their gate
 
-Two runs, two versions and two files, of which one may be a person's, attached by `release-kit attach`. It proves that a published release carries every file whole, no rejected version is published, none is published before npm has published it, a tag has one GitHub Release, a published version has a Deployment, a newer version never loses the latest badge to an older one, no complete draft is forgotten, and every version ends released or rejected with nothing left open.
+This model covers two runs, two versions and two files. A person can attach one of the files with `release-kit attach`. It proves:
 
-Convergence assumes that every version's run is run again, since a version cut off before its Deployment is known to no other run; beside npm also that a person decides every staged version and records every rejection. Where the target may be removed, only a version whose Deployment names files is promised to carry them, and a run of a commit that has the target must be run again.
+- A published release contains every file complete.
+- No rejected version is published.
+- No version is published before npm has published it.
+- A tag has one GitHub Release, and a published version has a Deployment.
+- A newer version never loses the latest badge to an older one.
+- No complete draft is forgotten.
+- Every version ends as released or rejected, with nothing left open.
 
-The design's configurations differ in their files, cuts and deleted files, and the tests check them all. With a person's file the bounds multiply, so larger ones were run once by hand and passed too: one cut and one deleted file (7,340,571 states, over five minutes), two cuts (3,864,628 states), and that two versions beside npm settle (two minutes).
+The last point has these assumptions:
 
-Each of these turns one choice off and fails:
+- The run of every version is run again, because no other run knows a version that was cut off before its Deployment.
+- Beside npm, a person decides every staged version and records every rejection.
+- If the target can be removed, only a version whose Deployment names files must contain them. A run of a commit that has the target must be run again.
+
+The configurations of the design differ in their files, cuts and deleted files. The tests check them all. A file from a person makes the state space much larger, so three larger checks were run once by hand. They passed:
+
+- one cut and one deleted file: 7,340,571 states, more than five minutes;
+- two cuts: 3,864,628 states;
+- two versions beside npm come to an end: two minutes.
+
+Each of these configurations turns one choice off and fails:
 
 | Configuration                                        | Without it                                                                                              |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -76,17 +103,18 @@ Each of these turns one choice off and fails:
 | `ReleaseFilesRemovedUnasked.cfg` (`AsksDeployment`)  | The target is removed while the draft lacks files, and npm's approval publishes it without them.        |
 | `ReleaseFilesRemovedBadge.cfg` (`CountsNpmAlone`)    | v2 is released without files; v1's run, on a commit with the target, takes the badge from it.           |
 
-`ReleaseFilesPublishGap.cfg` drops the assumption that nobody deletes a file between the deploy job's last read of the draft and its publication, and fails. GitHub publishes a draft whatever it holds, so no read closes that gap: a residual the code keeps.
+`ReleaseFilesPublishGap.cfg` shows a gap that the code accepts, and fails. A person can delete a file after the deploy job's last read of the draft and before its publication. GitHub publishes a draft whatever it contains, so no read closes this gap.
 
-The deploy job settles all its versions oldest first because the model found that one settled after the newer ones took the latest badge from them.
+The deploy job settles all its versions, oldest first. The model showed that a version settled after the newer ones takes the latest badge from them.
 
-It leaves out:
+The model leaves out:
 
-- The build job, a file's content, and files another runner builds.
-- The moment in which `attach` has read a half-uploaded file and not yet deleted it. An upload in progress looks like one that broke off, so a second person takes its place; where that upload ends in between, a whole file is gone until the second's own upload ends.
-- What a person does by hand on GitHub but deleting a file, and any change of the configuration but the removal of the `files` target: the planner's tables and the scenarios hold what the code does there.
-- A job cancelled while it waits for its concurrency group, which counts as a run cut off before the job.
-- A target removed before the deploy job made the Deployment: nothing says then that the draft was made for files, so npm's approval publishes it as it is.
-- A failed Deployment, which is tried again as an open one, a second Deployment of a version, and drafts a token does not see.
-- A version approved on npmjs.com, which starts no run: the next one publishes it.
-- A Pages sibling, several lanes, prerelease trains, transient failures and permissions.
+- The build job, the content of a file, and files that another runner builds.
+- The moment between `attach` reading a half-uploaded file and deleting it. An upload that runs looks like one that broke off, so a second person replaces it. If the first upload ends at that moment, a complete file is missing until the second upload ends.
+- What a person does by hand on GitHub, except the deletion of a file.
+- A change of the configuration, except the removal of the `files` target. The tables of the planner and the scenarios cover the other changes.
+- A job that is cancelled while it waits for its concurrency group. This counts as a run that is cut off before the job.
+- A target that is removed before the deploy job made the Deployment. Nothing then says that the draft was for files, so npm's approval publishes it as it is.
+- A failed Deployment, which is tried again as an open one. A second Deployment of a version. Drafts that a token does not see.
+- A version that is approved on npmjs.com, which starts no run. The next run publishes it.
+- A Pages sibling, several lanes, prerelease trains, short failures and permissions.

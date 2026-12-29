@@ -1,17 +1,17 @@
 # Perihelion
 
-Perihelion is a concert stage rendered in Unreal Engine 5.9 with Nanite and hardware ray tracing on an Apple silicon Mac, built with the engine's own geometry, materials, lights, fog and effects. Its show will be programmed and played from the Launcher, a desktop app that downloads the stage, takes a track and has its lighting programmed by a model and by hand ([ADR 0039](docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)).
+Perihelion is a concert stage in Unreal Engine 5.9 that renders on a Mac with Apple silicon. It uses Nanite, hardware ray tracing, and the engine's own geometry, materials, lights, fog and effects. People play its show from the Launcher, a desktop app that downloads the stage ([ADR 0039](docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)).
 
 ## Workspaces
 
-- [`apps/stage/`](apps/stage/README.md): `@microeinhundert/perihelion-stage`, the Unreal project (`Perihelion.uproject`) and the command line that builds, generates, tests, runs and drives it, and measures its captures. It is private.
-- [`apps/docs/`](apps/docs/README.md): `@microeinhundert/perihelion-docs`, the documentation of programming the stage's lights and visuals and of its Remote Control, which the repository's docs site serves at `/perihelion/`. It is private.
-- [`apps/launcher/`](apps/launcher/README.md): `@microeinhundert/perihelion-launcher`, the desktop app for Macs with Apple silicon that downloads the stage, starts and stops it and plays its show. It is private.
-- [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control, over HTTP or WebSocket, for the command line and the Launcher. It is private.
+- [`apps/stage/`](apps/stage/README.md): `@microeinhundert/perihelion-stage`, the Unreal project (`Perihelion.uproject`) and its command line. It is private.
+- [`apps/launcher/`](apps/launcher/README.md): `@microeinhundert/perihelion-launcher`, the desktop app that downloads and starts the stage and plays its show. It is private.
+- [`apps/docs/`](apps/docs/README.md): `@microeinhundert/perihelion-docs`, the documentation for people who program the stage. The docs site serves it at `/perihelion/`. It is private.
+- [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control. It is private.
 
 ## Usage
 
-On a Mac with Unreal Engine 5.9 and Xcode, from the repository root:
+You need a Mac with Unreal Engine 5.9 and Xcode. Run these commands from the repository root:
 
 ```sh
 npm run unreal:build --workspace=@microeinhundert/perihelion-stage
@@ -19,18 +19,22 @@ npm run unreal:generate --workspace=@microeinhundert/perihelion-stage
 npm run unreal:game --workspace=@microeinhundert/perihelion-stage
 ```
 
-The first builds the C++, the second writes the stage's assets and the third opens the stage in a window, with Remote Control on `127.0.0.1:30010`. The workspace's [README](apps/stage/README.md) lists what has to be installed and every command, and the [docs](<apps/docs/content/docs/(guides)/getting-started.mdx>) take it from there to the first request.
+1. The first command builds the C++.
+2. The second command writes the assets of the stage.
+3. The third command opens the stage in a window, with Remote Control on `127.0.0.1:30010`.
+
+The stage's [README](apps/stage/README.md) lists what you must install. The [docs](<apps/docs/content/docs/(guides)/getting-started.mdx>) continue from here to the first request.
 
 ## Development
 
-The gates of the workspaces run without the engine, in CI as anywhere; the C++ is built and its tests run on the Mac.
+The gates of the workspaces run without the engine, in CI and on any machine. The C++ is built and tested only on the Mac. Contributors read [`AGENTS.md`](AGENTS.md).
 
 ## Knowledge
 
-- [`AGENTS.md`](AGENTS.md): the agent instructions for Perihelion, which lead to those of each topic.
-- [`CONVENTIONS.md`](CONVENTIONS.md): the conventions of its Unreal code.
-- [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- [`docs/adr/`](docs/adr/): its decisions, from 0033.
-- [`docs/design-sheet.md`](docs/design-sheet.md): what the stage is, in numbers.
-- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API has to keep, and the session recorded with a running stage.
-- [`docs/research/`](docs/research/): what outside sources and measurements say.
+- [`AGENTS.md`](AGENTS.md): the agent instructions.
+- [`CONVENTIONS.md`](CONVENTIONS.md): the conventions of the Unreal code.
+- [`GLOSSARY.md`](GLOSSARY.md): the terms.
+- [`docs/adr/`](docs/adr/): the decisions.
+- [`docs/design-sheet.md`](docs/design-sheet.md): the stage in numbers.
+- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API must keep, and a recorded session with a running stage.
+- [`docs/research/`](docs/research/): facts from outside sources and measurements.

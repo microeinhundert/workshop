@@ -1,8 +1,10 @@
 # @microeinhundert/workspaces
 
-The repository's workspaces, discovered once: the repository root found from any folder in it, the workspace globs of its root manifest (npm's array or Yarn's `{ packages }`, with `!` negations) and every workspace's `package.json` decoded once. The package is private, and anything that needs the list of workspaces, a workspace's manifest or the repository root imports it.
+This package finds the workspaces of the repository. From any folder, it finds the repository root and reads the workspace globs of the root manifest. It decodes the `package.json` of every workspace once. It reads the globs of npm (an array) and Yarn (`{ packages }`), with `!` negations. The package is private.
 
 ## Usage
+
+Import the package if you need the list of workspaces, the manifest of a workspace, or the repository root:
 
 ```ts
 import { repositoryAt } from '@microeinhundert/workspaces';
@@ -18,13 +20,15 @@ const program = Effect.gen(function* () {
 
 ## Reference
 
-- `repositoryAt(from)` finds the nearest folder at or above `from` whose `package.json` declares `workspaces`, else the nearest one that holds a `package.json`: a repository of one package, whose only workspace is the root. A folder a glob names without a `package.json` is left out; a workspace manifest without a `name` fails the read, so a mistake is named instead of hidden.
-- `workspaceRoot`, `packageRoot` and `repositoryRoot` serve a caller that only needs a path to start from.
-- **Where the search ends**: at the top of the git checkout (the nearest folder with a `.git` entry), so from a worktree or a submodule no caller gets the repository around it; outside a checkout, at the file system's root. A `ceiling` ends it sooner. A test of "nothing found" passes its fixture folder as the ceiling, so a `package.json` above the system's temporary folder cannot change the result.
+- **Which folder is the root.** `repositoryAt(from)` takes the nearest folder at or above `from` whose `package.json` declares `workspaces`. If there is none, it takes the nearest folder with a `package.json`. That is a repository of one package, and its only workspace is the root.
+- **Incomplete workspaces.** A folder that a glob names is left out if it has no `package.json`. A workspace manifest without a `name` fails the read, so you see the mistake.
+- **Only a path.** `workspaceRoot`, `packageRoot` and `repositoryRoot` are for a caller that needs only a path.
+- **Where the search ends.** The search ends at the top of the git checkout, the nearest folder with a `.git` entry. Thus a worktree or a submodule never gives the repository around it. Outside a checkout, the search ends at the root of the file system.
+- **`ceiling`** ends the search earlier. In a test of "nothing found", pass the fixture folder as the ceiling. Then a `package.json` above the temporary folder of the system cannot change the result.
 
 ### Files found by a marker
 
-A module can say what it is in its own text, with a marker on a line of its own, such as `// @node-only: <why>` on the first line of a module that runs only in Node.js. `markedFiles` maps a marker back to the files that carry it, so no list of paths is kept beside them:
+A module can carry a marker on a line of its own. An example is `// @node-only: <why>` on the first line of a module that runs only in Node.js. `markedFiles` finds the files with a marker, so you keep no list of paths:
 
 ```ts
 import { markedFiles } from '@microeinhundert/workspaces';
@@ -37,8 +41,8 @@ const nodeOnly = Effect.gen(function* () {
 });
 ```
 
-It reads every file below the folder, but those of `node_modules` and of hidden folders: give it a package's source folder rather than a whole repository.
+It reads every file below the folder, except those in `node_modules` and in hidden folders. Give it the source folder of a package, not a whole repository.
 
 ## Development
 
-Contributor notes are in [`AGENTS.md`](AGENTS.md).
+Contributors read [`AGENTS.md`](AGENTS.md).

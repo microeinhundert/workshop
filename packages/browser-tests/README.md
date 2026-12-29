@@ -1,26 +1,26 @@
 # @microeinhundert/browser-tests
 
-Browser tests of any page a browser can open: a deployed site, a dev server, a static folder behind any server. It runs on Playwright's own test runner and checks each page in Chromium, at each viewport width. A test fails on:
+This package tests any page that a browser can open: a deployed site, a dev server, or a static folder behind a server. It uses Playwright's own test runner and checks each page in Chromium, at each viewport width. The package is private.
 
-- an error the page throws or logs, a request that fails, or a 4xx or 5xx response;
-- what axe finds against WCAG 2.2 AA;
-- a full-page screenshot that differs from its baseline, where baselines are set.
+A test fails on:
 
-It also tests a pull request: Claude plans the cases its change calls for, writes a spec for each, judges every failure and repairs its own specs, and the results become a comment on the pull request.
+- an error that the page throws or logs, a request that fails, or a 4xx or 5xx response;
+- a problem that axe finds against WCAG 2.2 AA;
+- a full-page screenshot that differs from its baseline, if you set baselines.
 
-The package is private: a workspace uses it through a dependency entry.
+The package can also test a pull request. Claude plans the cases for the change, writes a spec for each case, judges every failure and repairs its own specs. The results become a comment on the pull request.
 
 ## Usage
 
-The examples serve the pages with a Vite dev server (`npm run dev`, on port 5173): for pages served another way, give that server's command and address.
+Add the package as a dependency. The examples serve the pages with a Vite dev server (`npm run dev`, port 5173). For another server, use its command and address.
 
-Check a URL without writing a spec. The command serves the pages first where `--start` is given:
+To check a URL without a spec, use `check`. With `--start`, the command serves the pages first:
 
 ```sh
 npx browser-tests check http://localhost:5173 --start "npm run dev" --page / --page /about
 ```
 
-For specs of your own, export a Playwright configuration and write the specs as `*.spec.ts` files in its `specs` folder (`specs` beside the configuration file where it is left out):
+To write your own specs, export a Playwright configuration. Put the specs as `*.spec.ts` files in its `specs` folder. The default is `specs` beside the configuration file:
 
 ```ts
 // playwright.config.ts
@@ -52,9 +52,9 @@ browserTest('the menu opens', async ({ page, visit }) => {
 });
 ```
 
-Then run `npx playwright test`. Pass `--update-snapshots=changed` to write the missing or differing baselines.
+Then run `npx playwright test`. To write the missing or changed baselines, add `--update-snapshots=changed`.
 
-Test a pull request from its checkout, with `ANTHROPIC_API_KEY` set and `gh` signed in (or `GH_TOKEN` set):
+To test a pull request, run these commands in its checkout. Set `ANTHROPIC_API_KEY`, and sign in `gh` or set `GH_TOKEN`:
 
 ```sh
 npx browser-tests plan http://localhost:5173 --pr 42 --context browser-tests.md     # the cases, as JSON; runs nothing
@@ -62,7 +62,7 @@ npx browser-tests run http://localhost:5173 --pr 42 --start "npm run dev" --cont
 npx browser-tests report --pr 42                                                     # the results as the pull request's comment
 ```
 
-`--context` names a Markdown file that tells Claude what it cannot read in the diff: what the site is, where its code lives, how a visitor gets to a page.
+`--context` names a Markdown file that tells Claude what the diff does not show: what the site is, where its code is, and how a visitor gets to a page.
 
 ## Reference
 
@@ -70,29 +70,60 @@ npx browser-tests report --pr 42                                                
 
 ### `browser-tests plan <url> --pr <n>`
 
-Prints the cases Claude would run for the pull request, as JSON, and runs nothing. Claude (`--model`, `claude-sonnet-5-5` where it is left out) reads the pull request's title, body and diff through GitHub's API and explores the working directory, which must be the pull request's checkout, with read-only tools. A case is a user story, the path it starts on and its steps. A pull request without a change a browser shows yields no cases. Every list item of the body's `## Test plan` section is covered by a case that quotes it. `--max-cases` (5) caps the cases: the test plan's first, Claude's own in the order it ranked them, the rest listed as not tested.
+This command prints the cases that Claude would run for the pull request, as JSON. It runs no case.
 
-Claude's tools, in `plan` as in `run`, read the checkout and a scratch folder of the task, and what they read goes to the Anthropic API. Of the checkout they do not read Git's own files (every `.git`, a nested repository's and a submodule's too), which can hold credentials such as the token `actions/checkout` keeps there, nor, outside `node_modules`, a file Git ignores, such as `.env` or `.dev.vars`, which a search skips. Where Git cannot say what a repository ignores, a read or a search of it is refused. A listing shows the names of the entries, those of ignored files and `.git` included.
+- **What Claude reads.** Claude reads the title, the body and the diff of the pull request through GitHub's API. It explores the working directory with read-only tools. That directory must be the checkout of the pull request.
+- **The model.** `--model` sets it. The default is `claude-sonnet-5-5`.
+- **What a case is.** A case is a user story, its start path and its steps. If a browser does not show the change, there are no cases.
+- **The test plan.** If the body has a `## Test plan` section, a case covers each item of its list and quotes it.
+- **The number of cases.** `--max-cases` limits it. The default is 5. The cases of the test plan come first, then Claude's own by rank. The command lists the others as not tested.
+
+In `plan` and `run`, Claude's tools read the checkout and a scratch folder of the task. **What they read goes to the Anthropic API.** The tools refuse two kinds of files:
+
+- The files of Git itself: every `.git`, also of a nested repository or a submodule. They can contain credentials, such as the token that `actions/checkout` keeps there.
+- A file that Git ignores, such as `.env` or `.dev.vars`, except in `node_modules`. A search skips these files. If Git cannot say what a repository ignores, the tools refuse to read or search it.
+
+A list of a folder shows all names, also those of `.git` and ignored files.
 
 ### `browser-tests run <url> --pr <n>`
 
-Plans the cases, then has Claude write a spec for each and runs it in Chromium at 1280 pixels, with the checks of `browserTest`. A passing spec settles the case as `passed`. A failing one is judged by Claude from the spec, Playwright's failure and the screenshot: the site is at fault (`failed`, with the reason), or the spec is and Claude repairs it, at most twice, after which the case is `inconclusive`. `--start`, `--ready-url`, `--header` and `--ignore` work as in `check`; the start command runs once per spec. `--time-limit` (20 minutes) bounds the whole run, planning included, and the cases it cuts are listed as not tested.
+This command plans the cases. Then Claude writes a spec for each case, and the command runs it in Chromium at 1280 pixels with the checks of `browserTest`. Each case gets one of these results:
 
-The results folder (`--results`, `browser-tests-cases` in the working directory) holds `manifest.json`, each case's Playwright trace as `<id>.zip` and the screenshot of a failed case as `<id>.png`: the only contract between `run` and `report`. A failed case is a result, not a failure of the command, which fails only when the run could not be carried out: Claude being unavailable (a refused key, a spent quota or rate limit, an API or network that keeps failing after every retry) stops it rather than leaving every remaining case inconclusive. `--results` empties only a folder that is empty or that a run wrote.
+| Result         | Meaning                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `passed`       | The spec passed.                                                                           |
+| `failed`       | The spec failed, and Claude found that the site is the cause. The result gives the reason. |
+| `inconclusive` | The spec itself was wrong, and it still failed after Claude repaired it two times.         |
+
+Claude judges a failure from the spec, Playwright's message and the screenshot.
+
+- `--start`, `--ready-url`, `--header` and `--ignore` work as in `check`. The start command runs once for each spec.
+- `--time-limit` limits the whole run, with the planning. The default is 20 minutes. The cases that do not fit are listed as not tested.
+- `--results` sets the results folder. The default is `browser-tests-cases` in the working directory. The command empties a folder only if it is empty or if an earlier run wrote it.
+
+The results folder is the only connection between `run` and `report`. It contains `manifest.json`, the Playwright trace of each case as `<id>.zip`, and the screenshot of a failed case as `<id>.png`.
+
+A failed case does not make the command fail. The command fails only if it cannot do the run. For example, it stops when Claude is not available: a refused key, a used quota, a rate limit, or a network that fails after every retry.
 
 ### `browser-tests report`
 
-Turns a results folder into the pull request's one browser-tests comment, replacing an earlier one; `--artifact-url` links the traces to the workflow artifact that holds them. With `--out <file>` it is written to a file and GitHub is not contacted.
+This command turns a results folder into one comment on the pull request. It replaces its earlier comment. `--artifact-url` links the traces to the workflow artifact that contains them. With `--out <file>`, it writes the comment to a file and does not contact GitHub.
 
 ### `defineBrowserTests(options)`
 
-Gives the Playwright configuration of a run, as a promise for a configuration file to await. To set anything else Playwright offers, spread it: `export default { ...(await defineBrowserTests(options)), retries: 2 }`. Every path in the options is relative to the configuration file.
+This function gives the Playwright configuration as a promise. Await it in the configuration file. To set another option of Playwright, spread the result: `export default { ...(await defineBrowserTests(options)), retries: 2 }`. Every path in the options is relative to the configuration file.
 
-On CI (`CI` set) the run refuses `test.only` and never reuses a running server. Every run emulates reduced motion and keeps a trace and a screenshot of each failed test.
+- On CI (`CI` is set), the run refuses `test.only` and never uses a server that already runs.
+- Every run emulates reduced motion.
+- Every run keeps a trace and a screenshot of each failed test.
 
 ### Testing a pull request in CI
 
-A project runs `run` and `report` in a workflow of its own, started by hand for a pull request. The `test` job runs the pull request's code, so it gets read-only permissions and the Claude key and nothing that writes; the `report` job runs the default branch's code on the downloaded results and alone holds the token that writes the comment. The tool needs no git credentials, since it reaches GitHub through `gh` with `GH_TOKEN`, so neither checkout keeps the job's token (`persist-credentials: false`); a project whose install or start command needs git credentials is the exception:
+Run `run` and `report` in a workflow of the project. A person starts it for a pull request.
+
+- **The `test` job** runs the code of the pull request. Give it read-only permissions and the Claude key, and nothing that can write.
+- **The `report` job** runs the code of the default branch on the downloaded results. Only this job has the token that writes the comment.
+- **`persist-credentials: false`** in both checkouts keeps the token of the job out of the checkout. The tool does not need it, because it reaches GitHub through `gh` with `GH_TOKEN`. Leave the setting out only if the install or start command of the project needs git credentials.
 
 ```yaml
 # .github/workflows/<project>-browser-tests.yml
@@ -154,18 +185,18 @@ jobs:
           GH_TOKEN: ${{ secrets.BROWSER_TESTS_TOKEN }}
 ```
 
-- Refuse a fork's pull request and the default branch before the `test` job: the job runs the pull request's code with the Claude key.
-- The secrets: `ANTHROPIC_API_KEY`, and `BROWSER_TESTS_TOKEN`, a fine-grained token limited to the repository with Pull requests write access (the comment appears under its owner's name).
-- The result is advisory: a failed or inconclusive case shows in the comment, and both jobs succeed.
+- **Refuse the pull request of a fork, and the default branch, before the `test` job.** The job runs that code with the Claude key.
+- Set two secrets. The first is `ANTHROPIC_API_KEY`. The second is `BROWSER_TESTS_TOKEN`, a fine-grained token for this repository only, with write access to pull requests. The comment shows the name of the token's owner.
+- The result is only advice. Both jobs succeed also if a case failed or is inconclusive. The comment shows it.
 
 ## Limits
 
-- Only Chromium runs, in the build the pinned Playwright wants or the newest one installed beside it.
-- Screenshots differ between platforms, so baselines are kept per platform: a baseline written on macOS does not check a run on Linux CI.
-- The package serves no pages itself: a page that needs a build or a server needs a `start` command or a running server.
-- A planned case starts signed out on a fresh page: a site behind a sign-in needs a `--header` that lets the requests through, or a context file that tells Claude how to sign in.
-- `plan` and `run` read the pull request through GitHub, in the repository of the working directory's git remote (or `GH_REPO`).
+- Tests run only in Chromium. The package uses the build that the pinned Playwright needs, or the newest one that is installed beside it.
+- Screenshots differ between platforms, so each platform has its own baselines. A baseline from macOS does not check a run on Linux.
+- The package does not serve pages. If a page needs a build or a server, give a `start` command or start the server yourself.
+- A planned case starts on a fresh page and is not signed in. For a site with a sign-in, give a `--header` that lets the requests through, or a context file that tells Claude how to sign in.
+- `plan` and `run` read the pull request from the repository of the git remote in the working directory, or from `GH_REPO`.
 
 ## Development
 
-The tests start Chromium and a small fixture site, so a run needs Playwright's Chromium installed (`npx playwright install chromium`, or the build in `/opt/pw-browsers` of a cloud session) and takes about half a minute. See [`AGENTS.md`](AGENTS.md).
+The tests need Chromium. Install it once: `npx playwright install chromium`. A cloud session has a build in `/opt/pw-browsers`. A run takes about 30 seconds. Contributors read [`AGENTS.md`](AGENTS.md).
