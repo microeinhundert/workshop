@@ -28,6 +28,14 @@ static TSharedRef<const Perihelion::FSoundClip> Level(const float Value, const d
 }
 
 /**
+ * Cues as a timeline of that rate plays them.
+ */
+static TSharedRef<const Perihelion::FSoundCueSheet> Sheet(const TArray<Perihelion::FSoundCue>& Cues)
+{
+	return MakeShared<const Perihelion::FSoundCueSheet>(Cues, Rate);
+}
+
+/**
  * The left samples of the next frames.
  */
 static TArray<float> Next(Perihelion::FSoundTimeline& Timeline, const int32 Frames)
@@ -75,7 +83,7 @@ void FSoundTimelineSpec::Define()
 
 	It(TEXT("starts and ends a cue on its own frame, at its gain, whatever the blocks are"), [this]() {
 		FSoundTimeline Timeline(Rate);
-		Timeline.Play({{.Clip = Level(0.5f, 0.01), .Seconds = 0.1, .Gain = 0.6f}}, 0.0);
+		Timeline.Play(Sheet({{.Clip = Level(0.5f, 0.01), .Seconds = 0.1, .Gain = 0.6f}}), 0.0);
 		TArray<float> Heard;
 
 		for (const int32 Block : {1000, 3799, 2, 700, 2000})
@@ -95,7 +103,7 @@ void FSoundTimelineSpec::Define()
 		Clip->Channels = ESoundChannels::Stereo;
 		Clip->Samples = {0.1f, -0.2f, 0.3f, -0.4f};
 		FSoundTimeline Timeline(Rate);
-		Timeline.Play({{.Clip = Clip}}, 0.0);
+		Timeline.Play(Sheet({{.Clip = Clip}}), 0.0);
 		TArray<float> Out;
 		Out.SetNumUninitialized(4);
 		Timeline.Render(Out);
@@ -112,10 +120,10 @@ void FSoundTimelineSpec::Define()
 		}
 
 		FSoundTimeline Played(Rate);
-		Played.Play({{.Clip = Clip, .Seconds = 0.0}}, 0.0);
+		Played.Play(Sheet({{.Clip = Clip, .Seconds = 0.0}}), 0.0);
 		Next(Played, Rate / 2);
 		FSoundTimeline Jumped(Rate);
-		Jumped.Play({{.Clip = Clip, .Seconds = 0.0}}, 0.5);
+		Jumped.Play(Sheet({{.Clip = Clip, .Seconds = 0.0}}), 0.5);
 		const int32 Fade = FMath::CeilToInt32(FSoundTimeline::FadeSeconds * Rate);
 		Next(Played, Fade);
 		Next(Jumped, Fade);
@@ -125,7 +133,7 @@ void FSoundTimelineSpec::Define()
 
 	It(TEXT("does not click where it starts within a sound, stops within one or jumps between two"), [this]() {
 		FSoundTimeline Timeline(Rate);
-		const TArray<FSoundCue> Cues = {{.Clip = Level(0.8f, 2.0), .Seconds = 0.0}};
+		const TSharedRef<const FSoundCueSheet> Cues = Sheet({{.Clip = Level(0.8f, 2.0), .Seconds = 0.0}});
 		// A fade over 10 ms moves by a 480th of the level each frame; two that cross, by no more than both.
 		constexpr float Smooth = 2.0f * 0.8f / 480.0f;
 		Timeline.Play(Cues, 0.5);
@@ -145,6 +153,7 @@ void FSoundTimelineSpec::Define()
 		TestTrue(TEXT("Stopped"), LargestStep(Ended, Second.Last()) <= Smooth);
 		TestEqual(TEXT("It is silent after the fade"), Ended[480], 0.0f);
 		TestFalse(TEXT("It stands at no moment"), Timeline.Moment().IsSet());
+		TestTrue(TEXT("It holds the sheet no longer"), Cues.IsUnique());
 	});
 }
 

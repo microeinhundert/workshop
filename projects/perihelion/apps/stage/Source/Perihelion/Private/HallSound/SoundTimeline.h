@@ -10,7 +10,8 @@ namespace Perihelion
 	 * The sound of a stretch of the opening as its samples: cues on the opening's clock, played from any moment of it.
 	 * A moment sounds the same played to and jumped to, and no start, stop or jump clicks: what sounds already where a
 	 * run starts fades in, and what a run is ended in fades out. It knows nothing of the engine's audio and is driven
-	 * by one thread at a time.
+	 * by one thread at a time. Once made it takes no memory and gives none back, so the thread that renders the sound
+	 * can drive it; the sheet it plays is given back by who else holds it (`FSoundLine`).
 	 */
 	class FSoundTimeline
 	{
@@ -31,9 +32,9 @@ namespace Perihelion
 		explicit FSoundTimeline(int32 SampleRate);
 
 		/**
-		 * Plays cues from a moment of the opening on, seconds, in place of what plays.
+		 * Plays a sheet of cues of its own rate from a moment of the opening on, seconds, in place of what plays.
 		 */
-		void Play(TArray<FSoundCue> Cues, double Seconds);
+		void Play(const TSharedRef<const FSoundCueSheet>& Sheet, double Seconds);
 
 		/**
 		 * Ends what plays.
@@ -60,7 +61,7 @@ namespace Perihelion
 			/**
 			 * What it plays.
 			 */
-			TArray<FSoundCue> Cues;
+			TSharedRef<const FSoundCueSheet> Sheet;
 
 			/**
 			 * The frame of the opening's clock it started at.
@@ -94,13 +95,19 @@ namespace Perihelion
 		TOptional<FRun> Playing;
 
 		/**
-		 * The end of what played before, faded out already: the frames of it still to be heard, from `EndingNext` on.
+		 * The end of what played before, faded out already, a fade long: the samples of it still to be heard are those
+		 * from `EndingNext` on.
 		 */
 		TArray<float> Ending;
 
 		/**
+		 * Where the next end is faded out, as long as `Ending`, which it then takes the place of.
+		 */
+		TArray<float> Fading;
+
+		/**
 		 * The sample of `Ending` that is heard next.
 		 */
-		int32 EndingNext = 0;
+		int32 EndingNext;
 	};
 }

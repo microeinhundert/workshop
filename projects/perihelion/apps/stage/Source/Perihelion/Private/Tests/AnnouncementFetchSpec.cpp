@@ -182,7 +182,8 @@ void FAnnouncementFetchSpec::Define()
 			Pa->RegisterComponent();
 			Pa->Open();
 			Rendered.Listen(FVector(0.0, 1.7, 20.0));
-			Pa->Play({{{.Clip = Voice}}}, 0.0);
+			Pa->Lay({{{.Clip = Voice}}});
+			Pa->Play(0.0);
 			Rendered.Run(0.4, [](double) {});
 			Pa->Close();
 

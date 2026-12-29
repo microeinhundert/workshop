@@ -4,18 +4,17 @@ namespace Perihelion
 {
 	FSoundTimeline::FSoundTimeline(const int32 SampleRate) : SampleRate(SampleRate), FadeFrames(FMath::CeilToInt32(FadeSeconds * SampleRate))
 	{
+		Ending.SetNumZeroed(FadeFrames * Channels);
+		Fading.SetNumZeroed(FadeFrames * Channels);
+		EndingNext = Ending.Num();
 	}
 
-	void FSoundTimeline::Play(TArray<FSoundCue> Cues, const double Seconds)
+	void FSoundTimeline::Play(const TSharedRef<const FSoundCueSheet>& Sheet, const double Seconds)
 	{
-		for (const FSoundCue& Cue : Cues)
-		{
-			checkf(Cue.Clip->SampleRate == SampleRate, TEXT("A clip of %d Hz on a timeline of %d Hz."), Cue.Clip->SampleRate, SampleRate);
-		}
-
+		checkf(Sheet->SampleRate() == SampleRate, TEXT("A sheet of %d Hz on a timeline of %d Hz."), Sheet->SampleRate(), SampleRate);
 		Stop();
 		const int64 First = FMath::RoundToInt64(Seconds * SampleRate);
-		Playing = FRun{.Cues = MoveTemp(Cues), .First = First, .Next = First};
+		Playing.Emplace(FRun{.Sheet = Sheet, .First = First, .Next = First});
 	}
 
 	void FSoundTimeline::Stop()
@@ -26,19 +25,18 @@ namespace Perihelion
 		}
 
 		// An end that is still heard goes on under the new one, so two jumps in a row do not click either.
-		TArray<float> Rest;
-		Rest.SetNumZeroed(FMath::Max(FadeFrames * Channels, Ending.Num() - EndingNext));
-		Add(*Playing, MakeArrayView(Rest).Left(FadeFrames * Channels));
+		FMemory::Memzero(Fading.GetData(), Fading.NumBytes());
+		Add(*Playing, Fading);
 
-		for (int32 Sample = 0; Sample < Rest.Num(); ++Sample)
+		for (int32 Sample = 0; Sample < Fading.Num(); ++Sample)
 		{
 			const int32 Frame = Sample / Channels;
-			const float Left = FMath::Max(1.0f - static_cast<float>(Frame) / static_cast<float>(FadeFrames), 0.0f);
+			const float Left = 1.0f - static_cast<float>(Frame) / static_cast<float>(FadeFrames);
 			const float Before = EndingNext + Sample < Ending.Num() ? Ending[EndingNext + Sample] : 0.0f;
-			Rest[Sample] = Rest[Sample] * Left + Before;
+			Fading[Sample] = Fading[Sample] * Left + Before;
 		}
 
-		Ending = MoveTemp(Rest);
+		Swap(Ending, Fading);
 		EndingNext = 0;
 		Playing.Reset();
 	}
@@ -72,7 +70,7 @@ namespace Perihelion
 	{
 		const int64 End = Run.Next + Out.Num() / Channels;
 
-		for (const FSoundCue& Cue : Run.Cues)
+		for (const FSoundCue& Cue : Run.Sheet->Cues())
 		{
 			const FSoundClip& Clip = *Cue.Clip;
 			const int64 CueFirst = FMath::RoundToInt64(Cue.Seconds * SampleRate);

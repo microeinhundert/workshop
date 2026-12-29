@@ -59,7 +59,8 @@ void Run(const double Seconds) const
 double LevelAt(const FVector& Place) const
 {
 	Rendered->Listen(Place);
-	Pa->Play(Noise(1.0, 0.5f), 0.0);
+	Pa->Lay(Noise(1.0, 0.5f));
+	Pa->Play(0.0);
 	const int32 From = Rendered->Rendered();
 	Run(1.0);
 
@@ -100,7 +101,8 @@ void FHallSoundSpec::Define()
 		// A cue a quarter of a second into the run, so the way from the start to it is measured too.
 		TArray<FSoundCue> Cues = Noise(0.2, 0.5f);
 		Cues[0].Seconds = 5.25;
-		Pa->Play(Cues, 5.0);
+		Pa->Lay(Cues);
+		Pa->Play(5.0);
 		Run(0.1);
 		const TOptional<double> Heard = Pa->Heard();
 		const int32 At = Rendered->Rendered();
@@ -144,7 +146,8 @@ void FHallSoundSpec::Define()
 		const auto LeftOverRight = [this, &Left](const FVector& Place, const bool bIsTurned) {
 			Rendered->Listen(Place, bIsTurned);
 			const int32 From = Rendered->Rendered();
-			Pa->Play({{{.Clip = Left}}}, 0.0);
+			Pa->Lay({{{.Clip = Left}}});
+			Pa->Play(0.0);
 			Run(0.4);
 			double Powers[2] = {0.0, 0.0};
 
@@ -161,7 +164,8 @@ void FHallSoundSpec::Define()
 	});
 
 	It(TEXT("rings on in the hall when it ends, falling as the sheet has it, and is silent then"), [this]() {
-		Pa->Play(Noise(1.0, 0.5f), 0.0);
+		Pa->Lay(Noise(1.0, 0.5f));
+		Pa->Play(0.0);
 		Run(1.0);
 		const int32 End = Rendered->Rendered();
 		const double Playing = Rendered->Decibels(End - 9600, End - 2400);

@@ -36,9 +36,15 @@ public:
 	void Close();
 
 	/**
-	 * Plays cues from a moment of the opening on, seconds, in place of what plays.
+	 * Lays out what the PA plays, in place of what it held: each clip is brought to the audio device's rate here,
+	 * once, and not again as a run starts.
 	 */
-	void Play(TConstArrayView<Perihelion::FSoundCue> Cues, double Seconds);
+	void Lay(TConstArrayView<Perihelion::FSoundCue> Cues);
+
+	/**
+	 * Plays what was laid out from a moment of the opening on, seconds, in place of what plays.
+	 */
+	void Play(double Seconds);
 
 	/**
 	 * Ends what plays; the hall rings out.
@@ -59,6 +65,11 @@ protected:
 
 private:
 	/**
+	 * What was laid out, at a sample rate: made anew only where the device has another rate than the sheet.
+	 */
+	TSharedRef<const Perihelion::FSoundCueSheet> SheetAt(int32 SampleRate);
+
+	/**
 	 * How the hall answers.
 	 */
 	UPROPERTY(Transient)
@@ -68,6 +79,16 @@ private:
 	 * The way to and from the thread that renders the sound.
 	 */
 	TSharedRef<Perihelion::FSoundLine> Line = MakeShared<Perihelion::FSoundLine>();
+
+	/**
+	 * What was laid out, as it came.
+	 */
+	TArray<Perihelion::FSoundCue> Laid;
+
+	/**
+	 * The same at the audio device's rate; none until a device is there to tell its rate.
+	 */
+	TSharedPtr<const Perihelion::FSoundCueSheet> Sheet;
 
 	/**
 	 * The number of the last run that was started.

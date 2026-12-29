@@ -11,18 +11,17 @@ namespace Perihelion
 
 	int32 FHallSoundGenerator::OnGenerateAudio(float* const OutAudio, const int32 NumSamples)
 	{
-		FSoundOrder Order;
-
-		while (Line->Orders.Dequeue(Order))
+		if (Line->Orders.IsDirty())
 		{
-			if (Order.bPlays)
+			// The run is ended while the line still holds its sheet for this thread: once the next order is taken, the
+			// game thread may let the sheet go, and it is not for this thread to give its memory back.
+			Timeline.Stop();
+			Line->Orders.SwapReadBuffers();
+
+			if (const FSoundRun* const Asked = Line->Orders.Read().TryGet<FSoundRun>())
 			{
-				Run = Order.Run;
-				Timeline.Play(MoveTemp(Order.Cues), Order.Seconds);
-			}
-			else
-			{
-				Timeline.Stop();
+				Run = Asked->Run;
+				Timeline.Play(Asked->Sheet, Asked->Seconds);
 			}
 		}
 

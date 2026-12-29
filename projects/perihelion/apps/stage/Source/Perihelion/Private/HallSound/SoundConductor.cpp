@@ -18,8 +18,9 @@ namespace Perihelion
 		constexpr double LongestWait = 0.1;
 	}
 
-	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, TArray<FSoundCue> Cues) : Sound(&Sound), Cues(MoveTemp(Cues))
+	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, const TConstArrayView<FSoundCue> Cues) : Sound(&Sound)
 	{
+		Sound.Lay(Cues);
 	}
 
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)
@@ -43,7 +44,7 @@ namespace Perihelion
 
 		if (!bIsPlaying && bIsMoving && Moment.OpeningSeconds)
 		{
-			Sound->Play(Cues, Moment.Position());
+			Sound->Play(Moment.Position());
 			bIsPlaying = true;
 			bIsGivenUp = false;
 			LastHeard.Reset();

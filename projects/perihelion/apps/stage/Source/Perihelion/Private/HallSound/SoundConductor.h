@@ -38,9 +38,9 @@ namespace Perihelion
 		static constexpr double CorrectsBy = 0.1;
 
 		/**
-		 * Plays cues on the opening's clock over a component that is open.
+		 * Plays cues on the opening's clock over a component that is open, which they are laid out on once, here.
 		 */
-		FSoundConductor(UPerihelionHallSoundComponent& Sound, TArray<FSoundCue> Cues);
+		FSoundConductor(UPerihelionHallSoundComponent& Sound, TConstArrayView<FSoundCue> Cues);
 
 		/**
 		 * Has the sound follow what the desk does, and answers how far the desk is to move on in a frame that lasted
@@ -65,11 +65,6 @@ namespace Perihelion
 		 * What plays it. The stage owns both.
 		 */
 		TWeakObjectPtr<UPerihelionHallSoundComponent> Sound;
-
-		/**
-		 * What is heard in the opening.
-		 */
-		TArray<FSoundCue> Cues;
 
 		/**
 		 * How often the desk had jumped when the sound last followed it.

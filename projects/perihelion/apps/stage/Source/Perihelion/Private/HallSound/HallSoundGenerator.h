@@ -10,8 +10,9 @@ class FAudioDevice;
 namespace Perihelion
 {
 	/**
-	 * What the audio device asks for the hall's sound, one of its blocks at a time, on its own thread: takes the orders
-	 * that came since the last block, renders the timeline and says where on the device's clock it stands.
+	 * What the audio device asks for the hall's sound, one of its blocks at a time, on its own thread: takes the latest
+	 * order where one came since the last block, renders the timeline and says where on the device's clock it stands.
+	 * It takes no memory as it renders and gives none back.
 	 */
 	class FHallSoundGenerator final : public ISoundGenerator
 	{
@@ -43,7 +44,7 @@ namespace Perihelion
 		const FAudioDevice& Device;
 
 		/**
-		 * The way to and from the game thread.
+		 * The way to and from the game thread. It outlives the timeline, whose sheet it holds.
 		 */
 		TSharedRef<FSoundLine> Line;
 

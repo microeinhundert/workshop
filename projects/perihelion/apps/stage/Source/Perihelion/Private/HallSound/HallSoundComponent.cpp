@@ -94,7 +94,18 @@ void UPerihelionHallSoundComponent::Close()
 	Reverb = nullptr;
 }
 
-void UPerihelionHallSoundComponent::Play(const TConstArrayView<Perihelion::FSoundCue> Cues, const double Seconds)
+void UPerihelionHallSoundComponent::Lay(const TConstArrayView<Perihelion::FSoundCue> Cues)
+{
+	Laid = TArray<Perihelion::FSoundCue>(Cues);
+	Sheet.Reset();
+
+	if (const FAudioDevice* const Device = GetAudioDevice())
+	{
+		SheetAt(FMath::RoundToInt32(Device->GetSampleRate()));
+	}
+}
+
+void UPerihelionHallSoundComponent::Play(const double Seconds)
 {
 	using namespace Perihelion;
 
@@ -105,15 +116,7 @@ void UPerihelionHallSoundComponent::Play(const TConstArrayView<Perihelion::FSoun
 		return;
 	}
 
-	const int32 SampleRate = FMath::RoundToInt32(Device->GetSampleRate());
-	FSoundOrder Order{.Run = ++Run, .bPlays = true, .Seconds = Seconds};
-
-	for (const FSoundCue& Cue : Cues)
-	{
-		Order.Cues.Add({.Clip = SoundClips::AtRate(Cue.Clip, SampleRate), .Seconds = Cue.Seconds, .Gain = Cue.Gain});
-	}
-
-	Line->Orders.Enqueue(MoveTemp(Order));
+	Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), .Seconds = Seconds}));
 	StartedAt = Seconds;
 	Latency = OutputLatency::OfEngine(*Device) + (Device->IsNonRealtime() ? 0.0 : OutputLatency::OfHardware());
 }
@@ -122,7 +125,7 @@ void UPerihelionHallSoundComponent::Silence()
 {
 	if (StartedAt)
 	{
-		Line->Orders.Enqueue({.Run = Run});
+		Line->Orders.WriteAndSwap(Perihelion::FSoundOrder());
 		StartedAt.Reset();
 	}
 }
@@ -142,6 +145,16 @@ TOptional<double> UPerihelionHallSoundComponent::Heard() const
 	const double Moment = Reading.Moment + (Clock - Latency - Reading.Clock);
 
 	return Reading.Run == Run && Moment > *StartedAt ? Moment : TOptional<double>();
+}
+
+TSharedRef<const Perihelion::FSoundCueSheet> UPerihelionHallSoundComponent::SheetAt(const int32 SampleRate)
+{
+	if (!Sheet || Sheet->SampleRate() != SampleRate)
+	{
+		Sheet = MakeShared<const Perihelion::FSoundCueSheet>(Laid, SampleRate);
+	}
+
+	return Sheet.ToSharedRef();
 }
 
 ISoundGeneratorPtr UPerihelionHallSoundComponent::CreateSoundGenerator(const FSoundGeneratorInitParams& Parameters)

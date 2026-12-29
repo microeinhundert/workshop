@@ -1,38 +1,46 @@
 #pragma once
 
-#include "Containers/Queue.h"
 #include "Containers/TripleBuffer.h"
 #include "CoreMinimal.h"
+#include "Misc/TVariant.h"
 
 #include "HallSound/SoundCue.h"
 
 namespace Perihelion
 {
 	/**
-	 * What the game thread asks of the thread that renders the sound: to play cues from a moment on, or to be silent.
+	 * The order to be silent.
 	 */
-	struct FSoundOrder
+	struct FSoundSilence
+	{
+	};
+
+	/**
+	 * The order to play a sheet of cues from a moment on.
+	 */
+	struct FSoundRun
 	{
 		/**
-		 * The number of the run it starts; the run it ends where it plays nothing.
+		 * The number of the run, which its readings carry.
 		 */
 		uint32 Run = 0;
 
 		/**
-		 * Whether it starts a run.
+		 * What it plays.
 		 */
-		bool bPlays = false;
-
-		/**
-		 * What the run plays.
-		 */
-		TArray<FSoundCue> Cues;
+		TSharedRef<const FSoundCueSheet> Sheet;
 
 		/**
 		 * The moment of the opening it starts at, seconds.
 		 */
 		double Seconds = 0.0;
 	};
+
+	/**
+	 * What the game thread asks of the thread that renders the sound: to be silent, or to play a run. Only the latest
+	 * counts.
+	 */
+	using FSoundOrder = TVariant<FSoundSilence, FSoundRun>;
 
 	/**
 	 * Where the rendered sound stands: a moment of the opening against the audio device's own clock.
@@ -56,15 +64,17 @@ namespace Perihelion
 	};
 
 	/**
-	 * The two ways between the game thread and the thread that renders the sound, neither of which waits for the other:
-	 * orders one way, where the sound stands the other.
+	 * The two ways between the game thread and the thread that renders the sound, neither of which waits for the other
+	 * or takes or gives back memory on the rendering thread: the latest order one way, where the sound stands the
+	 * other. A sheet of cues stays in the line for as long as the rendering thread reads it, so it is the game thread
+	 * that lets the last of it go.
 	 */
 	struct FSoundLine
 	{
 		/**
-		 * The orders, which the game thread gives and the rendering thread takes in turn.
+		 * The latest order, which the game thread writes and the rendering thread reads.
 		 */
-		TQueue<FSoundOrder, EQueueMode::Spsc> Orders;
+		TTripleBuffer<FSoundOrder> Orders;
 
 		/**
 		 * The latest reading, which the rendering thread writes and the game thread reads.
