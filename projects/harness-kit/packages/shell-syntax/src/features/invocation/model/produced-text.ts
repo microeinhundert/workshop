@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Match, Option, pipe, Schema } from 'effect';
+import { Array, Function, Match, Option, pipe, Schema } from 'effect';
 
 import type { TextReader } from '#src/features/invocation/model/reading.ts';
 import { programName } from '#src/features/invocation/model/word-value.ts';
@@ -45,24 +45,27 @@ export const heldInput = (command: SimpleCommand, reader: TextReader) => {
 };
 
 /**
- * The text a command writes to its output when the line holds it: what `echo` or `printf` prints, or the input a
- * command such as `cat` reads from a heredoc or a here-string.
+ * The text a command writes to its output when the line holds it: what `echo` or `printf` prints, where the reader
+ * takes it to print its arguments as they are, or the input a command such as `cat` reads from a heredoc or a
+ * here-string.
  */
 export const producedText = (command: SimpleCommand, reader: TextReader) => {
   const texts = Array.map(command.words, reader.wordText);
+  const program = programName(Option.getOrElse(Array.head(texts), Function.constant('')));
+  const args = Array.drop(texts, 1);
 
-  return pipe(
-    Array.head(texts),
-    Option.flatMap((program) => {
-      return PRINTERS.lookup(programName(program));
-    }),
-    Option.map((print) => {
-      return print(Array.drop(texts, 1));
-    }),
-    Option.orElse(() => {
+  return Option.match(PRINTERS.lookup(program), {
+    onNone: () => {
       return heldInput(command, reader);
-    }),
-  );
+    },
+    onSome: (print) => {
+      if (!reader.printsPlainly(program, args)) {
+        return Option.none();
+      }
+
+      return Option.some(print(args));
+    },
+  });
 };
 
 /**

@@ -11,14 +11,15 @@ Claude Code calls a hook at fixed points of a session and reads its answer from 
 
 ## The hook events
 
-| Event              | When Claude Code calls it                     | What a Policy usually does there                                                          |
-| ------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `SessionStart`     | a session starts, resumes or is cleared       | checks the checkout and toolchain, adds context for the agent                             |
-| `UserPromptSubmit` | the person sends a prompt                     | refuses prompts while the toolchain is wrong, keeps the machine awake                     |
-| `PreToolUse`       | before every tool call the hook entry matches | checks a call against what Claude Code's rules cannot say, such as the name of a new file |
-| `PostToolUse`      | after a tool call                             | records what changed, formats an edited file, objects to a result                         |
-| `Stop`             | the agent wants to end its turn               | keeps it going until lint passes or the work is committed                                 |
-| `SubagentStop`     | a subagent wants to finish                    | the same, for subagents                                                                   |
+| Event                | When Claude Code calls it                     | What a Policy usually does there                                                          |
+| -------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `SessionStart`       | a session starts, resumes or is cleared       | checks the checkout and toolchain, adds context for the agent                             |
+| `UserPromptSubmit`   | the person sends a prompt                     | refuses prompts while the toolchain is wrong, keeps the machine awake                     |
+| `PreToolUse`         | before every tool call the hook entry matches | checks a call against what Claude Code's rules cannot say, such as the name of a new file |
+| `PostToolUse`        | after a tool call that succeeded              | records what changed, formats an edited file, objects to a result                         |
+| `PostToolUseFailure` | after a tool call that ran and failed         | tells the agent what to do about the error; no built-in Policy runs here                  |
+| `Stop`               | the agent wants to end its turn               | keeps it going until lint passes or the work is committed                                 |
+| `SubagentStop`       | a subagent wants to finish                    | the same, for subagents                                                                   |
 
 <Accordions>
 <Accordion title="The steps of one call in detail">
@@ -45,13 +46,13 @@ Every Policy answers with one [Decision](/docs/concepts/policies-and-decisions#d
 
 Claude Code reads each event differently, and the kit writes each Decision where that event shows it:
 
-| Event                  | A refusal                                               | Everything else                                                                                  |
-| ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `PreToolUse`           | the call is blocked; the agent reads the reason and fix | a question becomes Claude Code's permission prompt, and the agent reads it too; context is added |
-| `UserPromptSubmit`     | the prompt is refused, with the reason and fix          | context is added to the prompt; nothing at all when every Policy allows                          |
-| `PostToolUse`          | — (the call has run)                                    | an objection is shown to the agent as a block, beside any context                                |
-| `Stop`, `SubagentStop` | —                                                       | an objection keeps the agent working, with the reason and fix                                    |
-| `SessionStart`         | — (a session start is never blocked)                    | every message becomes text in the agent's context                                                |
+| Event                               | A refusal                                               | Everything else                                                                                  |
+| ----------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `PreToolUse`                        | the call is blocked; the agent reads the reason and fix | a question becomes Claude Code's permission prompt, and the agent reads it too; context is added |
+| `UserPromptSubmit`                  | the prompt is refused, with the reason and fix          | context is added to the prompt; nothing at all when every Policy allows                          |
+| `PostToolUse`, `PostToolUseFailure` | — (the call has run)                                    | an objection is shown to the agent as a block, beside any context                                |
+| `Stop`, `SubagentStop`              | —                                                       | an objection keeps the agent working, with the reason and fix                                    |
+| `SessionStart`                      | — (a session start is never blocked)                    | every message becomes text in the agent's context                                                |
 
 A refusal reads as the reason, then a line starting with `Fix:`:
 

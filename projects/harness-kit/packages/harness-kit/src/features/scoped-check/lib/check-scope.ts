@@ -1,28 +1,29 @@
-import { Array, Effect, FileSystem, Option, Stream } from 'effect';
+import { Array, Effect, FileSystem, Option, pipe, Stream } from 'effect';
 
 import { changedSince, diffBaseCommit, repositoryHead } from '#src/features/scoped-check/api/change-scope.ts';
 import type { DiffBase } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import { sessionStartTime, START_LINES } from '#src/features/scoped-check/model/transcript-start-time.ts';
-import type { StopInput } from '#src/features/session/lib/stop-check.ts';
+import { type StopInput, stoppingTranscript } from '#src/features/session/lib/stop-check.ts';
 
 /**
- * When the stop's session started, from the first lines of its transcript, streamed so that a long transcript is not
- * read whole; none when the transcript cannot be read or does not tell.
+ * When the agent of a transcript started, from its first lines, streamed so that a long transcript is not read whole;
+ * none when the transcript cannot be read or does not tell.
  */
-const transcriptStart = Effect.fnUntraced(function* (input: StopInput) {
+const transcriptStart = Effect.fnUntraced(function* (transcript: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const lines = yield* fileSystem.stream(input.transcriptPath).pipe(Stream.decodeText, Stream.splitLines, Stream.take(START_LINES), Stream.runCollect, Effect.orElseSucceed(Array.empty<string>));
+  const lines = yield* fileSystem.stream(transcript).pipe(Stream.decodeText, Stream.splitLines, Stream.take(START_LINES), Stream.runCollect, Effect.orElseSucceed(Array.empty<string>));
 
   return sessionStartTime(lines);
 });
 
 /**
  * The diff base of a stop: the commit the first of the given ways finds in the folder, `session-start` read from the
- * stop's transcript; none when no way finds one.
+ * transcript of the agent that stops (`stoppingTranscript`), so that a subagent answers for no commit from before it
+ * started; none when no way finds one.
  */
 export const stopDiffBase = Effect.fnUntraced(function* (root: string, bases: readonly DiffBase[], input: StopInput) {
-  const start = yield* transcriptStart(input);
+  const start = yield* pipe(stoppingTranscript(input), Option.map(transcriptStart), Effect.transposeOption, Effect.map(Option.flatten));
 
   return yield* diffBaseCommit(root, bases, start);
 });

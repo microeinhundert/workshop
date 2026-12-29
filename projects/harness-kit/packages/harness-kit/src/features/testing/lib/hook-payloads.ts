@@ -14,9 +14,9 @@ const SESSION = {
 };
 
 /**
- * The fields of a stand-in call of Bash with the given command.
+ * The fields a stand-in call of Bash with the given command has on every event of a tool call.
  */
-const bashCall = (command: string) => {
+const bashFields = (command: string) => {
   return {
     ...SESSION,
     toolInput: {
@@ -26,8 +26,17 @@ const bashCall = (command: string) => {
       raw: {},
     },
     toolName: 'Bash',
-    toolResponse: Option.none(),
     toolUseId: Option.none(),
+  };
+};
+
+/**
+ * The fields of a stand-in call of Bash with the given command, before it runs or after it succeeded.
+ */
+const bashCall = (command: string) => {
+  return {
+    ...bashFields(command),
+    toolResponse: Option.none(),
   };
 };
 
@@ -102,12 +111,20 @@ export const hookInputOf = Match.type<HookEvent>().pipe(
       ...bashCall('git status'),
     });
   }),
+  Match.when('PostToolUseFailure', () => {
+    return HookInputSchema.cases.PostToolUseFailure.make({
+      ...bashFields('git status'),
+      error: 'Exit code 128\nfatal: not a git repository',
+      isInterrupt: Option.some(false),
+    });
+  }),
   Match.when('Stop', () => {
     return stop(false);
   }),
   Match.when('SubagentStop', () => {
     return HookInputSchema.cases.SubagentStop.make({
       ...stopFields(false),
+      agentTranscriptPath: Option.none(),
     });
   }),
   Match.exhaustive,

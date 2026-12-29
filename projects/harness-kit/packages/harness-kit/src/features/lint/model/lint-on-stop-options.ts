@@ -6,7 +6,7 @@ import { FINDING_READERS_TEXT, FindingReaderNameSchema } from '#src/features/lin
 import { LINTER_PRESETS, LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
 import { FILES_PLACEHOLDER } from '#src/features/lint/model/linter.ts';
 import { presetDescription, presetToolFields, ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
-import { DiffBasesSchema, OUTPUT_LIMIT_FIELDS } from '#src/features/scoped-check/model/scoped-check-options.ts';
+import { DiffBasesSchema, OUTPUT_LIMIT_FIELDS, SubagentTypesSchema } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
@@ -134,6 +134,7 @@ export const LintOnStopOptionsSchema = Schema.Struct({
       description: "How each linter's output is shortened for the agent: at most `maxLines` lines of `maxLineChars` characters each.",
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  subagentTypes: SubagentTypesSchema,
   when: StopWhenSchema.annotate({
     description: 'When the linters run: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file that a linter takes; `always`, at every stop (the changes since the diff base still decide which linters run).',
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'touched'>('touched'))),

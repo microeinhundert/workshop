@@ -1,8 +1,9 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
+import type { ArgumentReader, Reading } from '#src/features/invocation/model/reading.ts';
 import { type Shell, withoutFunctions } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import { programName } from '#src/features/invocation/model/word-value.ts';
 import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
@@ -13,15 +14,29 @@ const CURRENT_SHELL_WRAPPERS = ['builtin', 'command', 'eval'];
 /**
  * The commands that run a script the walk does not read in the current shell, which may move it anywhere.
  */
-export const SOURCING = ['.', 'source'];
+const SOURCING = ['.', 'source'];
 
 /**
- * Whether every wrapper of a command runs what it wraps in the current shell.
+ * Whether a wrapper runs what it wraps in the current shell.
  */
-export const isInCurrentShell = (unwrapped: Unwrapped) => {
+export const wrapsInCurrentShell = (program: string) => {
+  return Array.contains(CURRENT_SHELL_WRAPPERS, program);
+};
+
+/**
+ * Whether a program runs a script the walk does not read in the current shell.
+ */
+export const isSourcing = (program: string) => {
+  return Array.contains(SOURCING, program);
+};
+
+/**
+ * Whether every wrapper of a command runs what it wraps in the current shell, as the reading takes them.
+ */
+export const isInCurrentShell = (unwrapped: Unwrapped, { sharesShell }: Reading) => {
   return Array.every(unwrapped.wrappers, ({ argv }) => {
     return Option.exists(Array.head(argv), (program) => {
-      return Array.contains(CURRENT_SHELL_WRAPPERS, programName(program));
+      return sharesShell(programName(program));
     });
   });
 };
@@ -49,43 +64,21 @@ export const builtinTaken = (unwrapped: Unwrapped) => {
  * Whether the script a wrapper runs is an `eval` in the current shell (behind `command` too), which sees the current
  * shell's functions and moves it; any other script runs in a child shell.
  */
-export const evaluatesHere = (unwrapped: Unwrapped) => {
+export const evaluatesHere = (unwrapped: Unwrapped, reading: Reading) => {
   const evaluates = Array.some(unwrapped.wrappers, ({ argv }) => {
     return Option.contains(Array.head(argv), 'eval');
   });
 
-  return evaluates && isInCurrentShell(unwrapped);
+  return evaluates && isInCurrentShell(unwrapped, reading);
 };
 
 /**
  * The script an `eval` in the current shell runs, as bash parses it: the values of its words joined with spaces, so
- * that `eval $X` runs the command `$X` holds; none for another wrapper's script, or where a word's value is unknown
- * (the walk then reads the words as written, and loses the shell after them).
+ * that `eval $X` runs the command `$X` holds; none where a word's value is unknown, so that the script it runs may do
+ * anything (the walk then reads the words as written, and loses the shell after them).
  */
-export const evaluatedText = (command: SimpleCommand, unwrapped: Unwrapped, lookup: VariableLookup) => {
-  return pipe(
-    Option.liftPredicate(unwrapped, evaluatesHere),
-    Option.flatMap(({ consumed }) => {
-      return pipe(
-        command.words,
-        Array.drop(consumed),
-        Array.map((word) => {
-          return wordValue(word, lookup);
-        }),
-        Option.all,
-      );
-    }),
-    Option.map(Array.join(' ')),
-  );
-};
-
-/**
- * Whether an `eval` joins a word whose value the walk does not know, so that the script it runs may do anything.
- */
-export const evaluatesUnread = (command: SimpleCommand, unwrapped: Unwrapped, lookup: VariableLookup) => {
-  return Array.some(Array.drop(command.words, unwrapped.consumed), (word) => {
-    return Option.isNone(wordValue(word, lookup));
-  });
+export const evaluatedText = (command: SimpleCommand, { consumed }: Unwrapped, argumentOf: ArgumentReader) => {
+  return pipe(command.words, Array.drop(consumed), Array.map(argumentOf), Option.all, Option.map(Array.join(' ')));
 };
 
 /**

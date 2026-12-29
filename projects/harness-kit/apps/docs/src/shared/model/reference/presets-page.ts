@@ -100,12 +100,18 @@ const formatterSection = (formatter: ReferenceFormatterPreset) => {
 const TOOL_FACTS_TEXT = `A preset does not run where the folder holds none of the files under "Only with". The agent reads "When missing" when the program is not installed, ${inlineCode('{install}')} as your package manager's install command.`;
 
 /**
+ * The counterpart of "Only with" for the formatter presets that need no file though their tool can be configured. Each
+ * tool also reads its configuration from a file whose presence says nothing (`package.json`, `pyproject.toml`).
+ */
+const UNMARKED_FORMATTERS_TEXT = `${inlineCode('prettier')} and ${inlineCode('ruff')} have no "Only with": each runs wherever its tool is installed, and formats with the tool's defaults where your project has no configuration for it. An entry's ${inlineCode('whenFile')} keeps one to configured projects.`;
+
+/**
  * The formatter presets' section: what `format-on-edit` runs for each.
  */
 const formattersSection = (reference: HarnessKitReference) => {
   const intro = `${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.`;
 
-  return Array.join(['## Formatter presets', intro, TOOL_FACTS_TEXT, ...Array.map(reference.presets.formatter, formatterSection)], '\n\n');
+  return Array.join(['## Formatter presets', intro, TOOL_FACTS_TEXT, UNMARKED_FORMATTERS_TEXT, ...Array.map(reference.presets.formatter, formatterSection)], '\n\n');
 };
 
 /**

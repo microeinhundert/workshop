@@ -3,7 +3,7 @@ import { Array, Console, Duration, Effect, Function, Match, Option, pipe, Result
 import { invalidInput, payloadEnvelope, payloadText } from '#src/features/hook/lib/hook-answer.ts';
 import { decideEach, type PolicyOutcome } from '#src/features/hook/lib/hook-dispatch.ts';
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
-import { decodeHookInput, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { decodeHookInput, type HookInput, isToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy } from '#src/features/hook/model/policy.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
@@ -37,7 +37,7 @@ const explainedInput = Effect.gen(function* () {
  */
 const callLine = (input: HookInput) => {
   const tool = pipe(
-    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])),
+    Option.liftPredicate(input, isToolUse),
     Option.match({
       onNone: Function.constant(''),
       onSome: (call) => {

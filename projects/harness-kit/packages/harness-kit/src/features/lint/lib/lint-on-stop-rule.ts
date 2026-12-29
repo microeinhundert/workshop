@@ -9,6 +9,7 @@ import type { LintOnStopOptions } from '#src/features/lint/model/lint-on-stop-op
 import type { Linter } from '#src/features/lint/model/linter.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { statusFiles } from '#src/features/scoped-check/api/change-scope.ts';
+import { inStoppingCheckout } from '#src/features/scoped-check/lib/stopping-checkout.ts';
 import { scopedStopAnswer } from '#src/features/session/lib/stop-check.ts';
 
 /**
@@ -22,17 +23,20 @@ const takenStatus = Effect.fnUntraced(function* (linters: readonly Linter[]) {
 });
 
 /**
- * The rule of `lint-on-stop` (`lint-on-stop-constructor.ts`): a stop check of the main agent's stops, keyed by the
- * entry's id, that remembers each linter apart. Its `when` option runs it in a session with no Touch.
+ * The rule of `lint-on-stop` (`lint-on-stop-constructor.ts`): a stop check, keyed by the entry's id, that remembers
+ * each linter apart and judges a subagent in the working copy it ends in. Its `when` option runs it in a session with
+ * no Touch.
  */
 export const lintOnStopRule = (options: LintOnStopOptions, entry: ConstructedEntry): RuleRun => {
   const linters = Array.map(options.linters, linterOf);
 
-  return scopedStopAnswer({
-    answer: answerLintOnStop(linters, options, entry),
-    changed: () => {
-      return takenStatus(linters);
-    },
-    when: options.when,
-  });
+  return inStoppingCheckout(
+    scopedStopAnswer({
+      answer: answerLintOnStop(linters, options, entry),
+      changed: () => {
+        return takenStatus(linters);
+      },
+      when: options.when,
+    }),
+  );
 };

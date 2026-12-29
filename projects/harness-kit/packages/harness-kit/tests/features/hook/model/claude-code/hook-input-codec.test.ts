@@ -217,12 +217,15 @@ describe('Hook input codec', () => {
 
   it.effect('reads the agent of a subagent stop and whether a stop hook already blocked', () => {
     return Effect.gen(function* () {
-      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"SubagentStop","stop_hook_active":true,"agent_id":"a1","agent_type":"verifier","last_assistant_message":"Done."}');
+      const input = yield* decodeHookInput(
+        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"SubagentStop","stop_hook_active":true,"agent_id":"a1","agent_type":"verifier","agent_transcript_path":"/tmp/t/subagents/agent-a1.jsonl","last_assistant_message":"Done."}',
+      );
 
       assert.deepStrictEqual(
         input,
         HookInputSchema.cases.SubagentStop.make({
           agentId: Option.some(AgentIdSchema.make('a1')),
+          agentTranscriptPath: Option.some('/tmp/t/subagents/agent-a1.jsonl'),
           agentType: Option.some('verifier'),
           cwd: '/work/repo',
           lastAssistantMessage: Option.some('Done.'),
@@ -243,7 +246,7 @@ describe('Hook input codec', () => {
   });
 
   it('names every event the codec reads, in name order', () => {
-    assert.deepStrictEqual(HookEventSchema.literals, ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit']);
+    assert.deepStrictEqual(HookEventSchema.literals, ['PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit']);
   });
 
   it.effect('reads the event of a payload that lacks the rest', () => {

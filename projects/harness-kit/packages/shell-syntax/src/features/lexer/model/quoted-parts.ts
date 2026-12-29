@@ -197,9 +197,10 @@ const lexExpandedPart = (lexer: Lexer, reading: ExpandedText): Option.Option<Dou
 };
 
 /**
- * A double-quoted string, `"…"`, in which expansions and substitutions still run.
+ * A double-quoted string, `"…"`, in which expansions and substitutions still run; `translated` tells whether a dollar
+ * sign stood before the quote (`$"…"`), which the lexer is past.
  */
-export const lexDoubleQuoted = (lexer: Lexer) => {
+export const lexDoubleQuoted = (lexer: Lexer, translated: boolean) => {
   const start = position(lexer);
 
   advance(lexer, 1);
@@ -217,6 +218,7 @@ export const lexDoubleQuoted = (lexer: Lexer) => {
   return DoubleQuoted.make({
     parts,
     span: spanFrom(lexer, start),
+    translated,
   });
 };
 
