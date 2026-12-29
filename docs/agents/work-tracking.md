@@ -30,8 +30,8 @@ A subagent takes none of these steps but the building and checking it was briefe
 3. **Open the pull request** against the base, ready for review, since CI skips a draft. Its title has [the form of a commit's subject](../conventions/commits.md). Its body (the `pr` skill) lists the decisions you made, what is unverified, and each check's last line with its time; the slowest gets a ticket.
    - **Every visual change shows a screenshot before and one after**, of the same screen at the same size, however small it is and also below the first screen. The one before comes from the base.
      - Commit the pictures and remove them in the next commit: a link by the first commit's id holds.
-     - Embed each as `![<what it shows>](<repository URL>/blob/<commit>/<path>?raw=true)`, never as an `<img>` tag, which arrives escaped and shows as text; side by side they go in a table.
-     - After every edit of the body, count what renders: `gh api -H "Accept: application/vnd.github.full+json" repos/<owner>/<repository>/pulls/<n> --jq .body_html | grep -o "<img" | wc -l`.
+     - Embed each as `![<what it shows>](<repository URL>/blob/<commit>/<path>?raw=true)`, then count what renders: `gh api -H "Accept: application/vnd.github.full+json" repos/<owner>/<repository>/pulls/<n> --jq .body_html | grep -o "<img" | wc -l`.
+     - A cloud session's GitHub proxy can turn embeds into text. Do not work around it: link each picture, before beside after in a table.
    - **It links the Claude session that made it**, where the session has an address (`https://claude.ai/code/session_…`).
    - **It ends with a line for every issue it touches**: `Closes #<n>`, or `Part of #<n>: <what is still missing>`.
 4. **Watch the pull request until it is merged or closed.** End your turn while you wait, and be woken, never poll.
