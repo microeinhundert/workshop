@@ -32,11 +32,11 @@ const PRESETS_GUIDE: Guide = {
 };
 
 /**
- * The guide that builds pictures for the screens and stores them as presets.
+ * The guide that stores and removes the pictures of the screens.
  */
-const PICTURES_GUIDE: Guide = {
-  page: 'visuals/pictures',
-  says: 'Make your own pictures',
+const SCREEN_PRESETS_GUIDE: Guide = {
+  page: 'visuals/screen-presets',
+  says: 'Store a picture',
 };
 
 /**
@@ -66,7 +66,7 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
   },
   RemoveColorPresets: PRESETS_GUIDE,
   RemoveScreenDrawings: DRAWINGS_GUIDE,
-  RemoveScreenPresets: PICTURES_GUIDE,
+  RemoveScreenPresets: SCREEN_PRESETS_GUIDE,
   SetColorPresets: PRESETS_GUIDE,
   SetFixtures: {
     page: 'lights/heads',
@@ -85,8 +85,11 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     says: 'Draw with the pixel lines',
   },
   SetScreenDrawings: DRAWINGS_GUIDE,
-  SetScreenPresets: PICTURES_GUIDE,
-  SetScreens: PICTURES_GUIDE,
+  SetScreenPresets: SCREEN_PRESETS_GUIDE,
+  SetScreens: {
+    page: 'visuals/pictures',
+    says: 'Make your own pictures',
+  },
   SetShow: {
     page: 'lights/show',
     says: 'Program the whole Stage',
@@ -181,7 +184,7 @@ const leftOutOf = (repeated: readonly StageField[]) => {
 /**
  * What a command with anything wrong in it answers.
  */
-const REFUSAL = 'A command with anything in it that the Stage does not take answers 403 and changes nothing, as [What the Stage refuses](/docs/remote-control/refusals) shows.';
+const REFUSAL = 'A command with anything in it that the Stage does not take answers 403 and changes nothing, as [When a request is refused](/docs/remote-control/requests#when-a-request-is-refused) shows.';
 
 /**
  * What a command takes and answers, as the blocks of its page: its fields, the values

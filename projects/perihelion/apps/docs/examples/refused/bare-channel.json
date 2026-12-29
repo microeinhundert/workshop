@@ -1,0 +1,14 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {
+          "Parameters": { "Dimmer": 1 }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

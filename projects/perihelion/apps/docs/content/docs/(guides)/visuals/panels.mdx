@@ -1,0 +1,87 @@
+---
+title: Choose the panels
+description: Show a picture on the wall alone, give every panel its own, send a movement across them, and bring a picture in on the beat.
+---
+
+A picture of yours covers all 39 panels unless you say which. Panels you do not name keep what they show, so you can give the wall one picture and the Rails another.
+
+These fields stand beside `Layers`, in an entry of `Uses` of `SetScreens`. [Make your own pictures](/docs/visuals/pictures) shows what goes into `Layers`.
+
+## Name them
+
+`Surfaces` names the panels: `Wall`, `Wings`, `Booth`, `Rails`, `Battens` or `All`.
+
+`Frame` decides how they share the picture:
+
+- **`Canvas`** lays one picture behind all of them, and each panel shows the part where it hangs.
+- **`Panel`** gives every panel a whole picture of its own.
+
+`Fit` says how the picture stands in that frame. Without it, the picture fills the frame in the frame's own proportions. [The reference](/docs/reference/set-screens#values-of-fit) lists the others.
+
+## Send a movement across the panels
+
+With a picture on each, `PhaseAcross` lets the last panel run behind the first, so the movement travels. This sends a flash over the four banks of battens, from the Stage into the hall, once every eight beats:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/run-a-flash-down-the-hall.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="run-a-flash-down-the-hall.ts"'>../../../../examples/client/run-a-flash-down-the-hall.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --surfaces battens --order cells --frame panel --phase-across 270 --layer '{"name": "Flash", "generator": "flash", "beats": 8}'
+```
+
+</Tab>
+</Tabs>
+
+A cycle is 360°. Over four banks, 270 puts each a quarter behind the one before it.
+
+The panels count from the audience's left, and `Order` `Cells` counts the battens by their banks instead. The other [selection rules](/docs/lights/selection-rules) work here too.
+
+## Bring it in on the beat
+
+A picture cuts in at once unless you give it a `Crossing`. This one waits for the next bar and fades to clouds over eight beats:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/fade-to-smoke.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fade-to-smoke.ts"'>../../../../examples/client/fade-to-smoke.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Clouds", "generator": "smoke"}' --crossing cross --crossing-beats 8 --crossing-start bar
+```
+
+</Tab>
+</Tabs>
+
+- **`Cross`** fades over the picture before it.
+- **`Dip`** goes through black.
+- **`Wipe`** passes over from the left.
+- **`Iris`** opens a circle from the centre.
+
+A layer the panels showed already carries on from where its cycle was. To start every cycle with the Show's clock instead, set `bIsResynced`.
+
+## Read them from behind
+
+The screens on the flown battens show the picture on their backs too, the right way round for whoever stands behind them. Set `bIsBackFlipped` to `false` to see it mirrored, as if the panel were clear.
+
+## Related
+
+- [Store a picture](/docs/visuals/screen-presets), the next step
+- [SetScreens in the API reference](/docs/reference/set-screens)

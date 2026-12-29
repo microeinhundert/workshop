@@ -1,0 +1,87 @@
+---
+title: The command line
+description: Drive the running Stage from a shell, with one command a request, and read its state in a script.
+---
+
+`npm run unreal:remote` sends one request to the running Stage and prints what came of it. Use it to try a value, or in a script.
+
+## Run it
+
+Go to the Stage's folder and put the command after `--`:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-view --view crane
+```
+
+```text title="Output"
+showing crane
+```
+
+From the root of the repository, add the workspace:
+
+```sh
+npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- set-view --view crane
+```
+
+## The commands
+
+Each function of the Stage has one, such as `set-view` for `SetView`. Three more only print:
+
+| Command        | What it prints                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| `watch`        | [The state](/docs/remote-control/state#follow-it) each time it changes, until you press Ctrl-C |
+| `get-property` | [One value of the state](/docs/remote-control/state#read-one-value)                            |
+| `info`         | The routes Unreal has                                                                          |
+
+`--help` lists them all, and after a command its flags with their ranges:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- --help
+npm run unreal:remote -- set-fixtures --help
+```
+
+[The command line in the API reference](/docs/reference/command-line) shows the same.
+
+## The flags
+
+Each flag is a field of the request in lower case with hyphens: `RotatingGobo` is `--rotating-gobo`, and `FlownFront` is `flown-front`.
+
+The channels of `set-fixtures` and `set-lasers` take three forms:
+
+| You write                    | The channel gets                                                     |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `--dimmer 0.5`               | One value                                                            |
+| `--dimmer 0/1`               | [A spread](/docs/lights/selection-rules), its values apart by `/`    |
+| `--dimmer '{"phaser": {…}}'` | [A phaser or a swing](/docs/lights/phasers), as the client writes it |
+
+Write a value that starts with a minus after an equals sign: `--pan=-60`.
+
+- **`--layer`** of `set-screens` takes a layer whole, as JSON with [the client's names](/docs/clients/client#how-its-names-differ). [Make your own pictures](/docs/visuals/pictures) has some to copy.
+- **`--svg`** of `set-screen-drawings` takes [a drawing](/docs/visuals/drawings) as the path of a file, from the Stage's folder or whole.
+- **`--websocket`** sends any command [over WebSocket](/docs/remote-control/websocket) instead of HTTP.
+
+## Read the state into a script
+
+`get-state` prints one line of JSON, with the client's names. This prints the Act that plays:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run --silent unreal:remote -- get-state | jq .act
+```
+
+`--silent` keeps npm's own lines out of the pipe.
+
+## Exit codes
+
+| Exit code | What happened                                                                  |
+| --------- | ------------------------------------------------------------------------------ |
+| 0         | The Stage took the request.                                                    |
+| 1         | It did not, or the command was written wrong. The reason is on standard error. |
+
+For a wrong flag or value the reason is the last line, below the command's help.
+
+A command that can make the hall flash prints a second line when [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) leaves a flash out, or while the Stage is still looking. It ends with 0 all the same.
+
+## What it does not do
+
+- A command programs one head, one group, one truss, one set of projectors, one set of strobes, one stretch of the pixel lines or one picture on the screens, or stores one drawing. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
+- `set-show` has flags for the fields a person sets by hand. The Cue, the bar and the Phrase have none.

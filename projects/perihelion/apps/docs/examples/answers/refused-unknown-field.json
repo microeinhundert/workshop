@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Fixtures[0].Parameters.Dimmer.Dimmer is no field of PerihelionNumbers.",
+  "field": "Command.Fixtures[0].Parameters.Dimmer.Dimmer"
+}

@@ -1,9 +1,9 @@
 ---
 title: Program the moving heads
-description: Aim a head, light and colour it, and put gobos, prisms and blades in its beam.
+description: Aim a head, turn it on, colour a whole group, make it strobe, and change several groups in one request.
 ---
 
-`SetFixtures` takes a list of entries. Each names some heads and the channels to set on them. [The Rig](/docs/lights/the-rig) shows how to name them.
+`SetFixtures` takes a list of entries. Each names some heads and the channels to set on them. [Name the lights](/docs/lights/the-rig) shows the groups.
 
 ## Aim a head and turn it on
 
@@ -29,10 +29,11 @@ npm run unreal:remote -- set-fixtures --group rails --index 3 --pan 30 --tilt 45
 </Tab>
 </Tabs>
 
-- **Pan** turns the head about its base. 0 faces the audience.
-- **Tilt** leans it away from its base. 0 points straight out of the base, so **down** for a head that hangs and **up** for one that stands, and 90 is level. The head stops at 135.
+- **`Pan`** turns the head about its base. 0 faces the audience.
+- **`Tilt`** leans it away from its base. 0 points straight out of the base, so **down** for a head that hangs and **up** for one that stands, and 90 is level. The head stops at 135.
+- **`Dimmer`** is how bright it is, from 0 to 1.
 
-The head travels there as fast as a real one does, up to about 185° a second in Pan and 110° in Tilt. To move it slowly, set `MoveSpeed`.
+The head travels there as fast as a real one does, up to about 185° a second in Pan and 110° in Tilt. To slow it down, set `MoveSpeed` under 1.
 
 ## Colour a whole group
 
@@ -58,88 +59,13 @@ npm run unreal:remote -- set-fixtures --group rails --dimmer 1 --zoom 10 --color
 </Tab>
 </Tabs>
 
-A colour is linear red, green and blue from 0 to 1. The Stage ignores `A`. It sets the hue and leaves the brightness to the Dimmer, so a dark red and a bright red look alike: use `Dimmer` to make it darker. The light goes by the square of the Dimmer, as on a real head: 0.5 gives a quarter of the light, which looks about half as bright.
+`Color` sets the hue alone. A dark red and a bright red look alike, so use `Dimmer` to make it darker. The light goes by the square of the Dimmer, as on a real head: 0.5 gives a quarter of the light, which looks about half as bright.
 
-## Shape the beam
+Other ways to a colour:
 
-Set one of these on a head that is lit:
-
-<Looks>
-  <Look name="head-open" title="Open" fields='"Zoom": {"Values": [14]}'>
-    A clean pool of light. Zoom sets its width.
-  </Look>
-  <Look name="head-iris" title="Iris" fields='"Iris": {"Values": [0.3]}'>
-    Closes the beam to a smaller circle.
-  </Look>
-  <Look name="head-rotating-leaves" title="Rotating gobo" fields='"RotatingGobo": {"Values": [3]}'>
-    Puts an image in the beam. Give it a speed and it turns.
-  </Look>
-  <Look name="head-static-dots" title="Static gobo" fields='"StaticGobo": {"Values": [3]}'>
-    The second wheel, with images of its own.
-  </Look>
-  <Look name="head-prism-circular" title="Prism" fields='"Prism": {"Prism": "Circular"}'>
-    Shows the gobo three times over. Here the slashes, gobo 2.
-  </Look>
-  <Look name="head-animation" title="Animation wheel" fields='"AnimationWheel": {"Values": [1]}'>
-    A ragged disc across the beam. Turning, it looks like water or fire.
-  </Look>
-  <Look name="head-blades" title="Framing blades" fields='"Framing": [{"Insertion": {"Values": [0.45]}, "Angle": {"Values": [20]}}]'>
-    Up to four blades cut straight edges. `Framing` is a plain list, the top blade first.
-  </Look>
-  <Look name="head-colour-split" title="Split colour" fields='"ColorWheel": {"Values": [1.5]}'>
-    Halfway between two slots of the colour wheel shows both.
-  </Look>
-</Looks>
-
-An image is sharp at `FocusDistance` and soft before and behind it.
-
-A beam ends on the first solid thing it meets and passes through every gap, so a truss in its way throws stripes. The fog of a CO2 jet and the smoke of a smoke machine take part of it: they light up and the beam is weaker behind them.
-
-The rotating gobo as a whole request:
-
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
-
-<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/leaves-on-the-deck.json</include>
-
-</Tab>
-<Tab value="Client">
-
-<include meta='title="leaves-on-the-deck.ts"'>../../../../examples/client/leaves-on-the-deck.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-fixtures --group rear-truss --index 40 --pan 0 --tilt 15 --zoom 14 --focus-distance 17 --dimmer 1 --shutter 1 --rotating-gobo 3 --rotating-gobo-angle 30
-```
-
-</Tab>
-</Tabs>
-
-## Make a wash
-
-Open the zoom and put the heavy frost in. The frost softens the beam until it has no edge:
-
-<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
-<Tab value="JSON">
-
-<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/make-a-wash.json</include>
-
-</Tab>
-<Tab value="Client">
-
-<include meta='title="make-a-wash.ts"'>../../../../examples/client/make-a-wash.ts</include>
-
-</Tab>
-<Tab value="Shell">
-
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-fixtures --group flown-front --zoom 45 --heavy-frost 1 --dimmer 0.4
-```
-
-</Tab>
-</Tabs>
+- **`ColorWheel`** takes one of the head's five coloured glasses, or [two at once](/docs/lights/beams#change-the-beam).
+- **`Cyan`**, **`Magenta`** and **`Yellow`** are the three filters `Color` works with, for a program that thinks in them.
+- **`Cto`** warms white light up, from daylight at 0 to a warm lamp at 1.
 
 ## Strobe
 
@@ -165,9 +91,11 @@ npm run unreal:remote -- set-fixtures --group apron --shutter-mode strobe --stro
 </Tab>
 </Tabs>
 
-The Stage plays at most three flashes a second, and five in any five seconds, whatever rate you set: [the limit on flicker](/docs/lights/flicker-limit) says how. The answer's `FlashForecast` tells you whether it leaves flashes out. For one flash over the whole hall, use [the strobes](/docs/lights/strobes).
+- **`Strobe`** flashes evenly, and **`RandomStrobe`** at irregular moments.
+- **`PulseOpen`** opens slowly and snaps closed. **`PulseClose`** snaps open and closes slowly.
+- **`Steady`** stops it.
 
-Set the mode back to `steady` to stop, or release the channel.
+The Stage plays three flashes a second at most, whatever rate you set. [The limit on flicker](/docs/lights/flicker-limit) says why, and how to see what it left out. For one flash over the whole hall, use [the strobes](/docs/lights/strobes).
 
 ## Program several groups at once
 
@@ -175,18 +103,14 @@ Put several entries in one request and they all change in the same frame. Entrie
 
 For every second head, a gradient or two mirrored halves you need no list of heads: [spread values over the group](/docs/lights/selection-rules) in one entry.
 
-## What goes wrong
+## When something goes wrong
 
-- **The head stays dark.** The Shutter may be closed or the Dimmer at 0 in the Show. Set `"Shutter": {"Values": [1]}` and `Dimmer` yourself.
-- **The gobo stays while the Show changes it on other heads.** You hold the head's Dimmer or Shutter, so it keeps the gobo it had. Send `RotatingGobo` with the one you want, 0 for none.
-- **Some heads throw a plain disc instead of their gobo.** The heads show 64 different images at once. Heads share one when their gobos, angles, prisms and blades are the same, and each difference makes another. `HeadsWithoutImage` in the [state](/docs/remote-control/state) counts the heads that go without. Give them fewer gobos, or turn the heads of a group together.
-- **The request answers 403 and names `Index`.** The group has fewer heads than you counted. The message says how many.
-- **The request answers 403 and says "is a number, not an object".** You wrote `"Dimmer": 1`. Write `"Dimmer": {"Values": [1]}`: a channel takes [several values](/docs/lights/selection-rules) or [a phaser](/docs/lights/phasers) as well.
+- **The head stays dark.** Its Shutter may be closed in the Show, or its Dimmer at 0. Set `"Shutter": {"Values": [1]}` and `Dimmer` yourself.
+- **The gobo stays while the Show changes it on other heads.** You hold the head's Dimmer or Shutter, so it [keeps the gobo it had](/docs/lights/playback-and-programmer#your-values-win-field-by-field). Send `RotatingGobo` with the one you want, 0 for none.
+- **403, `past the last head`.** The group has [fewer heads than you counted](/docs/lights/the-rig#name-one-head-or-many).
+- **403, `is a number, not an object`.** A channel takes [a list of values](/docs/remote-control/requests#repeat-the-name-of-a-field).
 
 ## Related
 
+- [Shape a beam](/docs/lights/beams), for zoom, gobos, prisms, blades and washes
 - [SetFixtures in the API reference](/docs/reference/set-fixtures), with every channel and its range
-- [Spread values over a group](/docs/lights/selection-rules)
-- [Chases and waves](/docs/lights/phasers)
-- [Playback and the Programmer](/docs/lights/playback-and-programmer)
-- [Fly the trusses](/docs/lights/trusses)

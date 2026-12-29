@@ -3,13 +3,11 @@ title: Playback and the Programmer
 description: Why what you set wins over the Show, how long it stays, and how to give it back.
 ---
 
-The Stage has a Desk that works like a lighting console. **Playback** plays the built-in Show. What you send goes into the **Programmer**, which wins over Playback until you release it.
+What you send wins over the Show, field by field, until you release it. The Stage does this as a lighting desk does: **Playback** plays the Show, and the **Programmer** holds what you sent on top of it.
 
 ## Your values win field by field
 
 Dim the Rails and they go dark, but they keep swinging: you programmed the Dimmer, so Playback still plays their Pan, Tilt and colour. Program the Pan as well and they stop turning too.
-
-This works the same everywhere:
 
 - A field you send again replaces the value you sent before.
 - A field you leave out keeps the value it has.
@@ -20,29 +18,21 @@ Two things work differently:
 - **A [picture of your own](/docs/visuals/pictures) on the screens.** You send it whole, and it replaces the one its panels had.
 - **The rotating gobo of a head you light yourself.** While you hold a head's Dimmer or Shutter, it keeps the gobo it had when you took hold. The Show changes gobos while its own heads are dark, and in your light you would see them pass. Send `RotatingGobo` to choose one yourself.
 
-## Seven channels
+## Give it back
 
-What you program lands in one of seven channels:
+What you program lands in one of seven channels, and you release a channel as a whole:
 
-| Channel      | You program it with |
-| ------------ | ------------------- |
-| `Show`       | `SetShow`           |
-| `Fixtures`   | `SetFixtures`       |
-| `Trusses`    | `SetTrusses`        |
-| `Lasers`     | `SetLasers`         |
-| `Strobes`    | `SetStrobes`        |
-| `PixelLines` | `SetPixelLines`     |
-| `Screens`    | `SetScreens`        |
+| Channel      | Holds what you sent with |
+| ------------ | ------------------------ |
+| `Show`       | `SetShow`                |
+| `Fixtures`   | `SetFixtures`            |
+| `Trusses`    | `SetTrusses`             |
+| `Lasers`     | `SetLasers`              |
+| `Strobes`    | `SetStrobes`             |
+| `PixelLines` | `SetPixelLines`          |
+| `Screens`    | `SetScreens`             |
 
-The camera, the transport, your [colour presets](/docs/lights/presets), your [screen presets](/docs/visuals/pictures#keep-a-picture-under-a-name) and your [drawings](/docs/visuals/drawings) belong to no channel. They stay as you set them, and releasing does not touch them.
-
-## The Show follows your Show channel
-
-`SetShow` changes what everything else is worked out from. Program the Act and Playback plays that Act's Looks on every head you have not programmed. Program the palette and every one of those heads takes the new colours. What you then set with `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines` and `SetScreens` goes on top.
-
-## Give a channel back
-
-`Release` clears everything the Programmer holds on the channels you name, and Playback plays them again from where the Show stands:
+This gives back all the heads, and Playback plays them again from where the Show stands:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -64,11 +54,41 @@ npm run unreal:remote -- release --channel fixtures
 </Tab>
 </Tabs>
 
-Leave `Channels` out to release all seven. There is no way to release a single field or a single head: release the channel and program the rest again.
+Leave `Channels` out to release all seven:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/release-everything.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="release-everything.ts"'>../../../../examples/client/release-everything.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- release
+```
+
+</Tab>
+</Tabs>
+
+You cannot release a single field or a single head: release the channel and program the rest again.
 
 <Callout title="Nothing releases itself" type="warn">
   Your values stay when your program ends. If the Stage looks stuck, release every channel.
 </Callout>
+
+### What a release leaves alone
+
+The camera, the moment of the Show, your [colour presets](/docs/lights/presets), your [screen presets](/docs/visuals/screen-presets) and your [drawings](/docs/visuals/drawings) belong to no channel. They stay as you set them.
+
+## Change the Show under your values
+
+`SetShow` changes what everything else is worked out from. Program the Act, and Playback plays that Act on every head you have not programmed. Program the two colours of the Show, and every one of those heads takes them. What you set with the other functions stays on top.
 
 ## See who is playing
 
@@ -76,5 +96,5 @@ Leave `Channels` out to release all seven. There is no way to release a single f
 
 ## Related
 
+- [Move the Show and choose a View](/docs/lights/transport-and-views), the next step
 - [Release in the API reference](/docs/reference/release)
-- [Program the moving heads](/docs/lights/heads)

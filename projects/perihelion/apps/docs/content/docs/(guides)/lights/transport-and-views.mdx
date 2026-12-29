@@ -1,9 +1,9 @@
 ---
 title: Move the Show and choose a View
-description: Jump to a moment, hold it or change its speed, and watch from one of seven places.
+description: Hold a moment of the Show, play it on or faster, and watch from one of seven places.
 ---
 
-The **transport** is where the Show stands on its 90 seconds. A **View** is where you watch it from. Neither is part of the Programmer: they stay as you set them, and `Release` leaves them alone.
+The Show runs for 90 seconds in six Acts. You can jump to any moment, hold it while you work on it, and choose where you watch from. These settings belong to no channel, so `Release` leaves them alone.
 
 ## Hold a moment
 
@@ -26,18 +26,48 @@ This jumps to 16.25 seconds and stays there:
 npm run unreal:remote -- set-transport --time 16.25
 ```
 
+```text title="Output"
+moved to 16.25 s
+```
+
 </Tab>
 </Tabs>
 
-Everything lands where the Show would have it at that moment, trusses included. The Rig's devices run on while the Show is held: a strobe keeps flashing and a gobo keeps turning.
+Everything lands where the Show would have it at that moment, trusses included. What turns or flashes by itself runs on: a strobe keeps flashing and a gobo keeps turning.
+
+A moment past the end starts over, so 100 is 10 seconds in.
 
 <Callout title="Send every field you care about" type="warn">
-  A field you leave out of `SetTransport` or `SetView` goes back to its default. It does not keep the value it had. The [client](/docs/clients/client) asks you for every field of the two, so this cannot happen there.
+  A field you leave out of `SetTransport` or `SetView` goes back to its default. It does not keep the value it had. So does a flag you leave out in the shell. The [client](/docs/clients/client) asks you for every field of the two.
 </Callout>
+
+## Play it from the start
+
+Set `bIsPlaying` to `true`, and the Show plays on from the moment you give:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/play-from-the-start.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="play-from-the-start.ts"'>../../../../examples/client/play-from-the-start.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-transport --time 0 --playing
+```
+
+</Tab>
+</Tabs>
 
 ## Play it faster or slower
 
-Set `bIsPlaying` to `true` and `Rate` to a multiple of real time. The Show is written at 128 BPM, so a track at 120 BPM needs a rate of 120/128, which is 0.9375. This plays it from the start at that rate:
+`Rate` is a multiple of real time. The Show is written at 128 BPM, so a track at 120 BPM needs a rate of 120/128, which is 0.9375:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -58,6 +88,8 @@ npm run unreal:remote -- set-transport --time 0 --playing --rate 0.9375
 
 </Tab>
 </Tabs>
+
+If the tempo of your track changes, [send the beat instead](/docs/lights/show#follow-a-track).
 
 ## Skip to the next Act
 
@@ -85,6 +117,8 @@ npm run unreal:remote -- next-act
 
 ## Watch from another place
 
+This cuts to the crane and brings the picture closer:
+
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
 
@@ -104,6 +138,8 @@ npm run unreal:remote -- set-view --view crane --zoom 1.5
 
 </Tab>
 </Tabs>
+
+`Yaw` and `Pitch` turn the camera from where the View points it, and `Zoom` brings it closer. These are the seven Views:
 
 <Looks>
   <Look name="view-floor" title="Floor">
@@ -129,17 +165,15 @@ npm run unreal:remote -- set-view --view crane --zoom 1.5
   </Look>
 </Looks>
 
-`Yaw` and `Pitch` turn the camera from where the View points it, and `Zoom` brings it closer.
+### Why a View looks brighter than another
 
-## How a View is exposed
-
-Each View has a camera of its own, set for what it frames. The Booth and the Hall look at a dark audience, so they let in more light than the Floor, which looks at the LED wall.
+Each View has a camera set for what it frames. The Booth and the Hall look at a dark audience, so they let in more light than the Floor, which looks at the LED wall.
 
 The cameras follow the Show. They open up in the dark Acts and close again before the bright ones, over a few seconds. The InCrowd and FrontRow Views see as a person does: they get used to the dark slowly, and the drop dazzles them for a moment.
 
-A change of View is a cut, with the new View already set. You cannot set the exposure from outside yet, so to see more of a dark hall, put more light in it.
+You cannot set the exposure. To see more of a dark hall, put more light in it.
 
 ## Related
 
+- [Program the moving heads](/docs/lights/heads), the next step
 - [SetTransport](/docs/reference/set-transport), [NextAct](/docs/reference/next-act) and [SetView](/docs/reference/set-view) in the API reference
-- [Follow a track](/docs/lights/show#follow-a-track), when the beat comes from your player

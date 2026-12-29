@@ -1,0 +1,10 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [{ "Surfaces": "Wall" }]
+    }
+  },
+  "generateTransaction": false
+}
