@@ -209,27 +209,6 @@ describe('Comment findings', () => {
     assert.deepStrictEqual(found, ['12 comment-width: the comment is wider than 120 columns, an indenting tab as 4: wrap it.']);
   });
 
-  it('reports a paragraph that ends in a stray word, and passes one whose last line is half as wide', () => {
-    const found = reportedRules(
-      'Plume.cpp',
-      unindent`
-        /**
-         * The haze that hangs in the hall and under the
-         * roof.
-         */
-        static void Rise();
-
-        /**
-         * The haze that hangs in the hall and under the
-         * roof of it, and the wind that moves it.
-         */
-        static void Fall();
-      `,
-    );
-
-    assert.deepStrictEqual(found, ['3 comment-balance']);
-  });
-
   it('leaves a directive, a commented argument and the text of a string alone', () => {
     const found = reportedRules(
       'Plume.cpp',

@@ -3,8 +3,8 @@ import { Array, Function, Number, Option, pipe, Predicate, String, Tuple } from 
 import { type CommentLine, fillWords, type KindedLine, type LineKind, markerOf, type Unit, unitsOf, wordsOf } from './comment-units.ts';
 
 /**
- * The width a comment line stays within, frame included: the width the prose of the repository is wrapped at, which the
- * formatter does not enforce for comments.
+ * The width a comment line stays within, frame included: the width the prose of
+ * the repository is wrapped at, which the formatter does not enforce for comments.
  */
 export const COMMENT_WIDTH = 120;
 
@@ -71,8 +71,8 @@ const openingOf = (unit: Unit, kinded: KindedLine): string => {
 };
 
 /**
- * Whether a line of a fillable unit is past the width and a break could shorten it: it holds two words or more, and its
- * first word fits beside what stands before it.
+ * Whether a line of a fillable unit is past the width and a break could shorten it:
+ * it holds two words or more, and its first word fits beside what stands before it.
  */
 const isBreakable = (unit: Unit, kinded: KindedLine): boolean => {
   if (String.length(physical(kinded.line)) <= COMMENT_WIDTH) {
@@ -117,8 +117,8 @@ export const overWidthLines = (lines: readonly CommentLine[]): readonly number[]
 };
 
 /**
- * How many of the words of a filling, from the first, fit on its next line within a width: at least one, since a word
- * wider than a line stands on one of its own.
+ * How many of the words of a filling, from the first, fit on its next line within
+ * a width: at least one, since a word wider than a line stands on one of its own.
  */
 const wordsThatFit = ({ opening, words }: Filling, limit: number): number => {
   const widths = Array.scan(words, String.length(opening) - 1, (width, word) => {
@@ -180,8 +180,8 @@ const fillUnit = (unit: Unit, first: KindedLine, limit: number): readonly string
 };
 
 /**
- * The lines of a unit filled again so that they end near each other: as few lines as the width allows, each no longer
- * than it takes for that number.
+ * The lines of a unit filled again so that they end near each other: as few
+ * lines as the width allows, each no longer than it takes for that number.
  */
 const balancedLines = (unit: Unit, first: KindedLine): readonly string[] => {
   const widest = fillUnit(unit, first, COMMENT_WIDTH);
@@ -199,8 +199,8 @@ const balancedLines = (unit: Unit, first: KindedLine): readonly string[] => {
 };
 
 /**
- * Whether the last line of a unit alone is shorter than half its widest one. A line cut short before the last was cut on
- * purpose, so such a unit is left as it is.
+ * Whether the last line of a unit alone is shorter than half its widest one. A line
+ * cut short before the last was cut on purpose, so such a unit is left as it is.
  */
 const endsShort = ({ lines }: Unit): boolean => {
   const widths = Array.map(lines, ({ line }) => {
@@ -244,8 +244,9 @@ export const strayLines = (lines: readonly CommentLine[]): readonly number[] => 
       return [];
     }
 
-    return Option.toArray(
-      Option.map(Array.last(unit.lines), ({ index }) => {
+    return pipe(
+      Array.takeRight(unit.lines, 1),
+      Array.map(({ index }) => {
         return index;
       }),
     );
@@ -253,8 +254,8 @@ export const strayLines = (lines: readonly CommentLine[]): readonly number[] => 
 };
 
 /**
- * The physical lines of a unit, balanced where it holds a line past the width that a break could shorten or ends in a
- * stray one, and as they are otherwise.
+ * The physical lines of a unit, balanced where it holds a line past the width
+ * that a break could shorten or ends in a stray one, and as they are otherwise.
  */
 const unitLines = (unit: Unit): readonly string[] => {
   const first = Array.head(unit.lines);
@@ -267,8 +268,8 @@ const unitLines = (unit: Unit): readonly string[] => {
 };
 
 /**
- * The physical lines of a comment's body with each paragraph, list item or tag balanced that holds a line past the width
- * or ends in a stray one, and every other line as it is.
+ * The physical lines of a comment's body with each paragraph, list item or tag balanced
+ * that holds a line past the width or ends in a stray one, and every other line as it is.
  */
 export const rewrapLines = (lines: readonly CommentLine[]): readonly string[] => {
   return Array.flatMap(unitsOf(lines), unitLines);

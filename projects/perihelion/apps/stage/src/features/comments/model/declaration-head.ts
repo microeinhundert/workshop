@@ -68,8 +68,8 @@ const afterElement = (source: SourceText, index: number) => {
 };
 
 /**
- * The first index from one on, passing over groups in brackets, at which one of some tokens stands. The end of the code
- * is the empty token.
+ * The first index from one on, passing over groups in brackets, at which
+ * one of some tokens stands. The end of the code is the empty token.
  */
 const firstOf = (source: SourceText, from: number, texts: readonly string[]): number => {
   const passed = Array.unfold(from, (index) => {
@@ -213,8 +213,8 @@ const colonPart = (source: SourceText, index: number, hasParameters: boolean): H
 const POINTER_MARKS = ['*', '&', '&&'];
 
 /**
- * The name inside the brackets of a pointer to a function, `(*OnBeat)(…)`, or to a method, `(FDesk::*Reader)(…)`, as
- * the part the brackets make; none for any other group.
+ * The name inside the brackets of a pointer to a function, `(*OnBeat)(…)`, or to a
+ * method, `(FDesk::*Reader)(…)`, as the part the brackets make; none for any other group.
  */
 const pointerPart = (source: SourceText, index: number): Option.Option<HeadPart> => {
   const next = afterGroup(source, index);
@@ -365,8 +365,8 @@ export const parametersOf = (head: Head): Option.Option<HeadPart> => {
 };
 
 /**
- * The index after the `;` that ends the statement an index stands in; the index of the `}` of the scope around it where
- * that comes first.
+ * The index after the `;` that ends the statement an index stands in;
+ * the index of the `}` of the scope around it where that comes first.
  */
 export const afterStatement = (source: SourceText, index: number): number => {
   const end = firstOf(source, index, ['', ';', '}']);

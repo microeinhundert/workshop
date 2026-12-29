@@ -39,8 +39,8 @@ const carelessAmong = (files: readonly CheckedFile[]) => {
 };
 
 /**
- * Every finding as the check prints it, a line each: `<file>:<line> <rule>: <what is wrong and what to write>`, and
- * `(--fix)` where the fixer writes it.
+ * Every finding as the check prints it, a line each:
+ * `<file>:<line> <rule>: <what is wrong and what to write>`, and `(--fix)` where the fixer writes it.
  */
 export const findingLines = (files: readonly CheckedFile[]): readonly string[] => {
   return Array.flatMap(files, ({ file, findings }) => {
@@ -51,8 +51,8 @@ export const findingLines = (files: readonly CheckedFile[]): readonly string[] =
 };
 
 /**
- * The verdict on files that have something wrong: how much, in how many of them, and how much of it `--fix` settles
- * with the given arguments.
+ * The verdict on files that have something wrong: how much, in how many
+ * of them, and how much of it `--fix` settles with the given arguments.
  */
 export const failureMessage = (files: readonly CheckedFile[], fixArguments: string) => {
   const findings = allFindings(files);
@@ -81,8 +81,8 @@ const ruleLine = (rule: string, findings: readonly CommentFinding[]) => {
 };
 
 /**
- * What a check that only counts says of the whole source: how much is wrong, with the command that lists it, and a
- * line for each rule, by its name.
+ * What a check that only counts says of the whole source: how much is wrong,
+ * with the command that lists it, and a line for each rule, by its name.
  */
 export const summaryLines = (files: readonly CheckedFile[]): readonly string[] => {
   const findings = allFindings(files);

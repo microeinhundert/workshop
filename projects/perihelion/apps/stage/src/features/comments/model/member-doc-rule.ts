@@ -55,9 +55,9 @@ const namingLine = (named: HashMap.HashMap<number, HashMap.HashMap<string, numbe
 };
 
 /**
- * The members that the comment of their own type names in backticks, each at the member, as
- * `house/member-doc-on-member` reports an interface's: a comment that explains a member is out of sight where the
- * member is used, and stays behind when it is renamed.
+ * The members that the comment of their own type names in backticks, each at the member,
+ * as `house/member-doc-on-member` reports an interface's: a comment that explains a
+ * member is out of sight where the member is used, and stays behind when it is renamed.
  */
 export const membersInTypeDocs = ({ declarations }: CommentedSource): readonly CommentFinding[] => {
   const named = HashMap.fromIterable(

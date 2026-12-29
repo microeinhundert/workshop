@@ -101,8 +101,8 @@ const documentedNames = ({ declarations }: CommentedSource): HashMap.HashMap<num
 };
 
 /**
- * What is wrong with the form of a comment that documents a declaration, describes the file or is written as a doc
- * comment; none for any other.
+ * What is wrong with the form of a comment that documents a declaration,
+ * describes the file or is written as a doc comment; none for any other.
  */
 const formFault = (commented: CommentedSource) => {
   const names = documentedNames(commented);
@@ -206,8 +206,8 @@ export const wideComments = (commented: CommentedSource): readonly CommentFindin
 };
 
 /**
- * The comments with a paragraph whose last line is a stray. One that cannot be wrapped again is left out: it is no
- * fault of its text.
+ * The comments with a paragraph whose last line is a stray. One that
+ * cannot be wrapped again is left out: it is no fault of its text.
  */
 export const unbalancedComments = (commented: CommentedSource): readonly CommentFinding[] => {
   const findings = wrapFindings(commented, {

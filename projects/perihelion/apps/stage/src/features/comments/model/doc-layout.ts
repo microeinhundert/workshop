@@ -47,8 +47,8 @@ const filled = (texts: readonly string[], indent: string, frame: string): readon
 };
 
 /**
- * Whether a comment is a doc comment in the block form: `/**` alone, a line or more of ` * …`, and ` *\/` alone, every
- * star one column right of the opener's slash.
+ * Whether a comment is a doc comment in the block form: `/**` alone, a line or more
+ * of ` * …`, and ` *\/` alone, every star one column right of the opener's slash.
  */
 export const isLaidOut = ({ form, indent, isAlone, written }: CommentBlock) => {
   const middle = pipe(written, Array.drop(1), Array.dropRight(1));
@@ -95,14 +95,14 @@ export const wrappedText = (block: CommentBlock) => {
 };
 
 /**
- * What would end a block inside its text, or a backslash that carries a line in slashes over the next one, whose code
- * the comment then holds.
+ * What would end a block inside its text, or a backslash that carries a
+ * line in slashes over the next one, whose code the comment then holds.
  */
 const ENDS_BLOCK = /\*\/|\\[\t ]*$/mu;
 
 /**
- * Whether a comment can be written as a doc comment as it stands: it has its lines to itself and says something, and
- * nothing it says ends the block early.
+ * Whether a comment can be written as a doc comment as it stands: it has its
+ * lines to itself and says something, and nothing it says ends the block early.
  */
 export const canBeDoc = ({ isAlone, texts }: CommentBlock) => {
   if (!isAlone || !Array.some(texts, isSaying)) {
@@ -128,8 +128,8 @@ export const canBeWrapped = ({ form, texts }: CommentBlock) => {
 };
 
 /**
- * The frame of a comment whose width is checked: a doc comment in the block form, or a comment in slashes that has its
- * lines to itself.
+ * The frame of a comment whose width is checked: a doc comment in the
+ * block form, or a comment in slashes that has its lines to itself.
  */
 const checkedFrame = (block: CommentBlock): Option.Option<string> => {
   if (isLaidOut(block)) {
@@ -144,8 +144,8 @@ const checkedFrame = (block: CommentBlock): Option.Option<string> => {
 };
 
 /**
- * The lines of a comment that a search finds in its body, counted in the file; none of a comment whose lines are not
- * checked.
+ * The lines of a comment that a search finds in its body, counted
+ * in the file; none of a comment whose lines are not checked.
  */
 const foundLines = (block: CommentBlock, find: (lines: readonly CommentLine[]) => readonly number[]): readonly number[] => {
   return pipe(

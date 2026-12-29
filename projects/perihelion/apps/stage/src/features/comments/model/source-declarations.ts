@@ -45,8 +45,8 @@ const namespaceStatement = ({ readBlock, source }: Walk, { first, head, scope }:
 };
 
 /**
- * The index after the macro, the attribute or the template parameters at an index, none where a declaration starts
- * there.
+ * The index after the macro, the attribute or the template
+ * parameters at an index, none where a declaration starts there.
  */
 const afterPrefix = (source: SourceText, index: number): Option.Option<number> => {
   if (isAnnotation(source, index)) {
@@ -93,16 +93,16 @@ const isNamespace = ({ parts }: Head) => {
 };
 
 /**
- * Whether a declaration is one a doc comment belongs to elsewhere, or nowhere. An alias, `using X = …`, is none of
- * these.
+ * Whether a declaration is one a doc comment belongs to elsewhere,
+ * or nowhere. An alias, `using X = …`, is none of these.
  */
 const isUndeclaring = (source: SourceText, head: Head) => {
   return tokenAt(source, head.end).text !== '=' && Array.isReadonlyArrayNonEmpty(Array.intersection(namesOf(head), UNDECLARING_WORDS));
 };
 
 /**
- * A declaration that is no namespace and no type with a body: a function, a variable, or a type declared ahead of its
- * definition, which carries the comment.
+ * A declaration that is no namespace and no type with a body: a function, a
+ * variable, or a type declared ahead of its definition, which carries the comment.
  */
 const memberStatement = (walk: Walk, reading: Reading): Statement => {
   const { source } = walk;
@@ -153,8 +153,8 @@ const declarationStatement = (walk: Walk, reading: Reading): Statement => {
 const ACCESS_WORDS = ['private', 'protected', 'public'];
 
 /**
- * How many tokens at an index belong to no declaration: the access of the members below, a stray mark, or a macro
- * alone on its line; none where a declaration starts.
+ * How many tokens at an index belong to no declaration: the access of the members
+ * below, a stray mark, or a macro alone on its line; none where a declaration starts.
  */
 const passedOver = (source: SourceText, index: number) => {
   const { kind, text } = tokenAt(source, index);
@@ -283,8 +283,8 @@ const definedKey = ({ signature }: Found) => {
 };
 
 /**
- * Whether a function found is only declared ahead of its definition further down in the file, which carries the
- * comment.
+ * Whether a function found is only declared ahead of its
+ * definition further down in the file, which carries the comment.
  */
 const isAheadOf = (defined: HashSet.HashSet<string>) => {
   return ({ signature }: Found) => {
@@ -302,8 +302,8 @@ const BY_PLACE = Order.mapInput(Number.Order, ({ first }: Found) => {
 });
 
 /**
- * What a file declares that needs a doc comment of its own, in the order of its text, and the stretches of it that are
- * code to run.
+ * What a file declares that needs a doc comment of its own, in the
+ * order of its text, and the stretches of it that are code to run.
  */
 export const outlineOf = (source: SourceText): Outline => {
   const { bodies, found, unread } = walkOf(source, 0).readBlock({

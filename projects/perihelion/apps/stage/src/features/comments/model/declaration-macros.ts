@@ -52,14 +52,14 @@ const DELEGATE_MACRO = /^DECLARE_(?:DERIVED_|DYNAMIC_|MULTICAST_|TS_)*(?:DELEGAT
 const SECOND_NAME = /^DECLARE_\w*(?:_RetVal|_EVENT)/u;
 
 /**
- * A name as macros alone are named: in capitals, or the engine's delegate macros, which spell their parameters out
- * (`DECLARE_DELEGATE_OneParam`).
+ * A name as macros alone are named: in capitals, or the engine's delegate
+ * macros, which spell their parameters out (`DECLARE_DELEGATE_OneParam`).
  */
 const CAPITALS = /^(?:[A-Z][A-Z\d_]+|DECLARE_\w+)$/u;
 
 /**
- * A name in capitals that is not part of the declaration below it, as the macros that inline a function or export it
- * from its module are.
+ * A name in capitals that is not part of the declaration below it, as
+ * the macros that inline a function or export it from its module are.
  */
 const OWN_LINE_NAME = /^(?!FORCEINLINE$|FORCENOINLINE$|\w+_API$)[A-Z][A-Z\d_]+$/u;
 

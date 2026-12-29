@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
+import { Array, Function, Number, Option, pipe, String, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import type { CommentLine } from '../../shared/lib/comment-units.ts';
@@ -50,8 +50,8 @@ const isBlankBetween = (line: string, from: number, to: number): boolean => {
 };
 
 /**
- * Whether only white space stands before a comment on its line, and after it on its last line: a comment that has the
- * line to itself, and that a fix may fill again.
+ * Whether only white space stands before a comment on its line, and after it on its
+ * last line: a comment that has the line to itself, and that a fix may fill again.
  */
 const hasItsLine = (context: Context, comment: ESTree.Comment): boolean => {
   const { lines } = context.sourceCode;
@@ -139,8 +139,8 @@ const jsdocBody = (context: Context, comment: ESTree.Comment): Option.Option<Bod
 };
 
 /**
- * Whether a comment is a line comment that is prose and has its line to itself: not a directive, which the checks of
- * other tools read.
+ * Whether a comment is a line comment that is prose and has its line
+ * to itself: not a directive, which the checks of other tools read.
  */
 const isOwnProse = (context: Context, comment: ESTree.Comment): boolean => {
   if (comment.type !== 'Line' || DIRECTIVE.test(comment.value) || isSuppression(comment.value, 'script')) {
@@ -211,8 +211,8 @@ const lineCommentLines = (context: Context, run: readonly ESTree.Comment[]): rea
 };
 
 /**
- * The text a run of line comments is replaced by: the rewrapped lines, the first without the indentation that stands
- * before the run's range.
+ * The text a run of line comments is replaced by: the rewrapped lines,
+ * the first without the indentation that stands before the run's range.
  */
 const runText = (rewrapped: readonly string[], indent: number): string => {
   return pipe(
@@ -229,8 +229,8 @@ const runText = (rewrapped: readonly string[], indent: number): string => {
 };
 
 /**
- * The body of a run of line comments: each comment's line, framed by its slashes. Replaces the run from the first
- * character of its first comment to the last of its last.
+ * The body of a run of line comments: each comment's line, framed by its slashes.
+ * Replaces the run from the first character of its first comment to the last of its last.
  */
 const lineCommentBody = (context: Context, run: readonly ESTree.Comment[]): Option.Option<Body> => {
   const first = Array.head(run);
@@ -254,24 +254,59 @@ const lineCommentBody = (context: Context, run: readonly ESTree.Comment[]): Opti
 };
 
 /**
- * What is wrong with a body and the index of the line it is reported at: a line past the width that a break could
- * shorten, or else a stray line at the end of a paragraph.
+ * What is wrong with a body, with the index of the line it is reported at.
  */
-const problemOf = (body: Body): Option.Option<readonly ['stray' | 'tooWide', number]> => {
-  const [wide] = overWidthLines(body.lines);
+interface Problem {
+  readonly index: number;
+  readonly messageId: 'stray' | 'tooWide';
+}
 
-  if (Predicate.isNotUndefined(wide)) {
-    return Option.some(Tuple.make('tooWide', wide));
-  }
+/**
+ * What is wrong with a body: a line past the width that a break
+ * could shorten, or else a stray line at the end of a paragraph.
+ */
+const problemOf = ({ lines }: Body): Option.Option<Problem> => {
+  const wide = Option.map(Array.head(overWidthLines(lines)), (index): Problem => {
+    return {
+      index,
+      messageId: 'tooWide',
+    };
+  });
 
-  return Option.map(Array.head(strayLines(body.lines)), (stray) => {
-    return Tuple.make('stray', stray);
+  return Option.orElse(wide, () => {
+    return Option.map(Array.head(strayLines(lines)), (index): Problem => {
+      return {
+        index,
+        messageId: 'stray',
+      };
+    });
   });
 };
 
 /**
- * Reports the body when a paragraph of it is too wide or ends in a stray line, with the fix that balances its
- * paragraphs.
+ * A line of the source from its first column to the width, or to its end where it is shorter.
+ */
+const lineSpan = (context: Context, line: number) => {
+  const length = Option.match(Array.get(context.sourceCode.lines, line - 1), {
+    onNone: Function.constant(0),
+    onSome: String.length,
+  });
+
+  return {
+    end: {
+      column: Number.min(COMMENT_WIDTH, length),
+      line,
+    },
+    start: {
+      column: 0,
+      line,
+    },
+  };
+};
+
+/**
+ * Reports the body when a paragraph of it is too wide or ends
+ * in a stray line, with the fix that balances its paragraphs.
  */
 const checkBody = (context: Context, body: Body): void => {
   const problem = problemOf(body);
@@ -280,13 +315,7 @@ const checkBody = (context: Context, body: Body): void => {
     return;
   }
 
-  const [messageId, index] = problem.value;
-  const line = body.firstLine + index;
-
-  const width = Option.match(Array.get(context.sourceCode.lines, line - 1), {
-    onNone: Function.constant(0),
-    onSome: String.length,
-  });
+  const { index, messageId } = problem.value;
 
   context.report({
     data: {
@@ -297,16 +326,7 @@ const checkBody = (context: Context, body: Body): void => {
 
       return fixer.replaceTextRange([range[0], range[1]], text);
     },
-    loc: {
-      end: {
-        column: Number.min(COMMENT_WIDTH, width),
-        line,
-      },
-      start: {
-        column: 0,
-        line,
-      },
-    },
+    loc: lineSpan(context, body.firstLine + index),
     messageId,
   });
 };
@@ -329,11 +349,11 @@ const commentBodies = (context: Context): readonly Body[] => {
 };
 
 /**
- * Requires the lines of a comment to stay within {@link COMMENT_WIDTH} columns, the width the prose of the repository
- * is wrapped at, and the last line of a paragraph to be no stray: at least half as wide as the widest, where other
- * breaks can make it so. The formatter leaves both alone in a comment. The fix balances the paragraph, list item or tag;
- * a line that is one word (an address), a code fence, an `@example`, a table, a
- * heading, aligned columns, a comment after code and a directive are left alone.
+ * Requires the lines of a comment to stay within {@link COMMENT_WIDTH} columns, the width the prose of
+ * the repository is wrapped at, and the last line of a paragraph to be no stray: at least half as wide
+ * as the widest, where other breaks can make it so. The formatter leaves both alone in a comment. The
+ * fix balances the paragraph, list item or tag; a line that is one word (an address), a code fence, an
+ * `@example`, a table, a heading, aligned columns, a comment after code and a directive are left alone.
  */
 export const commentWrap = defineRule({
   create: (context) => {

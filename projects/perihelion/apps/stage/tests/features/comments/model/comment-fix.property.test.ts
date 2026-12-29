@@ -19,8 +19,8 @@ const fixed = (file: string, text: string) => {
 const WIDE = String.repeat('the light that falls on the haze and ', 5);
 
 /**
- * What a line opens with: the frames of every form of comment, whole and broken, and code that a comment documents or
- * stands beside.
+ * What a line opens with: the frames of every form of comment, whole
+ * and broken, and code that a comment documents or stands beside.
  */
 const Opening = Schema.Literals([
   '/** ',

@@ -55,8 +55,8 @@ export interface KindedLine {
 }
 
 /**
- * A paragraph of a comment: its first line and the lines that continue it, such as the lines of one list item, or of
- * one paragraph or tag.
+ * A paragraph of a comment: its first line and the lines that continue
+ * it, such as the lines of one list item, or of one paragraph or tag.
  */
 export interface Unit {
   /**
@@ -89,8 +89,8 @@ const ALIGNED = /\S {2,}\S/u;
 const MARKUP = /^[|#<>]/u;
 
 /**
- * The words of a text: runs of characters without a space, where a backtick span and an inline tag (`{@link a b}`)
- * count as one word.
+ * The words of a text: runs of characters without a space, where a
+ * backtick span and an inline tag (`{@link a b}`) count as one word.
  */
 const WORD = /(?:`[^`]*`|\{@[^}]*\}|[^\s`{]|[`{])+/gu;
 
@@ -100,17 +100,20 @@ const WORD = /(?:`[^`]*`|\{@[^}]*\}|[^\s`{]|[`{])+/gu;
 const OPENER = /^(?:(?:[-*+]|\d+[.)])$|[|#<>@]|```)/u;
 
 /**
- * The words of a text as a fill may set them: a word that would open a line of another kind stays on the line of the
- * word before it.
+ * The words of a text as a fill may set them: a word that would open
+ * a line of another kind stays on the line of the word before it.
  */
 export const fillWords = (words: readonly string[]): readonly string[] => {
-  return Array.reduce(words, Array.empty<string>(), (placed, word) => {
-    if (!OPENER.test(word) || !Array.isReadonlyArrayNonEmpty(placed)) {
-      return Array.append(placed, word);
-    }
+  if (!Array.isReadonlyArrayNonEmpty(words)) {
+    return [];
+  }
 
-    return Array.append(Array.initNonEmpty(placed), `${Array.lastNonEmpty(placed)} ${word}`);
-  });
+  return Array.map(
+    Array.groupWith(words, (word) => {
+      return OPENER.test(word);
+    }),
+    Array.join(' '),
+  );
 };
 
 /**
@@ -249,8 +252,8 @@ const headOf = ({ index, kind, line }: KindedLine): Head => {
 };
 
 /**
- * Whether a line continues the unit that a head opens: plain text after plain text or a tag, or text indented under the
- * marker of a list item.
+ * Whether a line continues the unit that a head opens: plain text after
+ * plain text or a tag, or text indented under the marker of a list item.
  */
 const continues = (head: Head, { kind, line }: KindedLine): boolean => {
   return Match.value(kind).pipe(

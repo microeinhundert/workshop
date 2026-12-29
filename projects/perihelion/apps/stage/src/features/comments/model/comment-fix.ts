@@ -2,14 +2,14 @@ import { Array, Function, HashSet, Option, pipe, type Predicate, String, Tuple }
 
 import type { CommentBlock } from '#src/features/comments/model/comment-block.ts';
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
-import { canBeDoc, canBeWrapped, docText, wideLines, wrappedText } from '#src/features/comments/model/doc-layout.ts';
+import { canBeDoc, canBeWrapped, docText, strayEnds, wideLines, wrappedText } from '#src/features/comments/model/doc-layout.ts';
 import { misformedDocs } from '#src/features/comments/model/doc-rules.ts';
 import { hasFixer } from '#src/shared/model/source-language.ts';
 import type { SourceText } from '#src/shared/model/source-text.ts';
 
 /**
- * The offsets of the comments that are to be written as doc comments: those that document something in another form
- * and can stand as a block.
+ * The offsets of the comments that are to be written as doc comments:
+ * those that document something in another form and can stand as a block.
  */
 const docsToWrite = (commented: CommentedSource): HashSet.HashSet<number> => {
   return HashSet.fromIterable(
@@ -31,7 +31,7 @@ const replacement = (block: CommentBlock, toWrite: HashSet.HashSet<number>): Opt
     return Option.some(docText(block));
   }
 
-  if (Array.isReadonlyArrayEmpty(wideLines(block)) || !canBeWrapped(block)) {
+  if (Array.isReadonlyArrayEmpty([...wideLines(block), ...strayEnds(block)]) || !canBeWrapped(block)) {
     return Option.none();
   }
 
@@ -39,10 +39,10 @@ const replacement = (block: CommentBlock, toWrite: HashSet.HashSet<number>): Opt
 };
 
 /**
- * A file's text with its comments laid out: every comment that documents something as a block of its own, and every
- * wide paragraph wrapped at the width. Nothing but comments and the breaks and indentation inside them changes. A
- * comment that is not to be laid out stays as it is, and so does a file in a language whose comments are written by
- * hand.
+ * A file's text with its comments laid out: every comment that documents something as a
+ * block of its own, and every paragraph that is too wide or ends in a stray line balanced.
+ * Nothing but comments and the breaks and indentation inside them changes. A comment that is not to be laid out
+ * stays as it is, and so does a file in a language whose comments are written by hand.
  */
 export const fixedText = (source: SourceText, shouldLayOut: Predicate.Predicate<CommentBlock> = Function.constTrue): string => {
   if (!hasFixer(source.language)) {

@@ -116,6 +116,12 @@ describe('Comment fixer', () => {
     );
   });
 
+  it('balances a paragraph that ends in a stray word', () => {
+    const text = fixed('Plume.h', '/**\n * The haze that hangs in the hall and under the roof of the arena, where the wind that the crowd makes moves it to the\n * back.\n */\nconstexpr double Haze = 1.0;\n');
+
+    assert.strictEqual(text, '/**\n * The haze that hangs in the hall and under the roof of the arena,\n * where the wind that the crowd makes moves it to the back.\n */\nconstexpr double Haze = 1.0;\n');
+  });
+
   it('leaves a comment it would break as it is: one whose text closes a block, one beside the code, and a wide one a backslash would carry over the next line', () => {
     const text = unindent`
       // The glob \`Source/**/*.h\`.

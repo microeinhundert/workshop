@@ -4,8 +4,8 @@ import { afterGroup, afterToken } from '#src/features/comments/model/declaration
 import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 
 /**
- * The index after the item of a list's piece at an index: a group in brackets, a template argument list or a single
- * token.
+ * The index after the item of a list's piece at an index: a
+ * group in brackets, a template argument list or a single token.
  */
 const afterItem = (source: SourceText, index: number) => {
   if (Array.contains(['(', '[', '{'], tokenAt(source, index).text)) {

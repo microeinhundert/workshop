@@ -52,14 +52,14 @@ const specificationStatement = ({ readBlock, source }: Walk, specification: Foun
 };
 
 /**
- * The tokens after a macro's arguments that go on with what it declares: its body, the values a constructor starts its
- * members with before its body, or its value.
+ * The tokens after a macro's arguments that go on with what it declares: its body,
+ * the values a constructor starts its members with before its body, or its value.
  */
 const CONTINUATIONS = ['{', ':', '='];
 
 /**
- * The index after the macro at an index: past its arguments, and past the body or the value that follows them, where
- * one does.
+ * The index after the macro at an index: past its arguments, and
+ * past the body or the value that follows them, where one does.
  */
 const afterMacro = (source: SourceText, head: Head, index: number) => {
   const next = afterGroup(source, index + 1);

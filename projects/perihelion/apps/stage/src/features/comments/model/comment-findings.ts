@@ -85,8 +85,8 @@ const BY_LINE_AND_RULE = Order.combineAll<PlacedFinding>([
 ]);
 
 /**
- * The findings of a file in the order they are listed: by line, and those of one line by rule, whichever was found
- * first.
+ * The findings of a file in the order they are listed: by line,
+ * and those of one line by rule, whichever was found first.
  */
 export const listedFindings = (findings: readonly CommentFinding[]): readonly CommentFinding[] => {
   const placed = Array.map(findings, (finding, place): PlacedFinding => {

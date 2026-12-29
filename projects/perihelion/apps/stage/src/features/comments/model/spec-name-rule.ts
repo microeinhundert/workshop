@@ -22,8 +22,8 @@ const NAMING_MACRO = /^(?:BEGIN_)?DEFINE_SPEC$|^IMPLEMENT_\w*AUTOMATION_TEST$/u;
 const ISSUE_NUMBER = /#\d{2,5}\b/u;
 
 /**
- * The index the name of a specification, a group or a case ends before, read from the bracket after the call that gives
- * it; none for any other call.
+ * The index the name of a specification, a group or a case ends before, read
+ * from the bracket after the call that gives it; none for any other call.
  */
 const nameEnd = (source: SourceText, index: number): Option.Option<number> => {
   const { text } = tokenAt(source, index);
@@ -63,8 +63,8 @@ const issueNumber = ({ kind, line, text }: CodeToken) => {
 };
 
 /**
- * The finding of an issue's number in the name that a call at an index gives, none where it gives none or a name
- * without one. A name may be a text in several pieces.
+ * The finding of an issue's number in the name that a call at an index gives, none
+ * where it gives none or a name without one. A name may be a text in several pieces.
  */
 const labelledName = (source: SourceText, index: number): Option.Option<CommentFinding> => {
   return pipe(

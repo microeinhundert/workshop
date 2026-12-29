@@ -34,8 +34,8 @@ const firstCodeAt = ({ code, directives }: SourceText) => {
 };
 
 /**
- * The comment that describes a file, in whichever form: its first comment, above everything it declares, with an empty
- * line below it.
+ * The comment that describes a file, in whichever form: its first
+ * comment, above everything it declares, with an empty line below it.
  */
 export const headDescription = ({ blocks, source }: CommentedSource): Option.Option<CommentBlock> => {
   return pipe(
