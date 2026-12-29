@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { CheckIdSchema } from '@microeinhundert/workspace-checks';
 import { runCheck, temporaryRepository } from '@microeinhundert/workspace-checks/testing';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { INSTRUCTION_PATHS_CONSTRUCTOR } from '#src/features/agents/lib/instruction-paths-constructor.ts';
 import { builtCheck } from '#tests/helpers/built-check.ts';
@@ -77,6 +77,41 @@ layer(NodeServices.layer)('Instruction paths', (it) => {
       const run = yield* runCheck(check, root);
 
       assert.deepStrictEqual(run.newViolations, []);
+    });
+  });
+
+  it.effect('reports a file of a workspace that leads nowhere, once, in any document but an example', () => {
+    return Effect.gen(function* () {
+      const gone = '# Rules\n\nAs in `src/lint/gone.ts` and `tests/gone.test.ts:3`, not `src/lint/rule.ts` or `scripts/gone.ts`.\n';
+
+      const root = yield* temporaryRepository({
+        'AGENTS.md': '# Instructions\n\nRead `projects/kit/docs/gone.md`.\n',
+        'package.json': {
+          name: 'root',
+        },
+        'packages/lint/CHANGELOG.md': gone,
+        'packages/lint/docs/writing-rules.md': gone,
+        'packages/lint/README.md': gone,
+        'packages/lint/src/lint/rule.ts': 'export {};\n',
+        'packages/lint/tests/rule.test.ts': 'export {};\n',
+        'projects/kit/AGENTS.md': '# Kit\n\nThe engine has its `tooling/engine.ts`.\n',
+        'projects/kit/apps/docs/content/docs/index.mdx': '# Kit\n\nWrite `apps/gone.ts`.\n',
+        'tooling/pack.ts': 'export {};\n',
+      });
+
+      const check = yield* builtCheck(INSTRUCTION_PATHS_CONSTRUCTOR);
+      const run = yield* runCheck(check, root);
+
+      assert.deepStrictEqual(
+        Array.map(run.newViolations, ({ message }) => {
+          return message;
+        }),
+        [
+          'Line 3 of AGENTS.md names `projects/kit/docs/gone.md`, which does not exist.',
+          'Line 3 of packages/lint/docs/writing-rules.md names `src/lint/gone.ts`, which does not exist.',
+          'Line 3 of packages/lint/docs/writing-rules.md names `tests/gone.test.ts:3`, which does not exist.',
+        ],
+      );
     });
   });
 });
