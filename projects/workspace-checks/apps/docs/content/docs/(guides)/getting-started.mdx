@@ -1,22 +1,39 @@
 ---
 title: Get started
-description: Install workspace-checks, write a first configuration, record the baseline and run the check in CI.
+description: Go from an empty folder to a passing workspace-checks run, and see one Violation on the way.
 ---
 
-By the end of this page, `npx workspace-checks check` passes on your repository today and fails on the first new Violation a pull request brings.
+You set up a small monorepo, break a link, and fix it. At the end, `npx workspace-checks check` passes.
 
-<Callout title="Before you start">
-  You need Node.js 26 or later on macOS or Linux, git, and a repository whose root `package.json` declares npm-style `workspaces`. On another platform or an older Node, the command stops before it loads anything and says what it needs and what it found.
-</Callout>
+You need Node.js 26 or later on macOS or Linux, and git.
 
-## Set it up
+To add workspace-checks to a repository you already have, make sure it has the two settings that step 1 explains, then do steps 2 and 3 there and [record what it already violates](/docs/baseline).
+
+## Your first check
 
 <Steps>
 <Step>
 
-### Install it
+### Create a repository
 
-From the repository root:
+```bash
+mkdir acme && cd acme
+git init
+npm init --yes
+npm pkg set type=module "workspaces[0]=packages/*"
+npm init --yes --scope=@acme --workspace packages/widgets
+echo node_modules > .gitignore
+```
+
+Two of these lines matter in every repository:
+
+- `type=module` lets Node.js load the TypeScript configuration you write below.
+- `node_modules` in `.gitignore` keeps the Checks out of your installed packages. They read every file git does not ignore.
+
+</Step>
+<Step>
+
+### Install it
 
 ```bash
 npm install --save-dev @microeinhundert/workspace-checks@0.2.2
@@ -25,74 +42,74 @@ npm install --save-dev @microeinhundert/workspace-checks@0.2.2
 </Step>
 <Step>
 
-### Write the configuration
+### Turn on two Checks
 
-Create `workspace-checks.config.ts` at the repository root. This one describes a monorepo with shared workspaces in `apps/` and `packages/` and one folder per project below `projects/`, whose packages are named `@acme/<name>` and `@acme/<project>-<name>`, and places five of the built-in Checks:
+Create this file at the root of the repository:
 
 <include meta='title="workspace-checks.config.ts"'>../../../examples/getting-started/workspace-checks.config.ts</include>
 
-- `checks` lists the Checks that run, each an entry that names a constructor with `use` and gives the Check an `id`. Nothing runs that no entry names.
-- `layout` says where workspaces may sit: the globs of the shared ones, and the folder of the projects with the globs inside each project.
-- `naming` gives the scope every package name starts with.
-- `projectFiles` lists the files every project's folder holds.
+Each object in `checks` is an entry. `use` names the Check, and `id` is the name it has in the output.
 
-Replace `@acme/` and the folders with your own. If your repository has no projects, leave `layout.projects` out. [The built-in Checks](/docs/built-in-checks) lists the other seven you can place.
+- `location` reports a package outside `apps/`, `packages/` and the folders of your projects.
+- `broken-link` reports a Markdown link to a file that does not exist.
 
 </Step>
 <Step>
 
-### Check the configuration
+### See a Violation
+
+Create a `README.md` with a link to a page you have not written:
+
+<include lang="md" meta='title="README.md"'>
+  ../../../examples/getting-started/README.md.txt
+</include>
+
+Run the Checks:
 
 ```bash
-npx workspace-checks config check
+npx workspace-checks check
 ```
 
-It loads the configuration, decodes every entry and names them, running none:
+<include lang="text" meta='title="Output"'>
+  ../../../examples/getting-started/missing.txt
+</include>
 
-```text
-/work/acme/workspace-checks.config.ts loads, with 5 Checks: location, name, dependency, project-files, broken-link.
-```
-
-A misspelt key or option fails it, so a typo never turns a Check off. Fix what it names and run it again until it passes.
+A Violation names the entry, the file with the line, and what is wrong. The `Fix:` line says what to do.
 
 </Step>
 <Step>
 
-### Record what the repository already violates
+### Fix it
+
+Write the page and add it to git:
 
 ```bash
-npx workspace-checks baseline sync
+mkdir docs
+echo "# Guide" > docs/guide.md
+git add docs/guide.md
 ```
 
-It runs every Check and writes the Violations it found, by entry id, to `workspace-checks.baseline.json` at the repository root:
+Run the Checks again:
 
-```text
-Wrote /work/acme/workspace-checks.baseline.json: 3 entries added, 0 removed.
+```bash
+npx workspace-checks check
 ```
 
-Now `npx workspace-checks check` passes, and it fails on anything that is not in the baseline. See [the baseline](/docs/baseline) for how to keep it current.
-
-</Step>
-<Step>
-
-### Run it in CI
-
-Commit `workspace-checks.config.ts` and `workspace-checks.baseline.json`, and add a step to your CI workflow that runs the check after the dependencies are installed:
-
-```yaml title=".github/workflows/ci.yml"
-- run: npm ci
-- run: npx workspace-checks check
-```
-
-The check reads the files git tracks and the new files it does not ignore, so it needs a checkout of the repository, not only its packages. If a task runner caches the step, every file of the repository must be the task's input: with fewer, a cache hit hides a new Violation.
+<include lang="text" meta='title="Output"'>
+  ../../../examples/getting-started/passed.txt
+</include>
 
 </Step>
 </Steps>
 
-## If the first run fails
+If you leave out `git add`, the link stays broken for everyone else, and the Check says so:
 
-- **`The workspace-checks configuration … is invalid`** names the entry and the key or option it could not read. Fix the configuration and run `npx workspace-checks config check` until it passes.
-- **No configuration found**: `workspace-checks` looks for `workspace-checks.config.ts` or `workspace-checks.config.json` in the nearest folder at or above the working directory whose `package.json` declares `workspaces`, and never above the git checkout. Run it from inside the repository, or name the file with `--config`.
-- **Both files exist**: keep one of `workspace-checks.config.ts` and `workspace-checks.config.json`.
+<include lang="text" meta='title="Output"'>
+  ../../../examples/getting-started/untracked.txt
+</include>
 
-Every failure ends with a `Fix:` line naming the step that clears it. [The command line](/docs/command-line) lists what each exit code means.
+## Next steps
+
+- [Run the Checks in CI](/docs/ci), so a pull request cannot merge a new Violation.
+- [Choose more Checks](/docs/built-in-checks) for your repository.
+- If a command fails before it checks anything, look the message up in [Troubleshooting](/docs/troubleshooting).

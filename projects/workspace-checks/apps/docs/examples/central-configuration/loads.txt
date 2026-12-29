@@ -1,0 +1,1 @@
+/work/acme/workspace-checks.config.ts loads, with 3 Checks: location, broken-link, nesting.

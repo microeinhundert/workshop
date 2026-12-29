@@ -1,0 +1,49 @@
+---
+title: Share one configuration
+description: Keep one configuration for several repositories, which each of them may make stricter and never weaker.
+---
+
+Your team writes one central configuration, publishes it as an npm package, and every repository extends it. A repository can add Checks and make the shared ones stricter. It cannot turn one off.
+
+## Write the central configuration
+
+Use JSON: Node.js does not load TypeScript files from `node_modules`.
+
+<include lang="json" meta='title="workspace-checks.config.json in @acme/workspace-checks-config"'>
+  ../../../examples/central-configuration/central.config.json
+</include>
+
+Publish it to your registry as a package. The examples below call it `@acme/workspace-checks-config`.
+
+## Extend it in a repository
+
+Install the package, then name its file in `extend`. The path starts at the folder of your own configuration file:
+
+<include meta='title="workspace-checks.config.ts"'>../../../examples/central-configuration/workspace-checks.config.ts</include>
+
+This repository gets both shared entries, checks the links in `vendor` too, and adds `nesting`:
+
+```bash
+npx workspace-checks config check
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../examples/central-configuration/loads.txt
+</include>
+
+## What a repository can change
+
+| In your file                                | What happens                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| An entry with a new `id`                    | It is added.                                                                                      |
+| An entry with the `id` of a shared one      | Its options replace the shared ones, if they are as strict or stricter. `use` must stay the same. |
+| `layout`, `naming`, `names`, `projectFiles` | Your key replaces the shared one as a whole.                                                      |
+| `baseline`                                  | It is always your own. The one in the central configuration is ignored.                           |
+
+A weaker option fails every command, with exit code `2`. Here, the repository tried to skip `docs`:
+
+<include lang="text" meta='title="Output"'>
+  ../../../examples/central-configuration/loosened.txt
+</include>
+
+For `broken-link`, stricter means more `extensions` or `repositoryUrls`, or fewer files in `skip`. A repository cannot change the options of `unused-exports`, `mcp-parity` and `vite-plus-pins` at all.

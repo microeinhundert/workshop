@@ -1,75 +1,54 @@
 ---
 title: Introduction
-description: What workspace-checks does, what it needs, and where to start.
+description: What workspace-checks does, the four words its docs use, and where to start.
 ---
 
-workspace-checks checks a whole npm-workspaces monorepo at once: where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, where its Markdown links lead, and more. You place the Checks you want in one `workspace-checks.config.ts`, record what the repository already violates in a baseline, and from then on `workspace-checks check` fails on anything new.
+workspace-checks checks the parts of a monorepo that no linter sees, because they lie between files: a link to a page that moved, a package in the wrong folder, a shared package that depends on a private one, an export nothing imports.
 
-## See a check
-
-This configuration places five of the built-in Checks for a monorepo with shared workspaces and projects, whose packages are named `@acme/<name>` and `@acme/<project>-<name>`:
+You list the checks you want in one file:
 
 <include meta='title="workspace-checks.config.ts"'>../../../examples/getting-started/workspace-checks.config.ts</include>
 
-From there:
+One command runs them over the whole repository. Here, `README.md` links to a page that does not exist:
 
-1. `npx workspace-checks baseline sync` records the Violations the repository has today in `workspace-checks.baseline.json`.
-2. `npx workspace-checks check` passes as long as nothing new appears. Run it in CI.
-3. A pull request that adds a workspace in the wrong folder fails the check, with the message and a `Fix:` line:
+```bash
+npx workspace-checks check
+```
 
-   ```text
-   location: tools/lint (@acme/lint) sits outside the places a workspace may sit in: apps/*, packages/*, projects/*/apps/*, projects/*/packages/*.
-   Fix: Move it into one of those places, or add its place to the layout of workspace-checks.config.ts.
-   ```
+<include lang="text" meta='title="Output"'>
+  ../../../examples/getting-started/missing.txt
+</include>
 
-4. A pull request that fixes a known Violation fails too, until it removes the entry with `npx workspace-checks baseline sync`, so the baseline only ever shrinks.
+The command exits with `1`, so the pull request that broke the link fails in CI, with a `Fix:` line that says what to do.
 
-## Why use it
+## The four words to know
 
-<Cards>
-  <Card title="One place for the rules">The layout, the naming rule and the name lists live in one configuration, and every Check reads them from there.</Card>
-  <Card title="Adopt it on a repository with history">The baseline records what is wrong today, so the checks pass at once and fail only on what is new.</Card>
-  <Card title="A typo never turns a Check off">An unknown key or option fails the configuration, and every Check runs only where an entry names it.</Card>
-  <Card title="Your own Checks beside the built-in ones">A Check of your own is built with the same library and placed in the same configuration.</Card>
-</Cards>
+| Word          | Meaning                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Check**     | One rule, run over the whole repository. `broken-link` is one of the thirteen built-in Checks.                       |
+| **Violation** | One place that breaks the rule. The output above shows one.                                                          |
+| **Entry**     | One object in `checks`. It turns a Check on; a Check that no entry names does not run.                               |
+| **Baseline**  | A file that records the Violations you already have, so that you can start today and fix them later. It is optional. |
 
 ## What you need
 
 - Node.js 26 or later, on macOS or Linux.
-- git: the Checks read the files git tracks and the new files it does not ignore.
-- A repository whose root `package.json` declares npm-style `workspaces`.
+- git, with the repository checked out. The Checks read the files git tracks, and new files git does not ignore.
+- A root `package.json` that lists its packages under `workspaces`, as npm does.
 
-## Find your way through the docs
+## Where to go next
 
-The **Guides** teach workspace-checks by doing. The **API reference**, the second tab of the sidebar, lists every command, configuration key and built-in Check with its options.
-
-<Steps>
-<Step>
-
-### Set it up
-
-[Get started](/docs/getting-started) installs workspace-checks, writes a first configuration and records the baseline.
-
-</Step>
-<Step>
-
-### Learn the model
-
-[The configuration](/docs/configuration) explains entries, the description of your repository and extending a central configuration. [The baseline](/docs/baseline) explains Violations, fixes and how the baseline stays current.
-
-</Step>
-<Step>
-
-### Choose and write Checks
-
-[The built-in Checks](/docs/built-in-checks) says what each one reports. [Writing your own Checks](/docs/extending) builds a constructor with `checkConstructor` and tests it.
-
-</Step>
-<Step>
-
-### Run it
-
-[The command line](/docs/command-line) covers every command and what its exit code means. Coming from the harness kit? [How it differs](/docs/differences) lists what carries over.
-
-</Step>
-</Steps>
+<Cards>
+  <Card href="/docs/getting-started" title="Get started">
+    From an empty folder to a passing run, by way of one broken link.
+  </Card>
+  <Card href="/docs/baseline" title="Adopt it on an existing repository">
+    Record the Violations you have and fail only on what is new.
+  </Card>
+  <Card href="/docs/built-in-checks" title="Choose your Checks">
+    Look up a problem and find the Check that reports it.
+  </Card>
+  <Card href="/docs/extending" title="Write your own Check">
+    Check a convention only your repository has.
+  </Card>
+</Cards>

@@ -1,0 +1,23 @@
+{
+  "newViolations": [
+    {
+      "entry": "location",
+      "fix": "Move it into one of those places, or add its place to the layout of workspace-checks.config.ts.",
+      "message": "tools/format (@acme/format) sits outside the places a workspace may sit in: apps/*, packages/*, projects/*/apps/*, projects/*/packages/*.",
+      "subject": "tools/format"
+    }
+  ],
+  "ran": [
+    "location"
+  ],
+  "staleEntries": [],
+  "unsorted": false,
+  "violations": [
+    {
+      "entry": "location",
+      "fix": "Move it into one of those places, or add its place to the layout of workspace-checks.config.ts.",
+      "message": "tools/format (@acme/format) sits outside the places a workspace may sit in: apps/*, packages/*, projects/*/apps/*, projects/*/packages/*.",
+      "subject": "tools/format"
+    }
+  ]
+}

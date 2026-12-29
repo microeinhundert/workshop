@@ -1,0 +1,73 @@
+---
+title: Files and links
+description: Find dead links in your Markdown, and projects that lack a file every project should have.
+---
+
+These two Checks keep your documents complete. This configuration shows all they read:
+
+<include meta='title="workspace-checks.config.ts"'>../../../../examples/built-in-checks/files-and-links/workspace-checks.config.ts</include>
+
+## The Checks
+
+### `broken-link`
+
+Reports a link in a Markdown file that leads to no file of the repository. This `README.md` has four:
+
+<include lang="md" meta='title="README.md"'>
+  ../../../../examples/built-in-checks/files-and-links/broken-link/broken/README.md.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/files-and-links/broken-link/violation.txt
+</include>
+
+**Fix:** point each link at a file that exists, and define the label:
+
+<include lang="md" meta='title="README.md"'>
+  ../../../../examples/built-in-checks/files-and-links/broken-link/fixed/README.md.txt
+</include>
+
+The options are all optional:
+
+| Option           | What it does                                                                                                                               | Default   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| `extensions`     | The endings of the files to read. Add `'.mdx'` if the relative links of your MDX pages lead to files.                                      | `['.md']` |
+| `repositoryUrls` | Web addresses that show your own files, such as `https://github.com/acme/shop/blob/main`. Links below them are checked like relative ones. | `[]`      |
+| `skip`           | Files and folders whose links are not checked.                                                                                             | `[]`      |
+| `skillsLock`     | Skips agent skills you installed rather than wrote. `file` is the lock file that lists them, and `folder` is where they are installed.     | None      |
+
+It checks:
+
+- Markdown links and images, and links by a label, such as `[the API][api]`;
+- `href` and `src` of the HTML tags `a`, `img`, `source`, `video` and `audio`, if the tag is on one line.
+
+It does not check:
+
+- other web addresses, mail addresses, and links that start with `/`;
+- whether the heading behind a `#` exists: `guide.md#install` passes if `guide.md` exists;
+- links inside code.
+
+A link to a symbolic link is reported as broken. Link to the file it points to.
+
+### `project-files`
+
+Reports a project that lacks a file every project should have. Here, `projects/billing` has a glossary and no README:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/files-and-links/project-files/violation.txt
+</include>
+
+**Fix:** write the README, and link the glossary from the list of glossaries at the root:
+
+<include lang="md" meta='title="GLOSSARY-MAP.md"'>
+  ../../../../examples/built-in-checks/files-and-links/project-files/fixed/GLOSSARY-MAP.md.txt
+</include>
+
+It takes no options and reads `projectFiles`:
+
+| Key        | What it says                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `required` | The files every project has.                                                                                                                                                              |
+| `glossary` | The name of a project's glossary (`file`), and the one file that links them all (`map`). A project may have no glossary; one that has it must be linked, and every link must lead to one. |
+
+If you leave out `projectFiles`, every project needs a `README.md` and an `AGENTS.md`, and glossaries are `GLOSSARY.md`, linked from `GLOSSARY-MAP.md`. Write `projectFiles` without `glossary` to turn that part off.

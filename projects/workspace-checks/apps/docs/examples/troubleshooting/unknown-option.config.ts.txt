@@ -1,0 +1,13 @@
+import { defineConfig } from '@microeinhundert/workspace-checks';
+
+export default defineConfig({
+  checks: [
+    {
+      id: 'broken-link',
+      options: {
+        skipp: ['CHANGELOG.md'],
+      },
+      use: 'broken-link',
+    },
+  ],
+});

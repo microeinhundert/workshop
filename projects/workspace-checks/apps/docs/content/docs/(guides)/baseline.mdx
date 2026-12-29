@@ -1,77 +1,74 @@
 ---
-title: The baseline
-description: How Violations are recorded in the baseline, when the check fails, and how to keep the baseline current.
+title: Adopt it on an existing repository
+description: Record the Violations your repository already has in a baseline, so the check fails only on new ones.
 ---
 
-The baseline lets you adopt a Check on a repository that already breaks it. It records the Violations your repository is known to have, so `workspace-checks check` fails only on new ones, and on a fixed one you have not yet removed from the record.
+A repository with history breaks some Checks on the first run. The baseline records those Violations. `npx workspace-checks check` then passes today and fails on anything new.
 
-## What a Violation says
+You need [workspace-checks installed and a configuration](/docs/getting-started#install-it). If `check` already passes, you need no baseline.
 
-Every Violation names its entry, what is wrong and what to do:
+## Record what you have
 
-```text
-location: tools/lint (@acme/lint) sits outside the places a workspace may sit in: apps/*, packages/*, projects/*/apps/*, projects/*/packages/*.
-Fix: Move it into one of those places, or add its place to the layout of workspace-checks.config.ts.
-```
-
-An entry's `hint` replaces the `Fix:` line, and its `ruleDoc` is named after it ([the configuration](/docs/configuration#teach-your-own-procedure-with-a-hint)).
-
-The baseline records each Violation by its **subject**: a folder, a file, or a file and the name it holds, never a line number. Edits elsewhere in a file do not change the subject, so they do not make the baseline stale.
-
-## What the baseline file holds
-
-`workspace-checks.baseline.json` at the repository root holds the subjects by entry id, sorted:
-
-```json title="workspace-checks.baseline.json"
-{
-  "broken-link": ["README.md links docs/guide.md"],
-  "location": ["tools/lint"],
-  "name": ["tools/format"]
-}
-```
-
-To keep it elsewhere, set `baseline` in your configuration, a path relative to the configuration file. A missing baseline reads as empty.
-
-## When the check fails
-
-`npx workspace-checks check` fails, with exit code 1, when:
-
-- a Check finds a **new Violation**, one the baseline does not record;
-- the baseline records a Violation that no longer occurs, a **stale entry**:
-
-  ```text
-  location: the baseline /work/acme/workspace-checks.baseline.json records tools/lint, which the Check no longer finds.
-  Fix: Run `workspace-checks baseline sync` to drop it, and commit /work/acme/workspace-checks.baseline.json.
-  ```
-
-- the baseline holds the right entries in another order than `baseline sync` writes.
-
-So the baseline only ever shrinks by a commit that fixes something: the pull request that fixes a Violation also removes its entry.
-
-## Keep it current
-
-After you fix a Violation, or when you decide to record one to fix later:
+This page's repository has a dead link in `README.md` and a package in `tools/lint`, where `location` allows none. Record both:
 
 ```bash
 npx workspace-checks baseline sync
 ```
 
-It runs every Check and rewrites the baseline from what they find:
+<include lang="text" meta='title="Output"'>
+  ../../../examples/baseline/synced.txt
+</include>
 
-```text
-Wrote /work/acme/workspace-checks.baseline.json: 0 entries added, 1 removed.
-```
+The new file lists the Violations by the `id` of their entry:
 
-Review the diff before you commit it: an added entry is a Violation you chose to accept.
+<include lang="json" meta='title="workspace-checks.baseline.json"'>
+  ../../../examples/baseline/baseline.txt
+</include>
 
-`npx workspace-checks baseline check` fails when the baseline differs from what `baseline sync` would write, its entries or its order, without comparing anything else. `check` covers it, so CI needs only `check`.
-
-## Run only some Checks
-
-`--check <id>` runs only the entries you name, and compares only their part of the baseline; repeat it for more:
+Commit it next to your configuration. The check passes:
 
 ```bash
-npx workspace-checks check --check location --check name
+npx workspace-checks check
 ```
 
-`baseline sync --check <id>` rewrites only those entries' part of the baseline. An id no entry has fails the command and names the ids there are.
+<include lang="text" meta='title="Output"'>
+  ../../../examples/baseline/passed.txt
+</include>
+
+The baseline holds no line numbers, so an edit elsewhere in `README.md` changes nothing.
+
+## Fix a recorded Violation
+
+Remove the dead link from `README.md`, and `check` fails:
+
+<include lang="text" meta='title="Output"'>
+  ../../../examples/baseline/stale.txt
+</include>
+
+A recorded Violation that is gone is a **stale entry**. It fails the check so that the same mistake cannot come back unnoticed. Drop it, and commit the smaller baseline with your fix:
+
+```bash
+npx workspace-checks baseline sync
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../examples/baseline/dropped.txt
+</include>
+
+## Accept a new Violation
+
+`baseline sync` records everything the Checks find, new Violations included. Read the diff of `workspace-checks.baseline.json` before you commit it: each added line is a Violation you accept.
+
+To add or drop the Violations of one entry and leave the rest of the file alone, name the entry:
+
+```bash
+npx workspace-checks baseline sync --check location
+```
+
+## After a merge conflict
+
+Do not resolve a conflict in the baseline by hand. Take either side of the file, then run `npx workspace-checks baseline sync`. `check` also fails on a baseline whose lines are in another order than `baseline sync` writes, and the same command repairs that.
+
+## Keep the file elsewhere
+
+Set `baseline` in your configuration to a path relative to the configuration file, such as `baseline: './config/violations.json'`.

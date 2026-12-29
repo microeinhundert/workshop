@@ -1,0 +1,2 @@
+todo-free: src/index.ts holds a TODO.
+Fix: Do it, or file an issue and remove the TODO.

@@ -1,0 +1,2 @@
+location: 1
+broken-link: 1

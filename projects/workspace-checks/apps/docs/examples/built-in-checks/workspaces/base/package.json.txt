@@ -1,0 +1,12 @@
+{
+  "name": "acme",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "packages/widgets/*",
+    "projects/*/apps/*",
+    "projects/*/packages/*",
+    "tools/*"
+  ]
+}

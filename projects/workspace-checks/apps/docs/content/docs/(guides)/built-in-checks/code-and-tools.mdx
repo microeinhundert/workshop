@@ -1,0 +1,97 @@
+---
+title: Code and tools
+description: Find exports nothing uses, MCP servers two agents disagree on, and vite versions that drifted.
+---
+
+These three Checks need no description of your repository. Their options are in the entry:
+
+<include meta='title="workspace-checks.config.ts"'>../../../../examples/built-in-checks/code-and-tools/workspace-checks.config.ts</include>
+
+## The Checks
+
+### `unused-exports`
+
+Reports an export that no other file imports, and an export that only tests import. In this file, one export is used, one is used only by a test, and one is not used at all:
+
+<include lang="ts" meta='title="packages/widgets/src/price.ts"'>
+  ../../../../examples/built-in-checks/code-and-tools/unused-exports/broken/packages/widgets/src/price.ts.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/code-and-tools/unused-exports/violation.txt
+</include>
+
+**Fix:** delete `FREE`, and move `parsePrice` next to the test that uses it.
+
+Some files are used from outside the repository, so their exports are never reported:
+
+- what a `package.json` lists in `exports` and `bin`;
+- `*.config.*` files, `*.stories.*` files and `.storybook/` folders.
+
+If a framework or a scheduler loads other files by their path, name them in `roots`:
+
+| Option        | What it does                                                                                                | Default     |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | ----------- |
+| `roots`       | More files and folders whose exports are used from outside.                                                 | `[]`        |
+| `testFolders` | The names of the folders that hold tests. `*.test.*` and `*.spec.*` files count as tests wherever they are. | `['tests']` |
+
+Exported types count like any other export. `import * as price` and `import()` count as using every export of the file.
+
+It expects formatted code, with each `import` and `export` at the start of a line.
+
+### `mcp-parity`
+
+Reports an MCP server that Claude Code and Codex start differently, or that only one of them has:
+
+<include lang="json" meta='title=".mcp.json"'>
+  ../../../../examples/built-in-checks/code-and-tools/mcp-parity/broken/.mcp.json.txt
+</include>
+
+<include lang="toml" meta='title=".codex/config.toml"'>
+  ../../../../examples/built-in-checks/code-and-tools/mcp-parity/broken/.codex/config.toml.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/code-and-tools/mcp-parity/violation.txt
+</include>
+
+**Fix:** declare the same servers in both files:
+
+<include lang="toml" meta='title=".codex/config.toml"'>
+  ../../../../examples/built-in-checks/code-and-tools/mcp-parity/fixed/.codex/config.toml.txt
+</include>
+
+<Callout title="Both files must exist, and the Codex file may hold only MCP servers">
+  Each server is a `[mcp_servers.<name>]` table with `url`, or with `command` and `args`. Any other line, such as `model = "gpt-5"`, stops the run with exit code `2`. Keep such settings in your personal Codex configuration.
+</Callout>
+
+It compares the address, the command and the arguments. It ignores environment variables in `.mcp.json`.
+
+| Option   | What it does                             | Default              |
+| -------- | ---------------------------------------- | -------------------- |
+| `claude` | The path of Claude Code's configuration. | `.mcp.json`          |
+| `codex`  | The path of Codex's configuration.       | `.codex/config.toml` |
+
+### `vite-plus-pins`
+
+For a repository that uses vite-plus. vite-plus needs one exact version of `vite` and of `vitest`. This Check reports a `package.json` that asks for another one:
+
+<include lang="json" meta='title="packages/charts/package.json"'>
+  ../../../../examples/built-in-checks/code-and-tools/vite-plus-pins/broken/packages/charts/package.json.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/code-and-tools/vite-plus-pins/violation.txt
+</include>
+
+**Fix:** set the version the message names. Expect this Violation after each update of vite-plus.
+
+The root `package.json` must also set both versions under `overrides`, so that every package gets the same ones:
+
+<include lang="json" meta='title="package.json"'>
+  ../../../../examples/built-in-checks/code-and-tools/base/package.json.txt
+</include>
+
+It compares with the vite-plus you installed, so run it after `npm ci`. Without an install, it reports only that.
+
+If vite-plus is not in the root `node_modules`, set the option `vitePlus` to the path of its `package.json`. The default is `node_modules/vite-plus/package.json`.

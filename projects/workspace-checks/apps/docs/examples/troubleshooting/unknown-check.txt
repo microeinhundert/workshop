@@ -1,0 +1,3 @@
+ERROR
+  No entry of the configuration has the id links.
+Fix: Name the Check by the id of its entry: location, broken-link.

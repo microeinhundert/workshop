@@ -1,0 +1,125 @@
+---
+title: Packages and their places
+description: Check where packages sit, what they are called, what they export and what they depend on.
+---
+
+These five Checks keep your packages in the folders you chose, under the names you chose. They take no options. They read `layout` and `naming`, which describe your repository:
+
+<include meta='title="workspace-checks.config.ts"'>../../../../examples/built-in-checks/workspaces/workspace-checks.config.ts</include>
+
+| Key               | What it says                                                        | If you leave it out                                                                          |
+| ----------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `layout.shared`   | Where shared packages may sit.                                      | `apps/*` and `packages/*`                                                                    |
+| `layout.projects` | The folder that holds the projects, and the places inside each one. | `projects`, with `apps/*` and `packages/*` inside each, if you leave out `layout` as a whole |
+| `naming.scope`    | What every package name starts with, slash included.                | No scope: `packages/widgets` must be called `widgets`                                        |
+
+If your repository has no projects, write `layout` with `shared` alone.
+
+`layout` does not make a folder a package. Your root `package.json` does that with `workspaces`; `layout` says which of those places are right. The output calls such a package a workspace.
+
+## The Checks
+
+### `location`
+
+Reports a package outside the places in `layout`. This one was added in `tools/lint`:
+
+<include lang="json" meta='title="tools/lint/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/location/broken/tools/lint/package.json.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/workspaces/location/violation.txt
+</include>
+
+**Fix:** move the folder to `packages/lint`. If `tools/` is a place you want, add `tools/*` to `layout.shared`.
+
+### `nesting`
+
+Reports a package inside another package. Task runners such as Turborepo do not support this. Here, `packages/widgets` is a package too:
+
+<include lang="json" meta='title="packages/widgets/icons/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/nesting/broken/packages/widgets/icons/package.json.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/workspaces/nesting/violation.txt
+</include>
+
+**Fix:** move the folder to `packages/icons`.
+
+### `name`
+
+Reports a package whose name does not follow from its folder:
+
+<include lang="json" meta='title="packages/table/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/name/broken/packages/table/package.json.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/workspaces/name/violation.txt
+</include>
+
+**Fix:** rename the package or the folder, so that they match:
+
+<include lang="json" meta='title="packages/table/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/name/fixed/packages/table/package.json.txt
+</include>
+
+With the scope `@acme/`, the names are:
+
+| Package                                            | Name                     |
+| -------------------------------------------------- | ------------------------ |
+| Shared, in `packages/table`                        | `@acme/table`            |
+| In a project, `projects/billing/packages/invoices` | `@acme/billing-invoices` |
+| The project's main package                         | `@acme/billing`          |
+
+A shared package may not start with a project's name, so `@acme/billing-invoices` always belongs to `billing`. To name project packages another way, set `naming.projectPackage`. Its default is `{scope}{project}-{name}`.
+
+### `dependency`
+
+Reports a shared package that depends on a private package of a project. A package is private if its `package.json` says `"private": true`, as `@acme/billing-invoices` does here:
+
+<include lang="json" meta='title="packages/mailer/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/dependency/broken/packages/mailer/package.json.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/workspaces/dependency/violation.txt
+</include>
+
+**Fix:** move the code that both need into a shared package, and depend on that:
+
+<include lang="json" meta='title="packages/mailer/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/dependency/fixed/packages/mailer/package.json.txt
+</include>
+
+### `entry-module`
+
+Reports a file in `exports` that is not named after what it exports. An editor with five open tabs called `index.ts` tells you nothing; `theme.ts` does.
+
+<include lang="json" meta='title="packages/theme/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/entry-module/broken/packages/theme/package.json.txt
+</include>
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/built-in-checks/workspaces/entry-module/violation.txt
+</include>
+
+**Fix:** rename the file, and its path in `exports`:
+
+<include lang="json" meta='title="packages/theme/package.json"'>
+  ../../../../examples/built-in-checks/workspaces/entry-module/fixed/packages/theme/package.json.txt
+</include>
+
+The file may sit in any folder. Its name follows from the export, without the scope and without the name of the project:
+
+| Export                   | File             |
+| ------------------------ | ---------------- |
+| `@acme/theme`            | `theme.ts`       |
+| `@acme/billing-invoices` | `invoices.ts`    |
+| `./colors/dark`          | `colors-dark.ts` |
+| `./base.json`            | `base.json`      |
+
+Under the `browser` condition, the name ends in `-browser`, as in `colors-browser.ts`.
+
+It does not read patterns such as `./*`, files in `dist/`, or `bin`.

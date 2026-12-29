@@ -1,0 +1,2 @@
+[mcp_servers.docs]
+url = "https://old-docs.acme.example/mcp"

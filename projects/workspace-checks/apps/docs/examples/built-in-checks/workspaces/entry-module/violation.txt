@@ -1,0 +1,2 @@
+entry-module: packages/theme (@acme/theme) exports . from ./src/index.ts, a module not named after its export.
+Fix: Name the module theme.ts: the package itself takes the package's name without its scope and project, a subpath its own path with "/" as "-", the "browser" condition adds "-browser", and a subpath that names a file takes that file's name, its declaration under the "types" condition.

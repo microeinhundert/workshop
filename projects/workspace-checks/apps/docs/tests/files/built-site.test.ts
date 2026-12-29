@@ -18,7 +18,10 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages', (it) =
       assert.include(html, '<title>workspace-checks</title>');
       assert.include(html, 'Your monorepo, held to its own shape.');
       assert.include(visibleText(html), 'npx workspace-checks baseline sync');
-      assert.includeMembers([...referencedUrls(html)], Array.map(['docs', 'docs/getting-started', 'docs/built-in-checks', 'docs/command-line', 'docs/configuration', 'docs/baseline', 'docs/extending', 'docs/differences', 'docs/reference/cli'], below));
+      assert.includeMembers(
+        [...referencedUrls(html)],
+        Array.map(['docs', 'docs/getting-started', 'docs/built-in-checks', 'docs/command-line', 'docs/configuration', 'docs/baseline', 'docs/ci', 'docs/extending', 'docs/troubleshooting', 'docs/reference/cli'], below),
+      );
     });
   });
 
@@ -53,7 +56,7 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages', (it) =
       const start = yield* servedText('docs/getting-started/');
       const extending = yield* servedText('docs/extending/');
 
-      assert.include(start, 'CHANGELOG.md');
+      assert.include(visibleText(start), 'links to docs/guide.md, which does not exist');
       assert.include(extending, 'TODO_FREE');
       assert.include(extending, 'temporaryRepository');
     });

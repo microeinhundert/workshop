@@ -1,0 +1,2 @@
+ERROR
+  The workspace-checks configuration /work/acme/workspace-checks.config.ts could not be loaded: SyntaxError: Cannot use import statement outside a module.

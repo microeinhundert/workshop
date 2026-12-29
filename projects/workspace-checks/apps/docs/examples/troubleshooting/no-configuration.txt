@@ -1,0 +1,2 @@
+ERROR
+  No workspace-checks configuration was found in /work/acme, the folder workspace-checks searched: it holds neither workspace-checks.config.ts nor workspace-checks.config.json.

@@ -1,0 +1,3 @@
+ERROR
+  The workspace-checks configuration /work/acme/workspace-checks.config.ts loosens the configuration it extends: Check broken-link skips docs, which the extended entry checks.
+Fix: Remove those changes from /work/acme/workspace-checks.config.ts: a configuration that extends another one may only add Checks and keep the options of the ones it extends. Loosen a Check in the extended configuration itself.

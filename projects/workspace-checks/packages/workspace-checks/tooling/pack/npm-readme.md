@@ -5,13 +5,13 @@ This package is a configurable kit of checks for a whole monorepo with npm works
 - The built-in Checks cover:
   - the place and the name of each workspace, and the dependencies between workspaces;
   - where the name of a project can appear, retired names, and the files that each project owns;
-  - Markdown links, equal MCP configurations, and the vite-plus pins.
+  - Markdown links, unused exports, equal MCP configurations, and the vite-plus pins.
 - You write your own Checks with the same library and put them beside the built-in ones.
 - The only runtime dependencies are `effect` and `@effect/platform-node`.
 
 ## Usage
 
-You need Node.js 26 or newer on macOS or Linux, git, and a repository whose root `package.json` declares npm-style `workspaces`. Install the package as a development dependency:
+You need Node.js 26 or newer on macOS or Linux, git, and a repository whose root `package.json` declares npm-style `workspaces` and has `"type": "module"`, which Node.js needs to load the TypeScript configuration. Install the package as a development dependency:
 
 ```sh
 npm install --save-dev @microeinhundert/workspace-checks@0.2.2
