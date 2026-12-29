@@ -1,0 +1,12 @@
+`bin/check-docs 2e0094d307c51888fe5c7db58736929b221c9223` failed (exit 1). Fix these issues:
+
+The command line changed, but docs/ did not: update its page, or say in the hand-off why none changes. Changed:
+src/cli/export.ts
+
+The full output is in /work/acme/.git/harness-kit/session-1/stop-output/docs-reminder.log.
+Fix: Fix these issues, then end the turn again; `bin/check-docs 2e0094d307c51888fe5c7db58736929b221c9223` in /work/acme checks them.
+
+`feat/shop-142-cart` in /work/acme holds work that is only on this machine: 1 changed file(s) not committed.
+Fix: Commit the 1 changed file(s) in /work/acme: the subject says what the commit does; leave out files that are not this session's work.
+Push: git push -u origin HEAD
+Commit and push without asking; if the work rightly stays local, say why in your hand-off.

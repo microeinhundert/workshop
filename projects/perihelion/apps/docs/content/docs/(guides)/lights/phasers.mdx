@@ -3,7 +3,7 @@ title: Chases and waves
 description: Give a channel steps to walk through, and the Stage runs them in time with the beat.
 ---
 
-A phaser is a list of steps a channel walks through, over and over. You send it once, and the Stage runs it by itself, in time with the Show's beat, until you set the channel again or [release it](/docs/lights/playback-and-programmer).
+A channel can move by itself. You send its steps once, and the Stage walks through them over and over, in time with the Show's beat, until you set the channel again or [release it](/docs/lights/playback-and-programmer#give-it-back). Such a list of steps is a **phaser**.
 
 ## Run a chase
 
@@ -95,11 +95,11 @@ A phaser runs on the Show's beat. Pause the Show and it stands still, play at ha
 
 A head can only move so fast. Where a phaser asks for more, the head falls behind and turns less far: give the pass more `Beats`, or the steps smaller values.
 
-## What goes wrong
+## When something goes wrong
 
-- **The answer says `SomeHeldBack`.** With the phaser, more of the room flashes, or more often, than [the limit on flicker](/docs/lights/flicker-limit) allows. The Stage runs it and holds back the flashes past the limit.
-- **The request answers 403 and names `Phaser`.** The channel has `Values` and a `Phaser`. Give it one of the two, or values with a `Swing`.
-- **The request answers 403 and names `Steps`.** A phaser has 2 to 16 steps.
+- **The answer says `SomeHeldBack`.** With the phaser, more of the hall flashes, or more often, than [the limit on flicker](/docs/lights/flicker-limit) allows. The Stage runs it and leaves out the flashes past the limit.
+- **403, and `field` ends in `Phaser`.** The channel has `Values` and a `Phaser`. Give it one of the two, or values with a `Swing`.
+- **403, and `field` ends in `Steps`.** A phaser has 2 to 16 steps.
 - **All heads change together.** They have no `Phases`, or the entry names one head.
 
 ## Related

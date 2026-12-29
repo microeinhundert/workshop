@@ -1,9 +1,11 @@
 ---
-title: The screens
-description: Choose what the LED wall and the screens show, put a graphic over it and set how bright they are.
+title: Choose what the screens show
+description: Pick one of the Show's looks for the LED wall and the screens, put a graphic over it, and set their colours and brightness.
 ---
 
-In the Show every LED surface on the Stage shows one look: the wall, its wings, the front of the booth and the screens on the trusses. You choose it with the `Screens` group of `SetShow`. To draw something of your own, [make your own pictures](/docs/visuals/pictures) or [show a logo of yours](/docs/visuals/drawings): they cover the look on the panels you name.
+In the Show every LED surface on the Stage shows one look: the wall, its wings, the front of the booth and the screens on the trusses. You choose it with the `Screens` group of `SetShow`.
+
+To draw something of your own, [make your own pictures](/docs/visuals/pictures) or [show a logo](/docs/visuals/drawings). They cover the look on the panels you name.
 
 ## Choose a look and a graphic
 
@@ -29,9 +31,9 @@ npm run unreal:remote -- set-show --look rings --motif ripple --motif-level 0.8 
 </Tab>
 </Tabs>
 
-- `Look` is the picture. There are six.
-- `Motif` is the graphic over it, and `MotifLevel` how strongly it shows.
-- `BackdropLevel` is what is left of the look under the graphic.
+- **`Look`** is the picture. There are six.
+- **`Motif`** is the graphic over it, and **`MotifLevel`** how strongly it shows.
+- **`BackdropLevel`** is what is left of the look under the graphic.
 
 [The reference](/docs/reference/set-show#values-of-look) says what each look and graphic draws.
 
@@ -115,6 +117,5 @@ The look, its colours and the brightness belong to the `Show` channel. Releasing
 
 ## Related
 
-- [Make your own pictures](/docs/visuals/pictures)
+- [Make your own pictures](/docs/visuals/pictures), the next step
 - [SetShow in the API reference](/docs/reference/set-show#screens)
-- [Program the whole Stage](/docs/lights/show)

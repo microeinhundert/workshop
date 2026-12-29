@@ -1,0 +1,8 @@
+ERROR
+  /work/acme/.claude/settings.json does not match the harness configuration /work/acme/harness.config.ts:
+- permissions.deny lacks Edit(/secrets/**), which the configuration writes
+- permissions.deny has Edit(/package-lock.json), which the configuration does not write
+- permissions.ask has Bash(git push origin main*), which the configuration does not write
+- permissions.ask has Bash(git push origin release/*), which the configuration does not write
+- sandbox differs from the one the configuration writes
+Fix: run `harness-kit settings sync` with the same options, then commit the file.

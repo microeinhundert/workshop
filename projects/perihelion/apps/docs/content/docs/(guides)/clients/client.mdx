@@ -94,7 +94,7 @@ Every operation fails with one of these, by its `_tag`:
 | `RemoteControlUnreachable` | Nothing answered within ten seconds, or the connection closed.        | Start the Stage, then connect again.                                            |
 | `StageVersionUnsupported`  | The Stage speaks another API version.                                 | [Bring both to one](/docs/remote-control/api-version#when-the-versions-differ). |
 | `RemoteCommandInvalid`     | A value is out of range, or an entry names nothing. Nothing was sent. | Fix the value the message names.                                                |
-| `RemoteCommandRefused`     | The Stage refused a field. Its path is in `field`.                    | Fix the field.                                                                  |
+| `RemoteCommandRefused`     | The Stage refused a field. Its path is in `field`.                    | [Look the message up](/docs/troubleshooting#messages).                          |
 | `RemoteCallRefused`        | The Stage refused the request as a whole.                             | Read the message: it holds the status and the reason.                           |
 | `RemoteAnswerUnreadable`   | The answer was not what this version expects.                         | Check that nothing else listens on the port.                                    |
 
@@ -105,4 +105,4 @@ A closed WebSocket connection does not come back by itself. Build the layer agai
 ## Related
 
 - [Program the moving heads](/docs/lights/heads), with a client version of each request
-- [From a shell](/docs/clients/shell)
+- [The command line](/docs/command-line)

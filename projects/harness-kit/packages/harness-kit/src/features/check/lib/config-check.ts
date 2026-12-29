@@ -1,4 +1,4 @@
-import { Array, Console, Context, Effect, Function, Layer, Match, Option, pipe, Result } from 'effect';
+import { Array, Console, Context, Effect, Function, Layer, Match, Option, pipe } from 'effect';
 
 import { ConfigCheckFailed } from '#src/features/check/model/check-failures.ts';
 import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
@@ -103,24 +103,27 @@ const probeAdapter = (adapter: ConfiguredAdapter, ports: AdapterPorts) => {
 };
 
 /**
- * Asks an adapter for its `capabilities` (and one of the kit's own for its account
- * too): prints what it answered, or gives the problem when it does not answer.
+ * Asks an adapter for its `capabilities` (and one of the kit's own for its account too):
+ * gives the line that says what it answered, or the problem when it does not answer.
  */
-const askCapabilities = Effect.fn('askCapabilities')(function* (adapter: ConfiguredAdapter, ports: AdapterPorts) {
-  const answered = yield* Effect.result(probeAdapter(adapter, ports));
-
-  if (Result.isFailure(answered)) {
-    return Option.some(`The adapter ${adapter.name} does not answer: ${answered.failure.message}`);
-  }
-
-  yield* Console.log(`The adapter ${adapter.name} ${answered.success}.`);
-
-  return Option.none<string>();
-});
+const askCapabilities = (adapter: ConfiguredAdapter, ports: AdapterPorts) => {
+  return probeAdapter(adapter, ports).pipe(
+    Effect.mapBoth({
+      onFailure: ({ message }) => {
+        return `The adapter ${adapter.name} does not answer: ${message}`;
+      },
+      onSuccess: (answer) => {
+        return `The adapter ${adapter.name} ${answer}.`;
+      },
+    }),
+    Effect.result,
+  );
+};
 
 /**
- * Checks every configured adapter, the forge and the tracker through the ports the
- * configuration's Policies read: gives the problem of each one that does not answer.
+ * Checks every configured adapter at once, the forge and the tracker through the ports
+ * the configuration's Policies read: prints what each answered, in the configuration's
+ * order whichever answers first, and gives the problem of each one that does not answer.
  */
 const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readonly ConfiguredAdapter[]) {
   const context = yield* Layer.build(adapterLayer(adapters));
@@ -130,7 +133,7 @@ const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readon
     tracker: Context.get(context, Tracker),
   };
 
-  const problems = yield* Effect.forEach(
+  const answers = yield* Effect.forEach(
     adapters,
     (adapter) => {
       return askCapabilities(adapter, ports);
@@ -140,7 +143,18 @@ const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readon
     },
   );
 
-  return Array.getSomes(problems);
+  yield* Effect.forEach(
+    Array.getSuccesses(answers),
+    (line) => {
+      return Console.log(line);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  return Array.getFailures(answers);
 }, Effect.scoped);
 
 /**

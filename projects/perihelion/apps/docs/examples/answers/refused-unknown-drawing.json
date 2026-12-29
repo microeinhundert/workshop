@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Uses[0].Layers[0].Drawing is Lamp, and the desk holds no drawing of that name.",
+  "field": "Command.Uses[0].Layers[0].Drawing"
+}

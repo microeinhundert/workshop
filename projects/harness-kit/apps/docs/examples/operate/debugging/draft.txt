@@ -1,0 +1,13 @@
+/work/acme/drafts/harness.config.ts loads, with 1 Policy.
+/work/acme/drafts/harness.config.ts is checked as if it were at /work/acme/harness.config.ts, in place of the configuration the hooks run.
+
+ERROR
+  /work/acme/.claude/settings.json does not match the harness configuration /work/acme/drafts/harness.config.ts:
+- PreToolUse has an entry of harness-kit, but no Policy runs for it
+- permissions.deny lacks Edit(/secrets/**), which the configuration writes
+- permissions.deny lacks Edit(/.env), which the configuration writes
+- permissions.deny lacks Edit(/.env.*), which the configuration writes
+- permissions.deny lacks Read(/secrets/**), which the configuration writes
+- permissions.deny lacks Read(/.env), which the configuration writes
+- permissions.deny lacks Read(/.env.*), which the configuration writes
+Fix: put /work/acme/drafts/harness.config.ts at /work/acme/harness.config.ts, run `harness-kit settings sync` with the same options but no `--config`, then commit the files.

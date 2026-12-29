@@ -16,7 +16,7 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
       const html = yield* servedText('');
 
       assert.include(html, '<title>Perihelion</title>');
-      assert.include(visibleText(html), 'npm run unreal:game --workspace=@microeinhundert/perihelion-stage');
+      assert.include(visibleText(html), 'npm run unreal:build --workspace=@microeinhundert/perihelion-stage');
       assert.include(html, 'SetTransport');
       assert.include(html, 'SetFixtures');
       assert.includeMembers(

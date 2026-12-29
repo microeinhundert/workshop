@@ -1,34 +1,53 @@
 ---
-title: New files
-description: Refuse a new file whose name carries a timestamp that is no real time, such as a migration written with an invented version.
+title: New files and shell edits
+description: Refuse a file named with an invented timestamp, and notice files the agent changes through the shell.
 ---
 
-Some files carry their creation time in their name, such as a Rails migration `20261130140500_add_orders.rb`, and the order of those names is the order they run in. An agent that invents a timestamp breaks that order. `new-file` checks the timestamp of every new file below a glob against the clock and refuses one that is no real time or lies too far from now.
+Two Policies watch how files come to be: `new-file` checks the name of a new one, and `shell-edits` notices a change made past the editing tools.
 
-## Check migrations
+## Refuse an invented timestamp
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/new-files.config.ts</include>
+The name of a Rails migration, such as `20261130140500_add_orders.rb`, holds the time it was made, and migrations run in that order. An agent that invents the time breaks the order.
 
-`glob` picks the new files, `nameRegex` captures the timestamp (in its first group) from the file name, and `hint` replaces the kit's fix with your team's own step. A file whose name the regex does not match is not checked, and neither is one git already knows by that name, as it is moved or restored rather than new.
+<include meta='title="harness.config.ts"'>../../../../examples/policies/new-files/migrations.config.ts</include>
 
-## What the agent reads
+`glob` picks the new files, the first group of `nameRegex` is the timestamp, and `hint` is the fix the agent reads. A name with a date that does not exist is refused:
 
-When the agent creates `db/migrate/20250230120000_add_orders.rb`, February 30th is no date, and the hook refuses the call:
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/new-files/refusal.txt
+</include>
 
-```text title="What the agent reads"
-The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
-Fix: Generate it with bin/rails generate migration <name>.
-```
+So is a real time more than 15 minutes from now, in UTC. `timestampWithinMinutes` changes the 15:
 
-A real timestamp more than 15 minutes from the clock gets a message that names the difference. `timestampWithinMinutes` changes the 15 minutes.
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/new-files/far.txt
+</include>
 
-## Turn it off
+A file whose name does not match `nameRegex` is not checked, and neither is one git already knows, which was moved or restored. To refuse new files in a folder altogether, use an [`Edit(…)` rule](/docs/policies/permissions#keep-files-out-of-reach).
 
-Remove the entry. To let one person through for a session, add an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) to the entry.
+## Notice edits made through the shell
 
-<Callout title="API reference">[`new-file`](/docs/reference/policies/new-file) lists its defaults and every option.</Callout>
+An agent that rewrites a file with `sed -i` or a script skips the editing tools. You never see the edit for review, and the Policies that follow an edit do not run. `shell-edits` tells the agent so, and never refuses:
 
-## Related
+<include meta='title="harness.config.ts"'>../../../../examples/policies/new-files/shell-edits.config.ts</include>
 
-- [Policies and Decisions](/docs/concepts/policies-and-decisions): what a Policy is.
-- [Permissions and the sandbox](/docs/policies/permissions): to refuse a path outright, deny `Edit(...)` instead.
+After `sed -i 's/1/2/' src/cart.ts`, it reads:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/new-files/shell-edit.txt
+</include>
+
+Where the command does not tell what wrote the file, as after `npx vp fmt src && node check.mjs`, the note says "may":
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/new-files/shell-edit-guess.txt
+</include>
+
+- **What it names**: files git tracks that changed during the call, when the command runs an interpreter or a stream editor (`editors` lists them), or writes the file with `>` or `>>`.
+- **What it leaves alone**: a file git ignores or does not know, and what a formatter, git or a package manager changed.
+- **What it misses**: an editor another program starts, such as `npm run codemod`, unless `editors` names that program; and a file changed in another checkout.
+- **Where it can be wrong**: a file another process changed while the command ran.
+
+`hint` replaces the last sentence of the note.
+
+The reference lists every option of [`new-file`](/docs/reference/policies/new-file) and [`shell-edits`](/docs/reference/policies/shell-edits).

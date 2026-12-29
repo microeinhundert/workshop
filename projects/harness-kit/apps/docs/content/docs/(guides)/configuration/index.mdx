@@ -1,0 +1,74 @@
+---
+title: The configuration
+description: What an entry can hold beside its options, how to limit it to a folder, put your own words into a refusal, and let a person override it.
+---
+
+`harness.config.ts` in the root of the repository holds everything harness-kit does there. It exports one object, which `defineConfig` checks as you type:
+
+<include meta='title="harness.config.ts"'>../../../../examples/getting-started/quick-start.config.ts</include>
+
+- **`permissions`** holds the rules Claude Code enforces. [Commands, files and the sandbox](/docs/policies/permissions) is about them.
+- **`policies`** holds an entry for each check. [Choose your Policies](/docs/policies) helps you find them.
+
+The [reference](/docs/reference/configuration) lists the other keys. If you prefer JSON, write the same object into `harness.config.json`. A misspelt key is an error in both, never ignored.
+
+After a change, run `npx harness-kit settings sync` and commit `.claude/settings.json` with the configuration.
+
+## What every entry can hold
+
+| Key                                | What it does                                                                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`                              | Names the built-in Policy.                                                                                                                                      |
+| `id`                               | Names this entry in messages. It must be unique, so that one Policy can have several entries.                                                                   |
+| `options`                          | Sets the Policy's options.                                                                                                                                      |
+| `hint`                             | Replaces the text after `Fix:`. [See below](#put-your-own-words-into-a-refusal).                                                                                |
+| `ruleDoc`                          | Names a document in every refusal.                                                                                                                              |
+| `stack`, `whenFile`, `projectKind` | Limit the entry to a part of the code. [See below](#limit-an-entry-to-a-folder).                                                                                |
+| `override`                         | Lets a person go past it. [See below](#let-a-person-override-one-policy).                                                                                       |
+| `timeoutMillis`                    | Sets how long the Policy may take. Run `settings sync` after a change, since Claude Code's own limit follows it.                                                |
+| `failMode`                         | Sets what happens when the Policy fails or runs out of time: `closed` refuses, `open` lets through. The [reference](/docs/reference/policies) has each default. |
+
+## Put your own words into a refusal
+
+The best fix is the one your team uses. `hint` replaces the fix, and `ruleDoc` names where to read more:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/file/hint.config.ts</include>
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/configuration/file/hint.txt
+</include>
+
+`{branch}` is the current branch, `{path}` the file an editing tool writes and `{command}` the command of a `Bash` call. A placeholder that does not exist fails the configuration.
+
+## Limit an entry to a folder
+
+In a monorepo, a check often belongs to one part:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/file/scoped.config.ts</include>
+
+- **`stack: 'ruby'`** runs the entry only for files in a Ruby project: the nearest folder above the file that holds a `Gemfile`.
+- **`whenFile: 'bin/rails'`** does the same with a file you name.
+- **`projectKind`** runs it only in repositories of a kind, from your [catalog](/docs/configuration/projects#list-your-repositories).
+
+The Policy then works in that folder: `db/migrate/*.rb` counts from the folder that holds `bin/rails`.
+
+## Let a person override one Policy
+
+Sometimes a person has a reason to do what a Policy refuses. `override` gives them a way that the agent cannot take:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/file/override.config.ts</include>
+
+- **`env`** names an environment variable. Start Claude Code with `ALLOW_OLD_MIGRATIONS=1 claude`, and the Policy lets that session through. The agent cannot set it: a variable in front of its own command does not count.
+- **`allowFile`** names a file in your home folder. A line with the id of the entry, `migrations`, lets it through until you remove the line.
+
+The call goes through, and the agent reads that it was let through:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/configuration/file/override.txt
+</include>
+
+An override is for Policies. A rule in `permissions` has none.
+
+## Where the file is found
+
+harness-kit looks in the root of the git working copy, so each worktree has its own. Two files, one `.ts` and one `.json`, are an error. `--config <path>` makes any command use another file.

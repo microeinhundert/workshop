@@ -34,7 +34,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
   {
     detail: (
       <>
-        <code>harness.config.ts</code> at the repository root. A broken one is not ignored: calls are refused with the error and its fix.
+        <code>harness.config.ts</code> at the repository root. When it does not load, no Policy runs: the call goes on, and the agent reads the error with your next prompt.
       </>
     ),
     title: 'The configuration loads',

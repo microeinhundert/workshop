@@ -1,228 +1,201 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
-import { unindent } from '@microeinhundert/effect-kit';
-import { Effect } from 'effect';
+import { layer } from '@effect/vitest';
 
-import { bash, CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, unquotedMessages } from '#tests/helpers/repository-messages.ts';
+import { FAILING_CLANG_TIDY, FAILING_ESLINT, FAILING_NPM, FAILING_TSC, UNCONFIGURED_ESLINT } from '#tests/helpers/example-programs.ts';
+import { assertSession, type ExampleSession, SESSION_TIMEOUT } from '#tests/helpers/example-session.ts';
+import { bash, command, edited, ranBash, showing, type Step, stop, withOptions, write } from '#tests/helpers/example-steps.ts';
 
 /**
- * The folder a page of Built-in Policies names as the project.
+ * A stream edit an agent makes through Bash.
  */
-const POLICY_PROJECT = '/work/repository';
+const SED_EDIT = "sed -i 's/1/2/' src/cart.ts";
 
 /**
- * A turbo that reports one failed test, as the stop command of the Stop checks page runs it.
- */
-const FAILING_TURBO = unindent`
-  #!/bin/sh
-  echo 'FAIL src/cart.test.ts > total > adds the prices'
-  echo 'AssertionError: expected 3 to equal 5'
-  exit 1
-`;
-
-/**
- * An ESLint that reports one problem in the file it is given, as the Linting page's configuration runs it.
- */
-const FAILING_ESLINT = unindent`
-  #!/bin/sh
-  echo "$PWD/$2"
-  echo "  1:7  error  'a' is assigned a value but never used  no-unused-vars"
-  exit 1
-`;
-
-/**
- * An ESLint that finds no configuration and says so in the first
- * lines the real one prints (10.15.0), which exits with 2 then.
- */
-const UNCONFIGURED_ESLINT = unindent`
-  #!/bin/sh
-  printf '%s\\n' '' 'Oops! Something went wrong! :(' '' 'ESLint: 10.15.0' '' "ESLint couldn't find an eslint.config.* file." >&2
-  exit 2
-`;
-
-/**
- * A type check that reports one error, as the Linting page's configuration runs it.
- */
-const FAILING_TSC = unindent`
-  #!/bin/sh
-  echo "src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'."
-  exit 1
-`;
-
-/**
- * The Bash command whose edit the Formatting page quotes `shell-edits` on.
- */
-const SED_EDIT = 'sed -i "" s/1/2/ src/a.ts';
-
-/**
- * The Bash command whose writer the Formatting page quotes `shell-edits` guessing at.
+ * A command line whose script may have changed a file.
  */
 const FORMAT_AND_CHECK = 'npx vp fmt src && node check.mjs';
 
 /**
- * The messages the pages of Built-in Policies quote from the Policies that
- * ask a real repository with git itself: the stop checks and `shell-edits`.
+ * The agent ending its turn after it changed `src/cart.ts` to the given text.
  */
-const POLICY_MESSAGES: readonly RepositoryMessage[] = [
-  {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/stop-checks.config.ts',
-    files: {
-      'apps/web/src/a.ts': 'export const a: number = "a";\n',
-      'node_modules/.bin/turbo': FAILING_TURBO,
-      'package.json': '{ "name": "repository", "private": true }\n',
+const stopAfter = (text: string): Step => {
+  return withOptions(stop(), {
+    writes: {
+      'src/cart.ts': text,
     },
-    pages: ['policies/stop-checks-and-hand-off.mdx', 'concepts/sessions-and-stop-checks.mdx'],
-    project: POLICY_PROJECT,
-    steps: [edited('apps/web/src/a.ts'), STOP],
-    text: unindent`
-      \`npx turbo run test --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` failed (exit 1). Fix these issues:
+  });
+};
 
-      FAIL src/cart.test.ts > total > adds the prices
-      AssertionError: expected 3 to equal 5
-
-      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/tests.log.
-      Fix: Fix these issues, then end the turn again; \`npx turbo run test --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` in /work/repository checks them.
-    `,
+/**
+ * The sessions whose output the pages of Guard the work show.
+ */
+const SESSIONS: readonly ExampleSession[] = [
+  {
+    config: 'policies/permissions/git.config.ts',
+    name: 'permissions: a sync that drops a rule nobody configured, and a check after the configuration changed',
+    steps: [
+      showing(
+        withOptions(command('settings', 'sync'), {
+          writes: {
+            '.claude/settings.json': '{ "permissions": { "allow": ["Bash(npm test)"], "deny": ["Bash(rm -rf *)"] } }\n',
+          },
+        }),
+        'policies/permissions/sync.txt',
+      ),
+      showing(
+        withOptions(command('settings', 'check'), {
+          config: 'policies/permissions/sandbox.config.ts',
+        }),
+        'policies/permissions/drift.txt',
+        2,
+      ),
+    ],
   },
   {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/stop-checks.config.ts',
-    files: {
-      'docs/setup.md': '# Setup\n',
-      'README.md': '# Repository\n',
+    config: 'policies/formatting/prettier.config.ts',
+    name: 'formatting: a formatter that is not installed',
+    steps: [showing(edited('src/cart.ts'), 'policies/formatting/missing.txt')],
+    tracked: {
+      'package-lock.json': '{}\n',
+      'src/cart.ts': 'const total=1\n',
     },
-    pages: ['policies/stop-checks-and-hand-off.mdx'],
-    project: POLICY_PROJECT,
-    steps: [edited('README.md'), edited('docs/setup.md'), STOP],
-    text: unindent`
-      \`feat/abc-1-docs\` in /work/repository holds work that is only on this machine: 2 changed file(s) not committed.
-      Fix: Commit the 2 changed file(s) in /work/repository: the subject says what the commit does; leave out files that are not this session's work.
-      Push: git push -u origin HEAD
-      Commit and push without asking; if the work rightly stays local, say why in your hand-off.
-    `,
   },
   {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/linting.config.ts',
-    files: {
+    config: 'policies/formatting/prettier.config.ts',
+    ignored: {
+      'node_modules/.bin/prettier': '#!/bin/sh\necho "[error] src/cart.ts: SyntaxError: Expression expected. (1:13)" >&2\nexit 2\n',
+    },
+    name: 'formatting: a formatter that fails',
+    steps: [showing(edited('src/cart.ts'), 'policies/formatting/failed.txt')],
+    tracked: {
+      'src/cart.ts': 'const total=\n',
+    },
+  },
+  {
+    config: 'policies/new-files/migrations.config.ts',
+    name: 'new files: a migration with an impossible timestamp, and one dated far from now',
+    steps: [showing(write('db/migrate/20250230120000_add_orders.rb'), 'policies/new-files/refusal.txt', 2), showing(write('db/migrate/20250228120000_add_orders.rb'), 'policies/new-files/far.txt', 2)],
+  },
+  {
+    config: 'policies/new-files/shell-edits.config.ts',
+    name: 'new files: an edit through sed',
+    steps: [
+      bash(SED_EDIT),
+      showing(
+        withOptions(ranBash(SED_EDIT), {
+          writes: {
+            'src/cart.ts': 'export const total = 2;\n',
+          },
+        }),
+        'policies/new-files/shell-edit.txt',
+      ),
+    ],
+    tracked: {
+      'src/cart.ts': 'export const total = 1;\n',
+    },
+  },
+  {
+    config: 'policies/new-files/shell-edits.config.ts',
+    name: 'new files: an edit a script may have made',
+    steps: [
+      bash(FORMAT_AND_CHECK),
+      showing(
+        withOptions(ranBash(FORMAT_AND_CHECK), {
+          writes: {
+            'src/cart.ts': 'export const total = 2;\n',
+          },
+        }),
+        'policies/new-files/shell-edit-guess.txt',
+      ),
+    ],
+    tracked: {
+      'src/cart.ts': 'export const total = 1;\n',
+    },
+  },
+  {
+    config: 'policies/linting/preset.config.ts',
+    ignored: {
       'node_modules/.bin/eslint': FAILING_ESLINT,
       'node_modules/.bin/tsc': FAILING_TSC,
-      'src/a.ts': 'const a: number = "a";\n',
     },
-    pages: ['policies/linting.mdx'],
-    project: POLICY_PROJECT,
-    steps: [edited('src/a.ts'), STOP],
-    text: unindent`
-      \`node_modules/.bin/eslint --no-warn-ignored src/a.ts\` failed (exit 1). Fix these issues:
-
-      /work/repository/src/a.ts
-        1:7  error  'a' is assigned a value but never used  no-unused-vars
-
-      \`node_modules/.bin/tsc --noEmit --pretty false\` failed (exit 1). Fix these issues:
-
-      src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
-
-      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
-      Fix: Fix these issues in /work/repository, then end the turn again, which lints the changed files again.
-    `,
+    name: 'linting: findings of two linters',
+    steps: [edited('src/cart.ts'), showing(stopAfter('const total: number = "3";\n'), 'policies/linting/findings.txt')],
     tracked: {
-      '.gitignore': 'node_modules/\n',
       'tsconfig.json': '{}\n',
     },
   },
   {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/linting.config.ts',
-    files: {
+    config: 'policies/linting/preset.config.ts',
+    name: 'linting: a linter that is not installed',
+    steps: [edited('src/cart.ts'), showing(stopAfter('const total = 1;\n'), 'policies/linting/missing.txt')],
+    tracked: {
       'package-lock.json': '{}\n',
-      'src/a.ts': 'const a: number = "a";\n',
     },
-    pages: ['policies/linting.mdx'],
-    project: POLICY_PROJECT,
-    steps: [edited('src/a.ts'), STOP],
-    text: 'node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.',
   },
   {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/linting.config.ts',
-    files: {
+    config: 'policies/linting/preset.config.ts',
+    ignored: {
       'node_modules/.bin/eslint': UNCONFIGURED_ESLINT,
-      'src/a.ts': 'const a: number = "a";\n',
     },
-    pages: ['policies/linting.mdx'],
-    project: POLICY_PROJECT,
-    steps: [edited('src/a.ts'), STOP],
-    text: unindent`
-      \`node_modules/.bin/eslint --no-warn-ignored src/a.ts\` could not run (exit 2), so the changed files it takes were not linted.
-
-      Oops! Something went wrong! :(
-
-      ESLint: 10.15.0
-
-      ESLint couldn't find an eslint.config.* file.
-
-      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
-      Fix: Make every linter run in /work/repository, then end the turn again, which lints the changed files again.
-    `,
+    name: 'linting: a linter that cannot run',
+    steps: [edited('src/cart.ts'), showing(stopAfter('const total = 1;\n'), 'policies/linting/cannot-run.txt')],
+  },
+  {
+    config: 'policies/linting/clang-tidy.config.ts',
+    ignored: {
+      'node_modules/.bin/clang-tidy': FAILING_CLANG_TIDY,
+    },
+    name: 'linting: findings of clang-tidy',
+    steps: [
+      edited('src/cart.cpp'),
+      showing(
+        withOptions(stop(), {
+          writes: {
+            'src/cart.cpp': '#include "cart.h"\n',
+          },
+        }),
+        'policies/linting/clang-tidy.txt',
+      ),
+    ],
     tracked: {
-      '.gitignore': 'node_modules/\n',
+      '.clang-tidy': "Checks: '-*,modernize-use-nullptr'\n",
     },
   },
   {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/shell-edits.config.ts',
-    files: {},
-    pages: ['policies/formatting.mdx'],
-    project: POLICY_PROJECT,
-    steps: [
-      bash(SED_EDIT),
-      {
-        ...ranBash(SED_EDIT),
-        writes: {
-          'src/a.ts': 'export const a = 2;\n',
-        },
-      },
-    ],
-    text: "This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
-    tracked: {
-      'src/a.ts': 'export const a = 1;\n',
+    config: 'policies/stop-checks/tests.config.ts',
+    ignored: {
+      'node_modules/.bin/npm': FAILING_NPM,
     },
+    name: 'stop checks: tests that keep failing until the check gives up',
+    steps: [
+      edited('src/cart.ts'),
+      showing(stopAfter('export const total = 3;\n'), 'policies/stop-checks/failed.txt'),
+      stopAfter('export const total = 4;\n'),
+      stopAfter('export const total = 6;\n'),
+      showing(stopAfter('export const total = 7;\n'), 'policies/stop-checks/gives-up.txt'),
+    ],
   },
   {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/shell-edits.config.ts',
-    files: {},
-    pages: ['policies/formatting.mdx'],
-    project: POLICY_PROJECT,
+    config: 'policies/stop-checks/saved.config.ts',
+    name: 'stop checks: changes that are not committed',
     steps: [
-      bash(FORMAT_AND_CHECK),
-      {
-        ...ranBash(FORMAT_AND_CHECK),
-        writes: {
-          'src/a.ts': 'export const a = 2;\n',
-        },
-      },
+      edited('README.md'),
+      edited('docs/setup.md'),
+      showing(
+        withOptions(stop(), {
+          writes: {
+            'docs/setup.md': '# Setup\n',
+            'README.md': '# Shop\n',
+          },
+        }),
+        'policies/stop-checks/not-saved.txt',
+      ),
     ],
-    text: "A tracked file changed during this Bash call, and `node` may have changed it: `src/a.ts`. If it did, change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
-    tracked: {
-      'src/a.ts': 'export const a = 1;\n',
-    },
   },
 ];
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('What the pages of Built-in Policies say the stop checks and shell-edits write', (it) => {
-  it.effect(
-    'is what the hook writes for the session, from the configuration the page shows',
-    () => {
-      return Effect.gen(function* () {
-        const problems = yield* unquotedMessages(POLICY_MESSAGES);
-
-        assert.deepStrictEqual(problems, []);
-      });
-    },
-    CASE_TIMEOUT,
-  );
+})('What the pages on permissions, edits and stop checks show', (it) => {
+  it.effect.each(SESSIONS)('$name', assertSession, SESSION_TIMEOUT);
 });

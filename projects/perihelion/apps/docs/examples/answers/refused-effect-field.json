@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Uses[0].Layers[0].Effects[0].Amount is not read by the effect Split.",
+  "field": "Command.Uses[0].Layers[0].Effects[0].Amount"
+}

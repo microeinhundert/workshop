@@ -1,0 +1,17 @@
+# 142 Show the total of the cart
+
+| Field | Value |
+| --- | --- |
+| URL | https://github.com/acme/shop/issues/142 |
+| Status | Open (to_do) |
+| Assignee | Ada |
+
+## Description
+
+A customer sees the total of the cart.
+
+## Comments
+
+### ada · 2026-12-01
+
+The design is in the wiki.

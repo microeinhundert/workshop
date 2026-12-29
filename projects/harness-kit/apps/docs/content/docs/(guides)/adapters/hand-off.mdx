@@ -1,0 +1,78 @@
+---
+title: Pull requests and issues
+description: Keep the agent working until its branch has a current pull request, its reply links what it names, and the issue says where the work stands.
+---
+
+What the agent leaves behind is read by people: a pull request, a final reply, an issue on a board. Four Policies check them. They need [GitHub](/docs/adapters/github), or GitHub with [Jira](/docs/adapters/jira), connected first.
+
+This configuration turns on all four, for branches such as `feat/142-cart`, where 142 is the issue:
+
+<include meta='title="harness.config.ts"'>../../../../examples/adapters/hand-off/hand-off.config.ts</include>
+
+Three run when the agent wants to stop, by the [rules of every stop check](/docs/policies/stop-checks#when-a-stop-check-runs): once for the same problem, and three times in a row at most. When GitHub or Jira does not answer, they let the agent go on.
+
+## A pull request for every branch
+
+`pull-request` wants one for each branch the session changed:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/adapters/hand-off/no-pull-request.txt
+</include>
+
+It makes three checks. Set one to `false` to switch it off, as in `options: { body: false }`:
+
+| Option     | What it checks                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exists`   | A branch with commits of its own has a pull request.                                                                                        |
+| `currency` | An open pull request carries those commits, its body was edited after the last of them, and no review thread waits for an answer.           |
+| `body`     | The body opens with the address of its issue. This is checked right after the agent creates or edits the pull request, and not at the stop. |
+
+<include lang="text" meta='title="What the agent reads about the body"'>
+  ../../../../examples/adapters/hand-off/body.txt
+</include>
+
+`body.firstLine` sets another first line, with `{issue_url}` where the address goes.
+
+If your team marks finished work with a comment, `currency` can also want such a pull request out of draft. Name the marker in the forge's option `finishMarker`, and see `currency.finishAuthors` and `currency.finishPattern` in the [reference](/docs/reference/policies/pull-request) for who may finish it and how the comment reads.
+
+## A link for every reference
+
+`references` reads the agent's final reply and wants each issue and pull request it names to be a link. "Fixed #32 and PR 12." is sent back:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/adapters/hand-off/references.txt
+</include>
+
+It finds `#123`, `owner/repo#123` and "PR 123". For keys such as `SHOP-142`, name the prefix: `keyPrefixes: ['SHOP']`. A session that changed nothing is not checked; set `when: 'always'` if it should be.
+
+## A status that follows the pull request
+
+`status-sync` compares the issue a branch names with the branch's pull request:
+
+| The pull request is | The issue should have the role | Which `roles` maps to    |
+| ------------------- | ------------------------------ | ------------------------ |
+| a draft             | `in_flight`                    | `In Progress`            |
+| ready for review    | `first_review`                 | `In Review`              |
+| merged              | `deploy_queue`                 | nothing, in this example |
+
+An issue that lags behind keeps the agent working, with the command that moves it:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/adapters/hand-off/status.txt
+</include>
+
+- **`roles`** lists your statuses in the order of your workflow. A role you leave out asks nothing.
+- **`branchKey`** finds the issue in the branch's name. The default finds a key such as `SHOP-142` in `feat/shop-142-cart`; for the numbers of GitHub, set it as above. A branch without a key is not checked.
+- **`skipBranches`** leaves branches alone, those that start with `epic/` unless you change it.
+
+## An issue with its fields filled in
+
+`tracker-fields` looks right after the agent wrote to an issue. One that is in progress needs an owner, a description, an estimate and a sprint:
+
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/adapters/hand-off/fields.txt
+</include>
+
+GitHub has no estimates and no sprints, so the example switches them off under `defaults`. `projects` sets the fields for single projects, and `hints` gives each missing field your own fix: `{ estimate: 'estimate {key} in story points' }`.
+
+The reference lists every option of [`pull-request`](/docs/reference/policies/pull-request), [`references`](/docs/reference/policies/references), [`status-sync`](/docs/reference/policies/status-sync) and [`tracker-fields`](/docs/reference/policies/tracker-fields).

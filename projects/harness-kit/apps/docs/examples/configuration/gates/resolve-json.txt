@@ -1,0 +1,1 @@
+[{"exclusive":true,"name":"test","run":"npm test","timeout":1800},{"exclusive":false,"name":"npm-run-lint","run":"npm run lint","timeout":null},{"exclusive":false,"name":"translations","run":"npm run check:translations","timeout":null}]

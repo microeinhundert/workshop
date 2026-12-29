@@ -1,162 +1,46 @@
 ---
-title: Formatting
-description: format-on-edit formats each file the agent edits with the project's own formatter, and shell-edits names the files it edits past the edit tools; neither blocks.
+title: Format edited files
+description: Run your project's formatter on each file the agent edits, right after the edit, with format-on-edit.
 ---
 
-Get every file the agent edits formatted by your project's formatter, so diffs stay clean and lint does not fail at the end of the turn. `format-on-edit` runs the formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
+`format-on-edit` runs your formatter on each file the agent edits, so your diffs hold only real changes and the linters find less at the end. It never blocks: the edit stands whatever the formatter does.
 
-<Callout title="Never blocking">It allows every call, and an edit stands whatever the formatter does.</Callout>
+<include meta='title="harness.config.ts"'>../../../../examples/policies/formatting/prettier.config.ts</include>
 
-<Callout title="API reference">The defaults and every option, with its type: [`format-on-edit`](/docs/reference/policies/format-on-edit).</Callout>
+Run `npx harness-kit settings sync`, start a new session, and ask the agent to change a file. The file is formatted in place, and the agent reads nothing.
 
-## Format edited files
+A **preset** names a formatter harness-kit knows: `biome`, `clang-format`, `gofmt`, `oxfmt`, `prettier`, `rubocop`, `ruff` or `standardrb`. The formatter itself comes from your project or your `PATH`. The [reference](/docs/reference/presets#formatter-presets) says what each preset runs, and the configuration file it looks for.
 
-<Callout type="warn" title="Vite+ projects">
-  The `oxfmt` preset does not read the `fmt` block of `vite.config.ts`, so it leaves a project with only that alone. Export the block from an `oxfmt.config.ts` beside it: `import config from './vite.config.ts'; export default config.fmt;`. Or write out a
-  formatter that runs `vp fmt`, as the example does.
+## Use several formatters
+
+List them, and the first one that takes the file runs. This project formats Ruby with Standard, TypeScript with a command of its own, and everything else with Prettier:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/formatting/several.config.ts</include>
+
+A formatter without a preset needs `run`, the program and its arguments, with `{file}` where the edited file goes. `glob` says which files it takes, and `whenFile` names a file your project must have for it to run. Both also work beside a `preset`, in place of the preset's own.
+
+<Callout title="A preset can stand still">
+  All presets but `prettier`, `gofmt` and `ruff` wait for their tool's configuration file in the folder of `harness.config.ts`. Without it the file stays as it is, and nobody is told. If your configuration lies elsewhere, name a file the folder does hold: `{ preset: 'clang-format', whenFile: 'CMakeLists.txt' }`.
 </Callout>
 
-Name the formatters your project uses. The first one that takes the edited file runs:
+## Format what a command writes
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/formatting.config.ts</include>
+A generator writes files past the agent's editing tools. With `shellWrites: true`, as above, the files a `Bash` call wrote are formatted too. Files git ignores are left alone, nothing is formatted in the middle of a merge or a rebase, and a call that wrote more than 50 files is left as it is; `shellWritesLimit` changes that number.
 
-The formatter must be installed first: a program below `node_modules/` needs `npm ci` (or your package manager's install) in the checkout.
+## When the formatter cannot run
 
-<Cards>
-  <Card title="Recipe: format every edited file" href="/docs/recipes/format-edited-files" />
-  <Card title="Recipe: format C++ on every edit" href="/docs/recipes/format-cpp" />
-</Cards>
+The agent is told, so that it does not take the file for formatted. A formatter that is not installed is named once in a session:
 
-## What the agent reads
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/formatting/missing.txt
+</include>
 
-Nothing where the formatter exits with 0: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`.
+One that fails on a file is named each time:
 
-A formatter that exits with another code, as on a file it cannot parse, tells the agent so. The edit stands, and the agent reads the first lines of what the formatter wrote as <Decision kind="context" />:
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/formatting/failed.txt
+</include>
 
-```text title="What the agent reads"
-format-on-edit: node_modules/.bin/vp exited with code 2 on `src/cart.ts`, so the file may not be formatted. The edit stands. What node_modules/.bin/vp wrote:
+A formatter has 10 seconds, which `deadlineMillis` changes. One that takes longer is stopped, and only [the debug log](/docs/operate/debugging#read-the-log-of-a-real-session) says so.
 
-  x Unexpected token
-   ,-[src/cart.ts:2:13]
- 1 | export const total = (a, b) => {
- 2 |   return a +;
-   :             ^
- 3 | };
-   `----
-Error occurred when checking code style in the above files.
-```
-
-After a `Bash` call that wrote several such files, it reads this for the first three and the names of the rest.
-
-When the program is not installed, the agent is told once in a session for each program and each working copy, with what to do about it:
-
-```text title="What the agent reads"
-format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
-```
-
-The agent is not told any other note. They are in [Claude Code's debug log](/docs/operate/debugging#claude-codes-debug-log):
-
-- a program that is still missing at a later edit
-- a formatter that cannot start, that a signal ends, or that outlasts `deadlineMillis` (10 seconds)
-- a `Bash` call that wrote more files than `shellWritesLimit`
-
-A file in a linked worktree of the repository (`git worktree`) is formatted there, by the formatter installed in that worktree and with its configuration, wherever the session started.
-
-A file that is missing, not a regular file or outside the Policy's folder (a symbolic link out of it included) is left alone. A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
-
-## Format what a shell command writes
-
-A generator, a script or a heredoc writes files the edit tools never see. Set `shellWrites: true` and the Policy also watches `Bash` calls: before the call it marks the working copy (its changed and untracked files with their modification times), and after it formats the files that are new or newer than the mark and that a formatter takes.
-
-- A file that was already changed before the call and the call did not touch is left alone, and so is a file git ignores.
-- A call that runs in a linked worktree of the repository (`git worktree`) is judged there: the worktree's files are formatted, in the worktree, and what other sessions change in the main checkout meanwhile is left alone.
-- Nothing is formatted while a merge, a rebase or a cherry-pick is in progress.
-- At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted, and a note in Claude Code's debug log names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
-- The mark is kept in the session's state, one per Policy, folder it works in and tool call. So `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark, and a Policy limited by `stack` or `whenFile` formats in every folder a command writes in. Outside a git working copy nothing is marked or formatted.
-
-## Turn it off
-
-Remove the entry. Since it guards nothing, no change of its options counts as loosening a central configuration.
-
-## Notice edits made through the shell
-
-An agent that rewrites a file with `python3`, `sed -i` or `printf … > file` skips the `Edit` and `Write` tools, so the edit is never shown for review and the Policies that follow an edit, `format-on-edit` among them, never see it. `shell-edits` marks the working copy before each `Bash` call and, after it, names the tracked files the call changed through code:
-
-<include meta='title="harness.config.ts"'>../../../../examples/policies/shell-edits.config.ts</include>
-
-<Callout title="API reference">The defaults and every option, with its type: [`shell-edits`](/docs/reference/policies/shell-edits).</Callout>
-
-It judges by what the working copy the call ran in shows, so an agent in a linked worktree never hears of what other sessions change in the main checkout. A file git ignores or does not track (a build's outputs, an install) is never named.
-
-What the line runs decides which of the changed files are named:
-
-- **An editor** (one of `editors`, by default interpreters and stream editors) has every tracked file the call changed named. Where the line does not tell what wrote a file, the note says that the editor may have changed it.
-- **A stream editor in place** (`sed -i`, `perl -pi`) writes only the files it is given, so of the changed files only those are named: `sed -i s/1/2/ message.txt && npx vp fmt src` names nothing.
-- **A stream editor that only filters** does not count: `sed` or `awk` without an in-place option, `perl` or `ruby` run over each line with `-n` or `-p` and without `-i`. It counts all the same where the line also writes into a file and moves or copies that one onto a changed file (`sed … a.ts > tmp && mv tmp a.ts`).
-- **`tee` and `sponge`**, which are among the default `editors`, write only the files they are given, so of the changed files only those are named.
-- **Without an editor**, only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
-
-The agent reads <Decision kind="context" />, here after `sed -i … src/a.ts`:
-
-```text title="What the agent reads"
-This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.
-```
-
-After `npx vp fmt src && node check.mjs`, either program may have written the file, so the note does not claim that `node` did:
-
-```text title="What the agent reads"
-A tracked file changed during this Bash call, and `node` may have changed it: `src/a.ts`. If it did, change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.
-```
-
-Where one call has files of both kinds, one note names those the line tells the writer of first. `hint` replaces the last sentence of every note, so word it to fit a file the editor may not have changed. It never refuses a call. Remove the entry to turn it off.
-
-What it still gets wrong:
-
-- A line that runs an editor which may write any file has every changed file named that the line does not tell the writer of, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`). So has one that gives `sed -i`, `tee` or `sponge` a file the line does not tell (`tee "$(…)"`, `sed -i … src/*.ts`). The note then says that the editor may have changed them, never that it did.
-- A filter that only reads is named the same way where the line copies or moves what another program wrote onto a changed file (`git show HEAD:a.ts > tmp; cp tmp a.ts; sed -n 1,5p a.ts`).
-- A file that a stream editor's own program names (`sed 'w a.ts'`, `sed -i 's/1/2/;w b.ts' a.ts`, `awk '{ print > "a.ts" }'`), one that a program outside `editors` writes from its output (`| dd of=a.ts`), one moved into place from what another program printed (`jq . a.json > tmp && mv tmp a.json`), and an in-place option held in a variable the line does not set, or holds beside another (`sed $FLAGS …`) are not seen.
-- A stream editor whose file the line moves onto a changed one is named the same way for the files a formatter wrote on the same line too (`sed -i … a.ts && git mv a.ts b.ts && npx vp fmt src`).
-- A filter's output, or a file edited in place, that reaches its place in two moves (`sed … a.ts > x; mv x y; mv y a.ts`) and a file the line names through a symbolic link are not seen.
-- An editor started by another program (`npm run codemod`, `npx jscodeshift`, `find src -exec sed -i … {} +`) is not seen, unless its name is in `editors`.
-- A file another process changed while the call ran (a second agent in the same checkout, a watcher) counts as the call's.
-- A file the command changed in another checkout than the one it ran in is not seen, such as one of the main checkout edited by its absolute path from a worktree.
-
-## Choose and write formatters
-
-`formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file, or one of them where it names several.
-
-| Preset         | Runs                                                                | Takes                                                  |
-| -------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
-| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                             |
-| `biome`        | `node_modules/.bin/biome format --write`                            | the files Biome knows, where a `biome.json` is         |
-| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file, where an oxfmt configuration file is       |
-| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                   |
-| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where a `.rubocop.yml` is                  |
-| `gofmt`        | `gofmt -w`                                                          | Go files                                               |
-| `ruff`         | `ruff format`                                                       | Python files                                           |
-| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is |
-
-An oxfmt configuration file is a `.oxfmtrc.json`, `.oxfmtrc.jsonc`, `oxfmt.config.ts` or `oxfmt.config.mts`. Where your project has none of them, the preset leaves every file as it is, and nothing tells you or the agent. `npx oxfmt --init` writes one with oxfmt's defaults.
-
-`prettier` and `ruff` run wherever the tool is installed, and format with its defaults where your project has no configuration for it. Their presets cannot tell, since each tool can also read its configuration from a file that projects have for other reasons: `package.json` for Prettier, `pyproject.toml` for Ruff. To keep one to configured projects, name your configuration file in the entry, as in `{ preset: 'prettier', whenFile: '.prettierrc.json' }` or `{ preset: 'ruff', whenFile: 'ruff.toml' }`.
-
-No preset formats a file your project tells the tool to ignore. The [presets reference](/docs/reference/presets#formatter-presets) has each command in full, and every name a tool's configuration may have.
-
-Write `glob` or `whenFile` beside `preset` to replace the preset's own. Standard needs no configuration, but its preset does not run without a `.standard.yml`: name a file your project has instead, as in `{ preset: 'standardrb', whenFile: 'Gemfile' }`. Do the same where a tool's configuration is not in the Policy's folder.
-
-To write a formatter out:
-
-| Option        | What it does                                                                           |
-| ------------- | -------------------------------------------------------------------------------------- |
-| `run`         | the program and its arguments; one must hold `{file}`, the edited file's absolute path |
-| `glob`        | one glob or a list, relative to the Policy's folder, of the files it takes             |
-| `whenFile`    | a file the folder must hold for it to take a file, or a list of which it must hold one |
-| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file          |
-| `missingHint` | what to do when the program is missing                                                 |
-
-`{file}` keeps every formatter on the one edited file, never the whole repository.
-
-## Related
-
-- [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` does not format, since formatting happens after the decision.
-- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.
+The [reference](/docs/reference/policies/format-on-edit) lists every option.

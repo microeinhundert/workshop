@@ -1,0 +1,76 @@
+---
+title: Gates
+description: Name the checks a repository must pass, and run the heavy ones one at a time when several agents share a machine.
+---
+
+Two agents that run the full test suite at once slow each other down, and tests start to fail for no reason. A **gate** is a named check that harness-kit runs with a time limit and, if you want, alone.
+
+You need no configuration to run one. List your gates when agents should look up which there are.
+
+## Run a check alone
+
+```bash
+npx harness-kit gate run --exclusive --timeout 1800 test -- npm test
+```
+
+`test` is a name of your choice, and the command follows `--`. With `--exclusive`, a second run in the same repository waits until this one ends:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/configuration/gates/run.txt
+</include>
+
+The command's own output goes to the log the first line names. The exit code is the command's, so a failing check fails the gate:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/configuration/gates/failed.txt
+</include>
+
+`--timeout` is in seconds, an hour if you leave it out, and counts the wait too. A gate that runs out of time exits with `124`.
+
+## Wait for a gate in the background
+
+A tool call of an agent should not block for half an hour. Let the agent start the gate in the background, and wait for it in steps with the name from the first line:
+
+```bash
+npx harness-kit gate await test.20261201T100929364.27212 --for 540
+```
+
+It exits as the gate did, or with one of these:
+
+| Exit code | Meaning                              | What to do                         |
+| --------- | ------------------------------------ | ---------------------------------- |
+| `75`      | The gate still runs.                 | Wait again.                        |
+| `125`     | The gate was killed before it ended. | Read its log, then start it again. |
+| `2`       | No such gate was started.            | Start it.                          |
+
+## List the gates of a repository
+
+Gates belong to a kind of project in your [catalog](/docs/configuration/projects#list-your-repositories). One is a command, or an object with its settings:
+
+<include meta='title="harness.config.ts"'>../../../../examples/configuration/gates/gates.config.ts</include>
+
+`derived` adds a gate where the repository has what it needs: here, where `package.json` has a script `check:translations`.
+
+```npm
+npx harness-kit gates resolve
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/configuration/gates/resolve.txt
+</include>
+
+`--json` prints them with their settings, for a script to run:
+
+<include lang="json" meta='title="Output"'>
+  ../../../../examples/configuration/gates/resolve-json.txt
+</include>
+
+A repository that is not in the catalog has none, and the command exits with `1`:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/configuration/gates/not-listed.txt
+</include>
+
+## Where the logs are
+
+In your temporary folder, unless the variable `HARNESS_KIT_GATE_DIR` names another. The lock is one for each checkout, so another clone does not wait. A lock left behind by a killed run is cleared by the next one.

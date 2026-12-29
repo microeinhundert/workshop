@@ -1,0 +1,4 @@
+/work/acme/harness.config.ts loads, with 1 Policy.
+The adapter forge (github) supports capabilities, compare, pr_commits, pr_files, pr_get, pr_list, pr_threads, repo_get, whoami, signed in as Ada.
+The adapter tracker (github) supports capabilities, children, count, create_issue, find_recent, get_comments, get_issue, link, search, transition, update, whoami, signed in as Ada.
+/work/acme/.claude/settings.json holds the hook entries and permission rules the configuration needs.

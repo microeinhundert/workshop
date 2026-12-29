@@ -1,0 +1,4 @@
+ERROR
+  /work/acme/.claude/settings.json does not match the harness configuration /work/acme/harness.config.ts:
+- .claude/rules/harness is out of date: the rules commits.md are new or changed.
+Fix: run `harness-kit settings sync` with the same options, then commit the file.

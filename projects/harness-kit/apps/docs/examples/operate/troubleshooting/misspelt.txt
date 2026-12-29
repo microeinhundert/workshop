@@ -1,0 +1,4 @@
+ERROR
+  The harness configuration /work/acme/harness.config.json is invalid: the options of tests do not decode (Expected no excess property
+  at ["whenChange"]).
+Fix: Correct /work/acme/harness.config.json, then run `harness-kit config check` until it passes.

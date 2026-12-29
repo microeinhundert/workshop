@@ -1,0 +1,4 @@
+Wrote the settings /work/acme/harness.config.ts needs into /work/acme/.claude/settings.json.
+Dropped the permission rules /work/acme/harness.config.ts does not write from /work/acme/.claude/settings.json:
+- deny: Bash(rm -rf *)
+To keep one, add it to `permissions` of /work/acme/harness.config.ts, or to .claude/settings.local.json for yourself, and sync again.

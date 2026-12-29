@@ -1,0 +1,2 @@
+The new file /work/acme/db/migrate/20250228120000_add_orders.rb carries the timestamp 20250228120000, which is not within 15 minutes of the current UTC time, 20261201100000.
+Fix: Generate it with bin/rails generate migration <name>.

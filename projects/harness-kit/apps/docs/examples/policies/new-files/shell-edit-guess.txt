@@ -1,0 +1,1 @@
+A tracked file changed during this Bash call, and `node` may have changed it: `src/cart.ts`. If it did, change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.

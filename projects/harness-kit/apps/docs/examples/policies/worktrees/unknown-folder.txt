@@ -1,0 +1,2 @@
+`npm test` runs in a folder a variable, a command substitution, `cd -` or a script it runs names, so the Policy cannot tell whether it reaches the main checkout from the worktree /work/acme/.claude/worktrees/cart.
+Fix: write the folder as an absolute path, such as cd /work/acme/.claude/worktrees/cart && npm test (after a script the line sources, write that cd after it)

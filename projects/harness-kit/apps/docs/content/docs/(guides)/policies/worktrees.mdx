@@ -1,102 +1,77 @@
 ---
-title: Worktrees
-description: main-checkout-commands refuses a Bash command that an agent in a linked git worktree would run in the main checkout.
+title: Work in git worktrees
+description: Keep an agent in its own worktree, and warn it when the checkout it starts in is stale, half installed or on a full disk.
 ---
 
-Keep an agent in its own worktree. `main-checkout-commands` refuses a Bash command that would run in the main checkout of the repository while the agent works in a linked git worktree, the way `cd <main checkout> && npm install` does.
+Agents that work side by side each get a git worktree, a checkout of their own beside your main one. Three Policies keep them apart and healthy: one refuses commands that leave the worktree, two look at the checkout when a session starts.
 
-<Callout title="Where it applies">
-  Only a call from a linked worktree is checked. A call from the main checkout or from outside a repository is always allowed, and a command whose folder the parser cannot follow is allowed unless `unknown` is set to `refuse`.
-</Callout>
+## Keep commands out of the main checkout
 
-<Callout title="API reference">The defaults and every option, with its type: [`main-checkout-commands`](/docs/reference/policies/main-checkout-commands).</Callout>
+`main-checkout-commands` refuses a `Bash` command that would run in the main checkout while the agent works in a worktree:
 
-## Refuse commands in the main checkout
+<include meta='title="harness.config.ts"'>../../../../examples/policies/worktrees/main-checkout-commands.config.ts</include>
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/main-checkout-commands.config.ts</include>
+The agent in `.claude/worktrees/cart` runs `git -C ../../.. add src/cart.ts`, which leads out of it:
 
-## What the agent reads
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/worktrees/main-checkout.txt
+</include>
 
-A refusal names the command, the main checkout's folder and the same command aimed at the matching folder of the worktree, quoted so that it runs as written: `cd <worktree>/<folder> && …`, or `git -C <worktree>/<folder> …` for a git command that named the main checkout with `-C`, its other options kept. A `NAME=value` prefix stays in front; a wrapper such as `sudo` is left out.
+The fix is the same command, aimed at the worktree. The two options of the example make the check stricter; leave them out for the default:
 
-## Ask instead of refusing
+| Option              | What it does                                                                                        | Default                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `paths: 'refuse'`   | Refuses a command that names a file of the main checkout too.                                       | Only the folder a command runs in counts. |
+| `unknown: 'refuse'` | Refuses a command whose folder cannot be told from the line, with a form the agent can use instead. | Such a command may run.                   |
+| `decision: 'ask'`   | Has Claude Code ask you.                                                                            | The command is refused.                   |
 
-Set `decision` to `ask` and the user confirms the command instead of the agent being refused. A local entry may not loosen a central one's `deny` this way.
+This is what `unknown: 'refuse'` says to `cd "$PROJECT" && npm test`:
 
-## Refuse what it cannot judge
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/worktrees/unknown-folder.txt
+</include>
 
-The Policy follows a folder the line writes out, a variable the line itself sets, also with `export` or `declare` (in `cd` and in `git -C` alike), a `~`, a move behind `eval`, `command` or `builtin`, and what the line hands a child shell (`sh -c "git -C $DIR log"`). Where a part of the line may not run, it judges the line with and without it: `D=/repo; [ -n "$X" ] && D=/tmp; git -C "$D" commit` may commit in `/repo`, so it is refused.
+Good to know:
 
-It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. A `cd` to a folder it knows settles the matter again: `source env.sh && cd <worktree> && pytest` is judged in the worktree. By default it lets a command in an unknown folder through.
+- **Only calls from a worktree are judged.** An agent whose calls come from the main checkout is not told apart from you. Start it with `isolation: worktree` in its agent file.
+- **Reading counts too**, since the Policy does not tell a read from a write.
+- **A line nobody can read to its end is refused**, whatever `unknown` says: one that builds itself up from its own variables, or nests hundreds of levels. Put such a script in a file and run that.
+- **It reads the command line, not the programs.** A script or `npm run build` can still change folders by itself, and so can an alias of the agent's shell. Only the [sandbox](/docs/policies/permissions#turn-on-the-sandbox) limits those.
 
-Set `unknown` to `refuse` and it answers those commands as `decision` says, with a fix that names a form it can follow, so the agent rewrites the command and tries again:
+## Check the checkout at the start
 
-- **A command in a folder it cannot follow**: write the folder as an absolute path, such as `cd <worktree> && npm install`, or `git -C <worktree> log` for git.
-- **A line that ends in a folder it cannot follow**, where the next call would start: write the folder as an absolute path, or end the line with `cd <worktree>`.
-- **A line the parser reads only in part**, a script it runs with `sh -c` or `eval` included: put the script in a file and run it with one plain command (`bash <file>`), or split the line.
+A new worktree has no installed packages and may be based on an old commit, and many of them fill a disk. `workspace-links` and `worktree-health` look for that and tell the agent what to run. They never block, and say nothing about a healthy checkout:
 
-A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
+<include meta='title="harness.config.ts"'>../../../../examples/policies/worktrees/checkout.config.ts</include>
 
-## Lines that cost too much to read
+They run when a session starts. A subagent in a worktree of its own has no session start, so there they run once, at its first command or edit.
 
-A short line can take any amount of work to read: `A=$A$A` written twenty times, a script in a script in a script. The Policy reads a line up to a bound and refuses one that goes past it, whatever `unknown` says and even where nothing in it reaches the main checkout, since it did not see all of what the line does. The refusal says which bound it was:
+### Packages of another checkout
 
-- **Costs too much to read**: more work than one line is read for. The bound is the same on every machine, and lines written by hand stay far below it.
-- **Takes too long to read**: more than about three seconds, on a slow or busy machine.
-- **Nests too deeply or grows too long to read**: past what the parser holds. That starts at about 120 command substitutions inside one another in the default of a parameter (`${a:-$(…)}`), 135 in quotes, 150 without, and at several hundred groups, loops or function bodies; a command behind thousands of wrappers counts too.
+A worktree without `node_modules` finds the packages of the main checkout, so the agent would test code it did not change. `workspace-links` notices:
 
-The way out is to put the script in a file and run it with one plain command. A part of the line may be refused again, and so may a heredoc that writes the script.
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/worktrees/links.txt
+</include>
 
-The bound holds for this Policy. Another one that reads the same line, such as `new-file`, has none yet: beside it, a line that doubles a script nineteen times can keep this Policy, or the whole hook, from answering in time, and the call then goes ahead.
+It reads your packages from `workspaces` in the root `package.json`. If they are declared elsewhere, as in `pnpm-workspace.yaml`, name their manifests with the option `manifests`.
 
-## What changed on purpose
+### A worktree that is behind
 
-The Policy refuses more than it did. In one case it now allows a command it refused before, because it had placed the command in the wrong folder: a `~` that `env -C` or `sudo -D` enters is your home folder, as it is to the shell, and no longer a folder named `~` in the worktree.
+`worktree-health` compares the worktree with the main checkout:
 
-- `env -C ~ git -C ../../.. log` is allowed.
-- `sudo -D ~ git -C ../../.. log` is allowed.
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/worktrees/behind.txt
+</include>
 
-Counted from the worktree, `../../..` led into the main checkout; counted from the home folder, it leads elsewhere. For the same reason `env -C ~/repo git commit` is now refused where `~/repo` is the main checkout.
+It also notices an install that was cut off half-way, when packages of `package-lock.json` are missing from `node_modules`.
 
-## What it does not follow
+### A full disk
 
-`refuse` closes what the parser knows it lost, not every way to reach the main checkout. The Policy lets these through, under either value of `unknown`:
+With less than `lowDisk` free, 10 GiB unless you set it, `worktree-health` lists what the other worktrees hold and how to free it:
 
-- **A program's own moves**: a program the command runs (`bash setup.sh`, `npm run build`) can change folder inside its own process, and a path a command is given is judged only with `paths` (below).
-- **A move the parser does not know as one**: `time cd /repo`, a command or option held in a variable (`$GO`, `git $IN_REPO log`), and zsh's own forms (`chdir`, `noglob cd`, `cd -q`, `cd old new`, a `cd` at the end of a pipe such as `true | cd /repo`). A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to it too.
-- **A script the parser does not read**: that of a `trap` or of `find -exec`, one a command substitution prints, one fed to a shell that also has an operand (`bash -s x <<'E'`, `bash - <<'E'`) or through a further pipe (`cat <<E | tee x | sh`), and one `printf` writes behind a format (`printf '%s\n' 'git -C /repo log' | sh`).
-- **A folder the parser does not read**: one a placeholder stands for (`xargs -I{} git -C {} log`), one from a glob or braces (`cd /rep*`, `cd {/repo,}`), and one a wrapper sets for a script or attached to its option (`env -C /repo sh -c 'git log'`, `env --chdir=/repo git log`).
-- **What a function the line defines does beside moving**: a variable it sets, or a function it defines.
-- **Another name for the main checkout**: `cd ~user/repo`, `cd ~-`, its path in other letter case on a disk that ignores case, `GIT_DIR=/repo/.git GIT_WORK_TREE=/repo git checkout .`, an alias the line itself sets, and a script handed to `bash /dev/stdin`.
-- **A few ways a folder changes**: the second run of a loop, a `cd` that fails before a `;`, `HOME=/repo cd`, an assignment to `PWD` or `CDPATH`, the numbered entries of `pushd`, and a group that never runs because its own redirection fails (`D=/repo; { D=/tmp; } < /missing; git -C "$D" log`).
+<include lang="text" meta='title="What the agent reads"'>
+  ../../../../examples/policies/worktrees/disk.txt
+</include>
 
-Only a restriction of the folders the agent's process may write to, below the shell, closes those.
-
-## Refuse paths into the main checkout
-
-A command can run in the worktree and still touch the main checkout by naming one of its files: `cat /repo/src/a.ts`, `tsc --outDir=/repo/dist`, `ls ../../src` from `.claude/worktrees/agent`, `echo x > /repo/notes.txt`. Set `paths` to `refuse` and the Policy answers such a command as `decision` says, with the same command on the worktree's matching path as the fix (`cat <worktree>/src/a.ts`; `redirect to <worktree>/notes.txt instead` for a redirection).
-
-- **What counts as a path**: an absolute word, a `~` word, the value of an option written `--name=/path` or `-I/path` and of an argument written `NAME=/path`, and a relative word that climbs with `..`, each read with the variables the line sets; a redirection's file. A word with whitespace in it (a commit message) is text, not a path.
-- **What stays allowed**: a path in a worktree, the agent's own or another, the folder that holds the worktrees (`.claude/worktrees/`, where `git worktree add` puts a new one), the main checkout's git dir (`.git`, which every worktree shares) and a path outside the repository.
-- **What it does not see**: a path a program builds for itself (a script's `../../`, a configuration file that points at the main checkout), and a word whose value the parser cannot know.
-
-A local entry may not loosen a central `refuse` to `ignore`.
-
-<Accordions>
-<Accordion title="What counts as the main checkout">
-
-- **The folder a command runs in.** The shell parser follows `cd`, `pushd` and `popd` through the line, and `git -C` moves a git command, read with the variables the line sets.
-- **The folder a line ends in.** A line that leaves the shell in the main checkout is refused too, since the agent's next call would start there; a `cd` the line goes on from is judged by the commands after it.
-- **Inside the main checkout, outside every worktree.** Worktrees usually live below the main checkout (`.claude/worktrees/`), so a folder inside any linked worktree of the repository, the agent's own or another, is not reported.
-- **Reads count too.** The Policy does not tell a read from a write: a command that starts in the main checkout can write whatever it reads.
-- **The folder, and with `paths` the paths a command names.** By default a command that runs in the worktree but names a file of the main checkout, as `rm /repo/notes.txt` or `cp a.txt /repo/`, is not reported; with `paths: "refuse"` it is. A git command that names the main checkout with `--work-tree` counts as naming a path.
-- **Only calls from a linked worktree.** The Policy knows an agent's worktree by the folder its call comes from. An agent that works in a worktree by its path, while its calls come from the main checkout, is not told apart from the session, so none of its calls is judged. Start such agents in a worktree of their own (`isolation: worktree`).
-- **Allowed when it cannot tell.** A worktree of a bare repository, which has no main checkout, a worktree whose `.git` file cannot be read and a repository git cannot list the worktrees of are allowed.
-- **Left to `failMode` when a folder cannot be looked up.** Where the line goes to a folder the file system does not resolve (no permission, a link that goes round, a name that is too long), the Policy judges the rest of the line, and if nothing there reaches the main checkout, its `failMode` answers: `open`, the default, lets the call through and logs why, `closed` refuses it. A folder that does not exist is judged by its path.
-
-</Accordion>
-</Accordions>
-
-## Related
-
-- [Session start](/docs/policies/session-start): the worktree's own health checks.
+The reference lists every option of [`main-checkout-commands`](/docs/reference/policies/main-checkout-commands), [`workspace-links`](/docs/reference/policies/workspace-links) and [`worktree-health`](/docs/reference/policies/worktree-health).

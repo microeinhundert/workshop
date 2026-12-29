@@ -1,95 +1,59 @@
 ---
-title: Jira
-description: Use Jira Cloud as the tracker, over Jira's REST API with an API token, for the hand-off checks and harness-kit tracker.
+title: Connect Jira
+description: Let the Policies read and check your Jira issues, sprints and custom fields included, and give the agent harness-kit tracker for them.
 ---
 
-**You'll:** give harness-kit a Jira Cloud site as its **tracker**, so Policies and `harness-kit tracker` read and change Jira issues, including sprints, ranking and custom fields. The adapter talks to Jira's REST API directly and needs no CLI.
+With Jira Cloud as its **tracker**, harness-kit can check that an issue follows its pull request, and the agent can read and move issues with `harness-kit tracker`. It talks to Jira's REST API and needs no other program.
 
-<Callout title="Before you start">
+You need a Jira Cloud site, and the email address and an API token of the account the agent acts as. Jira holds no pull requests, so keep [GitHub](/docs/adapters/github) as the `forge` beside it.
 
-- A Jira Cloud site, such as `https://acme.atlassian.net`.
-- An account the agent should act as, with its email address and an API token (created in Atlassian's account settings).
-- A way to set environment variables where Claude Code starts.
-- Jira is a tracker only: a configuration that names it as the forge is refused. Pair it with [GitHub](/docs/adapters/github) or an executable forge.
+## Name Jira in the configuration
 
-</Callout>
+Export the account where Claude Code starts. The configuration holds only the names of the variables, never the secret:
 
-It answers every tracker operation, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use. [Jira status synced with the pull request](/docs/recipes/status-sync) sets Jira up end to end.
-
-## Connect Jira as the tracker
-
-<Steps>
-<Step>
-
-Export the email address and the token in the environment Claude Code starts with. The configuration names only the variables, so no secret is in a file:
-
-```sh
+```bash
 export JIRA_EMAIL=agent@acme.example
 export JIRA_API_TOKEN=…
 ```
 
-</Step>
-<Step>
+This configuration connects the site and turns three [checks of a hand-off](/docs/adapters/hand-off) on:
 
-Name the tracker in the configuration:
+<include meta='title="harness.config.ts"'>../../../../examples/adapters/jira/jira.config.ts</include>
 
-<include meta='title="harness.config.ts"'>../../../../examples/adapters/jira.config.ts</include>
+Run `npx harness-kit settings sync`, then `npx harness-kit config check`. It signs in and names the account, which proves the credentials.
 
-</Step>
-<Step>
+## Fit it to your site
 
-Check it. `harness-kit config check` signs in and names the account, which proves the credentials:
+| Option        | What it holds                                                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site`        | the address of the site                                                                                                                                                           |
+| `credentials` | the names of the two environment variables                                                                                                                                        |
+| `fields`      | the ids of your custom fields, `estimate` and `sprint` among them; `projectFields` holds other ids for single projects                                                            |
+| `writes`      | what counts as a write to Jira, for [`tracker-fields`](/docs/adapters/hand-off#an-issue-with-its-fields-filled-in): MCP tools, and patterns of command lines that write or create |
+| `statuses`    | your own words for Jira's statuses: `{ review: ['In Review', 'Code Review'] }`                                                                                                    |
+| `linkTypes`   | your own words for Jira's link types: `{ blocks: 'Blocks' }`                                                                                                                      |
+| `keyPattern`  | how an issue key looks, when it is not `SHOP-142`                                                                                                                                 |
+| `maxPages`    | how many pages a count reads before it gives up (500)                                                                                                                             |
+| `rankBatch`   | how many issues one request ranks (50, which is Jira's limit)                                                                                                                     |
 
-```sh
-npx harness-kit config check
-```
+## Read and change issues
 
-</Step>
-</Steps>
+The commands are those of [the GitHub page](/docs/adapters/github#read-and-change-issues), with a key such as `SHOP-142` in place of the number:
 
-Then try it on an issue of your own, with its key in place of `SHOP-142`:
-
-```sh
+```bash
 npx harness-kit tracker show SHOP-142 --comments
-npx harness-kit tracker transition SHOP-142 review
+npx harness-kit tracker create SHOP "Show the discount in the cart" --type Task --parent SHOP-142
+npx harness-kit tracker transition SHOP-142 "In Review"
+npx harness-kit tracker rank SHOP-142 SHOP-150 SHOP-151
 ```
 
-## If something goes wrong
+The last one puts `SHOP-150` and `SHOP-151` right after `SHOP-142` on the board. Descriptions and comments are Markdown in both directions.
 
-- **Every call fails as a setup problem before any request.** The variables are not set in the environment Claude Code starts with. Export them and restart the session.
-- **401 or 403.** The message names the variables to check: the email and token must belong to the same account, and the account needs access to the project.
-- **404.** The issue is reported as "not found".
-- **429, 5xx or an unreachable site.** These are network problems. A call takes at most 30 seconds.
+## If it does not work
 
-[Troubleshooting](/docs/troubleshooting) lists more.
+- **Every call fails before it is sent.** The two variables are not set where Claude Code starts. Export them and start a new session.
+- **Not allowed (401, 403).** The email address and the token belong to different accounts, or the account cannot see the project.
+- **Not found (404).** No issue has this key, or the account cannot see it.
+- **A network problem (429, 5xx).** Jira is busy or unreachable. A call has 30 seconds.
 
-## Options and behaviour
-
-<Accordions>
-<Accordion title="Options">
-
-| Option                                | What it holds                                                                                                                                            |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `site`                                | the site's URL, `https://acme.atlassian.net`                                                                                                             |
-| `credentials`                         | `emailVariable` and `tokenVariable`, the names of the environment variables                                                                              |
-| `fields`                              | Jira field ids by the kit's names: `estimate`, `sprint` (`customfield_10016`); `projectFields` overrides them per project                                |
-| `statuses`                            | Jira status names by the words you use (`review` → `In Review`, `Code Review`)                                                                           |
-| `linkTypes`                           | Jira link type names by the names you use (`blocks` → `Blocks`)                                                                                          |
-| `writes`                              | what counts as a write to Jira: MCP tools (`mcpTools`), and regular expressions of command lines that write (`cliPatterns`) or create (`createPatterns`) |
-| `keyPattern`, `maxPages`, `rankBatch` | Jira's own key pattern, page cap (500) and rank batch (50) unless given                                                                                  |
-
-The configuration's `tracker` key sets how `harness-kit tracker create` behaves with any tracker: the longest title after a leading emoji (`titleRule`) and how long a duplicate title counts (`dedupeWindowMinutes`).
-
-</Accordion>
-<Accordion title="Descriptions, comments and credentials">
-
-- **Descriptions and comments are Markdown.** The adapter converts Jira's rich text to Markdown when reading and back when writing.
-- **Credentials stay in the request header.** They are read once from the environment and sent only in the `Authorization` header.
-
-</Accordion>
-</Accordions>
-
-## Related
-
-- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): the checks that read the tracker.
-- [External Policies and adapters](/docs/extend/protocol): a tracker of your own.
+A Policy that gets no answer lets the agent go on.

@@ -1,0 +1,20 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            {
+              "Name": "Stars",
+              "Generator": "Starfield",
+              "Effects": [{ "Kind": "Split", "Amount": { "Values": [0.5] } }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

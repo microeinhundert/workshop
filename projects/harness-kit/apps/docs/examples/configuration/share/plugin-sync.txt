@@ -1,0 +1,2 @@
+/work/acme/acme-guardrails has no node_modules/@microeinhundert/harness-kit/dist/cli.mjs yet, which the hook entries run: run `npm ci` there before the hooks run.
+Wrote the settings /work/acme/acme-guardrails/harness.config.ts needs into /work/acme/acme-guardrails/hooks/hooks.json.

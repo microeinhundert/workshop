@@ -1,62 +1,82 @@
 ---
 title: Introduction
-description: What the Stage is, what you can program on it, and where to start.
+description: What the Stage is, what one request to it does, and where to start.
 ---
 
-Perihelion is a concert stage that runs on your Mac: 498 moving heads, 26 lasers, 56 strobes, lines of light under the roof, flying trusses, an LED wall, flames and a crowd. It plays a Show of its own. You program over it with JSON requests, in the words of a lighting desk.
+Perihelion is a concert stage that runs on your Mac: 498 moving heads, 26 lasers, 56 strobes, an LED wall, flames and a crowd. It plays a Show of its own. You change any part of it while it plays, with a JSON request, a TypeScript program or a shell command.
 
-<Capture name="floor-rise">The Stage 2.2 seconds into its Show, seen from the floor.</Capture>
+## See one request
 
-## See it answer
-
-This request aims one head and turns it on:
+This one hangs curtains of light on every screen and lets six rings pulse out over them:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
 
-<include meta='title="PUT http://127.0.0.1:30010/remote/object/call"'>../../../examples/requests/set-fixtures.json</include>
+<include meta='title="PUT http://127.0.0.1:30010/remote/object/call"'>../../../examples/visuals/ring-the-curtains.json</include>
 
 </Tab>
 <Tab value="Client">
 
-<include meta='title="aim-a-head.ts"'>../../../examples/client/aim-a-head.ts</include>
+<include meta='title="ring-the-curtains.ts"'>../../../examples/client/ring-the-curtains.ts</include>
 
 </Tab>
 <Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-fixtures --group rails --index 3 --pan 30 --tilt 45 --dimmer 1
+npm run unreal:remote -- set-screens --layer '{"name": "Curtains", "generator": "aurora", "level": 0.4}' --layer '{"name": "Rings", "generator": "rings", "count": 6, "blend": "screen"}'
 ```
 
 </Tab>
 </Tabs>
 
-The head turns there at the speed a real one does. Its colour stays the Show's until you program that too, and it goes back to the Show when you release it.
+The Stage shows it at once:
 
-## What you can program
+<Capture name="rings-over-curtains">The answer to the request above, seen from the floor.</Capture>
 
-- **[Moving heads](/docs/lights/heads):** where they aim, how bright, in which colour, through which gobo.
-- **[Trusses](/docs/lights/trusses):** how high the Rails and the Flown battens hang.
-- **[Lasers](/docs/lights/lasers):** fans, sheets, tunnels and waves.
-- **[Strobes](/docs/lights/strobes):** a flash over the whole hall, a chase along the roof, a glow.
-- **[Pixel lines](/docs/lights/pixel-lines):** light that runs along the roof, over the whole crowd.
-- **[The whole Stage](/docs/lights/show):** the beat, the colours, the Cue, the flames, the smoke and the confetti.
-- **[The screens](/docs/visuals/screens):** which of the Show's looks they show and how bright they are.
-- **[Your own pictures](/docs/visuals/pictures):** moving layers on every panel, in your colours and on your beat.
-- **[The camera](/docs/lights/transport-and-views):** the moment of the Show and where you watch it from.
+All three tabs send the same request. They take the same fields and ranges, so choose the one that fits your program. Every example of these docs comes in all three.
 
-## Choose how you send it
+## The words to know
 
-| You work with           | Use                                                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Any language, or `curl` | [Plain requests](/docs/remote-control/requests) over HTTP, or [over WebSocket](/docs/remote-control/websocket) |
-| TypeScript with Effect  | [The client](/docs/clients/client), which checks every value before it sends one                               |
-| A shell                 | [`npm run unreal:remote`](/docs/clients/shell)                                                                 |
+| Word           | What it means                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Stage**      | The program you start and send requests to.                                                                |
+| **Show**       | What the Stage plays by itself: 90 seconds in six Acts, over and over.                                     |
+| **Head**       | A moving light. It turns, and changes its colour and the shape of its beam.                                |
+| **Rail**       | One of the seven trusses over the Stage, which carry heads.                                                |
+| **View**       | One of the seven places you watch from.                                                                    |
+| **Playback**   | The part of the Stage that plays the Show.                                                                 |
+| **Programmer** | The part that holds what you sent. It wins over Playback.                                                  |
+| **Release**    | To give back what you sent, so that the Show plays there again.                                            |
+| **Channel**    | A value of a light, such as its `Dimmer`, or a part of the Stage you release as a whole, such as `Lasers`. |
 
-All three take the same fields and the same ranges, which the [API reference](/docs/reference/set-transport) lists.
+## What you need
 
-## What it leaves out
+- A Mac with Apple silicon, Unreal Engine 5.9 and Xcode with its Metal toolchain.
+- A checkout of the repository.
 
-- It listens on your own Mac alone. Another machine cannot reach it.
-- It drives the simulated Stage. It speaks no DMX and controls no real fixture.
-- The Show runs at one tempo of its own, 128 BPM. To play to a track, [program the beat](/docs/lights/show#follow-a-track).
+The Stage listens on your own Mac alone, so another machine cannot reach it. It speaks no DMX and controls no real light.
+
+## Where to go next
+
+<Cards>
+  <Card title="Get started" href="/docs/getting-started">
+    Start the Stage, move its camera and turn a row of lights red.
+  </Card>
+  <Card title="Write a request" href="/docs/remote-control/requests">
+    The one form every request has, and how to read a refusal.
+  </Card>
+  <Card title="Program the lights" href="/docs/lights/heads">
+    Heads, trusses, lasers, strobes, flames and confetti.
+  </Card>
+  <Card title="Program the screens" href="/docs/visuals/pictures">
+    Moving pictures in your colours, and your own logo.
+  </Card>
+  <Card title="Use it from TypeScript" href="/docs/clients/client">
+    A typed client that checks every value before it sends one.
+  </Card>
+  <Card title="Something went wrong" href="/docs/troubleshooting">
+    Messages with their meaning and fix.
+  </Card>
+</Cards>
+
+The second tab of the sidebar, the **API reference**, lists every function with its fields and ranges.
