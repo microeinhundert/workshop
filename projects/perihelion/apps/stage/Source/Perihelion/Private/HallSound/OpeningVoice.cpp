@@ -1,6 +1,8 @@
 #include "HallSound/OpeningVoice.h"
 
+#include "HAL/PlatformTime.h"
 #include "Logging/StructuredLog.h"
+#include "Misc/App.h"
 #include "Tasks/Task.h"
 
 #include "OpeningSound.h"
@@ -59,6 +61,7 @@ namespace Perihelion
 	void FOpeningVoice::FReady::Come(TValueOrError<TSharedRef<const FSoundClip>, FString>&& Result)
 	{
 		Outcome.Emplace(MoveTemp(Result));
+		CameAt = FPlatformTime::Seconds();
 		bIsThere = true;
 		--AwaitedParts;
 	}
@@ -98,6 +101,8 @@ namespace Perihelion
 			return;
 		}
 
+		Watch = FWatch{.AskedAt = FPlatformTime::Seconds()};
+
 		for (const AnnouncementFetch::EPart Part : {AnnouncementFetch::EPart::Greeting, AnnouncementFetch::EPart::Welcome})
 		{
 			const TSharedRef<FReady> Ready = MakeShared<FReady>();
@@ -127,11 +132,35 @@ namespace Perihelion
 	void FOpeningVoice::Drop()
 	{
 		Open.Reset();
+		Watch.Reset();
+	}
+
+	void FOpeningVoice::See()
+	{
+		// The frames a part needs to show what its laying cost: the one it is laid in ends in the next.
+		constexpr int32 FramesAfter = 3;
+
+		if (!Watch)
+		{
+			return;
+		}
+
+		++Watch->Frames;
+		Watch->Longest = FMath::Max(Watch->Longest, FApp::GetDeltaTime());
+
+		if (Open.IsEmpty() && ++Watch->After > FramesAfter)
+		{
+			const double Millis = Watch->Longest * 1000.0;
+			UE_LOGFMT(LogPerihelionStage, Display, "Of the {Frames} frames from the announcement being asked for to {After} frames after its last part, the longest took {Longest} ms.", Watch->Frames, FramesAfter, Millis);
+			Watch.Reset();
+		}
 	}
 
 	TArray<FSoundCue> FOpeningVoice::Due(const double Reachable, const int32 SampleRate)
 	{
 		TArray<FSoundCue> Cues;
+
+		See();
 
 		for (int32 Index = Open.Num() - 1; Index >= 0; --Index)
 		{
@@ -159,6 +188,9 @@ namespace Perihelion
 			}
 			else
 			{
+				const double Length = Clip->Seconds();
+				const double Waited = Watch ? (Ready.CameAt - Watch->AskedAt) * 1000.0 : 0.0;
+				UE_LOGFMT(LogPerihelionStage, Display, "The {Part} of the announcement is laid over the opening: {Length} s of sound, ready {Waited} ms after it was asked for.", NameOf(Part), Length, Waited);
 				Cues.Add({.Clip = Clip, .Seconds = MomentOf(Part), .Gain = Gain});
 			}
 
