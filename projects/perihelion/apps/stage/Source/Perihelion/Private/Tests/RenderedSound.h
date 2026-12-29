@@ -47,6 +47,16 @@ namespace Perihelion
 		 * The pitch of a tone between two frames, Hz, by how often its left samples change their sign.
 		 */
 		double Pitch(TConstArrayView<float> Samples, int32 From, int32 To);
+
+		/**
+		 * What of the samples lies between two tones, Hz: each side falls off by 24 dB an octave beyond them.
+		 */
+		TArray<float> Band(TConstArrayView<float> Samples, double Lowest, double Highest);
+
+		/**
+		 * Writes the samples to a WAV file, for an ear.
+		 */
+		bool Save(TConstArrayView<float> Samples, const FString& File);
 	}
 
 	/**

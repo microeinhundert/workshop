@@ -119,6 +119,47 @@ namespace Perihelion
 
 		return File;
 	}
+
+	TArray<uint8> FStandInLauncher::Speech(const double Seconds)
+	{
+		constexpr int32 Rate = 24000;
+		constexpr int32 Overtones = 30;
+		TArray<double> Spoken;
+		double Loudest = 0.0;
+		double Turns = 0.0;
+
+		for (int32 Frame = 0; Frame < FMath::RoundToInt32(Seconds * Rate); ++Frame)
+		{
+			const double At = static_cast<double>(Frame) / Rate;
+			// A voice's tone wavers a little, and it speaks four or five syllables a second.
+			Turns += 110.0 * (1.0 + 0.03 * FMath::Sin(UE_DOUBLE_TWO_PI * 5.0 * At)) / Rate;
+			const double Syllable = FMath::Pow(FMath::Abs(FMath::Sin(UE_DOUBLE_PI * At / 0.22)), 0.7);
+			double Sample = 0.0;
+
+			for (int32 Overtone = 1; Overtone <= Overtones; ++Overtone)
+			{
+				const double Pitch = 110.0 * Overtone;
+				// The two tones a mouth makes loudest for an open vowel.
+				const double Mouth = 0.15 + FMath::Exp(-FMath::Square((Pitch - 700.0) / 250.0)) + 0.6 * FMath::Exp(-FMath::Square((Pitch - 1800.0) / 400.0));
+				Sample += Mouth / Overtone * FMath::Sin(UE_DOUBLE_TWO_PI * Turns * Overtone);
+			}
+
+			Spoken.Add(Syllable * Sample);
+			Loudest = FMath::Max(Loudest, FMath::Abs(Syllable * Sample));
+		}
+
+		TArray<int16> Voice;
+
+		for (const double Sample : Spoken)
+		{
+			Voice.Add(static_cast<int16>(FMath::RoundToInt32(Sample / Loudest * FMath::Pow(10.0, -1.0 / 20.0) * MAX_int16)));
+		}
+
+		TArray<uint8> File;
+		SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), static_cast<int32>(Voice.NumBytes()), 1, Rate);
+
+		return File;
+	}
 }
 
 #endif

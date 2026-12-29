@@ -2,11 +2,14 @@
 
 #include "Engine/World.h"
 #include "HAL/PlatformMisc.h"
+#include "Misc/Paths.h"
 
 #include "HallSound/AnnouncementFetch.h"
 #include "HallSound/OpeningVoice.h"
+#include "OpeningSound.h"
 #include "PerihelionStage.h"
 #include "RenderedSound.h"
+#include "Score.h"
 #include "Score/Opening.h"
 #include "StandInLauncher.h"
 
@@ -327,6 +330,35 @@ void FOpeningVoiceSpec::Define()
 		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale; 0.2 s after its end the hall answers at %.1f dB"), Spoken, Answered));
 		TestTrue(TEXT("It is heard well"), Spoken > -30.0);
 		TestTrue(TEXT("The hall answers it, under it"), Answered < Spoken - 6.0 && Answered > Spoken - 30.0);
+	});
+
+	It(TEXT("is heard over the bed, which keeps under it in the tones words are told by, and never clips at the Launcher's own level"), [this]() {
+		// Something like speech, as long as a greeting is and as the longest welcome is, at the level the Launcher's
+		// voice has.
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Speech(1.4));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Speech(OpeningSound::LongestWelcomeSeconds));
+		const FPlayed Announced = Whole(Id, 2);
+		const FPlayed& Bed = PlainOpening();
+		const TArray<float> Voice = Announced.Over(Bed);
+		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Agent/opening-sound.wav"));
+		TestTrue(TEXT("What was rendered is kept for an ear"), SoundSamples::Save(Announced.Samples, File));
+
+		const int32 Welcome = Announced.FrameAt(FOpeningVoice::MomentOf(EPart::Welcome));
+		const int32 End = Welcome + FMath::RoundToInt32(OpeningSound::LongestWelcomeSeconds * Rate);
+		const double Spoken = SoundSamples::Decibels(Voice, Welcome, End);
+		const double Under = SoundSamples::Decibels(Bed.Samples, Welcome, End);
+		const double InItsTones = SoundSamples::Decibels(SoundSamples::Band(Bed.Samples, 300.0, 3400.0), Welcome, End);
+		const float Loudest = SoundSamples::Peak(Announced.Samples, 0, Announced.Samples.Num() / 2);
+		const float WhileSpoken = SoundSamples::Peak(Announced.Samples, Announced.FrameAt(FOpeningVoice::MomentOf(EPart::Greeting)), End);
+		AddInfo(FString::Printf(TEXT("Mean levels while the welcome is spoken, dB of full scale at the Floor View: the voice %.1f, the bed %.1f, the bed between 300 and 3,400 Hz %.1f. The loudest sample while the voice speaks is at %.1f dB, and of the whole "
+									 "opening at %.1f dB. The file is %s"),
+			Spoken, Under, InItsTones, 20.0 * FMath::LogX(10.0f, WhileSpoken), 20.0 * FMath::LogX(10.0f, Loudest), *File));
+
+		TestTrue(TEXT("The voice is over the bed"), Spoken > Under + 12.0);
+		TestTrue(TEXT("The bed is far under it in the tones words are told by"), InItsTones < Spoken - 45.0);
+		TestTrue(TEXT("The longest welcome has ended before the dark"), static_cast<double>(End) / Rate < Announced.FrameAt(Opening::BlackBeat * 60.0 / Score::Tempo) / static_cast<double>(Rate));
+		// 3 dB of room under full scale, for a View that stands nearer to the PA than the Floor.
+		TestTrue(TEXT("Nothing clips"), Loudest < 0.708f);
 	});
 
 	It(TEXT("is the same with softened flashes"), [this]() {

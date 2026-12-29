@@ -6,11 +6,43 @@
 
 #include "Score.h"
 #include "Score/Eclipse.h"
+#include "Score/Opening.h"
 #include "Stage/StageLog.h"
 #include "StageAssets.h"
 
 namespace Perihelion::OpeningCues
 {
+	namespace
+	{
+		/**
+		 * A sound the Generator built, by its name; none where it did not build it or it cannot be read, which the log
+		 * says.
+		 */
+		TSharedPtr<const FSoundClip> Built(const TCHAR* const Name)
+		{
+			const FString Path = StageAssets::ObjectPath(StageAssets::SoundPath(Name));
+			USoundWave* const Wave = LoadObject<USoundWave>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+
+			if (!Wave)
+			{
+				UE_LOGFMT(LogPerihelionStage, Warning, "The opening plays without {Sound}, which the Generator has not written.", Path);
+
+				return nullptr;
+			}
+
+			TValueOrError<FSoundClip, FString> Clip = SoundClips::Of(*Wave);
+
+			if (Clip.HasError())
+			{
+				UE_LOGFMT(LogPerihelionStage, Warning, "The opening plays without {Sound}: {Reason}", Path, Clip.GetError());
+
+				return nullptr;
+			}
+
+			return MakeShared<const FSoundClip>(Clip.StealValue());
+		}
+	}
+
 	TArray<FSoundCue> Heart(const TSharedRef<const FSoundClip>& Beat)
 	{
 		TArray<FSoundCue> Cues;
@@ -25,25 +57,23 @@ namespace Perihelion::OpeningCues
 
 	TArray<FSoundCue> Load()
 	{
-		const FString Path = StageAssets::ObjectPath(StageAssets::SoundPath(StageAssets::HeartSound));
-		USoundWave* const Wave = LoadObject<USoundWave>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		TArray<FSoundCue> Cues;
 
-		if (!Wave)
+		if (const TSharedPtr<const FSoundClip> Beat = Built(StageAssets::HeartSound))
 		{
-			UE_LOGFMT(LogPerihelionStage, Warning, "The opening plays without {Sound}, which the Generator has not written.", Path);
-
-			return {};
+			Cues.Append(Heart(Beat.ToSharedRef()));
 		}
 
-		TValueOrError<FSoundClip, FString> Clip = SoundClips::Of(*Wave);
-
-		if (Clip.HasError())
+		if (const TSharedPtr<const FSoundClip> Bed = Built(StageAssets::OpeningBedSound))
 		{
-			UE_LOGFMT(LogPerihelionStage, Warning, "The opening plays without {Sound}: {Reason}", Path, Clip.GetError());
-
-			return {};
+			Cues.Add({.Clip = Bed.ToSharedRef(), .Seconds = 0.0});
 		}
 
-		return Heart(MakeShared<const FSoundClip>(Clip.StealValue()));
+		if (const TSharedPtr<const FSoundClip> Hit = Built(StageAssets::OpeningHitSound))
+		{
+			Cues.Add({.Clip = Hit.ToSharedRef(), .Seconds = Opening::LengthSeconds});
+		}
+
+		return Cues;
 	}
 }

@@ -234,20 +234,66 @@ namespace Perihelion
 		return Changes / 2.0 * FRenderedSound::SampleRate / (To - From);
 	}
 
-	bool FRenderedSound::Save(const FString& File) const
+	TArray<float> SoundSamples::Band(const TConstArrayView<float> Samples, const double Lowest, const double Highest)
+	{
+		TArray<float> Passed(Samples);
+
+		/**
+		 * Takes away what is on one side of a tone, twice over, in the textbook's second-order filter.
+		 */
+		const auto Cut = [&Passed](const double Edge, const bool bKeepsAbove) {
+			const double Turn = UE_DOUBLE_TWO_PI * Edge / FRenderedSound::SampleRate;
+			const double Cosine = FMath::Cos(Turn);
+			const double Damping = FMath::Sin(Turn) / UE_DOUBLE_SQRT_2;
+			const double Outer = (bKeepsAbove ? 1.0 + Cosine : 1.0 - Cosine) / 2.0;
+			const double Middle = bKeepsAbove ? -(1.0 + Cosine) : 1.0 - Cosine;
+
+			for (int32 Pass = 0; Pass < 2; ++Pass)
+			{
+				for (int32 Channel = 0; Channel < 2; ++Channel)
+				{
+					double In[2] = {0.0, 0.0};
+					double Out[2] = {0.0, 0.0};
+
+					for (int32 Sample = Channel; Sample < Passed.Num(); Sample += 2)
+					{
+						const double Now = Passed[Sample];
+						const double Then = (Outer * Now + Middle * In[0] + Outer * In[1] + 2.0 * Cosine * Out[0] - (1.0 - Damping) * Out[1]) / (1.0 + Damping);
+						In[1] = In[0];
+						In[0] = Now;
+						Out[1] = Out[0];
+						Out[0] = Then;
+						Passed[Sample] = static_cast<float>(Then);
+					}
+				}
+			}
+		};
+
+		Cut(Lowest, true);
+		Cut(Highest, false);
+
+		return Passed;
+	}
+
+	bool SoundSamples::Save(const TConstArrayView<float> Samples, const FString& File)
 	{
 		TArray<int16> Written;
-		Written.Reserve(Kept.Num());
+		Written.Reserve(Samples.Num());
 
-		for (const float Sample : Kept)
+		for (const float Sample : Samples)
 		{
 			Written.Add(static_cast<int16>(FMath::RoundToInt32(FMath::Clamp(Sample, -1.0f, 1.0f) * MAX_int16)));
 		}
 
 		TArray<uint8> Bytes;
-		SerializeWaveFile(Bytes, reinterpret_cast<const uint8*>(Written.GetData()), static_cast<int32>(Written.NumBytes()), 2, SampleRate);
+		SerializeWaveFile(Bytes, reinterpret_cast<const uint8*>(Written.GetData()), static_cast<int32>(Written.NumBytes()), 2, FRenderedSound::SampleRate);
 
 		return FFileHelper::SaveArrayToFile(Bytes, *File);
+	}
+
+	bool FRenderedSound::Save(const FString& File) const
+	{
+		return SoundSamples::Save(Kept, File);
 	}
 }
 

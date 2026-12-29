@@ -55,6 +55,16 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* HeartSound = TEXT("S_Heart");
 
 	/**
+	 * The bed of sound under the opening, from its start to the hit.
+	 */
+	inline constexpr const TCHAR* OpeningBedSound = TEXT("S_OpeningBed");
+
+	/**
+	 * The hit the opening ends in, which is the show's first beat.
+	 */
+	inline constexpr const TCHAR* OpeningHitSound = TEXT("S_OpeningHit");
+
+	/**
 	 * The object path of the asset in a package, `<Package>.<Name>`, which `LoadObject` and soft references take.
 	 */
 	PERIHELION_API FString ObjectPath(FStringView PackagePath);

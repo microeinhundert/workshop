@@ -2,7 +2,6 @@
 
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "Misc/Paths.h"
 
 #include "HallSound/HallSoundComponent.h"
 #include "PerihelionStage.h"
@@ -58,17 +57,17 @@ void FStageSoundSpec::Define()
 		Rendered.Reset();
 	});
 
-	It(TEXT("beats a heart as the opening begins, together with its light, and never clips"), [this]() {
+	It(TEXT("beats a heart as the opening begins, together with its light, over a bed that is barely there"), [this]() {
 		Stage->StartShow({.bHasOpening = true});
 		TArray<TPair<int32, double>> Lights;
-		Rendered->Run(Opening::LengthSeconds + 4.0, [this, &Lights](const double Frame) {
+		Rendered->Run(6.0, [this, &Lights](const double Frame) {
 			Stage->Tick(static_cast<float>(Frame));
 			Lights.Emplace(Rendered->Rendered(), Opening::LengthSeconds - Stage->GetState().OpeningSecondsLeft);
 		});
-		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Agent/opening-sound.wav"));
-		TestTrue(TEXT("What was rendered is kept for an ear"), Rendered->Save(File));
 
-		const TOptional<int32> First = Rendered->FirstLouder(0.001f);
+		// The bed is under this level while the heart beats, and a stroke far over it.
+		constexpr float Stroke = 0.02f;
+		const TOptional<int32> First = Rendered->FirstLouder(Stroke);
 
 		if (!TestTrue(TEXT("It is heard"), First.IsSet()))
 		{
@@ -80,16 +79,122 @@ void FStageSoundSpec::Define()
 		});
 		TestEqual(TEXT("Where the light stands at the first stroke, seconds"), Light ? Light->Value : -1.0, 0.0, FRenderedSound::FrameSeconds);
 
-		const float Loudest = Rendered->Peak(0, Rendered->Rendered());
-		AddInfo(FString::Printf(TEXT("The loudest sample is %.1f dB of full scale; the file is %s"), 20.0 * FMath::LogX(10.0f, Loudest), *File));
-		TestTrue(TEXT("Loud, and well below full scale"), Loudest > 0.1f && Loudest < 0.9f);
-
 		constexpr double BeatFrames = 60.0 / Score::Tempo * FRenderedSound::SampleRate;
 		const TArray<Eclipse::FStroke> Strokes = Eclipse::Strokes();
 		const int32 Third = *First + FMath::RoundToInt32(Strokes[2].Beat * BeatFrames);
-		TestTrue(TEXT("It beats again, out of near silence"), Rendered->Peak(Third, Third + 2400) > 3.0f * Rendered->Peak(Third - 1200, Third - 100));
-		const int32 Still = *First + FMath::RoundToInt32((Strokes.Last().Beat + 8.0) * BeatFrames);
-		TestTrue(TEXT("Nothing is heard once the light no longer beats"), Rendered->Peak(Still, Rendered->Rendered()) < 0.001f);
+		const float Between = Rendered->Peak(Third - 1200, Third - 100);
+		AddInfo(FString::Printf(TEXT("A stroke is heard at %.1f dB of full scale at its loudest, and between two strokes the loudest sample is at %.1f dB"), 20.0 * FMath::LogX(10.0f, Rendered->Peak(Third, Third + 2400)), 20.0 * FMath::LogX(10.0f, Between)));
+		TestTrue(TEXT("It beats again, out of near silence"), Rendered->Peak(Third, Third + 2400) > 3.0f * Between);
+		TestTrue(TEXT("The bed is there between two strokes, barely"), Between > 0.0f && Between < Stroke);
+	});
+
+	It(TEXT("rises with the fall, holds its breath in the dark, strikes the show's first beat with the light, and never clips"), [this]() {
+		Stage->StartShow({.bHasOpening = true});
+		TOptional<int32> Struck;
+		Rendered->Run(Opening::LengthSeconds + 6.0, [this, &Struck](const double Frame) {
+			Stage->Tick(static_cast<float>(Frame));
+
+			if (!Struck && Stage->GetState().OpeningSecondsLeft <= 0.0)
+			{
+				Struck = Rendered->Rendered();
+			}
+		});
+
+		if (!TestTrue(TEXT("The show's first beat comes"), Struck.IsSet()))
+		{
+			return;
+		}
+
+		constexpr int32 Rate = FRenderedSound::SampleRate;
+		constexpr double BeatFrames = 60.0 / Score::Tempo * Rate;
+
+		/**
+		 * The mean level between two beats of the opening, dB of full scale, counted back from the hit.
+		 */
+		const auto Level = [this, &Struck, BeatFrames](const double From, const double To) {
+			return Rendered->Decibels(*Struck + FMath::RoundToInt32((From - Opening::Beats) * BeatFrames), *Struck + FMath::RoundToInt32((To - Opening::Beats) * BeatFrames));
+		};
+
+		const double Still = Level(10.0, 12.0);
+		const double Fallen = Level(Opening::DiscBeat - 4.0, Opening::DiscBeat);
+		const double Spoken = Level(Opening::GreetingBeat, Opening::NameBeat);
+		const double Risen = Level(Opening::BlackBeat - 1.0, Opening::BlackBeat);
+		const double Dark = Level(Opening::BlackBeat + 0.5, Opening::Beats - 0.05);
+		const double Hit = Rendered->Decibels(*Struck + Rate / 100, *Struck + Rate / 2);
+		const float Loudest = Rendered->Peak(0, Rendered->Rendered());
+		AddInfo(FString::Printf(TEXT("Mean levels, dB of full scale at the Floor View: after the heart %.1f, the fall's last bar %.1f, under the voice %.1f, the last beat before the dark %.1f, the dark's second half %.1f, the hit's first half second %.1f. "
+									 "The loudest sample is at %.1f dB."),
+			Still, Fallen, Spoken, Risen, Dark, Hit, 20.0 * FMath::LogX(10.0f, Loudest)));
+
+		TestTrue(TEXT("The bed rises with the fall"), Fallen > Still + 6.0);
+		TestTrue(TEXT("It leaves the voice its room"), Spoken < Fallen - 3.0);
+		TestTrue(TEXT("It rises once more before the dark"), Risen > Spoken + 6.0);
+		// The bed itself is silent to the sample; what is heard in the dark is the hall's answer to the rise.
+		TestTrue(TEXT("Only the hall is heard in the dark, far under the rise"), Dark < Risen - 20.0);
+		TestTrue(TEXT("The hit is the loudest of all"), Hit > Risen + 3.0);
+
+		const TOptional<int32> First = Rendered->FirstLouder(4.0f * Rendered->Peak(*Struck - Rate / 10, *Struck - Rate / 50), *Struck - Rate / 10);
+
+		if (TestTrue(TEXT("The hit is heard"), First.IsSet()))
+		{
+			TestTrue(FString::Printf(TEXT("It falls on the show's first beat within a frame of the picture: %.1f ms off"), 1000.0 * (*First - *Struck) / Rate), FMath::Abs(*First - *Struck) <= FMath::RoundToInt32(FRenderedSound::FrameSeconds * Rate));
+		}
+
+		// 3 dB of room under full scale, for a View that stands nearer to the PA than the Floor.
+		TestTrue(TEXT("Loud, and well below full scale"), Loudest > 0.1f && Loudest < 0.708f);
+		TestTrue(TEXT("Nothing is heard once the hit has rung out"), Rendered->Peak(*Struck + FMath::RoundToInt32((Opening::RingSeconds + 1.5) * Rate), Rendered->Rendered()) < 0.01f);
+	});
+
+	It(TEXT("holds the bed without a click, and goes on with it as loud"), [this]() {
+		Stage->StartShow({.bHasOpening = true});
+		// Into the fall's last bars, where the bed is loud and the heart has long ended.
+		Run(10.0);
+		const int32 Held = Rendered->Rendered();
+		Stage->SetTransport({.bIsPlaying = false});
+		Run(6.0);
+		const int32 On = Rendered->Rendered();
+		Stage->SetTransport({.bIsPlaying = true});
+		Run(1.0);
+
+		constexpr int32 Rate = FRenderedSound::SampleRate;
+		const float Before = Rendered->LargestStep(Held - Rate / 2, Held);
+		const double Playing = Rendered->Decibels(Held - Rate / 2, Held);
+		AddInfo(FString::Printf(TEXT("The largest step from sample to sample is %.5f before the hold, %.5f over it and %.5f as it goes on"), Before, Rendered->LargestStep(Held, Held + Rate / 10), Rendered->LargestStep(On, On + Rate / 10)));
+		TestTrue(TEXT("No step over the hold is larger than the bed's own"), Rendered->LargestStep(Held, Held + Rate / 10) <= 1.5f * Before);
+		TestTrue(TEXT("Only the hall is heard while it is held, and ever less of it"), Rendered->Decibels(On - Rate, On) < Playing - 40.0);
+		TestTrue(TEXT("No step is larger as it goes on"), Rendered->LargestStep(On, On + Rate / 10) <= 1.5f * Before);
+		TestEqual(TEXT("It goes on as loud, dB"), Rendered->Decibels(On + Rate / 2, On + Rate), Playing, 4.0);
+	});
+
+	It(TEXT("leaves the last of the rise, the dark and the hit of an opening that is skipped"), [this]() {
+		Stage->StartShow({.bHasOpening = true});
+		Run(10.0);
+		const int32 Skipped = Rendered->Rendered();
+		Stage->SkipOpening({});
+		TOptional<int32> Struck;
+		Rendered->Run(3.0, [this, &Struck](const double Frame) {
+			Stage->Tick(static_cast<float>(Frame));
+
+			if (!Struck && Stage->GetState().OpeningSecondsLeft <= 0.0)
+			{
+				Struck = Rendered->Rendered();
+			}
+		});
+
+		if (!TestTrue(TEXT("The show's first beat comes within a second and a half"), Struck.IsSet() && *Struck - Skipped < 3 * FRenderedSound::SampleRate / 2))
+		{
+			return;
+		}
+
+		constexpr int32 Rate = FRenderedSound::SampleRate;
+		constexpr int32 BeatFrames = 60 * Rate / Score::Tempo;
+		const double Rise = Rendered->Decibels(*Struck - 7 * BeatFrames / 4, *Struck - BeatFrames);
+		const double Dark = Rendered->Decibels(*Struck - BeatFrames / 2, *Struck - Rate / 50);
+		const double Hit = Rendered->Decibels(*Struck + Rate / 100, *Struck + Rate / 2);
+		AddInfo(FString::Printf(TEXT("Mean levels, dB of full scale: the last of the rise %.1f, the dark's second half %.1f, the hit's first half second %.1f"), Rise, Dark, Hit));
+		TestTrue(TEXT("The last of the rise is heard"), Rise > -40.0);
+		TestTrue(TEXT("The dark is far under it"), Dark < Rise - 15.0);
+		TestTrue(TEXT("The hit is heard on the show's first beat"), Hit > Rise + 3.0 && Rendered->Peak(*Struck, *Struck + Rate / 4) > 4.0f * Rendered->Peak(*Struck - Rate / 10, *Struck - Rate / 50));
 	});
 
 	It(TEXT("moves the opening on with the sound that is heard, not by how long the picture's frames say they were"), [this]() {

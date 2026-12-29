@@ -16,8 +16,9 @@ namespace Perihelion::OpeningCues
 	TArray<FSoundCue> Heart(const TSharedRef<const FSoundClip>& Beat);
 
 	/**
-	 * Everything that is heard in the opening, from the sounds the Generator built. A sound it did not build, or that
-	 * cannot be read, is left out, which the log says.
+	 * Everything that is heard in the opening, from the sounds the Generator built: the heart, the bed under it from
+	 * the opening's start, and the hit on the show's first beat. A sound it did not build, or that cannot be read, is
+	 * left out, which the log says.
 	 */
 	TArray<FSoundCue> Load();
 }

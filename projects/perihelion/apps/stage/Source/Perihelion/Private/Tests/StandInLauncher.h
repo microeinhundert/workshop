@@ -79,6 +79,13 @@ namespace Perihelion
 		 */
 		static TArray<uint8> Tone(double Pitch, double Seconds);
 
+		/**
+		 * Something like speech, some seconds long, in the same kind of file: a low voice's tone with its overtones,
+		 * loudest where a mouth makes them loud, in syllables, and as loud as the Launcher's voice is, whose loudest
+		 * sample is 1 dB under full scale. It says nothing.
+		 */
+		static TArray<uint8> Speech(double Seconds);
+
 	private:
 		/**
 		 * The port.
