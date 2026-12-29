@@ -86,7 +86,7 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
       const found = yield* workspaceRoot(folder);
 
       assert.strictEqual(failure._tag, 'ManifestFolderMissing');
-      assert.include(failure.message, folder);
+      assert.strictEqual(failure.message, `no package.json declares \`workspaces\` in ${folder}`);
       assert.strictEqual(found, above);
     });
   });
@@ -143,10 +143,11 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
       const packageFailure = yield* Effect.flip(packageRoot(empty));
 
       assert.strictEqual(failure._tag, 'ManifestFolderMissing');
-      assert.include(failure.message, `up to ${broken} holds`);
+      assert.strictEqual(failure.message, `no package.json declares \`workspaces\` from ${path.join(broken, 'packages', 'kit')} up to ${broken}, the root of the git repository, but the one in ${broken} is broken, so what it declares is unknown`);
       assert.strictEqual(fromFolder, broken);
       assert.strictEqual(fromPackage, broken);
       assert.strictEqual(packageFailure._tag, 'ManifestFolderMissing');
+      assert.strictEqual(packageFailure.message, `no package.json was found in ${empty}, the root of the git repository`);
     });
   });
 
@@ -169,8 +170,8 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
       const boundaryBelow = yield* Effect.flip(workspaceRoot(deeper, deep));
       const boundaryAbove = yield* Effect.flip(workspaceRoot(deeper, above));
 
-      assert.include(boundaryBelow.message, `up to ${deep} holds`);
-      assert.include(boundaryAbove.message, `up to ${checkout} holds`);
+      assert.strictEqual(boundaryBelow.message, `no package.json declares \`workspaces\` from ${deeper} up to ${deep}`);
+      assert.strictEqual(boundaryAbove.message, `no package.json declares \`workspaces\` from ${deeper} up to ${checkout}, the root of the git repository`);
     });
   });
 

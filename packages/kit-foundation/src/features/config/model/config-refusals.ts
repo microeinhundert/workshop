@@ -40,6 +40,19 @@ export const unloadableBy = (cause: unknown, { files, fix, message }: ConfigUnlo
 };
 
 /**
+ * The same failure of a TypeScript file that Node read as CommonJS,
+ * since the given `package.json` says so: its fix changes that type.
+ */
+export const commonJsConfig = (tool: KitTool, manifest: string, { cause, files, message }: ConfigUnloadable) => {
+  return ConfigUnloadable.make({
+    cause,
+    files,
+    fix: `Set \`"type": "module"\` in ${manifest} (\`npm pkg set type=module\` in its folder), whose \`"type": "commonjs"\` keeps Node.js from loading a TypeScript file with an \`import\` or an \`export\`, then run \`${tool.checkCommand}\` until it passes.`,
+    message,
+  });
+};
+
+/**
  * The failure for a configuration file whose import names an export its module lacks. A relative module is a chunk of
  * a bundle the configuration loads, which lacks the name only while a build rewrites the bundle, so a retry passes; a
  * package lacks it when its installed build is older than the configuration, which a rebuild or an update fixes.

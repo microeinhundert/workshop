@@ -44,7 +44,7 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
       const failure = yield* Effect.flip(workspaceRoot(broken));
 
       assert.strictEqual(failure._tag, 'ManifestFolderMissing');
-      assert.include(failure.message, `up to ${broken} holds`);
+      assert.strictEqual(failure.message, `no valid package.json declares \`workspaces\` from ${broken} up to ${broken}`);
     });
   });
 
