@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
-import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
+import { runAttended } from '#src/shared/api/engine-process.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { gameRun } from '#src/shared/model/engine-runs.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -21,7 +21,7 @@ interface GameFlags {
 const game = Effect.fn('game')(function* (flags: GameFlags) {
   const { engine, stage } = yield* builtStage;
 
-  yield* runEngineInTurn(gameRun(engine, stage, flags));
+  yield* runAttended(gameRun(engine, stage, flags));
 });
 
 /**

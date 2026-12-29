@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, HashMap, Layer, Option, Path, pipe, String } from 'effect';
 import { CliError } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
-import { forgetSavedList, savedDigests } from '#src/shared/api/content-digests.ts';
+import { savedDigests } from '#src/shared/api/content-digests.ts';
 import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
 
 /**
@@ -81,40 +81,6 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digest
 
       assert.instanceOf(failure, ContentUnreadable);
       assert.match(failure.message, new RegExp(`^The content in ${RegExp.escape(content)} could not be read: NotFound: .*Generated/Maps/Stage\\.umap`, 'u'));
-    });
-  });
-
-  it.effect("forgetSavedList removes an earlier run's list, and passes where there is none", () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-
-      const root = yield* temporaryDirectory({
-        'Saved/Generated.txt': 'Generated/Maps/Stage.umap\n',
-      });
-
-      const list = path.join(root, 'Saved/Generated.txt');
-      yield* forgetSavedList(list);
-      yield* forgetSavedList(list);
-      const isThere = yield* fileSystem.exists(list);
-
-      assert.isFalse(isThere);
-    });
-  });
-
-  it.effect('forgetSavedList fails with ContentUnreadable, naming the list and the cause, where the list cannot be removed', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-
-      const root = yield* temporaryDirectory({
-        'Saved/Generated.txt/Stuck.txt': 'a folder stands where the list goes',
-      });
-
-      const list = path.join(root, 'Saved/Generated.txt');
-      const failure = yield* Effect.flip(forgetSavedList(list));
-
-      assert.instanceOf(failure, ContentUnreadable);
-      assert.include(failure.message, `An earlier run's list of the files it saved, ${list}, could not be removed before the run: `);
     });
   });
 });

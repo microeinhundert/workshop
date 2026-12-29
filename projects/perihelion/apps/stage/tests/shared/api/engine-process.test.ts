@@ -6,28 +6,31 @@ import { Array, Duration, Effect, Fiber, Function, Option, PlatformError, Runtim
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { runTool } from '#src/shared/api/engine-process.ts';
+import type { ToolRun } from '#src/shared/model/engine-run.ts';
 import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * A run of the editor in a project folder.
+ * A run of the editor in a project folder, which takes no turn here.
  */
-const EDITOR_RUN = {
+const EDITOR_RUN: ToolRun = {
   args: ['/stage/Perihelion.uproject'],
+  clears: [],
   command: '/engine/UnrealEditor',
   cwd: '/stage',
   deadline: Duration.infinity,
   environment: {
     UE_SKIP_UBT_SDK_SETUP: '1',
   },
+  kind: 'tool',
   title: 'The editor',
 };
 
 /**
  * A run that has a deadline.
  */
-const CAPTURE_RUN = {
+const CAPTURE_RUN: ToolRun = {
   ...EDITOR_RUN,
   deadline: Duration.minutes(65),
   title: 'The capture',
@@ -36,7 +39,7 @@ const CAPTURE_RUN = {
 /**
  * A run whose title is a plural.
  */
-const TESTS_RUN = {
+const TESTS_RUN: ToolRun = {
   ...CAPTURE_RUN,
   title: 'The Automation tests',
 };
@@ -60,11 +63,11 @@ const endingWith = (exitCode: number) => {
 };
 
 layer(NodeServices.layer)('Running an engine program', (it) => {
-  it.effect('runs the program in the project folder with the variables it adds to its environment, sharing the terminal, and answers its process id', () => {
+  it.effect('runs the program in the project folder with the variables it adds to its environment, sharing the terminal', () => {
     return Effect.gen(function* () {
-      const { processes, result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN));
+      const { processes, result } = yield* withScriptedProcesses(runTool(EDITOR_RUN));
 
-      assertSuccess(result, ChildProcessSpawner.ProcessId(1));
+      assertSuccess(result, undefined);
 
       assert.deepStrictEqual(
         Array.map(processes, ({ cwd, env, inheritsTerminal, line }) => {
@@ -94,7 +97,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect("fails with EngineRunFailed, ending the process with the engine's own exit code, where the program does not end with 0", () => {
     return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), endingWith(3));
+      const { result } = yield* withScriptedProcesses(runTool(EDITOR_RUN), endingWith(3));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
@@ -111,7 +114,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect('fails with EngineRunSignalled, naming the run and the signal, where a signal ends the program', () => {
     return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), Function.constant(signalled('SIGTERM')));
+      const { result } = yield* withScriptedProcesses(runTool(EDITOR_RUN), Function.constant(signalled('SIGTERM')));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
@@ -126,7 +129,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect('fails with EngineRunSignalled naming the likely cause and what to do, where SIGKILL ends the program, as the system ends one when it runs out of memory', () => {
     return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), Function.constant(signalled('SIGKILL')));
+      const { result } = yield* withScriptedProcesses(runTool(EDITOR_RUN), Function.constant(signalled('SIGKILL')));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
@@ -141,7 +144,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect("fails with EngineRunUnfinished, naming the run and the platform's reason, where the program cannot be started", () => {
     return Effect.gen(function* () {
-      const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
+      const failure = yield* runTool(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
       deepStrictEqual(
         failure,
@@ -154,7 +157,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect('fails with EngineRunUnfinished, saying that the program started and may still run, where its end cannot be observed', () => {
     return Effect.gen(function* () {
-      const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
+      const failure = yield* runTool(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
 
       deepStrictEqual(
         failure,
@@ -190,7 +193,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
         return Effect.fail(error);
       });
 
-      const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, refusing), Effect.flip);
+      const failure = yield* runTool(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, refusing), Effect.flip);
 
       deepStrictEqual(
         failure,
@@ -203,7 +206,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect('stops a program that still runs at its deadline, as one that hangs while it crashes, and fails with EngineRunTimedOut, naming the run and the deadline', () => {
     return Effect.gen(function* () {
-      const fiber = yield* forkUntilSleeping(withScriptedProcesses(runEngine(CAPTURE_RUN), Function.constant(HANGING)), CAPTURE_RUN.deadline);
+      const fiber = yield* forkUntilSleeping(withScriptedProcesses(runTool(CAPTURE_RUN), Function.constant(HANGING)), CAPTURE_RUN.deadline);
 
       yield* TestClock.adjust(CAPTURE_RUN.deadline);
 
@@ -221,10 +224,10 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect('says of a run whose title is a plural what ended it in words that read right of several', () => {
     return Effect.gen(function* () {
-      const { result: ended } = yield* withScriptedProcesses(runEngine(TESTS_RUN), Function.constant(signalled('SIGSEGV')));
+      const { result: ended } = yield* withScriptedProcesses(runTool(TESTS_RUN), Function.constant(signalled('SIGSEGV')));
       const crashed = yield* Effect.flip(Effect.fromResult(ended));
-      const lost = yield* runEngine(TESTS_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
-      const fiber = yield* forkUntilSleeping(withScriptedProcesses(runEngine(TESTS_RUN), Function.constant(HANGING)), TESTS_RUN.deadline);
+      const lost = yield* runTool(TESTS_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
+      const fiber = yield* forkUntilSleeping(withScriptedProcesses(runTool(TESTS_RUN), Function.constant(HANGING)), TESTS_RUN.deadline);
 
       yield* TestClock.adjust(TESTS_RUN.deadline);
 

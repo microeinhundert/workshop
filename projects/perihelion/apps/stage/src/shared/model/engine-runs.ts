@@ -1,8 +1,9 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import { capturePlacement, type CaptureRequest, captureSwitches } from '#src/shared/model/capture-request.ts';
+import { captureFiles, capturePlacement, type CaptureRequest, captureSwitches } from '#src/shared/model/capture-request.ts';
+import { sequenceFolder } from '#src/shared/model/capture-sequence.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/shared/model/editor-mcp.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import type { AttendedRun, ToolRun, UnattendedRun } from '#src/shared/model/engine-run.ts';
 import type { McpCall } from '#src/shared/model/mcp-call.ts';
 import { type Resolution, resolutionSwitches } from '#src/shared/model/resolution.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
@@ -90,18 +91,44 @@ const NO_SDK_CHECK = {
 };
 
 /**
+ * What an unattended run of the engine is told apart by: its program, its title, what it clears, and its arguments
+ * between those every such run takes ({@link unattendedRun}).
+ */
+type UnattendedParts = Pick<UnattendedRun, 'args' | 'clears' | 'command' | 'title'>;
+
+/**
+ * An unattended run of the engine with the project: off the internet, without the
+ * check of every platform's SDK, and bounded from inside and from outside.
+ */
+const unattendedRun = (stage: StageLayout, { args, clears, command, title }: UnattendedParts): UnattendedRun => {
+  return {
+    args: [stage.project, ...OFFLINE_SWITCHES, ...args, ...UNATTENDED_BOUNDS],
+    clears,
+    command,
+    cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
+    environment: NO_SDK_CHECK,
+    kind: 'unattended',
+    title,
+  };
+};
+
+/**
  * The editor target, built for the Mac in the Development configuration, waiting for another build of the same engine
  * to end rather than failing. `-UBADisableRemote` keeps the build accelerator from starting its server for remote
  * helpers, which would listen on every interface (`0.0.0.0:1345`) while the build runs and which no helper here uses;
  * the build still runs its actions through the accelerator on this Mac.
  */
-export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+export const buildRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
   return {
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-WaitMutex', '-UBADisableRemote'],
+    // The next build starts from what the last one left.
+    clears: [],
     command: engine.buildScript,
     cwd: stage.root,
     deadline: Duration.infinity,
     environment: INHERITED,
+    kind: 'tool',
     title: 'The build',
   };
 };
@@ -111,13 +138,17 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
  * folder rather than the engine's root, which every project shares. It compiles nothing but runs the reflection tool,
  * so the generated headers the sources include are current, and it waits for another build of the same engine to end.
  */
-export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
   return {
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
+    // The folder also holds the analysis's own database, which
+    // clang-tidy reads on after a run that only renews the headers.
+    clears: [],
     command: engine.buildScript,
     cwd: stage.root,
     deadline: COMPILE_DATABASE_DEADLINE,
     environment: INHERITED,
+    kind: 'tool',
     title: 'The compile database',
   };
 };
@@ -128,28 +159,20 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
  * on the Mac). It lists the files it saved below `Content/` in the stage's saved list (`-SavedList=`),
  * which a result file cannot hold: the engine keeps no more than 200 of a run's records in it.
  */
-export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): EngineRun => {
-  return {
-    args: [
-      stage.project,
-      ...OFFLINE_SWITCHES,
-      '-run=PerihelionGenerate',
-      ...Option.match(steps, {
-        onNone: Function.constant([]),
-        onSome: (only) => {
-          return [`-Only=${only}`];
-        },
-      }),
-      '-AgentMode',
-      ...UNATTENDED_BOUNDS,
-      `-SavedList=${stage.savedList}`,
-    ],
+export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): UnattendedRun => {
+  const only = Option.match(steps, {
+    onNone: Function.constant<readonly string[]>([]),
+    onSome: (names) => {
+      return [`-Only=${names}`];
+    },
+  });
+
+  return unattendedRun(stage, {
+    args: ['-run=PerihelionGenerate', ...only, '-AgentMode', `-SavedList=${stage.savedList}`],
+    clears: [stage.savedList],
     command: engine.editorCommandLine,
-    cwd: stage.root,
-    deadline: UNATTENDED_DEADLINE,
-    environment: NO_SDK_CHECK,
     title: 'The Generator',
-  };
+  });
 };
 
 /**
@@ -171,15 +194,13 @@ const testsMatched = (prefix: Option.Option<string>) => {
  * folder and quitting once they ran. The engine's exit code says nothing about the tests on the
  * Mac, where an exit requested with a code ends the process with 0, so the report is the verdict.
  */
-export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): EngineRun => {
-  return {
-    args: [stage.project, ...OFFLINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
+export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): UnattendedRun => {
+  return unattendedRun(stage, {
+    args: ['-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`],
+    clears: [stage.automationReport],
     command: engine.editorCommandLine,
-    cwd: stage.root,
-    deadline: UNATTENDED_DEADLINE,
-    environment: NO_SDK_CHECK,
     title: 'The Automation tests',
-  };
+  });
 };
 
 /**
@@ -188,27 +209,27 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option
  * cooked shaders. It is given the null renderer by name, so nothing hangs on the engine's choice
  * of one for a commandlet, and none of the switches that deploy or reload shaders on a device.
  */
-export const globalShadersRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
-  return {
-    args: [stage.project, ...OFFLINE_SWITCHES, '-run=CookGlobalShaders', '-platform=Mac', '-AgentMode', '-nullrhi', ...UNATTENDED_BOUNDS],
+export const globalShadersRun = (engine: UnrealEngine, stage: StageLayout): UnattendedRun => {
+  return unattendedRun(stage, {
+    args: ['-run=CookGlobalShaders', '-platform=Mac', '-AgentMode', '-nullrhi'],
+    clears: [stage.cookedShaders],
     command: engine.editorCommandLine,
-    cwd: stage.root,
-    deadline: UNATTENDED_DEADLINE,
-    environment: NO_SDK_CHECK,
     title: 'The global shaders',
-  };
+  });
 };
 
 /**
  * The editor with the project open, serving Epic's MCP server on its port for agents.
  */
-export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+export const editorRun = (engine: UnrealEngine, stage: StageLayout): AttendedRun => {
   return {
     args: [stage.project, ...ENGINE_SWITCHES, ...EDITOR_MCP_SWITCHES],
+    clears: [],
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,
     environment: INHERITED,
+    kind: 'attended',
     title: 'The editor',
   };
 };
@@ -217,13 +238,15 @@ export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =
  * The engine's MCP client, waiting until the editor's MCP server
  * answers: it fails once the wait is over without an answer.
  */
-export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): ToolRun => {
   return {
     args: ['-I', engine.mcpClient, 'wait', '--port', `${EDITOR_MCP_PORT}`, '--seconds', `${Duration.toSeconds(EDITOR_MCP_WAIT)}`],
+    clears: [],
     command: engine.python,
     cwd: stage.root,
     deadline: Duration.infinity,
     environment: INHERITED,
+    kind: 'tool',
     title: 'The wait for the MCP server',
   };
 };
@@ -233,7 +256,7 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun 
  * with its arguments (JSON text) and writing the record of the call, with what it answered, as
  * `mcp.json` into the project's MCP record folder (the client prints only whether the call passed).
  */
-export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Option.Option<McpCall>): EngineRun => {
+export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Option.Option<McpCall>): ToolRun => {
   const callSwitches = Option.match(call, {
     onNone: Function.constant<readonly string[]>([]),
     onSome: ({ arguments: json, tool }) => {
@@ -243,10 +266,12 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
 
   return {
     args: ['-I', engine.mcpClient, 'live', '--port', `${EDITOR_MCP_PORT}`, ...callSwitches],
+    clears: Option.toArray(Option.as(call, stage.mcpRecord)),
     command: engine.python,
     cwd: stage.root,
     deadline: Duration.infinity,
     environment: INHERITED,
+    kind: 'tool',
     title: 'The MCP client',
   };
 };
@@ -264,15 +289,17 @@ interface GameRequest {
  * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
  * only for `-RCWebControlEnable`, and without the flash warning where its viewer has been warned (`-PerihelionWarned`).
  */
-export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, resolution }: GameRequest): EngineRun => {
+export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, resolution }: GameRequest): AttendedRun => {
   const warned = isWarned ? ['-PerihelionWarned'] : [];
 
   return {
     args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable', ...warned],
+    clears: [],
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,
     environment: NO_SDK_CHECK,
+    kind: 'attended',
     title: 'The game',
   };
 };
@@ -283,61 +310,72 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, re
  * frame times as `Saved/Agent/<name>.perf.json`, then quitting: exit 0 once the frame is
  * written, 1 where it is not. A sequence's frames go into `Saved/Agent/<name>.frames`.
  */
-export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
-  return {
-    args: Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
+export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): UnattendedRun => {
+  const written = [...captureFiles(request), sequenceFolder(request.name)];
+
+  return unattendedRun(stage, {
+    args: ['-game', '-windowed', ...resolutionSwitches(request.resolution), ...placementSwitches(capturePlacement(request)), '-AgentMode', ...captureSwitches(request, stage.captures)],
+    clears: Array.map(written, (file) => {
+      return `${stage.captures}/${file}`;
+    }),
     command: engine.editor,
-    cwd: stage.root,
-    deadline: UNATTENDED_DEADLINE,
-    environment: NO_SDK_CHECK,
     title: 'The capture',
-  };
+  });
 };
 
 /**
- * What a run of the game by console commands is made from: the commands, which end
- * it too, where it places the stage, the size of its window and what it is called.
+ * What a run of the game by console commands is made from: the commands, which
+ * end it too, where it places the stage and the size of its window.
  */
-interface CommandedRun {
+interface GameCommands {
   readonly commands: readonly string[];
   readonly placement: StagePlacement;
   readonly resolution: Resolution;
-  readonly title: string;
 }
 
 /**
  * The arguments of a run of the game in agent mode by console commands
  * that quit once they are done, with switches of the engine's beside them.
  */
-const commandedArgs = (stage: StageLayout, { commands, placement, resolution }: Omit<CommandedRun, 'title'>, switches: readonly string[]) => {
-  return Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', ...switches, `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]);
+const commandedArgs = ({ commands, placement, resolution }: GameCommands, switches: readonly string[]) => {
+  return ['-game', '-windowed', ...resolutionSwitches(resolution), ...placementSwitches(placement), '-AgentMode', ...switches, `-ExecCmds=${Array.join(commands, ',')}`];
 };
+
+/**
+ * A run of the game by console commands whose log is all it leaves, and what it is called.
+ */
+interface CommandedRun extends GameCommands {
+  readonly title: string;
+}
 
 /**
  * The game in agent mode, running console commands that quit once they are done.
  */
-export const commandedRun = (engine: UnrealEngine, stage: StageLayout, run: CommandedRun): EngineRun => {
-  return {
-    args: commandedArgs(stage, run, []),
+export const commandedRun = (engine: UnrealEngine, stage: StageLayout, run: CommandedRun): UnattendedRun => {
+  return unattendedRun(stage, {
+    args: commandedArgs(run, []),
+    clears: [],
     command: engine.editor,
-    cwd: stage.root,
-    deadline: UNATTENDED_DEADLINE,
-    environment: NO_SDK_CHECK,
     title: run.title,
-  };
+  });
 };
+
+/**
+ * A run of the game by console commands that profile it, and the file they have the engine write the profile to.
+ */
+interface BenchRun extends GameCommands {
+  readonly profile: string;
+}
 
 /**
  * The game in agent mode, running console commands that profile it into the project's profiles folder with the time of
  * every GPU pass (`-csvGpuStats`), alternate its variants and quit once they are done.
  */
-export const benchRun = (engine: UnrealEngine, stage: StageLayout, run: Omit<CommandedRun, 'title'>): EngineRun => {
-  return {
-    args: commandedArgs(stage, run, ['-csvGpuStats']),
+export const benchRun = (engine: UnrealEngine, stage: StageLayout, run: BenchRun): UnattendedRun => {
+  return unattendedRun(stage, {
+    args: commandedArgs(run, ['-csvGpuStats']),
+    clears: [run.profile],
     command: engine.editor,
-    cwd: stage.root,
-    deadline: UNATTENDED_DEADLINE,
-    environment: NO_SDK_CHECK,
     title: 'The bench',
-  };
+  });
 };

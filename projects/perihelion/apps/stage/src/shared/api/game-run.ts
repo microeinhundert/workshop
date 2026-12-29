@@ -1,22 +1,21 @@
 import { Effect } from 'effect';
 
 import { readRunLog } from '#src/shared/api/engine-log.ts';
-import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import type { RunEnd } from '#src/shared/api/engine-process.ts';
+import { cleanResult } from '#src/shared/api/engine-result.ts';
 import { requireOwnMaterials } from '#src/shared/model/material-fallbacks.ts';
 
 /**
- * Runs an agent-mode run of the game, whose turn it is, gives the text of its log and passes on what it left there and
- * in its result file, since a run that exits with 0 may still have failed: fails as `runEngineCleanly` does with
+ * The proof of an unattended run of the game, which gives the text of its log: fails as {@link cleanResult} does with
  * `EngineRunUnclean` where the engine does not call the run ok or it logged an error, such as the stage's for a
  * material that did not compile, and also where its result file records or its log warns that the engine drew its grey
  * default material in place of one that did not compile or that misses a usage flag.
  */
-export const runGameCleanly = Effect.fn('runGameCleanly')(function* (run: EngineRun) {
-  const { log, result } = yield* runEngineCleanly(run);
-  const logged = yield* readRunLog(log);
+export const cleanGame = Effect.fn('cleanGame')(function* (end: RunEnd) {
+  const result = yield* cleanResult(end);
+  const logged = yield* readRunLog(end.files.log);
 
-  yield* Effect.fromResult(requireOwnMaterials(run.title, logged, result));
+  yield* Effect.fromResult(requireOwnMaterials(end.title, logged, result));
 
   return logged;
 });

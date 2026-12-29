@@ -2,8 +2,7 @@ import { Console, Effect, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { runTool } from '#src/shared/api/engine-process.ts';
 import { readMcpRecord } from '#src/shared/api/mcp-record.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
@@ -48,11 +47,10 @@ const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: StageLayo
  * also where the call failed: the client itself prints only whether it passed.
  */
 const callTool = Effect.fn('callTool')(function* (engine: UnrealEngine, stage: StageLayout, call: McpCall) {
-  yield* clearEngineOutput(stage.mcpRecord);
-
-  // The run's own failure is the verdict; what the failed call answered is printed where the client recorded it.
-  yield* runEngine(mcpListRun(engine, stage, Option.some(call))).pipe(
-    Effect.tapError(() => {
+  // The run's own failure is the verdict; what the failed call answered is printed where the client recorded it. Where
+  // an earlier call's record could not be cleared, the client did not run, and that record is not this call's answer.
+  yield* runTool(mcpListRun(engine, stage, Option.some(call))).pipe(
+    Effect.tapErrorTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut', 'EngineRunUnfinished'], () => {
       return Effect.ignore(printCallAnswer(stage));
     }),
   );
@@ -67,10 +65,10 @@ const mcp = Effect.fn('mcp')(function* ({ json, tool }: McpFlags) {
   const engine = yield* locateEngine;
   const stageProject = yield* StageProject;
 
-  yield* runEngine(mcpWaitRun(engine, stageProject));
+  yield* runTool(mcpWaitRun(engine, stageProject));
 
   if (Option.isNone(tool)) {
-    yield* runEngine(mcpListRun(engine, stageProject, Option.none()));
+    yield* runTool(mcpListRun(engine, stageProject, Option.none()));
 
     return;
   }

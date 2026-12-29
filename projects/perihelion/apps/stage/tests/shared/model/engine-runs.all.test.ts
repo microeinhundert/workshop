@@ -15,6 +15,7 @@ const RUNS = [
     benchRun(STAND_IN_ENGINE, STAGE, {
       commands: ['csvprofile start'],
       placement: capturePlacement(FRONT),
+      profile: '/stage/Saved/Profiling/CSV/bench.csv',
       resolution: QHD,
     }),
   ),
@@ -50,6 +51,11 @@ const RUNS = [
  */
 const ENGINE_PROGRAMS = [STAND_IN_ENGINE.editor, STAND_IN_ENGINE.editorCommandLine];
 
+/**
+ * The switches of a run nobody attends: agent mode, and the bounds the engine ends itself at.
+ */
+const UNATTENDED_SWITCHES = ['-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600'];
+
 describe('Every engine run', () => {
   it.effect('is held by the cases here, so that a new builder cannot be left out', () => {
     return Effect.gen(function* () {
@@ -79,6 +85,45 @@ describe('Every engine run', () => {
       ['generateRun', OFFLINE.length],
       ['globalShadersRun', OFFLINE.length],
       ['testRun', OFFLINE.length],
+    ]);
+  });
+
+  it('is in agent mode and gives itself an hour where nobody attends it, and nowhere else', () => {
+    const kinds = Array.map(RUNS, ([name, { args, kind }]) => {
+      return Tuple.make(name, kind, Array.intersection(args, UNATTENDED_SWITCHES).length);
+    });
+
+    assert.deepStrictEqual(kinds, [
+      ['benchRun', 'unattended', UNATTENDED_SWITCHES.length],
+      ['buildRun', 'tool', 0],
+      ['captureRun', 'unattended', UNATTENDED_SWITCHES.length],
+      ['commandedRun', 'unattended', UNATTENDED_SWITCHES.length],
+      ['compileDatabaseRun', 'tool', 0],
+      ['editorRun', 'attended', 0],
+      ['gameRun', 'attended', 0],
+      ['generateRun', 'unattended', UNATTENDED_SWITCHES.length],
+      ['globalShadersRun', 'unattended', UNATTENDED_SWITCHES.length],
+      ['mcpListRun', 'tool', 0],
+      ['mcpWaitRun', 'tool', 0],
+      ['testRun', 'unattended', UNATTENDED_SWITCHES.length],
+    ]);
+  });
+
+  it('clears what its proof reads of the results an earlier run may have left', () => {
+    const clearing = Array.filter(RUNS, ([, { clears }]) => {
+      return clears.length > 0;
+    });
+
+    const cleared = Array.map(clearing, ([name, { clears }]) => {
+      return Tuple.make(name, clears);
+    });
+
+    assert.deepStrictEqual(cleared, [
+      ['benchRun', ['/stage/Saved/Profiling/CSV/bench.csv']],
+      ['captureRun', ['/stage/Saved/Agent/front.png', '/stage/Saved/Agent/front.json', '/stage/Saved/Agent/front.frames']],
+      ['generateRun', ['/stage/Saved/Generated.txt']],
+      ['globalShadersRun', [STAGE.cookedShaders]],
+      ['testRun', ['/stage/Saved/Automation/Report']],
     ]);
   });
 

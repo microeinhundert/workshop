@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { runTool } from '#src/shared/api/engine-process.ts';
 import { readyStage } from '#src/shared/lib/stage-readiness.ts';
 import { buildRun } from '#src/shared/model/engine-runs.ts';
 
@@ -11,7 +11,7 @@ import { buildRun } from '#src/shared/model/engine-runs.ts';
 const build = Effect.fn('build')(function* () {
   const { engine, stage } = yield* readyStage;
 
-  yield* runEngine(buildRun(engine, stage));
+  yield* runTool(buildRun(engine, stage));
 });
 
 /**

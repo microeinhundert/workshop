@@ -1,11 +1,9 @@
 import { Array, Clock, Console, Duration, Effect, MutableHashSet, Option, Ref, String } from 'effect';
 
-import { runEngine } from '#src/shared/api/engine-process.ts';
 import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
 import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { spokenDuration } from '#src/shared/model/spoken-duration.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 
@@ -109,11 +107,3 @@ export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure,
     },
   })(Effect.andThen(printWaited(title, queuedAt), work));
 });
-
-/**
- * Runs an engine program as `runEngine` does, once it is its turn on the host's
- * engine line ({@link inEngineTurn}): a run that shares no file with another.
- */
-export const runEngineInTurn = (run: EngineRun) => {
-  return inEngineTurn(run.title, runEngine(run));
-};

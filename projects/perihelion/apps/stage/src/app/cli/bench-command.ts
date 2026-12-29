@@ -1,16 +1,15 @@
 import { atLeast, between } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Effect, FileSystem, Path, Schema, Struct } from 'effect';
+import { Effect, Path, Schema, Struct } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { printBench, readBench } from '#src/features/profile/lib/bench-profile.ts';
 import { benchCommands, type BenchRequest, type BenchVariant, BenchVariantText, profileFile } from '#src/features/profile/model/bench-variant.ts';
-import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { runGameCleanly } from '#src/shared/api/game-run.ts';
+import { type RunEnd, runUnattended } from '#src/shared/api/engine-process.ts';
+import { cleanGame } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName } from '#src/shared/model/capture-name.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { benchRun } from '#src/shared/model/engine-runs.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
 
@@ -32,20 +31,15 @@ interface BenchFlags extends PlacementFlags {
 const VariantSeconds = Schema.Finite.check(between(0.5, 60));
 
 /**
- * Runs a bench and reads what it left in its profile and its log. An earlier
- * profile of the name goes first, so that what is read is the run's own: all in the
- * run's turn, since every bench of the name in the checkout writes the same file.
+ * The proof of a bench's run: that it is clean, and its report from what it left in its profile and its log.
  */
-const takeBench = Effect.fnUntraced(function* (run: EngineRun, file: string, request: BenchRequest) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const provenBench = (file: string, request: BenchRequest) => {
+  return Effect.fnUntraced(function* (end: RunEnd) {
+    const log = yield* cleanGame(end);
 
-  yield* fileSystem.remove(file, {
-    force: true,
+    return yield* readBench(file, request, log);
   });
-  const log = yield* runGameCleanly(run);
-
-  return yield* readBench(file, request, log);
-});
+};
 
 /**
  * Compares variants of the stage's settings in one run of the built game, which
@@ -61,15 +55,16 @@ const bench = Effect.fn('bench')(function* (flags: BenchFlags) {
     variants: flags.variant,
   };
 
-  const file = path.join(stage.profiles, profileFile(flags.name));
+  const profile = path.join(stage.profiles, profileFile(flags.name));
 
   const run = benchRun(engine, stage, {
     commands: benchCommands(request),
     placement,
+    profile,
     resolution: flags.resolution,
   });
 
-  const report = yield* inEngineTurn(run.title, takeBench(run, file, request));
+  const report = yield* runUnattended(run, provenBench(profile, request));
 
   yield* printBench(report);
 });

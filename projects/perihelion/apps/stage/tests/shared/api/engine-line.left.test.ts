@@ -5,7 +5,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, pipe, Ref, String } from 'e
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock, TestConsole } from 'effect/testing';
 
-import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
+import { runAttended } from '#src/shared/api/engine-process.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
@@ -26,7 +26,7 @@ const END_CHECK_INTERVAL = Duration.millis(100);
  * The editor's run of the stage project, in its turn on the engine line.
  */
 const editorInTurn = Effect.flatMap(StageProject, (stageProject) => {
-  return runEngineInTurn(editorRun(STAND_IN_ENGINE, stageProject));
+  return runAttended(editorRun(STAND_IN_ENGINE, stageProject));
 });
 
 /**
