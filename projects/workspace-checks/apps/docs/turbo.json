@@ -5,16 +5,19 @@
   "tasks": {
     "build": {
       "description": "Generates the reference pages from workspace-checks' code (the command tree with its exit codes, the configuration Schema and the built-in constructors' options, printed by its tooling/reference/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /workspace-checks/, with dist/project.json beside it for the assembler.",
-      "env": ["DOCS_BASE_PATH"]
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/workspace-checks/GLOSSARY.md"]
     },
     "test": {
       "description": "Runs every suite, including the ones that serve the built sub-site from dist/pages below the base path, and the checks of the pages and examples against workspace-checks' code and its types, which its build writes.",
       "dependsOn": ["$TURBO_EXTENDS$", "build", "@microeinhundert/workspace-checks#build"],
-      "env": ["DOCS_BASE_PATH"]
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/workspace-checks/GLOSSARY.md"]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build", "@microeinhundert/workspace-checks#build"],
-      "env": ["DOCS_BASE_PATH"]
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/workspace-checks/GLOSSARY.md"]
     },
     "lint": {
       "description": "Lints the docs with their type-aware rules, which read workspace-checks' types from the declarations its build writes.",

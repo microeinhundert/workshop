@@ -25,11 +25,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite calls a configuration and a plugin's hooks (the virtual module, the read of the sources when a build
-    // starts), React Router calls a route's loader, the prerender list and the build end of its configuration, and
-    // fumadocs calls the page renderer of the files for agents (`docs-llms.ts`), each outside any application runtime:
-    // each starts its own effect and hands its caller the promise it awaits.
+    // Vite calls a configuration and a plugin's hooks (the virtual module, the read of the
+    // sources when a build starts), React Router calls a route's loader, the prerender list and
+    // the build end of its configuration, and fumadocs calls the page renderer of the files for
+    // agents (`docs-llms.ts`) and the remark plugin of the glossary's links, each outside any
+    // application runtime: each starts its own effect and hands its caller the promise it awaits.
     files: [
+      'src/app/vite/glossary-links-plugin.ts',
       'src/app/vite/react-router-site.ts',
       'src/app/vite/site-location.ts',
       'src/app/vite/docs-site-plugin.ts',
@@ -92,6 +94,24 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['src/shared/ui/pointer-mark.tsx', 'src/shared/ui/story.tsx'],
     rules: {
       'house/no-direct-dom': 'off',
+    },
+  },
+  {
+    // A remark plugin changes the page's syntax tree in place, and must: fumadocs keys what it knows of a node (the
+    // source of an embedded example, which the Markdown for agents reads) by the node itself, so linking a glossary
+    // term replaces a node's children rather than copying the node.
+    files: ['src/shared/model/glossary-links.ts'],
+    rules: {
+      'house/no-mutation': 'off',
+      'house/readonly-types': 'off',
+      'no-param-reassign': 'off',
+    },
+  },
+  {
+    // The patterns are built from the terms of a project's own `GLOSSARY.md`, each escaped, never from input.
+    files: ['src/shared/model/term-uses.ts'],
+    rules: {
+      'house/no-unchecked-dynamic-regexp': 'off',
     },
   },
   {

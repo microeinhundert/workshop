@@ -26,6 +26,16 @@ Run each command with `npx workspace-checks`, from any folder of your repository
 
 [Command line](/docs/reference/cli) in the API reference has the usage of each command and the global flags, such as `--help`.
 
+## Exit codes
+
+| Code | Meaning                                                                                                                                                                          |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | The command passed.                                                                                                                                                              |
+| `1`  | `check` found a new Violation, a stale baseline entry or a baseline in the wrong order, or `baseline check` found that `baseline sync` would change it.                          |
+| `2`  | The command could not do its work: a wrong flag, a configuration or baseline it cannot read, an unknown id, a missing file, or git failing. Also after `--help` and `--version`. |
+
+`--help` and `--version` print their answer and exit with `2`, so that a script never takes them for a passed check.
+
 ## See what a Check does
 
 When you wonder why a Check reports something, or why it does not, ask `explain`:
@@ -47,16 +57,6 @@ For a script or an agent, add `--json`:
 </include>
 
 `millis` is how long the Check took, and `notRun` lists the entries that `--check` left out.
-
-## Exit codes
-
-| Code | When                                                                                                                                                                             |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | The command passed.                                                                                                                                                              |
-| `1`  | `check` found a new Violation, a stale baseline entry or a baseline in the wrong order, or `baseline check` found that `baseline sync` would change it.                          |
-| `2`  | The command could not do its work: a wrong flag, a configuration or baseline it cannot read, an unknown id, a missing file, or git failing. Also after `--help` and `--version`. |
-
-`--help` and `--version` print their answer and exit with `2`, so that a script never takes them for a passed check.
 
 ## Move the cache
 

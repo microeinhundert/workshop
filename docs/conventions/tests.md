@@ -43,7 +43,7 @@
 
 ### Wording has no test
 
-- A test of a document or a docs page checks what the code decides: that a command, a key or a path it names exists, that its example runs, that a message it quotes is the one the program writes. No test pins the page's own text, a heading, the order of its sections or its style.
+- A test of a document or a docs page checks what the code decides: that a command, a key or a path it names exists, that its example runs, that a message it quotes is the one the program writes. No test pins the page's own text, a heading, the order of its sections or its style. The one exception is what the docs of all projects share: the shell's `sharedGuidesSuite` holds the titles, addresses and order of the shared pages, since one project alone cannot show that it left the shape.
 
 ### Helpers
 

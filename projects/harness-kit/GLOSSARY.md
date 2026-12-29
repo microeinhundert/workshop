@@ -5,11 +5,13 @@ The terms of harness-kit, the guardrails around coding agents: the kit (`project
 ## Language
 
 **Adapter**:
-The layer through which harness-kit reaches one outside tool behind a contract (a forge, a tracker, docs, project resolution), in-process or as an executable speaking the JSON protocol; core names only the contract, never the tool.
+What connects harness-kit to one outside tool, such as GitHub or an issue tracker, behind a contract every tool of its kind shares. It is built into the kit, or a program of yours that speaks the JSON protocol.
 _Avoid_: Integration, plugin, connector, driver
 
+The core names only the contract, never the tool.
+
 **Decision**:
-What a Policy answers for one hook call: allow, deny, ask, context or block-stop, with a reason that names the fix. The dispatcher merges the Decisions of every matching Policy into one reply: the first deny wins, block-stop reasons are joined. Claude Code's own permission rules decide before any Decision is asked for.
+What a Policy answers for one hook call: allow, deny, ask, context or block-stop, with a reason that names the fix. The Decisions of every matching Policy become one reply: the first deny wins, and block-stop reasons are joined. Claude Code's own permission rules decide before any Decision is asked for.
 _Avoid_: Verdict, result, outcome
 
 **Finding shape**:
@@ -21,33 +23,43 @@ A program of the project that rewrites a file in the project's style, as the con
 _Avoid_: Beautifier, fixer, format command
 
 **Gate**:
-A named check a repository must pass (test, lint, …), resolved from the repository's list, its kind's defaults and derived rules, and run under a time limit and a lock per repository that leaves a one-line finish record.
+A named check a repository must pass, such as `test` or `lint`. It comes from the repository's own list, the defaults of its kind or a derived rule, and runs under a time limit, one run per repository at a time.
 _Avoid_: Check, step, job
+
+A run holds a lock per repository and leaves a one-line finish record.
 
 **Linter**:
 A program of the project that reports what is wrong with its files, described to the kit in the same words as a Formatter: the files it takes, its command, and what to do when its program is missing. Every Linter that takes a changed file runs when a turn ends, unless it passed on the same files before, and one that fails, or cannot run, keeps the turn going.
 _Avoid_: Checker, analyzer, lint command
 
 **Package manager**:
-The tool that installs a project's Node packages, which harness-kit names for each project (npm, pnpm or bun) from its configuration's `packageManager`, else the nearest `packageManager` field or lockfile; it decides the install command, the program runner and where installed packages lie. Yarn is known only to be refused by name.
+The tool that installs a project's Node packages: npm, pnpm or bun. The kit takes it from the configuration's `packageManager`, else from the nearest `packageManager` field or lockfile, and gets the install command, the program runner and the place of installed packages from it.
 _Avoid_: Installer, package tool, npm (for every manager)
 
+Yarn is known only to be refused by name.
+
 **Policy**:
-One guardrail the kit runs as a hook: the hook events and matchers it applies to, an effect that returns a Decision, a fail mode (open or closed) and a timeout. Config entries and custom code both produce Policies. A permission rule the configuration writes into Claude Code's settings is not a Policy: Claude Code enforces it.
+One guardrail the kit runs as a hook: the hook events and matchers it applies to, what it does when they match, which gives a Decision, a fail mode (open or closed) and a timeout. Entries of the configuration and your own code both make Policies. A permission rule the configuration writes into Claude Code's settings is not a Policy: Claude Code enforces it.
 _Avoid_: Hook, rule, guard, primitive
 
 **Project**:
-What the project catalog (or a project source command) says about a repository, looked up by its name: group, kind, stack, gates, deploy branches and the group's tracker, docs, notify and errors fields. A repository the catalog does not list is not listed, a failure of its own, never a project without fields.
+What the project catalog, or a command that stands in for it, says about a repository, looked up by its name: its group, kind, stack, gates, deploy branches and the tools of its group. A repository the catalog does not list is a failure of its own, never a Project without fields.
 _Avoid_: Repo entry, manifest entry, working copy
+_In the docs_: with a capital
 
 **Preset**:
-A ready-made config value for a common tool; data, never a code path of its own. A permission Preset is a list of deny rules a configuration imports and spreads into `permissions.deny` (git safety, kubectl, helm or Argo CD read-only, database resets, publishing). A Preset of a Formatter or a Linter is named by a string in an entry of their list (`{ preset: 'prettier' }`), which may replace the files it takes and the file without which it is skipped.
+A ready-made value of the configuration for a common tool. A permission Preset is a list of deny rules you spread into `permissions.deny`, such as the ones for git safety, `kubectl` or publishing. A Preset of a Formatter or a Linter is named by a string in an entry of their list (`{ preset: 'prettier' }`), which may replace the files it takes and the file without which it is skipped.
 _Avoid_: Profile, template, recipe
 
+It is data, never a code path of its own.
+
 **Stack**:
-The ecosystem a folder belongs to (`ruby`, `node`, `kustomize` by default), detected by the first configured stack whose marker file the folder holds; a Policy scoped to a stack runs only where the nearest folder up to the repository root holds its marker, and works in that folder.
+The ecosystem a folder belongs to (`ruby`, `node`, `kustomize` by default), detected by the first configured stack whose marker file the folder holds. A Policy scoped to a stack runs only where the nearest folder up to the repository root holds its marker, and works in that folder.
 _Avoid_: Language, toolchain, plugin
 
 **Touch**:
-A harness's record that the session changed a branch in a working copy, written by post hooks; stop checks judge only what the session touched, so a session with no Touch is never blocked.
+The kit's record that the session changed a branch in a working copy. Stop checks judge only what the session touched, so a session with no Touch is never blocked.
 _Avoid_: Mark, footprint
+_In the docs_: with a capital
+
+Post hooks write it.

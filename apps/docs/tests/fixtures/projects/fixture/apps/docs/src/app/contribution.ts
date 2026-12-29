@@ -13,9 +13,7 @@ const docs = defineDocs({
   dir: 'tests/fixtures/projects/fixture/apps/docs/content/docs',
   docs: {
     async: true,
-    mdxOptions: docsMdxOptions((plugins) => {
-      return plugins;
-    }),
+    mdxOptions: docsMdxOptions(),
     postprocess: DOCS_POSTPROCESS,
   },
 });

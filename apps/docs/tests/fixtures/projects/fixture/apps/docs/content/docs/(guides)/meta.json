@@ -1,5 +1,5 @@
 {
   "title": "Guides",
   "root": true,
-  "pages": ["index", "---Guides---", "...guides"]
+  "pages": ["index", "---Get started---", "getting-started", "---Use the fixture---", "...guides", "---Look up---", "command-line", "glossary", "troubleshooting"]
 }

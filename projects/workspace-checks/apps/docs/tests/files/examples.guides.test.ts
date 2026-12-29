@@ -62,7 +62,7 @@ const oldRepository = Effect.gen(function* () {
  */
 const extendingRepository = Effect.fnUntraced(function* (config: string) {
   const old = yield* oldRepository;
-  const central = yield* exampleText('central-configuration/central.config.json');
+  const central = yield* exampleText('share/central.config.json');
 
   const installed: ExampleFiles = {
     [INSTALLED_CENTRAL]: central,
@@ -196,11 +196,11 @@ layer(NodeServices.layer)('The examples of the guides', (it) => {
     'a configuration that tightens the central one loads, and one that loosens it does not',
     () => {
       return Effect.gen(function* () {
-        const tightened = yield* extendingRepository('central-configuration/workspace-checks.config.ts');
-        const loosened = yield* extendingRepository('central-configuration/loosened.config.ts');
+        const tightened = yield* extendingRepository('share/workspace-checks.config.ts');
+        const loosened = yield* extendingRepository('share/loosened.config.ts');
 
-        yield* assertPrints(tightened, ['config', 'check'], printed('central-configuration/loads.txt', 0));
-        yield* assertPrints(loosened, ['config', 'check'], printed('central-configuration/loosened.txt', 2));
+        yield* assertPrints(tightened, ['config', 'check'], printed('share/loads.txt', 0));
+        yield* assertPrints(loosened, ['config', 'check'], printed('share/loosened.txt', 2));
       });
     },
     WALK_TIMEOUT,
