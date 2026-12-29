@@ -1,0 +1,13 @@
+/**
+ * The typeface of Perihelion: Roboto Flex, one variable file for every width and weight, with Latin, Greek and Cyrillic,
+ * under the SIL Open Font License 1.1 (`../licenses/roboto-flex-ofl.txt`). While it loads, its text keeps its room and
+ * shows no other typeface.
+ */
+@font-face {
+  font-family: 'Roboto Flex';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-stretch: 25% 151%;
+  font-display: block;
+  src: url('./RobotoFlex.ttf') format('truetype');
+}
