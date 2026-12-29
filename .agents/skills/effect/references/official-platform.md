@@ -12,14 +12,6 @@ Source: `node_modules/effect/dist/http/HttpRouter.d.ts` (`toWebHandler` Gotchas)
 - Code that also runs outside Node.js never imports `@effect/platform-node`; use `FetchHttpClient.layer`, `*.layerWebCrypto`.
 - `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; where the platform has neither, decode `FormData` with `Schema.fromFormData` or stream the parts with `request.multipartStream` (`Multipart.makeChannel`). An application can do the latter: `Multipart.limitsServices` sets the limits, and the parser counts a part's headers against its size, so a limit of zero bytes rejects text parts too.
 
-### On Cloudflare Workers
-
-- Fibers started inside `fetch` capture that request's async context, hence the handler at module scope.
-- Layer construction must not need request-time I/O; bindings come from `env` (or `cloudflare:workers` `env`).
-- Transports are request-scoped. Shared fibers need a sync scheduler: `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'))` provided to the app layer (JSDoc example).
-- `request.signal` fires for a client abort only under the conditions of [Client abort](community-patterns.md#45-client-abort--interruption-streaming-keeps-the-scope), which an application meets by setting `enable_request_signal`. The Worker keeps the request alive with `waitUntil` until the request scope has closed (a global middleware finalizer on that scope).
-- There is no `FileSystem` or `Path`, and no `@effect/platform-node` under `src/`.
-
 ## effect/http: client
 
 Sources: `ai-docs/src/50_http-client/10_basics.ts`, `dist/http/HttpClient.d.ts`
@@ -77,14 +69,14 @@ export class AppRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: { dr
 - `Rpc.make(tag, { payload, success, error, defect, stream, primaryKey })`; `payload` takes struct fields or a schema. Errors must be schemas, so they should be `Schema.TaggedError` classes (a reason to migrate off `Data.TaggedError`).
 - Group: `RpcGroup.make(...rpcs)`, `.add`, `.merge`, `.omit`, `.prefix`, `.middleware(M)`, `.annotate`.
 - Handlers: `AppRpcs.toLayer(Effect.gen(function* () { … return AppRpcs.of({ ReadDraft: …, WatchGeneration: … }) }))`; single handler `toLayerHandler(tag, handler)`; stream handlers return a `Stream`.
-- Server, on Workers too: `RpcServer.layerHttp({ group, path: '/rpc', protocol: 'http' })` inside an `HttpRouter` app served by `HttpRouter.toWebHandler`; or `RpcServer.toHttpEffect(group)` + `HttpEffect.toWebHandler`. Provide `RpcSerialization.layerNdjson` (needed for streams over HTTP) or `layerJson`.
+- Server: `RpcServer.layerHttp({ group, path: '/rpc', protocol: 'http' })` inside an `HttpRouter` app served by `HttpRouter.toWebHandler`; or `RpcServer.toHttpEffect(group)` + `HttpEffect.toWebHandler`. Provide `RpcSerialization.layerNdjson` (needed for streams over HTTP) or `layerJson`.
 - Client: `RpcClient.make(group, { flatten })` with `RpcClient.layerProtocolHttp({ url: '/rpc' })` + `FetchHttpClient.layer` + same `RpcSerialization` layer. Calls: `client.ReadDraft({ draftId })`; flat client: `client('ReadDraft', payload)`. Client-only failure: `RpcClientError`.
 - Middleware: `RpcMiddleware.Service` (server side) and `RpcMiddleware.layerClient` (client side, e.g. headers); `RpcClient.withHeaders`.
 - Introspection: `OpenRpc` module.
 - The path of the HTTP transport: `layerProtocolHttp({ url })` posts to `url` with a trailing slash (`/rpc` and `/rpc/` both → `/rpc/`), and a relative `url` resolves against `location` in the browser. The router takes `/rpc/` for a route `/rpc` by default; under `FindMyWay.strictConfig` it answers 404, so there the RPC route registers both paths.
 - Handler fibers see the request fiber's context, merged over the one the handler was built with, which is how request services such as the caller reach handlers.
 - Read in 4.1.4 and not rerun since _(unverified)_:
-  - On Workers, a server per request: `Effect.flatten(RpcServer.toHttpEffect(Group))` with the handler and serialization layers provided `{ local: true }` forks the server into the request scope, so no fiber outlives the response.
+  - A server per request: `Effect.flatten(RpcServer.toHttpEffect(Group))` with the handler and serialization layers provided `{ local: true }` forks the server into the request scope, so no fiber outlives the response.
   - NDJSON streams chunk by chunk through `HttpRouter.toWebHandler`; a stream handler can be a `Stream.paginate` whose step sleeps before the next poll.
   - Failures cross the wire as their schema; a defect's cause encodes through `Schema.Defect` as name and message without a stack.
 
@@ -125,7 +117,7 @@ Sources: `dist/ai/McpServer.d.ts`, `McpTest.d.ts`, `Tool.d.ts`, `Toolkit.d.ts`, 
 - Tool: `Tool.make('Name', { description, parameters: Schema.Struct({…}), success, failure, failureMode: 'error' | 'return', dependencies: [CurrentUser] })`; no-arg tools may omit `parameters` (`Tool.EmptyParams`). Annotate with `.annotate(Tool.Title, '…')`, `Tool.Readonly`, `Tool.Destructive`, `Tool.Idempotent`, `Tool.OpenWorld`, `Tool.Meta` (e.g. `{ ui: { resourceUri } }` for ChatGPT app UIs). JSON Schema via `Tool.getJsonSchema`.
 - Toolkit: `const Tools = Toolkit.make(A, B)`; handlers `Tools.toLayer(Effect.gen(… return Tools.of({ A: Effect.fn('Tools.A')(function* (params) { … }) })))`; `Toolkit.merge`.
 - Server registration: `McpServer.toolkit(Tools)` (layer), `McpServer.resource({ uri, name, content })` (a resource whose `_meta` the host reads, such as the widget's `_meta.ui`, goes through `McpServer.addResource` with a `McpSchema.Resource` and its `ReadResourceResult`), `McpServer.prompt`, `McpServer.skill`, `McpServer.visibility`, `McpServer.elicit` (not with request-scoped transport).
-- Transport on a long-lived host: `McpServer.layerHttp` (sessions, subscriptions, `allowedOrigins`, `allowSessionTermination`). On Workers and other serverless hosts: `McpServer.layerHttpRequestScoped({ name, version, path: '/mcp', protocols: [McpProtocol.v2026_07_28], registrations })`; it runs one server per POST with no background fibers and accepts only sessionless protocols.
+- Transport on a long-lived host: `McpServer.layerHttp` (sessions, subscriptions, `allowedOrigins`, `allowSessionTermination`). On a serverless host: `McpServer.layerHttpRequestScoped({ name, version, path: '/mcp', protocols: [McpProtocol.v2026_07_28], registrations })`; it runs one server per POST with no background fibers and accepts only sessionless protocols.
 - Protocol versions: `McpProtocol.v2024_11_05`, `v2025_03_26`, `v2025_06_18`, `v2025_11_25`, `v2026_07_28`.
 - Per-request auth/user: `McpServer.middleware<{ provides: CurrentUser }>()((effect, { headers }) => …)`, provided with `Layer.provide(Auth.layer)` on the registrations; tools declare `dependencies: [CurrentUser]`.
 - Errors: MCP errors extend `McpSchema.McpErrorBase`; `McpSchema` holds all protocol schemas (`CallToolResult`, `TextContent`, `ToolAnnotations`, …).
