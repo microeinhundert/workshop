@@ -84,7 +84,7 @@ export const policyReports = Effect.fnUntraced(function* (policies: readonly Pol
  * the project at its root, each line one context: what they wrote and the problems they met. Under `dryRun`, as
  * `settings check` runs them, they write nothing and report what they would change.
  */
-export const syncPolicyReports = Effect.fn('syncPolicyReports')(function* ({ configFile, configPlace, root }: Omit<SettingsPlace, 'file' | 'protection' | 'target'>, dryRun: boolean) {
+const syncPolicyReports = Effect.fn('syncPolicyReports')(function* ({ configFile, configPlace, root }: Omit<SettingsPlace, 'file' | 'protection' | 'target'>, dryRun: boolean) {
   const policies = yield* Effect.mapError(settingsSyncPolicies(configFile, configPlace), configBroken);
 
   return yield* policyReports(policies, root).pipe(Effect.provideService(DryRun, dryRun));

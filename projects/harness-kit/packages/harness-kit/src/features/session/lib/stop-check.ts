@@ -386,8 +386,7 @@ const onStop = <Failure, Requirements>(judge: (stop: StopInput) => Effect.Effect
 };
 
 /**
- * The `run` of a stop check's Policy (events `Stop`, `SubagentStop`),
- * from what it judges. It keeps the reference harness's stop contract:
+ * The `run` of a stop check's Policy (events `Stop`, `SubagentStop`), from what it judges:
  *
  * - **It judges only what the session touched**: a session with no Touch is never blocked, and its check never runs.
  * - **It waits for running background subagents**: while the transcript shows one launched and not finished, it allows

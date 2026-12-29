@@ -122,7 +122,7 @@ const resolvedProject = Effect.fnUntraced(function* (flag: Option.Option<string>
  * with exit code 1 for a repository the catalog does not list, a deprecated project, a project without gates or a
  * source that cannot tell, and with 2 for a configuration that cannot be used.
  */
-export const resolveGates = Effect.fn('resolveGates')(function* (flag: Option.Option<string>) {
+const resolveGates = Effect.fn('resolveGates')(function* (flag: Option.Option<string>) {
   const { derived, project, root } = yield* resolvedProject(flag);
   const own = yield* projectGates(project);
 
