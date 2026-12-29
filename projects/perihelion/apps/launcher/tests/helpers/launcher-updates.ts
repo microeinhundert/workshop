@@ -51,7 +51,7 @@ export const appLauncher = Effect.gen(function* () {
       bundle: Option.some(path.join(applications, LAUNCHER.bundle)),
       platform: THIS_PLATFORM,
       source: Option.some(offering.source),
-      system: '15.7.2',
+      system: '27.3.1',
       version: VersionNumber.make('0.1.0'),
     }),
     opening: PLAIN_OPENING,

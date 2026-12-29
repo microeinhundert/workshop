@@ -45,8 +45,8 @@ describe('A macOS and the oldest one an app runs on', () => {
     },
     {
       isMet: false,
-      minimum: '26',
-      system: '15.7.2',
+      minimum: '28',
+      system: '27.3.1',
     },
     {
       isMet: false,

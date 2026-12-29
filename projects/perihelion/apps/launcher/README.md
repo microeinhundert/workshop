@@ -344,7 +344,7 @@ A new space also needs an example on the page about spacing, and a new colour it
 - **A new build that is quit before its page has answered is set aside**, since the script cannot tell that from a build that does not work. Only a still newer one replaces it.
 - **The change to a new build is not proven everywhere.** Packaged Launchers have changed over on macOS 15 from a folder of their own: at the next start and by "Restart to update", and back again from a build that ended at once and from one that hung. Not tried yet:
   - a copy that was downloaded with a browser, which the person had to allow, and one in the Applications folder.
-  - macOS 13, 14, 26 and 27.
+  - macOS 13, 14 and 26, and a packaged Launcher on macOS 27. On macOS 27 the steps a change-over takes were tried with a stand-in app (`docs/research/launcher-self-update.md`), and one differs: a copy of a downloaded app keeps the mark of its download (#3445).
   - a Mac that an organisation manages, and one where a second account has the same Launcher open.
   - a power failure at the very moment of the change. The states it can leave were built by hand, and a start put each right.
 - **It takes a newer Stage only where that speaks this Launcher's version of the API.** Any other waits for a newer Launcher.
