@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 /**
  * `@microeinhundert/workspace-checks`: the library a configuration, a repository's own Checks and a test runner import,
  * each module named once: `defineConfig` and `checkConstructor` to write a configuration and its Checks, `configPath`

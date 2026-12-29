@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { Command } from 'effect/cli';
 
 import { baselineCommand } from '#src/app/cli/baseline-command.ts';

@@ -1,3 +1,5 @@
+// @public-surface: part of release-kit's public surface, so a change here updates its docs in the same change.
+
 import { Console, Effect } from 'effect';
 import { Command } from 'effect/cli';
 

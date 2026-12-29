@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { Effect, Schema } from 'effect';
 
 import { ConsumptionPointSchema, ListedPlaceSchema, RetiredNameSchema } from '#src/features/structure/model/name-lists.ts';

@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 export { httpRemoteControlLayer } from '#src/shared/api/http-remote-control.ts';
 
 export { StageRemote } from '#src/shared/api/stage-remote.ts';
