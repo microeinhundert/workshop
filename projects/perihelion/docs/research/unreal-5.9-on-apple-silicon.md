@@ -56,7 +56,7 @@ The true route, a rect light over each region of the screens that lights the fog
 
 ## Answers from the host
 
-Medians of `-game` runs on the M2 Max, `-csvGpuStats`, 2560 × 1440 with TSR at 100 %, unless a line says otherwise. **Every pass of a run also slowed by up to two times in one sitting minutes apart, all variants alike, so compare variants within one sitting.**
+Medians of `-game` runs on the M2 Max, `-csvGpuStats`, 2560 × 1440 with TSR at 100 %, unless a line says otherwise, read on macOS 15 but for [the last part](#on-macos-27). **Every pass of a run also slowed by up to two times in one sitting minutes apart, all variants alike, so compare variants within one sitting.**
 
 | Lighting of a scene of boxes                           | GPU ms                               | Largest passes, ms                                 |
 | ------------------------------------------------------ | ------------------------------------ | -------------------------------------------------- |
@@ -70,5 +70,22 @@ Medians of `-game` runs on the M2 Max, `-csvGpuStats`, 2560 × 1440 with TSR at 
 - **TSR costs 7.1 ms** at this output size, which a lower input resolution does not shrink.
 - **The game thread** of a playing frame takes 4.6 to 5.8 ms, of which the rig's lights .45 to .48, the lasers .06, effects and air next to nothing; a held one takes 1.1 (1920 × 1080, Floor at 40 s).
 - **What listens** is in [ADR 0037](../adr/0037-remote-control-and-mcp-listen-on-localhost-only.md).
+
+### On macOS 27
+
+Read on 29 December 2026 (macOS 27.3.1, Xcode 27.3, the same engine build, #3448): the built stage at 1920 × 1080 with the confetti off.
+
+| Run                                                                               | GPU ms, median | On macOS 15 |
+| --------------------------------------------------------------------------------- | -------------- | ----------- |
+| Floor, held at 2.8 s, 302 frames (95th percentile 67.2)                           | 65.4           | not read    |
+| Floor, playing from 31.5 s, the stage as it is named twice in one run of 7 rounds | 85.7 and 85.0  | 84.0        |
+| Crane, playing from 31.5 s, the rounds before each switch to no MegaLights        | 79.7           | 80.4        |
+
+- **No difference between the systems shows**: the rounds of the playing run lie between 66.9 and 98.4 ms, since each plays other seconds of the show.
+- **What runs:** SM6, ray tracing and its shaders, Nanite, Lumen's screen probes and MegaLights. `GPU/TemporalSuperResolution` and `GPU/LumenReflections` read 0 in every frame, which is no proof that they do not run (#3040).
+- **The lights end where they should**: `compare:reaches` compared 1,465,696 rays, of which 40 graze an edge and none is apart.
+- **MegaLights holds as the choice.** From the Crane the GPU takes 207 ms at the median without it against 79.7: virtual shadow maps for the heads 97, the volumetric fog 51, the translucent lighting 30, the lights 16, where MegaLights itself takes 3.4. Single frames took up to 1.5 s, and the rounds right after the variant were still slower (109 ms), so only the rounds before it count for the stage as it is. The other Views were not tried.
+- **The switch is `r.MegaLights.Allowed`** (`MegaLights.cpp:37`). Unreal 5.9 has no `r.MegaLights`: a bench that set it to 0 changed nothing.
+- **No run hung**, and the GPU came back to rest within 10 s of each. Four runs do not show that the hang of #2831 is gone.
 
 Still open: Remote Control in a Shipping build, the cost of the truss's fallback in ray tracing, the cost of a heterogeneous volume, and what `r.Shaders.BoundsChecking=1` and `r.Shaders.ZeroInitialise=1` of the engine's Mac profile cost.

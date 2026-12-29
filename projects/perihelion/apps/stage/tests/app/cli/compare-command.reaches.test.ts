@@ -35,7 +35,7 @@ const decodeReport = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Compare command', (it) => {
-  it.effect('compare reaches holds the show at its moments in one run of the game, from three Views in turn', () => {
+  it.effect('compare reaches holds the show at its moments in one run of the game, from three Views in turn, without the confetti', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(
         ['compare', 'reaches'],
@@ -45,7 +45,7 @@ layer(NodeServices.layer, {
       );
 
       assertSuccess(result, undefined);
-      assert.include(lastLine(lines), '-game -windowed -ResX=1280 -ResY=720 -PerihelionTime=4 -PerihelionPaused -AgentMode -ExecCmds=Perihelion.LightReach.Compare Floor 4 Crane 5.5 Hall 7 Floor 8.5 ');
+      assert.include(lastLine(lines), '-game -windowed -ResX=1280 -ResY=720 -PerihelionTime=4 -PerihelionPaused -ini:Engine:[ConsoleVariables]:Perihelion.Confetti.Show=0 -AgentMode -ExecCmds=Perihelion.LightReach.Compare Floor 4 Crane 5.5 Hall 7 Floor 8.5 ');
       assert.include(lastLine(lines), ' Crane 46 Hall 47.5 -');
     });
   });

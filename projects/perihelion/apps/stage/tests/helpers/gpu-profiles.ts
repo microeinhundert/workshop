@@ -58,7 +58,7 @@ export const cutProfileText = (rows: readonly ProfiledRow[]) => {
  * The mark `Perihelion.Alternate` leaves in the profile as it switches to a variant, after the variant's own command.
  */
 export const switchTo = (variant: number) => {
-  return `Cmd: r.MegaLights ${variant}##1.5;PerihelionBench/Variant ${variant}##1.5`;
+  return `Cmd: r.MegaLights.Allowed ${variant}##1.5;PerihelionBench/Variant ${variant}##1.5`;
 };
 
 /**

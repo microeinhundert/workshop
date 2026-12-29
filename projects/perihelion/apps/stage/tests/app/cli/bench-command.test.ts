@@ -15,7 +15,7 @@ import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpe
 /**
  * What `--variant` asks for where it refuses a variant.
  */
-const VARIANT_EXPECTED = 'Expected base, or <name>=<number>[,<name>=<number>…] for console variables of r., sg., fx., t. or Perihelion., such as r.MegaLights=0,Perihelion.Air.Haze=0';
+const VARIANT_EXPECTED = 'Expected base, or <name>=<number>[,<name>=<number>…] for console variables of r., sg., fx., t. or Perihelion., such as r.MegaLights.Allowed=0,Perihelion.Air.Haze=0';
 
 /**
  * The profile of two variants in two rounds, the second 10 ms costlier, after the round the game starts in.
@@ -247,7 +247,7 @@ layer(NodeServices.layer, {
 
   it.effect('bench refuses a variant that is neither base nor settings a capture may set, before anything runs', () => {
     return Effect.forEach(
-      ['net.MaxPlayersOverride=2', 'r.MegaLights', 'base,r.MegaLights=0', 'r.MegaLights=0, r.VolumetricFog=1', 'r.MegaLights=0 & quit', ''],
+      ['net.MaxPlayersOverride=2', 'r.MegaLights.Allowed', 'base,r.MegaLights.Allowed=0', 'r.MegaLights.Allowed=0, r.VolumetricFog=1', 'r.MegaLights.Allowed=0 & quit', ''],
       (variant) => {
         return Effect.gen(function* () {
           const { lines, result } = yield* runStage(['bench', '--variant', 'base', '--variant', variant]);

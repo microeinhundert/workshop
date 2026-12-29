@@ -44,10 +44,11 @@ const NoSettings = Schema.Literal(BASE).pipe(
 );
 
 /**
- * A variant of a bench as a command line passes it: `base`, or the console variables it sets, each to a number, joined
- * by commas (`r.MegaLights=0,Perihelion.Air.Haze=0`), refused as a whole where a variable is not one a capture may set.
+ * A variant of a bench as a command line passes it: `base`, or the console variables it
+ * sets, each to a number, joined by commas (`r.MegaLights.Allowed=0,Perihelion.Air.Haze=0`),
+ * refused as a whole where a variable is not one a capture may set.
  */
-export const BenchVariantText = Schema.Union([NoSettings, SettingList]).pipe(refusedAsForm('base, or <name>=<number>[,<name>=<number>…] for console variables of r., sg., fx., t. or Perihelion., such as r.MegaLights=0,Perihelion.Air.Haze=0'));
+export const BenchVariantText = Schema.Union([NoSettings, SettingList]).pipe(refusedAsForm('base, or <name>=<number>[,<name>=<number>…] for console variables of r., sg., fx., t. or Perihelion., such as r.MegaLights.Allowed=0,Perihelion.Air.Haze=0'));
 
 /**
  * A variant of a bench: the console variables it sets, none for the stage as the run began.
