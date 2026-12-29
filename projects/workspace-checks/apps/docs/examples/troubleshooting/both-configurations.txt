@@ -1,0 +1,2 @@
+ERROR
+  /work/acme holds both workspace-checks.config.ts and workspace-checks.config.json, and workspace-checks cannot tell which one to use.

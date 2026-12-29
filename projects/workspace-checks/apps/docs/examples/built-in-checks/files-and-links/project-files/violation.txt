@@ -1,0 +1,5 @@
+project-files: projects/billing/README.md is missing.
+Fix: Add projects/billing/README.md: every project holds README.md.
+
+project-files: projects/billing/GLOSSARY.md is not listed in GLOSSARY-MAP.md.
+Fix: Link it from GLOSSARY-MAP.md, the one index of the projects' glossaries.

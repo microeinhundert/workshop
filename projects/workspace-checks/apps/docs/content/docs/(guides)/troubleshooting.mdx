@@ -1,0 +1,82 @@
+---
+title: Troubleshooting
+description: What each workspace-checks error means and how to clear it, and why a Check reports more or less than you expect.
+---
+
+An error with exit code `2` means that nothing was checked. Find the message below. After each fix, run `npx workspace-checks config check`, which reads the configuration without running a Check.
+
+## Messages
+
+### Cannot use import statement outside a module
+
+<include lang="text">../../../examples/troubleshooting/commonjs.txt</include>
+
+Your root `package.json` says `"type": "commonjs"`, which `npm init` writes. Node.js then refuses the `import` in the configuration. Change it:
+
+```bash
+npm pkg set type=module
+```
+
+If you have CommonJS files at the root, rename them to `.cjs`, or keep the setting and [use a JSON configuration](/docs/configuration#use-json-instead).
+
+### No configuration was found
+
+<include lang="text">../../../examples/troubleshooting/no-configuration.txt</include>
+
+The message names the folder it searched. Create the file there, or name yours with `--config`.
+
+### No folder holds the package.json looked for
+
+<include lang="text">../../../examples/troubleshooting/no-workspaces.txt</include>
+
+No `package.json` from your folder up to the root of the git repository has `workspaces`. Add them to the root one:
+
+```bash
+npm pkg set "workspaces[0]=packages/*"
+```
+
+### The options do not decode
+
+<include lang="text">../../../examples/troubleshooting/unknown-option.txt</include>
+
+`Expected no excess property` means that a name is misspelt or does not exist. The line below it says which one: here, `skipp` instead of `skip`. [Built-in Checks](/docs/reference/checks) lists the options of each Check.
+
+### Both configuration files exist
+
+<include lang="text">../../../examples/troubleshooting/both-configurations.txt</include>
+
+Delete the one you do not use.
+
+### No entry has the id
+
+<include lang="text">../../../examples/troubleshooting/unknown-check.txt</include>
+
+`--check` takes the `id` of an entry, which can differ from its `use`. The fix lists the ids you have.
+
+### The baseline does not hold a baseline
+
+<include lang="text">../../../examples/troubleshooting/bad-baseline.txt</include>
+
+This is often a merge conflict. Take either side of the file, then run `npx workspace-checks baseline sync`.
+
+### Unsupported line of the Codex configuration
+
+<include lang="text">../../../examples/troubleshooting/codex-line.txt</include>
+
+[`mcp-parity`](/docs/built-in-checks/code-and-tools#mcp-parity) reads a Codex file that holds MCP servers and nothing else. Move the line to your personal Codex configuration, or remove the entry.
+
+## A Check reports files that are not yours
+
+The Checks read every file git does not ignore. Add folders of installed or generated files, such as `node_modules` and `dist`, to `.gitignore`.
+
+## A Check reports a file that exists
+
+The message says that the file `is not tracked by git`. Run `git add` on it.
+
+## A Check reports nothing
+
+Run `npx workspace-checks explain`. If the Check is not in the output, it has no entry in the configuration. If it is there, look at the options it runs with, and at whether [it needs projects](/docs/built-in-checks#shared-packages-and-projects).
+
+## CI passes and your own run fails
+
+Your folder may have new files that you have not committed, which the Checks read too. If a task runner caches the step in CI, check that [every file is an input](/docs/ci#add-the-workflow).

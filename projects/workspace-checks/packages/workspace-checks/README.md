@@ -5,7 +5,7 @@ This package is a configurable kit of checks for a whole monorepo with npm works
 - The built-in Checks cover:
   - the place and the name of each workspace, and the dependencies between workspaces;
   - where the name of a project can appear, retired names, and the files that each project owns;
-  - Markdown links, equal MCP configurations, and the vite-plus pins.
+  - Markdown links, unused exports, equal MCP configurations, and the vite-plus pins.
 - You write your own Checks with the same library and put them beside the built-in ones.
 - The only runtime dependencies are `effect` and `@effect/platform-node`.
 

@@ -2,5 +2,5 @@
   "title": "Guides",
   "description": "Check a monorepo with workspace-checks step by step",
   "root": true,
-  "pages": ["index", "---Get started---", "getting-started", "---Concepts---", "configuration", "baseline", "---Checks---", "built-in-checks", "extending", "---Run it---", "command-line", "---More---", "differences"]
+  "pages": ["index", "---Get started---", "getting-started", "baseline", "ci", "---Choose Checks---", "...built-in-checks", "---Configure---", "configuration", "central-configuration", "extending", "library", "---Look up---", "command-line", "troubleshooting"]
 }

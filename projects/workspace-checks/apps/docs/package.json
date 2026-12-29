@@ -38,6 +38,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.80.0",
     "@effect/vitest": "4.2.2",
+    "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/mdx": "2.0.14",
     "@types/node": "26.6.12",

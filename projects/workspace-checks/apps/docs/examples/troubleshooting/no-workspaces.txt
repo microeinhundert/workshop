@@ -1,0 +1,2 @@
+ERROR
+  no folder at or above /work/acme up to /work/acme holds the package.json looked for

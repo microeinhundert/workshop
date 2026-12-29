@@ -47,11 +47,11 @@ export const LandingDemo = (): ReactElement => {
         })}
       </ol>
       <figcaption className="border-t px-4 py-2 text-xs text-fd-muted-foreground">
-        A repository with a baseline of three Violations, as{' '}
+        A repository with two known Violations.{' '}
         <Link className="underline underline-offset-2" to={`${DOCS_ROUTE}/baseline`}>
-          the baseline
+          Adopt it on an existing repository
         </Link>{' '}
-        explains it.
+        walks through it.
       </figcaption>
     </figure>
   );

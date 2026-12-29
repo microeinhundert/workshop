@@ -1,0 +1,5 @@
+unused-exports: packages/widgets/src/price.ts exports parsePrice, which only tests import.
+Fix: Remove the export if the tests can do without it, or move parsePrice next to the tests; keep it exported only if a module outside the tests needs it.
+
+unused-exports: packages/widgets/src/price.ts exports FREE, which no module outside it imports.
+Fix: Remove the `export` of FREE (and FREE itself where nothing else in packages/widgets/src/price.ts uses it), or import it where it is needed.

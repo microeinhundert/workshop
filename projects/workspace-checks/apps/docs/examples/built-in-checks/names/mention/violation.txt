@@ -1,0 +1,2 @@
+mention: docs/release.md:1 names the project "billing" outside projects/billing/.
+Fix: Move the project-specific text into projects/billing/, or, where the file consumes the project (a dependency entry, an import, a command, the project's own workflow), list it with its reason in names.consumptionPoints of workspace-checks.config.ts.

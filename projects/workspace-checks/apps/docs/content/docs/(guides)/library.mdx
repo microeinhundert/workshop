@@ -1,0 +1,60 @@
+---
+title: Run it from a program
+description: Load a configuration, run its Checks and use the result in a TypeScript program of your own.
+---
+
+Use the library when the command does not fit, for example to post the result to a dashboard or to give your own Checks a name that `use` can take. For a script that only reads the result, [`check --json`](/docs/ci#read-the-result-from-a-script) is shorter.
+
+This program counts the Violations of each entry:
+
+<include meta='title="count-violations.ts"'>../../../examples/library/count-violations.ts</include>
+
+```bash
+node count-violations.ts
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../examples/library/counted.txt
+</include>
+
+- `configPath` finds the configuration, as the command does. `config` and `root` stand for its flags `--config` and `--root`.
+- `loadConfig` reads it. The first argument lists what an entry's `use` can name.
+- `runChecks` runs the Checks and compares the result with the baseline. Its report has [the keys of `check --json`](/docs/ci#read-the-result-from-a-script).
+- `syncBaseline` takes the same arguments as `runChecks` and writes the baseline.
+
+## Let `use` name your own Check
+
+Put [your constructor](/docs/extending) beside the built-in ones, and give `loadConfig` this list instead of `BUILT_IN_CONSTRUCTORS`:
+
+```ts
+const constructors = [...BUILT_IN_CONSTRUCTORS, TODO_FREE];
+```
+
+An entry this program loads can then set `use` to `todo-free`, in a JSON configuration too. The `workspace-checks` command does not know your constructor and refuses such an entry.
+
+If you give the constructor a `defaultId`, it runs under that id, with its default options, wherever no entry uses it.
+
+## Handle a failure
+
+Each failure has a `message`, a `fix` and a `_tag` to tell them apart:
+
+| `_tag`              | What happened                                                                     |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `ConfigNotFound`    | There is no configuration.                                                        |
+| `ConfigUnloadable`  | The file is not valid JSON, throws, or takes longer than 5 seconds to load.       |
+| `ConfigInvalid`     | A key, an option or an id is wrong, or both configuration files exist.            |
+| `ConfigLoosened`    | It weakens the configuration it extends.                                          |
+| `ChecksUnknown`     | You asked for an id that no entry has.                                            |
+| `BaselineInvalid`   | The baseline is damaged.                                                          |
+| `TextFilesUnlisted` | git could not list the files, for example because the folder is not a repository. |
+
+## What to import from where
+
+| Import                                                   | What it has                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `@microeinhundert/workspace-checks`                      | `defineConfig`, `checkConstructor`, the functions above, and the Schemas and types of the result. |
+| `@microeinhundert/workspace-checks/testing`              | `temporaryRepository`, `runCheck` and `runConfig`, for the tests of your Checks.                  |
+| `@microeinhundert/workspace-checks/effect`               | Effect, in the copy the command uses.                                                             |
+| `@microeinhundert/workspace-checks/effect/platform-node` | `NodeServices` and `NodeRuntime`, to run a program on Node.js.                                    |
+
+`effect/cli`, `effect/encoding`, `effect/process` and `effect/testing` hold the other parts of Effect under the same names.

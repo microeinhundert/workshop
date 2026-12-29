@@ -62,52 +62,52 @@ export const INSTALL: DocsInstall = {
 };
 
 /**
- * The two ways through the docs: setting it up on a repository, and learning how it decides.
+ * The two ways through the docs: setting it up on a repository, and fitting it to the repository's own rules.
  */
 export const READING_PATHS: readonly ReadingPath[] = [
   {
     anchor: 'check-your-repository',
-    lead: 'Install workspace-checks, describe your repository and run the check in CI.',
+    lead: 'From the install to a check on every pull request.',
     pages: [
       {
-        description: 'Write a first configuration, record the baseline and add the check to CI.',
+        description: 'From an empty folder to a passing run, by way of one broken link.',
         title: 'Get started',
         to: `${DOCS_ROUTE}/getting-started`,
       },
       {
-        description: 'What each of the twelve built-in Checks reports, and the options it takes.',
-        title: 'The built-in Checks',
-        to: `${DOCS_ROUTE}/built-in-checks`,
+        description: 'Record the Violations you have and fail only on new ones.',
+        title: 'Adopt it on an existing repository',
+        to: `${DOCS_ROUTE}/baseline`,
       },
       {
-        description: 'Every command, the flags they share and what each exit code means.',
-        title: 'The command line',
-        to: `${DOCS_ROUTE}/command-line`,
+        description: 'Fail a pull request that brings a new Violation.',
+        title: 'Run it in CI',
+        to: `${DOCS_ROUTE}/ci`,
       },
     ],
     title: 'Check your repository',
   },
   {
-    anchor: 'learn-how-it-works',
-    lead: 'How the configuration places Checks, and how the baseline decides what fails.',
+    anchor: 'make-it-yours',
+    lead: 'Pick the Checks you need, and write the ones only you need.',
     pages: [
       {
-        description: 'Entries, the description of your repository and extending a central configuration.',
+        description: 'Look up a problem and find the Check that reports it, with an example of each.',
+        title: 'Choose your Checks',
+        to: `${DOCS_ROUTE}/built-in-checks`,
+      },
+      {
+        description: 'Set options, ids and the fix your team follows.',
         title: 'The configuration',
         to: `${DOCS_ROUTE}/configuration`,
       },
       {
-        description: 'Violations, their subjects, and when a stale entry fails the check.',
-        title: 'The baseline',
-        to: `${DOCS_ROUTE}/baseline`,
-      },
-      {
-        description: 'Build a constructor with checkConstructor and test it.',
-        title: 'Writing your own Checks',
+        description: 'Check a convention only your repository has, and test it.',
+        title: 'Write your own Check',
         to: `${DOCS_ROUTE}/extending`,
       },
     ],
-    title: 'Learn how it works',
+    title: 'Make it yours',
   },
 ];
 
@@ -116,9 +116,14 @@ export const READING_PATHS: readonly ReadingPath[] = [
  */
 export const MORE_LINKS: readonly DocsLink[] = [
   {
-    description: 'What carries over from the harness kit, and what differs on purpose.',
-    title: 'Coming from the harness kit',
-    to: `${DOCS_ROUTE}/differences`,
+    description: 'Every command, the flags and what each exit code means.',
+    title: 'The command line',
+    to: `${DOCS_ROUTE}/command-line`,
+  },
+  {
+    description: 'What each error means and how to clear it.',
+    title: 'Troubleshooting',
+    to: `${DOCS_ROUTE}/troubleshooting`,
   },
   {
     description: 'Every command, configuration key and built-in Check with its options.',

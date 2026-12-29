@@ -1,0 +1,2 @@
+nesting: packages/widgets/icons (@acme/icons) lies inside the workspace packages/widgets (@acme/widgets).
+Fix: Move it out of packages/widgets, since the task runner does not support a package inside another.

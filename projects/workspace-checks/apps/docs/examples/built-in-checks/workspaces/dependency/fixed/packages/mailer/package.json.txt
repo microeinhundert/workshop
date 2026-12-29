@@ -1,0 +1,6 @@
+{
+  "name": "@acme/mailer",
+  "dependencies": {
+    "@acme/money": "*"
+  }
+}

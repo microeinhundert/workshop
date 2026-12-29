@@ -1,0 +1,6 @@
+{
+  "name": "@acme/charts",
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.0.0"
+  }
+}
