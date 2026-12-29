@@ -41,9 +41,12 @@ const manifest = (...cases: readonly CaseResult[]): Manifest => {
 };
 
 /**
- * A report rendered with no workflow artifact to link.
+ * A report rendered with no workflow artifact to link and no screenshots in the pull request.
  */
-const NO_ARTIFACT = Option.none<string>();
+const NO_ARTIFACT = {
+  artifactUrl: Option.none<string>(),
+  hasScreenshots: false,
+};
 
 /**
  * The section of a case in a rendered report: from its opening tag to its closing tag.
@@ -99,7 +102,10 @@ describe('Report comment', () => {
   });
 
   it('names the trace of a case in the workflow artifact, with the trace viewer that opens it', () => {
-    const body = reportComment(manifest(result('one', 'passed')), Option.some('https://github.com/o/r/actions/runs/1/artifacts/2'));
+    const body = reportComment(manifest(result('one', 'passed')), {
+      ...NO_ARTIFACT,
+      artifactUrl: Option.some('https://github.com/o/r/actions/runs/1/artifacts/2'),
+    });
 
     assert.include(sectionOf(body, 'Story of one'), '**Trace:** `one.zip` in the [workflow artifact](https://github.com/o/r/actions/runs/1/artifacts/2); open it in the [trace viewer](https://trace.playwright.dev).');
   });
@@ -119,6 +125,25 @@ describe('Report comment', () => {
     const body = reportComment(manifest(untraced), NO_ARTIFACT);
 
     assert.notInclude(sectionOf(body, 'Story of one'), '**Trace:**');
+  });
+
+  it('says where the screenshot of a case is only where the pull request shows it', () => {
+    const run = manifest(
+      {
+        ...result('one', 'failed'),
+        screenshot: Option.some('one.png'),
+      },
+      result('two', 'passed'),
+    );
+
+    const shown = reportComment(run, {
+      ...NO_ARTIFACT,
+      hasScreenshots: true,
+    });
+
+    assert.include(sectionOf(shown, 'Story of one'), '**Screenshot:** in the "Artifacts" tab of this pull request.');
+    assert.notInclude(sectionOf(shown, 'Story of two'), '**Screenshot:**');
+    assert.notInclude(reportComment(run, NO_ARTIFACT), '**Screenshot:**');
   });
 
   it('keeps a user story with a table separator or a line break in one table cell', () => {

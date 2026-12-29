@@ -33,7 +33,7 @@ A reader who knows the docs of one project finds their way in the next: the same
 | Last page                                              | Troubleshooting (`troubleshooting`)             | "Messages", a heading each with the message as printed, its meaning and the fix; then what else goes wrong                                                       |
 
 - **A concept is explained where the reader first needs it**, and has no section of its own.
-- **One look for the same thing.** What a command prints stands in a block titled "Output", a file in a block titled with its path, and options in a table "Option, What it does, Default".
+- **One look for the same thing.** What a command prints stands in a block titled "Output", a file in a block titled with its path, and options in a table "Option, What it does, Default", with "Key" for the keys of the configuration.
 - **One example world**: the repository `acme` with the package `@acme/widgets`. A project that is no package, such as one that is an app, uses its own.
 - **One set of words** for what the projects share: "Get started", "the configuration", "the command line", "exit code". A project's own words come from its glossary.
 - **The landing pages** have the same bands with the same titles: "Why use it", "See it work", "Install", then the ways through the docs.
