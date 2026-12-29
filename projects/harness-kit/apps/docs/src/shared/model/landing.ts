@@ -55,8 +55,8 @@ export const DEMO_BAND: DocsBand = {
 export const INSTALL: DocsInstall = {
   command: 'npm install --save-dev @microeinhundert/harness-kit@2.0.0',
   guide: {
-    label: 'Follow the quick start',
-    to: `${DOCS_ROUTE}/getting-started/quick-start`,
+    label: 'Set it up step by step',
+    to: `${DOCS_ROUTE}/getting-started`,
   },
   title: 'Install',
 };
@@ -71,8 +71,8 @@ export const READING_PATHS: readonly ReadingPath[] = [
     pages: [
       {
         description: 'Install harness-kit, write a first configuration and watch a call being refused.',
-        title: 'Quick start',
-        to: `${DOCS_ROUTE}/getting-started/quick-start`,
+        title: 'Get started',
+        to: `${DOCS_ROUTE}/getting-started`,
       },
       {
         description: 'Look up what you want to prevent, and find the guard that does it.',
@@ -94,7 +94,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
       {
         description: 'Refuse a call or add a note with a few lines of TypeScript.',
         title: 'Write your own Policy',
-        to: `${DOCS_ROUTE}/extend/custom-policy`,
+        to: `${DOCS_ROUTE}/extending`,
       },
       {
         description: 'Keep the rules in one place, and let each repository tighten them.',
@@ -104,7 +104,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
       {
         description: "From the agent's call to the answer it reads, and what happens when something breaks.",
         title: 'How a hook call is decided',
-        to: `${DOCS_ROUTE}/extend/how-a-hook-call-is-decided`,
+        to: `${DOCS_ROUTE}/extending/how-a-hook-call-is-decided`,
       },
     ],
     title: 'Make it your own',

@@ -33,7 +33,7 @@ A hook script reads the call itself and has to get Claude Code's exit codes righ
 | runs linters before the agent stops             | [`lint-on-stop`](/docs/policies/linting)                                                                                                                    |
 | runs tests before the agent stops               | [`stop-command`](/docs/policies/stop-checks#run-the-tests)                                                                                                  |
 | looks at the checkout or the tools at the start | [`worktree-health`, `workspace-links`](/docs/policies/worktrees#check-the-checkout-at-the-start), [`toolchain`](/docs/policies/session-start#pin-the-tools) |
-| does something else                             | [a Policy of your own](/docs/extend/custom-policy), or [the script itself](/docs/extend/external-adapter), taught the protocol                              |
+| does something else                             | [a Policy of your own](/docs/extending), or [the script itself](/docs/extending/external-adapter), taught the protocol                                      |
 
 <Steps>
 <Step>
@@ -48,7 +48,7 @@ A hook script reads the call itself and has to get Claude Code's exit codes righ
 </Step>
 <Step>
 
-**Try the old cases.** For each call a script refused, look at what happens to it now, with [`harness-kit explain`](/docs/operate/debugging) or [a test](/docs/extend/testing). Rules in `permissions` show only in Claude Code itself.
+**Try the old cases.** For each call a script refused, look at what happens to it now, with [`harness-kit explain`](/docs/operate/debugging) or [a test](/docs/extending/testing). Rules in `permissions` show only in Claude Code itself.
 
 </Step>
 </Steps>
@@ -63,7 +63,7 @@ Two things need a change. If your configuration has neither, you are done.
 
 A `stop-command` with `output.dedupe` no longer loads:
 
-<include lang="text" meta='title="Output of config check"'>
+<include lang="text" meta='title="Output"'>
   ../../../../examples/operate/troubleshooting/removed-option.txt
 </include>
 
@@ -137,4 +137,4 @@ Stay with `stop-command` where a task runner such as Turborepo starts your linte
 </Step>
 </Steps>
 
-Two things behave differently. A stop check lets the agent go [after three times in a row](/docs/policies/stop-checks#when-a-stop-check-runs), and a configuration that does not load [no longer blocks the agent](/docs/extend/how-a-hook-call-is-decided#when-something-breaks).
+Two things behave differently. A stop check lets the agent go [after three times in a row](/docs/policies/stop-checks#when-a-stop-check-runs), and a configuration that does not load [no longer blocks the agent](/docs/extending/how-a-hook-call-is-decided#when-something-breaks).

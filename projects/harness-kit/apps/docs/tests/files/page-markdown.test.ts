@@ -20,7 +20,7 @@ describe('The page Markdown route', () => {
     'serves a page as Markdown with its title, description and embedded examples',
     () => {
       return Effect.gen(function* () {
-        const page = yield* markdownAt('docs/getting-started/quick-start.md');
+        const page = yield* markdownAt('docs/getting-started.md');
 
         assert.strictEqual(page.status, 200);
         assert.include(page.type, 'text/markdown');

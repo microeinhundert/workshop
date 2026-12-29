@@ -33,8 +33,8 @@ const CONTRIBUTION: DocsContribution = {
     paths: READING_PATHS,
     pitch: PITCH,
     primaryAction: {
-      label: 'Quick start',
-      to: `${DOCS_ROUTE}/getting-started/quick-start`,
+      label: 'Get started',
+      to: `${DOCS_ROUTE}/getting-started`,
     },
   },
   mdxComponents: MDX_COMPONENTS,

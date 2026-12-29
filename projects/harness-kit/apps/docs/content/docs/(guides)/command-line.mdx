@@ -1,9 +1,11 @@
 ---
 title: The command line
-description: Find the harness-kit command for a task, and what its exit codes and environment variables mean.
+description: Find the harness-kit command for a task, its flags, and what its exit codes and environment variables mean.
 ---
 
 Run each command from the repository with `npx harness-kit`. `--help` after any of them prints its arguments, and the [reference](/docs/reference/cli) has them all.
+
+## The commands
 
 | You want to …                                          | Run                                                                                     |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -14,17 +16,25 @@ Run each command from the repository with `npx harness-kit`. `--help` after any 
 | read and change issues                                 | [`harness-kit tracker`](/docs/adapters/github#read-and-change-issues)                   |
 | run a heavy check alone, or wait for it                | [`harness-kit gate run`, `gate await`](/docs/configuration/gates)                       |
 | list the checks a repository must pass                 | [`harness-kit gates resolve`](/docs/configuration/gates#list-the-gates-of-a-repository) |
-| read the messages of an external program               | [`harness-kit protocol schema`](/docs/extend/external-adapter#the-messages)             |
+| read the messages of an external program               | [`harness-kit protocol schema`](/docs/extending/external-adapter#the-messages)          |
 
-`harness-kit hook <event>` is what Claude Code runs. You need it only to [try a call by hand](/docs/getting-started/quick-start#see-a-call-refused).
+`harness-kit hook <event>` is what Claude Code runs. You need it only to [try a call by hand](/docs/getting-started#see-a-call-refused).
 
-## Work on another configuration
+## The flags
 
-By default a command takes the configuration in the root of the repository you are in.
+By default a command takes the configuration in the root of the repository you are in. The first three change that:
 
-- `--config <path>` takes another file.
-- `--root <folder>` on `settings` and `config check` works on the repository in that folder.
-- `--plugin <folder>` on the same ones works on [a plugin](/docs/configuration/share#ship-a-plugin).
+| Flag                                             | Commands                   | What it does                                                                 |
+| ------------------------------------------------ | -------------------------- | ---------------------------------------------------------------------------- |
+| `--config <path>`                                | all                        | Takes another configuration.                                                 |
+| `--root <folder>`                                | `settings`, `config check` | Works on the repository in that folder.                                      |
+| `--plugin <folder>`                              | `settings`, `config check` | Works on [a plugin](/docs/configuration/share#ship-a-plugin).                |
+| `--exclusive`                                    | `gate run`                 | [Runs alone](/docs/configuration/gates#run-a-check-alone) in the repository. |
+| `--timeout <seconds>`                            | `gate run`                 | Stops the command after that time.                                           |
+| `--for <seconds>`                                | `gate await`               | Waits that long for the gate.                                                |
+| `--json`                                         | `gates resolve`            | Prints the gates with their settings.                                        |
+| `--comments`                                     | `tracker show`             | Prints the comments of the issue too.                                        |
+| `--description`, `--type`, `--parent`, `--field` | `tracker create`           | [Fill in the new issue](/docs/reference/cli).                                |
 
 ## Exit codes
 
@@ -61,7 +71,7 @@ A configuration imports `defineConfig`, the permission presets, `DecisionSchema`
 
 | Path                                                | What it holds                                                                      |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `/testing`                                          | what [a test](/docs/extend/testing) needs                                          |
+| `/testing`                                          | what [a test](/docs/extending/testing) needs                                       |
 | `/effect`                                           | the Effect the hook runs on                                                        |
 | `/effect/platform-node`                             | its Node.js modules: files, paths, processes. Needs `@types/node` in your project. |
 | `/effect/cli`, `/effect/process`, `/effect/testing` | its modules for command lines, processes and tests                                 |

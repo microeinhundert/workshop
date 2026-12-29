@@ -25,7 +25,7 @@ const HookReply = (): ReactElement => {
 };
 
 /**
- * The demo: the agent runs a command the quick start's configuration refuses, and reads harness-kit's answer.
+ * The demo: the agent makes a call the first configuration of the guides refuses, and reads harness-kit's answer.
  */
 export const LandingDemo = (): ReactElement => {
   return (
@@ -44,10 +44,10 @@ export const LandingDemo = (): ReactElement => {
       </div>
       <figcaption className="border-t px-4 py-2 text-xs text-fd-muted-foreground">
         With the{' '}
-        <Link className="underline underline-offset-2" to={`${DOCS_ROUTE}/getting-started/quick-start`}>
-          quick start
-        </Link>
-        &apos;s configuration, word for word what the hook writes. The agent reads the reason and the fix, and changes course.
+        <Link className="underline underline-offset-2" to={`${DOCS_ROUTE}/getting-started`}>
+          first configuration
+        </Link>{' '}
+        of the guides, word for word what the hook writes. The agent reads the reason and the fix, and changes course.
       </figcaption>
     </figure>
   );

@@ -1,5 +1,5 @@
 ---
-title: Quick start
+title: Get started
 description: From an empty folder to the first call harness-kit refuses, then into your own repository.
 ---
 
@@ -36,7 +36,7 @@ npm install --save-dev @microeinhundert/harness-kit@2.0.0
 
 Create `harness.config.ts` in the root of the repository:
 
-<include meta='title="harness.config.ts"'>../../../../examples/getting-started/quick-start.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 
 It says two things:
 
@@ -53,7 +53,7 @@ npx harness-kit settings sync
 ```
 
 <include lang="text" meta='title="Output"'>
-  ../../../../examples/getting-started/sync.txt
+  ../../../examples/getting-started/sync.txt
 </include>
 
 Claude Code reads its hooks and rules from `.claude/settings.json`. The command writes both there and leaves your other settings as they are. Run it again whenever you change the configuration.
@@ -65,7 +65,7 @@ npx harness-kit config check
 ```
 
 <include lang="text" meta='title="Output"'>
-  ../../../../examples/getting-started/check.txt
+  ../../../examples/getting-started/check.txt
 </include>
 
 It counts one Policy more than you wrote: harness-kit always notes which branches a session changes, for the checks that run when the agent stops.
@@ -100,7 +100,7 @@ npx harness-kit hook PreToolUse < call.json
 ```
 
 <include lang="text" meta='title="Output"'>
-  ../../../../examples/getting-started/refusal.txt
+  ../../../examples/getting-started/refusal.txt
 </include>
 
 The command exits with `2`, which tells Claude Code to refuse the call and to show the agent this text. Your own path stands in place of `/work/acme`.
@@ -155,7 +155,7 @@ npx harness-kit settings check
   <Card href="/docs/policies" title="Choose your Policies">
     Look up a problem and find what stops it.
   </Card>
-  <Card href="/docs/configuration/file" title="The configuration file">
+  <Card href="/docs/configuration" title="The configuration">
     What an entry can hold beside its options.
   </Card>
 </Cards>

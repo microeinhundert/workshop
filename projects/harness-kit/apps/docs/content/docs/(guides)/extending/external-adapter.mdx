@@ -13,7 +13,7 @@ harness-kit can ask a program of yours, a shell script or anything else that run
 This script refuses a forced push:
 
 <include lang="sh" meta='title="adapters/no-force-push"'>
-  ../../../../examples/extend/external-adapter/adapters/no-force-push
+  ../../../../examples/extending/external-adapter/adapters/no-force-push
 </include>
 
 Its only argument is what harness-kit wants of it:
@@ -23,7 +23,7 @@ Its only argument is what harness-kit wants of it:
 
 Name the program under `adapters`, and turn it on with the Policy [`external`](/docs/reference/policies/external):
 
-<include meta='title="harness.config.ts"'>../../../../examples/extend/external-adapter/external-policy.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/extending/external-adapter/external-policy.config.ts</include>
 
 Make it executable and sync:
 
@@ -36,7 +36,7 @@ npx harness-kit settings sync
 `config check` asks each program for its `capabilities`, so a broken one shows here first. When the agent runs `git push --force origin main`, it now reads:
 
 <include lang="text" meta='title="What the agent reads"'>
-  ../../../../examples/extend/external-adapter/refusal.txt
+  ../../../../examples/extending/external-adapter/refusal.txt
 </include>
 
 An `external` Policy fails closed: when the program crashes or takes too long, the call is refused. `failMode: 'open'` on the entry changes that.
@@ -46,10 +46,10 @@ An `external` Policy fails closed: when the program crashes or takes too long, t
 Each message carries `"protocol": 1`. A request holds its fields under `input`, an answer under `output`. This is a refusal, with what each part means:
 
 <include lang="jsonc" meta='title="An answer to decide"'>
-  ../../../../examples/extend/external-adapter/deny-decision.jsonc
+  ../../../../examples/extending/external-adapter/deny-decision.jsonc
 </include>
 
-`Ask` has a `reason`, `Context` a `text`, `BlockStop` a `reason` and a `fix`, and `Allow` nothing. [What each one does](/docs/extend/how-a-hook-call-is-decided#what-a-policy-answers) depends on the event.
+`Ask` has a `reason`, `Context` a `text`, `BlockStop` a `reason` and a `fix`, and `Allow` nothing. [What each one does](/docs/extending/how-a-hook-call-is-decided#what-a-policy-answers) depends on the event.
 
 The exit code says how it went:
 
@@ -66,12 +66,12 @@ Every other exit code, and an answer of another shape, counts as a broken progra
 An adapter answers more operations. This one knows a single issue:
 
 <include lang="sh" meta='title="adapters/tracker"'>
-  ../../../../examples/extend/external-adapter/adapters/tracker
+  ../../../../examples/extending/external-adapter/adapters/tracker
 </include>
 
 The name under `adapters` says what it stands for:
 
-<include meta='title="harness.config.ts"'>../../../../examples/extend/external-adapter/external-tracker.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/extending/external-adapter/external-tracker.config.ts</include>
 
 Now every check and command that needs the tracker asks this program:
 
@@ -80,7 +80,7 @@ npx harness-kit tracker show OPS-1
 ```
 
 <include lang="md" meta='title="Output"'>
-  ../../../../examples/extend/external-adapter/show.txt
+  ../../../../examples/extending/external-adapter/show.txt
 </include>
 
 | It stands for | Named by                  | Operations besides `capabilities`                                                                                                                                      |

@@ -231,7 +231,7 @@ layer(NodeServices.layer)('The examples of the reference pages', (it) => {
   it.effect('decodes the commented Deny the protocol guide shows, its comments taken out, as a decide response', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const text = yield* fileSystem.readFileString('examples/extend/external-adapter/deny-decision.jsonc');
+      const text = yield* fileSystem.readFileString('examples/extending/external-adapter/deny-decision.jsonc');
 
       const value = yield* Effect.fromResult(Jsonc.parse(text));
       const response = yield* decodeDecideResponse(value);

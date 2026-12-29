@@ -63,7 +63,7 @@ npm install --save-dev @microeinhundert/harness-kit@2.0.0
 
 ## Documentation
 
-The [documentation site](https://microeinhundert.com/harness-kit/) has the guides and the reference. The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) explains the steps above. The [built-in Policies](https://microeinhundert.com/harness-kit/docs/policies) list everything that a configuration can turn on.
+The [documentation site](https://microeinhundert.com/harness-kit/) has the guides and the reference. [Get started](https://microeinhundert.com/harness-kit/docs/getting-started) explains the steps above. The [built-in Policies](https://microeinhundert.com/harness-kit/docs/policies) list everything that a configuration can turn on.
 
 ## License
 

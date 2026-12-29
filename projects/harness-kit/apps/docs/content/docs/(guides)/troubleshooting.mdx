@@ -5,9 +5,9 @@ description: Look up a message or a symptom of harness-kit, and what clears it. 
 
 Search this page for the words you see. When you know the call but not the reason, [try it with `harness-kit explain`](/docs/operate/debugging).
 
-## The configuration does not load
+## Messages
 
-As long as it does not, no Policy runs. The calls go on, the `permissions` rules hold, and the agent reads a note like this one at the session's start and at each prompt. `npx harness-kit config check` shows the same problem.
+A configuration that does not load turns every Policy off. The calls go on, the `permissions` rules hold, and the agent reads a note like this one at the session's start and at each prompt. `npx harness-kit config check` shows the same problem.
 
 <include lang="text" meta='title="What the agent reads"'>
   ../../../examples/operate/troubleshooting/notice.txt
@@ -15,7 +15,7 @@ As long as it does not, no Policy runs. The calls go on, the `permissions` rules
 
 ### Cannot use import statement outside a module
 
-<include lang="text" meta='title="Output of config check"'>
+<include lang="text" meta='title="Output"'>
   ../../../examples/operate/troubleshooting/commonjs.txt
 </include>
 
@@ -25,7 +25,7 @@ Node.js takes `harness.config.ts` for CommonJS, since `package.json` does not sa
 
 ### The options of … do not decode
 
-<include lang="text" meta='title="Output of config check"'>
+<include lang="text" meta='title="Output"'>
   ../../../examples/operate/troubleshooting/misspelt.txt
 </include>
 
@@ -35,27 +35,31 @@ An option is misspelt, or has a value of the wrong type. The brackets at the end
 
 ### An option was removed
 
-The message names the version that removed it. [Migrate](/docs/operate/migrating) says what replaces it.
+The message names the version that removed it.
+
+**Fix:** [Migrate](/docs/operate/migrating) says what replaces it.
 
 ### The configuration loosens the configuration it extends
 
-A repository [may only tighten](/docs/configuration/share#a-repository-can-only-tighten) the central configuration. The message names what is looser.
+A repository [may only tighten](/docs/configuration/share#a-repository-can-only-tighten) the central configuration.
+
+**Fix:** remove what the message names, or change it in the central configuration.
 
 ### Unsupported Node.js Type Stripping under node_modules
 
-A central configuration in a package is TypeScript, which Node.js does not run from there. [Write it as `.mjs` or `.json`](/docs/configuration/share#extend-a-central-configuration).
+A central configuration in a package is TypeScript, which Node.js does not run from there.
 
-## The settings do not match the configuration
+**Fix:** [write it as `.mjs` or `.json`](/docs/configuration/share#extend-a-central-configuration).
 
-<include lang="text" meta='title="Output of config check"'>
+### The settings do not match the configuration
+
+<include lang="text" meta='title="Output"'>
   ../../../examples/operate/troubleshooting/not-synced.txt
 </include>
 
 The configuration changed, or someone edited `.claude/settings.json` by hand.
 
 **Fix:** run `npx harness-kit settings sync` and commit the file. Sync drops a `deny` or `ask` rule your configuration does not have, and names it.
-
-## No Policy runs
 
 ### harness-kit is not built, so its hooks do not run
 
@@ -81,39 +85,6 @@ The hook found an older Node.js than 26, or another system than macOS or Linux. 
 
 **Fix:** run the command the message names, once no other install runs there.
 
-### No message, and nothing happens
-
-The session is older than the settings, or the settings hold no hooks.
-
-**Fix:** run `npx harness-kit settings check`. If it finds a difference, sync. Then start a new session.
-
-## The agent is held up
-
-### A call is refused that should pass
-
-- **The refusal has a `Fix:` line:** it is a Policy's. [Try the call](/docs/operate/debugging#try-one-call) to see which one, and change its options or give it an [override](/docs/configuration/file#let-a-person-override-one-policy).
-- **It has none:** a rule matched the text of the call. Narrow it in `permissions` and sync.
-
-### Claude Code asks about a command
-
-An `ask` rule matches it, or Claude Code's own permission mode wants to know. For the first, change `permissions.ask`. For the second, allow the command in `.claude/settings.local.json`.
-
-### Every prompt is refused
-
-A tool has [another version than your project pins](/docs/policies/session-start#pin-the-tools). Install the right one and start a new session, or start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`.
-
-### The agent cannot stop
-
-A stop check finds something new each time, such as a test that fails in another way. It [lets go after three times](/docs/policies/stop-checks#when-a-stop-check-runs). To end the session at once, press Escape and close it.
-
-## A Policy did not refuse what it should
-
-It failed or ran out of time, and its fail mode let the call through. [The log](/docs/operate/debugging#read-the-log-of-a-real-session) holds a line `policy_failed_open` with the reason, often a `git` or `gh` that is not on the `PATH`, or a slow network.
-
-**Fix:** repair that, or raise the entry's `timeoutMillis` and sync. If the Policy must rather refuse, set `failMode: 'closed'`.
-
-## The package manager
-
 ### It holds the lockfiles of several package managers
 
 **Fix:** remove the lockfile you do not use, or set [`packageManager`](/docs/configuration/projects#the-package-manager).
@@ -121,6 +92,35 @@ It failed or ran out of time, and its fail mode let the call through. [The log](
 ### yarn is not supported
 
 harness-kit runs with npm, pnpm and bun.
+
+## Nothing happens
+
+The session is older than the settings, or the settings hold no hooks.
+
+**Fix:** run `npx harness-kit settings check`. If it finds a difference, sync. Then start a new session.
+
+## A Policy did not refuse what it should
+
+It failed or ran out of time, and its fail mode let the call through. [The log](/docs/operate/debugging#read-the-log-of-a-real-session) holds a line `policy_failed_open` with the reason, often a `git` or `gh` that is not on the `PATH`, or a slow network.
+
+**Fix:** repair that, or raise the entry's `timeoutMillis` and sync. If the Policy must rather refuse, set `failMode: 'closed'`.
+
+## A call is refused that should pass
+
+- **The refusal has a `Fix:` line:** it is a Policy's. [Try the call](/docs/operate/debugging#try-one-call) to see which one, and change its options or give it an [override](/docs/configuration#let-a-person-override-one-policy).
+- **It has none:** a rule matched the text of the call. Narrow it in `permissions` and sync.
+
+## Claude Code asks about a command
+
+An `ask` rule matches it, or Claude Code's own permission mode wants to know. For the first, change `permissions.ask`. For the second, allow the command in `.claude/settings.local.json`.
+
+## Every prompt is refused
+
+A tool has [another version than your project pins](/docs/policies/session-start#pin-the-tools). Install the right one and start a new session, or start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`.
+
+## The agent cannot stop
+
+A stop check finds something new each time, such as a test that fails in another way. It [lets go after three times](/docs/policies/stop-checks#when-a-stop-check-runs). To end the session at once, press Escape and close it.
 
 ## Common questions
 
@@ -147,12 +147,12 @@ In the git directory of the checkout, below `.git/harness-kit/`, in a folder for
 </Accordion>
 <Accordion title="Can I use it without TypeScript?">
 
-Yes. The configuration can be [JSON](/docs/configuration/file), and a Policy of your own [a program in any language](/docs/extend/external-adapter).
+Yes. The configuration can be [JSON](/docs/configuration), and a Policy of your own [a program in any language](/docs/extending/external-adapter).
 
 </Accordion>
 <Accordion title="Which version do these pages describe?">
 
-The one the [quick start](/docs/getting-started/quick-start#install-harness-kit) installs. npm also has versions tagged `next`, which are tried out before a release.
+The one [Get started](/docs/getting-started#install-harness-kit) installs. npm also has versions tagged `next`, which are tried out before a release.
 
 </Accordion>
 </Accordions>

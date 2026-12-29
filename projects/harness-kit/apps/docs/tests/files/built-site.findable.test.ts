@@ -8,10 +8,10 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for link pre
     return Effect.gen(function* () {
       const index = yield* servedText('llms.txt');
       const full = yield* servedText('llms-full.txt');
-      const markdown = yield* servedText('markdown/docs/extend/how-a-hook-call-is-decided.md');
-      const page = yield* servedText('docs/extend/how-a-hook-call-is-decided/');
+      const markdown = yield* servedText('markdown/docs/extending/how-a-hook-call-is-decided.md');
+      const page = yield* servedText('docs/extending/how-a-hook-call-is-decided/');
 
-      assert.include(index, `(${SITE_URL}markdown/docs/extend/how-a-hook-call-is-decided.md)`);
+      assert.include(index, `(${SITE_URL}markdown/docs/extending/how-a-hook-call-is-decided.md)`);
       assert.include(full, '# How a hook call is decided');
       assert.match(markdown, /^# How a hook call is decided\n/u);
       assert.include(page, 'Copy Markdown');
@@ -21,7 +21,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for link pre
   it.effect('has a Glossary page of the harness terms, which a page links where it first uses one', () => {
     return Effect.gen(function* () {
       const glossary = yield* servedText('docs/glossary/');
-      const guide = yield* servedText('docs/extend/how-a-hook-call-is-decided/');
+      const guide = yield* servedText('docs/extending/how-a-hook-call-is-decided/');
 
       assert.include(glossary, '<title>Glossary | harness-kit</title>');
       assert.include(glossary, 'id="policy"');

@@ -62,7 +62,7 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
   },
   {
     guards: 'whatever an executable you write decides, in any language',
-    guide: 'extend/external-adapter',
+    guide: 'extending/external-adapter',
     policies: ['external'],
     title: 'External',
   },

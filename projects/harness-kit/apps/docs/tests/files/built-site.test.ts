@@ -20,18 +20,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       assert.includeMembers(
         [...referencedUrls(html)],
         Array.map(
-          [
-            'docs',
-            'docs/getting-started/quick-start',
-            'docs/policies',
-            'docs/configuration/complete',
-            'docs/configuration/share',
-            'docs/extend/custom-policy',
-            'docs/extend/how-a-hook-call-is-decided',
-            'docs/adapters/github',
-            'docs/troubleshooting',
-            'docs/reference/cli',
-          ],
+          ['docs', 'docs/getting-started', 'docs/policies', 'docs/configuration/complete', 'docs/configuration/share', 'docs/extending', 'docs/extending/how-a-hook-call-is-decided', 'docs/adapters/github', 'docs/troubleshooting', 'docs/reference/cli'],
           below,
         ),
       );
@@ -48,7 +37,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
 
   it.effect('serves the pages a sample of the docs reference, below the base path', () => {
     return Effect.gen(function* () {
-      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/permissions/', 'docs/extend/external-adapter/', 'docs/reference/configuration/'], servedText, {
+      const pages = yield* Effect.forEach(['docs/getting-started/', 'docs/policies/permissions/', 'docs/extending/external-adapter/', 'docs/reference/configuration/'], servedText, {
         concurrency: 1,
       });
 
@@ -81,10 +70,10 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
 
   it.effect('has the pages with their examples embedded from the files the type check covers', () => {
     return Effect.gen(function* () {
-      const quickStart = yield* servedText('docs/getting-started/quick-start/');
-      const custom = yield* servedText('docs/extend/custom-policy/');
-      const external = yield* servedText('docs/extend/external-adapter/');
-      const testing = yield* servedText('docs/extend/testing/');
+      const quickStart = yield* servedText('docs/getting-started/');
+      const custom = yield* servedText('docs/extending/');
+      const external = yield* servedText('docs/extending/external-adapter/');
+      const testing = yield* servedText('docs/extending/testing/');
       const migrating = yield* servedText('docs/operate/migrating/');
 
       assert.include(quickStart, 'GIT_SAFETY');

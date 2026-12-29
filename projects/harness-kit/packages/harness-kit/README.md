@@ -13,7 +13,7 @@ This package is a kit of guardrails for coding agents. You write one TypeScript 
 
 ## Documentation
 
-The [documentation site](https://microeinhundert.com/harness-kit/) has the guides and the reference. The reference lists every command, configuration key, preset, protocol operation and built-in Policy. The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) explains the first steps.
+The [documentation site](https://microeinhundert.com/harness-kit/) has the guides and the reference. The reference lists every command, configuration key, preset, protocol operation and built-in Policy. [Get started](https://microeinhundert.com/harness-kit/docs/getting-started) explains the first steps.
 
 ## Development
 

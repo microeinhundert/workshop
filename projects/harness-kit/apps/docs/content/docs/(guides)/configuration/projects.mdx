@@ -19,7 +19,7 @@ A folder has the first stack whose marker it holds:
 | `node`      | `package.json` or `pnpm-lock.yaml`                      |
 | `kustomize` | `kustomization.yaml`, in the folder or two levels below |
 
-An entry with `stack: 'ruby'` [runs only there](/docs/configuration/file#limit-an-entry-to-a-folder). To know others, set `stacks`, which replaces the list. The next example does, with a stack for Python.
+An entry with `stack: 'ruby'` [runs only there](/docs/configuration#limit-an-entry-to-a-folder). To know others, set `stacks`, which replaces the list. The next example does, with a stack for Python.
 
 ## List your repositories
 
@@ -39,7 +39,7 @@ This is what reads the catalog:
 | `groups.<name>.tracker.projects`     | [`references`](/docs/adapters/hand-off#a-link-for-every-reference), to know your issue keys                      |
 | the names of the stack and the group | [`rules`](/docs/policies/session-start#hand-the-agent-your-teams-rules), as `{stack}` and `{group}`              |
 
-The catalog can live elsewhere: `source: { file: './projects.json' }` reads it from a file, and `source: { command: './bin/projects' }` asks [a program of yours](/docs/extend/external-adapter#answer-for-a-forge-a-tracker-or-a-catalog).
+The catalog can live elsewhere: `source: { file: './projects.json' }` reads it from a file, and `source: { command: './bin/projects' }` asks [a program of yours](/docs/extending/external-adapter#answer-for-a-forge-a-tracker-or-a-catalog).
 
 A repository that is not in the catalog has no kind and no gates; entries that ask for one do not run in it. `excluded` lists the ones you left out on purpose. A catalog that contradicts itself, such as with a kind it does not define, fails `npx harness-kit config check`.
 

@@ -5,19 +5,18 @@
   "pages": [
     "index",
     "---Get started---",
-    "...getting-started",
+    "getting-started",
     "---Guard the work---",
     "...policies",
     "---Hand off the work---",
     "...adapters",
     "---Configure---",
     "...configuration",
-    "---Understand and extend---",
-    "...extend",
-    "---Operate---",
+    "...extending",
+    "---Look up---",
+    "command-line",
     "...operate",
-    "---Help---",
-    "troubleshooting",
-    "glossary"
+    "glossary",
+    "troubleshooting"
   ]
 }

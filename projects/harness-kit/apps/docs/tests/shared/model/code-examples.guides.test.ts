@@ -140,22 +140,22 @@ const SESSIONS: readonly ExampleSession[] = [
     ],
   },
   {
-    config: 'extend/custom-policy/custom-policy.config.ts',
+    config: 'extending/custom-policy/custom-policy.config.ts',
     name: 'your own Policy: a refusal',
-    steps: [showing(write('.env'), 'extend/custom-policy/refusal.txt', 2)],
+    steps: [showing(write('.env'), 'extending/custom-policy/refusal.txt', 2)],
   },
   {
-    config: 'extend/custom-policy/prompt-context.config.ts',
+    config: 'extending/custom-policy/prompt-context.config.ts',
     name: 'your own Policy: context beside a prompt',
-    steps: [showing(prompt('Prepare the release.'), 'extend/custom-policy/prompt-context.txt')],
+    steps: [showing(prompt('Prepare the release.'), 'extending/custom-policy/prompt-context.txt')],
   },
   {
-    config: 'extend/custom-policy/command-note.config.ts',
+    config: 'extending/custom-policy/command-note.config.ts',
     name: 'your own Policy: a note beside a command',
-    steps: [showing(bash('cd infra/production && terraform apply'), 'extend/custom-policy/command-note.txt')],
+    steps: [showing(bash('cd infra/production && terraform apply'), 'extending/custom-policy/command-note.txt')],
   },
   {
-    config: 'extend/custom-policy/failed-command.config.ts',
+    config: 'extending/custom-policy/failed-command.config.ts',
     name: 'your own Policy: help after a command that failed',
     steps: [
       showing(
@@ -166,25 +166,25 @@ const SESSIONS: readonly ExampleSession[] = [
           },
           tool_name: 'Bash',
         }),
-        'extend/custom-policy/failed-command.txt',
+        'extending/custom-policy/failed-command.txt',
       ),
     ],
   },
   {
-    config: 'extend/external-adapter/external-policy.config.ts',
+    config: 'extending/external-adapter/external-policy.config.ts',
     examples: {
-      'adapters/no-force-push': 'extend/external-adapter/adapters/no-force-push',
+      'adapters/no-force-push': 'extending/external-adapter/adapters/no-force-push',
     },
     name: 'any language: an external Policy',
-    steps: [showing(bash('git push --force origin main'), 'extend/external-adapter/refusal.txt', 2)],
+    steps: [showing(bash('git push --force origin main'), 'extending/external-adapter/refusal.txt', 2)],
   },
   {
-    config: 'extend/external-adapter/external-tracker.config.ts',
+    config: 'extending/external-adapter/external-tracker.config.ts',
     examples: {
-      'adapters/tracker': 'extend/external-adapter/adapters/tracker',
+      'adapters/tracker': 'extending/external-adapter/adapters/tracker',
     },
     name: 'any language: an external tracker',
-    steps: [showing(command('tracker', 'show', 'OPS-1'), 'extend/external-adapter/show.txt')],
+    steps: [showing(command('tracker', 'show', 'OPS-1'), 'extending/external-adapter/show.txt')],
   },
   {
     config: 'policies/new-files/migrations.config.ts',

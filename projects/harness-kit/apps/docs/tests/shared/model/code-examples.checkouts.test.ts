@@ -35,14 +35,14 @@ const SESSIONS: readonly ExampleSession[] = [
     config: 'policies/worktrees/checkout.config.ts',
     git: [ADD_WORKTREE],
     ignored: {
-      'node_modules/@acme/cart/package.json': '{ "name": "@acme/cart" }\n',
+      'node_modules/@acme/widgets/package.json': '{ "name": "@acme/widgets" }\n',
     },
     name: 'worktrees: a worktree that would load the packages of the main checkout',
     steps: [showing(from(WORKTREE, START), 'policies/worktrees/links.txt')],
     tracked: {
       'package-lock.json': '{}\n',
       'package.json': '{ "name": "acme", "private": true, "type": "module", "workspaces": ["packages/*"] }\n',
-      'packages/cart/package.json': '{ "name": "@acme/cart" }\n',
+      'packages/widgets/package.json': '{ "name": "@acme/widgets" }\n',
     },
   },
   {

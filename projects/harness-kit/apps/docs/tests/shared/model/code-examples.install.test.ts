@@ -25,7 +25,7 @@ const BLOCK_LIMIT = Duration.minutes(2);
 /**
  * The page that leads from an empty folder to a refused call.
  */
-const QUICK_START = `${GUIDES_FOLDER}/getting-started/quick-start.mdx`;
+const QUICK_START = `${GUIDES_FOLDER}/getting-started.mdx`;
 
 /**
  * The folder the page has the reader create.

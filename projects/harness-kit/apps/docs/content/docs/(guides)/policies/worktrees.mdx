@@ -19,11 +19,11 @@ The agent in `.claude/worktrees/cart` runs `git -C ../../.. add src/cart.ts`, wh
 
 The fix is the same command, aimed at the worktree. The two options of the example make the check stricter; leave them out for the default:
 
-| Option              | By default                                                  | With this value                                                 |
-| ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| `paths: 'refuse'`   | only the folder a command runs in counts                    | a command that names a file of the main checkout is refused too |
-| `unknown: 'refuse'` | a command whose folder cannot be told from the line may run | it is refused, with a form the agent can use instead            |
-| `decision: 'ask'`   | the command is refused                                      | Claude Code asks you                                            |
+| Option              | What it does                                                                                        | Default                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `paths: 'refuse'`   | Refuses a command that names a file of the main checkout too.                                       | Only the folder a command runs in counts. |
+| `unknown: 'refuse'` | Refuses a command whose folder cannot be told from the line, with a form the agent can use instead. | Such a command may run.                   |
+| `decision: 'ask'`   | Has Claude Code ask you.                                                                            | The command is refused.                   |
 
 This is what `unknown: 'refuse'` says to `cd "$PROJECT" && npm test`:
 

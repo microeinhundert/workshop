@@ -25,7 +25,7 @@ Nothing is on until your configuration names it. Look up the problem you have, a
 | The final reply names an issue without its link                    | [`references`](/docs/adapters/hand-off#a-link-for-every-reference)                                                                                              |
 | The issue's status or fields do not tell the truth                 | [`status-sync`](/docs/adapters/hand-off#a-status-that-follows-the-pull-request), [`tracker-fields`](/docs/adapters/hand-off#an-issue-with-its-fields-filled-in) |
 | Two sessions run the same heavy check at once                      | [gates](/docs/configuration/gates)                                                                                                                              |
-| Something only your team cares about                               | [your own Policy](/docs/extend/custom-policy), or [`external`](/docs/extend/external-adapter) for one in another language                                       |
+| Something only your team cares about                               | [your own Policy](/docs/extending), or [`external`](/docs/extending/external-adapter) for one in another language                                               |
 
 ## A good first set
 
@@ -39,6 +39,6 @@ Start with three, and add another when you see the problem it stops:
 
 - **You turn it on with an entry and off by removing the entry.** Run `npx harness-kit settings sync` after either.
 - **It says what to do.** What it refuses ends with a `Fix:` line. Most Policies take a `hint` that puts your team's words there.
-- **It has a fail mode** for when it cannot tell, such as when git does not answer: a Policy whose job is to refuse then refuses, and one that reminds or formats lets the call through. [An entry can change that](/docs/configuration/file#what-every-entry-can-hold).
+- **It has a fail mode** for when it cannot tell, such as when git does not answer: a Policy whose job is to refuse then refuses, and one that reminds or formats lets the call through. [An entry can change that](/docs/configuration#what-every-entry-can-hold).
 
 The [reference](/docs/reference/policies) lists each Policy's options and defaults.

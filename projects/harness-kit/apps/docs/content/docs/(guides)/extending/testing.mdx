@@ -5,15 +5,15 @@ description: Prove which calls your configuration refuses and which it lets thro
 
 A test hands your configuration a call and looks at the answer, the way the hook would give it. It catches a refusal that no longer refuses, and one that hits your everyday commands.
 
-This test holds [the Policy that refuses `.env` files](/docs/extend/custom-policy#refuse-a-call) to its word. It uses [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), and lies beside the configuration:
+This test holds [the Policy that refuses `.env` files](/docs/extending#refuse-a-call) to its word. It uses [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), and lies beside the configuration:
 
-<include meta='title="custom-policy.test.ts"'>../../../../examples/extend/custom-policy/custom-policy.test.ts</include>
+<include meta='title="custom-policy.test.ts"'>../../../../examples/extending/custom-policy/custom-policy.test.ts</include>
 
 `runHook` loads the configuration from its file, so a misspelt option fails the test too. It answers with the `exitCode`, where `2` is a refusal, and what the hook wrote: a refusal to `stderr`, a note to `stdout`.
 
 For a rule about command lines, try the ways an agent may write them:
 
-<include meta='title="command-note.test.ts"'>../../../../examples/extend/custom-policy/command-note.test.ts</include>
+<include meta='title="command-note.test.ts"'>../../../../examples/extending/custom-policy/command-note.test.ts</include>
 
 ## What to test
 

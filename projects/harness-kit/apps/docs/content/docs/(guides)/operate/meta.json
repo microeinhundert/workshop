@@ -1,4 +1,4 @@
 {
   "title": "Operate",
-  "pages": ["command-line", "debugging", "migrating"]
+  "pages": ["debugging", "migrating"]
 }

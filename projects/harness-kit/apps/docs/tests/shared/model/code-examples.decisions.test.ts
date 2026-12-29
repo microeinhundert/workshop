@@ -9,7 +9,7 @@ import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 /**
  * The page whose table says what each Decision does on each event.
  */
-const PAGE = `${GUIDES_FOLDER}/extend/how-a-hook-call-is-decided.mdx`;
+const PAGE = `${GUIDES_FOLDER}/extending/how-a-hook-call-is-decided.mdx`;
 
 /**
  * What every Decision of the test says.

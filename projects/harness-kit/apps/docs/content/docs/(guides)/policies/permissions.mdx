@@ -68,7 +68,7 @@ Inside the sandbox, an `Edit` rule holds for every program a command starts. `al
 
 `settings sync` owns `permissions.deny`, `permissions.ask` and, once you set it, `sandbox`. A rule someone added there by hand is dropped, and named:
 
-<include lang="text" meta='title="Output of settings sync"'>
+<include lang="text" meta='title="Output"'>
   ../../../../examples/policies/permissions/sync.txt
 </include>
 
@@ -83,11 +83,11 @@ Edit(/.claude/settings.local.json)
 Edit(/.git/harness-kit/**)
 ```
 
-Each configuration yours [extends](/docs/configuration/share) and each file that holds an [override](/docs/configuration/file#let-a-person-override-one-policy) gets such a rule too.
+Each configuration yours [extends](/docs/configuration/share) and each file that holds an [override](/docs/configuration#let-a-person-override-one-policy) gets such a rule too.
 
 When the settings no longer match the configuration, `npx harness-kit settings check` names each difference and exits with `2`:
 
-<include lang="text" meta='title="Output of settings check"'>
+<include lang="text" meta='title="Output"'>
   ../../../../examples/policies/permissions/drift.txt
 </include>
 

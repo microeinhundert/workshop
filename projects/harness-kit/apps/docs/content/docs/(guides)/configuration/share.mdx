@@ -34,11 +34,11 @@ It may add rules, entries and adapters. To change a central entry, it repeats th
 
 <include meta='title="harness.config.ts"'>../../../../examples/configuration/share/loosened.config.ts</include>
 
-<include lang="text" meta='title="Output of config check"'>
+<include lang="text" meta='title="Output"'>
   ../../../../examples/configuration/share/loosened.txt
 </include>
 
-**Fix:** remove the entry, or change it in the central package for everyone. Until then, no Policy runs in this repository, and the agent is told so at each prompt. An [override](/docs/configuration/file#let-a-person-override-one-policy) can only be set in the central configuration too.
+**Fix:** remove the entry, or change it in the central package for everyone. Until then, no Policy runs in this repository, and the agent is told so at each prompt. An [override](/docs/configuration#let-a-person-override-one-policy) can only be set in the central configuration too.
 
 ### Files beside the central configuration
 
@@ -65,11 +65,11 @@ npx harness-kit settings sync --plugin ./acme-guardrails
 npx harness-kit config check --plugin ./acme-guardrails
 ```
 
-<include lang="text" meta='title="Output of settings sync"'>
+<include lang="text" meta='title="Output"'>
   ../../../../examples/configuration/share/plugin-sync.txt
 </include>
 
-<include lang="text" meta='title="Output of config check"'>
+<include lang="text" meta='title="Output"'>
   ../../../../examples/configuration/share/plugin-check.txt
 </include>
 

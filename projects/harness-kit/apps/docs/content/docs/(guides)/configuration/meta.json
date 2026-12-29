@@ -1,4 +1,4 @@
 {
   "title": "Configure",
-  "pages": ["file", "share", "projects", "gates", "complete"]
+  "pages": ["index", "share", "projects", "gates", "complete"]
 }

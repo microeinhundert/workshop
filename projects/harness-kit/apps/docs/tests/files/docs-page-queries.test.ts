@@ -28,7 +28,7 @@ describe('docsPageData', () => {
 
       assert.lengthOf(tabs, 2);
       assert.strictEqual(Option.getOrThrow(Array.head(guides.children)).$id, '(guides)/index.mdx');
-      assert.lengthOf(sections, 7);
+      assert.lengthOf(sections, 5);
       assert.isTrue(
         Array.every(guides.children, (node) => {
           return node.type !== 'folder';
@@ -39,12 +39,12 @@ describe('docsPageData', () => {
 
   it.effect("gives what the page's head says of it: its title, its description and its path below the site's base", () => {
     return Effect.gen(function* () {
-      const data = yield* docsPageData('getting-started/quick-start/');
+      const data = yield* docsPageData('getting-started/');
 
       assert.deepStrictEqual(data.summary, {
         description: 'From an empty folder to the first call harness-kit refuses, then into your own repository.',
-        path: 'docs/getting-started/quick-start',
-        title: 'Quick start',
+        path: 'docs/getting-started',
+        title: 'Get started',
       });
     });
   });
