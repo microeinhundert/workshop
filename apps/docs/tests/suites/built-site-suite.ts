@@ -172,7 +172,7 @@ export const builtSiteSuite = () => {
 
     it.effect('serves no data beside the files of the resource routes, which no navigation loads', () => {
       return Effect.gen(function* () {
-        const paths = ['llms.txt.data', 'llms-full.txt.data', 'sitemap.xml.data', `${SEARCH_INDEX_PATH}.data`, `markdown${samplePage().url}.md.data`];
+        const paths = ['llms.txt.data', 'llms-full.txt.data', `${SEARCH_INDEX_PATH}.data`, `markdown${samplePage().url}.md.data`];
 
         const statuses = yield* Effect.forEach(
           paths,

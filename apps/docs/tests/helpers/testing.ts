@@ -18,8 +18,6 @@ export { pageMarkdownLoader } from '#tests/helpers/loaders/page-markdown.ts';
 
 export { searchIndexLoader } from '#tests/helpers/loaders/search-index.ts';
 
-export { sitemapLoader } from '#tests/helpers/loaders/sitemap.ts';
-
 export { DESKTOP_WIDTH, measured, PHONE_WIDTH, READING_WIDTHS, scopedWidthContext } from '#tests/helpers/phone-browser.ts';
 
 export { RENDER_TIMEOUT, routeResponse } from '#tests/helpers/route-response.ts';

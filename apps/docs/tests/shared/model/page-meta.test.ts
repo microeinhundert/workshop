@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { SITE_URL, SOCIAL_CARD_ALT } from 'virtual:docs-site';
 
-import { pageMeta, sitemap } from '#src/shared/model/page-meta.ts';
+import { pageMeta } from '#src/shared/model/page-meta.ts';
 
 describe('page meta', () => {
   it("gives a docs page its title after the site's name, its description, Open Graph and card tags with the social card, and its canonical URL", () => {
@@ -86,12 +86,5 @@ describe('page meta', () => {
       content: 'website',
       property: 'og:type',
     });
-  });
-
-  it('writes a sitemap that lists every page by its absolute URL', () => {
-    assert.strictEqual(
-      sitemap(['', 'docs', 'docs/faq']),
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE_URL}</loc></url>\n<url><loc>${SITE_URL}docs</loc></url>\n<url><loc>${SITE_URL}docs/faq</loc></url>\n</urlset>\n`,
-    );
   });
 });

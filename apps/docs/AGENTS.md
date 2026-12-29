@@ -56,6 +56,10 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 
 The suites run against the fixture project and the fixture base, so they need no project's build; `tests/app/cli/assemble.test.ts` writes fixture workspaces in a temporary folder to prove that the assembler lists a second project without a change to the shell. `vite.config.ts` points the test run at the fixture with `docsSiteConfig({ framework: false, profile, … })`, the fixture's profile. A test of the registry, of the site online or of a release commit reaches no live service: `tests/app/cli/released-builds.test.ts` and `docs-drift.test.ts` answer from a stand-in on the loopback address and build with a stand-in, in a fixture git repository. The suites of a built sub-site run in each project's own tests and need Chromium.
 
+## Search engines
+
+No page of the site may be listed by a search engine. `keepOutOfSearch` (`src/app/cli/no-index.ts`) writes the `noindex` into every `.html` file of the assembled deployment, and nowhere else is it written: a sub-site is built from the commit of its release, by the shell of that commit, so a tag in the shell's own head would be missing there. Add no `robots.txt`, which would keep crawlers from reading it, and no sitemap.
+
 ## The typeface
 
 Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md), one file per Unicode subset, which also holds the colours of the root pages. The assembler copies its folder to the deployment's `fonts/` for the root pages, whose stylesheet is `src/app/cli/root.css`.

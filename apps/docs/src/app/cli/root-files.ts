@@ -1,9 +1,10 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { LATIN_FONT_FILE } from '@microeinhundert/site-look/typeface';
-import { Array, Function, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { FONTS_FOLDER } from '#src/app/cli/root-style.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
+import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
 import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 import type { SitePart } from '#src/shared/model/site-part.ts';
 
@@ -48,11 +49,6 @@ export const LLMS_FILE = 'llms.txt';
 export const NOT_FOUND_FILE = '404.html';
 
 /**
- * The name of the root's sitemap index.
- */
-export const SITEMAP_FILE = 'sitemap.xml';
-
-/**
  * Text as HTML shows it as written.
  */
 const escapeHtml = (text: string) => {
@@ -84,10 +80,11 @@ const FORWARD_ARROW = '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"
 const BACK_ARROW = '<svg class="back-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M16 10H4.5M9 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /**
- * The line at the foot of every page the assembler writes: the files coding agents read.
+ * The line at the foot of every page the assembler writes: the file coding agents start from, which links that of each
+ * project.
  */
 const footer = (basePath: string) => {
-  return `<footer><p>For coding agents: <a href="${escapeHtml(basePath)}${LLMS_FILE}">llms.txt</a> indexes every project's docs, and <a href="${escapeHtml(basePath)}${SITEMAP_FILE}">sitemap.xml</a> lists their pages.</p></footer>`;
+  return `<footer><p>For coding agents: <a href="${escapeHtml(basePath)}${LLMS_FILE}">llms.txt</a> indexes every project's docs.</p></footer>`;
 };
 
 /**
@@ -135,45 +132,49 @@ const page = ({ basePath, body, description, stylesheet, title }: RootPage) => {
 };
 
 /**
- * What an entry of the index shows: the title and description of what it links, the folder that is served in, and what
- * stands beside that folder's path.
+ * What an entry of the index shows: the title and description of what it leads to, the folder that is served in, and
+ * the line on its release, empty where it can have none.
  */
 interface IndexEntry {
-  readonly beside: string;
   readonly description: string;
   readonly folder: string;
   readonly title: string;
+  readonly version: string;
 }
 
 /**
- * An entry of the index: a title and a description as one link, and below it the path that leads there.
+ * An entry of the index. Its title is its one link, which the stylesheet stretches over the whole entry, so that a
+ * press anywhere on it follows the link and a screen reader names the link by the title alone.
  */
-const indexItem = (basePath: string, { beside, description, folder, title }: IndexEntry) => {
-  return Array.join(
-    [
-      '<li class="project">',
-      `<a class="entry" href="${escapeHtml(folderPath(basePath, folder))}">`,
-      `<h3>${escapeHtml(title)}</h3>`,
-      `<p>${escapeHtml(description)}</p>`,
-      FORWARD_ARROW,
-      '</a>',
-      `<p class="meta"><span>/${escapeHtml(folder)}/</span>${beside}</p>`,
-      '</li>',
-    ],
-    '\n',
-  );
+const indexItem = (basePath: string, { description, folder, title, version }: IndexEntry) => {
+  return Array.join(['<li class="entry">', '<div class="name">', `<h3><a href="${escapeHtml(folderPath(basePath, folder))}">${escapeHtml(title)}</a></h3>`, version, '</div>', `<p>${escapeHtml(description)}</p>`, FORWARD_ARROW, '</li>'], '\n');
 };
 
 /**
- * One documented project as an entry of the index, which links its sub-site and its `llms.txt`.
+ * The line on the release a project's docs describe, the one its pages name, and in its place, where the project's
+ * build names none, that there is none.
+ */
+const versionLine = (release: Option.Option<CoveredRelease>) => {
+  const text = Option.match(release, {
+    onNone: Function.constant('No npm release'),
+    onSome: ({ version }) => {
+      return `v${version}`;
+    },
+  });
+
+  return `<p class="version">${escapeHtml(text)}</p>`;
+};
+
+/**
+ * One documented project as an entry of the index, which leads to its sub-site.
  */
 const projectItem = (basePath: string) => {
-  return ({ description, project, title }: ProjectMetadata) => {
+  return ({ description, project, release, title }: ProjectMetadata) => {
     return indexItem(basePath, {
-      beside: `<a href="${escapeHtml(folderPath(basePath, project))}${LLMS_FILE}">llms.txt</a>`,
       description,
       folder: project,
       title,
+      version: versionLine(Option.fromUndefinedOr(release)),
     });
   };
 };
@@ -187,51 +188,28 @@ const partsSection = ({ basePath, parts }: RootFiles) => {
     onNonEmpty: (listed) => {
       const items = Array.map(listed, ({ description, path, title }) => {
         return indexItem(basePath, {
-          beside: '',
           description,
           folder: path,
           title,
+          version: '',
         });
       });
 
-      return Array.join(['<section aria-labelledby="parts">', `<div class="index-head"><h2 id="parts">${PARTS_TITLE}</h2></div>`, '<ul class="index">', ...items, '</ul>', '</section>'], '\n');
+      return Array.join(['<section aria-labelledby="parts">', `<h2 id="parts">${PARTS_TITLE}</h2>`, '<ul class="index">', ...items, '</ul>', '</section>'], '\n');
     },
   });
 };
 
 /**
- * How many projects the index lists, in words a reader counts with.
- */
-const projectCount = (count: number) => {
-  if (count === 1) {
-    return '1 project';
-  }
-
-  return `${count} projects`;
-};
-
-/**
- * The page at the root of the deployment: the documented projects as an index, each linking its sub-site and its
- * `llms.txt`, and below them the other parts of the site.
+ * The page at the root of the deployment: the documented projects as an index, each with the release its docs describe
+ * and leading to its sub-site, and below them the other parts of the site.
  */
 export const landingPage = (files: RootFiles, stylesheet: string) => {
   const { basePath, projects } = files;
   const items = Array.map(projects, projectItem(basePath));
 
   const body = Array.join(
-    [
-      '<header>',
-      `<h1>${ROOT_TITLE}</h1>`,
-      `<p class="lead">${ROOT_DESCRIPTION}</p>`,
-      '</header>',
-      '<section aria-labelledby="projects">',
-      `<div class="index-head"><h2 id="projects">Projects</h2><span class="count">${projectCount(projects.length)}</span></div>`,
-      '<ol class="index">',
-      ...items,
-      '</ol>',
-      '</section>',
-      partsSection(files),
-    ],
+    ['<header>', `<h1>${ROOT_TITLE}</h1>`, `<p class="lead">${ROOT_DESCRIPTION}</p>`, '</header>', '<section aria-labelledby="projects">', '<h2 id="projects">Projects</h2>', '<ul class="index">', ...items, '</ul>', '</section>', partsSection(files)],
     '\n',
   );
 
@@ -281,15 +259,4 @@ export const rootLlms = ({ basePath, parts, projects }: RootFiles) => {
   const section = Array.isReadonlyArrayEmpty(others) ? '' : `\n## ${PARTS_TITLE}\n\n${Array.join(others, '\n')}\n`;
 
   return `# ${ROOT_TITLE}\n\n> ${ROOT_DESCRIPTION}\n\n## Projects\n\n${Array.join(items, '\n')}\n${section}`;
-};
-
-/**
- * `sitemap.xml` at the root: a sitemap index naming the sitemap of each documented project by absolute URL.
- */
-export const rootSitemap = (projects: readonly ProjectMetadata[], basePath: string) => {
-  const entries = Array.map(projects, (project) => {
-    return `<sitemap><loc>${absoluteUrl(folderPath(basePath, project.project))}sitemap.xml</loc></sitemap>\n`;
-  });
-
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.join(entries, '')}</sitemapindex>\n`;
 };

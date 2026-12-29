@@ -51,6 +51,6 @@ export const writeSitePartBuild = Effect.fn('writeSitePartBuild')(function* (roo
       folders: [SOURCE],
       hashes,
     },
-    [`apps/${app}/dist/pages/index.html`]: '<html>Catalogue</html>',
+    [`apps/${app}/dist/pages/index.html`]: '<html><head><title>Catalogue</title></head></html>',
   });
 });

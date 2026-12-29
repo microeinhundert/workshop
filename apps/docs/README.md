@@ -1,6 +1,6 @@
 # @microeinhundert/docs
 
-The docs shell: [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index. It holds what is the same for every project's docs (routing, layout, search, page metadata, the files for search engines and coding agents, and the checks of a built site) and the assembler that serves the projects' sub-sites, and the other parts of the site, together on GitHub Pages. It is private and names no project: a project contributes its docs from `projects/<project>/apps/docs/`, and the shell finds them by that folder.
+The docs shell: [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index. It holds what is the same for every project's docs (routing, layout, search, page metadata, the files for coding agents, and the checks of a built site) and the assembler that serves the projects' sub-sites, and the other parts of the site, together on GitHub Pages. It is private and names no project: a project contributes its docs from `projects/<project>/apps/docs/`, and the shell finds them by that folder.
 
 ## Usage
 
@@ -82,7 +82,6 @@ A project's build prerenders the landing page, one page per MDX file of `content
 Every sub-site also gets:
 
 - per page, its description, Open Graph and card tags and canonical URL, and one social card for the whole sub-site, `social-card.png` (1200 by 630), rasterized from the contribution's SVG in the fonts of the machine that builds it;
-- `sitemap.xml`;
 - for coding agents, `llms.txt` (the index of its pages), `llms-full.txt` (every page in one file) and each page's Markdown at `markdown/<page URL>.md`, with embedded examples written out;
 - a "Copy Markdown" button on every docs page, and no link to an outside AI tool, which the links suite checks.
 
@@ -96,7 +95,11 @@ GitHub Pages serves a repository's site below its name, so every URL starts with
 npm run -s assemble --prefix apps/docs -- <out>
 ```
 
-assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and each other part of the site to its path, and writes the page at `/` that lists them, the root `llms.txt`, a sitemap index of the projects, `404.html` and `releases.json`, the package and version each sub-site describes. It fails when no project has built docs, and when a part is not ready.
+assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and each other part of the site to its path, and writes the page at `/` that lists them, the root `llms.txt`, `404.html` and `releases.json`, the package and version each sub-site describes. An entry of that page shows the version of its project's `project.json`, or "No npm release" where it names none, and leads to the sub-site from anywhere on it. It fails when no project has built docs, when a part is not ready, and when a page has no `<head>`.
+
+### Search engines
+
+Nothing of the site is to be found through a search engine. The assembler writes `<meta name="robots" content="noindex">` into the head of every `.html` file it deploys: its own pages, every page of a sub-site, also of one built from the commit of an older release, and the Storybook with its frame. So a build needs to know nothing of it, and there is no `robots.txt` and no sitemap: a crawler has to read a page to learn that it must not list it.
 
 ### The released version
 
@@ -155,6 +158,7 @@ Its `build` script writes the pages to `dist/pages/`, with relative links, since
 ## Limits
 
 - A remark plugin of a contribution must change the syntax tree in place. fumadocs writes a page's Markdown for agents from its source by node identity, so a plugin that returns a copy of a node garbles that Markdown without failing the build.
+- Only an HTML file can say that it is not to be listed. GitHub Pages sets no header for the others (`llms.txt`, the Markdown of the pages, `releases.json`), so a search engine that is led to one may list it.
 - The pages are React. A project's rule of plain `.ts` Effect UI views does not reach its docs app.
 - The built-site suites run at the default base path, not under the deployment's.
 - `commandLinePage` shows a flag's negated form only where the flag is on in every run that leaves it out:
