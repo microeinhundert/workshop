@@ -18,7 +18,7 @@ const layOutRepository = Effect.fn('layOutRepository')(function* () {
   const appDirectory = path.join(repository, 'apps', 'docs', 'src', 'app');
 
   yield* Effect.forEach(
-    [path.join(directory, 'src', 'app', '+types', 'root.ts'), path.join(directory, 'src', 'app', 'http', '+types', 'sitemap.ts'), path.join(directory, 'src', 'app', 'contribution.ts'), path.join(appDirectory, 'root.tsx')],
+    [path.join(directory, 'src', 'app', '+types', 'root.ts'), path.join(directory, 'src', 'app', 'http', '+types', 'llms-index.ts'), path.join(directory, 'src', 'app', 'contribution.ts'), path.join(appDirectory, 'root.tsx')],
     (file) => {
       return fileSystem
         .makeDirectory(path.dirname(file), {

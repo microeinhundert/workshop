@@ -10,7 +10,7 @@ const DOCS_URL = createGetUrl(DOCS_ROUTE);
 
 /**
  * The paths the build prerenders: the routes without parameters React Router knows (the landing page, the search
- * index, the sitemap and the files for agents), one docs page per MDX file of `content/docs/`, given by its path
+ * index and the files for agents), one docs page per MDX file of `content/docs/`, given by its path
  * relative to that folder, and the Markdown of each.
  */
 export const prerenderPaths = (staticPaths: readonly string[], contentFiles: readonly string[]): readonly string[] => {

@@ -3,16 +3,14 @@ import { builtSiteLayer, servedText } from '@microeinhundert/docs/testing';
 import { Effect } from 'effect';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
-layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for search engines, link previews and agents', (it) => {
-  it.effect('serves a sitemap with the Glossary and, for coding agents, llms.txt and the Markdown of the concepts', () => {
+layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for link previews and agents', (it) => {
+  it.effect('serves coding agents llms.txt and the Markdown of the concepts', () => {
     return Effect.gen(function* () {
-      const sitemap = yield* servedText('sitemap.xml');
       const index = yield* servedText('llms.txt');
       const full = yield* servedText('llms-full.txt');
       const markdown = yield* servedText('markdown/docs/concepts/policies-and-decisions.md');
       const page = yield* servedText('docs/concepts/policies-and-decisions/');
 
-      assert.include(sitemap, `<loc>${SITE_URL}docs/glossary</loc>`);
       assert.include(index, `(${SITE_URL}markdown/docs/concepts/policies-and-decisions.md)`);
       assert.include(full, '# Policies and Decisions');
       assert.match(markdown, /^# Policies and Decisions\n/u);
