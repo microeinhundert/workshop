@@ -28,10 +28,10 @@ const DARK_SECOND = 16.25;
 const LOOK_WIDTH = 640;
 
 /**
- * White as a request writes it: every channel of the colour full.
+ * White as a request writes it, at half of the full colour: the full one burns the deck's texture out.
  */
-const WHITE = Record.fromIterableWith(['R', 'G', 'B'], (channel) => {
-  return [channel, 1];
+const SOFT_WHITE = Record.fromIterableWith(['R', 'G', 'B'], (channel) => {
+  return [channel, 0.5];
 });
 
 /**
@@ -39,7 +39,7 @@ const WHITE = Record.fromIterableWith(['R', 'G', 'B'], (channel) => {
  */
 const OPEN_BEAM = {
   Color: {
-    Values: [WHITE],
+    Values: [SOFT_WHITE],
   },
   RotatingGobo: null,
   RotatingGoboAngle: null,
