@@ -45,6 +45,7 @@ body:has(> * .sheet) {
 .sheet-name {
   font: var(--lead-font);
   font-stretch: var(--lead-width);
+  letter-spacing: var(--lead-spacing);
   margin: 0;
   text-box: trim-both cap alphabetic;
 }
@@ -55,6 +56,7 @@ body:has(> * .sheet) {
   display: grid;
   font: var(--text-font);
   gap: var(--space-within);
+  letter-spacing: var(--text-spacing);
   max-inline-size: 36rem;
 
   & > p {
@@ -96,6 +98,7 @@ body:has(> * .sheet) {
   display: flex;
   flex-wrap: wrap;
   font: var(--text-font);
+  letter-spacing: var(--text-spacing);
 }
 
 .sheet-token-name,
@@ -115,6 +118,7 @@ body:has(> * .sheet) {
 
 .sheet-measured {
   font: var(--text-font);
+  letter-spacing: var(--text-spacing);
   margin: 0;
 }
 
@@ -206,6 +210,7 @@ body:has(> * .sheet) {
 
   & > figcaption {
     font: var(--text-font);
+    letter-spacing: var(--text-spacing);
   }
 }
 

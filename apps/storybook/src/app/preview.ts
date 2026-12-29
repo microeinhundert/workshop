@@ -182,7 +182,7 @@ const beforeStory = ({ ground, styles }: ContributorPreview) => {
         yield* emulateInBrowser(features);
       }
 
-      return mountedStyles(String.concat(groundStyles(ground), styles));
+      return yield* mountedStyles(String.concat(groundStyles(ground), styles));
     }).pipe(Effect.runPromise);
   };
 };

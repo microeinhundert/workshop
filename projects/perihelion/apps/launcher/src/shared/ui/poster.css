@@ -50,6 +50,7 @@
   display: flex;
   font: var(--display-font);
   font-stretch: var(--display-width);
+  font-variation-settings: var(--display-cut);
   gap: var(--display-figure-gap);
   letter-spacing: var(--display-spacing);
 

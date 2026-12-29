@@ -141,7 +141,7 @@ export const Type = meta.story({
     return (
       <TokenSheet
         groups={groupsOn('type')}
-        lead={['One face in five steps.', 'A smaller step is wider and more open.']}
+        lead={['One face in five steps.', 'The smaller a step, the wider it is.']}
         place="beside"
         show={({ name, tokens }) => {
           return (

@@ -19,15 +19,15 @@ interface WindowSize {
 }
 
 /**
- * How large the letters of the Mac's face are, in parts of their size: how far its line reaches over the letters' feet
+ * How large the letters of the typeface are, in parts of their size: how far its line reaches over the letters' feet
  * and how high it is, a small letter with a stem, a capital, and what hangs below the line.
  */
 const FACE = {
-  ascent: 0.952,
-  capital: 0.705,
-  hang: 0.2,
-  line: 1.193,
-  stem: 0.74,
+  ascent: 0.928,
+  capital: 0.711,
+  hang: 0.213,
+  line: 1.172,
+  stem: 0.751,
 };
 
 /**
