@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
 import { hermeticGit } from '@microeinhundert/git/testing';
+import { printedBy } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -17,19 +18,33 @@ import { stageStyle } from '#tests/helpers/laid-out-project.ts';
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Comments command', (it) => {
-  it.effect('counts what it finds in Source/ and Shaders/ by rule, without failing on it', () => {
+  it.effect('fails on the layout of the comments in Source/ and Shaders/, and lists nothing else', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
       const result = yield* runComments(root, []);
       const printed = yield* TestConsole.logLines;
 
-      assertSuccess(result, undefined);
-      assert.deepStrictEqual(printed, [
-        'comments: 4 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:',
-        '  doc-form: 2, 2 of them settled by --fix',
-        '  missing-doc: 2',
-        '  --fix writes no C#: the comments of a .cs file are written by hand',
-      ]);
+      assert.deepStrictEqual(printed, [`Shaders/Bars.ush:1 ${ONE_LINE}`, `Source/Perihelion/Bars.h:1 ${ONE_LINE}`]);
+      assertFailure(
+        result,
+        CommentFindingsReported.make({
+          count: 2,
+          message: 'comments: 2 problems in 2 of 4 files, listed above; `npm run -s comments -- --fix <files>` settles 2 of them.',
+        }),
+      );
+    });
+  });
+
+  it.effect('counts what else it finds in Source/ and Shaders/ by rule, without failing on it', () => {
+    return Effect.gen(function* () {
+      const root = yield* carelessStage;
+
+      yield* Effect.result(runComments(root, ['--fix', 'Source', 'Shaders']));
+
+      const { logLines, value } = yield* printedBy(runComments(root, []));
+
+      assertSuccess(value, undefined);
+      assert.deepStrictEqual(logLines, ['comments: 2 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:', '  missing-doc: 2']);
     });
   });
 

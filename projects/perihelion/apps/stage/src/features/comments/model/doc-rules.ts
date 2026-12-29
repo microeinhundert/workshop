@@ -212,7 +212,7 @@ export const wideComments = (commented: CommentedSource): readonly CommentFindin
 export const unbalancedComments = (commented: CommentedSource): readonly CommentFinding[] => {
   const findings = wrapFindings(commented, {
     linesIn: strayEnds,
-    message: 'the last line of the paragraph is shorter than half its widest line: `npm run comments -- --fix` balances the lines.',
+    message: 'the last line of the paragraph is shorter than half its widest line: break the lines at about one width.',
     rule: 'comment-balance',
   });
 

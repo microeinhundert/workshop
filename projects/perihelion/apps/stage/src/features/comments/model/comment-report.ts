@@ -1,6 +1,6 @@
 import { Array, Option, pipe, Record, String } from 'effect';
 
-import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
+import { type CommentFinding, isOfLayout } from '#src/features/comments/model/comment-finding.ts';
 import { counted } from '#src/shared/model/counted.ts';
 
 /**
@@ -17,6 +17,18 @@ export interface CheckedFile {
 export const allFindings = (files: readonly CheckedFile[]): readonly CommentFinding[] => {
   return Array.flatMap(files, ({ findings }) => {
     return findings;
+  });
+};
+
+/**
+ * The files checked with only what is wrong in the layout of their comments.
+ */
+export const withLayoutAlone = (files: readonly CheckedFile[]): readonly CheckedFile[] => {
+  return Array.map(files, ({ file, findings }) => {
+    return {
+      file,
+      findings: Array.filter(findings, isOfLayout),
+    };
   });
 };
 
@@ -67,20 +79,6 @@ export const failureMessage = (files: readonly CheckedFile[], fixArguments: stri
 };
 
 /**
- * How much a rule finds, and how much of it `--fix` settles.
- */
-const ruleLine = (rule: string, findings: readonly CommentFinding[]) => {
-  const count = `  ${rule}: ${Array.length(findings)}`;
-  const fixable = fixableAmong(findings);
-
-  if (fixable === 0) {
-    return count;
-  }
-
-  return `${count}, ${fixable} of them settled by --fix`;
-};
-
-/**
  * What a check that only counts says of the whole source: how much is wrong,
  * with the command that lists it, and a line for each rule, by its name.
  */
@@ -94,14 +92,10 @@ export const summaryLines = (files: readonly CheckedFile[]): readonly string[] =
     }),
     Record.toEntries,
     Array.map(([rule, ofRule]) => {
-      return ruleLine(rule, ofRule);
+      return `  ${rule}: ${Array.length(ofRule)}`;
     }),
     Array.sort(String.Order),
   );
 
-  return [
-    `comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, counted and not failed on; \`npm run -s comments -- Source Shaders\` lists them:`,
-    ...rules,
-    '  --fix writes no C#: the comments of a .cs file are written by hand',
-  ];
+  return [`comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, counted and not failed on; \`npm run -s comments -- Source Shaders\` lists them:`, ...rules];
 };

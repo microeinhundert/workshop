@@ -1,8 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { printedBy } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, Record, String } from 'effect';
+import { Effect, FileSystem, Path, Record, String } from 'effect';
 
+import { CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { DOCUMENTED, runComments, stageRepository } from '#tests/helpers/careless-stage.ts';
 
 /**
@@ -63,16 +65,24 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('says in the count of the whole source that the comments of C# are written by hand', () => {
+  it.effect('fails on the layout in a check of the whole source too, and does not say that --fix would settle it', () => {
     return Effect.gen(function* () {
       const root = yield* stageRepository({
         'Shaders/Beats.ush': DOCUMENTED,
         'Source/Stage.Target.cs': '/// <summary>The stage.</summary>\npublic class Stage\n{\n}\n',
       });
 
-      const { logLines } = yield* printedBy(runComments(root, []));
+      const { logText, value } = yield* printedBy(runComments(root, []));
 
-      assert.deepStrictEqual(Array.drop(logLines, 1), ['  doc-form: 1', '  --fix writes no C#: the comments of a .cs file are written by hand']);
+      assertFailure(
+        value,
+        CommentFindingsReported.make({
+          count: 1,
+          message: 'comments: 1 problem in 1 of 2 files, listed above.',
+        }),
+      );
+      assert.include(logText, 'Source/Stage.Target.cs:1 doc-form: ');
+      assert.notInclude(logText, '--fix');
     });
   });
 });
