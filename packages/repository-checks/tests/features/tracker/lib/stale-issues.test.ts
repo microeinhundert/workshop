@@ -164,7 +164,7 @@ layer(NodeServices.layer)('printStaleIssues', (it) => {
         blockers: offline,
       });
 
-      const expected = 'GitHub could not be read, so nothing is known of its issues: gh failed with exit code 1.\nerror connecting to api.github.com';
+      const expected = 'GitHub could not be read: gh failed with exit code 1.\nerror connecting to api.github.com';
 
       assert.deepStrictEqual([ofIssues, ofPulls, ofBlockers], [expected, expected, expected]);
     });
