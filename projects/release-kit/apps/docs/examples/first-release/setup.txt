@@ -1,0 +1,3 @@
+Set up the environment `widgets/prod`: it accepts tag @acme/widgets@*, branch main, with no required reviewers.
+Turned on immutable releases.
+The repository has no secret `NPM_TOKEN`: add it as a repository or organization secret (release-kit never writes secrets).

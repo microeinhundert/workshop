@@ -1,0 +1,2 @@
+retired-name: docs/refunds.md:1 holds the retired name "paygate".
+Fix: Use the name that replaced it.

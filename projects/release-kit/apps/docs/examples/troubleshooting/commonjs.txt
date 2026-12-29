@@ -1,0 +1,6 @@
+(node:4242) Warning: Failed to load the ES module: /work/acme/release.config.ts. Make sure to set "type": "module" in the nearest package.json file or use the .mjs extension.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ERROR
+  The release configuration /work/acme/release.config.ts could not be loaded: SyntaxError: Cannot use import statement outside a module.
+Fix: Make /work/acme/release.config.ts load (a JSON file holds one JSON object; a TypeScript file default-exports `defineConfig({ … })` and imports only what resolves from its folder), then run `release-kit plan --config <path>` until it passes.

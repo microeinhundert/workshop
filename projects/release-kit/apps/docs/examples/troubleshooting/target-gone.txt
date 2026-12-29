@@ -1,0 +1,11 @@
+## Release plan of widgets-app
+
+- @acme/widgets 1.3.0 (npm) into prod under `latest`
+
+### Notices
+
+- @acme/widgets-app 1.4.0 is not published: its draft GitHub Release on @acme/widgets-app@1.4.0 lacks widgets-app-1.4.0-macos-arm64.tar.gz, and the configuration has no target of @acme/widgets-app any more. Put its files target back until the version is released, or give it up with a manual run’s `reject` input `@acme/widgets-app@1.4.0`.
+
+### Approval
+
+- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)

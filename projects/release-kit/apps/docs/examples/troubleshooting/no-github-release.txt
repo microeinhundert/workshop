@@ -1,0 +1,3 @@
+ERROR
+  The token sees no GitHub Release on @acme/widgets-app@1.4.0, draft or published, so there is nothing to attach the files of @acme/widgets-app 1.4.0 to.
+Fix: Use the token of an account that may push to the repository, since GitHub shows drafts to nobody else. Where the draft was deleted, rerun the run that tagged @acme/widgets-app@1.4.0, which drafts it again. GitHub reruns no run older than 30 days: release a new version then, and give this one up where that is still possible. Then run the command again.

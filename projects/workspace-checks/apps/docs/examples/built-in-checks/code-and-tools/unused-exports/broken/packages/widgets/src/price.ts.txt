@@ -1,0 +1,5 @@
+export const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+export const parsePrice = (text: string) => Math.round(Number(text.slice(1)) * 100);
+
+export const FREE = 0;

@@ -1,0 +1,13 @@
+## Status of widgets
+
+### `@acme/widgets`
+
+- `prod` (dist-tag `latest`): intended 1.4.0, current 1.4.0
+
+### Approval
+
+- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)
+
+### Settings
+
+- GitHub settings drifted from what `release-kit setup` makes: immutable releases are off.

@@ -1,0 +1,28 @@
+{
+  "checks": [
+    {
+      "id": "broken-link",
+      "options": {
+        "extensions": [
+          ".md"
+        ],
+        "repositoryUrls": [],
+        "skip": []
+      },
+      "use": "broken-link",
+      "millis": 1.5,
+      "violations": [
+        {
+          "entry": "broken-link",
+          "fix": "Fix the link or the file name.",
+          "message": "README.md:1 links to docs/guide.md, which does not exist (docs/guide.md).",
+          "subject": "README.md links docs/guide.md"
+        }
+      ]
+    }
+  ],
+  "notRun": [
+    "location"
+  ],
+  "config": "/work/acme/workspace-checks.config.ts"
+}

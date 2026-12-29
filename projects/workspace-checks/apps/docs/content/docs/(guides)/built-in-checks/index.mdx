@@ -1,0 +1,51 @@
+---
+title: Choose your Checks
+description: Find the built-in Check for a problem you have, and turn it on.
+---
+
+workspace-checks has thirteen built-in Checks. None runs until you add an entry for it. Find the problem you want to catch:
+
+| What goes wrong                | Check                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| A Markdown link is dead        | [`broken-link`](/docs/built-in-checks/files-and-links#broken-link)      |
+| Nothing uses an export         | [`unused-exports`](/docs/built-in-checks/code-and-tools#unused-exports) |
+| A package is in a wrong folder | [`location`](/docs/built-in-checks/workspaces#location)                 |
+| A package is inside another    | [`nesting`](/docs/built-in-checks/workspaces#nesting)                   |
+| A package has a wrong name     | [`name`](/docs/built-in-checks/workspaces#name)                         |
+| Shared code needs private code | [`dependency`](/docs/built-in-checks/workspaces#dependency)             |
+| All main files are `index.ts`  | [`entry-module`](/docs/built-in-checks/workspaces#entry-module)         |
+| A project has no README        | [`project-files`](/docs/built-in-checks/files-and-links#project-files)  |
+| A shared file names a project  | [`mention`](/docs/built-in-checks/names#mention)                        |
+| An old name comes back         | [`retired-name`](/docs/built-in-checks/names#retired-name)              |
+| The repository's name spreads  | [`repository-name`](/docs/built-in-checks/names#repository-name)        |
+| MCP servers of agents differ   | [`mcp-parity`](/docs/built-in-checks/code-and-tools#mcp-parity)         |
+| The version of `vite` drifts   | [`vite-plus-pins`](/docs/built-in-checks/code-and-tools#vite-plus-pins) |
+
+`broken-link` and `unused-exports` need no description of your repository, so they are good ones to start with.
+
+## Turn one on
+
+Add an entry to `checks`:
+
+```ts title="workspace-checks.config.ts"
+{ id: 'broken-link', use: 'broken-link' },
+```
+
+Then see what it finds, without failing on it and without changing the baseline:
+
+```bash
+npx workspace-checks explain --check broken-link
+```
+
+Fix the Violations, or [record them in the baseline](/docs/baseline).
+
+## Shared packages and projects
+
+Several Checks tell two kinds of package apart:
+
+- A **shared package** serves the whole repository, such as `packages/widgets`.
+- A **project** is a folder with packages of its own, such as `projects/billing`, which holds `projects/billing/packages/invoices`.
+
+If your repository has no projects, `dependency`, `mention` and `project-files` have nothing to report.
+
+[Built-in Checks](/docs/reference/checks) in the API reference lists every option with its type and default.

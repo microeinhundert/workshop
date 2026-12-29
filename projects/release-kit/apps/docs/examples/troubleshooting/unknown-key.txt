@@ -1,0 +1,4 @@
+ERROR
+  The release configuration /work/acme/release.config.ts is invalid: it does not decode as a release configuration (Expected no excess property
+  at ["lanes"]["prod"]["aproval"]).
+Fix: Correct /work/acme/release.config.ts, then run `release-kit plan --config <path>` until it passes.

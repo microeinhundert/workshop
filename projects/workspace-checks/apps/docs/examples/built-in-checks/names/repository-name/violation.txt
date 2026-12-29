@@ -1,0 +1,2 @@
+repository-name: docs/setup.md:1 names the repository "acme-shop" outside its listed places.
+Fix: Say "the repository", or list the file with its reason in names.repository.places of workspace-checks.config.ts, so a rename stays a small change.

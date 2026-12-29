@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
+import { keywordsOf, propertiesOf } from '@microeinhundert/docs/generators';
 import { guideText, PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
-import { Array, Effect, pipe, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Record, String } from 'effect';
 
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
 import { docsPages } from '#tests/helpers/docs-files.ts';
@@ -25,13 +26,39 @@ layer(PrintedReference.layer, {
     });
   });
 
-  it.effect('give every built-in constructor a section of the built-in Checks guide', () => {
+  it.effect('give every built-in constructor a section with its example and options, which the table of problems links to', () => {
     return Effect.gen(function* () {
       const printedReference = yield* PrintedReference;
-      const guide = yield* guideText('(guides)/built-in-checks.mdx');
+      const table = yield* guideText('(guides)/built-in-checks/index.mdx');
 
-      const missing = Array.filter(printedReference.checks, (check) => {
-        return !pipe(guide, String.includes(`\n### \`${check.name}\`\n`));
+      const guides = yield* Effect.forEach(
+        ['workspaces', 'names', 'files-and-links', 'code-and-tools'],
+        (page) => {
+          return guideText(`(guides)/built-in-checks/${page}.mdx`);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const sections = pipe(guides, Array.flatMap(String.split('\n### ')));
+
+      const missing = Array.flatMap(printedReference.checks, ({ name, options }) => {
+        const section = pipe(Array.findFirst(sections, String.startsWith(`\`${name}\`\n`)), Option.getOrElse(Function.constant('')));
+
+        const sought = Array.map(Record.keys(propertiesOf(keywordsOf(options))), (option) => {
+          return `\`${option}\``;
+        });
+
+        const absent = Array.filter([...sought, `/${name}/violation.txt`], (text) => {
+          return !pipe(section, String.includes(text));
+        });
+
+        if (pipe(table, String.includes(`#${name})`))) {
+          return absent;
+        }
+
+        return [...absent, `a row for ${name}`];
       });
 
       assert.deepStrictEqual(missing, []);

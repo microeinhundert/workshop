@@ -1,0 +1,5 @@
+ERROR
+  workspace-checks check found 1 new Violation and 0 stale baseline entries.
+
+broken-link: README.md:1 links to docs/guide.md, which exists (docs/guide.md) but is not tracked by git.
+Fix: Add it with `git add`, since a file git does not track is left out of every commit.

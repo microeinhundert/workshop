@@ -1,0 +1,3 @@
+links: README.md:1 links to docs/guide.md, which does not exist (docs/guide.md).
+Fix: Fix the link or the file name. Moved pages are listed in docs/moved.md.
+See docs/writing.md.

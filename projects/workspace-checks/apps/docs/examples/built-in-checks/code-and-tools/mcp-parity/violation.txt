@@ -1,0 +1,5 @@
+mcp-parity: The MCP server `docs` starts differently in .mcp.json and .codex/config.toml, so the two agents run different servers.
+Fix: Give `docs` the same address, command and arguments in .mcp.json and .codex/config.toml.
+
+mcp-parity: The MCP server `tickets` is declared in .mcp.json but not in .codex/config.toml, so the two agents see different servers.
+Fix: Declare `tickets` in .codex/config.toml as .mcp.json declares it, or remove it from .mcp.json.

@@ -1,0 +1,3 @@
+ERROR
+  release-kit cannot plan widgets's prerelease train: `@acme/widgets` has no stable version on the registry, and npm makes a package's first version `latest`, so the `next` train would publish a prerelease as `latest`: release a stable version of it first, or remove `prerelease` from the configuration.
+Fix: Release a stable version of each package named first, or end the train by removing `prerelease` from the configuration, then run release-kit again.

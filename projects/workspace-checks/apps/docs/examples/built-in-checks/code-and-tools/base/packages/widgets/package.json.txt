@@ -1,0 +1,6 @@
+{
+  "name": "@acme/widgets",
+  "exports": {
+    ".": "./src/widgets.ts"
+  }
+}

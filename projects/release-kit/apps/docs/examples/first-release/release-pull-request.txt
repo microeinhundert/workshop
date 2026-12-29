@@ -1,0 +1,7 @@
+Merging this pull request releases widgets: the versions and changelog entries below. release-kit rewrites it from the default branch on every run while widgets has pending changesets.
+
+## @acme/widgets 1.4.0
+
+### Minor Changes
+
+- 3f9c2ab: Widgets come in two sizes.

@@ -1,0 +1,5 @@
+acme/widgets, @acme/widgets-app@1.4.0 at 3f9c2ab, draft; 1 of 2 files is missing.
+
+ERROR
+  `widgets-app-1.4.0-macos-arm64.tar.gz` is 3 GiB as it would be uploaded, and GitHub takes only files under 2 GiB.
+Fix: Attach less, or split it into several release files, then run release-kit again.

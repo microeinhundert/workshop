@@ -1,72 +1,69 @@
 ---
 title: The command line
-description: What each workspace-checks command does, the flags they share, and what the exit codes mean.
+description: Every workspace-checks command, the flags they share, and what each exit code means.
 ---
 
-Run every command from inside the repository with `npx workspace-checks <command>`. [Command line](/docs/reference/cli) in the API reference lists every flag.
+Run each command with `npx workspace-checks`, from any folder of your repository.
 
 ## The commands
 
-| Command          | What it does                                                                                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check`          | Runs the Checks and compares their Violations with the baseline. It prints a one-line summary when nothing is new or stale, and otherwise each new Violation and each stale entry with its fix. Run it in CI.                  |
-| `baseline sync`  | Writes the baseline the current Violations make, and prints how many entries it added and removed.                                                                                                                             |
-| `baseline check` | Fails when the baseline differs from what `baseline sync` would write, its entries or its order. `check` covers it.                                                                                                            |
-| `config check`   | Loads the configuration with its `extend` chain and decodes every entry, running none.                                                                                                                                         |
-| `explain`        | Runs each entry and prints how it is built (its constructor and decoded options, or written in code), its Violations before the baseline and its time, then the entries `--check` left out. Use it to see why a Check reports. |
+| Command          | What it does                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `check`          | Runs the Checks and fails on a new Violation or a stale baseline entry. This is the one for CI.                |
+| `explain`        | Shows the options each Check runs with, everything it finds and how long it takes. Never fails on a Violation. |
+| `config check`   | Reads the configuration and runs nothing.                                                                      |
+| `baseline sync`  | Writes the baseline from what the Checks find.                                                                 |
+| `baseline check` | Fails if `baseline sync` would change the baseline. `check` does this too.                                     |
 
-A passing `check` prints:
+## The flags
 
-```text
-workspace-checks check passed: 4 Checks ran, 3 Violations found, every one in the baseline.
+| Flag              | Commands                                              | What it does                                  |
+| ----------------- | ----------------------------------------------------- | --------------------------------------------- |
+| `--check <id>`    | `check`, `explain`, `baseline sync`, `baseline check` | Runs only this entry. Repeat it for more.     |
+| `--json`          | `check`, `explain`                                    | Prints the result as JSON on standard output. |
+| `--config <file>` | All                                                   | Uses this configuration file.                 |
+| `--root <folder>` | All                                                   | Checks the repository in this folder.         |
+
+[Command line](/docs/reference/cli) in the API reference has the usage of each command and the global flags, such as `--help`.
+
+## See what a Check does
+
+When you wonder why a Check reports something, or why it does not, ask `explain`:
+
+```bash
+npx workspace-checks explain --check broken-link
 ```
 
-`explain` shows each entry's options with their defaults filled in:
+<include lang="text" meta='title="Output"'>
+  ../../../examples/command-line/explained.txt
+</include>
 
-```text
-$ npx workspace-checks explain --check broken-link
-workspace-checks explain: 1 Check of /work/acme/workspace-checks.config.ts
+It prints the options with their defaults filled in, and the Violations the baseline hides from `check`.
 
-broken-link (broken-link {"skip":[]}): 1 Violation in 1.5 ms
-  broken-link: README.md:3 links to docs/guide.md, which does not exist (docs/guide.md).
-  Fix: Fix the link or the file name.
+For a script or an agent, add `--json`:
 
-Not run: location, name, dependency, project-files
-```
+<include lang="json" meta='title="Output"'>
+  ../../../examples/command-line/explained-json.txt
+</include>
 
-## The flags they share
-
-- `--config <file>` uses another configuration file. Every command takes it.
-- `--root <folder>` checks the repository at that folder, instead of the one of the working directory.
-- `--check <id>` runs only that entry's Check and compares only its part of the baseline; repeat it for more. `check`, `baseline sync`, `baseline check` and `explain` take it. An id no entry has fails the command and names the ids there are, rather than running nothing and passing.
-- `--json` prints the result as one JSON value on standard output, and only the summary on standard error. `check` and `explain` take it.
-
-### The shape of `--json`
-
-`check --json` prints one object, which `CheckReportSchema` of `@microeinhundert/workspace-checks` decodes:
-
-- `ran`: the ids of the Checks that ran, in the order of their entries;
-- `violations`: every Violation the Checks found, recorded or not;
-- `newViolations`: the Violations the baseline does not record, which fail the run;
-- `staleEntries`: the baseline entries no Violation matches any more, which fail the run until the baseline drops them;
-- `unsorted`: whether the baseline records exactly the Violations found but in another order than `baseline sync` writes, which fails the run until a sync rewrites it.
-
-`explain --json` prints `config`, the configuration file it loaded, `checks`, each run entry with how it is built, its Violations and its time, and `notRun`, the ids of the configured entries that `--check` left out.
+`millis` is how long the Check took, and `notRun` lists the entries that `--check` left out.
 
 ## Exit codes
 
-| Code | When                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | The command passed.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `1`  | `check` found a new Violation, a stale baseline entry or a baseline in another order than `baseline sync` writes, or `baseline check` found the baseline stale.                                                                                                                                                                                                                                     |
-| `2`  | The command could not check the repository: a usage error, a configuration that cannot be found, loaded or decoded, an unknown `--check` id, a file a Check cannot read, git failing, or anything that went wrong unexpectedly. `--help`, `--version`, `--completions` and a declined `--wizard` exit with `2` too: they print their answer without checking, so a gate never reads them as a pass. |
+| Code | When                                                                                                                                                                             |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | The command passed.                                                                                                                                                              |
+| `1`  | `check` found a new Violation, a stale baseline entry or a baseline in the wrong order, or `baseline check` found that `baseline sync` would change it.                          |
+| `2`  | The command could not do its work: a wrong flag, a configuration or baseline it cannot read, an unknown id, a missing file, or git failing. Also after `--help` and `--version`. |
 
-A gate can tell findings (`1`) from a run that could not check at all (`2`). Every failure prints its message and a `Fix:` line on standard error:
+`--help` and `--version` print their answer and exit with `2`, so that a script never takes them for a passed check.
 
-```text
-The workspace-checks configuration /work/acme/workspace-checks.config.ts is invalid: the options of broken-link do not decode (Expected no excess property
-  at ["skipp"]).
-Fix: Correct /work/acme/workspace-checks.config.ts, then run `workspace-checks config check` until it passes.
+## Move the cache
+
+To start faster, workspace-checks keeps compiled code in its own folder in `node_modules`, below `node_modules/.cache`. To keep it elsewhere, set `NODE_COMPILE_CACHE` to a folder:
+
+```bash
+NODE_COMPILE_CACHE=/tmp/node-cache npx workspace-checks check
 ```
 
-A configuration whose loading does not finish within 5 seconds, or that throws while it loads, fails with `2` too, so a configuration that hangs never holds up CI.
+If the folder cannot be written, the command runs without the cache.

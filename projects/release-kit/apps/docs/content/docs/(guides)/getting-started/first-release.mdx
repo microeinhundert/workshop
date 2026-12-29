@@ -1,140 +1,126 @@
 ---
 title: Your first release
-description: Write release.config.ts and the release workflow, then take one npm version from a changeset to npm.
+description: Connect a repository to GitHub and npm, and take one version from a merged pull request to your users.
 ---
 
-By the end of this page, a merged pull request turns into a version of `@acme/widgets` on npm, tagged, with its GitHub Release and its changelog. Replace `@acme/widgets` with the package you release.
+At the end of this page, `@acme/widgets` has a version on npm, with a git tag, a GitHub Release and a changelog.
 
-<Callout title="Before you start">release-kit and Changesets are [installed](/docs/getting-started/installation), and you are an admin of the repository, signed in to the GitHub command line (`gh auth login`) and to npm (`npm login`) on your machine.</Callout>
+This page changes real things: from step 3 on, it changes your GitHub repository, and the last step publishes to npm. A published version cannot be taken back.
 
-## Set it up and release
+<Callout title="Before you start">
+
+- The repository is set up as in [Get started](/docs/getting-started), and it is on GitHub.
+- You are an admin of it, and signed in to the [GitHub command line](https://cli.github.com) (`gh auth login`).
+- You are signed in to npm (`npm login`), with two-factor authentication on your account, and use npm 11.21 or later (`npm install --global npm@^11.21.0`).
+
+</Callout>
 
 <Steps>
 <Step>
 
-### Declare the Project
+## Let release-kit start your tests
 
-Create `release.config.ts` at the repository root:
+`release.config.ts` names `ci.yml` under `verify`. If you have no such workflow, this one runs the tests of every package:
 
-<include meta='title="release.config.ts"'>../../../../examples/getting-started/release.config.ts</include>
+<include lang="yaml" meta='title=".github/workflows/ci.yml"'>
+  ../../../../examples/first-release/ci.yml
+</include>
 
-- `name` names the Project. Its release pull request's branch is `changeset-release/widgets`, and its lanes' GitHub environments are `widgets/<lane>`.
-- `lanes` declares one lane, `prod`, fed by versioned releases (`source: 'release'`). npm carries `prod` under the `latest` dist-tag.
-- `targets` ships the workspace `@acme/widgets` to npm.
-- `verify` names the workflow that must succeed on the release commit before anything ships.
-
-Node imports the file with its types stripped, so write only TypeScript that Node can strip (no enums, namespaces or parameter properties) and import only what Node resolves. A configuration that does not finish loading within 5 seconds, such as a module that awaits forever, fails as unloadable instead of holding the job.
+If you have one, add `workflow_dispatch:` to its `on:` block. release-kit starts the workflow by hand when it has not run on the commit you release.
 
 </Step>
 <Step>
 
-### Let release-kit start your CI workflow
+## Add your release workflow
 
-release-kit reuses a successful run of the `verify` workflow on the release commit, waits for one that is still running, and otherwise starts one. It starts it with `workflow_dispatch`, so `ci.yml` must accept that event:
+<include lang="yaml" meta='title=".github/workflows/release.yml"'>
+  ../../../../examples/first-release/release.yml
+</include>
 
-```yaml title=".github/workflows/ci.yml"
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
-```
-
-The branch may have moved on since the release commit, so release-kit starts the run on a temporary tag at that exact commit (`release-kit/verify/<run id>`) and deletes the tag when the job ends. The run therefore has a tag ref, and a tag ruleset that blocks creating tags breaks it. This is why the release workflow's caller grants `actions: write` and `contents: write`.
+It runs on every push to `main` and calls the workflow that `release-kit workflow` wrote. The inputs are for the days you [roll back](/docs/operate/deploy-and-roll-back) or [give a version up](/docs/operate/approve-and-reject); you leave them empty until then. Commit both files, but do not push yet.
 
 </Step>
 <Step>
 
-### Add the release workflow
+## Let the workflow publish (npm)
 
-Create `.github/workflows/release.yml`. It runs on every push to `main` and on a manual run, and calls release-kit's reusable workflow, `.github/workflows/release-kit.yml`, with your configuration:
+**If npm has the package already**, add a trusted publisher, which needs no token. On npmjs.com, open the package's settings and add one for GitHub Actions:
 
-<include meta='title=".github/workflows/release.yml"'>../../../../examples/getting-started/release.yml</include>
+- Name your repository and the workflow file `release.yml`, and leave the environment empty.
+- Turn on **Allow npm dist-tag**, with which release-kit points `latest` at the right version.
 
-The reusable workflow ships in the `@microeinhundert/release-kit` package, and your repository keeps a copy of it. Write it now and commit it with `release.yml`, so the first run finds it:
+**If the package is new**, npm has no settings page for it yet. Create an npm token that may publish and move dist-tags, and store it as the repository secret `NPM_TOKEN`:
 
 ```bash
-npx release-kit workflow
+gh secret set NPM_TOKEN
 ```
 
-It writes `.github/workflows/release-kit.yml` and needs no token; `release-kit setup`, in a later step, writes it too. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
-
-The jobs run on GitHub-hosted runners. To run them on a runner of your own, pass its labels as JSON in the call's `runs-on` input, such as `runs-on: '["self-hosted", "linux"]'`. The publish and deploy jobs stay on a GitHub-hosted runner either way, since npm's trusted publishing and provenance work on no other, and a [release file](/docs/targets/files) that names a runner is built on that one. A runner of your own needs git, bash, `tar` and the GitHub CLI (`gh`) besides what Node.js needs.
-
-The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs:
-
-| Job        | Permissions it asks for                                                         | What for                                                                                                                               |
-| ---------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| plan       | `contents: write`, `deployments: read`, `pages: read`                           | Reads the repository, its tags, Deployments and GitHub Pages settings. `contents: write` is needed only to list draft releases.        |
-| release-pr | `contents: write`, `pull-requests: write`                                       | Pushes the release pull request's branch and opens or updates the pull request.                                                        |
-| verify     | `actions: write`, `contents: write`                                             | Starts and reads the verify workflow's run, on a temporary tag it makes and deletes.                                                   |
-| build      | `contents: read`, `deployments: read`, `pages: read`                            | Builds the tarball, the site and the release files that name no runner; writes nothing.                                                |
-| files      | `contents: read`, `deployments: read`                                           | Builds the release files that name a runner of their own, one job per target and runner; writes nothing. Skipped where there are none. |
-| publish    | `contents: read`, `deployments: read`, `id-token: write`, `attestations: write` | Trusted publishing to npm, and attestations of the artifacts it staged.                                                                |
-| release    | `contents: write`, `deployments: read`                                          | Tags each release, drafts its GitHub Release and attaches its files; publishes the release of a Pages site.                            |
-| deploy     | `contents: write`, `deployments: write`, `id-token: write`                      | Records the lanes' Deployments, publishes the drafts that are approved and have every release file, and moves dist-tags.               |
-| pages      | `contents: read`, `deployments: write`, `id-token: write`, `pages: write`       | Deploys a Pages target's site to GitHub Pages.                                                                                         |
-
-Each job runs the release-kit command of its stage, such as `release-kit job files` in the files job. You never run these by hand. Only the publish, release and deploy jobs read the npm secret.
-
-The call takes these inputs, and the secret `NPM_TOKEN` (or the secret a target's `secrets.npmToken` names, passed by `secrets: inherit`):
-
-| Input                       | Meaning                                                                                                                                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config`                    | The Project's `release.config.ts`, relative to the repository root. Required.                                                                                                     |
-| `setup`                     | A command run after `npm ci` and before release-kit, such as the build of a release-kit workspace.                                                                                |
-| `build-setup`               | A command run after `setup`, only in the jobs that build (build, and each files job), such as the install of a browser the build needs.                                           |
-| `build-timeout`             | The whole minutes each job that builds may take, its steps before the build included; 60 where left out. A build that runs out of them says so.                                   |
-| `runs-on`                   | The runner of every job but publish, deploy and files, as JSON; `"ubuntu-latest"` where left out.                                                                                 |
-| `target`, `version`, `lane` | A manual run's [deployment](/docs/operate/deploy-and-roll-back); they go together.                                                                                                |
-| `reject`                    | A manual run's [rejection made on npmjs.com](/docs/operate/approve-and-reject), or a version of [release files](/docs/targets/files#give-up-a-version) given up; it stands alone. |
-| `dry-run`                   | Plan, verify, build and rehearse the publish, writing nothing.                                                                                                                    |
+Also set `version` in the package's `package.json` to `0.0.0`, so that the first release becomes `0.1.0`. Add the trusted publisher once that version is on npm.
 
 </Step>
 <Step>
 
-### Let the workflow publish to npm
+## Set up the repository (GitHub)
 
-Choose one:
+In the repository's settings, under **Actions → General → Workflow permissions**, turn on **Allow GitHub Actions to create and approve pull requests**. Without it, GitHub refuses the release pull request.
 
-- **Trusted publishing.** On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions naming your repository and the workflow file `release.yml`. npm names the workflow that calls the reusable one, so keep that file name. Leave its environment empty, and turn on **Allow npm dist-tag**: the deploy job moves the lanes' dist-tags with the same OIDC token.
-- **A token.** Store an npm token in the repository secret `NPM_TOKEN`. The token stages versions of the package (`npm stage publish`), lists them and moves dist-tags (`npm dist-tag add`), so it must be allowed to do all three; approving a staged version stays with a maintainer's two-factor login. To use another secret name, set `targets[].secrets.npmToken` and keep `secrets: inherit` in the workflow; every npm target of a Project uses the same secret.
-
-<Callout title="A package that is not on npm yet">
-  npm offers a trusted publisher only on the settings page of a package it already holds. Stage the package's first version with a token in `NPM_TOKEN`, then add the trusted publisher once that version is on npm.
-</Callout>
-
-</Step>
-<Step>
-
-### Make the repository's settings
-
-From the repository root, as an admin:
+Then let release-kit make the settings it needs:
 
 ```bash
 npx release-kit setup --config release.config.ts
 ```
 
-`setup` writes the reusable workflow to `.github/workflows/release-kit.yml` (commit it), creates the GitHub environment `widgets/prod`, limited to the default branch and the target's tags, turns on immutable releases, and names any secret the Project needs that the repository lacks. Run it again whenever you change the lanes; a second run changes nothing. See [Repository settings and status](/docs/operate/setup-and-status).
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/first-release/setup.txt
+</include>
+
+The last line tells you that the secret `NPM_TOKEN` is missing. With a trusted publisher you can leave it so. Run `setup` again whenever you change the lanes or targets.
 
 </Step>
 <Step>
 
-### Release a version
+## Merge a change with its changeset
 
-1. Open a pull request that changes `@acme/widgets` and adds a changeset (`npx changeset`), then merge it. For a package that is not on npm yet, set `version` in its `package.json` to `0.0.0` and make the changeset a `minor` one: the release pull request then releases it as `0.1.0`.
-2. The release workflow opens the release pull request `chore(release): widgets: @acme/widgets 1.4.0`, with the new version and changelog. Merge it when you want to ship.
-3. The workflow verifies the merge commit, builds the tarball, stages it on npm under `latest`, tags it `@acme/widgets@1.4.0` and drafts its GitHub Release. The run's summary lists the version as awaiting approval, with the commands that approve and reject it.
-4. Approve it from your machine:
+Push, open a pull request with a change and its changeset, such as the one from [Get started](/docs/getting-started#add-the-changeset), and merge it.
 
-   ```bash
-   npx release-kit approve --config release.config.ts @acme/widgets@1.4.0
-   ```
+The release workflow runs and opens the release pull request, `chore(release): widgets: @acme/widgets 1.4.0`:
 
-   npm asks for your two-factor code. release-kit then starts the release workflow, which finds the version on npm and publishes its GitHub Release.
+<include lang="md" meta='title="The release pull request"'>
+  ../../../../examples/first-release/release-pull-request.txt
+</include>
+
+It stays open and collects the changesets you merge from then on.
+
+</Step>
+<Step>
+
+## Merge the release pull request
+
+This starts the release. The workflow runs your tests on the merge commit, builds the package once, hands it to npm, tags the commit `@acme/widgets@1.4.0` and drafts the GitHub Release. Nobody can install the version yet. The summary of the run says what is left to do:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/first-release/awaiting-approval.txt
+</include>
+
+</Step>
+<Step>
+
+## Approve it (publishes to npm)
+
+```bash
+npx release-kit approve --config release.config.ts @acme/widgets@1.4.0
+```
+
+npm asks for your two-factor code and publishes the version: `npm install @acme/widgets` now installs 1.4.0. release-kit starts the release workflow once more, which publishes the GitHub Release.
 
 </Step>
 </Steps>
 
-## If the first run fails
+## If a run fails
 
-Every failure ends with a `Fix:` line naming the step that clears it. The most common ones on a first run are a workflow that does not accept `workflow_dispatch`, a manifest whose `repository.url` names another repository, and a copy of the reusable workflow, `.github/workflows/release-kit.yml`, that is missing or differs from the one the installed release-kit ships. [Troubleshooting](/docs/troubleshooting) lists them with their fixes.
+Every failure ends in a `Fix:` line that names the next step. Follow it, then rerun the failed jobs: each step first looks at what is done already, so a rerun never releases twice. [Troubleshooting](/docs/troubleshooting) lists the messages.
+
+## Next
+
+- [Check every pull request](/docs/operate/pull-request-check), so that no change is merged without a changeset.
+- [Approve and reject](/docs/operate/approve-and-reject), when a version should not ship after all.

@@ -1,0 +1,5 @@
+## Deployments of widgets-app
+
+### Waiting for files
+
+- @acme/widgets-app 1.4.0 waits for 1 file: widgets-app-1.4.0-macos-arm64.tar.gz. In a checkout of @acme/widgets-app@1.4.0, attach with `npx release-kit attach @acme/widgets-app@1.4.0 --config release.config.ts`, or give the version up with a manual run of the release workflow whose `reject` input is `@acme/widgets-app@1.4.0`.

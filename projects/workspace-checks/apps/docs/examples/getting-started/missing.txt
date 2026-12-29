@@ -1,0 +1,5 @@
+ERROR
+  workspace-checks check found 1 new Violation and 0 stale baseline entries.
+
+broken-link: README.md:1 links to docs/guide.md, which does not exist (docs/guide.md).
+Fix: Fix the link or the file name.

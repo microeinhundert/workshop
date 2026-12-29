@@ -1,0 +1,3 @@
+ERROR
+  The workflow file this job runs, .github/workflows/release-kit.yml, differs from the workflow release-kit 0.4.1 ships, so its jobs may expect other commands and outputs.
+Fix: Run `npx release-kit workflow`, which writes the workflow the installed release-kit ships to `.github/workflows/release-kit.yml` and needs no token, commit it, and call it from the thin workflow as `uses: ./.github/workflows/release-kit.yml`.

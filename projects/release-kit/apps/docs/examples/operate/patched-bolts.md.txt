@@ -1,0 +1,5 @@
+---
+'@acme/widgets': patch
+---
+
+Install @acme/bolts 3.2.1, which fixes a security problem.

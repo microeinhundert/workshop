@@ -1,0 +1,11 @@
+## Release plan of widgets-site
+
+- @acme/widgets-site 1.4.0 (pages) into prod, tagged @acme/widgets-site@1.4.0
+
+### Site deployments
+
+- @acme/widgets-site 1.4.0 to prod from @acme/widgets-site@1.4.0
+
+### Approval
+
+- `prod` of `@acme/widgets-site`: no approval

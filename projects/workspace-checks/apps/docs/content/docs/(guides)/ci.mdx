@@ -1,0 +1,52 @@
+---
+title: Run it in CI
+description: Fail a pull request that brings a new Violation, and read the result from a script.
+---
+
+Once CI runs `npx workspace-checks check`, a pull request with a new Violation fails.
+
+Commit `workspace-checks.config.ts` first, and `workspace-checks.baseline.json` if you have one.
+
+## Add the workflow
+
+On GitHub Actions, this file is enough:
+
+<include lang="yaml" meta='title=".github/workflows/workspace-checks.yml"'>
+  ../../../examples/ci/workspace-checks.yml
+</include>
+
+On another CI service, run the last two commands in a checkout of the repository, with Node.js 26 or later.
+
+If a task runner such as Turborepo caches the step, make every file of the repository an input of the task. With fewer inputs, a cached pass hides a new Violation.
+
+## Tell a Violation from a failed run
+
+| Exit code | What it means for the pull request                                             |
+| --------- | ------------------------------------------------------------------------------ |
+| `0`       | It passes.                                                                     |
+| `1`       | It has a Violation to fix, or it fixed one that the baseline still records.    |
+| `2`       | Nothing was checked, for example because the configuration has a misspelt key. |
+
+[Exit codes](/docs/command-line#exit-codes) lists every case.
+
+## Read the result from a script
+
+`--json` prints the result as one JSON object on standard output. If the check fails, a one-line summary goes to standard error.
+
+```bash
+npx workspace-checks check --check location --json
+```
+
+<include lang="json" meta='title="Output"'>
+  ../../../examples/ci/report.txt
+</include>
+
+| Key             | What it holds                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `ran`           | The ids of the entries that ran.                                                            |
+| `violations`    | Every Violation, whether or not the baseline records it.                                    |
+| `newViolations` | The Violations the baseline does not record. Any of them fails the check.                   |
+| `staleEntries`  | What the baseline records and no Check finds any more. Any of them fails the check.         |
+| `unsorted`      | `true` if the baseline is complete but in the wrong order. This fails the check on its own. |
+
+In a Violation, `subject` is the text the baseline records.

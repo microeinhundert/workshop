@@ -1,0 +1,2 @@
+ERROR
+  The baseline /work/acme/workspace-checks.baseline.json does not hold a baseline: Expected a valid JSON string

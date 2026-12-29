@@ -1,0 +1,1 @@
+export const parsePrice = (text: string) => Math.round(Number(text.slice(1)) * 100);

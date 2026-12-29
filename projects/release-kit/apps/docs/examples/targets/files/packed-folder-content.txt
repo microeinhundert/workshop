@@ -1,0 +1,4 @@
+LICENSE
+themes/
+themes/dark.json
+themes/light.json

@@ -12,8 +12,9 @@ layer(builtSiteLayer)('The workspace-checks site built for GitHub Pages, for lin
       const page = yield* servedText('docs/baseline/');
 
       assert.include(index, `(${SITE_URL}markdown/docs/baseline.md)`);
-      assert.include(full, '# The baseline');
-      assert.match(markdown, /^# The baseline\n/u);
+      assert.include(full, '# Adopt it on an existing repository');
+      assert.match(markdown, /^# Adopt it on an existing repository\n/u);
+      assert.include(markdown, '2 entries added, 0 removed.');
       assert.include(page, 'Copy Markdown');
     });
   });

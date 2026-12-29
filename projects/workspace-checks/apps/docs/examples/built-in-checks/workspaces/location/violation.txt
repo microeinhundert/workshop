@@ -1,0 +1,2 @@
+location: tools/lint (@acme/lint) sits outside the places a workspace may sit in: packages/*, projects/*/apps/*, projects/*/packages/*.
+Fix: Move it into one of those places, or add its place to the layout of workspace-checks.config.ts.

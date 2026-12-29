@@ -1,0 +1,6 @@
+acme/widgets, @acme/widgets-app@1.4.0 at 3f9c2ab, draft; no file is missing.
+Kept widgets-app-1.4.0-macos-arm64.tar.gz, which octocat attached on 2026-03-02 09:14 UTC with sha256:ad3a89af945479cf62b26ad171ae61668bc72ac6d3375365ed7fe8ae5b5c119a. It was not compared with the build on this machine; to replace it, delete it on the draft's page while no run of the release workflow is in progress, then run the command again.
+
+ERROR
+  Every file is attached, but the release workflow could not be started: GitHub answered 403: Resource not accessible by personal access token, starting a run of release.yml on main.
+Fix: Run .github/workflows/release.yml on main by hand (on GitHub: Actions, the workflow, Run workflow), which publishes the release; any later run of it does too. The files stay attached.

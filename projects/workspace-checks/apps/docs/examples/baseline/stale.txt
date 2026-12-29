@@ -1,0 +1,5 @@
+ERROR
+  workspace-checks check found 0 new Violations and 1 stale baseline entry.
+
+broken-link: the baseline /work/acme/workspace-checks.baseline.json records README.md links docs/guide.md, which the Check no longer finds.
+Fix: Run `workspace-checks baseline sync` to drop it, and commit /work/acme/workspace-checks.baseline.json.

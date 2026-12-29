@@ -1,0 +1,2 @@
+name: packages/table is named @acme/data-table.
+Fix: Name it @acme/table, as the naming of workspace-checks.config.ts says; a shared package's name never starts with a project's name.

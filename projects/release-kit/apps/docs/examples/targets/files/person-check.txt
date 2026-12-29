@@ -1,0 +1,2 @@
+release-kit check passed: 1 Projects, 1 targets.
+- Every release of `@acme/widgets-app` waits for a person to build and attach `widgets-app-{version}-macos-arm64.tar.gz`: in a checkout of its tag, with `npx release-kit attach @acme/widgets-app@<version> --config release.config.ts`.

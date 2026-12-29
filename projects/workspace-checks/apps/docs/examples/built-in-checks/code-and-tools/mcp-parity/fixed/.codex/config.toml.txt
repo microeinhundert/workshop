@@ -1,0 +1,6 @@
+[mcp_servers.docs]
+url = "https://docs.acme.example/mcp"
+
+[mcp_servers.tickets]
+command = "npx"
+args = ["@acme/tickets-mcp"]

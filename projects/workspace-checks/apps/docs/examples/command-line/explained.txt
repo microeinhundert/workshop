@@ -1,0 +1,7 @@
+workspace-checks explain: 1 Check of /work/acme/workspace-checks.config.ts
+
+broken-link (broken-link {"extensions":[".md"],"repositoryUrls":[],"skip":[]}): 1 Violation in 1.5 ms
+  broken-link: README.md:1 links to docs/guide.md, which does not exist (docs/guide.md).
+  Fix: Fix the link or the file name.
+
+Not run: location

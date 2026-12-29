@@ -1,0 +1,2 @@
+dependency: packages/mailer (@acme/mailer) is shared and lists @acme/billing-invoices, a private package of the project billing, in its dependencies.
+Fix: Remove @acme/billing-invoices from its dependencies: a shared package depends on a project's package only once it is published, so move the code both need to a shared package.

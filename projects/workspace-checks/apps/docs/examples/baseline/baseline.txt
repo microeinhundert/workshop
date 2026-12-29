@@ -1,0 +1,8 @@
+{
+  "broken-link": [
+    "README.md links docs/guide.md"
+  ],
+  "location": [
+    "tools/lint"
+  ]
+}

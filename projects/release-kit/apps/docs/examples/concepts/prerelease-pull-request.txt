@@ -1,0 +1,7 @@
+Merging this pull request releases widgets: the versions and changelog entries below. release-kit rewrites it from the default branch on every run while widgets has pending changesets.
+
+## @acme/widgets 2.0.0-next.0
+
+### Major Changes
+
+- 3f9c2ab: Every size has a new name.
