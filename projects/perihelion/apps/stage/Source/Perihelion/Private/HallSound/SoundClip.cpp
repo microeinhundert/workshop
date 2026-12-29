@@ -79,11 +79,12 @@ namespace Perihelion
 			}
 
 			/**
-			 * Whether four letters stand in a file from a byte on. The caller has seen that the bytes are there.
+			 * Whether four letters stand in a file from a byte on, to the letter: `riff` is no `RIFF`. The caller has
+			 * seen that the bytes are there.
 			 */
 			bool IsNamed(const TConstArrayView<uint8> Bytes, const int32 At, const FAnsiStringView Name)
 			{
-				return FAnsiStringView(reinterpret_cast<const ANSICHAR*>(Bytes.GetData()) + At, Name.Len()) == Name;
+				return FMemory::Memcmp(Bytes.GetData() + At, Name.GetData(), Name.Len()) == 0;
 			}
 
 			/**
@@ -184,15 +185,18 @@ namespace Perihelion
 				return MakeError(FString::Printf(TEXT("%s has %u channels at %d Hz."), *Wave.GetPathName(), Told.NumChannels, SampleRate));
 			}
 
+			// The decoder's own word on how many samples there are: the frames the asset names are counted by the
+			// engine in single precision, which comes out one short for about one length in twenty.
 			FSoundClip Clip{.Channels = *Channels, .SampleRate = SampleRate};
 			TArray<int16> Decoded;
-			Decoded.SetNumZeroed(Data->GetNumFrames() * Clip.FrameSamples());
-			const int64 Named = static_cast<int64>(Decoded.NumBytes());
-			const int64 Got = FMath::Min<int64>(DecodedBytes(*Decoder, bIsStreamed, Decoded), Told.SampleDataSize);
+			Decoded.SetNumZeroed(static_cast<int32>(Told.SampleDataSize / sizeof(int16)));
+			const int32 Named = Data->GetNumFrames();
+			const int64 Wanted = static_cast<int64>(Decoded.NumBytes());
+			const int64 Got = DecodedBytes(*Decoder, bIsStreamed, Decoded);
 
-			if (Named == 0 || Got != Named)
+			if (Wanted == 0 || Got != Wanted || Decoded.Num() / Clip.FrameSamples() < Named)
 			{
-				return MakeError(FString::Printf(TEXT("%s gave %lld bytes of samples of the %lld it names."), *Wave.GetPathName(), Got, Named));
+				return MakeError(FString::Printf(TEXT("%s gave %lld bytes of the %lld its samples have, for the %d frames it names."), *Wave.GetPathName(), Got, Wanted, Named));
 			}
 
 			Clip.Samples.Reserve(Decoded.Num());

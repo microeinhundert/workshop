@@ -137,6 +137,45 @@ void FSoundClipSpec::Define()
 			}
 		});
 
+		It(TEXT("refuses samples that are not 16-bit whole numbers, whatever else the header says"), [this]() {
+			const TArray<uint8> Whole = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
+
+			/**
+			 * The file with one byte of its header changed: the kind of the samples stands in the format's first two
+			 * bytes, behind the twenty the file begins with, and their bits in its last two.
+			 */
+			const auto Patched = [&Whole](const int32 At, const uint8 Value) {
+				TArray<uint8> File = Whole;
+				File[At] = Value;
+
+				return File;
+			};
+
+			TestTrue(TEXT("The file as it was is read"), SoundClips::OfWav(Whole).HasValue());
+			TestTrue(TEXT("8 bits"), SoundClips::OfWav(Patched(34, 8)).HasError());
+			TestTrue(TEXT("24 bits"), SoundClips::OfWav(Patched(34, 24)).HasError());
+			TestTrue(TEXT("Floating point"), SoundClips::OfWav(Patched(20, 3)).HasError());
+		});
+
+		It(TEXT("reads the names of a file's parts to the letter"), [this]() {
+			const TArray<uint8> Whole = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
+
+			/**
+			 * The file with four letters of its header written over.
+			 */
+			const auto Renamed = [&Whole](const int32 At, const FAnsiStringView Name) {
+				TArray<uint8> File = Whole;
+				FMemory::Memcpy(File.GetData() + At, Name.GetData(), Name.Len());
+
+				return File;
+			};
+
+			TestTrue(TEXT("riff"), SoundClips::OfWav(Renamed(0, ANSITEXTVIEW("riff"))).HasError());
+			TestTrue(TEXT("wave"), SoundClips::OfWav(Renamed(8, ANSITEXTVIEW("wave"))).HasError());
+			TestTrue(TEXT("FMT"), SoundClips::OfWav(Renamed(12, ANSITEXTVIEW("FMT "))).HasError());
+			TestTrue(TEXT("DATA"), SoundClips::OfWav(Renamed(36, ANSITEXTVIEW("DATA"))).HasError());
+		});
+
 		It(TEXT("refuses a file larger than the longest sound's"), [this]() {
 			TArray<uint8> File = Wav(Tone(0.1, VoiceRate), 1, VoiceRate);
 			File.AddZeroed(SoundClips::LongestWavBytes + 1 - File.Num());
@@ -166,6 +205,17 @@ void FSoundClipSpec::Define()
 			TestTrue(TEXT("It has one channel"), Clip.GetValue().Channels == ESoundChannels::Mono);
 			TestEqual(TEXT("Its rate"), Clip.GetValue().SampleRate, 48000);
 			TestEqual(TEXT("How far its samples are off, at most"), Furthest, 0.0f, 1e-6f);
+		});
+
+		It(TEXT("holds the last frame of a length the engine counts one short"), [this]() {
+			// 24014 frames at 48 kHz last a time whose single precision times the rate is a hair under 24014.
+			const TArray<int16> Samples = Tone(24014.0 / 48000.0, 48000);
+			const TValueOrError<FSoundClip, FString> Clip = SoundClips::Of(Asset(Samples, 48000, Samples.Num()));
+
+			if (TestEqual(TEXT("The frames of the tone"), Samples.Num(), 24014) && TestTrue(TEXT("It is read"), Clip.HasValue()) && TestEqual(TEXT("Its frames"), Clip.GetValue().Frames(), Samples.Num()))
+			{
+				TestEqual(TEXT("Its last sample"), Clip.GetValue().Samples.Last(), static_cast<float>(Samples.Last()) / 32768.0f, 1e-6f);
+			}
 		});
 
 		It(TEXT("refuses an asset that holds fewer samples than it says"), [this]() {
