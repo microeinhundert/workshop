@@ -1,15 +1,19 @@
 ---
-title: Approve and reject a release
-description: Publish a version npm holds staged, or reject it so it never ships.
+title: Approve and reject
+description: Publish a version npm holds back, or reject it so that it never ships.
 ---
 
-A version staged on npm waits until a maintainer approves or rejects it. Every run's summary lists the versions awaiting approval with the two commands below, filled in.
+npm holds every new version back until a maintainer approves it with two-factor authentication. The summary of each release run lists the versions that wait, with both commands filled in:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/first-release/awaiting-approval.txt
+</include>
 
 <Callout title="Before you start">
 
-- You run the commands from the root of a checkout of the repository, with release-kit installed (`npm ci`).
-- You are signed in to npm (`npm login`) as a maintainer of the package, with two-factor authentication, using npm 11.21 or later (`npm install --global npm@^11.21.0`), whose `npm stage` the commands run.
-- You are signed in to the GitHub command line (`gh auth login`). release-kit takes the repository from the checkout's `origin` remote and the token from `gh auth token`; the variables `GITHUB_REPOSITORY` and `GITHUB_TOKEN` override both.
+- You are in a checkout of the repository, with its dependencies installed (`npm ci`).
+- You are signed in to npm (`npm login`) as a maintainer of the package, and use npm 11.21 or later (`npm install --global npm@^11.21.0`).
+- You are signed in to the GitHub command line (`gh auth login`).
 
 </Callout>
 
@@ -19,43 +23,43 @@ A version staged on npm waits until a maintainer approves or rejects it. Every r
 npx release-kit approve --config release.config.ts @acme/widgets@1.4.0
 ```
 
-npm asks for your two-factor code and publishes the version. release-kit then starts the release workflow on the default branch, and that run publishes the version's GitHub Release and marks its lane Deployment successful.
+npm asks for your two-factor code and publishes the version. release-kit then starts the release workflow, which publishes the GitHub Release.
 
-If a newer version became the lane's intended release in the meantime, the approved version is superseded: `approve` moves the dist-tag back to the newer version, and the next run publishes the older version's GitHub Release without the latest badge.
+You can approve on npmjs.com too. Then nothing starts the workflow, and the GitHub Release stays a draft until the next run.
 
-If you approve on npmjs.com instead, nothing starts a run afterwards: the version's GitHub Release stays a draft until the next push to the default branch or a manual run of the release workflow.
-
-## Approve a version that also has files
-
-Where a [`files` target](/docs/targets/files) shares the version's GitHub Release, the release is published once npm has the version and every file is attached. If a person builds one of the files, run `approve` and `attach` in either order:
-
-- **Approve first.** npm serves the version at once. The GitHub Release stays a draft until the last file is attached, and `attach` starts the run that publishes it.
-- **Attach first.** `attach` starts nothing and names the `approve` command. The run that `approve` starts publishes the release.
+**An older version never pushes a newer one aside.** If you approve 1.4.0 after 1.5.0 went live, `latest` stays at 1.5.0. The GitHub Release of 1.4.0 is published without the "Latest" badge.
 
 ## Reject a version
 
-<Callout type="warn" title="A rejection cannot be undone">
-  The version number is used up: the tag stays, the version is never staged again, and the next release bumps past it.
+<Callout title="This cannot be undone" type="warn">
+  The version number is used up. npm never gets it again, the git tag stays, and the next changeset moves past it. The draft of the GitHub Release is deleted with its files.
 </Callout>
 
 ```bash
 npx release-kit reject --config release.config.ts @acme/widgets@1.4.0
 ```
 
-`reject` rejects the staged publish on npm, records the rejection on the version's GitHub Deployment and deletes its draft GitHub Release. The files of a version that has some are given up with it.
+Once npm has published a version, you can no longer reject it:
 
-A version npm has published cannot be rejected any more, also while its GitHub Release still waits for a file: attach the file.
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/operate/reject-published.txt
+</include>
 
-## Give up a version of files alone
+### If you rejected it on npmjs.com
 
-A version of a `files` target without an npm target has nothing to reject on npm, and `release-kit reject` refuses it. Give it up with a manual run of the release workflow: in the Actions tab, run **Release** on the default branch with the `reject` input set to `@acme/widgets-app@1.4.0` and every other input empty. The run deletes the draft with its files and keeps the tag. It refuses a version whose GitHub Release is published, one that no run tagged, and one released with a Pages site.
+GitHub does not know about it yet. In the **Actions** tab, run your release workflow with `reject` set to `@acme/widgets@1.4.0` and every other input empty. The run records the rejection and deletes the draft. It refuses a version npm still holds.
 
-## Record a rejection made on npmjs.com
+## Who approves what
 
-If you rejected the staged version on npmjs.com instead, GitHub does not know yet. Tell it with a manual run of the release workflow: in the Actions tab, run **Release** with the `reject` input set to `@acme/widgets@1.4.0` and every other input empty. The run records the rejection on the version's GitHub Deployment and deletes its draft GitHub Release, and the summary of its deploy job says so. It stages nothing again, also where the version was never tagged.
+`approval: true` says that a lane waits for a person. How that person approves depends on what goes there:
 
-The run refuses a version npm still holds, staged or published: reject it on npm first.
+| What waits                                                                                                    | How it is approved                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A new version of an npm package                                                                               | `release-kit approve`, as above                                                    |
+| An npm package that [moves on to the next lane](/docs/concepts/lanes#test-a-version-before-everybody-gets-it) | `release-kit deploy`, or a manual run of the release workflow                      |
+| A website                                                                                                     | [The reviewers in GitHub, or a manual run](/docs/targets/pages#ask-a-person-first) |
+| Files beside an npm package                                                                                   | Together with the package                                                          |
 
-## If a manual run shows as cancelled
+`release-kit status` shows which one applies to each of your lanes.
 
-Release runs wait for each other: up to 100 jobs queue for a lane, and none cancels another. A manual run shows as cancelled only if someone cancelled it or the queue was full. It may have done nothing, so run it again.
+A version that waits for a [file a person builds](/docs/targets/files-from-a-person) is not waiting for approval. It needs the file, and nobody's decision.

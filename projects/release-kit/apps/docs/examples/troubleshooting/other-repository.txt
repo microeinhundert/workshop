@@ -1,0 +1,3 @@
+ERROR
+  The npm target @acme/widgets names the repository `acme/old-widgets` in its manifest's `repository.url`, but release-kit releases from `acme/widgets`.
+Fix: Set `repository.type` to `git` and `repository.url` to `git+https://github.com/acme/widgets.git` in /work/acme/packages/widgets/package.json.

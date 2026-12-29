@@ -1,0 +1,7 @@
+## Release plan of widgets-themes
+
+- @acme/widgets-themes 1.4.0 (files) into prod, tagged @acme/widgets-themes@1.4.0, attaching widgets-themes-1.4.0.tar.gz
+
+### Approval
+
+- `prod` of `@acme/widgets-themes`: no approval

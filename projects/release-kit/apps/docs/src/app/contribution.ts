@@ -31,8 +31,8 @@ const CONTRIBUTION: DocsContribution = {
     paths: READING_PATHS,
     pitch: PITCH,
     primaryAction: {
-      label: 'Your first release',
-      to: `${DOCS_ROUTE}/getting-started/first-release`,
+      label: 'Get started',
+      to: `${DOCS_ROUTE}/getting-started`,
     },
   },
   mdxComponents: {},

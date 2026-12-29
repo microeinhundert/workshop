@@ -1,0 +1,3 @@
+ERROR
+  npm refused moving the dist-tag latest of @acme/widgets to 1.4.0: npm error code E403
+Fix: Turn on "Allow npm dist-tag" for this workflow's trusted publisher on npmjs.com (the package's Settings, Trusted publishing), and grant the job `id-token: write`; release-kit moves lanes with npm 11.21 or later, whose `npm dist-tag` signs in with the job's OIDC token.

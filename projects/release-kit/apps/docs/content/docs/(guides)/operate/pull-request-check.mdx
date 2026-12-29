@@ -1,90 +1,94 @@
 ---
-title: The pull request check
-description: Catch a missing or misplaced changeset on the pull request, before the merge.
+title: Check every pull request
+description: Run release-kit check in GitHub Actions, know which changes need a changeset, and merge dependency updates without one.
 ---
 
-`release-kit check` fails a pull request that changes what a target ships without a changeset covering it, or whose changesets the release would refuse. After the merge, the same change would either ship nothing or block the next release, so the check runs before it.
+`release-kit check` fails a pull request that changes what you ship and has no changeset for it. Without the check, such a change merges quietly and reaches nobody.
 
 ## Add the check
 
-Create `.github/workflows/release-kit-check.yml`:
+<include lang="yaml" meta='title=".github/workflows/release-kit-check.yml"'>
+  ../../../../examples/operate/release-kit-check.yml
+</include>
 
-<include meta='title=".github/workflows/release-kit-check.yml"'>../../../../examples/operate/release-kit-check.yml</include>
+The check needs no token and no `--config`. It finds each `release.config.ts` at the root of the repository or in the folder of a workspace; one that lies elsewhere or has another name is not checked. It needs the full history (`fetch-depth: 0`) to see where the branch left its base.
 
-The check needs the full history (`fetch-depth: 0`) to find where the pull request's branch meets its base. It takes no `--config`: it finds every file named `release.config.ts` at the repository root or in a workspace's folder and checks them all. A configuration anywhere else, or under another name, is outside the check and the changeset partition. A repository without one passes.
-
-To run it on your machine before you push:
+On your own machine, compare with the default branch:
 
 ```bash
 npx release-kit check --base origin/main
 ```
 
-## What it checks
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/passed.txt
+</include>
 
-The check also validates every [follow-on release](/docs/concepts/follow-on-releases). Each `follows` entry must name a target of another Project that feeds the follower. The check names both targets when that relationship is missing, even if neither changed in the pull request.
+## Which changes need a changeset
 
-For each target, the files the pull request changes in its [feeding workspaces](/docs/concepts/projects-targets-and-lanes#targets), counted from where its history meets the base. A change there needs a pending changeset that covers the target:
+| You changed                                                                    | What the pull request needs                         |
+| ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Something users receive: the package, or a workspace it depends on             | A changeset that names the package: `npx changeset` |
+| Such a file, but nothing users notice, such as a comment                       | An empty changeset: `npx changeset add --empty`     |
+| Only files the target's `ignore` names, such as tests                          | Nothing                                             |
+| Only [versions of dependencies](#merge-dependency-updates-without-a-changeset) | Nothing                                             |
+| Anything outside your targets                                                  | Nothing                                             |
 
-- a changeset naming the target's package;
-- a changeset naming a target it [follows](/docs/concepts/follow-on-releases);
-- an empty changeset (`npx changeset add --empty`), for a change that ships nothing. It belongs to no Project, and the next release pull request of any Project deletes it. It covers only the targets fed by the changes it came with: the files changed up to the commit that adds it, or every change of the pull request while it is not committed yet. A later commit that changes another target needs its own changeset, and an empty changeset already pending before the pull request covers none of its changes.
+An empty changeset covers the changes made up to the commit that adds it. If you change another package later in the same pull request, that needs a changeset of its own.
 
-These changes never need one:
-
-- files matching the target's `targets[].ignore` globs, such as `tests/**`;
-- what versioning writes: a manifest whose only change is its version and its ranges of the repository's own workspaces, a changelog that only gained version sections, and anything under `.changeset/`. A release pull request passes, while a hand edit on its branch is still checked;
-- [dependency updates](#merge-dependency-updates-without-a-changeset), such as most pull requests of Dependabot.
-
-It also fails, naming each problem, on what release-kit refuses or cannot place:
-
-- a copy of the reusable workflow, `.github/workflows/release-kit.yml`, that is missing or differs from the one the installed release-kit ships, as after updating release-kit without running `npx release-kit workflow`;
-- a `.changeset/pre.json` from Changesets' pre mode: use the [`prerelease` key](/docs/concepts/prerelease-trains) instead;
-- a changeset naming packages of two Projects, or a package no Project ships (a release run only leaves such a changeset pending with a notice, since the workspace may not be released by release-kit yet);
-- a workspace that belongs to two Projects, or two Projects with the same name;
-- a changeset whose dependent bump crosses into another Project.
-
-Where a [`files` target](/docs/targets/files) has files a person builds, a passing check names them with the command that attaches them, so nobody is surprised by a release that waits.
-
-## Merge dependency updates without a changeset
-
-A dependency update releases nothing by itself. It passes the check without a changeset and ships with the package's next release. The check looks at what changed, not at who changed it, so an update you make by hand passes like one from Dependabot.
-
-A file passes when all the pull request does to it is one of these:
-
-- raise versions in the `dependencies`, `devDependencies` or `optionalDependencies` of a workspace's `package.json`, for packages already listed there. The range keeps its form: `^4.2.1` to `^4.3.0` passes, `^4.2.1` to `4.3.0` does not;
-- raise versions of the actions or called workflows that a workflow already uses, together with the version in the comment beside them: `uses: actions/checkout@v4` to `uses: actions/checkout@v5`.
-
-Everything else in these files still needs a changeset, for example:
-
-- a dependency added, removed or moved to another field;
-- a lower version, or a prerelease in place of a release;
-- a range in `peerDependencies`, since it can break the install of whoever uses your package;
-- a dist-tag, a URL or a `file:` or `workspace:` range;
-- an action that changes how it is pinned: from a tag to a commit or back, from `@v4` to `@v4.1.0`, or to a branch such as `@main`;
-- any other line of the workflow or field of the `package.json`.
-
-If your repository's root is itself a package you release, its `package-lock.json` changes with every update and needs a changeset. Add `package-lock.json` to the target's `targets[].ignore` to let updates pass; npm never publishes that file.
-
-### Release a security fix at once
-
-Add a changeset that names each package you publish with the fix:
-
-```md title=".changeset/patched-bolts.md"
----
-'@acme/widgets': patch
----
-
-Update `@acme/bolts` to 3.2.1, which fixes a security issue.
-```
-
-Commit it to the pull request that raises the version, or open a pull request with only the changeset if the update has already merged. Then merge the release pull request.
-
-## The notice on a release run
-
-A release run also checks the changes on the default branch, so that a direct push that ships nothing is noticed. For each target whose feeding workspaces changed since its last release tag (the newest one reachable that its tag template matches) with no pending changeset covering it, the run writes a notice, never a failure. An empty changeset covers it as above, and so does a change in the feeding workspaces of a target it follows that was tagged since, since the follow-on release covers it.
-
-The notice also names dependency updates that merged without a changeset, so you can see what waits for the next release.
+If the check does not see a workspace that your build copies in, [name it in `bundles`](/docs/targets/npm#count-the-code-you-bundle).
 
 ## Fix a failing check
 
-Each failure names the target or changeset and the fix. Usually, add a changeset with `npx changeset` naming the target's package, or an empty one if the change ships nothing, and push again.
+The message names the package, the changed files and the fix:
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/getting-started/missing-changeset.txt
+</include>
+
+The check also fails on what would break the release later:
+
+- [the release workflow](/docs/operate/update) is missing or belongs to another version of release-kit;
+- a changeset names [packages of two Projects](/docs/concepts/several-projects#keep-changesets-apart), or a package no Project ships;
+- `.changeset/pre.json` exists, which Changesets writes for its own prereleases;
+- a `release.config.ts` is wrong.
+
+[Troubleshooting](/docs/troubleshooting) has each message with its fix.
+
+## Merge dependency updates without a changeset
+
+A pull request that only raises versions passes, and ships with the package's next release. It does not matter whether Dependabot or a person made it.
+
+These pass without a changeset:
+
+- `^3.2.0` to `^3.2.1`, in the `dependencies`, `devDependencies` or `optionalDependencies` of a `package.json`
+- `actions/checkout@v4` to `actions/checkout@v5`, in a workflow
+
+These need one:
+
+- `^3.2.0` to `3.2.1`: the form of the range changed
+- `@v4` to `@v4.1.0`, to a commit or to `@main`
+- a dependency added, removed or moved
+- a lower version, or a prerelease in place of a release
+- any change in `peerDependencies`, which can break your users' installs
+
+If the root of the repository is itself a package you release, add `package-lock.json` to the target's `ignore`. Otherwise that file asks for a changeset on every update; npm never publishes it.
+
+### Ship a security fix at once
+
+An update that waits for the next release may be one you want out today. Add a changeset for it, in the same pull request or a later one:
+
+<include lang="md" meta='title=".changeset/patched-bolts.md"'>
+  ../../../../examples/operate/patched-bolts.md.txt
+</include>
+
+Then merge the release pull request.
+
+## Changes pushed without a pull request
+
+A release run looks at the default branch too. If a target changed since its last release and no changeset covers it, the run succeeds and leaves a notice:
+
+<include lang="text" meta='title="Notice of the run"'>
+  ../../../../examples/operate/uncovered.txt
+</include>
+
+It lists merged dependency updates as well, so you see what waits for the next release.

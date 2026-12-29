@@ -1,0 +1,73 @@
+---
+title: The release workflow
+description: What each job does, and the inputs for runners, builds and dry runs.
+---
+
+Your repository has two workflow files. You own `release.yml`, which says when to release and sets the inputs. release-kit owns `release-kit.yml`, which does the work; [do not edit it](/docs/operate/update).
+
+This is `release.yml` from [Your first release](/docs/getting-started/first-release):
+
+<include lang="yaml" meta='title=".github/workflows/release.yml"'>
+  ../../../examples/first-release/release.yml
+</include>
+
+Its `permissions` are the most any job may have. Each job takes only the ones it needs.
+
+## The inputs
+
+Set them under `with:` in the `release` job.
+
+| Input                       | What it does                                                                           | Default             |
+| --------------------------- | -------------------------------------------------------------------------------------- | ------------------- |
+| `config`                    | The path of the Project's `release.config.ts`.                                         | Required            |
+| `setup`                     | A command that runs after `npm ci` in every job that installs.                         | None                |
+| `build-setup`               | A command that runs after `setup`, only in the jobs that build.                        | None                |
+| `build-timeout`             | How many minutes each job that builds may take.                                        | `60`                |
+| `runs-on`                   | The runner, as JSON: `'"ubuntu-latest"'` or `'["self-hosted", "linux"]'`.              | `'"ubuntu-latest"'` |
+| `dry-run`                   | Tests and builds, and publishes nothing.                                               | `false`             |
+| `target`, `version`, `lane` | [Deploys a version](/docs/operate/deploy-and-roll-back#deploy-from-the-actions-tab).   | Empty               |
+| `reject`                    | [Gives a version up](/docs/operate/approve-and-reject#if-you-rejected-it-on-npmjscom). | Empty               |
+
+`secrets: inherit` passes your npm token on, under the name that the target's `secrets.npmToken` gives it.
+
+## Try a release first
+
+Run the workflow by hand with `dry-run` on. It tests, builds and rehearses the publish, and its summary shows what a real run would release. Nothing is tagged, published or changed.
+
+## Run a command before the build
+
+Use `build-setup` for what only the build needs, such as a browser:
+
+```yaml
+with:
+  config: release.config.ts
+  build-setup: npx playwright install chromium
+```
+
+With [files for several systems](/docs/targets/files#build-a-program-on-several-systems), it runs on each of the runners. `RUNNER_OS` tells you which one.
+
+## Give a build more time
+
+A build that runs too long is stopped five minutes before the job's time is up, with a message that says so. Nothing is published then. Raise `build-timeout` and run the workflow again.
+
+## Use your own runner
+
+Set `runs-on`. The runner needs git, bash, `tar`, the GitHub command line (`gh`), and what Node.js 26 needs. It has to be macOS or Linux.
+
+The jobs that publish to npm stay on GitHub's runners, because npm's trusted publishing works only there.
+
+## What a run does
+
+| Job          | What it does                                                                                    | Runs when                       |
+| ------------ | ----------------------------------------------------------------------------------------------- | ------------------------------- |
+| `plan`       | Works out what to release, and writes the first summary.                                        | Always                          |
+| `release-pr` | Opens or updates the [release pull request](/docs/operate/release-pull-request).                | On a push to the default branch |
+| `verify`     | Waits until the workflow of `verify` has passed on the commit. Starts it if it did not run.     | There is something to release   |
+| `build`      | Builds each version once.                                                                       | There is something to release   |
+| `files`      | Builds [files on the runner they name](/docs/targets/files#build-a-program-on-several-systems). | A file names a runner           |
+| `publish`    | Hands the package to npm.                                                                       | A version is new on npm         |
+| `release`    | Tags the commit and drafts the GitHub Release.                                                  | There is something to release   |
+| `deploy`     | Points the lane at the version, and publishes the GitHub Release.                               | A lane has something to do      |
+| `pages`      | Puts a [website](/docs/targets/pages) online.                                                   | A website has a new version     |
+
+Runs of one Project take turns, up to 100 of them, so two releases never get in each other's way.

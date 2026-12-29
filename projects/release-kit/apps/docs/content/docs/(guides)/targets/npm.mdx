@@ -1,51 +1,73 @@
 ---
 title: npm packages
-description: Publish a workspace to npm, staged for approval, with dist-tags for its lanes.
+description: Publish a workspace to npm, choose what its package holds, and which changes count.
 ---
 
-An npm target publishes one workspace as an npm package. Each version is built once into a tarball, staged on npm under the dist-tag of its lane, and published once a maintainer approves it.
+An npm target publishes one workspace as a package. release-kit packs it once, hands the tarball to npm, and npm holds it back until a maintainer approves it.
 
 <Callout title="Before you start">
 
-- The workspace's manifest names your repository in `repository.url`. npm's trusted publishing and provenance compare it with the repository that publishes, and release-kit refuses a target whose manifest names none or another.
-- The release workflow can publish: a trusted publisher on npmjs.com naming your release workflow's file, or an npm token in a repository secret. See [Your first release](/docs/getting-started/first-release).
-- `npm pack` in the workspace makes the finished package: the build job packs the workspace and builds nothing. Build it in the workspace's `prepack` script, or give the reusable workflow's `setup` input a build command (`setup: npx turbo run build --filter=@acme/widgets`), which runs after `npm ci` in every job (the `build-setup` input runs a command only in the jobs that build).
+- The workspace's `package.json` names your GitHub repository in `repository.url`. A release refuses a package that names none or another one.
+- The release workflow [may publish](/docs/getting-started/first-release#let-the-workflow-publish-npm), through a trusted publisher or a token.
+- `npm pack` in the workspace makes the finished package. If your package needs a build, see [Build before packing](#build-before-packing).
 
 </Callout>
 
-## Declare the target
+## Declare the package
 
-This target ships `@acme/widgets` into two lanes, with every optional key set:
+Two keys are enough: `kind: 'npm'` and `workspace`, as in [Get started](/docs/getting-started#say-what-you-ship). This target sets the optional ones too:
 
 <include meta='title="release.config.ts"'>../../../../examples/targets/npm.config.ts</include>
 
-| Key                          | What it does                                                                                                                                                                                                                                                            |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `targets[].distTags`         | The dist-tag of a lane where it is not the lane's name. `prod` is carried under `latest` without an entry; here `beta` is carried under `next`.                                                                                                                         |
-| `targets[].readme`           | A README written for npm, relative to the workspace. The tarball carries it instead of the workspace's `README.md`, which stays as it is.                                                                                                                               |
-| `targets[].secrets.npmToken` | The repository secret holding the npm token, where it is not `NPM_TOKEN`. Its publish and deploy jobs read it (the workflow needs `secrets: inherit`). Every npm target of a Project names the same secret, or none: split targets with different tokens into Projects. |
-| `targets[].tag`              | The tag of each release, holding `{version}`. Without it, the tag is `<package name>@<version>`, such as `@acme/widgets@1.4.0`.                                                                                                                                         |
-| `targets[].ignore`           | Files of the feeding workspaces that never reach the package, as globs relative to each workspace's folder. A change to only these needs no changeset.                                                                                                                  |
-| `github.latest`              | Whether the Project's stable GitHub Releases take GitHub's latest badge; `false` when absent.                                                                                                                                                                           |
+After the release pull request of 1.4.0 is merged, the summary of the run says what it does:
 
-The [configuration reference](/docs/reference/configuration) lists every key.
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/targets/npm-plan.txt
+</include>
 
-## What a release does on npm
+| Option             | What it does                                                                                                    | Default                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `distTags`         | Gives a lane another dist-tag. Here, users install the `beta` lane with `npm install @acme/widgets@next`.       | The lane's name; `latest` for `prod` |
+| `readme`           | Puts another README into the package. The workspace's own `README.md` stays as it is.                           | `README.md`                          |
+| `ignore`           | Names files that never reach the package, relative to the workspace. A change to only these needs no changeset. | None                                 |
+| `tag`              | The git tag of each release, with `{version}` in it. Here, it is `widgets@1.4.0`.                               | `@acme/widgets@1.4.0`                |
+| `secrets.npmToken` | The repository secret with the npm token. All npm targets of a Project use the same one.                        | `NPM_TOKEN`                          |
+| `github.latest`    | Gives the GitHub Release the "Latest" badge. This key belongs to the Project, not to the target.                | `false`                              |
 
-1. The build job packs the tarball once and records its digest. Every later job uses that tarball and refuses one whose digest or commit differs.
-2. The publish job stages the tarball with npm under the lane's dist-tag. Where GitHub supports it for the repository, the workflow attests the build; attestations need a public repository or GitHub Enterprise Cloud, and elsewhere the run writes a notice instead.
-3. The release job tags the commit and drafts the GitHub Release with the changelog entry.
-4. After a maintainer approves the staged version (`release-kit approve`), the next run publishes the GitHub Release and marks the lane's Deployment successful.
+## Build before packing
 
-A dry run (the manual run's `dry-run` input) plans, verifies, builds and rehearses the publish with `npm publish --dry-run`, and writes nothing.
+release-kit runs `npm pack` and no build of its own. Choose one place for the build:
 
-To attach more files to that GitHub Release, such as a schema or a program, add a [`files` target](/docs/targets/files#beside-an-npm-package) of the same workspace. The release is then published once npm has the version and every file is attached.
+- **In the package**, as its `prepack` script. npm runs it whenever it packs:
 
-## Move a lane
+  ```json title="packages/widgets/package.json"
+  {
+    "scripts": {
+      "prepack": "tsc"
+    }
+  }
+  ```
 
-A lane is a dist-tag, so moving it never republishes: a [deployment](/docs/operate/deploy-and-roll-back) points the lane's dist-tag at a version npm already holds. If someone moves a dist-tag by hand, the next run moves it back to the lane's intended release.
+- **In your release workflow**, with the `setup` or `build-setup` input. See [The release workflow](/docs/release-workflow#run-a-command-before-the-build).
+
+## Count the code you bundle
+
+release-kit asks for a changeset when a change reaches your users: a change in the workspace itself, and in the workspaces it lists under `dependencies` and `peerDependencies`, and in theirs.
+
+If your build also copies in the code of a workspace from `devDependencies`, name it in `bundles`:
+
+<include meta='title="release.config.ts"'>../../../../examples/targets/bundles.config.ts</include>
+
+Now a change in `packages/parser` needs a changeset for `@acme/widgets`:
+
+<include lang="text" meta='title="Output of release-kit check"'>
+  ../../../../examples/targets/bundles.txt
+</include>
+
+Leave out what is not in the package, such as test tools. A name in `bundles` that is no workspace is refused.
 
 ## Limits
 
-- A version npm rejected is never published again: the next changeset bumps past it.
-- A package's first release on npm must be a stable version. A [prerelease train](/docs/concepts/prerelease-trains) cannot start a new package.
+- The first version of a package has to be a stable one. npm makes it `latest`.
+- A version number is used once. After a rejection, the next changeset moves past it.
+- Attestations, which prove where a package was built, need a public repository or GitHub Enterprise Cloud. Elsewhere, the run says so in a notice and goes on.

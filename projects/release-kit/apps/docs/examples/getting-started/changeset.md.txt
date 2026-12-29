@@ -1,0 +1,5 @@
+---
+"@acme/widgets": minor
+---
+
+Widgets come in two sizes.

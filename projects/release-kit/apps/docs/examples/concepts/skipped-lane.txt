@@ -1,0 +1,3 @@
+ERROR
+  release-kit cannot plan widgets's run: @acme/widgets 1.4.0 was never current on `staging`, the lane `prod` follows, so it cannot skip that lane's approval.
+Fix: Start the run with an event a lane of the configuration takes (its `source`), and deploy only a published release the lane accepts: check the manual run’s `target`, `version` and `lane` inputs.
