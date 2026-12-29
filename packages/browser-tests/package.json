@@ -27,6 +27,7 @@
     "@effect/platform-node": "4.2.2",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
+    "@microeinhundert/pull-request-artifacts": "*",
     "@microeinhundert/test-kit": "*",
     "@playwright/test": "1.66.1",
     "effect": "4.2.2"

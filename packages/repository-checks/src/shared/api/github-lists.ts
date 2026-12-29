@@ -1,7 +1,6 @@
 import { ToolFailed } from '@microeinhundert/effect-kit';
+import { ghText } from '@microeinhundert/git';
 import { Array, Duration, Effect, Schema, String } from 'effect';
-
-import { githubCall } from '#src/shared/api/github-call.ts';
 
 /**
  * How long GitHub's command line may take for one list, every page of it.
@@ -34,7 +33,7 @@ export const entriesWith = (...fields: readonly string[]) => {
  * with `ToolFailed` where it does not run to its end or answers with an error.
  */
 const printedList = Effect.fnUntraced(function* (repository: string, { filter, path }: RestList) {
-  const stdout = yield* githubCall(
+  const stdout = yield* ghText(
     {
       args: ['api', '--paginate', `repos/${repository}/${path}`, '--jq', filter],
     },

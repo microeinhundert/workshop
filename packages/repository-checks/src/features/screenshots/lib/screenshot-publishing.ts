@@ -1,9 +1,8 @@
 import { ToolFailed } from '@microeinhundert/effect-kit';
+import { picturePage, publishArtifact, webPicture } from '@microeinhundert/pull-request-artifacts';
 import { Array, Console, Effect, FileSystem, Option, Order, Path } from 'effect';
 
-import { publishArtifact } from '#src/features/screenshots/api/pull-request-artifacts.ts';
-import { webPicture } from '#src/features/screenshots/api/web-picture.ts';
-import { misnamedFiles, pairPage, type ScreenshotPair, screenshotPairs } from '#src/features/screenshots/model/screenshots.ts';
+import { misnamedFiles, type ScreenshotPair, screenshotPairs } from '#src/features/screenshots/model/screenshots.ts';
 import { repositoryOf } from '#src/shared/api/origin-repository.ts';
 
 /**
@@ -25,36 +24,37 @@ const screenshotFiles = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
+ * A side of a pair under its caption, without a picture where the pair has no file of it.
+ */
+const figureOf = Effect.fnUntraced(function* (caption: string, folder: string, file: Option.Option<string>) {
+  const path = yield* Path.Path;
+
+  const picture = yield* Effect.transposeOption(
+    Option.map(file, (name) => {
+      return webPicture(path.join(folder, name));
+    }),
+  );
+
+  return {
+    caption,
+    picture,
+  };
+});
+
+/**
  * The page of a pair of screenshots of a folder.
  */
 const pageOf = Effect.fnUntraced(function* (folder: string, { after, before, subject }: ScreenshotPair) {
-  const path = yield* Path.Path;
-
-  /**
-   * The picture of one side, none where the pair has no file of it.
-   */
-  const pictureOf = (file: Option.Option<string>) => {
-    return Effect.transposeOption(
-      Option.map(file, (name) => {
-        return webPicture(path.join(folder, name));
-      }),
-    );
-  };
-
-  const pictures = yield* Effect.all(
-    {
-      after: pictureOf(after),
-      before: pictureOf(before),
-    },
-    {
-      concurrency: 2,
-    },
-  );
-
-  return pairPage({
-    ...pictures,
-    subject,
+  const figures = yield* Effect.all([figureOf('Before', folder, before), figureOf('After', folder, after)], {
+    concurrency: 2,
   });
+
+  return picturePage(subject, [
+    {
+      figures,
+      heading: subject,
+    },
+  ]);
 });
 
 /**
@@ -71,10 +71,14 @@ export const publishScreenshots = Effect.fn('publishScreenshots')(function* (roo
       const html = yield* pageOf(folder, pair);
       const name = `screenshots-${pair.subject}`;
 
-      yield* publishArtifact(repository, pullRequest, {
+      yield* publishArtifact(
+        {
+          name,
+          pullRequest,
+          repository,
+        },
         html,
-        name,
-      });
+      );
 
       yield* Console.log(`${name}: published`);
     }),

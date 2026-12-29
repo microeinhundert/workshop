@@ -31,6 +31,10 @@ Every read runs with these settings:
 - If it cannot look, it fails with `PlatformError`.
 - It does not follow `GIT_CEILING_DIRECTORIES`, a file system boundary or `GIT_DIR`.
 
+### GitHub's command line
+
+`ghText` runs `gh` and gives what it printed. If GitHub refuses, it fails with `ToolFailed`, which starts with your own words. To read the exit code yourself, use `ghRun`.
+
 ### Git in tests
 
 `git` of `@microeinhundert/git/testing` runs the git commands of the test itself. It uses no configuration of the machine, a fixed identity, and `main` as the first branch.
