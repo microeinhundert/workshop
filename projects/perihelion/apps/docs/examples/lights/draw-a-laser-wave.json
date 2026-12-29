@@ -1,0 +1,23 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetLasers",
+  "parameters": {
+    "Command": {
+      "Lasers": [
+        {
+          "Bank": { "Bank": "Low" },
+          "Parameters": {
+            "Pattern": { "Pattern": "Line" },
+            "Beams": { "Values": [0] },
+            "Width": { "Values": [40] },
+            "Height": { "Values": [8] },
+            "Tilt": { "Values": [-5] },
+            "Color": { "Values": [{ "R": 1, "G": 0, "B": 0.5 }] },
+            "Level": { "Values": [1] }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

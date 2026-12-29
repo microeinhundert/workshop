@@ -78,11 +78,53 @@ A **Cue** is a change of picture that lasts eight beats: some of the heads aim e
 
 Give the `Beat` as well as the `Level`. The heads of a Cue turn to their new aim in the dark during the eight beats before it, and without a beat they turn there with the light on.
 
-[The reference](/docs/reference/set-show#values-of-focus) describes each `Focus`, `Laser` and `Motif`. The command line has no flags for a Cue.
+This one stands at its middle, in amber:
+
+<Capture name="amber-cue">The heads in the Cue's amber, and its lasers over them.</Capture>
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/call-a-cue.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="call-a-cue.ts"'>../../../../examples/client/call-a-cue.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+`set-show` has no flags for a Cue.
+
+</Tab>
+</Tabs>
+
+[The reference](/docs/reference/set-show#values-of-focus) describes each `Focus`, `Laser` and `Motif`.
 
 ## Close the space over the Stage
 
-`"bAreBafflesFlownIn": {"bAreBafflesFlownIn": true}` lowers three baffles over the Rig. They take 6 seconds. In the shell, the flag is `--baffles`.
+This lowers three baffles over the Rig. They take 6 seconds:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fly-the-baffles-in.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fly-the-baffles-in.ts"'>../../../../examples/client/fly-the-baffles-in.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --baffles
+```
+
+</Tab>
+</Tabs>
 
 ## Related
 

@@ -86,6 +86,5 @@ Read on 29 December 2026 (macOS 27.3.1, Xcode 27.3, the same engine build, #3448
 - **The lights end where they should**: `compare:reaches` compared 1,465,696 rays, of which 40 graze an edge and none is apart.
 - **MegaLights holds as the choice.** From the Crane the GPU takes 207 ms at the median without it against 79.7: virtual shadow maps for the heads 97, the volumetric fog 51, the translucent lighting 30, the lights 16, where MegaLights itself takes 3.4. Single frames took up to 1.5 s, and the rounds right after the variant were still slower (109 ms), so only the rounds before it count for the stage as it is. The other Views were not tried.
 - **The switch is `r.MegaLights.Allowed`** (`MegaLights.cpp:37`). Unreal 5.9 has no `r.MegaLights`: a bench that set it to 0 changed nothing.
-- **No run hung**, and the GPU came back to rest within 10 s of each. Four runs do not show that the hang of #2831 is gone.
 
 Still open: Remote Control in a Shipping build, the cost of the truss's fallback in ray tracing, the cost of a heterogeneous volume, and what `r.Shaders.BoundsChecking=1` and `r.Shaders.ZeroInitialise=1` of the engine's Mac profile cost.

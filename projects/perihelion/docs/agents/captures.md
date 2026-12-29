@@ -2,8 +2,6 @@
 
 `<Engine>` and `<Stage>` are the folders [`AGENTS.md`](../../AGENTS.md) names.
 
-A capture draws, so it waits for the owner's word ([The GPU](../../AGENTS.md#the-gpu)).
-
 A claim about how the stage looks rests on a capture: `npm run unreal:capture -- --view crane --time 16.25 --name crane_16.25s` writes `Saved/Agent/<name>.png` and its record `<name>.json` (`-- --help` lists the flags). Compare two with `npm run compare:images`, frames of a sequence with `npm run compare:sequence`, never with a script of your own, so that two agents' numbers mean the same. The pictures and films a pull request rests on stay in `Saved/Agent/`, each beside its record, whose `taken` says the View and the second.
 
 ## Comparing two captures

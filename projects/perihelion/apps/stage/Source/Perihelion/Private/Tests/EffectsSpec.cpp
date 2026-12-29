@@ -415,6 +415,66 @@ void FEffectsSpec::Define()
 				TestEqual(TEXT("its shot's age, s"), Unit.Shot.SinceFiredSeconds, 0.2, 1e-6);
 			}
 		});
+
+		/**
+		 * The effects at 20 s, where the score fires none, with every one of them held to start at a moment.
+		 */
+		const auto StartedAt = [](const double StartSeconds, const TOptional<uint8> JetMask = {}) {
+			FPerihelionShowParameters Held;
+			Held.Effects.Flames.StartSeconds = StartSeconds;
+			Held.Effects.Sparks.StartSeconds = StartSeconds;
+			Held.Effects.Jets.StartSeconds = StartSeconds;
+			Held.Effects.JetMask = JetMask;
+			Held.Effects.SmokeColumns.StartSeconds = StartSeconds;
+			Held.Effects.SmokeBed.StartSeconds = StartSeconds;
+			Held.Effects.Confetti.StartSeconds = StartSeconds;
+			FShowState State = Score::StateAt(20.0);
+			Mirrors::LayOver(Held, FColorPresets(), State);
+
+			return State.Effects;
+		};
+
+		It(TEXT("fire from a start alone, wherever the show stands, for as long as in the score"), [this, StartedAt]() {
+			const FEffectsState Effects = StartedAt(19.8);
+
+			TestEqual(TEXT("the flames, s"), Effects.Flames.DurationSeconds, 1.9);
+			TestEqual(TEXT("the sparks, s"), Effects.Sparks.DurationSeconds, 1.51);
+			TestEqual(TEXT("the jets, s"), Effects.Jets.DurationSeconds, 4.4);
+			TestEqual(TEXT("the columns of smoke, s"), Effects.SmokeColumns.DurationSeconds, 8.0);
+			TestEqual(TEXT("the bed of smoke, s"), Effects.SmokeBed.DurationSeconds, 12.0);
+			TestEqual(TEXT("the confetti, s"), Effects.Confetti.DurationSeconds, 1.0);
+			TestEqual(TEXT("all six jets blast"), static_cast<int32>(Effects.JetMask), 0b111111);
+			TestEqual(TEXT("the fireballs are at their height"), Effects.FlameLevel, 1.0, 1e-9);
+
+			for (const FDeviceShot* const Shot : EffectDevices::ShotsOf(Effects.Devices))
+			{
+				TestTrue(TEXT("a device fired"), Shot->bHasFired);
+				TestEqual(TEXT("its shot's age, s"), Shot->SinceFiredSeconds, 0.2, 1e-6);
+			}
+
+			TestTrue(TEXT("the confetti cannons fired"), Effects.Devices.Confetti.bIsArmed && Effects.Devices.Confetti.Shot.bHasFired);
+		});
+
+		It(TEXT("fire nothing before the start they are held to"), [this, StartedAt]() {
+			const FEffectsState Effects = StartedAt(20.5);
+
+			for (const FDeviceShot* const Shot : EffectDevices::ShotsOf(Effects.Devices))
+			{
+				TestFalse(TEXT("a device fired"), Shot->bHasFired);
+			}
+
+			TestFalse(TEXT("the confetti cannons fired"), Effects.Devices.Confetti.Shot.bHasFired);
+			TestEqual(TEXT("the fireballs' brightness"), Effects.FlameLevel, 0.0);
+		});
+
+		It(TEXT("blast the jets the desk picks, where it picks them"), [this, StartedAt]() {
+			const FEffectsState Effects = StartedAt(19.8, 0b000001);
+
+			for (int32 Jet = 0; Jet < JetCount; ++Jet)
+			{
+				TestEqual(*FString::Printf(TEXT("jet %d fired"), Jet), Effects.Devices.Co2Jets[Jet].Shot.bHasFired, Jet == 0);
+			}
+		});
 	});
 
 	Describe(TEXT("The devices' clock"), [this]() {

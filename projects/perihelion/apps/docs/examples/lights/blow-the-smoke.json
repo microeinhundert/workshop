@@ -1,0 +1,17 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Effects": {
+        "SmokeColumns": {
+          "StartSeconds": { "StartSeconds": 20 }
+        },
+        "SmokeBed": {
+          "StartSeconds": { "StartSeconds": 20 }
+        }
+      }
+    }
+  },
+  "generateTransaction": false
+}
