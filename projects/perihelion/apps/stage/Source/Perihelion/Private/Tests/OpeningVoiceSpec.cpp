@@ -3,8 +3,10 @@
 #include <atomic>
 
 #include "Engine/World.h"
+#include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 #include "HallSound/AnnouncementFetch.h"
@@ -323,6 +325,58 @@ void TestGreetingLeftOut(const double After)
 	TestEqual(TEXT("Nothing is spoken before the welcome"), SoundSamples::Peak(Voice, 0, Welcome - Rate / 100), 0.0f);
 }
 
+/**
+ * Where somebody laid out announcements of the Launcher's own voice for an ear: a folder for each, named as its sound
+ * is to be, with its `greeting.wav` and its `welcome.wav`. The checks of a pull request find none.
+ */
+static FString HeardVoices()
+{
+	return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Agent/voices"));
+}
+
+/**
+ * The first frame of a voice's part that is heard, from a fifth of a second before its moment on, and the frame after
+ * its last loud sample: the voice itself is far louder than what the hall answers.
+ */
+static TPair<int32, int32> SpokenBetween(const FPlayed& Played, const TConstArrayView<float> Voice, const double Moment, const double Longest)
+{
+	const int32 Due = Played.FrameAt(Moment);
+	const int32 Last = FMath::Min(Due + FMath::RoundToInt32((Longest + 0.5) * Rate), Voice.Num() / 2);
+	const int32 First = Perihelion::SoundSamples::FirstLouder(Voice, 0.01f, Due - Rate / 5).Get(Due);
+	const float Peak = Perihelion::SoundSamples::Peak(Voice, First, Last);
+	int32 End = First;
+
+	for (int32 Frame = First; Frame < Last; ++Frame)
+	{
+		if (FMath::Abs(Voice[Frame * 2]) > 0.25f * Peak)
+		{
+			End = Frame + 1;
+		}
+	}
+
+	return {First, End};
+}
+
+/**
+ * Says how a part of the real voice was heard: when, for how long, how loud beside the bed, and whether it is told
+ * from the bed in the tones words are told by.
+ */
+void TellSpoken(const TCHAR* const What, const FPlayed& Announced, const FPlayed& Bed, const TConstArrayView<float> Voice, const double Moment, const double Longest)
+{
+	using namespace Perihelion;
+
+	const auto [First, End] = SpokenBetween(Announced, Voice, Moment, Longest);
+	TestTrue(FString::Printf(TEXT("%s is heard"), What), End > First);
+	TestEqual(FString::Printf(TEXT("%s: where the light stands as it starts, seconds"), What), Announced.LightAt(First), Moment, 0.2);
+
+	const TArray<float> VoiceInItsTones = SoundSamples::Band(Voice, 300.0, 3400.0);
+	const TArray<float> BedInItsTones = SoundSamples::Band(Bed.Samples, 300.0, 3400.0);
+	AddInfo(FString::Printf(TEXT("%s starts with the light at %.3f s (its moment is %.3f s) and its last loud sample is %.2f s later. Mean levels meanwhile, dB of full scale at the Floor View: the voice %.1f, the bed %.1f; between 300 and 3,400 Hz the "
+								 "voice %.1f, the bed %.1f. The voice's loudest sample is at %.1f dB, and the loudest of all that is heard meanwhile at %.1f dB."),
+		What, Announced.LightAt(First), Moment, static_cast<double>(End - First) / Rate, SoundSamples::Decibels(Voice, First, End), SoundSamples::Decibels(Bed.Samples, First, End), SoundSamples::Decibels(VoiceInItsTones, First, End),
+		SoundSamples::Decibels(BedInItsTones, First, End), 20.0 * FMath::LogX(10.0f, SoundSamples::Peak(Voice, First, End)), 20.0 * FMath::LogX(10.0f, SoundSamples::Peak(Announced.Samples, First, End))));
+}
+
 END_DEFINE_SPEC(FOpeningVoiceSpec)
 
 void FOpeningVoiceSpec::Define()
@@ -407,6 +461,56 @@ void FOpeningVoiceSpec::Define()
 		// test's.
 		TestTrue(TEXT("Nothing clips, with 3 dB of room"), Loudest < 0.708f);
 	});
+
+	// The Launcher's own voice, where its files were laid out: what a film of the opening is heard with, and how loud
+	// the real voice is beside the bed.
+	TArray<FString> Heard;
+	IFileManager::Get().IterateDirectory(*HeardVoices(), [&Heard](const TCHAR* const Path, const bool bIsFolder) {
+		if (bIsFolder)
+		{
+			Heard.Add(FPaths::GetCleanFilename(Path));
+		}
+
+		return true;
+	});
+	Heard.Sort();
+
+	for (const FString& Name : Heard)
+	{
+		It(FString::Printf(TEXT("is rendered with the files of the Launcher's own voice laid out as %s, kept for an ear and measured"), *Name), [this, Name]() {
+			TArray<uint8> Greeting;
+			TArray<uint8> Welcome;
+			const bool bAreRead = FFileHelper::LoadFileToArray(Greeting, *(HeardVoices() / Name / TEXT("greeting.wav"))) && FFileHelper::LoadFileToArray(Welcome, *(HeardVoices() / Name / TEXT("welcome.wav")));
+
+			if (!TestTrue(TEXT("Both files are there"), bAreRead))
+			{
+				return;
+			}
+
+			Launcher->Serve(PathOf(Id, EPart::Greeting), Greeting);
+			Launcher->Serve(PathOf(Id, EPart::Welcome), Welcome);
+			const FPlayed Announced = Whole(Id, 2);
+			const FPlayed& Bed = PlainOpening();
+			const TArray<float> Voice = Announced.Over(Bed);
+
+			TestTrue(TEXT("The light moves as it does without a voice"), Announced.Lights == Bed.Lights);
+			// A greeting is over before the welcome starts, which the same difference holds too.
+			TellSpoken(TEXT("The greeting"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Greeting), FOpeningVoice::MomentOf(EPart::Welcome) - FOpeningVoice::MomentOf(EPart::Greeting) - 1.0);
+			TellSpoken(TEXT("The welcome"), Announced, Bed, Voice, FOpeningVoice::MomentOf(EPart::Welcome), OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds);
+
+			// The sound is kept from the frame the opening's first moment is heard at, so a film that starts there
+			// plays beside it.
+			const int32 Moved = Announced.FrameAt(UE_DOUBLE_SMALL_NUMBER);
+			const int32 Start = FMath::Max(Moved - FMath::RoundToInt32(Announced.LightAt(Moved) * Rate), 0);
+			const int32 Hit = Announced.FrameAt(Opening::LengthSeconds);
+			const float Loudest = SoundSamples::Peak(Announced.Samples, 0, Announced.Samples.Num() / 2);
+			const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Agent") / Name + TEXT("-sound.wav"));
+			TestTrue(TEXT("What was rendered is kept for an ear"), SoundSamples::Save(TConstArrayView<float>(Announced.Samples).RightChop(Start * 2), File));
+			AddInfo(FString::Printf(TEXT("The opening's first moment is heard at frame %d of what was rendered, and the show's first beat %.3f s after it. The loudest sample of all is at %.1f dB of full scale. The file is %s"), Start,
+				static_cast<double>(Hit - Start) / Rate, 20.0 * FMath::LogX(10.0f, Loudest), *File));
+			TestTrue(TEXT("Nothing clips"), Loudest < 1.0f);
+		});
+	}
 
 	It(TEXT("is the same with softened flashes"), [this]() {
 		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 0.5));

@@ -1,12 +1,15 @@
 #include "HallSound/HallSoundComponent.h"
 
 #include "AudioDevice.h"
+#include "HAL/PlatformTime.h"
+#include "Logging/StructuredLog.h"
 #include "Sound/ReverbEffect.h"
 #include "Sound/SoundAttenuation.h"
 
 #include "HallSound/HallAcoustics.h"
 #include "HallSound/HallSoundGenerator.h"
 #include "HallSound/OutputLatency.h"
+#include "Stage/StageLog.h"
 #include "StageSpace.h"
 
 namespace
@@ -175,7 +178,13 @@ void UPerihelionHallSoundComponent::Play(const double Seconds)
 
 	Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), .Seconds = Seconds}));
 	StartedAt = Seconds;
+
+	// Asked on the game thread, of the audio server: the log keeps what it said and how long it took to say it.
+	const double AskedAt = FPlatformTime::Seconds();
 	Latency = LatencyOf(*Device);
+	const double Millis = Latency * 1000.0;
+	const double Asking = (FPlatformTime::Seconds() - AskedAt) * 1000.0;
+	UE_LOGFMT(LogPerihelionStage, Display, "The hall's sound starts at {Seconds} s. The output says it takes {Latency} ms, and took {Asking} ms to say so.", Seconds, Millis, Asking);
 }
 
 void UPerihelionHallSoundComponent::AskLatency(TFunction<double(const FAudioDevice&)> Asked)
