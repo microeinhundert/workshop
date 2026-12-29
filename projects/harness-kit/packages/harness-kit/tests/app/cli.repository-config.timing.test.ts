@@ -6,11 +6,12 @@ import { bashCall, type Caller, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, ti
 
 /**
  * The most CPU time the hook may use to answer a line, from starting Node to its exit; it used 127 to 265 ms for the
- * lines below on an idle Mac. Two of the Policies read no line longer than 10,000 characters (`READ_LIMIT` of the
- * configuration), up to which a pattern whose time grows with the square of the line stays within the bound. One that
- * grows faster, or reads a far longer line, goes past it: the `merge-target` Policy reads every line whole, since it
- * would let the merge of a line it left unread pass, so its time may grow only with the line's length. The bound is CPU
- * time, not the time the run took, so that a hook that waits for a loaded machine is not held for it.
+ * lines below on an idle Mac on macOS 15, and 217 to 433 ms on macOS 27 at a load of 20 (#3438). Two of the Policies
+ * read no line longer than 10,000 characters (`READ_LIMIT` of the configuration), up to which a pattern whose time
+ * grows with the square of the line stays within the bound. One that grows faster, or reads a far longer line, goes
+ * past it: the `merge-target` Policy reads every line whole, since it would let the merge of a line it left unread
+ * pass, so its time may grow only with the line's length. The bound is CPU time, not the time the run took, so that a
+ * hook that waits for a loaded machine is not held for it.
  */
 const ANSWER_TIME = Duration.seconds(1);
 
