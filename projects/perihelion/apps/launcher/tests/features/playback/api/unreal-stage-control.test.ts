@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Exit, Number, Option, Scope, Stream } from 'effect';
+import { Array, Duration, Effect, Exit, Number, Option, Ref, Scope, Stream } from 'effect';
 
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 import { CASE_TIMEOUT, clientOf, controlAt, isGroupLeft, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
 
 /**
@@ -174,6 +175,51 @@ describe(
 
           assert.isFalse(hasOtherRun);
           assert.isTrue(isLeft);
+        });
+      });
+
+      it.effect('asks for no program where a Stage runs', () => {
+        return Effect.gen(function* () {
+          const asked = yield* Ref.make(0);
+          const { stage, stageControl } = yield* startedStage();
+
+          yield* stageControl.startGiven(Effect.as(Ref.update(asked, Number.increment), starterOf(stage)));
+          const times = yield* Ref.get(asked);
+
+          assert.strictEqual(times, 0);
+        });
+      });
+
+      it.effect('asks for one program where it is started twice at once', () => {
+        return Effect.gen(function* () {
+          const asked = yield* Ref.make(0);
+
+          const stage = yield* standIn({
+            habit: 'silent',
+          });
+
+          const stageControl = yield* controlAt(stage.endpoint);
+          const start = stageControl.startGiven(Effect.as(Ref.update(asked, Number.increment), starterOf(stage)));
+
+          yield* Effect.all([start, start], {
+            concurrency: 'unbounded',
+          });
+          const times = yield* Ref.get(asked);
+
+          assert.strictEqual(times, 1);
+        });
+      });
+
+      it.effect('stays stopped where no program is given', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn();
+          const stageControl = yield* controlAt(stage.endpoint);
+
+          const refusal = yield* Effect.flip(stageControl.startGiven(Effect.fail('nothing is installed')));
+          const run = yield* stageControl.changes.pipe(Stream.runHead);
+
+          assert.strictEqual(refusal, 'nothing is installed');
+          assert.deepStrictEqual(run, Option.some(StageRun.cases.Stopped.make({})));
         });
       });
 

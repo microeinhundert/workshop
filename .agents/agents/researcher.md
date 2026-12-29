@@ -14,4 +14,4 @@ You answer the question the session that started you briefed, from primary sourc
 - **Keep the note to the repository's rules**: a line of at most 1000 characters, and no real venue's or maker's logo or branded design described as something to copy. The harness formats the note as you write it.
 - **A question the brief can be read two ways on** goes to the session while you read what both readings share ([Channels](../../docs/agents/delegation.md#channels)).
 
-Commit nothing. Your report, through `SubagentHandback`: the note's path, the answer in a few lines, what is measured and what is your estimate, what you could not settle, and each papercut you met.
+Commit the note, and nothing else, on the branch the brief names. Your report, through `SubagentHandback`: the note's path and its commit, the answer in a few lines, what is measured and what is your estimate, what you could not settle, and each papercut you met.

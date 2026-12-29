@@ -1,0 +1,4 @@
+- main:
+  - button "Not copied"
+  - status: Not copied
+# read out by itself: Not copied

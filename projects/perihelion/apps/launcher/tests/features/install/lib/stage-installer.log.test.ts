@@ -1,12 +1,13 @@
 import { layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { exitedWith, printedBy, standInSpawner, structuredLogs, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { INSTALL_PLATFORM, statesToEnd, updatesToRest } from '@microeinhundert/updates/testing';
 import { Effect, FileSystem, Layer, MutableRef, Option, Stream } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { freshLauncher, INSTALL_PLATFORM, offer, opened, statesToEnd } from '#tests/helpers/install-runs.ts';
+import { freshLauncher, offer, offeredUpdate, opened } from '#tests/helpers/install-runs.ts';
 import { packagedStage } from '#tests/helpers/packaged-stage.ts';
 
 /**
@@ -56,6 +57,22 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
     });
   });
 
+  it.effect('tells a newer Stage that fails to arrive apart from an installation', () => {
+    return Effect.gen(function* () {
+      const { launcher } = yield* offeredUpdate;
+
+      MutableRef.set(launcher.server.files, {});
+      const { logLines } = yield* printedBy(opened(launcher, updatesToRest));
+
+      deepStrictEqual(logLines, [
+        {
+          ...lineOf('SourceUnreachable', 'The source answered 404.'),
+          message: 'stage_update_failed',
+        },
+      ]);
+    });
+  });
+
   it.effect('says in words what the Launcher found wrong itself', () => {
     return Effect.gen(function* () {
       const launcher = yield* freshLauncher;
@@ -77,7 +94,15 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
 
       yield* fileSystem.chmod(launcher.folder, 0o700);
 
-      deepStrictEqual(logLines, [lineOf('LibraryUnusable', 'PermissionDenied')]);
+      deepStrictEqual(logLines, [
+        {
+          annotations: {
+            reason: 'PermissionDenied',
+          },
+          message: 'accepted_list_not_kept',
+        },
+        lineOf('LibraryUnusable', 'PermissionDenied'),
+      ]);
     });
   });
 
@@ -90,7 +115,7 @@ layer(Layer.mergeAll(INSTALL_PLATFORM, structuredLogs, TestConsole.layer), {
       });
       const { logLines } = yield* printedBy(opened(launcher, statesToEnd));
 
-      deepStrictEqual(logLines, [lineOf('ReleasesUntrusted', 'SchemaError')]);
+      deepStrictEqual(logLines, [lineOf('VersionListUntrusted', 'SchemaError')]);
     });
   });
 

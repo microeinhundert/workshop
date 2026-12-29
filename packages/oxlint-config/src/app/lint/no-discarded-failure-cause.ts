@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { calledDefinition, writtenValue } from '../../shared/lib/called-definition.ts';
+import { calledDefinition, madeValues, writtenValue } from '../../shared/lib/called-definition.ts';
 import { BROAD_EFFECT_CATCH_METHODS } from '../../shared/lib/effect/broad-catch-handlers.ts';
 import { droppedThrow } from '../../shared/lib/effect/dropped-throws.ts';
 import { catchesEmptyFailure, isEmptyFailureKey, mapsMissingValue } from '../../shared/lib/effect/empty-failures.ts';
@@ -239,12 +239,30 @@ const isFailureOfHelper = (handling: HandlerCall, returned: ESTree.Node): boolea
 };
 
 /**
- * Whether a handler, written out or named in the file, returns a new failure without having seen the one it handles, on
- * one of its branches at least; the new one is written in place or built by a helper of the file.
+ * The handlers a handler stands for: the one it is or names, or those a function of the file makes where it is a call
+ * of one (`unread('manifest')`), one for each branch of a conditional and each a name may stand for.
+ */
+const standingHandlers = ({ sourceCode }: References, handler: ESTree.Node): readonly ESTree.Node[] => {
+  return Array.map(Array.flatMap(madeValues(sourceCode, handler), alternativesOf), (made) => {
+    return writtenValue(sourceCode, made);
+  });
+};
+
+/**
+ * Whether a handler, written out, named in the file or made by a function of it, returns a new failure without having
+ * seen the one it handles, on one of its branches at least; the new one is written in place or built by a helper of the
+ * file.
  */
 const discardsFailure = (handling: HandlerCall, handler: ESTree.Node): boolean => {
   const { references } = handling;
-  const returns = Array.flatMap(blindReturns(references, writtenValue(references.sourceCode, handler)), alternativesOf);
+
+  const returns = pipe(
+    standingHandlers(references, handler),
+    Array.flatMap((standing) => {
+      return blindReturns(references, standing);
+    }),
+    Array.flatMap(alternativesOf),
+  );
 
   return Array.some(returns, (returned) => {
     return isNewFailure(handling, returned) || isFailureOfHelper(handling, returned);
@@ -279,15 +297,17 @@ const discardingHandlers = (references: References, call: ESTree.CallExpression)
  * `catchReasons` that reads no parameter and returns a failure built with `X.make({ … })` or `new X({ … })` (directly,
  * or as `Effect.fail(…)` or `Effect.failSync(…)`), or by a function of the file that returns nothing else
  * (`() => notFound(root)`): the failure it handles is thrown away, so the new one cannot name it as its `cause`. A
- * handler may be named (`Effect.mapError(refusal)`, a function of the file) or a constant
- * (`Function.constant(X.make({ … }))`).
+ * handler may be named (`Effect.mapError(refusal)`, a function of the file), a constant
+ * (`Function.constant(X.make({ … }))`) or made by a function of the file (`Effect.mapError(unread('manifest'))`, where
+ * `unread` returns such a handler).
  *
- * Only the handler's own returned expressions are looked at. Left alone on purpose: a failure built in a nested or an
- * imported function, held by a name (`() => failure`), written as a cause (`Effect.failCause(…)`) or yielded by a
- * generator, an effect that the file shows to be no failure where the handler returns it itself, not given to
- * `Effect.fail` (`PubSub.make({ … })`), and the handlers of failures that carry nothing (those of the tags
- * `NoSuchElementError` and `TimeoutError`, one or a list of them, and a handler mapping the failure of an effect built
- * directly with `Effect.fromNullishOr` or `fromOption`, called or passed as the pipe step before it).
+ * Only the handler's own returned expressions are looked at. Left alone on purpose: a handler made by an imported
+ * function or by a second function of the file, a failure built in a nested or an imported function, held by a name
+ * (`() => failure`), written as a cause (`Effect.failCause(…)`) or yielded by a generator, an effect that the file
+ * shows to be no failure where the handler returns it itself, not given to `Effect.fail` (`PubSub.make({ … })`), and
+ * the handlers of failures that carry nothing (those of the tags `NoSuchElementError` and `TimeoutError`, one or a list
+ * of them, and a handler mapping the failure of an effect built directly with `Effect.fromNullishOr` or `fromOption`,
+ * called or passed as the pipe step before it).
  *
  * It also rejects an `onFailure` of a `Result.match` over a `Result.try` that reads no parameter, whatever it returns
  * ({@link droppedThrow}): `Result.try` catches everything the call throws, a bug's throw too, and the match drops it

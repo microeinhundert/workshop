@@ -1,6 +1,8 @@
 import { Array } from 'effect';
 
-import { DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
+import { MISMATCHED_MOVABLE, MISMATCHED_READY, READY_MOVABLE, READY_RESTARTABLE } from '#tests/helpers/held-launcher-screens.ts';
+import { HELD_SCREENS } from '#tests/helpers/held-screens.ts';
+import { DOWNLOADING, type HeldStateMaker, LOST, LOST_UNPACKING, LOST_WAITING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-states.ts';
 
 /**
  * What lies where the Launcher keeps the answer about reports: a yes, a no, nothing yet, or something that keeps it
@@ -104,6 +106,58 @@ const REFUSED_SCREENS: readonly MeasuredScreen[] = [
     state: WARNING,
   },
   {
+    answer: 'agreed',
+    name: 'a refused restart',
+    presses: [
+      {
+        button: 'Restart to update',
+        shown: 'It tries again at the next start.',
+      },
+    ],
+    state: MISMATCHED_READY,
+  },
+  {
+    answer: 'agreed',
+    name: 'a refused restart beside a ready Stage',
+    presses: [
+      {
+        button: 'New Launcher ready',
+        shown: 'It opens the next time you start the Launcher.',
+      },
+      {
+        button: 'Restart to update',
+        shown: 'It tries again at the next start.',
+      },
+    ],
+    state: READY_RESTARTABLE,
+  },
+  {
+    answer: 'agreed',
+    name: 'a move to where another Launcher lies',
+    presses: [
+      {
+        button: 'Launcher can’t update',
+        shown: 'A copy in the Applications folder can update itself.',
+      },
+      {
+        button: 'Move to Applications',
+        shown: 'Quit to open it, or delete it and try again.',
+      },
+    ],
+    state: READY_MOVABLE,
+  },
+  {
+    answer: 'agreed',
+    name: 'a move that failed',
+    presses: [
+      {
+        button: 'Move to Applications',
+        shown: 'Drag it to Applications, and open it there.',
+      },
+    ],
+    state: MISMATCHED_MOVABLE,
+  },
+  {
     answer: 'none',
     name: 'the question while the Stage is gone',
     presses: [missed('Start the Stage')],
@@ -132,6 +186,18 @@ const REPORTS_SCREENS: readonly MeasuredScreen[] = [
     name: 'the question once the Stage has closed',
     presses: [],
     state: LOST,
+  },
+  {
+    answer: 'none',
+    name: 'the question while a newer Stage is unpacked',
+    presses: [],
+    state: LOST_UNPACKING,
+  },
+  {
+    answer: 'none',
+    name: 'the question while a newer Launcher waits for room',
+    presses: [],
+    state: LOST_WAITING,
   },
   {
     answer: 'blocked',

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, SourceUnknown, SourceUnreachable, VersionListUntrusted, VersionMissing } from '@microeinhundert/updates';
 import { Array, Number, pipe, String, Struct } from 'effect';
 
-import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, ReleaseMissing, ReleasesUntrusted, SourceUnknown, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { commandsOf, screenOfFailure, screenOfRun, screenOfRunning, wordsOf } from '#tests/helpers/seen-screens.ts';
@@ -22,10 +22,10 @@ const failures = (): readonly InstallFailure[] => {
     SourceUnreachable.make({
       cause,
     }),
-    ReleasesUntrusted.make({
+    VersionListUntrusted.make({
       cause,
     }),
-    ReleaseMissing.make({}),
+    VersionMissing.make({}),
     DiskFull.make({
       missing: 1_500_000_000,
     }),
@@ -61,14 +61,31 @@ describe('launcherScreen of something that has to be read', () => {
     ]);
   });
 
-  it('names the space that is missing', () => {
+  it.each([
+    {
+      amount: '1.5 GB',
+      missing: 1_500_000_000,
+    },
+    {
+      amount: '1.6 GB',
+      missing: 1_500_000_001,
+    },
+    {
+      amount: '1.0 GB',
+      missing: 999_990_000,
+    },
+    {
+      amount: '0.1 MB',
+      missing: 1,
+    },
+  ])('names the space that is missing, and never less: $amount', ({ amount, missing }) => {
     const screen = screenOfFailure(
       DiskFull.make({
-        missing: 1_500_000_000,
+        missing,
       }),
     );
 
-    assert.include(wordsOf(screen), '1.5 GB');
+    assert.include(wordsOf(screen), `The Stage needs ${amount} more on this disk.`);
   });
 
   it('shows the warning of flashing light, and no way to play, before the Show can', () => {

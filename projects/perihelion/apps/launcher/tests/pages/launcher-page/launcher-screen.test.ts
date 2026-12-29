@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { type LauncherScreen, ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
-import { commandsOf, screenOfInstall, screenOfRun, screenOfRunning, STOPPED } from '#tests/helpers/seen-screens.ts';
+import { commandsOf, screenOfInstall, screenOfRun, screenOfRunning, STOPPED, wordsOf } from '#tests/helpers/seen-screens.ts';
 
 /**
  * What goes on while a poster is shown. A page shows nothing of it.
@@ -62,6 +62,10 @@ describe('launcherScreen', () => {
 
     assert.deepStrictEqual(screen.actions, []);
     assert.deepStrictEqual(progressOf(screen), ScreenProgress.cases.Work.make({}));
+  });
+
+  it('says that the version of a ready Stage is that of the Stage, beside a notice that may name one of the Launcher', () => {
+    assert.include(wordsOf(screenOfRun(STOPPED)), 'Stage 1.4.0 opens in its own window.');
   });
 
   it.each([

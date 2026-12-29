@@ -1,7 +1,7 @@
 import { decodeManifest } from '@microeinhundert/workspaces';
-import { Array, Effect, FileSystem, Path, Schema } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 
-import type { CheckContext } from '#src/features/check/model/check.ts';
+import type { CheckContext, Finding } from '#src/features/check/model/check.ts';
 import { checkConstructor } from '#src/features/config/model/check-constructor.ts';
 import { decodeVitePlus, type FolderManifest, mismatchFinding, vitePlusPinMismatches } from '#src/features/vite-plus/lib/vite-plus-pins.ts';
 import { declaredFile } from '#src/shared/lib/declared-file.ts';
@@ -44,9 +44,22 @@ const contextManifests = Effect.fnUntraced(function* (context: CheckContext) {
 });
 
 /**
+ * The finding of a repository whose vite-plus manifest is not there: the dependencies are not installed, as in a fresh
+ * clone or a worktree, and the fix names the install with the root it runs for.
+ */
+const notInstalledFinding = (file: string, root: string): Finding => {
+  return {
+    fix: `Install the repository's dependencies: \`npm ci --prefix ${root}\`.`,
+    message: `${file} is not there, so the pins of the installed vite-plus cannot be read: the dependencies are not installed.`,
+    subject: file,
+  };
+};
+
+/**
  * The `vite-plus-pins` constructor: its Check reports every manifest whose `vite` alias, `vitest` override or
  * `@vitest/coverage-v8` differs from what the installed vite-plus pins, and a root without the `vite` and `vitest`
- * overrides, each naming the spec to set.
+ * overrides, each naming the spec to set. Where the vite-plus manifest is missing it reports that alone, with the
+ * install to run.
  */
 export const VITE_PLUS_PINS_CONSTRUCTOR = checkConstructor({
   make: (options, entry) => {
@@ -63,8 +76,13 @@ export const VITE_PLUS_PINS_CONSTRUCTOR = checkConstructor({
           options.vitePlus,
         );
 
-        const vitePlusText = yield* fileSystem.readFileString(vitePlusFile.absolute);
-        const vitePlus = yield* decodeVitePlus(vitePlusText);
+        const vitePlusText = yield* fileSystem.readFileString(vitePlusFile.absolute).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+
+        if (Option.isNone(vitePlusText)) {
+          return [notInstalledFinding(vitePlusFile.relative, context.root)];
+        }
+
+        const vitePlus = yield* decodeVitePlus(vitePlusText.value);
         const manifests = yield* contextManifests(context);
 
         return Array.map(vitePlusPinMismatches(vitePlus.dependencies, manifests), mismatchFinding);

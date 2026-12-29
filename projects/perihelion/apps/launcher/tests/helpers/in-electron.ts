@@ -142,11 +142,12 @@ interface FramesInPage extends PartsInPage {
 }
 
 /**
- * Every line of every text that can be read. It runs in the page.
+ * Every line of every text that can be read, but for the details of the notice, which lie over the screen while they
+ * are asked for. It runs in the page.
  */
 export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage[] => {
   const all: readonly (Element | null)[] = [...document.querySelectorAll('.window *')];
-  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *)')];
+  const read = [...document.querySelectorAll('.window :not([inert] *, .hidden-progress, .name *, .notice-details *, .notice-news)')];
 
   return read.flatMap((element) => {
     const block = all.indexOf(element.closest(blocks) ?? element);
@@ -181,7 +182,8 @@ export const textsInPage = ({ blocks, groups }: PartsInPage): readonly BoxInPage
 };
 
 /**
- * The box of every such frame that is not on its way out. It runs in the page.
+ * The box of every such frame that is not on its way out, but for those in the details of the notice, as with
+ * {@link textsInPage}. It runs in the page.
  */
 export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly BoxInPage[] => {
   const all = [...document.querySelectorAll('.window *')];
@@ -191,7 +193,7 @@ export const framesInPage = ({ blocks, frames, groups }: FramesInPage): readonly
     const block = element.closest(blocks) ?? element;
     const group = element.closest(groups) ?? element;
 
-    if (element.closest('[inert]') !== null) {
+    if (element.closest('[inert], .notice-details') !== null) {
       return [];
     }
 

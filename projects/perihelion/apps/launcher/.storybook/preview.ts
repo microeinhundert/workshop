@@ -13,6 +13,11 @@ export default definePreview({
       target: '.figure',
     },
     {
+      reason: 'The notice has the colours of the same light on the same ground, which the page Colour measures one by one.',
+      rule: 'color-contrast',
+      target: '.notice-value',
+    },
+    {
       reason: 'The name is the sign of the app over a picture, which needs no contrast, and its light is said in words beside it.',
       rule: 'color-contrast',
       target: '.name-letters',

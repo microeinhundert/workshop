@@ -192,18 +192,3 @@ export const AnotherStageOpen = meta.story({
 AnotherStageOpen.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 AnotherStageOpen.test('fits the largest window', LARGEST_WINDOW, fits);
-
-/**
- * The Stage and the Launcher do not speak the same language, so the Launcher closed it.
- */
-export const OtherVersion = meta.story({
-  args: {
-    screen: 'a Stage of another version',
-  },
-  name: 'Other version',
-  tags: ['picture'],
-});
-
-OtherVersion.test('fits the smallest window', SMALLEST_WINDOW, fits);
-
-OtherVersion.test('fits the largest window', LARGEST_WINDOW, fits);

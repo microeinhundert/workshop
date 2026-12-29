@@ -1,0 +1,22 @@
+- main:
+  - button "Launcher moving" [expanded]
+  - group "Details":
+    - group "macOS runs Perihelion from a temporary place. A copy in the Applications folder can update itself. Moving closes the Stage.":
+      - paragraph: macOS runs Perihelion from a temporary place. A copy in the Applications folder can update itself. Moving closes the Stage.
+      - status
+      - button "Move to Applications" [disabled]
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: The Launcher is moving to Applications. It opens again by itself.
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - slider "Moment of the Show": "80"
+  - paragraph: Watch it in the Stage’s window.
+  - paragraph: When it ends, it starts over.
+  - status
+  - heading "The Show is playing" [level=1]
+  - button "Close the Stage" [disabled]
+  - button "Pause"

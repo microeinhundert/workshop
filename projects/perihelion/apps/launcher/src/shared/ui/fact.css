@@ -1,7 +1,17 @@
+/**
+ * A fact that takes the place of another comes as the words of a screen do.
+ */
 .fact {
+  animation: fact-arrive var(--time-arrive) var(--ease-soft) backwards;
   color: var(--color-paper);
   font: var(--voice-font);
   font-stretch: var(--voice-width);
   letter-spacing: var(--voice-spacing);
   text-box: trim-both cap alphabetic;
+}
+
+@keyframes fact-arrive {
+  from {
+    opacity: 0;
+  }
 }

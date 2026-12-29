@@ -29,7 +29,7 @@ const JOURNEY: readonly Movement[] = [
   },
   {
     ease: '--ease-lights',
-    name: 'The name travels',
+    name: 'The name and the notice travel',
     takes: '--time-travel',
     waits: '--wait-travel',
   },

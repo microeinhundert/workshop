@@ -1,5 +1,7 @@
 export { causeProblem } from '#src/shared/lib/cause-problem.ts';
 
+export { crashReporterFor } from '#src/shared/lib/crash-reporter.ts';
+
 export { type Deadline, deadlineAfter, forAtMost, timeLeft } from '#src/shared/lib/deadline.ts';
 
 export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';

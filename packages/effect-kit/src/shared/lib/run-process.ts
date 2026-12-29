@@ -140,10 +140,19 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
  * or a signal ended it. A tool that exits and leaves a descendant holding one of its pipes keeps the call waiting, as
  * it does a raw read: run a command of someone else's choosing with `runBoundedProcess` and `readUntil: 'exit'`. The
  * service's own `exitCode` helper returns on exit, and discards the output.
+ *
+ * `onSpawn` is run with the id of the process once it has started, for a caller that must know it while the process
+ * runs. A failure of it fails the call and stops the process. The output is read only after it, so it must not wait for
+ * something the process does.
  */
-export const runProcess = Effect.fn('runProcess')(function* (command: ChildProcess.Command) {
+export const runProcess = Effect.fn('runProcess')(function* <Failure = never, Requirements = never>(
+  command: ChildProcess.Command,
+  onSpawn: (pid: ChildProcessSpawner.ProcessId) => Effect.Effect<unknown, Failure, Requirements> = Function.constant(Effect.void),
+) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const handle = yield* childProcessSpawner.spawn(command);
+
+  yield* onSpawn(handle.pid);
 
   return yield* finish(handle, 'closed');
 }, Effect.scoped);

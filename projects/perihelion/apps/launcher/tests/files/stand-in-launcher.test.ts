@@ -3,6 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, FileSystem, Number, Option, Path } from 'effect';
 import type { Page } from 'playwright';
 
+import manifest from '#package.json' with { type: 'json' };
+import { CLIPBOARD_IN_PAGE } from '#tests/helpers/clipboard-in-page.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { foldersInElectron, knobFromLight, reachInPage, seekInPage, sizesInElectron } from '#tests/helpers/in-electron.ts';
 import { openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
@@ -92,6 +94,17 @@ layer(NodeServices.layer, {
 
         yield* screenShown(page, 'Downloading the Stage');
 
+        yield* Effect.promise(() => {
+          return page
+            .getByRole('button', {
+              name: `Launcher ${manifest.version}`,
+            })
+            .hover();
+        });
+        yield* Effect.promise(() => {
+          return page.getByText('This build does not update itself.').waitFor();
+        });
+
         const topOfDownload = yield* titleTop(page);
 
         yield* fileSystem.writeFileString(finishFile, '');
@@ -111,6 +124,12 @@ layer(NodeServices.layer, {
           origin: 'launcher://app',
           outside: 404,
         });
+
+        const clipboard = yield* Effect.promise(() => {
+          return page.evaluate<readonly string[]>(CLIPBOARD_IN_PAGE);
+        });
+
+        assert.deepStrictEqual(clipboard, ['denied', 'granted']);
 
         yield* pressed(page, 'Start the Stage');
         yield* screenShown(page, 'This Show has flashing lights');

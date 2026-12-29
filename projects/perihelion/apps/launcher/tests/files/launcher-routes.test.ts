@@ -1,23 +1,20 @@
 import { assert, describe, it } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Effect, Layer, Ref, String } from 'effect';
-import { UrlParams } from 'effect/http';
+import { InstallState, VersionNumber } from '@microeinhundert/updates';
+import { Effect, String } from 'effect';
 
 import * as answerFlashWarning from '#src/app/http/answer-flash-warning.ts';
 import * as changes from '#src/app/http/changes.ts';
 import * as chooseReports from '#src/app/http/choose-reports.ts';
+import * as moveLauncher from '#src/app/http/move-launcher.ts';
+import * as restartLauncher from '#src/app/http/restart-launcher.ts';
 import * as retryInstall from '#src/app/http/retry-install.ts';
 import * as setTransport from '#src/app/http/set-transport.ts';
 import * as startStage from '#src/app/http/start-stage.ts';
 import * as stopStage from '#src/app/http/stop-stage.ts';
 import * as takePageFault from '#src/app/http/take-page-fault.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { type CommandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
-import { routes } from '#src/pages/launcher-page/launcher-routes.ts';
 import { formOf } from '#tests/helpers/asked-by.ts';
-import { recordedReportsLayer } from '#tests/helpers/recorded-reports.ts';
-import { recordedStageLayer } from '#tests/helpers/recorded-stage.ts';
+import { formSender, requestSender } from '#tests/helpers/asked-routes.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
 
 /**
@@ -26,6 +23,8 @@ import { buildOf } from '#tests/helpers/server-build.ts';
 const BUILD = buildOf({
   changes,
   'install/retry': retryInstall,
+  'launcher/move': moveLauncher,
+  'launcher/restart': restartLauncher,
   'reports/choice': chooseReports,
   'reports/page-fault': takePageFault,
   'show/flash-warning': answerFlashWarning,
@@ -35,82 +34,26 @@ const BUILD = buildOf({
 });
 
 /**
+ * Sends a request of the page to its route: gives the answer, and what the Stage was told.
+ */
+const sent = requestSender(BUILD);
+
+/**
+ * Sends a form of the page.
+ */
+const sentForm = formSender(BUILD);
+
+/**
  * An installed Stage.
  */
 const INSTALLED = InstallState.cases.Installed.make({
-  version: StageVersion.make('1.4.0'),
+  version: VersionNumber.make('1.4.0'),
 });
 
 /**
  * An installation that has only begun.
  */
 const CHECKING = InstallState.cases.Checking.make({});
-
-/**
- * How the Stage is that a request is sent to.
- */
-interface Receiver {
-  readonly install: InstallState;
-  readonly isRefusing?: boolean;
-}
-
-/**
- * Asks the routes: gives the answer's status and text.
- */
-const answered = Effect.fnUntraced(function* (request: Request) {
-  const answer = yield* routes.requestHandler(BUILD);
-
-  const response = yield* Effect.promise(() => {
-    return answer(request);
-  });
-
-  const text = yield* Effect.promise(() => {
-    return response.text();
-  });
-
-  return {
-    status: response.status,
-    text,
-  };
-});
-
-/**
- * Sends a request of the page to its route: gives the answer, and what the Stage was told.
- */
-const sent = Effect.fnUntraced(function* (request: Request, receiver: Receiver) {
-  const calls = yield* Ref.make<readonly string[]>([]);
-
-  const recorded = {
-    ...receiver,
-    calls,
-  };
-
-  const servicesLayer = Layer.merge(recordedStageLayer(recorded), recordedReportsLayer(recorded));
-
-  const { status, text } = yield* answered(request).pipe(provideBuilt(servicesLayer));
-  const told = yield* Ref.get(calls);
-
-  return {
-    status,
-    text,
-    told,
-  };
-});
-
-/**
- * Sends a form of the page.
- */
-const sentForm = ({ fields, path }: CommandForm, receiver: Receiver) => {
-  const request = new Request(`http://launcher.test${path}`, {
-    body: UrlParams.toString(fields),
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    method: 'POST',
-  });
-
-  return sent(request, receiver);
-};
 
 describe('the routes of the page', () => {
   it.effect.each([
@@ -119,8 +62,12 @@ describe('the routes of the page', () => {
       form: formOf('retry'),
     },
     {
-      call: 'start /stage/Perihelion 1.4.0',
-      form: formOf('start'),
+      call: 'restart the Launcher',
+      form: formOf('restart'),
+    },
+    {
+      call: 'move the Launcher',
+      form: formOf('move'),
     },
     {
       call: 'stop',
@@ -141,7 +88,7 @@ describe('the routes of the page', () => {
         seconds: 32.5,
       }),
     },
-  ])('tell the Stage "$call"', ({ call, form }) => {
+  ])('pass on "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
       const { status, told } = yield* sentForm(form, {
         install: INSTALLED,
@@ -149,6 +96,29 @@ describe('the routes of the page', () => {
 
       assert.strictEqual(status, 200);
       assert.deepStrictEqual(told, [call]);
+    });
+  });
+
+  it.effect.each([
+    {
+      isUnderway: false,
+      told: ['ask what starts', 'start /stage/Perihelion 1.4.0'],
+      what: 'start the installed Stage where none is underway',
+    },
+    {
+      isUnderway: true,
+      told: [],
+      what: 'ask for no Stage where one is underway',
+    },
+  ])('$what', ({ isUnderway, told }) => {
+    return Effect.gen(function* () {
+      const answer = yield* sentForm(formOf('start'), {
+        install: INSTALLED,
+        isUnderway,
+      });
+
+      assert.strictEqual(answer.status, 200);
+      assert.deepStrictEqual(answer.told, told);
     });
   });
 
@@ -162,6 +132,29 @@ describe('the routes of the page', () => {
       assert.strictEqual(status, 200);
       assert.include(text, 'StageCommandRefused');
       assert.notInclude(text, 'a wire broke');
+    });
+  });
+
+  it.effect.each([
+    {
+      failure: 'LauncherNotReplaced',
+      form: formOf('restart'),
+      what: 'a restart for which no newer Launcher can take the place',
+    },
+    {
+      failure: 'LauncherPlaceTaken',
+      form: formOf('move'),
+      what: 'a move to where another Launcher lies',
+    },
+  ])('answer $what as data', ({ failure, form }) => {
+    return Effect.gen(function* () {
+      const { status, text } = yield* sentForm(form, {
+        install: INSTALLED,
+        isRefusing: true,
+      });
+
+      assert.strictEqual(status, 200);
+      assert.include(text, failure);
     });
   });
 
@@ -252,7 +245,7 @@ describe('the routes of the page', () => {
       });
 
       assert.include(text, 'StageNotInstalled');
-      assert.deepStrictEqual(told, []);
+      assert.deepStrictEqual(told, ['ask what starts']);
     });
   });
 
@@ -285,14 +278,15 @@ describe('the routes of the page', () => {
     });
   });
 
-  it.effect('begin the changes the page follows with everything it shows', () => {
+  it.effect('begin the changes the page follows with everything it shows, and know from then on that the page has answered', () => {
     return Effect.gen(function* () {
-      const { text } = yield* sent(new Request('http://launcher.test/changes'), {
+      const { text, told } = yield* sent(new Request('http://launcher.test/changes'), {
         install: CHECKING,
       });
 
       assert.include(text, '"install":{"_tag":"Checking"}');
       assert.include(text, '"run":{"_tag":"Stopped"}');
+      assert.deepStrictEqual(told, ['the page has answered']);
     });
   });
 });

@@ -2,6 +2,9 @@
   - paragraph:
     - status: The Stage is no longer running
   - button "Start it again"
+  - button "Stage 10.20.30"
+  - status
+  - status
   - heading "Tell us what goes wrong?" [level=1]
   - paragraph: We remove your name and address. Your files and screen are never sent.
   - separator

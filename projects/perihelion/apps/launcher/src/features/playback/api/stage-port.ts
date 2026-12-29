@@ -1,7 +1,7 @@
 import { NodeSocket } from '@effect/platform-node';
 import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import type { RemoteEndpoint } from '@microeinhundert/perihelion-remote-control';
-import { Array, Duration, Effect, String } from 'effect';
+import { Array, Duration, Effect, Function, Predicate, Schema, String } from 'effect';
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
@@ -13,17 +13,52 @@ import { isAlive } from '#src/features/playback/api/stage-process.ts';
 const LOOK_DEADLINE = Duration.seconds(3);
 
 /**
- * Whether anything listens where the Stage would.
+ * Whether a connection got neither an answer nor a refusal in time.
  */
-export const isPortAnswering = Effect.fn('isPortAnswering')(function* ({ host, webSocketPort }: RemoteEndpoint) {
+const isUnansweredLook = ({ reason }: Socket.SocketError) => {
+  return Predicate.isTagged(reason, 'SocketOpenError') && reason.kind === 'Timeout';
+};
+
+/**
+ * Whether Node says of a connection that it was refused, as on a port nothing listens on.
+ */
+const isRefusal = Schema.is(
+  Schema.Struct({
+    code: Schema.Literal('ECONNREFUSED'),
+  }),
+);
+
+/**
+ * Whether a connection was refused.
+ */
+const isRefusedLook = ({ reason }: Socket.SocketError) => {
+  return Predicate.isTagged(reason, 'SocketOpenError') && isRefusal(reason.cause);
+};
+
+/**
+ * Whether nothing has the Stage's port, which only a refused connection says: a program that hangs neither answers nor
+ * refuses. A look without an answer is made once more before the port counts as taken, since this program may have
+ * stood still itself.
+ */
+export const isPortFree = Effect.fn('isPortFree')(function* ({ host, webSocketPort }: RemoteEndpoint) {
   const socket = yield* NodeSocket.makeNet({
     host,
     openTimeout: LOOK_DEADLINE,
     port: webSocketPort,
   });
 
-  return yield* Effect.isSuccess(Socket.readerBytes(socket));
-}, Effect.scoped);
+  return yield* Socket.readerBytes(socket).pipe(
+    Effect.scoped,
+    Effect.retry({
+      times: 1,
+      while: isUnansweredLook,
+    }),
+    Effect.match({
+      onFailure: isRefusedLook,
+      onSuccess: Function.constFalse,
+    }),
+  );
+});
 
 /**
  * Whether the Stage this program started is what listens on the port: `lsof` names the process group of every listener,

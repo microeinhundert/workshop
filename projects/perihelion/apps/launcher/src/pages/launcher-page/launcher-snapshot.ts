@@ -1,7 +1,9 @@
+import { AppUpdateState, InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Effect, Schema, Stream } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { ReportsState } from '#src/features/reports/model/reports-state.ts';
@@ -11,9 +13,27 @@ import { Reports } from '#src/features/reports/model/reports.ts';
  * Everything the page shows, at one moment.
  */
 export const LauncherSnapshot = Schema.Struct({
+  /**
+   * Whether the Launcher has moved to where it lies, and was opened by that.
+   */
+  hasMoved: Schema.Boolean,
   install: InstallState,
+  /**
+   * The Launcher that runs.
+   */
+  launcher: Schema.Struct({
+    version: VersionNumber,
+  }),
+  /**
+   * How far a newer Launcher is.
+   */
+  launcherUpdate: AppUpdateState,
   reports: ReportsState,
   run: StageRun,
+  /**
+   * How far a newer Stage is.
+   */
+  update: UpdateState,
 });
 
 /**
@@ -28,13 +48,21 @@ export const launcherSnapshots = Effect.gen(function* () {
   const stageInstall = yield* StageInstall;
   const stageControl = yield* StageControl;
   const reports = yield* Reports;
+  const launcherUpdate = yield* LauncherUpdate;
+  const { version } = yield* ThisLauncher;
 
-  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes).pipe(
-    Stream.map(([install, areReported, run]): LauncherSnapshot => {
+  return Stream.zipLatestAll(stageInstall.changes, reports.changes, stageControl.changes, stageInstall.updates, launcherUpdate.changes).pipe(
+    Stream.map(([install, areReported, run, update, ownUpdate]): LauncherSnapshot => {
       return {
+        hasMoved: launcherUpdate.hasMoved,
         install,
+        launcher: {
+          version,
+        },
+        launcherUpdate: ownUpdate,
         reports: areReported,
         run,
+        update,
       };
     }),
   );

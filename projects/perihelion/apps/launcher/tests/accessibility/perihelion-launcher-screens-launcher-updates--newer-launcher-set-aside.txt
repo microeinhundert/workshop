@@ -1,0 +1,19 @@
+- main:
+  - button "New Launcher set aside" [expanded]
+  - group "Details":
+    - group "Launcher 10.21.31 didn’t work, so it was set aside. Launcher 10.20.30 is in use until a newer one arrives.":
+      - paragraph: Launcher 10.21.31 didn’t work, so it was set aside. Launcher 10.20.30 is in use until a newer one arrives.
+      - status
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: The new Launcher didn’t work and was set aside. Launcher 10.20.30 is in use.
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Stage 10.20.30 opens in its own window.
+  - paragraph: You play the Show from here.
+  - status
+  - heading "The Stage is ready" [level=1]
+  - button "Start the Stage"

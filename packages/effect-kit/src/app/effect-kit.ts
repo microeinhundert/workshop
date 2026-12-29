@@ -8,6 +8,8 @@ export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.
 
 export { causeProblem } from '#src/shared/lib/cause-problem.ts';
 
+export { crashReporterFor } from '#src/shared/lib/crash-reporter.ts';
+
 export { type Deadline, deadlineAfter, forAtMost, timeLeft } from '#src/shared/lib/deadline.ts';
 
 export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
@@ -43,6 +45,8 @@ export { type ProcessSignalOutcome, type ProcessSignalTarget, signalProcess } fr
 export { changedSource, type HashSource, hashSources } from '#src/shared/lib/source-hashes.ts';
 
 export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
+
+export { systemFailure } from '#src/shared/lib/system-failure.ts';
 
 export { thrownError } from '#src/shared/lib/thrown-error.ts';
 

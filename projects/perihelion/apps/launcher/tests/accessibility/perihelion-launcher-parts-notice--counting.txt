@@ -1,0 +1,5 @@
+- main:
+  - button "New Stage 42%"
+  - status
+  - status: A new Stage is on its way.
+  - button "Reports are off"

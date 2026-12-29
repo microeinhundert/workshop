@@ -22,32 +22,6 @@ const restrictedGlobalsBut = (allowed: string) => {
 const PACKAGE_EXEMPTIONS: Exemptions = [
   ...STORIES_EXEMPTIONS,
   {
-    // An archive of gigabytes is hashed piece by piece, where Effect's `Digest` takes all of its input at once.
-    files: ['src/shared/api/file-digest.ts'],
-    rules: {
-      'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:crypto'],
-        },
-      ],
-    },
-  },
-  {
-    // Effect's `FileSystem` does not say how much room a disk has; Node's `statfs` does.
-    files: ['src/shared/api/free-space.ts'],
-    rules: {
-      'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:fs/promises'],
-        },
-      ],
-    },
-  },
-  {
     // Only Node says who is signed in and what the machine is called, which no report may hold.
     files: ['src/features/reports/api/this-machine.ts'],
     rules: {
@@ -82,14 +56,26 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // Electron takes each `app.asar` for a folder in Node's own files, and holds those without that change beside them.
+    files: ['src/app/lib/open-launcher.ts'],
+    rules: {
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:original-fs'],
+        },
+      ],
+    },
+  },
+  {
     // The package names its layer `layer`, as the test's own runner does.
-    files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts'],
+    files: ['tests/features/playback/api/unreal-stage-control.reports.test.ts', 'tests/helpers/recorded-sentry.ts'],
     rules: {
       'import/no-namespace': 'off',
     },
   },
   {
-    // The machine a release fits is the one Node names, which neither `Config` nor `effect/process` says.
+    // The machine a Version fits is the one Node names, which neither `Config` nor `effect/process` says.
     files: ['src/features/install/api/this-platform.ts'],
     rules: {
       'eslint/no-restricted-properties': 'off',
@@ -131,7 +117,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Vite reads the build's settings, the page tells of its errors, and React runs a component's effect and calls its
     // handlers, each outside any runtime.
-    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/lib/use-pause.ts'],
+    files: ['src/app/entry.client.tsx', 'src/app/vite/launcher-build.ts', 'src/pages/launcher-page/use-counted-seconds.ts', 'src/pages/launcher-page/use-held-moment.ts', 'src/shared/lib/use-pause.ts', 'src/shared/ui/use-copy.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },
@@ -157,15 +143,16 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
-    // the whole document, and a screen takes the focus as it appears.
-    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/use-screen-focus.ts'],
+    // the whole document, puts a text on the clipboard, a screen takes the focus as it appears, and Escape hides
+    // details wherever the focus is.
+    files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/copy-text.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
     rules: {
       'house/no-dom-outside-primitives': 'off',
     },
   },
   {
     // The router of a story and its steps take promises, outside any runtime.
-    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx'],
+    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx', '.storybook/slow-clipboard.ts'],
     rules: {
       'house/no-detached-effect-run': 'off',
     },

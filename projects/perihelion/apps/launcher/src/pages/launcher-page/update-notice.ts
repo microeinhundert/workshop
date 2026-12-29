@@ -1,0 +1,230 @@
+import type { UpdateState } from '@microeinhundert/updates';
+import { Match, Option, Tuple } from 'effect';
+
+import type { ScreenFigure } from '#src/pages/launcher-page/screen-figure.ts';
+import { arrivedOf, roomAmount, type ScreenAction } from '#src/pages/launcher-page/screen-parts.ts';
+import type { NoticeLight } from '#src/shared/ui/notice.tsx';
+
+/**
+ * A number that counts, in the colour of its part.
+ */
+interface NoticeFigure extends ScreenFigure {
+  readonly kind: 'figure';
+}
+
+/**
+ * A word that stands, and how the light goes through it.
+ */
+interface NoticeWord {
+  readonly kind: 'word';
+  readonly light: NoticeLight;
+  readonly text: string;
+}
+
+/**
+ * What there is to know beside the notice of one thing: which one it is about and what follows from that, and the
+ * button that takes the next step, none where nothing is to be done.
+ */
+export interface NoticePart {
+  readonly action: Option.Option<ScreenAction>;
+  readonly details: readonly string[];
+  /**
+   * What is said, but for its numbers: the words come anew where it changes.
+   */
+  readonly key: string;
+}
+
+/**
+ * How far something newer is, in the order in which it is said at a glance where two things are newer at once: what
+ * waits for the person, the newer Launcher they can have at once, what goes on, and what only is so. A Launcher that
+ * can be moved can be moved later too, so what goes on comes before it.
+ */
+const STEPS = Tuple.make('waiting', 'restartable', 'moving', 'downloading', 'unpacking', 'movable', 'moved', 'set-aside', 'ready', 'not-possible');
+
+/**
+ * How far something newer is.
+ */
+type NoticeStep = (typeof STEPS)[number];
+
+/**
+ * What is newer: the Launcher itself, or the Stage.
+ */
+type NoticeSubject = 'Launcher' | 'Stage';
+
+/**
+ * What the header says of something newer.
+ */
+export interface UpdateNotice extends Omit<NoticePart, 'key'> {
+  readonly label: string;
+  /**
+   * What a screen reader is told as it comes, empty where nothing new has happened.
+   */
+  readonly news: string;
+  readonly step: NoticeStep;
+  readonly subject: NoticeSubject;
+  readonly value: NoticeFigure | NoticeWord;
+}
+
+/**
+ * Something newer that is downloaded.
+ */
+type Downloading = (typeof UpdateState.cases.Downloading)['Type'];
+
+/**
+ * Something newer that was set aside, and what is in use instead.
+ */
+type SetAside = Pick<(typeof UpdateState.cases.SetAside)['Type'], 'inUse' | 'version'>;
+
+/**
+ * Something newer that is unpacked.
+ */
+type Unpacking = (typeof UpdateState.cases.Unpacking)['Type'];
+
+/**
+ * Something newer that the disk has no room for.
+ */
+type WaitingForRoom = (typeof UpdateState.cases.WaitingForRoom)['Type'];
+
+/**
+ * How early the notice is said at a glance, the lowest number first.
+ */
+export const turnOf = ({ step }: UpdateNotice): number => {
+  return STEPS.indexOf(step);
+};
+
+/**
+ * The notice of something newer that is downloaded.
+ */
+const downloadingNotice = (subject: NoticeSubject, { received, size, version }: Downloading): UpdateNotice => {
+  const { amount, part, percent } = arrivedOf(received, size);
+
+  return {
+    action: Option.none(),
+    details: [`${subject} ${version} is on its way.`, amount],
+    label: `New ${subject}`,
+    news: `A new ${subject} is on its way.`,
+    step: 'downloading',
+    subject,
+    value: {
+      kind: 'figure',
+      part,
+      text: percent,
+    },
+  };
+};
+
+/**
+ * The notice of something newer that is unpacked.
+ */
+const unpackingNotice = (subject: NoticeSubject, { version }: Unpacking): UpdateNotice => {
+  return {
+    action: Option.none(),
+    details: [`${subject} ${version} has arrived.`, 'The Launcher is unpacking it.'],
+    label: `New ${subject}`,
+    news: '',
+    step: 'unpacking',
+    subject,
+    value: {
+      kind: 'word',
+      light: 'passing',
+      text: 'unpacking',
+    },
+  };
+};
+
+/**
+ * The notice of something newer that the disk has no room for yet. The amount follows the disk, so a screen reader is
+ * told once that there is too little and not each time it changes.
+ */
+const waitingNotice = (subject: NoticeSubject, { missing, version }: WaitingForRoom): UpdateNotice => {
+  const amount = roomAmount(missing);
+
+  return {
+    action: Option.none(),
+    details: [`${subject} ${version} is waiting for room on this disk.`, `Free ${amount} more, and it arrives by itself.`],
+    label: `New ${subject} needs`,
+    news: `A new ${subject} is waiting for room on this disk.`,
+    step: 'waiting',
+    subject,
+    value: {
+      kind: 'word',
+      light: 'none',
+      text: `${amount} more`,
+    },
+  };
+};
+
+/**
+ * What the header says of either until it is there, by how far it is: nothing while nothing newer is known of.
+ */
+export const arrivalNotices = (subject: NoticeSubject) => {
+  return {
+    Checking: Option.none<UpdateNotice>,
+    Downloading: (state: Downloading) => {
+      return Option.some(downloadingNotice(subject, state));
+    },
+    Idle: Option.none<UpdateNotice>,
+    Off: Option.none<UpdateNotice>,
+    Unpacking: (state: Unpacking) => {
+      return Option.some(unpackingNotice(subject, state));
+    },
+    WaitingForRoom: (state: WaitingForRoom) => {
+      return Option.some(waitingNotice(subject, state));
+    },
+  };
+};
+
+/**
+ * The notice of something newer that is there, but for what is to be done with it.
+ */
+export const readyNotice = (subject: NoticeSubject): Pick<UpdateNotice, 'label' | 'news' | 'subject' | 'value'> => {
+  return {
+    label: `New ${subject}`,
+    news: `A new ${subject} is ready.`,
+    subject,
+    value: {
+      kind: 'word',
+      light: 'full',
+      text: 'ready',
+    },
+  };
+};
+
+/**
+ * The notice of something newer that was set aside, with what was wrong with it, and of the one that is in use instead.
+ */
+export const setAsideNotice = (subject: NoticeSubject, { inUse, version }: SetAside, fault: string): UpdateNotice => {
+  return {
+    action: Option.none(),
+    details: [`${subject} ${version} ${fault}, so it was set aside.`, `${subject} ${inUse} is in use until a newer one arrives.`],
+    label: `New ${subject}`,
+    news: `The new ${subject} ${fault} and was set aside. ${subject} ${inUse} is in use.`,
+    step: 'set-aside',
+    subject,
+    value: {
+      kind: 'word',
+      light: 'none',
+      text: 'set aside',
+    },
+  };
+};
+
+/**
+ * What the header says of a newer Stage, none where there is none that is known of.
+ */
+export const stageUpdateNotice = (update: UpdateState): Option.Option<UpdateNotice> => {
+  return Match.valueTags(update, {
+    ...arrivalNotices('Stage'),
+    Ready: ({ version }) => {
+      return Option.some<UpdateNotice>({
+        ...readyNotice('Stage'),
+        action: Option.none(),
+        details: [`Stage ${version} is ready.`, 'It opens the next time you start the Stage.'],
+        step: 'ready',
+      });
+    },
+    SetAside: (state) => {
+      return Option.some(setAsideNotice('Stage', state, 'didn’t start'));
+    },
+  });
+};

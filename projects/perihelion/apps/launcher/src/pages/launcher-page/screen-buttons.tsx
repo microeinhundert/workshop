@@ -2,14 +2,14 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 import type { ReactElement } from 'react';
 
-import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
+import type { ButtonHands } from '#src/pages/launcher-page/screen-hands.ts';
 import type { LauncherScreen, ScreenAction } from '#src/pages/launcher-page/screen-parts.ts';
 import { ButtonCommand, type ButtonLook, type ButtonSize } from '#src/shared/ui/button.tsx';
 
 /**
- * Where buttons stand: on a poster, on a page, or in the header.
+ * Where buttons stand: on a poster, on a page, in the header, or in the details of its notice.
  */
-type ButtonPlace = 'header' | LauncherScreen['kind'];
+type ButtonPlace = 'header' | 'notice' | LauncherScreen['kind'];
 
 /**
  * How the buttons of a place look, by how much they ask to be pressed.
@@ -21,17 +21,22 @@ type LooksByRank = { readonly [Rank in ScreenAction['rank']]: ButtonLook };
  */
 interface ScreenButtonsProps {
   readonly actions: readonly ScreenAction[];
-  readonly hands: ScreenHands;
+  readonly hands: ButtonHands;
   readonly place: ButtonPlace;
 }
 
 /**
  * How buttons look in each place. A poster has room for one, which is as large as its title, and the header stays below
- * the page it stands over.
+ * the page it stands over. The details of the notice are shown to whoever asks for them, and then say what to do.
  */
 const LOOKS = LookupTable.make<ButtonPlace, LooksByRank>({
   header: {
     main: 'other',
+    other: 'other',
+    quiet: 'quiet',
+  },
+  notice: {
+    main: 'main',
     other: 'other',
     quiet: 'quiet',
   },
@@ -52,13 +57,14 @@ const LOOKS = LookupTable.make<ButtonPlace, LooksByRank>({
  */
 const SIZES = LookupTable.make<ButtonPlace, ButtonSize>({
   header: 'small',
+  notice: 'small',
   page: 'normal',
   poster: 'normal',
 });
 
 /**
- * The buttons of a place in the order they are read, and so reached: the main step first, or at the end of a poster,
- * whose slab stands at its right edge.
+ * The buttons of a place in the order they are read, and so reached: that of the screen, or the other way round on a
+ * poster, whose slab stands at its right edge.
  */
 const inOrder = (actions: readonly ScreenAction[], place: ButtonPlace): readonly ScreenAction[] => {
   if (place !== 'poster') {

@@ -21,7 +21,16 @@ export class StageEnded extends Schema.TaggedError<
   {
     readonly brand: unique symbol;
   }
->()('StageEnded', {}) {}
+>()('StageEnded', {
+  /**
+   * Whether it ended with a fault: with another exit code than 0, or by a signal.
+   */
+  hasFault: Schema.Boolean,
+  /**
+   * The exit code or the signal it ended with, for the log.
+   */
+  status: Schema.String,
+}) {}
 
 /**
  * The Stage has started and runs, but has not answered in the time a start may take. What kept the last attempt to

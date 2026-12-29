@@ -2,6 +2,9 @@
   - paragraph:
     - status: Downloading the Stage
     - text: 98%
+  - button "Launcher 10.20.30"
+  - status
+  - status
   - heading "Reports are off" [level=1]
   - paragraph: We remove your name and address. Your files and screen are never sent.
   - separator

@@ -126,7 +126,7 @@ layer(SESSION_STATE_LAYER)('SessionState claims, names and listings', (it) => {
       const session = `${root}/.git/harness-kit/session-1`;
       const looks = yield* Ref.make(0);
 
-      const counting = FileSystem.make({
+      const counting = FileSystem.FileSystem.of({
         ...fileSystem,
         lstat: (path) => {
           return Effect.andThen(Ref.update(looks, path === session ? Number.increment : Number.sum(0)), fileSystem.lstat(path));

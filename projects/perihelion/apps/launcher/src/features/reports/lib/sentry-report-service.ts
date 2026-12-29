@@ -10,7 +10,7 @@ import { type EnvironmentVariables, type ReportingStage, ReportService } from '#
 
 /**
  * The share of traces that is sent: every one. Only what the person does begins a trace, a few times an hour, and a
- * smaller share would miss the one slow start somebody asks about.
+ * newer Stage that arrives, and a smaller share would miss the one slow start somebody asks about.
  */
 const TRACED_SHARE = 1;
 

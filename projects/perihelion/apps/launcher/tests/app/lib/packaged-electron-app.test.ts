@@ -17,7 +17,10 @@ const FRAMEWORK = 'Electron.app/Contents/Frameworks/Electron Framework.framework
 /**
  * The options the Launcher is packaged with.
  */
-const OPTIONS = packageOptions('/launcher', '45.0.0');
+const OPTIONS = packageOptions('/launcher', {
+  electron: '45.0.0',
+  launcher: '1.4.0',
+});
 
 /**
  * A stand-in for the packager that has unpacked an Electron into the folder: it calls what is to be done with it, then

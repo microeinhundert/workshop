@@ -1,0 +1,20 @@
+- main:
+  - button "New Launcher ready" [expanded]
+  - group "Details":
+    - group "The new Launcher can’t open now. It tries again at the next start.":
+      - status: The new Launcher can’t open now. It tries again at the next start.
+      - button "Restart to update"
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: A new Launcher is ready.
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Stage 10.20.30 opens in its own window.
+  - paragraph: You play the Show from here.
+  - status
+  - heading "The Stage is ready" [level=1]
+  - button "Start the Stage"
+# read out by itself: The new Launcher can’t open now. It tries again at the next start.

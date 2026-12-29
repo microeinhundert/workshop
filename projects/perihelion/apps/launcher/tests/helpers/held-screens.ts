@@ -1,64 +1,9 @@
-import { Array, Function } from 'effect';
+import { AppUpdateState, ArchiveDamaged, DiskFull, InstallState, LibraryUnusable, SourceUnknown, SourceUnreachable, UpdateState, VersionListUntrusted } from '@microeinhundert/updates';
+import { Array } from 'effect';
 
-import { ArchiveDamaged, DiskFull, type InstallFailure, LibraryUnusable, ReleaseMissing, ReleasesUntrusted, SourceUnknown, SourceUnreachable } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import type { HeldState } from '#tests/stand-in/stand-in-services.ts';
-
-/**
- * Makes the state a stand-in is held in, a failure in it anew each time.
- */
-export type HeldStateMaker = () => typeof HeldState.Type;
-
-/**
- * A screen about the Stage: its name, and the state that shows it.
- */
-interface HeldScreen {
-  readonly name: string;
-  readonly state: HeldStateMaker;
-}
-
-/**
- * An installed Stage, in as long a version as there may be.
- */
-const INSTALLED = InstallState.cases.Installed.make({
-  version: StageVersion.make('10.20.30'),
-});
-
-/**
- * An installation while no Stage runs.
- */
-const installing = (install: InstallState): HeldStateMaker => {
-  return Function.constant({
-    install,
-    run: StageRun.cases.Stopped.make({}),
-  });
-};
-
-/**
- * An installed Stage in this state.
- */
-const running = (run: StageRun): HeldStateMaker => {
-  return Function.constant({
-    install: INSTALLED,
-    run,
-  });
-};
-
-/**
- * An installation that ended in the failure.
- */
-const failed = (failure: () => InstallFailure): HeldStateMaker => {
-  return () => {
-    return {
-      install: InstallState.cases.Failed.make({
-        failure: failure(),
-      }),
-      run: StageRun.cases.Stopped.make({}),
-    };
-  };
-};
+import { OLDER_LAUNCHER_SCREENS, UPDATING_LAUNCHER_SCREENS } from '#tests/helpers/held-launcher-screens.ts';
+import { DOWNLOADING, DOWNLOADING_A_THIRD, failed, type HeldScreen, INSTALLED, installing, LOST, LOST_UNPACKING, NEWER_STAGE, PLAYING, PORT_TAKEN, READY, running, showing, updated, updating, updatingLauncher, WARNING } from '#tests/helpers/held-states.ts';
 
 /**
  * What a failure of the disk or the network was caused by, which no screen shows.
@@ -70,65 +15,56 @@ const causeOf = () => {
 };
 
 /**
- * A Stage whose Show is near its end.
+ * How far a newer Stage can be, on the screens a person most often sees it on.
  */
-const showing = (isFlashWarningGiven: boolean, isPlaying: boolean): HeldStateMaker => {
-  return running(
-    StageRun.cases.Running.make({
-      isFlashWarningGiven,
-      isPlaying,
-      seconds: 80,
-    }),
-  );
-};
+const UPDATING_SCREENS: readonly HeldScreen[] = [
+  {
+    name: 'a ready Stage while a newer one is looked for',
+    state: updating(READY, UpdateState.cases.Checking.make({})),
+  },
+  {
+    name: 'a playing Show while a newer Stage arrives',
+    state: updating(
+      PLAYING,
+      UpdateState.cases.Downloading.make({
+        received: 47_100_000_000,
+        size: 110_800_000_000,
+        version: NEWER_STAGE,
+      }),
+    ),
+  },
+  {
+    name: 'a closed Stage while a newer one is unpacked',
+    state: LOST_UNPACKING,
+  },
+  {
+    name: 'a warning while a newer Stage is ready',
+    state: updated(WARNING),
+  },
+  {
+    name: 'a warning after a newer Stage was set aside',
+    state: updating(
+      WARNING,
+      UpdateState.cases.SetAside.make({
+        inUse: INSTALLED.version,
+        version: NEWER_STAGE,
+      }),
+    ),
+  },
+  {
+    name: 'a ready Stage while a newer one waits for room',
+    state: updating(
+      READY,
+      UpdateState.cases.WaitingForRoom.make({
+        missing: 110_800_000_000,
+        version: NEWER_STAGE,
+      }),
+    ),
+  },
+];
 
 /**
- * A download that has come a third of the way.
- */
-const DOWNLOADING_A_THIRD = installing(
-  InstallState.cases.Downloading.make({
-    received: 37_700_000_000,
-    size: 110_800_000_000,
-  }),
-);
-
-/**
- * A download with the longest amounts there are.
- */
-export const DOWNLOADING = installing(
-  InstallState.cases.Downloading.make({
-    received: 108_800_000_000,
-    size: 110_800_000_000,
-  }),
-);
-
-/**
- * A Stage that waits to be started.
- */
-export const READY = installing(INSTALLED);
-
-/**
- * A Stage that is gone without the Launcher having closed it.
- */
-export const LOST = running(StageRun.cases.Lost.make({}));
-
-/**
- * Something else in the Stage's place.
- */
-export const PORT_TAKEN = running(StageRun.cases.PortTaken.make({}));
-
-/**
- * A Stage that waits for the answer to its warning.
- */
-export const WARNING = showing(false, false);
-
-/**
- * A Stage whose Show plays.
- */
-export const PLAYING = showing(true, true);
-
-/**
- * Every failure of an installation, with its longest texts.
+ * Every failure of an installation that no newer Launcher helps with, with its longest texts.
  */
 const FAILED_SCREENS: readonly HeldScreen[] = [
   {
@@ -152,22 +88,19 @@ const FAILED_SCREENS: readonly HeldScreen[] = [
     }),
   },
   {
-    name: 'no Stage for this computer',
-    state: failed(() => {
-      return ReleaseMissing.make({});
-    }),
-  },
-  {
     name: 'a list of downloads that is not trusted',
     state: failed(() => {
-      return ReleasesUntrusted.make(causeOf());
+      return VersionListUntrusted.make(causeOf());
     }),
   },
   {
     name: 'a build without a source',
-    state: failed(() => {
-      return SourceUnknown.make({});
-    }),
+    state: updatingLauncher(
+      failed(() => {
+        return SourceUnknown.make({});
+      }),
+      AppUpdateState.cases.Off.make({}),
+    ),
   },
   {
     name: 'a source out of reach',
@@ -180,7 +113,7 @@ const FAILED_SCREENS: readonly HeldScreen[] = [
 /**
  * Every screen about the Stage, with its longest texts.
  */
-export const HELD_SCREENS: readonly HeldScreen[] = Array.appendAll(
+export const HELD_SCREENS: readonly HeldScreen[] = Array.flatten([
   [
     {
       name: 'a Stage that is looked for',
@@ -226,10 +159,9 @@ export const HELD_SCREENS: readonly HeldScreen[] = Array.appendAll(
       name: 'another Stage in its place',
       state: PORT_TAKEN,
     },
-    {
-      name: 'a Stage of another version',
-      state: running(StageRun.cases.VersionMismatch.make({})),
-    },
   ],
+  UPDATING_SCREENS,
+  UPDATING_LAUNCHER_SCREENS,
+  OLDER_LAUNCHER_SCREENS,
   FAILED_SCREENS,
-);
+]);

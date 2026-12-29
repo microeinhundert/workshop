@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
-import { ByteSize, Duration, Effect, Fiber, PlatformError, Ref } from 'effect';
+import { ByteSize, Deferred, Duration, Effect, Fiber, PlatformError, Ref } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
 import { runProcess } from '#src/shared/lib/run-process.ts';
+import { signalProcess } from '#src/shared/lib/signal-process.ts';
 import { failingExitSpawner } from '#tests/helpers/stand-in-spawners.ts';
 
 /**
@@ -165,6 +166,55 @@ layer(NodeServices.layer, {
         const failure = yield* failureOfExit(lost);
 
         assert.strictEqual(failure, lost);
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'hands over the id of the process while it runs, and says how it ended',
+    () => {
+      return Effect.gen(function* () {
+        const failure = yield* runProcess(node('setInterval(() => {}, 1000);'), (pid) => {
+          // Only a process that runs can be ended.
+          return signalProcess({
+            group: true,
+            id: pid,
+            signal: 'SIGKILL',
+          });
+        }).pipe(Effect.flip);
+
+        assert.instanceOf(failure, ProcessSignalled);
+        assert.strictEqual(failure.signal, 'SIGKILL');
+      });
+    },
+    {
+      timeout: Duration.toMillis(CASE_TIMEOUT),
+    },
+  );
+
+  it.effect(
+    'fails with the failure of the hand-over and stops the process',
+    () => {
+      return Effect.gen(function* () {
+        const handed = yield* Deferred.make<number>();
+
+        const failure = yield* runProcess(node('setInterval(() => {}, 1000);'), (pid) => {
+          return Deferred.succeed(handed, pid).pipe(Effect.andThen(Effect.fail('not recorded')));
+        }).pipe(Effect.flip);
+
+        const id = yield* Deferred.await(handed);
+
+        const outcome = yield* signalProcess({
+          group: true,
+          id,
+          signal: 'probe',
+        });
+
+        assert.strictEqual(failure, 'not recorded');
+        assert.strictEqual(outcome, 'gone');
       });
     },
     {

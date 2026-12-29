@@ -1,2 +1,3 @@
 - main:
+  - button "New Stage unpacking"
   - button "Reports are off"

@@ -29,7 +29,7 @@ export const pausingOpen = Effect.gen(function* () {
 export const pausingListing = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return FileSystem.make({
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     readDirectory: (path, options) => {
       return fileSystem.readDirectory(path, options).pipe(Effect.tap(Effect.sleep(PAUSE)));
