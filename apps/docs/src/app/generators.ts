@@ -10,8 +10,6 @@ export { flagForms, ReferenceFlagSchema } from '#src/shared/model/command-line-f
 
 export { commandLinePage } from '#src/shared/model/command-line-page.ts';
 
-export { groupValues } from '#src/shared/model/group-values.ts';
-
 export { commandLineProblems } from '#src/shared/model/command-line-problems.ts';
 
 export { ReferenceCommandSchema } from '#src/shared/model/command-line-reference.ts';
@@ -19,6 +17,8 @@ export { ReferenceCommandSchema } from '#src/shared/model/command-line-reference
 export { configurationKeyProblems } from '#src/shared/model/configuration-keys.ts';
 
 export { type ConfigurationPageOptions, configurationReferencePage, type SectionNaming } from '#src/shared/model/configuration-page.ts';
+
+export { groupValues } from '#src/shared/model/group-values.ts';
 
 export { codeBlock, encodeJson, frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '#src/shared/model/markdown.ts';
 
