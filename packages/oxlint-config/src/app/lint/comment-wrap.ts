@@ -1,8 +1,8 @@
-import { Array, Option, pipe, Predicate, String, Tuple } from 'effect';
+import { Array, Function, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import type { CommentLine } from '../../shared/lib/comment-units.ts';
-import { COMMENT_WIDTH, overWidthLines, rewrapLines } from '../../shared/lib/comment-wrap.ts';
+import { COMMENT_WIDTH, overWidthLines, rewrapLines, strayLines } from '../../shared/lib/comment-wrap.ts';
 import { isSuppression } from '../../shared/lib/suppression-comments.ts';
 
 /**
@@ -22,7 +22,7 @@ const LINE_COMMENT = /^(\s*\/\/)( ?)(.*)$/u;
 const DIRECTIVE = /^(?:\/|\s*(?:@ts-|#(?:end)?region|biome|c8|eslint|global |istanbul|jshint|oxlint|prettier|sourceMappingURL|tslint|v8))/u;
 
 /**
- * A comment body that is checked, with how it is replaced once its paragraphs are filled again to the width.
+ * A comment body that is checked, with how it is replaced once its paragraphs are balanced.
  */
 interface Body {
   /**
@@ -254,17 +254,39 @@ const lineCommentBody = (context: Context, run: readonly ESTree.Comment[]): Opti
 };
 
 /**
- * Reports the body when a line of it is past the width that a break could shorten, with the fix that fills its
- * paragraphs again.
+ * What is wrong with a body and the index of the line it is reported at: a line past the width that a break could
+ * shorten, or else a stray line at the end of a paragraph.
+ */
+const problemOf = (body: Body): Option.Option<readonly ['stray' | 'tooWide', number]> => {
+  const [wide] = overWidthLines(body.lines);
+
+  if (Predicate.isNotUndefined(wide)) {
+    return Option.some(Tuple.make('tooWide', wide));
+  }
+
+  return Option.map(Array.head(strayLines(body.lines)), (stray) => {
+    return Tuple.make('stray', stray);
+  });
+};
+
+/**
+ * Reports the body when a paragraph of it is too wide or ends in a stray line, with the fix that balances its
+ * paragraphs.
  */
 const checkBody = (context: Context, body: Body): void => {
-  const [first] = overWidthLines(body.lines);
+  const problem = problemOf(body);
 
-  if (Predicate.isUndefined(first)) {
+  if (Option.isNone(problem)) {
     return;
   }
 
-  const line = body.firstLine + first;
+  const [messageId, index] = problem.value;
+  const line = body.firstLine + index;
+
+  const width = Option.match(Array.get(context.sourceCode.lines, line - 1), {
+    onNone: Function.constant(0),
+    onSome: String.length,
+  });
 
   context.report({
     data: {
@@ -277,7 +299,7 @@ const checkBody = (context: Context, body: Body): void => {
     },
     loc: {
       end: {
-        column: COMMENT_WIDTH,
+        column: Number.min(COMMENT_WIDTH, width),
         line,
       },
       start: {
@@ -285,7 +307,7 @@ const checkBody = (context: Context, body: Body): void => {
         line,
       },
     },
-    messageId: 'tooWide',
+    messageId,
   });
 };
 
@@ -308,11 +330,12 @@ const commentBodies = (context: Context): readonly Body[] => {
 
 /**
  * Requires the lines of a comment to stay within {@link COMMENT_WIDTH} columns, the width the prose of the repository
- * is wrapped at, which the formatter leaves alone in a comment. The fix fills the paragraph, list item or tag that
- * holds the line again to the width; a line that is one word (an address), a code fence, an `@example`, a table, a
+ * is wrapped at, and the last line of a paragraph to be no stray: at least half as wide as the widest, where other
+ * breaks can make it so. The formatter leaves both alone in a comment. The fix balances the paragraph, list item or tag;
+ * a line that is one word (an address), a code fence, an `@example`, a table, a
  * heading, aligned columns, a comment after code and a directive are left alone.
  */
-export const maxCommentWidth = defineRule({
+export const commentWrap = defineRule({
   create: (context) => {
     return {
       Program: () => {
@@ -324,12 +347,12 @@ export const maxCommentWidth = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require the lines of a comment to stay within 120 columns; the fix fills the paragraph again.',
+      description: 'Require the lines of a comment to stay within 120 columns and to end near each other; the fix balances the paragraph.',
     },
     fixable: 'code',
     messages: {
-      tooWide:
-        'This comment line is past {{width}} columns. Wrap the comment at {{width}} columns; `lint --fix` fills its paragraph again, then run `vp fmt` (the formatter cannot rewrap a comment). After a rename that changed the width of comments, run both.',
+      stray: 'This line ends its paragraph with less than half the width of the widest line. `lint --fix` breaks the paragraph into lines of about one width; do not balance it by hand.',
+      tooWide: 'This comment line is past {{width}} columns. Wrap the comment at {{width}} columns; `lint --fix` balances its paragraph, then run `vp fmt` (the formatter cannot rewrap a comment). After a rename that changed the width of comments, run both.',
     },
     type: 'suggestion',
   },

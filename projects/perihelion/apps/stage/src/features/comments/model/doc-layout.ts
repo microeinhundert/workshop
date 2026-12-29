@@ -1,4 +1,4 @@
-import { type CommentLine, overWidthLines, rewrapLines } from '@microeinhundert/oxlint-config/comment-wrap';
+import { type CommentLine, overWidthLines, rewrapLines, strayLines } from '@microeinhundert/oxlint-config/comment-wrap';
 import { Array, Boolean, Number, Option, pipe, Predicate, String } from 'effect';
 
 import { type CommentBlock, isSaying } from '#src/features/comments/model/comment-block.ts';
@@ -144,15 +144,29 @@ const checkedFrame = (block: CommentBlock): Option.Option<string> => {
 };
 
 /**
- * The lines of a comment that are past the width and that a break could shorten, counted in the file; none of a comment
- * whose width is not checked.
+ * The lines of a comment that a search finds in its body, counted in the file; none of a comment whose lines are not
+ * checked.
  */
-export const wideLines = (block: CommentBlock): readonly number[] => {
+const foundLines = (block: CommentBlock, find: (lines: readonly CommentLine[]) => readonly number[]): readonly number[] => {
   return pipe(
     checkedFrame(block),
     Option.map((frame) => {
-      return Array.map(overWidthLines(framed(block.texts, block.indent, frame)), Number.sum(block.line));
+      return Array.map(find(framed(block.texts, block.indent, frame)), Number.sum(block.line));
     }),
     Option.getOrElse(Array.empty<number>),
   );
+};
+
+/**
+ * The lines of a comment that are past the width and that a break could shorten.
+ */
+export const wideLines = (block: CommentBlock): readonly number[] => {
+  return foundLines(block, overWidthLines);
+};
+
+/**
+ * The lines of a comment that end a paragraph with less than half the width of its widest line.
+ */
+export const strayEnds = (block: CommentBlock): readonly number[] => {
+  return foundLines(block, strayLines);
 };

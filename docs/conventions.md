@@ -123,7 +123,7 @@ What nearly every change needs is below. Four topics have a file of their own, i
 
 - `npx effect-tsgo --tsrs-lint vp lint --fix <files>` in the package applies every fixable rule in the files, not only the one being worked on: review the whole diff. A bare `npx vp lint --fix` stops, since only the wrapper loads the `effecttsgo` plugin.
 - `npm run lint:fix -- [package...]` in `packages/oxlint-config` applies every fix in one run, drops the imports a fix orphans and formats the result.
-- A comment line past the width that a rename caused takes fix, format, fix, format in that order, since the formatter leaves comment text alone. `lint:fix` does it.
+- Do not lay out a comment's lines by hand: `lint --fix` breaks each paragraph into lines of about one width within 120 columns, so that none ends in a stray word (`house/comment-wrap`). After a rename that changed the width of comments, `lint:fix` repeats fix and format until nothing changes.
 
 ### A rename or rewrite across the workspace
 

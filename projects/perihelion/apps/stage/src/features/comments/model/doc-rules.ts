@@ -5,7 +5,7 @@ import { Array, HashMap, Option, pipe, Result, Tuple } from 'effect';
 import { type CommentBlock, type CommentForm, linesOf, says } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
-import { canBeDoc, canBeWrapped, isLaidOut, wideLines } from '#src/features/comments/model/doc-layout.ts';
+import { canBeDoc, canBeWrapped, isLaidOut, strayEnds, wideLines } from '#src/features/comments/model/doc-layout.ts';
 import { fileDescription } from '#src/features/comments/model/file-description.ts';
 
 /**
@@ -163,11 +163,18 @@ export const docForms = (commented: CommentedSource): readonly CommentFinding[] 
 };
 
 /**
- * The comments with a line past the width that a break could shorten, each once, at its first such line.
+ * What is wrong with how a comment is wrapped: which lines, and the finding they make.
  */
-export const wideComments = ({ blocks }: CommentedSource): readonly CommentFinding[] => {
+interface WrapRule extends Pick<CommentFinding, 'message' | 'rule'> {
+  readonly linesIn: (block: CommentBlock) => readonly number[];
+}
+
+/**
+ * The comments a rule on the wrapping finds, each once, at its first such line.
+ */
+const wrapFindings = ({ blocks }: CommentedSource, { linesIn, message, rule }: WrapRule): readonly CommentFinding[] => {
   return Array.flatMap(blocks, (block) => {
-    const lines = wideLines(block);
+    const lines = linesIn(block);
 
     return pipe(
       Array.head(lines),
@@ -178,11 +185,38 @@ export const wideComments = ({ blocks }: CommentedSource): readonly CommentFindi
           }),
           line,
           lines,
-          message: `the comment is wider than ${COMMENT_WIDTH} columns, an indenting tab as 4: wrap it.`,
-          rule: 'comment-width',
+          message,
+          rule,
         };
       }),
       Option.toArray,
     );
+  });
+};
+
+/**
+ * The comments with a line past the width that a break could shorten.
+ */
+export const wideComments = (commented: CommentedSource): readonly CommentFinding[] => {
+  return wrapFindings(commented, {
+    linesIn: wideLines,
+    message: `the comment is wider than ${COMMENT_WIDTH} columns, an indenting tab as 4: wrap it.`,
+    rule: 'comment-width',
+  });
+};
+
+/**
+ * The comments with a paragraph whose last line is a stray. One that cannot be wrapped again is left out: it is no
+ * fault of its text.
+ */
+export const unbalancedComments = (commented: CommentedSource): readonly CommentFinding[] => {
+  const findings = wrapFindings(commented, {
+    linesIn: strayEnds,
+    message: 'the last line of the paragraph is shorter than half its widest line: `npm run comments -- --fix` balances the lines.',
+    rule: 'comment-balance',
+  });
+
+  return Array.filter(findings, ({ fixable }) => {
+    return Option.isSome(fixable);
   });
 };

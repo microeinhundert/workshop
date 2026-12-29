@@ -95,6 +95,25 @@ const MARKUP = /^[|#<>]/u;
 const WORD = /(?:`[^`]*`|\{@[^}]*\}|[^\s`{]|[`{])+/gu;
 
 /**
+ * A word that opens a line of another kind where it comes first: the marker of a list item, markup, a tag or a fence.
+ */
+const OPENER = /^(?:(?:[-*+]|\d+[.)])$|[|#<>@]|```)/u;
+
+/**
+ * The words of a text as a fill may set them: a word that would open a line of another kind stays on the line of the
+ * word before it.
+ */
+export const fillWords = (words: readonly string[]): readonly string[] => {
+  return Array.reduce(words, Array.empty<string>(), (placed, word) => {
+    if (!OPENER.test(word) || !Array.isReadonlyArrayNonEmpty(placed)) {
+      return Array.append(placed, word);
+    }
+
+    return Array.append(Array.initNonEmpty(placed), `${Array.lastNonEmpty(placed)} ${word}`);
+  });
+};
+
+/**
  * The words of a text.
  */
 export const wordsOf = (text: string): readonly string[] => {

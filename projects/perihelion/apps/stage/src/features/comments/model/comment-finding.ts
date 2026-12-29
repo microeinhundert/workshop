@@ -6,7 +6,7 @@ import { haveChanged, type LineRange } from '#src/features/comments/model/change
  * The rules a comment of the stage's sources keeps, each by the name a finding carries, in the order the findings of
  * one line are listed.
  */
-export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc', 'doc-form', 'member-doc', 'inline-comment', 'history', 'section-citation', 'spec-name', 'comment-width', 'document-path');
+export const COMMENT_RULES = Tuple.make('unreadable', 'missing-doc', 'stray-doc', 'doc-form', 'member-doc', 'inline-comment', 'history', 'section-citation', 'spec-name', 'comment-width', 'comment-balance', 'document-path');
 
 /**
  * The name of a rule.

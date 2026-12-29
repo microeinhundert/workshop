@@ -1,6 +1,6 @@
-import { Array, Number, Option, Predicate, String, Tuple } from 'effect';
+import { Array, Function, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
 
-import { type CommentLine, type KindedLine, type LineKind, markerOf, type Unit, unitsOf, wordsOf } from './comment-units.ts';
+import { type CommentLine, fillWords, type KindedLine, type LineKind, markerOf, type Unit, unitsOf, wordsOf } from './comment-units.ts';
 
 /**
  * The width a comment line stays within, frame included: the width the prose of the repository is wrapped at, which the
@@ -42,6 +42,15 @@ const physical = ({ frame, text }: CommentLine): string => {
 };
 
 /**
+ * The physical lines of a unit as they are written.
+ */
+const writtenLines = (unit: Unit): readonly string[] => {
+  return Array.map(unit.lines, ({ line }) => {
+    return physical(line);
+  });
+};
+
+/**
  * Whether a line is the first of its unit, which opens with the unit's marker.
  */
 const isFirstOf = (unit: Unit, { index }: KindedLine): boolean => {
@@ -71,7 +80,7 @@ const isBreakable = (unit: Unit, kinded: KindedLine): boolean => {
   }
 
   const before = String.length(kinded.line.frame) + String.length(openingOf(unit, kinded));
-  const words = wordsOf(String.slice(kinded.line.text, isFirstOf(unit, kinded) ? String.length(openingOf(unit, kinded)) : 0));
+  const words = fillWords(wordsOf(String.slice(kinded.line.text, isFirstOf(unit, kinded) ? String.length(openingOf(unit, kinded)) : 0)));
 
   return (
     Predicate.isTupleOfAtLeast(words, 2) &&
@@ -108,16 +117,16 @@ export const overWidthLines = (lines: readonly CommentLine[]): readonly number[]
 };
 
 /**
- * How many of the words, from the first, fit on a line that opens with the given text: at least one, since a word wider
- * than a line stands on one of its own.
+ * How many of the words of a filling, from the first, fit on its next line within a width: at least one, since a word
+ * wider than a line stands on one of its own.
  */
-const wordsThatFit = (opening: string, words: readonly string[]): number => {
+const wordsThatFit = ({ opening, words }: Filling, limit: number): number => {
   const widths = Array.scan(words, String.length(opening) - 1, (width, word) => {
     return width + 1 + String.length(word);
   });
 
   const fitting = Array.filter(Array.drop(widths, 1), (width) => {
-    return width <= COMMENT_WIDTH;
+    return width <= limit;
   });
 
   return Number.max(1, Array.length(fitting));
@@ -126,13 +135,15 @@ const wordsThatFit = (opening: string, words: readonly string[]): number => {
 /**
  * The next line of a filling and what is left to fill, none when every word is placed.
  */
-const nextLine = (continuation: string) => {
-  return ({ opening, words }: Filling): Option.Option<readonly [string, Filling]> => {
+const nextLine = (continuation: string, limit: number) => {
+  return (filling: Filling): Option.Option<readonly [string, Filling]> => {
+    const { opening, words } = filling;
+
     if (!Array.isReadonlyArrayNonEmpty(words)) {
       return Option.none();
     }
 
-    const count = wordsThatFit(opening, words);
+    const count = wordsThatFit(filling, limit);
 
     return Option.some(
       Tuple.make(String.concat(opening, Array.join(Array.take(words, count), ' ')), {
@@ -144,10 +155,10 @@ const nextLine = (continuation: string) => {
 };
 
 /**
- * The lines of a unit filled again with the words of all its lines, each word on the first line it fits within the
+ * The lines of a unit filled again with the words of all its lines, each word on the first line it fits within a
  * width. The first line opens with the frame and the marker, the others with the frame and the hanging indent.
  */
-const fillUnit = (unit: Unit, first: KindedLine): readonly string[] => {
+const fillUnit = (unit: Unit, first: KindedLine, limit: number): readonly string[] => {
   const marker = openingOf(unit, first);
   const continuation = String.concat(first.line.frame, String.repeat(' ', unit.hanging));
 
@@ -162,31 +173,102 @@ const fillUnit = (unit: Unit, first: KindedLine): readonly string[] => {
   return Array.unfold(
     {
       opening: String.concat(first.line.frame, marker),
-      words,
+      words: fillWords(words),
     },
-    nextLine(continuation),
+    nextLine(continuation, limit),
   );
 };
 
 /**
- * The physical lines of a unit, filled again when it holds a line that is past the width and that a break could
- * shorten, and as they are otherwise.
+ * The lines of a unit filled again so that they end near each other: as few lines as the width allows, each no longer
+ * than it takes for that number.
  */
-const unitLines = (unit: Unit): readonly string[] => {
-  const first = Array.head(unit.lines);
+const balancedLines = (unit: Unit, first: KindedLine): readonly string[] => {
+  const widest = fillUnit(unit, first, COMMENT_WIDTH);
 
-  if (Option.isSome(first) && Array.isReadonlyArrayNonEmpty(breakableLines(unit))) {
-    return fillUnit(unit, first.value);
+  const layouts = Array.takeWhile(
+    Array.makeBy(COMMENT_WIDTH, (narrower) => {
+      return fillUnit(unit, first, COMMENT_WIDTH - narrower);
+    }),
+    (lines) => {
+      return Array.length(lines) === Array.length(widest);
+    },
+  );
+
+  return Option.getOrElse(Array.last(layouts), Function.constant(widest));
+};
+
+/**
+ * Whether the last line of a unit alone is shorter than half its widest one. A line cut short before the last was cut on
+ * purpose, so such a unit is left as it is.
+ */
+const endsShort = ({ lines }: Unit): boolean => {
+  const widths = Array.map(lines, ({ line }) => {
+    return pipe(line.text, String.trim, String.length);
+  });
+
+  if (!Array.isReadonlyArrayNonEmpty(widths)) {
+    return false;
   }
 
-  return Array.map(unit.lines, ({ line }) => {
-    return physical(line);
+  const half = Array.max(widths, Number.Order) / 2;
+
+  return (
+    Array.lastNonEmpty(widths) < half &&
+    Array.every(Array.initNonEmpty(widths), (width) => {
+      return width >= half;
+    })
+  );
+};
+
+/**
+ * Whether the lines of a unit are out of balance: its last one is short, and other breaks would even them out.
+ */
+const isUnbalanced = (unit: Unit): boolean => {
+  if (!isFillable(unit) || !endsShort(unit)) {
+    return false;
+  }
+
+  return Option.exists(Array.head(unit.lines), (first) => {
+    return Array.join(balancedLines(unit, first), '\n') !== Array.join(writtenLines(unit), '\n');
   });
 };
 
 /**
- * The physical lines of a comment's body with each paragraph, list item or tag that holds a line past the width filled
- * again to the width, and every other line as it is.
+ * The indexes of the lines that end a paragraph, list item or tag with less than half the width of its widest line,
+ * down to a single word, where other breaks would even the lines out.
+ */
+export const strayLines = (lines: readonly CommentLine[]): readonly number[] => {
+  return Array.flatMap(unitsOf(lines), (unit) => {
+    if (!isUnbalanced(unit)) {
+      return [];
+    }
+
+    return Option.toArray(
+      Option.map(Array.last(unit.lines), ({ index }) => {
+        return index;
+      }),
+    );
+  });
+};
+
+/**
+ * The physical lines of a unit, balanced where it holds a line past the width that a break could shorten or ends in a
+ * stray one, and as they are otherwise.
+ */
+const unitLines = (unit: Unit): readonly string[] => {
+  const first = Array.head(unit.lines);
+
+  if (Option.isSome(first) && (Array.isReadonlyArrayNonEmpty(breakableLines(unit)) || isUnbalanced(unit))) {
+    return balancedLines(unit, first.value);
+  }
+
+  return writtenLines(unit);
+};
+
+/**
+ * The physical lines of a comment's body with each paragraph, list item or tag balanced that holds a line past the width
+ * or ends in a stray one, and every other line as it is.
  */
 export const rewrapLines = (lines: readonly CommentLine[]): readonly string[] => {
   return Array.flatMap(unitsOf(lines), unitLines);

@@ -186,7 +186,7 @@ describe('Comment findings in what a comment says', () => {
   });
 
   it('reports a section cited by its heading in quotes, and a citation broken over two lines, which no check of anchors can follow', () => {
-    const found = reports('Plume.h', documenting('Laid out as `atlas/CONVENTIONS.md`', '("Layout") says.'));
+    const found = reports('Plume.h', documenting('Laid out as `atlas/CONVENTIONS.md`', '("Layout") says it is.'));
 
     assert.deepStrictEqual(found, ['2 section-citation: a section is cited by its heading in quotes: write the path from the repository root with its anchor, `<path>.md#<anchor>`.']);
     assert.deepStrictEqual(reportedRules('Plume.h', documenting('See "Layout" in atlas/CONVENTIONS.md.')), ['2 section-citation']);
