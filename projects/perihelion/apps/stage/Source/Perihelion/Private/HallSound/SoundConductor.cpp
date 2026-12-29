@@ -36,45 +36,49 @@ namespace Perihelion
 		Jumps = Desk.Jumps();
 
 		// The run is left to ring out where the show moves on past the opening's last beats.
-		if (bIsPlaying && (bHasJumped || !bIsMoving))
+		if (!State.IsType<FSilent>() && (bHasJumped || !bIsMoving))
 		{
 			Sound->Silence();
-			bIsPlaying = false;
+			State.Emplace<FSilent>();
 		}
 
-		if (!bIsPlaying && bIsMoving && Moment.OpeningSeconds)
+		if (State.IsType<FSilent>() && bIsMoving && Moment.OpeningSeconds)
 		{
 			Sound->Play(Moment.Position());
-			bIsPlaying = true;
-			bIsGivenUp = false;
-			LastHeard.Reset();
-			Waited = 0.0;
+			State.Emplace<FWaiting>();
 		}
 
-		return bIsPlaying && !bIsGivenUp && Moment.IsOpening() ? StepWithSound(Moment.Position(), WorldSeconds) : WorldSeconds;
+		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();
+
+		return bIsFollowed && Moment.IsOpening() ? StepWithSound(Moment.Position(), WorldSeconds) : WorldSeconds;
 	}
 
 	double FSoundConductor::StepWithSound(const double Light, const double WorldSeconds)
 	{
 		const TOptional<double> Heard = Sound->Heard();
-		const bool bIsFirst = Heard && !LastHeard;
-		const bool bIsNew = bIsFirst || (Heard && *Heard > *LastHeard);
-		Waited = bIsNew ? 0.0 : Waited + FMath::Min(WorldSeconds, LongestWait);
-		LastHeard = Heard;
+		const FHeard* const Last = State.TryGet<FHeard>();
+		const bool bIsFirst = Heard && !Last;
+		const bool bIsNew = bIsFirst || (Heard && *Heard > Last->Moment);
+		const double WaitedBefore = Last ? Last->Waited : State.Get<FWaiting>().Seconds;
+		const double Waited = bIsNew ? 0.0 : WaitedBefore + FMath::Min(WorldSeconds, LongestWait);
 
 		if (Waited > PatienceSeconds)
 		{
 			UE_LOGFMT(LogPerihelionStage, Warning, "The opening's sound is not heard, so it plays on without.");
 			Sound->Silence();
-			bIsGivenUp = true;
+			State.Emplace<FGivenUp>();
 
 			return WorldSeconds;
 		}
 
 		if (!Heard)
 		{
+			State.Emplace<FWaiting>(FWaiting{.Seconds = Waited});
+
 			return 0.0;
 		}
+
+		State.Emplace<FHeard>(FHeard{.Moment = *Heard, .Waited = Waited});
 
 		// The light stood still until now, so there is no movement of its own to keep smooth.
 		return bIsFirst ? FMath::Max(*Heard - Light, 0.0) : StepToward(*Heard, Light, WorldSeconds);

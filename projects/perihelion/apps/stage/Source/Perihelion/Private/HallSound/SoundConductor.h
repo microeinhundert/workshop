@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/TVariant.h"
 #include "UObject/WeakObjectPtr.h"
 
 #include "HallSound/SoundCue.h"
@@ -57,7 +58,7 @@ namespace Perihelion
 
 	private:
 		/**
-		 * How far the desk is to move on in a frame of an opening whose sound plays.
+		 * How far the desk is to move on in a frame of an opening whose sound is waited for or heard.
 		 */
 		double StepWithSound(double Light, double WorldSeconds);
 
@@ -72,23 +73,49 @@ namespace Perihelion
 		uint32 Jumps = 0;
 
 		/**
-		 * Whether a run of the sound plays, or rings out in the show the opening led into.
+		 * No run of the sound plays.
 		 */
-		bool bIsPlaying = false;
+		struct FSilent
+		{
+		};
 
 		/**
-		 * Whether the sound of this run did not come, so the light goes on without it.
+		 * A run was started and nothing of it is heard yet.
 		 */
-		bool bIsGivenUp = false;
+		struct FWaiting
+		{
+			/**
+			 * For how long it has been waited for, seconds.
+			 */
+			double Seconds = 0.0;
+		};
 
 		/**
-		 * The moment that was heard as the last frame was made, seconds; none until the run is heard.
+		 * A run is heard, or rings out in the show the opening led into.
 		 */
-		TOptional<double> LastHeard;
+		struct FHeard
+		{
+			/**
+			 * The moment that was heard as the last frame was made, seconds.
+			 */
+			double Moment = 0.0;
+
+			/**
+			 * For how long nothing new has been heard, seconds.
+			 */
+			double Waited = 0.0;
+		};
 
 		/**
-		 * For how long nothing new has been heard, seconds.
+		 * The sound of the run did not come, so the light goes on without it until the desk starts another.
 		 */
-		double Waited = 0.0;
+		struct FGivenUp
+		{
+		};
+
+		/**
+		 * Where the sound stands, for the light.
+		 */
+		TVariant<FSilent, FWaiting, FHeard, FGivenUp> State;
 	};
 }
