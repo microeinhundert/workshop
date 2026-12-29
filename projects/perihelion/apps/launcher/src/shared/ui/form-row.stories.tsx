@@ -13,6 +13,8 @@ import { TextField } from '#src/shared/ui/text-field.tsx';
  * - The first is what the page is about, and has the most room.
  * - What it says is the name of the group, which a screen reader reads as it comes to it.
  * - One row is all a page has room for. A page that asks for more asks for too much.
+ *
+ * @summary Holds up to three things a page asks for, beside each other, in place of its facts; one row to a page.
  */
 const meta = preview.meta({
   args: {

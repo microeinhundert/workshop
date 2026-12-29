@@ -13,6 +13,8 @@ import { HiddenStatus } from '#src/shared/ui/hidden-status.tsx';
  * - It is on the page before there is anything to say, and stays.
  * - Its words are those in sight, not others.
  * - Where the words themselves are to be read out as they come, use a note.
+ *
+ * @summary Tells a screen reader of a change whose words stand in sight elsewhere; words read as they come are a note.
  */
 const meta = preview.meta({
   args: {

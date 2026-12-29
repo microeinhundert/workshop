@@ -11,6 +11,8 @@ import { Field } from '#src/shared/ui/field.tsx';
  *
  * - The control has the name the label is for, and is described by the line below it.
  * - The label, the control and the line are one thing, nearer to each other than to anything else.
+ *
+ * @summary Puts a label over a control and one line below it, for a new kind of control; a page takes the text field.
  */
 const meta = preview.meta({
   args: {

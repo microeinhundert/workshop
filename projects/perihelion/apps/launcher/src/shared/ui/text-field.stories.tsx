@@ -56,6 +56,8 @@ const KeptField = ({ onChange, value, ...props }: ComponentProps<typeof TextFiel
  * - Nothing is cut off while it is typed: a text that is too long stays, and the fault says by how much.
  * - A screen reader says a fault that comes or changes while the keyboard is in the field, and once more on another
  *   Enter. Where the page takes the keyboard to a field, its fault is read with it.
+ *
+ * @summary Asks for one line of text, with its label and a sentence of help or of what is wrong; on or off is a switch.
  */
 const meta = preview.meta({
   args: {

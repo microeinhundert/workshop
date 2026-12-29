@@ -4,7 +4,7 @@ import { Duration, Effect, FileSystem } from 'effect';
 import type { Page } from 'playwright';
 
 import { writeStyle } from '#tests/helpers/in-served-page.ts';
-import { pressed, screenShown, timelineOf } from '#tests/helpers/opened-launcher.ts';
+import { pressed, screenShown, showPlayed, timelineOf } from '#tests/helpers/opened-launcher.ts';
 import { isRefusal, servedLauncher } from '#tests/helpers/served-launcher.ts';
 
 /**
@@ -72,14 +72,16 @@ const downloadWorked = Effect.fnUntraced(function* (page: Page, finishFile: stri
 });
 
 /**
- * Works a Show with every control it has, by pointer and by keyboard, from its warning to its end.
+ * Works a Show with every control it has, by pointer and by keyboard, from its warning over its Opening to its end.
  */
 const showWorked = Effect.fnUntraced(function* (page: Page) {
   yield* pressed(page, 'Start the Stage');
   yield* screenShown(page, 'This Show has flashing lights');
   yield* loadedAnew(page, 'This Show has flashing lights');
-  yield* pressed(page, 'Play with softened flashes');
-  yield* screenShown(page, 'The Show is playing');
+  yield* pressed(page, 'Use softened flashes');
+  yield* screenShown(page, 'Who is on stage?');
+  yield* loadedAnew(page, 'Who is on stage?');
+  yield* showPlayed(page);
   yield* loadedAnew(page, 'The Show is playing');
   yield* dragged(page, 0.2, 0.6);
   yield* keyed(page, 'ArrowRight');

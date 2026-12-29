@@ -30,6 +30,8 @@ const KeptSwitch = ({ isOn, onTurn, ...props }: ComponentProps<typeof Switch>): 
  * - The label names what is on or off, never the act: "Opening", not "Turn the Opening off".
  * - The word beside it says which of the two holds, so that neither colour nor side has to.
  * - It is for a setting that stays. What happens once is a button.
+ *
+ * @summary Turns a setting that stays on or off, and holds at once; what happens once is a button.
  */
 const meta = preview.meta({
   args: {
