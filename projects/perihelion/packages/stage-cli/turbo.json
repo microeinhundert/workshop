@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "reference": {
+      "description": "Runs nothing: its hash covers what tooling/reference/print-reference.ts runs, the command line's own files and, through ^transit, every workspace it depends on. The docs, which print the reference as they build, depend on it; the package's transit would rebuild them on every change to a test.",
+      "inputs": ["src/**", "tooling/reference/**", "package.json"],
+      "dependsOn": ["^transit"]
+    },
+    "test": {
+      "description": "Runs every suite, including the checks against the stage itself: its npm scripts, its formatting style, the steps its Generator registers, the View and the second it opens on and the patch of Sentry's plugin, so it reruns when one of those changes.",
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/.clang-format",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/package.json",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/**/*.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/sentry/*.patch"
+      ]
+    },
+    "test:coverage": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/.clang-format",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/package.json",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/**/*.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/sentry/*.patch"
+      ]
+    },
+    "test:models": {
+      "description": "Model-checks the engine line's TLA+ model with everystate; reruns only when the model, its test or the line changed.",
+      "inputs": ["tooling/models/**", "tests/**/*.model.test.ts", "src/**/permit-*.ts", "model-checks.config.ts", "package.json"],
+      "dependsOn": []
+    }
+  }
+}
