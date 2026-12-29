@@ -131,6 +131,8 @@ body:has(> * .sheet) {
   border: var(--stroke-rule) solid var(--color-rule);
   display: flex;
   font: var(--voice-font);
+  font-stretch: var(--voice-width);
+  letter-spacing: var(--voice-spacing);
   padding-inline: var(--space-buttons);
 }
 

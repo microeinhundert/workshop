@@ -123,7 +123,7 @@
       - code: min(0.3011 * var(--measure), 100vh - var(--name-top) - var(--margin) - var(--display-cap) - 9.4vw - 4.5rem)
       - paragraph: 327.6 px in this window
   - heading "A page" [level=2]
-  - paragraph: "Where it begins, and how high the fullest one is: a title of two lines, a rule, a label with facts of two lines, and buttons."
+  - paragraph: "Where it begins, and how high the fullest one is, which is the question of who is on stage: a title of two lines, a rule, a row of fields, and buttons."
   - list:
     - listitem:
       - code: "--page-top"

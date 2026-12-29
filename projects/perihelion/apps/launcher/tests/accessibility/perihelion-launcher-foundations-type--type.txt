@@ -1,6 +1,6 @@
 - main:
   - heading "Type" [level=1]
-  - paragraph: One face in five steps. The smaller a step, the wider it is.
+  - paragraph: One face in five steps. The largest is the narrowest, the smallest the widest.
   - separator
   - heading "Face" [level=2]
   - paragraph: Roboto Flex, which has every width and weight from a poster's to a note's and comes with the app. The system's own face sets only what it has no letter for, as an artist's name in Arabic.
@@ -11,7 +11,7 @@
       - text: Perihelion 1:20
   - heading "Display" [level=2]
   - paragraph: The title of every screen, and at a part of its size the poster's one button.
-  - paragraph: The five steps of type, each as a font, its width and its spacing. The smaller a step, the wider it is. The letters of this one have the cut for the largest size at every size, so a title takes the same part of every window.
+  - paragraph: The five steps of type, each as a font, its width and its spacing. The largest is the narrowest, the smallest the widest, and none is narrower than a larger one. The letters of this one have the cut for the largest size at every size, so a title takes the same part of every window.
   - text: This Show has flashing lights
   - button "Start the Stage"
   - list:
