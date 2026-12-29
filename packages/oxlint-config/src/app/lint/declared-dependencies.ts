@@ -15,9 +15,8 @@ const PACKAGE_NAME = /^(?:@[^/]+\/[^/]+|[^./#@][^/]*)/u;
 
 /**
  * The package a module specifier names: `effect` for `effect/Effect`, `@microeinhundert/atlas-ui` for
- * `@microeinhundert/atlas-ui/shared/ui/modal.ts`. None for what is no package: a relative path, a `#` subpath import of
- * the package itself, a Node.js builtin and a virtual module with a scheme (`node:fs`, `virtual:assets`,
- * `cloudflare:workers`).
+ * `@microeinhundert/atlas-ui/shared/ui/modal.ts`. None for what is no package: a relative path, a `#` subpath
+ * import of the package itself, a Node.js builtin and a virtual module with a scheme (`node:fs`, `virtual:assets`).
  */
 const packageOf = (specifier: string): Option.Option<string> => {
   return pipe(

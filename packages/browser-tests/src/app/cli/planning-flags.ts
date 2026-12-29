@@ -24,7 +24,7 @@ export const planningFlags = {
   maxCases: Flag.Int('max-cases').pipe(Flag.withSchema(PositiveIntSchema), Flag.withDefault(DEFAULT_MAX_CASES), Flag.withDescription('Most cases to run; the items of the pull request\'s "## Test plan" always run')),
   model: Flag.String('model').pipe(Flag.withDefault(DEFAULT_MODEL), Flag.withDescription('The Claude model that plans the cases and writes their specs')),
   pr: Flag.Int('pr').pipe(Flag.withSchema(PositiveIntSchema), Flag.withDescription('The number of the pull request, in the repository of the working directory')),
-  url: Argument.String('url').pipe(Argument.withDescription("The URL the pull request's site is served at, such as http://localhost:8787")),
+  url: Argument.String('url').pipe(Argument.withDescription("The URL the pull request's site is served at, such as http://localhost:5173")),
 };
 
 /**

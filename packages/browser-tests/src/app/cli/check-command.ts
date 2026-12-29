@@ -23,7 +23,7 @@ export const checkCommand = Command.make(
     shouldSkipAccessibility: Flag.Boolean('skip-accessibility').pipe(Flag.withDefault(false), Flag.withDescription('Do not check the pages with axe')),
     shouldUpdateBaselines: Flag.Boolean('update-baselines').pipe(Flag.withDefault(false), Flag.withDescription('Write the screenshots that differ from their baselines instead of failing')),
     start: Flag.String('start').pipe(Flag.optional, Flag.withDescription('A command that serves the URL, run in the working directory until the checks end')),
-    url: Argument.String('url').pipe(Argument.withDescription('The URL the pages are paths of, such as http://localhost:8787')),
+    url: Argument.String('url').pipe(Argument.withDescription('The URL the pages are paths of, such as http://localhost:5173')),
     viewports: Flag.Int('viewport').pipe(Flag.withSchema(PositiveIntSchema), Flag.atLeast(0), Flag.withDescription('A viewport width in pixels; repeatable (default: 390, 768 and 1280)')),
   },
   Effect.fnUntraced(function* ({ shouldSkipAccessibility, shouldUpdateBaselines, ...request }) {

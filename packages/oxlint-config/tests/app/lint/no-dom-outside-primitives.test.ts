@@ -78,7 +78,7 @@ ruleTester.run('house/no-dom-outside-primitives', noDomOutsidePrimitives, {
     {
       code: 'const clipboard = navigator.clipboard;',
       errors: [globalError('navigator')],
-      name: 'a navigator member a Worker does not have',
+      name: 'a navigator member a web worker does not have',
     },
     ...Array.map(["element.closest('form')", "element.dispatchEvent(new Event('change'))", "element.setAttribute('hidden', '')", 'list.appendChild(item)', 'element.focus()'], (code) => {
       return {

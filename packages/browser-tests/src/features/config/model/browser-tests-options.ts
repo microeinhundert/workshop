@@ -6,10 +6,10 @@ import { Schema } from 'effect';
 export const PositiveIntSchema = Schema.Int.check(Schema.isGreaterThan(0));
 
 /**
- * The command that serves the pages before the tests run (`npm run dev`, `wrangler dev`), as Playwright's `webServer`
- * runs it: in `cwd`, relative to the configuration file, until `readyUrl` (the tested URL where it is left out)
- * answers, for at most `timeoutSeconds` (Playwright's 60 where it is left out). Outside CI a server already answering
- * there is used as it is.
+ * The command that serves the pages before the tests run (`npm run dev`, `npx vite preview`), as
+ * Playwright's `webServer` runs it: in `cwd`, relative to the configuration file, until `readyUrl`
+ * (the tested URL where it is left out) answers, for at most `timeoutSeconds` (Playwright's 60
+ * where it is left out). Outside CI a server already answering there is used as it is.
  */
 const StartCommandSchema = Schema.Struct({
   command: Schema.String,

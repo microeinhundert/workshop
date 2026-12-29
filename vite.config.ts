@@ -42,18 +42,17 @@ if (process.argv[1]?.includes('oxfmt') && process.cwd() === ROOT && process.argv
 const LOCKED_SKILLS: { readonly [key: string]: unknown } = JSON.parse(readFileSync(new URL('./skills-lock.json', import.meta.url), 'utf8')).skills;
 
 /**
- * Skills and rules installed from skills.sh; `skills-lock.json` pins their content, so they stay byte for byte as
- * installed (`.agents/VENDORED.md`). The skills come from the lock file, so installing one needs no edit here; a rule
- * is copied by hand and listed by hand.
+ * Skills installed from skills.sh; `skills-lock.json` pins their content, so they stay byte for byte as
+ * installed (`.agents/VENDORED.md`). They come from the lock file, so installing one needs no edit here.
  */
-const VENDORED_AGENT_FILES = ['.agents/rules/cloudflare-workers.md', ...Object.keys(LOCKED_SKILLS).map((skill) => `.agents/skills/${skill}/**`)];
+const VENDORED_AGENT_FILES = Object.keys(LOCKED_SKILLS).map((skill) => `.agents/skills/${skill}/**`);
 
 /**
  * Build output, generated typings, local state, license notices kept as their authors wrote them, and the files a tool
  * writes in its own layout: the lockfile, and the baseline the checks' `baseline sync` writes one list item per
  * line, where the formatter would collapse a short list and fail the check of a file the tool just wrote.
  */
-const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json', 'workspace-checks.baseline.json'];
+const GENERATED_FILES = ['**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json', 'workspace-checks.baseline.json'];
 
 /**
  * The one format configuration of the workspace. `vp fmt` discovers it from any directory, so a package's `fmt` and

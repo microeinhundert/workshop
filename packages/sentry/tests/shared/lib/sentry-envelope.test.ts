@@ -38,7 +38,7 @@ const SPAN_ID = SentrySpanIdSchema.make('0123456789abcdef');
 const EVENT: SentryEvent = {
   contexts: {
     runtime: {
-      name: 'workerd',
+      name: 'node',
     },
     trace: {
       spanId: SPAN_ID,
@@ -147,7 +147,7 @@ describe('Sentry envelope', () => {
         {
           contexts: {
             runtime: {
-              name: 'workerd',
+              name: 'node',
             },
             trace: {
               span_id: SPAN_ID,

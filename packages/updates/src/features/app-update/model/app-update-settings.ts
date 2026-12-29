@@ -18,7 +18,7 @@ export interface RunningApp {
   readonly bundle: Option.Option<string>;
   readonly platform: Platform;
   /**
-   * The number of the macOS it runs on, such as `15.7.2`.
+   * The number of the macOS it runs on, such as `27.3.1`.
    */
   readonly system: string;
   readonly version: VersionNumber;

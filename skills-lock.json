@@ -7,12 +7,6 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "cloudflare": {
-      "computedHash": "a40c5c77e4b96b0f6603a54e67bf2ff401a872366af48ff8f6ae0e872d4ad324",
-      "skillPath": "skills/cloudflare/SKILL.md",
-      "source": "cloudflare/skills",
-      "sourceType": "github"
-    },
     "codebase-design": {
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
@@ -250,24 +244,6 @@
       "computedHash": "806f7f7461824054ffaf3344e1e56e5e8a42344e22bdf8d22c6a8117eb9b1c38",
       "skillPath": "skills/engineering/wizard/SKILL.md",
       "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "workers-best-practices": {
-      "computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6",
-      "skillPath": "skills/workers-best-practices/SKILL.md",
-      "source": "cloudflare/skills",
-      "sourceType": "github"
-    },
-    "workers-development": {
-      "computedHash": "a5b7dd748116d8b83db7d198867badcdde53c9eb13bf884c7557d40d0c965e38",
-      "skillPath": "skills/workers-development/SKILL.md",
-      "source": "cloudflare/skills",
-      "sourceType": "github"
-    },
-    "wrangler": {
-      "computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661",
-      "skillPath": "skills/wrangler/SKILL.md",
-      "source": "cloudflare/skills",
       "sourceType": "github"
     },
     "write-stories": {

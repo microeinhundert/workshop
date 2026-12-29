@@ -90,9 +90,9 @@ const callKeys = (call: ESTree.CallExpression): readonly AnnotatedKey[] => {
 };
 
 /**
- * Bans log annotations that carry content: a log entry's annotations hold ids, states and sizes, never a message,
- * URL, prompt, payload, body, secret, token or key, since logs leave the Worker for the hosting platform and keep
- * whatever they hold.
+ * Bans log annotations that carry content: a log entry's annotations hold ids, states
+ * and sizes, never a message, URL, prompt, payload, body, secret, token or key, since
+ * logs leave the program for wherever it sends them and keep whatever they hold.
  */
 export const noSensitiveLogAnnotations = defineRule({
   create: (context) => {
@@ -118,7 +118,7 @@ export const noSensitiveLogAnnotations = defineRule({
       description: 'Disallow log annotations that carry messages, URLs, prompts, payloads, bodies, secrets, tokens or keys.',
     },
     messages: {
-      sensitiveAnnotation: 'Logs leave the Worker and keep whatever they hold, so a log annotation carries ids, states and sizes only, never a message, URL, prompt, payload, body, secret, token or key. Annotate the id or the size of this value instead.',
+      sensitiveAnnotation: 'Logs leave the program and keep whatever they hold, so a log annotation carries ids, states and sizes only, never a message, URL, prompt, payload, body, secret, token or key. Annotate the id or the size of this value instead.',
     },
     type: 'problem',
   },

@@ -1,6 +1,6 @@
 # Effect community patterns (production-proven, adapted to Effect 4.2.2)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for applications built on Effect UI and `effect@4.2.2`, on any host; what holds on Cloudflare Workers alone says so, most of it in [section 4](#4-runtime-and-bindings-on-cloudflare-workers) (the exports named below were checked against `node_modules/effect` 4.2.2). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for applications built on Effect UI and `effect@4.2.2`, on any host (the exports named below were checked against `node_modules/effect` 4.2.2). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 
@@ -90,7 +90,7 @@ export const layer = Layer.effect(Drafts, make);
 const appLayer = Layer.mergeAll(Drafts.layer, Generations.layer, Results.layer).pipe(Layer.provideMerge(Storage.layer), Layer.provide(Ids.layer));
 ```
 
-The per-user part of an application's graph is not a layer: it is a `Context` of the user's repositories that a wrapper provides around each use-case call, while the application layer is built once per process (on Workers, per isolate). If opening a user's repositories ever gets expensive, consider `LayerMap.Service` ✅ keyed by user id. Where the adapters are cheap, that is unnecessary.
+The per-user part of an application's graph is not a layer: it is a `Context` of the user's repositories that a wrapper provides around each use-case call, while the application layer is built once per process. If opening a user's repositories ever gets expensive, consider `LayerMap.Service` ✅ keyed by user id. Where the adapters are cheap, that is unnecessary.
 
 ### 1.3 Service-driven development and ports
 
@@ -100,7 +100,7 @@ The per-user part of an application's graph is not a layer: it is a `Context` of
 
 ### 1.4 `ManagedRuntime` / `run*` only at boundaries
 
-**Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: a program's main module, a Worker's `fetch`, HTTP boundary glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
+**Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: a program's main module, a server's request handler, HTTP boundary glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
 
 ### 1.5 Wrapping a Promise SDK
 
@@ -125,7 +125,7 @@ const use = Effect.fn('Generator.use')(function* <A>(call: (signal: AbortSignal)
 
 ### 2.1 `Schema.TaggedError` everywhere, yielded directly
 
-**Rationale.** All five large v4 codebases studied use it: opencode, t3code, beep, huly-mcp and Mattrax.
+**Rationale.** All four large v4 codebases studied use it: opencode, t3code, beep and huly-mcp.
 
 - Errors are schema-serialisable, so they cross RPC and MCP as-is.
 - They are yieldable: in a generator write `return yield* new X(...)`, never `Effect.fail(new X)`.
@@ -144,7 +144,7 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 
 - Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the repository's failures spread `FAILURE_FIELDS` instead, whose `cause` stays on the server (`house/no-encoded-failure-cause`, which also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`).
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
-  - Add `override get message()` on errors that can reach an HTTP boundary or another caller of `runPromise`, such as a Worker's `fetch` (huly-mcp, t3code).
+  - Add `override get message()` on errors that can reach an HTTP boundary or another caller of `runPromise`, such as a request handler (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
 
 ### 2.2 Recover with `catchTag` / `catchTags`; reserve `catchCause` for edges
@@ -225,61 +225,25 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 
 ---
 
-## 4. Runtime and bindings on Cloudflare Workers
+## 4. Runtime and external handles
 
-For an application that runs on Workers. What holds on any host is marked so here, and is in [Serving requests](../SKILL.md#serving-requests).
+What a server's runtime shares across requests, and how a handle that a platform or an SDK gives becomes a service. The rules of [Serving requests](../SKILL.md#serving-requests) come first.
 
-The community is split between two runtime strategies. Know both before choosing.
+### 4.1 A router built once, with what is per request in its context
 
-- **Isolate-cached** (build at module scope once)
-  - Who: Effect 4.1 `HttpRouter.toWebHandler` JSDoc ✅, surveybeat research, alchemy, effect-cf `makeFetchHandler`
-  - Pro: Cold-start cost paid once; matches official guidance
-  - Con: Nothing request-bound (I/O objects, `ctx`, request) may live in the cached graph; cached finalizers never run
-- **Per-event build**
-  - Who: peterpme `effect-v4` skill, bunli, liminal, Mattrax (Cloudflare path), effect-cf `Worker.make`
-  - Pro: No cross-request leakage; per-request finalizers run
-  - Con: Rebuild cost (~40 µs for six cheap layers, per peterpme); must `dispose` or use `Effect.provide` (Mattrax leaks finalizers without it)
+The official 4.1 doc ✅ says: build `toWebHandler` at module scope and keep layer construction free of request-time I/O. Anything per request is passed as the handler's `context` argument. It is required whenever `ReqR` is not `never` ✅.
 
-The two camps agree on these rules:
-
-1. **Never share I/O objects across requests.** workerd throws "Cannot perform I/O on behalf of a different request".
-2. **Never start I/O at global scope.** For example, an OTLP `FetchHttpClient` at global scope fails with "Disallowed operation called within global scope" (cloudstash).
-3. **Never rely on long-lived daemon fibers between requests** (effect#9025). Use Queues, Workflows or Durable Object alarms instead.
-4. **Pin a cold build** that concurrent requests await with `ctx.waitUntil`. workerd drops continuations whose originating request has ended (alchemy `Workers/Worker.ts`).
-5. **Never destructure `ctx.waitUntil`.** It throws "Illegal invocation" (peterpme).
-
-### 4.1 Recommended wiring: cached router plus request-scoped context
-
-The official 4.1 doc ✅ says: build `toWebHandler` at module scope, keep layer construction free of request-time I/O, and provide `MixedScheduler('sync')` for shared fibers. Anything per request is passed as the handler's `context` argument. It is required whenever `ReqR` is not `never` ✅.
-
-```ts
-const SyncScheduler = Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'));
-
-const apiLayer = Layer.mergeAll(rpcLayer, mcpLayer, assetRoutes).pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(SyncScheduler));
-
-const api = HttpRouter.toWebHandler(apiLayer, { disableLogger: true });
-
-export default {
-  fetch: (request: Request, env: Environment, executionContext: ExecutionContext) => {
-    const requestContext = Context.make(WorkerEnv, env).pipe(Context.add(WorkerContext, executionContext));
-    return api.handler(request, requestContext);
-  },
-};
-```
-
-- **Bindings.** Keep `R2Bucket` handles and per-user storage out of the cached layer. Construct them from the request context inside handlers.
 - **User scoping.** Provide user-scoped services per request, through the context.
-- **The memo map reaches the requests**, on any host ✅. A request's context holds the `Layer.CurrentMemoMap` the router was built with, so an `Effect.provide(layer)` inside a handler shares the instance of a layer the application also built, and builds any other layer anew for each request.
-- **To build per request a layer the application has too**, use `Effect.provide(layer, { local: true })`, or copy alchemy, which takes the map out of the context: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))`.
-- **Status.** The whole of it on a Worker is ⚠️ unverified: it was read and not run.
+- **The memo map reaches the requests** ✅. A request's context holds the `Layer.CurrentMemoMap` the router was built with, so an `Effect.provide(layer)` inside a handler shares the instance of a layer the application also built, and builds any other layer anew for each request.
+- **To build per request a layer the application has too**, use `Effect.provide(layer, { local: true })`, or take the map out of the context: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))`.
 
-### 4.2 One `Context.Service` per binding, built by a validated layer
+### 4.2 One `Context.Service` per external handle, built by a validated layer
 
-**Rationale.** effect-cf (`R2.ts`, `Binding.ts`), liminal (`R2.ts`) and Mattrax (`packages/enterprise-core/src/r2.ts`) follow the same rules, which hold for any handle a platform or an SDK gives (a bucket, a database, a client):
+**Rationale.** The rules hold for any handle a platform or an SDK gives (a bucket, a database, a client):
 
-- Never pass the raw `env` deep into the code.
-- Each binding becomes one service whose methods are `Effect.tryPromise` wrappers with tagged errors (`R2NotFound`, `R2Failure`).
-- A missing or wrong binding fails with a typed error (effect-cf's `BindingNotFoundError` / `BindingValidationError`); it does not crash later.
+- Never pass the raw handle or the record that holds it deep into the code.
+- Each handle becomes one service whose methods are `Effect.tryPromise` wrappers with tagged errors (`StorageNotFound`, `StorageFailure`).
+- A missing or wrong handle fails with a typed error when its layer is built; it does not crash later.
 
 ```ts
 interface AssetReader {
@@ -288,42 +252,17 @@ interface AssetReader {
 
 export class AssetBucket extends Context.Service<AssetBucket, AssetReader>()('app/shared/AssetBucket') {}
 
-export const layerFromBucket = (bucket: R2Bucket) => {
+export const layerFromBucket = (bucket: ObjectStore) => {
   return Layer.succeed(AssetBucket, AssetBucket.of({ read: makeRead(bucket) }));
 };
 ```
 
-### 4.3 env → config: decode strings once, keep secrets `Redacted`
+### 4.3 Client abort → interruption, streaming keeps the scope
 
 **Rationale.**
 
-- **ConfigProvider over `env`** (alchemy, liminal): `ConfigProvider.layer(ConfigProvider.fromUnknown(env))` ✅. effect-cf uses `ConfigProvider.fromEnvRecord` ✅ over the string, number and boolean entries only, skipping object bindings. Then `Config.Redacted('CREDENTIAL_ENCRYPTION_KEY')` reads the secret.
-- **peterpme's skill** forbids `Config` for Worker settings and passes explicit, Schema-decoded values instead. Its argument is that config is static per deploy and explicit values are simpler.
-- **Mattrax** decodes `env` with Schema once, from `import { env } from 'cloudflare:workers'`.
-- **The playbook's form** puts a `ConfigProvider.fromUnknown(env)` into each request's context ([Config and Redacted](official-core.md#config-and-redacted)).
-
-### 4.4 `waitUntil` as a service
-
-**Rationale.** effect-cf `WorkerContext.waitUntil(effect)` and alchemy `EventLifetime.runInBackground` work the same way:
-
-- Run the effect as `Effect.runPromiseWith(context)(Effect.scoped(effect))` ✅, register the promise with `ctx.waitUntil`, and log failures.
-- Never use request-scoped resources inside it. The response scope may already be closed (effect#10364, open).
-
-### 4.5 Client abort → interruption, streaming keeps the scope
-
-**Rationale.**
-
-- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. On Workers, `request.signal` fires on a client disconnect only from `compatibility_date` 2026-11-17, or earlier with the `enable_request_signal` compatibility flag (Cloudflare docs, Workers "Request" API and the changelog "Request.signal will be enabled by default in Workers on November 17").
-  - An application keeps the event alive the same way: it passes a promise to `ExecutionContext.waitUntil`, which a global middleware finalizer on the request scope settles once the scope has closed, after the interrupted handler fibers finish their uninterruptible writes.
-  - Setting `compatibility_flags: ['enable_request_signal']` enables only this behaviour without the date's other runtime defaults, so a disconnect interrupts the request's fiber.
-  - On any host, a write must not be cut half done: a route that is one write is registered `uninterruptible: true` of `HttpRouter.route`; an operation that calls a provider or downloads first wraps only its write step in `Effect.uninterruptible`.
-- **Streaming**, on any host. For streamed bodies, `HttpEffect.scopeTransferToStream(response)` keeps the scope open while the body is sent, which `toWebHandlerWith` already does for every stream body it sends; calling it by hand is banned (`house/no-manual-scope-transfer`).
-
-### 4.6 Durable Objects (if an application adds them)
-
-- The DO owns one `ManagedRuntime` built in its constructor, which lives as long as the object (liminal `ActorRuntime.ts`, jpowersdev guide).
-- All entry methods call `this.runtime.runPromise(effect.pipe(Effect.onError((cause) => Effect.logError(cause))))` (a printer passed by name fails `house/no-variadic-callback`).
-- `effect/rpc` over a WebSocket in a DO: `RpcServer.makeProtocolWithHttpEffectWebsocket` ✅ + `RpcServer.make(group)` + `Effect.forkScoped`.
+- **Abort.** `HttpEffect.toWebHandlerWith` maps a `request.signal` abort to the interruption of the request's fiber ✅. A write must not be cut half done: a route that is one write is registered `uninterruptible: true` of `HttpRouter.route`; an operation that calls a provider or downloads first wraps only its write step in `Effect.uninterruptible`.
+- **Streaming.** For streamed bodies, `HttpEffect.scopeTransferToStream(response)` keeps the scope open while the body is sent, which `toWebHandlerWith` already does for every stream body it sends; calling it by hand is banned (`house/no-manual-scope-transfer`).
 
 ---
 
@@ -445,7 +384,6 @@ Effect.gen(function* () {
 - Build the production application layer and swap only the storage, the third-party clients and the clock with `Layer.succeed` test doubles (Barake; effect-solutions; cloudstash bans module mocks).
 - opencode blocks the network in tests by providing a refusing `FetchHttpClient.Fetch` ✅ (`packages/core/test/lib/effect.ts`), so accidental real HTTP fails loudly.
 - For RPC, use `RpcTest.makeClient(group)` ✅ against the handler layer. It needs no HTTP.
-- For Workers bindings, effect-cf's `Vitest.layer` takes `WorkerEnvironment` from `cloudflare:test`. Where vitest-pool-workers cannot be used (Vitest 5 vs pool support), an in-memory R2 stand-in serves instead.
 
 ---
 
@@ -459,27 +397,21 @@ Effect.gen(function* () {
 - Use `Effect.fnUntraced` ✅ for per-chunk or inline handlers.
 - The second argument of `Effect.fn` takes pipeable cross-cutting concerns: `Effect.fn('X.y')(function* () {...}, Effect.timeout(Duration.seconds(5)))` ✅.
 
-**Workers cost.** `Effect.fn` captures stack traces, which costs startup CPU (effect#8038). The mitigation in the surveybeat research is `Error.stackTraceLimit = 0` in production builds ⚠️.
+**Startup cost.** `Effect.fn` captures stack traces, which costs startup CPU (effect#8038). One mitigation is `Error.stackTraceLimit = 0` in production builds ⚠️.
 
 ### 8.2 Structured logs, annotated; spans at I/O boundaries
 
 **Rationale.**
 
 - `Effect.log*` + `Effect.annotateLogs({...})` ✅. Never `console`.
-- A structured logger lets a log store index the fields: use the leveled JSON logger of [Observability](official-core.md#observability). On Workers, for Workers Logs, peterpme uses `Logger.consoleStructured` ✅.
-- Set the level through `References.MinimumLogLevel` ✅, e.g. from `env.DEBUG` (alchemy).
+- A structured logger lets a log store index the fields: use the leveled JSON logger of [Observability](official-core.md#observability).
+- Set the level through `References.MinimumLogLevel` ✅, e.g. from a `DEBUG` setting.
 - Niser: put `withSpan` inside `Effect.result` so the span records the failure. Use `Clock`, not `Date.now()`.
 
-### 8.3 Tracing export on Workers is hard; do it per event or not at all
+### 8.3 Tracing export
 
 **Rationale.**
 
-- **Not exported by default.** Effect spans are not exported to Cloudflare traces (peterpme, cloudstash DELTA-028).
-- **Global-scope OTLP breaks.** An OTLP exporter built at global scope breaks the Worker (cloudstash).
-- **Working approaches:**
-  - effect-cf `CloudflareOtlp.layerWorker` flushes through `ctx.waitUntil`, capped at 2 s.
-  - effect-cf `CloudflareTracer.layer` maps Effect spans into Cloudflare's native trace view. It must be in the per-event layer.
-  - liminal proxies `/otel/v1/*` from the browser through the Worker.
 - **Per-request Sentry**: the layer of `@microeinhundert/sentry` (its Tracer, Logger and `ErrorReporter`, sending envelopes) built into each request's `Scope`, so closing the scope flushes it.
 - **Node apps** (opencode) use `OtlpLogger.make` ✅ from `effect/observability`, plus `@effect/opentelemetry` `NodeSdk`.
 
@@ -494,11 +426,11 @@ These rules are codified in community repos and agree with the repository's exis
 - **No suspend around a lazy constructor.** A thunk that only returns `Effect.sync`, `Effect.try`, `Effect.tryPromise`, `Effect.promise` or `Effect.gen` given only functions (or `{ try, catch }` of functions), with no `.pipe(…)`, needs no `Effect.suspend`: those already defer their functions. They defer nothing else, and a pipe's steps are evaluated when the effect is built, so keep the suspend around a pipe: a recursion guard (`.pipe(Effect.andThen(loop))`), a fresh resource per run (`.pipe(Effect.provideService(Registry, freshRegistry()))`) or a local function as a step all need it. `house/no-redundant-suspend` reports only the case without a pipe.
 - **No Effect-returning sync helpers** (opencode).
 - **Namespace imports from leaf paths** (t3code, beep): `import * as RpcGroup from 'effect/rpc/RpcGroup'`.
-  - This keeps bundles small; esbuild doesn't tree-shake barrels well (surveybeat measured 2–7× larger bundles).
+  - This keeps bundles small; esbuild doesn't tree-shake barrels well.
   - The repository imports from the `effect` and `effect/http` barrels today. Measure the bundle before changing anything.
 - **Durations.** Use `Duration.Input` at API inputs, converted once. Wire or persisted values are numbers with the unit in the name (`timeoutMillis`) (Barake).
 - **Fork with an explicit owner.** Use `forkChild` / `forkScoped`; use `forkDetach` only with documented lifetime ownership (Barake).
 - **Lint Effect anti-patterns mechanically.**
   - opencode bans `Effect.catch`+`fail`, `flatMap`+`suspend` and identity pipes with ast-grep.
-  - The house Effect rules (`house/no-manual-tag-comparison`, `house/prefer-effect-match`, ...) and the `@effect/tsgo` diagnostics cover the same ground here; huly-mcp, t3code and alchemy run the diagnostics with `--strict`.
+  - The house Effect rules (`house/no-manual-tag-comparison`, `house/prefer-effect-match`, ...) and the `@effect/tsgo` diagnostics cover the same ground here; huly-mcp and t3code run the diagnostics with `--strict`.
 - **Agent-facing rule docs work.** opencode `.opencode/skills/effect/SKILL.md`, t3code `docs/internals/effect-services.md` and beep `.patterns/*` all keep a short, enforced pattern doc. Keep them current: opencode's still says `TaggedErrorClass`.

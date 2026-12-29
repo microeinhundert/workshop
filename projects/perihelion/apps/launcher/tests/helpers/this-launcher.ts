@@ -26,7 +26,7 @@ export const PRIVATE_LAUNCHER = ThisLauncher.of({
   bundle: Option.none(),
   platform: THIS_PLATFORM,
   source: Option.none(),
-  system: '15.7.2',
+  system: '27.3.1',
   version: VersionNumber.make('0.1.0'),
 });
 

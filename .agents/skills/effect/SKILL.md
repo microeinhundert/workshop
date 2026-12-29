@@ -1,11 +1,11 @@
 ---
 name: effect
-description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.2 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/vitest), with rules of their own for an application on Cloudflare Workers or with D1.
+description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.2 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/vitest).
 ---
 
 # Effect 4 playbook
 
-Installed version: `effect@4.2.2` (with `effect/sql`), `@effect/vitest@4.2.2` and `@effect/platform-node@4.2.2` (Node.js programs, tooling and tests). A rule that opens with a platform ("On Workers, …", "With D1, …") holds for an application on that platform alone; every other rule holds on any. The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.2; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
+Installed version: `effect@4.2.2` (with `effect/sql`), `@effect/vitest@4.2.2` and `@effect/platform-node@4.2.2` (Node.js programs, tooling and tests). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.2; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 
@@ -37,7 +37,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - A static layer named for its adapter (`layerBrowser`) sits beside `layer`, and a layer factory taking the adapter's dependency as a thunk (`layerFrom(read)`) is the seam its tests script.
   - A service value written as an object literal is wrapped in `Self.of({ … })`.
 - **Composition root**: an application provides its layers once, at its composition root: the use-case layers stack with `Layer.provideMerge` / `Layer.provide`, the adapters are provided privately with `Layer.provide` (each adapter class carries its own static layer), together with the domain event buses, and only what callers must reach (platform services, credential crypto) is exposed with `Layer.provideMerge`.
-  - A long-lived runtime (a server's process) builds the application layer once and gives each request only a `Context` with what is per request, such as the user's repositories. On Workers the runtime is the isolate's, and the request's `Context` also holds its configuration and what is built over its bindings.
+  - A long-lived runtime (a server's process) builds the application layer once and gives each request only a `Context` with what is per request, such as the user's repositories.
   - Tests replace platform services or adapters by passing a layer to the application's factory, which is merged after the defaults at every level: `Context.mergeAll` lets the later service of a key win, and the memo map builds the shared layer once.
   - `Layer` is contravariant in its output, so a `Layer.Layer<never>` parameter accepts any requirement-free layer.
   - Below the composition root (in a function, a test or a test helper), code that needs a layer's services pipes its effect through `provideBuilt(layer)` of `@microeinhundert/effect-kit` (it builds the layer with `Layer.buildWithScope` in a scope of its own that lasts as long as the effect (`Effect.scopedWith`) and provides what it built with `Effect.provideContext`; a `Scope` the effect requires stays in its requirements, the caller's, not the layer's; write that pair by hand only where the built context is also read, as `Layer.build(layer)` with `Context.get` does), or reads one port with `Context.get` (`Effect.map(Layer.build(trackerLayer([])), Context.get(Tracker))`; a helper that runs a hook is scoped by `Effect.fn`'s `Effect.scoped` step),
@@ -58,8 +58,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - **Foreign promises**: A project's `io(() => …)` helper wraps `Effect.tryPromise` and classifies rejections as its own failures; an operation that can observe cancellation takes the `AbortSignal` `tryPromise` passes it. `house/no-effect-promise` bans `Effect.promise` in source; a Promise whose rejection is a defect (a dynamic import of a bundled chunk) is wrapped with `Effect.tryPromise({ catch: Cause.die, try })` followed by `Effect.catch(Effect.failCause)`. Tests may wrap one that can reject with `Effect.promise`, since its defect fails the test (`house/no-effect-promise` is off for `tests/**`), but a rejection the test expects still goes through `tryPromise` into a typed failure, so a crash cannot pass for it.
 - **HTTP**: `effect/http` (`HttpClientRequest.schemaBodyJson` and `HttpIncomingMessage.schemaBodyJson` in an adapter, `HttpServerResponse.*`).
   - One `HttpRouter.toWebHandler` serves every route of an application (pages, forms, files, assets, RPC, MCP and operator routes), sharing the application layer's memo map with the application's `ManagedRuntime`.
-  - A client abort interrupts the request's fiber (`HttpEffect.toWebHandlerWith`), while a write finishes despite it, in an uninterruptible region ([Client abort](references/community-patterns.md#45-client-abort--interruption-streaming-keeps-the-scope)). Which handlers it interrupts: [Serving requests](references/official-platform.md#serving-requests-all-modules).
-  - On Workers, `request.signal` fires for a client abort under the `enable_request_signal` compatibility flag, and `waitUntil` keeps the request alive until its scope closes, so that the write can finish.
+  - A client abort interrupts the request's fiber (`HttpEffect.toWebHandlerWith`), while a write finishes despite it, in an uninterruptible region ([Client abort](references/community-patterns.md#43-client-abort--interruption-streaming-keeps-the-scope)). Which handlers it interrupts: [Serving requests](references/official-platform.md#serving-requests-all-modules).
   - One function wraps a route's program at the effect boundary: typed failures become error responses, defects the reported 500, with the method and route on its logs.
   - A posted form is read with `Multipart` through `request.multipartStream`.
   - Outbound adapters reach third parties through one shared outbound client: a transport (no redirects followed, no trace headers, credential headers redacted) wrapped in `HttpClient.withScope`, whose result is an `HttpClient.With<HttpClientError, Scope>`, not an `HttpClient`, so a helper that takes the scoped client names that type; an adapter that scopes its own responses takes the transport and applies `HttpClient.withScope` and `Effect.scoped` itself.
@@ -68,7 +67,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - A foreign Promise or stream callback inside a request runs on the calling fiber's services (`Effect.runPromiseWith(services)`; `Stream.toReadableStreamWith(stream, services)` for a stream), never through a bare `Effect.runPromise`.
   - A failure that keeps an `HttpClientError` as its cause keeps the request with it, body and headers (an API key, a client secret, a bearer token): build every such failure through one function that reduces the cause to its reason's tag and message, whether the request could not be sent or its answer could not be read.
 - **Crypto/encoding**: `Aead`, `SecureRandom`, `Digest` (`effect/crypto`; the operator endpoints compare SHA-256 digests of migration tokens with `Mac.timingSafeEqual`, since it returns early on unequal lengths; request IDs can derive from a SHA-256 digest), `Hex` (`effect/encoding`), `Schema.Uint8ArrayFromBase64` for base64 bytes.
-- **Configuration**: `Config`, resolved against the program's `ConfigProvider` (the process's environment by default; on Workers, a per-request `ConfigProvider.fromUnknown(env)` in the request context); secrets as `Schema.Redacted`, and `Config.Redacted` for a variable named for a key, secret, token, password, DSN or proxy (`house/redacted-secret-config`).
+- **Configuration**: `Config`, resolved against the program's `ConfigProvider` (the process's environment by default); secrets as `Schema.Redacted`, and `Config.Redacted` for a variable named for a key, secret, token, password, DSN or proxy (`house/redacted-secret-config`).
 - **Observability**: JSON `Logger` layer, `Effect.annotateLogs` on routes and pages, `ErrorReporter` for defects, `Metric` counters/timers for the calls an application measures, each finished call also logged with its outcome and `durationMs`.
   - A log's message is a snake_case event-name literal, or a module constant of one, with no further arguments (`house/log-event-name`), and no annotation key names content such as a message, URL, payload or secret (`house/no-sensitive-log-annotations`).
   - No `log` option on `Effect.ignore` or `Effect.ignoreCause`, which would log the whole cause.
@@ -109,7 +108,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - A Vitest global setup is one scoped `Effect.gen` that acquires what the run needs together with its release (`makeTempDirectoryScoped`, `Effect.acquireRelease`), run by `runGlobalSetup(setup, layer)` of `@microeinhundert/test-kit`: the teardown Vitest awaits closes the scope, and a failed setup releases at once.
   - A test helper runs git only through `git` of `@microeinhundert/git/testing`, and no package but `@microeinhundert/git` starts git or `gh` itself (`house/no-raw-git-command`).
     - That `git` gives each run an empty temporary global configuration (never `/dev/null`, which a `git config --global` replaces with a regular file for the whole machine), no system configuration, a fixed author and `main` as the first branch, so the machine's settings (commit signing, push negotiation) neither slow a test nor change what it sees.
-  - An application that a fixture builds and starts (a server, a Worker) runs on the real clock while `it.effect` runs the test on `TestClock`, which starts in 1970: pair such a fixture with `it.live` when the test compares dates the application reads, or pass a `Clock` in the fixture's replacements.
+  - An application that a fixture builds and starts (a server) runs on the real clock while `it.effect` runs the test on `TestClock`, which starts in 1970: pair such a fixture with `it.live` when the test compares dates the application reads, or pass a `Clock` in the fixture's replacements.
   - Code that compares a real file's mtime with `Clock.currentTimeMillis` sees every file as from the future on `TestClock`, which starts at 0: set the clock first with `TestClock.setTime(Duration.days(20_000).pipe(Duration.toMillis))` (`Date` and `DateTime.makeUnsafe` are refused by lint) and give the files their times with `fileSystem.utimes` relative to `yield* DateTime.now`, or set the clock to the files' real time when the code under test wrote them (a project's skill names its exemplar).
 - **Node.js entry points** (tooling and command-line packages): one `src/app/cli.ts` per package runs an `effect/cli` `Command` tree with `Command.run(command, { version }).pipe(Effect.provide(layer), NodeRuntime.runMain())` (`NodeServices.layer`, or the package's application layer over it). A subcommand is one module, `src/app/cli/<name>-command.ts`, that wires a `features/<slice>/lib/` function and holds no logic of its own.
   - A layer that one command of the tree needs and the others do not is provided to that command with `Command.provide(command, layer)` (Effect's own form for it, `node_modules/effect/src/cli/Command.ts`), as a release tool provides `Digest.layerWebCrypto` to each of its `job <stage>` commands through one wrapper (`asJob`), and the composition root still provides what every command needs. The code wraps the command's handler in `Effect.provide`, so the layer is built only when that handler runs; the documentation does not promise it.
@@ -196,7 +195,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
     - `house/no-known-value-widening` reports explicit type arguments that widen a table at a `Record` call, and a `Schema.Literals` argument that is a call or a name; `house/prefer-lookup-table` also requires the entries of `LookupTable.make` inline, without `satisfies` or `as`.
 - **Inline code snippets**: a multi-line template literal (a config file, a script, JSON, a module a test or the code writes) is indented with the code around it and tagged with `unindent` of `@microeinhundert/effect-kit` (`packages/effect-kit/README.md`), which drops the empty first line, the blank last line and the shared indentation, and keeps interpolated values as they are; the snippet itself follows the repository's formatter settings (TypeScript, JSON) or the shell style of the other scripts. `house/require-unindent` reports a template literal that continues at column 0; `@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with, indents its snippets without the tag.
 - **Unsafe APIs**: `Layer.makeMemoMapUnsafe` (the memo map shared by the runtime and the Effect HTTP handlers) is the one `*Unsafe` constructor that allocates state, once per application in its factory, because the memo map must exist before any runtime does.
-  - State that every request of a process shares (on Workers, of an isolate) is a layer service built inside its layer instead, which that memo map builds once for the runtime and the router: the line of requests behind a permit is a `Ref.make` in `Layer.effect` provided in the application layer, and a test gets a fresh line from the service's `make`.
+  - State that every request of a process shares is a layer service built inside its layer instead, which that memo map builds once for the runtime and the router: the line of requests behind a permit is a `Ref.make` in `Layer.effect` provided in the application layer, and a test gets a fresh line from the service's `make`.
     - The blocks of rate-limited providers are the same kind of shared state (a `Ref` in a `Layer.effect`), and so is a token kept by `Effect.cachedWithTTL` inside a provider's layer effect until a minute before it expires.
   - `DateTime.makeUnsafe` (which throws on an invalid input instead of failing in the error channel; each use passes a value known to be valid) is used in a few named modules, stand-ins and test fixtures, besides the narrower allowances of named test files and helpers (`Ref.getUnsafe`, `Deferred.doneUnsafe` and `SecureRandom.randomBytesUnsafe`).
     - `HttpServerResponse.jsonUnsafe` (which throws on a value that cannot be serialised; it is given a value that always can) is used only in the error-response module.
@@ -530,7 +529,7 @@ The mechanically detectable ones are enforced by house lint rules
 `no-silent-command-failure`,
 `require-user-scoped-sql`
 (a statement is scoped by `user_id` in its `WHERE`, `ON CONFLICT` target or insert columns, by `this.userId` in an interpolation, or by `helper(this, …)`/`this.method(…)` naming `user_id` or listed in the rule's option),
-`prefer-record-is-empty`, `no-manual-semaphore-permits`, `no-semaphore-in-workers`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-pubsub-shutdown`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `no-raw-git-command`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `no-unchecked-number-text`, `no-untyped-folder-walk`, `no-stale-file-system-stand-in`, `no-copied-check-id`, `no-module-scope-failure`, `prefer-pipe`, `prefer-tap-cause`, `pick-captured-context`); this table records the documentation behind each one.
+`prefer-record-is-empty`, `no-manual-semaphore-permits`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-pubsub-shutdown`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `no-raw-git-command`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `no-unchecked-number-text`, `no-untyped-folder-walk`, `no-stale-file-system-stand-in`, `no-copied-check-id`, `no-module-scope-failure`, `prefer-pipe`, `prefer-tap-cause`, `pick-captured-context`); this table records the documentation behind each one.
 
 - **A failure's `cause` never crosses a wire**
   - Effect documentation: `Schema.Defect`: an `Error` encodes to `name`, `message` and optional `cause`
@@ -551,7 +550,7 @@ The mechanically detectable ones are enforced by house lint rules
 - **Build codecs once**
   - Effect documentation: Schema basics: reuse parsers instead of rebuilding them for every request
 - **No background fiber in the shared runtime**
-  - Effect documentation: `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution. Effect says it of Workers; `house/no-fork-in-layer` holds every package to it
+  - Effect documentation: `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution; `house/no-fork-in-layer` holds every package to it
   - A method of a service that a layer makes may fork with `Effect.forkChild`, whose fiber ends with the caller's fiber, with `Effect.forkScoped`, whose fiber ends with the scope the caller runs the method in and may outlive the call, or with `Effect.forkIn` into a scope the caller passes or one the method opens and closes (`house/no-fork-in-layer` lets all three, whether the method is written in the service's object or named there, `Jobs.of({ start })`)
   - It may not where the method provides the layer's scope or its captured context, a scope it makes and never closes or one it forks from either, or where the layer calls the method itself: the fiber then lives as long as the runtime, as one of `forkDetach`, of `forkIn` into the layer's scope or of a run of a fiber collection does there too
 - **Bound waits on shared work**
@@ -646,16 +645,12 @@ The mechanically detectable ones are enforced by house lint rules
 
 Each measured call logs an event with its outcome and `durationMs` when it ends, next to its `Metric` update: one log line per finished call, written by the request that made it, so that a measurement is read wherever the logs are. What goes beyond the logs leaves through an exporter's layer, with an `ErrorReporter` beside it for defects, which sends what it holds as its scope closes; a long-lived process provides it at its composition root. For Sentry that layer is `layer` of the shared package `@microeinhundert/sentry` (its Tracer, Logger and `ErrorReporter`); for another OTLP backend, `OtlpTracer.layer` and `OtlpLogger.layer` (`effect/observability`). A project's own skill names its exemplar.
 
-On Workers, the exporter's layer is built per request into the request's `Scope`, which flushes it when the request ends, never at global scope. Cloudflare's own tracing and OTLP export are configured on the Cloudflare account, so a host that owns the account and exposes a Worker's logs only, as ChatGPT Sites does, leaves the log lines as the one way out.
-
 ## SQL records
 
-An application that keeps records in a SQL database reaches it through `effect/sql`, with one naming transform that the client of its tests shares. With D1, a Worker opens a `D1Client` per request and its tests an in-memory `SqliteClient`.
+An application that keeps records in a SQL database reaches it through `effect/sql`, with one naming transform that the client of its tests shares.
 
 - **Rows that change together change in one atomic unit of the store**
   - Effect documentation: `SqlClient.withTransaction`; a store without transactions has a unit of its own, such as a batch
-  - With D1, that unit is `batch`: `D1Client.make` supports no transactions (they die), and `batch` runs its statements as one atomic D1 batch
-  - `house/no-sql-transaction`, on for every package's `src/**`, refuses `withTransaction` because of D1: a package whose store runs transactions turns it off in its lint configuration, with that reason
 - **An atomic write to one row is one statement**
   - Effect documentation: `SqlClient` template statements; SQLite `ON CONFLICT … RETURNING`
 - **Reads decode through the record's `Schema`**
@@ -663,9 +658,7 @@ An application that keeps records in a SQL database reaches it through `effect/s
 - **A listing pages by keyset, newest first**
   - Effect documentation: `SqlSchema.findAll` with a `Schema.Option` request: the request is encoded before the query runs
 - **Reading the schema status writes nothing**
-  - Effect documentation: None in Effect: SQLite and D1 list their tables in `sqlite_master`
-- **With D1, a client built under `Effect.scoped` stays usable afterwards**
-  - Effect documentation: None: an implementation fact of `D1Client.make` (`@effect/sql-d1`, not installed in this repository and not rechecked on 4.2.2, _(unverified)_), which declares a scope but registers no finalizer
+  - Effect documentation: None in Effect: SQLite lists its tables in `sqlite_master`
 
 ## v3 to v4 pitfalls
 
@@ -740,11 +733,9 @@ More type traps of the same kind, each reproduced against Effect 4.2.2 with a sc
 
 ## SQL boolean columns
 
-`Schema.BooleanFromBit` encodes `true`/`false` as `1`/`0` (`node_modules/effect/src/Schema.ts`); it is the encoding `Model.BooleanSqlite` uses. SQLite and D1 store no booleans, and whether a driver binds a JavaScript boolean depends on the runtime: `node:sqlite` of Node.js 26.0.0 refuses one, that of 26.13.1 binds it as 1 or 0. So a row is encoded through a column `Schema` before it reaches `sql.insert`, never bound as built: a column schema encodes every row (a boolean column through `Schema.BooleanFromBit`), and a test checks the encoded bits on any Node.js version.
+`Schema.BooleanFromBit` encodes `true`/`false` as `1`/`0` (`node_modules/effect/src/Schema.ts`); it is the encoding `Model.BooleanSqlite` uses. SQLite stores no booleans, and whether a driver binds a JavaScript boolean depends on the runtime: `node:sqlite` of Node.js 26.0.0 refuses one, that of 26.13.1 binds it as 1 or 0. So a row is encoded through a column `Schema` before it reaches `sql.insert`, never bound as built: a column schema encodes every row (a boolean column through `Schema.BooleanFromBit`), and a test checks the encoded bits on any Node.js version.
 
 ## Serving requests
-
-On any host:
 
 - Code that also runs outside Node.js (what a browser loads, a library of no one platform) never imports `@effect/platform-node`; use `FetchHttpClient.layer`, `*.layerWebCrypto`, Web streams.
 - Build long-lived handlers (`HttpRouter.toWebHandler`) once, at module scope, from layers that need nothing of a request.
@@ -754,22 +745,13 @@ On any host:
 - A limit that several processes share (a permit, a rate slot) is taken through one fair permit line a project builds: its `withPermit` runs one effect and fails with the caller's busy failure when the wait runs out, and waiters take permits in arrival order, each checking on its own timer. A project's own skill describes the line it builds (tickets, ages, limits).
 - `HttpServerRequest.schemaBodyForm` requires `FileSystem` and `Path`, since it writes the parts of a multipart form to files. Where the platform has neither, read a form with `request.multipartStream` (`Multipart`) or decode `FormData` with `Schema.fromFormData`.
 
-### On Cloudflare Workers
-
-- Worker code never imports `@effect/platform-node`, and has no `FileSystem` or `Path` for `HttpServerRequest.schemaBodyForm`.
-- Layer construction must not need request-time I/O, and fibers started inside `fetch` capture that request's context (`HttpRouter.d.ts` Gotchas).
-- Nothing runs between requests, so nothing that needs a timer there is used: `Logger.batched`, `LayerMap` idle TTL, periodic metric and trace exporters.
-- An MCP server is request-scoped too (`McpServer.layerHttpRequestScoped`).
-- A limit that requests share goes through the permit line within one isolate as well, instead of a new `Semaphore`, queue or lock (`house/no-semaphore-in-workers`, which a package that bundles into a Worker enables for `src/**`, reports `Semaphore.make` and `Semaphore.makeUnsafe`).
-  - A request never waits to be woken by another request (`Semaphore.take`, `Deferred.await`, `Queue.take` on state shared across requests): the wake-up runs in the waking request's I/O context, and workerd drops it once that request has answered, so the waiter hangs until its timeout.
-
 ## Reference index
 
 - [references/official-core.md](references/official-core.md): Effect, gen/fn, errors and reasons, services/layers, LayerMap, ManagedRuntime, Scope, concurrency, Schedule, Stream, time, Config/Redacted, observability.
 - [references/official-schema.md](references/official-schema.md): Schema v4 structs, classes, tagged unions, brands, checks, transformations, JSON and form codecs, JSON Schema, TestSchema and property tests.
-- [references/official-platform.md](references/official-platform.md): `effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai` MCP, `effect/crypto`, `effect/encoding`, testing utilities, serving requests on any host and on Workers.
+- [references/official-platform.md](references/official-platform.md): `effect/http`, `effect/rpc`, `effect/reactivity`, `effect/ai` MCP, `effect/crypto`, `effect/encoding`, testing utilities, serving requests.
 - [references/primitive-map.md](references/primitive-map.md): where to look for an existing primitive before hand-writing one, by task: the modules of `effect`, its first-party subpaths, Effect UI and the Node.js platform, and the commands that search their source and guides.
-- [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, external resources as services, runtime lifetimes and bindings on Workers, testing, observability), translated to 4.2.2 names, each with a fit note.
+- [references/community-patterns.md](references/community-patterns.md): production patterns from community codebases (service module shape, external resources as services, runtime lifetimes, testing, observability), translated to 4.2.2 names, each with a fit note.
 - [references/community-sources.md](references/community-sources.md): annotated bibliography of the community guides and codebases, with versions and quality ratings.
 
 Primary sources: `node_modules/effect/AGENTS.md`, `node_modules/effect/ai-docs/src/`, https://effect.website/docs/v4/, https://github.com/Effect-TS/effect/blob/main/MIGRATION.md, https://github.com/Effect-TS/effect/tree/main/migration.

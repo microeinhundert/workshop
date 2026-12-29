@@ -43,7 +43,6 @@ export const VENDORS: readonly Vendor[] = [
   namedAsWritten('anthropic', 'Anthropic', /anthropic|claude/iu),
   namedAsWritten('atlassian', 'Atlassian', /atlassian|bitbucket|jira/iu),
   namedAsWritten('changesets', 'Changesets', /changeset/iu),
-  namedAsWritten('cloudflare', 'Cloudflare', /cloudflare|wrangler/iu),
   namedAsWritten('codegraph', 'CodeGraph', /codegraph/iu),
   namedAsWritten('electron', 'Electron', /electron(?!ic)/iu),
   namedAsWritten('figma', 'Figma', /figma/iu),
@@ -73,7 +72,7 @@ export const VENDORS: readonly Vendor[] = [
 ];
 
 /**
- * The programs whose name is never what code chooses a vendor by, so one alone in a string starts it. `claude`,
- * `codex` and `wrangler` are programs too, and left out: code also chooses among agents and adapters by those names.
+ * The programs whose name is never what code chooses a vendor by, so one alone in a string starts it. `claude`
+ * and `codex` are programs too, and left out: code also chooses among agents and adapters by those names.
  */
 export const VENDOR_PROGRAMS = ['brew', 'gh'];

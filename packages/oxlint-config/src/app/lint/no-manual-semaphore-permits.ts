@@ -111,12 +111,11 @@ const reportReleaseAll = (context: Context, references: References, member: ESTr
 };
 
 /**
- * Bans taking and releasing `Semaphore` permits by hand (`take`, `takeIfAvailable`, `release`, as a `Semaphore` module
- * function or as a method of a constant that holds a constructed semaphore, and the `releaseAll` property of one):
- * Effect's documentation of `Semaphore.release` asks a manual `take` and `release` to keep the permit counts balanced,
- * which an interruption or a failure between them breaks, and `withPermits` and `withPermitsIfAvailable` release the
- * permits however the effect ends. Constructing a semaphore is `house/no-semaphore-in-workers`'s, for a package that
- * bundles into a Worker.
+ * Bans taking and releasing `Semaphore` permits by hand (`take`, `takeIfAvailable`, `release`, as a `Semaphore`
+ * module function or as a method of a constant that holds a constructed semaphore, and the `releaseAll`
+ * property of one): Effect's documentation of `Semaphore.release` asks a manual `take` and `release` to keep
+ * the permit counts balanced, which an interruption or a failure between them breaks, and `withPermits` and
+ * `withPermitsIfAvailable` release the permits however the effect ends. Constructing a semaphore stays allowed.
  */
 export const noManualSemaphorePermits = defineRule({
   create: (context) => {

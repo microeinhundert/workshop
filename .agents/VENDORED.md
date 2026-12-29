@@ -12,10 +12,6 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | Skill                           | Source                                                                                                           | Pinned to | License    |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------- | ---------- |
 | `effect-ts`                     | [Effect-TS/skills](https://github.com/Effect-TS/skills) `skills/effect-ts`                                       | latest    | MIT        |
-| `cloudflare`                    | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/cloudflare`                                    | latest    | Apache-2.0 |
-| `workers-best-practices`        | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-best-practices`                        | latest    | Apache-2.0 |
-| `workers-development`           | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/workers-development`                           | latest    | Apache-2.0 |
-| `wrangler`                      | [cloudflare/skills](https://github.com/cloudflare/skills) `skills/wrangler`                                      | latest    | Apache-2.0 |
 | `ask-matt`                      | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/ask-matt`                          | latest    | MIT        |
 | `codebase-design`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/codebase-design`                   | latest    | MIT        |
 | `diagnosing-bugs`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/diagnosing-bugs`                   | latest    | MIT        |
@@ -58,10 +54,4 @@ The license of each skill is its source repository's license, linked above. `eff
 
 ## Rules
 
-A rule is not a skill, so the skills CLI cannot install it; it is copied verbatim and pinned here. Do not edit it; refresh it from the source at a newer commit instead.
-
-| Path                          | Source                                                                        | Revision                                   | License    |
-| ----------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ | ---------- |
-| `rules/cloudflare-workers.md` | [cloudflare/skills](https://github.com/cloudflare/skills) `rules/workers.mdc` | `5108325ecceabc899c761e07aa617b09c02445ee` | Apache-2.0 |
-
-Rules that ship inside installed packages are read in place in the repository root's `node_modules/`, not copied: `node_modules/effect/AGENTS.md` and `ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/@effect/ui/AGENTS.md` and `ai-docs/`, `node_modules/@effect/ui-kit/AGENTS.md` and `ai-docs/`, and `node_modules/vite-plus/docs/` (whose agent section in `AGENTS.md` is maintained by `vp config --agent`).
+No third-party rule is copied into `.agents/rules/`, which holds the repository's own. Rules that ship inside installed packages are read in place in the repository root's `node_modules/`, not copied: `node_modules/effect/AGENTS.md` and `ai-docs/`, `node_modules/@effect/vitest/AGENTS.md`, `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/@effect/ui/AGENTS.md` and `ai-docs/`, `node_modules/@effect/ui-kit/AGENTS.md` and `ai-docs/`, and `node_modules/vite-plus/docs/` (whose agent section in `AGENTS.md` is maintained by `vp config --agent`).

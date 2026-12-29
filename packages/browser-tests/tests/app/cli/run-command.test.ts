@@ -189,7 +189,7 @@ layer(Layer.merge(AnswerRecord.layer, CaseSpecs.layerNoDeps).pipe(Layer.provideM
       const head = yield* checkoutHead;
       const results = yield* freshResults;
 
-      yield* run(['http://localhost:8787', '--pr', '7', '--results', results]).pipe(
+      yield* run(['http://localhost:5173', '--pr', '7', '--results', results]).pipe(
         Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest(head))),
         Effect.provideService(
           Claude,
@@ -219,7 +219,7 @@ layer(Layer.merge(AnswerRecord.layer, CaseSpecs.layerNoDeps).pipe(Layer.provideM
       const results = yield* freshResults;
 
       const message = yield* toolFailureMessage(
-        run(['http://localhost:8787', '--pr', '7', '--results', results]).pipe(
+        run(['http://localhost:5173', '--pr', '7', '--results', results]).pipe(
           Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))),
           Effect.provideService(Claude, claudeAnswering({})),
           Effect.provideService(
@@ -244,7 +244,7 @@ layer(Layer.merge(AnswerRecord.layer, CaseSpecs.layerNoDeps).pipe(Layer.provideM
       yield* fileSystem.writeFileString(path.join(results, 'notes.txt'), 'mine');
 
       const message = yield* toolFailureMessage(
-        run(['http://localhost:8787', '--pr', '7', '--results', results]).pipe(
+        run(['http://localhost:5173', '--pr', '7', '--results', results]).pipe(
           Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))),
           Effect.provideService(Claude, claudeAnswering({})),
           Effect.provideService(

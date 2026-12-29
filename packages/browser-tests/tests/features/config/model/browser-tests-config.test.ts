@@ -22,7 +22,7 @@ const ON_CI = {
 /**
  * The tested URL of these cases.
  */
-const URL = 'http://localhost:8787';
+const URL = 'http://localhost:5173';
 
 describe('browserTestsConfig', () => {
   it('tests the specs of the default folder at a phone, a tablet and a laptop width, without a server or baselines', () => {
@@ -82,7 +82,7 @@ describe('browserTestsConfig', () => {
     const config = browserTestsConfig(
       {
         start: {
-          command: 'npx wrangler dev',
+          command: 'npm run dev',
         },
         url: URL,
       },
@@ -90,7 +90,7 @@ describe('browserTestsConfig', () => {
     );
 
     assert.deepStrictEqual(config.webServer, {
-      command: 'npx wrangler dev',
+      command: 'npm run dev',
       reuseExistingServer: true,
       url: URL,
     });

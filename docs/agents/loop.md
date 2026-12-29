@@ -53,7 +53,7 @@ A session that was given an issue reads it, its parent and their comments, and t
 
 ## The dispatcher
 
-Two scheduled tasks start the sessions, one in the cloud and one on the owner's Mac, each every hour with a fresh session and the same instruction: to follow this section. A run that finds nothing to do ends without writing anything.
+Two scheduled tasks start the sessions, one in the cloud every hour and one on the owner's Mac at 08:10, 13:10 and 19:10 (`loop-dispatcher-mac`), each with a fresh session and the same instruction: to follow this section. A run that finds nothing to do ends without writing anything.
 
 1. **Read the tracker once**: the open issues with their labels, assignees and blockers ([Issue tracker](issue-tracker.md)), and the sessions that run (`list_sessions`).
 2. **Look at `main` first.** Where the latest run of CI on `main` failed and no open issue names that run, file one (`ready-for-agent`, with the failed job, the lines of its log that say why, and the pull request merged last) and start its session before anything else, whatever the caps say: two green pull requests can break `main` together, and everything built from then on stands on it.

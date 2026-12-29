@@ -77,7 +77,7 @@ const BANNED_MEMBERS = {
     level: 'off',
     members: ['Effect.fromResult'],
     message: 'Lift a `Result` into an Effect with `domain(() => …)` of `#src/shared/lib/domain-effect.ts`, which evaluates it lazily on each run.',
-    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
+    note: 'A package enables it where its rule applies: one with a `domain(() => …)` helper of its own.',
   },
   /**
    * Bans transferring or keeping open the request scope by hand (`HttpEffect.scopeTransferToStream` and
@@ -139,17 +139,17 @@ const BANNED_MEMBERS = {
     message: 'An optional field is an absent key, never an explicit `undefined`. Use `Schema.optionalKey` (or `Schema.OptionFromOptionalKey` for an `Option`); a foreign shape the code only reads is exempt in the lint configuration, with its reason.',
   },
   /**
-   * Bans `Stream.mkUint8Array`, `Stream.mkArrayBuffer` and `Stream.mkString`, which hold a whole stream in memory
-   * whatever its length; a Worker reads a body into memory only through the bounded readers of
-   * `src/shared/api/byte-stream.ts`, which cut the transfer off at a size limit. A package that bounds its reads
-   * enables the rule and exempts the bounded readers themselves.
+   * Bans `Stream.mkUint8Array`, `Stream.mkArrayBuffer` and `Stream.mkString`, which hold a whole
+   * stream in memory whatever its length; a package that bounds its reads reads a body into memory
+   * only through the bounded readers of `src/shared/api/byte-stream.ts`, which cut the transfer off
+   * at a size limit. Such a package enables the rule and exempts the bounded readers themselves.
    */
   'no-unbounded-byte-buffer': {
     description: 'Disallow buffering a whole stream without a size limit; read it with a bounded reader.',
     level: 'off',
     members: ['Stream.mkUint8Array', 'Stream.mkArrayBuffer', 'Stream.mkString'],
     message: 'Read a body into memory with `readBounded` or `readDownload` of `#src/shared/api/byte-stream.ts` and `#src/shared/api/bounded-download.ts`, which cut the transfer off at a size limit, not with an unbounded `Stream.mk…` buffer.',
-    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
+    note: 'A package enables it where its rule applies: one that bounds its reads with readers of its own.',
   },
   /**
    * Bans `Router.subscription` outside the root component's module. It is the subscription that feeds route changes
