@@ -41,7 +41,7 @@ macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under a
 
 ### Again on macOS 27
 
-Tried on 29 December 2026 on the same Mac after its move to macOS 27.3.1 (26C91), for #3438, with the same kind of stand-in (Electron 45.8.2, 253 MB, under its own identifier, signed ad hoc as a whole) in a folder under `/tmp`, at a load of 5. The packaged Launcher in `/Applications` was not tried again. The whole record is in [the baseline on macOS 27](macos-27-baseline.md).
+Tried on 29 December 2026 on the same Mac on macOS 27.3.1 (26C91), for #3438, with the same kind of stand-in (Electron 45.8.2, 253 MB, under its own identifier, signed ad hoc as a whole) in a folder under `/tmp`, at a load of 5. The packaged Launcher in `/Applications` was not tried again.
 
 | What was tried                                                                   | What happened                                                                                                                                                   |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

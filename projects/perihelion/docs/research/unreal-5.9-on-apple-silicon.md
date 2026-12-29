@@ -1,6 +1,6 @@
 # Unreal Engine 5.9 on Apple silicon
 
-Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2, where every **(host)** reading below was taken. Since 29 December it runs macOS 27.3.1 with Xcode 27.3; what was read again there, and what waits for a run that draws, is in [the baseline on macOS 27](macos-27-baseline.md).
+Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
 
 Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems; the facts are unchanged.
 

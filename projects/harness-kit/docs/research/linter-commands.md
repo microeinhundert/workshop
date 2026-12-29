@@ -110,7 +110,7 @@ A finding whose notes name the unit it was reached from is still one finding. Tw
 
 ## Recorded output of clang-tidy
 
-Recorded with Homebrew LLVM 23.1.7 on macOS 15. Since 29 December the owner's Mac runs macOS 27 with Homebrew's LLVM 23.1.8, where these were not recorded again ([the baseline on macOS 27](macos-27-baseline.md)). The output is verbatim, but for `<root>`, which stands for the absolute path of the project's folder.
+Recorded with Homebrew LLVM 23.1.7 on macOS. The output is verbatim, but for `<root>`, which stands for the absolute path of the project's folder.
 
 The project of the first four recordings:
 
