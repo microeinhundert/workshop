@@ -1,6 +1,7 @@
 import AMBER_CUE from '#src/shared/assets/captures/amber-cue.webp';
 import AURORA from '#src/shared/assets/captures/aurora.webp';
 import CO2_JETS from '#src/shared/assets/captures/co2-jets.webp';
+import CONFETTI from '#src/shared/assets/captures/confetti.webp';
 import FLASH_WARNING from '#src/shared/assets/captures/flash-warning.webp';
 import HEAD_ANIMATION from '#src/shared/assets/captures/head-animation.webp';
 import HEAD_BLADES from '#src/shared/assets/captures/head-blades.webp';
@@ -45,6 +46,10 @@ export const PROGRAMMED_CAPTURES = {
   'co2-jets': {
     alt: 'The Stage seen at a slant from the floor: six columns of fog stand along its front, lit in amber, before golden panels and under dashed lines of light along the roof.',
     source: CO2_JETS,
+  },
+  confetti: {
+    alt: 'The hall from the crane in red and magenta: small pieces of confetti fall everywhere between the roof and the crowd, before a bright cloud of light on the Stage.',
+    source: CONFETTI,
   },
   'flash-warning': {
     alt: 'A dark panel over the blurred Stage. It says that this Show has flashing lights and what they can do to people with photosensitive epilepsy, and holds a switch named Soften the flashes and a button named Start the Show.',
