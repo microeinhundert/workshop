@@ -91,7 +91,7 @@ export const RequiredFieldsSchema = Schema.Struct({
 export type RequiredFields = typeof RequiredFieldsSchema.Type;
 
 /**
- * The options of the tracker-fields check (P16), as a configuration writes them. Each option's meaning and default are
+ * The options of the tracker-fields check, as a configuration writes them. Each option's meaning and default are
  * on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
  * the docs site's option tables render.
  */

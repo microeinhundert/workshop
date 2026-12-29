@@ -148,12 +148,11 @@ const checkField = (kinds: PolicyPlace['kinds']) => {
  * scoped Policy works, for a tool call, at the nearest folder of its scope above each file the call touches (an editing
  * tool's file, a Bash command's writes), else, and for any other call, above the session folder; a call that touches
  * files in two folders of its scope runs it once in each, its Decisions combined as `mergeDecisions` weighs them, so a
- * deny in either folder refuses the call. A scoped Policy whose scope no folder holds allows without running, as the
- * reference harness's stack launcher kept a stack's hooks inert outside it. A Policy limited to project kinds
- * (`projectKinds`) runs only where the catalog resolves the repository to a project of one of them, at the repository
- * root unless it is scoped too, which then must hold as well; its `projectKindCheck` tells `explain` why it ran or not.
- * The lookup runs inside the Policy's `run`, under its timeout and fail mode, so a closed Policy stays closed. The
- * Policy keeps the other services it needs, and reads the call's paths (`Path`).
+ * deny in either folder refuses the call. A scoped Policy whose scope no folder holds allows without running. A Policy
+ * limited to project kinds (`projectKinds`) runs only where the catalog resolves the repository to a project of one of
+ * them, at the repository root unless it is scoped too, which then must hold as well; its `projectKindCheck` tells
+ * `explain` why it ran or not. The lookup runs inside the Policy's `run`, under its timeout and fail mode, so a closed
+ * Policy stays closed. The Policy keeps the other services it needs, and reads the call's paths (`Path`).
  */
 export const placePolicy = (resolver: ProjectResolverApi) => {
   return <Requirements>(configured: ConfiguredPolicy<Requirements>): Policy<Path.Path | Requirements> => {

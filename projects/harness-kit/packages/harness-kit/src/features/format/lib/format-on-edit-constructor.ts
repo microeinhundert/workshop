@@ -7,7 +7,7 @@ import { FORMAT_TIMEOUT, FormatOnEditOptionsSchema, formatTimeout } from '#src/f
 import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 
 /**
- * The constructor `format-on-edit` (P10): `{ "use": "format-on-edit", "id": "format", "options": { "formatters": [{
+ * The constructor `format-on-edit`: `{ "use": "format-on-edit", "id": "format", "options": { "formatters": [{
  * "preset": "standardrb" }, { "preset": "rubocop" }, { "glob": "**\/*.ts", "run": ["node_modules/.bin/prettier",
  * "--write", "{file}"] }] } }` runs, after an `Edit`, `MultiEdit` or `Write`, the first formatter that takes the edited
  * file, on that one file and only inside the folder the Policy works in (`format-on-edit-rule.ts`). It never blocks: it

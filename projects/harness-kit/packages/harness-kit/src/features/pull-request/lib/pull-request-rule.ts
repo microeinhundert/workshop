@@ -95,7 +95,7 @@ const judgePullRequests = (options: PullRequestOptions) => {
 };
 
 /**
- * The `run` of the pull request Policy (P13), leaving the `GitReads` it asks to its context: after a Bash call, records
+ * The `run` of the pull request Policy, leaving the `GitReads` it asks to its context: after a Bash call, records
  * the branch of a commit, push, merge, revert or cherry-pick for the currency section, and checks a created or edited
  * pull request's body; at a stop, judges the touched branches' pull requests once per state.
  */

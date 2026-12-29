@@ -172,7 +172,7 @@ export const keepAwakeAfterVerdict = (options: KeepAwakeOptions) => {
 };
 
 /**
- * The keep-awake Policy (P20): holds the machine awake during an agent's turn. It decides nothing itself, so every
+ * The keep-awake Policy: holds the machine awake during an agent's turn. It decides nothing itself, so every
  * call is allowed and nothing is printed; once the other Policies have decided (`afterVerdict`), a prompt they let
  * through arms the session's keep-awake process (replacing the one it holds), and a stop releases it, or arms it again
  * when a stop check blocked the stop and `rearmOnStopBlock` is not `false`, since the turn then goes on. The decision

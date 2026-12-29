@@ -11,7 +11,7 @@ import { WorkSavedOptionsSchema } from '#src/features/work-saved/model/work-save
 const WORK_SAVED_TIMEOUT = Duration.seconds(30);
 
 /**
- * The constructor `work-saved` (P12): `{ "use": "work-saved", "id": "work-saved", "options": { "protectedBranches":
+ * The constructor `work-saved`: `{ "use": "work-saved", "id": "work-saved", "options": { "protectedBranches":
  * ["main", "release/*"], "require": ["committed", "pushed"], "skipStates": ["merge", "rebase", "cherry-pick",
  * "revert"], "remote": "origin" } }`, every option optional, blocks a stop once per state while a branch the session
  * touched holds work that is only on this machine (`judgeWorkSaved`, through `work-saved-rule.ts`). It fails open,

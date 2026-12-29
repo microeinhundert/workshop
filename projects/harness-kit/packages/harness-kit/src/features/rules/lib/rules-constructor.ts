@@ -7,7 +7,7 @@ import { RulesOptionsSchema, rulesSettings } from '#src/features/rules/model/rul
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The constructor `rules` (P1): `{ "use": "rules", "id": "rules", "options": { "sources": [{ "from": "rules", "scope":
+ * The constructor `rules`: `{ "use": "rules", "id": "rules", "options": { "sources": [{ "from": "rules", "scope":
  * "always" }, { "from": "rules/stacks/{stack}", "into": "{stack}", "scope": "stack" }, { "from":
  * "rules/groups/{group}", "into": "{stack}", "scope": "group" }] } }` copies rule files into the project at
  * `harness-kit settings sync`, where Claude Code reads them as project rules (`.claude/rules/`): it removes the files

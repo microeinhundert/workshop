@@ -5,8 +5,8 @@ import type { AdapterCall } from '#src/shared/model/adapter-call.ts';
 import type { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
 /**
- * The operations of a forge (`spec.md` §4) the kit reads in v1, each named as its protocol operation in camelCase. A
- * forge that does not support one fails it with `ExternalUnsupported`.
+ * The operations of a forge the kit reads in v1, each named as its protocol operation in camelCase. A forge that does
+ * not support one fails it with `ExternalUnsupported`.
  */
 export interface ForgePort {
   readonly capabilities: AdapterCall<typeof CAPABILITIES_OPERATION>;

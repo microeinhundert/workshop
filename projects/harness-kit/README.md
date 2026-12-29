@@ -21,4 +21,3 @@ Contributors read [`AGENTS.md`](AGENTS.md), then the `AGENTS.md` of the workspac
 - [`AGENTS.md`](AGENTS.md): the agent instructions.
 - [`GLOSSARY.md`](GLOSSARY.md): the terms.
 - [`docs/adr/`](docs/adr): the decisions.
-- [`docs/reference-harness/`](docs/reference-harness): the harness that the kit is measured against, with its inventory of cases.

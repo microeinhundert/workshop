@@ -74,7 +74,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
   );
 
   it.effect(
-    'P18: resolves the gates of the application kind, then the translations gate its package.json calls for',
+    'resolves the gates of the application kind, then the translations gate its package.json calls for',
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld({
@@ -106,7 +106,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
   );
 
   it.effect(
-    'P20: a prompt and the stop that ends its turn pass the keep-awake Policy without a word in the context or a block',
+    'a prompt and the stop that ends its turn pass the keep-awake Policy without a word in the context or a block',
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld();

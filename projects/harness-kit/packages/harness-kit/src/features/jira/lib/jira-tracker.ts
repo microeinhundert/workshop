@@ -13,7 +13,7 @@ import { Tracker, type TrackerCall, type TrackerPort } from '#src/features/track
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 
 /**
- * Every operation of `spec.md` §4 the Jira adapter answers.
+ * Every operation of a tracker the Jira adapter answers.
  */
 const JIRA_OPERATIONS = Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'get_comments', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
   return OperationNameSchema.make(name);

@@ -6,7 +6,7 @@ import { heldStopGate, heldStopMatchers } from '#src/features/scoped-check/model
 import { StopCommandOptionsSchema } from '#src/features/stop-command/model/stop-command-options.ts';
 
 /**
- * The constructor `stop-command` (P11): `{ "use": "stop-command", "id": "lint", "options": { "whenChanged":
+ * The constructor `stop-command`: `{ "use": "stop-command", "id": "lint", "options": { "whenChanged":
  * ["apps/**"], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "run": "npx turbo run lint
  * --filter=...[{diff_base}]", "fallbackRun": "npm run lint", "require": { "file": "node_modules/.bin/turbo", "hint":
  * "npm ci" }, "envSetup": "source \"$NVM_DIR/nvm.sh\" && nvm use", "retryOnExit": [130, 143], "output": { "maxLines":

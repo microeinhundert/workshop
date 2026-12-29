@@ -159,8 +159,8 @@ export type ProjectEntry = typeof ProjectEntrySchema.Type;
 
 /**
  * A project catalog, the static map a configuration holds or the JSON file it names: the declared `groups` and `kinds`,
- * the `projects`, and the names `excluded` on purpose. Wire names are snake_case, as `spec.md` §2.4 writes them. A key
- * the schema does not name is a problem, so a misspelt one does not pass unnoticed.
+ * the `projects`, and the names `excluded` on purpose. Wire names are snake_case. A key the schema does not name is a
+ * problem, so a misspelt one does not pass unnoticed.
  */
 export const ProjectCatalogSchema = Schema.Struct({
   excluded: Schema.Array(

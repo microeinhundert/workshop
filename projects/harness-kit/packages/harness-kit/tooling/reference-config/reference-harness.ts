@@ -7,13 +7,12 @@ import { PROJECTS } from './projects.ts';
 import { SESSION_POLICIES } from './session-policies.ts';
 
 /**
- * The reference configuration: every primitive of the reference harness in v1 scope
- * (`projects/harness-kit/docs/reference-harness/spec.md` §3: P1–P16, P18 and P20) as harness-kit entries and the
- * permission rules Claude Code enforces natively, written with stand-in names only (`stand-ins.ts`: the shared
+ * The reference configuration: a complete harness of a company with several repositories, as harness-kit entries and
+ * the permission rules Claude Code enforces natively, written with stand-in names only (`stand-ins.ts`: the shared
  * branches `main`, `next` and `preview`, the tracker project `PROJ`, the second cluster CLI `opsctl`). Its folder is
- * kept whole, as a plugin's is, and every relative path in it is relative to that folder: the rules below `rules/`,
- * and the forge and tracker below `adapters/`, each an executable of the kit's protocol (`{ use: 'github', options }`
- * or `{ use: 'jira', options }` puts the kit's own in their place). A project runs it with `harness-kit --config
+ * kept whole, as a plugin's is, and every relative path in it is relative to that folder: the rules below `rules/`, and
+ * the forge and tracker below `adapters/`, each an executable of the kit's protocol (`{ use: 'github', options }` or
+ * `{ use: 'jira', options }` puts the kit's own in their place). A project runs it with `harness-kit --config
  * <folder>/reference-harness.ts`.
  */
 export default defineConfig({
@@ -25,7 +24,7 @@ export default defineConfig({
       executable: './adapters/tracker',
     },
   },
-  // P18: a working copy whose `package.json` has a translations check calls for that gate, after its kind's own.
+  // A working copy whose `package.json` has a translations check calls for that gate, after its kind's own.
   gates: {
     derived: [
       {

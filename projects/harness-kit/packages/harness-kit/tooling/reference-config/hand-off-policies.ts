@@ -3,12 +3,12 @@ import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 import { SHARED_BRANCHES, TRACKER_PROJECT } from './stand-ins.ts';
 
 /**
- * The checks a turn's end hands off through (P11–P16): each blocks the stop once per state, judges only what the
+ * The checks a turn's end hands off through: each blocks the stop once per state, judges only what the
  * session touched and names the fix.
  */
 export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
   {
-    // P11: lint, scoped to the session's change.
+    // Lint, scoped to the session's change.
     id: 'lint',
     options: {
       diffBase: [
@@ -34,7 +34,7 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'stop-command',
   },
   {
-    // P12: every branch the session touched is committed and pushed.
+    // Every branch the session touched is committed and pushed.
     id: 'work-saved',
     options: {
       protectedBranches: SHARED_BRANCHES,
@@ -42,7 +42,7 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'work-saved',
   },
   {
-    // P13: a work branch has a current pull request whose body opens with the issue's link.
+    // A work branch has a current pull request whose body opens with the issue's link.
     id: 'pull-request',
     options: {
       protectedBranches: SHARED_BRANCHES,
@@ -50,7 +50,7 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'pull-request',
   },
   {
-    // P14: every issue or pull request the reply names is a link.
+    // Every issue or pull request the reply names is a link.
     id: 'references',
     options: {
       keyPrefixes: [TRACKER_PROJECT],
@@ -58,7 +58,7 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'references',
   },
   {
-    // P15: the issue's status follows its pull request.
+    // The issue's status follows its pull request.
     id: 'status-sync',
     options: {
       roles: [
@@ -83,7 +83,7 @@ export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
     use: 'status-sync',
   },
   {
-    // P16: every issue the turn wrote has an owner, a description, an estimate and a sprint; a person may switch a
+    // Every issue the turn wrote has an owner, a description, an estimate and a sprint; a person may switch a
     // field off for themselves in their override file.
     id: 'tracker-fields',
     options: {

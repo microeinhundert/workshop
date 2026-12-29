@@ -354,7 +354,7 @@ const owedBy = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch
 });
 
 /**
- * The `judge` of the PR-exists check (P13): every touched work branch with commits beyond the branches it was cut from
+ * The `judge` of the PR-exists check: every touched work branch with commits beyond the branches it was cut from
  * must have a pull request (in any state), or push to its worktree sibling's open one. It objects once per state.
  */
 export const judgePullRequestExists = (options: PrExistsOptions) => {

@@ -1,8 +1,7 @@
 ------------------------------- MODULE GateLock -------------------------------
 (***************************************************************************)
 (* The exclusive lock of `harness-kit gate run --exclusive` and the answer *)
-(* of `harness-kit gate await` (spec #643, P18 of                          *)
-(* docs/reference-harness/spec.md; ticket #663).                           *)
+(* of `harness-kit gate await` (spec #643, ticket #663).                   *)
 (*                                                                         *)
 (* A run takes the lock of its repository root by creating a symbolic     *)
 (* link that names it (`tryLock`, src/features/gate/api/gate-store.ts),    *)

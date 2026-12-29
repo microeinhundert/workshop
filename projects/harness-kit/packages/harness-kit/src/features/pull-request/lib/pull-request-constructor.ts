@@ -6,7 +6,7 @@ import { builtInConstructor } from '#src/features/config/lib/built-in-constructo
 import { PullRequestOptionsSchema } from '#src/features/pull-request/model/pull-request-options.ts';
 
 /**
- * `pull-request` (P13): `{ "use": "pull-request", "id": "pull-request", "options": { "exists": {}, "currency": {},
+ * `pull-request`: `{ "use": "pull-request", "id": "pull-request", "options": { "exists": {}, "currency": {},
  * "body": {} } }`, every section on by default and switched off with `false`. At a stop, every touched work branch with
  * commits beyond the branches it was cut from must have a pull request (or push to its worktree sibling's), and the
  * open pull request of each must be current; after `gh pr create` or `gh pr edit`, the body must open with the

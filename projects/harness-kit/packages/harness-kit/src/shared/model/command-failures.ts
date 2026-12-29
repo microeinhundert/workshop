@@ -4,9 +4,9 @@ import { CliError } from 'effect/cli';
 /**
  * A command other than a hook (such as `tracker create`) could not do its work, with the exit code the process ends
  * with: 1 when the remote refused or its answer cannot be trusted, 2 when the command was used wrongly or cannot run on
- * this machine, as the reference harness's scripts exit. It names the code with Effect's `Runtime.errorExitCode`
- * marker, which the command line's teardown reads. `Command.run` prints its message to standard error. A hook never
- * fails with it, so a hook still ends only with 0 or 2.
+ * this machine. It names the code with Effect's `Runtime.errorExitCode` marker, which the command line's teardown
+ * reads. `Command.run` prints its message to standard error. A hook never fails with it, so a hook still ends only with
+ * 0 or 2.
  */
 export class CommandFailed extends Schema.TaggedError<
   CommandFailed,

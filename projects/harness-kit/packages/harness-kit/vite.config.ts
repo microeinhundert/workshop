@@ -14,10 +14,10 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
-    // The coverage check and the instruction measurement run as local scripts, and an external call's or the keep-awake
+    // The instruction measurement runs as a local script, and an external call's or the keep-awake
     // command's failure goes back to the hook or command that made the call in the same process; none crosses a wire,
     // so their causes may encode.
-    files: ['src/features/power/model/power-failures.ts', 'src/shared/model/protocol-failures.ts', 'tooling/coverage-matrix/coverage-matrix-failures.ts', 'tooling/instruction-count/measurement-failures.ts'],
+    files: ['src/features/power/model/power-failures.ts', 'src/shared/model/protocol-failures.ts', 'tooling/instruction-count/measurement-failures.ts'],
     rules: {
       'house/no-encoded-failure-cause': 'off',
     },

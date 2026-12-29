@@ -16,7 +16,7 @@ const ReferenceKindSchema = Schema.Literals(['hash_number', 'owner_repo_number',
 export type ReferenceKind = typeof ReferenceKindSchema.Type;
 
 /**
- * The options of the references check (P14), as a configuration writes them. Each option's meaning and default are on
+ * The options of the references check, as a configuration writes them. Each option's meaning and default are on
  * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
  * the docs site's option tables render.
  */

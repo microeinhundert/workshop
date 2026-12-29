@@ -11,8 +11,8 @@ import type { AdapterCall, OperationMessageTypes } from '#src/shared/model/adapt
 export type TrackerCall<Definition extends OperationMessageTypes> = AdapterCall<Definition>;
 
 /**
- * The operations of a tracker (`spec.md` §4), each named as its protocol operation in camelCase. A tracker that does
- * not support one fails it with `ExternalUnsupported`.
+ * The operations of a tracker, each named as its protocol operation in camelCase. A tracker that does not support one
+ * fails it with `ExternalUnsupported`.
  */
 export interface TrackerPort {
   readonly activeSprint: TrackerCall<typeof ACTIVE_SPRINT_OPERATION>;

@@ -59,7 +59,7 @@ const pushedWork = Effect.fnUntraced(function* (root: string) {
 
 layer(SESSION_STATE_LAYER)('The reference configuration hands a turn off', (it) => {
   it.effect(
-    'P11, P12: a stop after an uncommitted change of the web app is blocked until lint can run and the work is committed and pushed',
+    'a stop after an uncommitted change of the web app is blocked until lint can run and the work is committed and pushed',
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld({
@@ -82,7 +82,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration hands a turn off', (it) 
   );
 
   it.effect(
-    'P13: a stop on a pushed work branch without a pull request is blocked with the command that opens one',
+    'a stop on a pushed work branch without a pull request is blocked with the command that opens one',
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld({
@@ -102,7 +102,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration hands a turn off', (it) 
   );
 
   it.effect(
-    'P14: a stop whose reply names an issue or a pull request without its link is blocked',
+    'a stop whose reply names an issue or a pull request without its link is blocked',
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld();
@@ -118,7 +118,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration hands a turn off', (it) 
   );
 
   it.effect(
-    'P15: a stop after a push whose draft pull request’s issue still waits to start is blocked with the transition that fixes it',
+    'a stop after a push whose draft pull request’s issue still waits to start is blocked with the transition that fixes it',
     () => {
       return Effect.gen(function* () {
         const draft = yield* encodedAnswer(
@@ -162,7 +162,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration hands a turn off', (it) 
   );
 
   it.effect(
-    'P16: a tracker write that leaves an issue in progress without its required fields is answered with a fix per gap',
+    'a tracker write that leaves an issue in progress without its required fields is answered with a fix per gap',
     () => {
       return Effect.gen(function* () {
         const incomplete = yield* encodedAnswer(GET_ISSUE_OPERATION.response, issueOf('PROJ-7'));

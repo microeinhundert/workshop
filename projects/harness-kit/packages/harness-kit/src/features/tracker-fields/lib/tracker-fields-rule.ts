@@ -249,7 +249,7 @@ const callKeys = Effect.fnUntraced(function* (call: FinishedCall, input: HookInp
 });
 
 /**
- * The `run` of the tracker-fields Policy (P16): after a tool call that wrote to the tracker, as the tracker's
+ * The `run` of the tracker-fields Policy: after a tool call that wrote to the tracker, as the tracker's
  * `capabilities` tell (its MCP write tools and command-line patterns), checks every issue it wrote that is in progress
  * for the required fields of its project, and objects with a fix for each gap. Every other call is allowed; a tracker
  * that cannot be read fails the check, which fails open.

@@ -41,7 +41,7 @@ const RolesSchema = Schema.Array(
 export const DEFAULT_TRANSITION_HINT = 'harness-kit tracker transition {key} "{status}"';
 
 /**
- * The options of the status-follows-PR check (P15), as a configuration writes them. Each option's meaning and default
+ * The options of the status-follows-PR check, as a configuration writes them. Each option's meaning and default
  * are on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`)
  * and the docs site's option tables render.
  */

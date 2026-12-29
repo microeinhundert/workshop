@@ -1,12 +1,5 @@
 {
   "document-length": [
-    "projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md",
-    "projects/harness-kit/docs/reference-harness/inventory/02-core-scripts.md",
-    "projects/harness-kit/docs/reference-harness/inventory/03-tracker-jira.md",
-    "projects/harness-kit/docs/reference-harness/inventory/04-stacks-backend-frontend.md",
-    "projects/harness-kit/docs/reference-harness/inventory/05-ops.md",
-    "projects/harness-kit/docs/reference-harness/inventory/06-bin-tooling.md",
-    "projects/harness-kit/docs/reference-harness/spec.md",
     "projects/harness-kit/docs/research/linter-commands.md",
     "projects/perihelion/docs/design-sheet.md",
     "projects/perihelion/docs/research/metahuman-terms.md"
@@ -141,12 +134,6 @@
     "projects/harness-kit/packages/harness-kit/src/features/tracker/lib/tracker-source.ts: test-only export ConfiguredTracker",
     "projects/harness-kit/packages/harness-kit/src/features/worktree/model/worktree-health-options.ts: test-only export WrittenWorktreeHealthOptions",
     "projects/harness-kit/packages/harness-kit/src/shared/model/package-launchers.ts: test-only export launchedAs",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/coverage-check.ts: test-only export INVENTORY_DIRECTORY",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/coverage-matrix.ts: test-only export CoverageMatrixSchema",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/inventory-cases.ts: test-only export fingerprintOf",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/issue-states.ts: test-only export GH_DEADLINE",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/issue-states.ts: test-only export IssueState",
-    "projects/harness-kit/packages/harness-kit/tooling/coverage-matrix/matrix-problems.ts: test-only export DeclaredTests",
     "projects/harness-kit/packages/harness-kit/tooling/instruction-count/instruction-counts.ts: test-only export medianOf",
     "projects/harness-kit/packages/harness-kit/tooling/pack/bundle-config.ts: test-only export OWN_SOURCES",
     "projects/harness-kit/packages/harness-kit/tooling/pack/declaration-emit.ts: test-only export declarationsOutside",

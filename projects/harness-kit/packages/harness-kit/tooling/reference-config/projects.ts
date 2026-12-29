@@ -4,7 +4,7 @@ import { DEPLOY_BRANCHES, TRACKER_PROJECT } from './stand-ins.ts';
 
 /**
  * The projects the repositories belong to, by the name of their `origin`: a group, whose rules and tracker project they
- * share, and a kind, whose stack, deploy branches and gates (P18) they take.
+ * share, and a kind, whose stack, deploy branches and gates they take.
  */
 export const PROJECTS: NonNullable<HarnessConfigInput['projects']> = {
   source: {

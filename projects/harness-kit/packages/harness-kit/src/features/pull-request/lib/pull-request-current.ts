@@ -118,7 +118,7 @@ const branchRequest = Effect.fnUntraced(function* (touch: Touch, options: PrCurr
 });
 
 /**
- * The `judge` of the PR-current check (P13): the open pull request of every touched branch must carry its commits,
+ * The `judge` of the PR-current check: the open pull request of every touched branch must carry its commits,
  * have a body edited since its newest commit, owe no answer to a review thread and not stay a draft once its finish
  * comment says it is ready, as the options check. It objects once per state.
  */

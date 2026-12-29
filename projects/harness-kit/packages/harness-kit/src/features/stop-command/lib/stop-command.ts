@@ -120,7 +120,7 @@ const judgeRun = Effect.fnUntraced(function* (run: CheckRun, options: StopComman
 });
 
 /**
- * The `judge` of a stop command (P11) with the given options, for the Policy of the given entry: in the folder the
+ * The `judge` of a stop command with the given options, for the Policy of the given entry: in the folder the
  * Policy works in (`PolicyRoot`), it runs the command when a file the options cover changed since the diff base, and
  * objects to a missing required file, a command that did not end in the entry's time (`commandsTime`) or was
  * interrupted on its retry too, or a failure, with its shortened output. A pass objects to nothing.

@@ -16,7 +16,7 @@ const RUBY_FILES = {
 
 layer(SESSION_STATE_LAYER)('The reference configuration screens tool calls', (it) => {
   it.effect(
-    'P9: refuses a new migration whose timestamp is not the time it is written',
+    'refuses a new migration whose timestamp is not the time it is written',
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;

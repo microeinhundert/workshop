@@ -176,7 +176,7 @@ const section = <Section>(schema: Schema.Codec<Section, object>, description: st
 };
 
 /**
- * The options of the pull request checks (P13): the options they share ({@link SharedOptions}) and a section per check,
+ * The options of the pull request checks: the options they share ({@link SharedOptions}) and a section per check,
  * as a configuration writes them. Each option's meaning and default are on the option itself, its `description`
  * annotation and decoding default, which the reference (`optionsReference`) and the docs site's option tables render.
  */

@@ -24,7 +24,7 @@ const NODE_FILES = {
 
 layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready', (it) => {
   it.effect(
-    'P1: a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them',
+    'a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them',
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -60,7 +60,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
   );
 
   it.effect(
-    'P2: a session start names a skewed pinned tool, and every prompt of the session is refused with the fix',
+    'a session start names a skewed pinned tool, and every prompt of the session is refused with the fix',
     () => {
       return Effect.gen(function* () {
         const world = yield* referenceWorld({
@@ -86,7 +86,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
   );
 
   it.effect(
-    'P3: a session start names an installed plugin older than the newest version folder beside it, and goes on',
+    'a session start names an installed plugin older than the newest version folder beside it, and goes on',
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;
@@ -124,7 +124,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
   );
 
   it.effect(
-    'P10: an edited file whose formatter is not installed is left as it is, with a note for the agent once and never a block',
+    'an edited file whose formatter is not installed is left as it is, with a note for the agent once and never a block',
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;

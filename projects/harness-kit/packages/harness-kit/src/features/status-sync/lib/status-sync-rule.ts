@@ -208,7 +208,7 @@ const sessionClaims = Effect.fnUntraced(function* (input: StopInput) {
 });
 
 /**
- * The `judge` of the status-follows-PR check (P15): each issue a claimed branch names, against the pull request its
+ * The `judge` of the status-follows-PR check: each issue a claimed branch names, against the pull request its
  * branch answers for. Only branches a push or a pull request command claimed are judged, never one the session only
  * edited.
  */

@@ -101,7 +101,7 @@ const bareObjection = (bare: readonly string[], options: ReferencesOptions): Obj
 };
 
 /**
- * The `judge` of the references check (P14): every bare tracker key, `#123`, `owner/repo#123` or "PR 123" in the final
+ * The `judge` of the references check: every bare tracker key, `#123`, `owner/repo#123` or "PR 123" in the final
  * reply must be a link (`bareReferences`). A reply that cannot be read passes.
  */
 export const judgeReferences = (options: ReferencesOptions) => {
