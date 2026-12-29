@@ -6,6 +6,7 @@ import { DOCS_TITLE, RELEASE, SITE_BASE } from 'virtual:docs-site';
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { versionLabel } from '#src/shared/model/covered-release.ts';
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
+import { pagePaths } from '#tests/helpers/page-paths.ts';
 import { builtSiteLayer, htmlText, referencedUrls, servedStatus, servedText } from '#tests/helpers/served-site.ts';
 
 /**
@@ -168,12 +169,7 @@ export const builtSiteSuite = () => {
       return Effect.gen(function* () {
         const expected = pipe(Option.fromUndefinedOr(RELEASE), Option.map(versionLabel), Option.toArray);
 
-        const paths = [
-          '',
-          ...Array.map(docsSource.getPages(), (page) => {
-            return `${pipe(page.url, String.slice(1))}/`;
-          }),
-        ];
+        const paths = pagePaths();
 
         const shown = yield* Effect.forEach(
           paths,
