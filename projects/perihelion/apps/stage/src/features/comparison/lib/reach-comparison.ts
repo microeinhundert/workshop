@@ -4,6 +4,7 @@ import { REACH_COMMANDS, REACHES_START, ReachReport, requireReachReport } from '
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
 import { runGameCleanly } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
+import type { ConsoleSetting } from '#src/shared/model/console-setting.ts';
 import { commandedRun } from '#src/shared/model/engine-runs.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
 
@@ -13,6 +14,15 @@ import type { Resolution } from '#src/shared/model/resolution.ts';
 const WINDOW: Resolution = {
   height: 720,
   width: 1280,
+};
+
+/**
+ * The confetti left out, whose shot at 45 s falls before the last two moments compared: a run held after it with the
+ * confetti on has hung the graphics card (#2831). No ray compared meets a piece, so the findings are the same without.
+ */
+const WITHOUT_CONFETTI: ConsoleSetting = {
+  name: 'Perihelion.Confetti.Show',
+  value: '0',
 };
 
 /**
@@ -42,7 +52,7 @@ export const compareReaches = Effect.fn('compareReaches')(function* () {
       isPlaying: false,
       opening: Option.none(),
       seconds: Option.some(REACHES_START),
-      settings: [],
+      settings: [WITHOUT_CONFETTI],
       viewName: Option.none(),
     },
     resolution: WINDOW,

@@ -39,6 +39,8 @@ A programmed picture for the LED panels is a stack of layers, drawn anew in ever
   | Floor             | 84.0 / 7.9          | not measured              | 90.1 / 10.2                                               | not measured                      |
   | Crane             | 80.4 / 7.4          | not measured              | 87.6 / 10.0                                               | not measured                      |
 
+  Read on macOS 15. On macOS 27 the show's own look takes 85.7 and 85.0 ms of the graphics card's time from Floor, in one run, and 79.7 from Crane, the confetti off (29 December 2026, #3448); the other cells are not read again there.
+
   A plain layer in place of the show's own look costs nothing the bench can tell. The most a stack may draw, 24 pictures at every texel, costs 6.1 to 7.2 ms more of the graphics card's time and 2.3 to 2.7 ms more of the game thread's, which takes the light of all faces at 839 places for the hall and the limit on flicker.
 
 - **A mask over the whole atlas** costs 4.0 ms more of the graphics card's time (69.0 to 73.0) and 0.3 ms more of the game thread's (6.6 to 6.9). Measured on 27 December 2026 from Floor at zoom 3, the show playing, load average 2.3 to 2.5: means of 95 frames of one `Plasma` layer on every panel (`Frame` `Panel`), without a mask and with one of a logo of three paths, each twice; the two rounds differ by 0.02 ms or less on the card and 0.05 ms on the game thread.

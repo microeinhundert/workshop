@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Function, Match, Option, pipe, String } from 'effect';
 import type { Folder, Node } from 'fumadocs-core/page-tree';
-import { DOCS_TITLE, SITE_BASE } from 'virtual:docs-site';
+import { DOCS_TITLE, RELEASE, SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
+import { versionLabel } from '#src/shared/model/covered-release.ts';
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
 import { builtSiteLayer, htmlText, referencedUrls, servedStatus, servedText } from '#tests/helpers/served-site.ts';
 
@@ -65,6 +66,26 @@ const tabPages = () => {
         return `${pipe(url, String.slice(1))}/`;
       });
     }),
+  );
+};
+
+/**
+ * The covered version where a page's HTML shows it, once for each navigation bar the page has.
+ */
+const VERSION_SHOWN = /<span [^>]*data-covered-version=""[^>]*>(?<version>[^<]*)<\/span>/gu;
+
+/**
+ * The versions a page's HTML shows as the one it covers, each once.
+ */
+const versionsShown = (html: string) => {
+  return pipe(
+    html,
+    String.matchAll(VERSION_SHOWN),
+    Array.fromIterable,
+    Array.map((match) => {
+      return match.groups?.version;
+    }),
+    Array.dedupe,
   );
 };
 
@@ -143,6 +164,44 @@ export const builtSiteSuite = () => {
       });
     });
 
+    it.effect('shows the version the docs cover on the landing page and every docs page, and none for a project without a package', () => {
+      return Effect.gen(function* () {
+        const expected = pipe(Option.fromUndefinedOr(RELEASE), Option.map(versionLabel), Option.toArray);
+
+        const paths = [
+          '',
+          ...Array.map(docsSource.getPages(), (page) => {
+            return `${pipe(page.url, String.slice(1))}/`;
+          }),
+        ];
+
+        const shown = yield* Effect.forEach(
+          paths,
+          Effect.fnUntraced(function* (path) {
+            const html = yield* servedText(path);
+
+            return {
+              path,
+              versions: versionsShown(html),
+            };
+          }),
+          {
+            concurrency: 4,
+          },
+        );
+
+        assert.deepStrictEqual(
+          shown,
+          Array.map(paths, (path) => {
+            return {
+              path,
+              versions: expected,
+            };
+          }),
+        );
+      });
+    });
+
     it.effect('serves every page, script and stylesheet the pages reference below the base path', () => {
       return Effect.gen(function* () {
         const sample = pipe(samplePage().url, String.slice(1), String.concat('/'));
@@ -172,7 +231,7 @@ export const builtSiteSuite = () => {
 
     it.effect('serves no data beside the files of the resource routes, which no navigation loads', () => {
       return Effect.gen(function* () {
-        const paths = ['llms.txt.data', 'llms-full.txt.data', 'sitemap.xml.data', `${SEARCH_INDEX_PATH}.data`, `markdown${samplePage().url}.md.data`];
+        const paths = ['llms.txt.data', 'llms-full.txt.data', `${SEARCH_INDEX_PATH}.data`, `markdown${samplePage().url}.md.data`];
 
         const statuses = yield* Effect.forEach(
           paths,

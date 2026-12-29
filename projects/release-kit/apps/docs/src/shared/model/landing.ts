@@ -52,7 +52,7 @@ export const DEMO_BAND: DocsBand = {
  * The command that installs release-kit, and the guide to read first.
  */
 export const INSTALL: DocsInstall = {
-  command: 'npm install --save-dev @microeinhundert/release-kit',
+  command: 'npm install --save-dev @microeinhundert/release-kit@0.4.1',
   guide: {
     label: 'Read the installation guide',
     to: `${DOCS_ROUTE}/getting-started/installation`,

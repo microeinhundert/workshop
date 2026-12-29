@@ -4,13 +4,14 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton } from 'fumadocs-ui/layouts/docs/page';
 import { type ReactElement, use } from 'react';
 import { type LoaderFunctionArgs, type MetaDescriptor, useLoaderData } from 'react-router';
-import { CONTRIBUTION } from 'virtual:docs-site';
+import { CONTRIBUTION, RELEASE } from 'virtual:docs-site';
 
 import { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
 import { pageMeta, type PageSummary } from '#src/shared/model/page-meta.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
+import { UnreleasedNotice } from '#src/shared/ui/unreleased-notice.tsx';
 
 /**
  * Props of {@link DocsPageContent}: the path of the page's MDX file below `content/docs/`, the URL of its Markdown
@@ -68,6 +69,7 @@ const DocsPageContent = ({ markdownHref, path, summary }: DocsPageContentProps):
         <MarkdownCopyButton markdownUrl={markdownHref} />
       </div>
       <DocsBody>
+        <UnreleasedNotice release={RELEASE} />
         <Body components={MDX_COMPONENTS} />
       </DocsBody>
     </DocsPage>

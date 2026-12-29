@@ -1,11 +1,13 @@
 import { TYPEFACE_DIRECTORY } from '@microeinhundert/site-look/typeface';
-import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
-import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, type RootFiles, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
+import { keepOutOfSearch } from '#src/app/cli/no-index.ts';
+import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, type RootFiles, rootLlms } from '#src/app/cli/root-files.ts';
 import { FONTS_FOLDER, rootStylesheet } from '#src/app/cli/root-style.ts';
 import { type ReadySitePart, siteParts } from '#src/app/cli/site-parts.ts';
 import { docsBasePath, projectOf } from '#src/app/vite/site-location.ts';
+import { type DeployedRelease, encodeDeployedReleases, RELEASES_FILE } from '#src/shared/model/covered-release.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
 /**
@@ -15,9 +17,11 @@ import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } fr
 const DOCS_APP_GLOB = 'projects/*/apps/docs/package.json';
 
 /**
- * A project whose docs are built: what it says of itself and the folder of its built sub-site.
+ * A project whose docs are built: the folder of its docs app, what it says of itself and the folder of its built
+ * sub-site.
  */
-interface DocumentedProject {
+export interface DocumentedProject {
+  readonly directory: string;
   readonly metadata: ProjectMetadata;
   readonly pages: string;
 }
@@ -61,6 +65,7 @@ const documentedProject = Effect.fn('documentedProject')(function* (directory: s
   const metadata = yield* builtMetadata(directory);
 
   return Option.some<DocumentedProject>({
+    directory,
     metadata: {
       ...metadata,
       project: project.value,
@@ -105,17 +110,36 @@ const writeRootFile = Effect.fn('writeRootFile')(function* (out: string, name: s
 });
 
 /**
+ * The release each sub-site describes, for the projects that publish a package.
+ */
+const deployedReleases = (projects: readonly ProjectMetadata[]): readonly DeployedRelease[] => {
+  return Array.flatMap(projects, ({ project, release }) => {
+    return pipe(
+      Option.fromUndefinedOr(release),
+      Option.map((covered) => {
+        return {
+          ...covered,
+          project,
+        };
+      }),
+      Option.toArray,
+    );
+  });
+};
+
+/**
  * Writes the files beside the sub-sites: the page that lists the projects and the other parts, the index for agents,
- * the sitemap index and the page for a path with no file.
+ * the page for a path with no file and the list of the releases the sub-sites describe.
  */
 const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, files: RootFiles) {
   const { basePath, projects } = files;
   const stylesheet = yield* rootStylesheet(basePath);
+  const releases = yield* encodeDeployedReleases(deployedReleases(projects));
 
   yield* writeRootFile(out, LANDING_FILE, landingPage(files, stylesheet));
   yield* writeRootFile(out, LLMS_FILE, rootLlms(files));
-  yield* writeRootFile(out, SITEMAP_FILE, rootSitemap(projects, basePath));
   yield* writeRootFile(out, NOT_FOUND_FILE, notFoundPage(basePath, stylesheet));
+  yield* writeRootFile(out, RELEASES_FILE, `${releases}\n`);
 });
 
 /**
@@ -187,9 +211,10 @@ const copyFolders = Effect.fn('copyFolders')(function* (out: string, served: rea
 /**
  * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, each shared app that
  * is a part of the site to its path ({@link siteParts}), the page that lists them at `/`, the root `llms.txt` that
- * indexes them, a sitemap index of the projects' sitemaps, the page for a path with no file and the typeface those
- * pages are set in. `basePath` is the path the deployment is served under, with a slash at each end. It fails when no
- * project has built docs or a part is not ready, and returns the path of everything it assembled.
+ * indexes them, the page for a path with no file and the typeface those pages are set in. Every page is kept out of
+ * search engines ({@link keepOutOfSearch}), so there is no sitemap. `basePath` is the path the deployment is served
+ * under, with a slash at each end. It fails when no project has built docs, a part is not ready or a page has no head,
+ * and returns the path of everything it assembled.
  */
 export const assemble = Effect.fn('assemble')(function* (root: string, out: string, basePath: string) {
   const projects = yield* documentedProjects(root);
@@ -214,6 +239,7 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
       return metadata;
     }),
   });
+  yield* keepOutOfSearch(out);
 
   return Array.map(served, ({ folder }) => {
     return folder;

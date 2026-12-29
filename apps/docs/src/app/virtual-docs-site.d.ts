@@ -3,6 +3,7 @@
  */
 declare module 'virtual:docs-site' {
   import type { DocsContribution } from '#src/shared/model/contribution.ts';
+  import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
 
   /**
    * The project's contribution, its default export.
@@ -35,7 +36,7 @@ declare module 'virtual:docs-site' {
   export const SITE_BASE: string;
 
   /**
-   * The absolute URL the sub-site is served at, which a page's canonical URL, its Open Graph tags, the sitemap and the
+   * The absolute URL the sub-site is served at, which a page's canonical URL, its Open Graph tags and the
    * files for agents start with.
    */
   export const SITE_URL: string;
@@ -56,4 +57,11 @@ declare module 'virtual:docs-site' {
    * `undefined` where it names none.
    */
   export const REPOSITORY_URL: string | undefined;
+
+  /**
+   * The release the pages describe: the npm package the project's profile names, at the version the package's manifest
+   * has in the checkout the build is made from. A deployed sub-site is built from the commit the version npm's `latest`
+   * names was published from, so there it is that version. `undefined` for a project that publishes no package.
+   */
+  export const RELEASE: CoveredRelease | undefined;
 }

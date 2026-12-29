@@ -80,3 +80,22 @@ export class SitePathTaken extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * A page of the deployment has no head, so nothing in it can keep it out of search engines.
+ */
+export class PageWithoutHead extends Schema.TaggedError<
+  PageWithoutHead,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PageWithoutHead', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the assembly stops: the message, which names the page.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

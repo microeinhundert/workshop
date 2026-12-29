@@ -5,6 +5,7 @@ import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
+import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
  * The base path the shell's own tests build and serve the fixture under; the environment's value never reaches them.
@@ -71,7 +72,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // The functions the browser suites run inside the page are sent there as their source text, without imports or the
     // module's scope (`Array` of `effect` is undefined there, as is every import and module constant): they use the
     // page's own arrays, strings and numbers, define their helpers inside, and measure the document.
-    files: ['tests/helpers/in-page-fit.ts', 'tests/helpers/in-page-focus.ts', 'tests/helpers/in-page-line-breaks.ts'],
+    files: ['tests/helpers/in-page-entries.ts', 'tests/helpers/in-page-fit.ts', 'tests/helpers/in-page-focus.ts', 'tests/helpers/in-page-line-breaks.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
       // `house/no-import-in-page-function` keeps a function's helpers inside it, so its lines cannot be split off.
@@ -109,6 +110,7 @@ export default defineConfig(
       basePath: FIXTURE_BASE,
       directory: `${import.meta.dirname}/tests/fixtures/projects/fixture/apps/docs`,
       framework: false,
+      profile: PROFILE,
       // A repository of its own beside the fixture project: a manifest above the fixture's sources would become the
       // `package.json` their `#src/*` imports resolve through.
       repositoryRoot: `${import.meta.dirname}/tests/fixtures/repository`,

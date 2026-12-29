@@ -4,6 +4,7 @@ import { Effect, FileSystem, Option, Path, Schema } from 'effect';
 
 import { type DocsSite, loadSiteModule, resolveSiteModule } from '#src/app/vite/docs-site-plugin.ts';
 import { siteLocation } from '#src/app/vite/site-location.ts';
+import type { DocsProfile } from '#src/shared/model/contribution.ts';
 
 /**
  * The root manifest of a fixture repository: its name and the repository it names, in either form npm takes.
@@ -16,7 +17,16 @@ interface FixtureManifest {
         readonly type: string;
         readonly url: string;
       };
+  readonly workspaces?: readonly string[];
 }
+
+/**
+ * The profile of a project that publishes no package.
+ */
+const WITHOUT_PACKAGE: DocsProfile = {
+  description: 'Alpha',
+  title: 'Alpha',
+};
 
 /**
  * Encodes a manifest as the text of its file.
@@ -26,18 +36,28 @@ const encodeManifest = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.U
 /**
  * A project at a fixture path and base, in a repository whose root manifest is the given one.
  */
-const siteWith = Effect.fn('siteWith')(function* (manifest: FixtureManifest) {
+const siteWith = Effect.fn('siteWith')(function* (manifest: FixtureManifest, profile: DocsProfile = WITHOUT_PACKAGE) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const repositoryRoot = yield* fileSystem.makeTempDirectoryScoped();
 
   const text = yield* encodeManifest(manifest);
 
+  const packageText = yield* encodeManifest({
+    name: '@acme/alpha',
+    version: '2.3.0',
+  });
+
   yield* fileSystem.writeFileString(path.join(repositoryRoot, 'package.json'), text);
+  yield* fileSystem.makeDirectory(path.join(repositoryRoot, 'packages', 'alpha'), {
+    recursive: true,
+  });
+  yield* fileSystem.writeFileString(path.join(repositoryRoot, 'packages', 'alpha', 'package.json'), packageText);
 
   const site: DocsSite = {
     contributionModule: '/work/repo/projects/alpha/apps/docs/src/contribution.ts',
     location: siteLocation('/work/repo/projects/alpha/apps/docs', '/fixture-base/'),
+    profile,
     repositoryRoot,
   };
 
@@ -47,8 +67,8 @@ const siteWith = Effect.fn('siteWith')(function* (manifest: FixtureManifest) {
 /**
  * The source of the site module for a repository whose root manifest is the given one.
  */
-const sourceWith = Effect.fn('sourceWith')(function* (manifest: FixtureManifest) {
-  const site = yield* siteWith(manifest);
+const sourceWith = Effect.fn('sourceWith')(function* (manifest: FixtureManifest, profile: DocsProfile = WITHOUT_PACKAGE) {
+  const site = yield* siteWith(manifest, profile);
   const loaded = yield* loadSiteModule(site, '\0virtual:docs-site');
 
   return Option.getOrThrow(loaded);
@@ -118,6 +138,34 @@ layer(NodeServices.layer)('the docs site module', (it) => {
       });
 
       assert.include(source, 'export const REPOSITORY_URL = undefined;');
+    });
+  });
+
+  it.effect('names the release the docs cover: the package the profile names, at the version of its manifest', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceWith(
+        {
+          name: 'fixture',
+          workspaces: ['packages/*'],
+        },
+        {
+          ...WITHOUT_PACKAGE,
+          package: '@acme/alpha',
+        },
+      );
+
+      assert.include(source, 'export const RELEASE = {"package":"@acme/alpha","version":"2.3.0"};');
+    });
+  });
+
+  it.effect('names no release for a project that publishes no package', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceWith({
+        name: 'fixture',
+        workspaces: ['packages/*'],
+      });
+
+      assert.include(source, 'export const RELEASE = undefined;');
     });
   });
 

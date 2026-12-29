@@ -87,7 +87,7 @@ export const benchCommand = Command.make(
     variant: schemaFlag(Primitive.String, 'variant', BenchVariantText).pipe(
       Flag.atLeast(2),
       Flag.withMetavar('name=number,…'),
-      Flag.withDescription('A variant to compare, two or more: base for the stage as it is, or the console variables it sets, joined by commas, as r.MegaLights=0,Perihelion.Air.Haze=0. Each starts from the values the run began with'),
+      Flag.withDescription('A variant to compare, two or more: base for the stage as it is, or the console variables it sets, joined by commas, as r.MegaLights.Allowed=0,Perihelion.Air.Haze=0. Each starts from the values the run began with'),
     ),
   },
   bench,

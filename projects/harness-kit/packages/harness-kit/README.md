@@ -7,7 +7,7 @@ A configurable kit of guardrails for coding agents, written as one TypeScript co
 Install it as a development dependency (Node.js 26 or newer, macOS or Linux, Claude Code, and npm, pnpm or bun):
 
 ```sh
-npm install --save-dev @microeinhundert/harness-kit
+npm install --save-dev @microeinhundert/harness-kit@2.0.0
 ```
 
 Write `harness.config.ts` at the root of the repository, check it, and write the permission rules and the hook entries into `.claude/settings.json`:

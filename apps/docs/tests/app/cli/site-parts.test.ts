@@ -35,16 +35,13 @@ layer(NodeServices.layer)('A shared app that is a part of the site', (it) => {
       const page = yield* fileSystem.readFileString(path.join(out, 'catalogue', 'index.html'));
       const landing = yield* fileSystem.readFileString(path.join(out, 'index.html'));
       const llms = yield* fileSystem.readFileString(path.join(out, 'llms.txt'));
-      const sitemap = yield* fileSystem.readFileString(path.join(out, 'sitemap.xml'));
 
       assert.deepStrictEqual(assembled, ['alpha', 'catalogue']);
-      assert.strictEqual(page, '<html>Catalogue</html>');
-      assert.include(landing, '1 project<');
-      assert.include(landing, '<a class="entry" href="/fixture-base/catalogue/">');
+      assert.include(page, '<title>Catalogue</title>');
+      assert.include(landing, '<a href="/fixture-base/catalogue/">Catalogue</a>');
       assert.include(landing, 'Every part &amp; its states');
       assert.notInclude(landing, 'catalogue/llms.txt');
       assert.include(llms, `- [Catalogue](${PAGES_ORIGIN}/fixture-base/catalogue/): Every part & its states`);
-      assert.notInclude(sitemap, 'catalogue');
     });
   });
 

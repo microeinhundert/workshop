@@ -2,9 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { pngSize } from '@microeinhundert/test-kit/images';
 import { Array, Effect, Option, pipe, Result, String, Tuple } from 'effect';
 import { HttpClient } from 'effect/http';
-import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
+import { RELEASE, SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
+import { coverageText } from '#src/shared/model/covered-release.ts';
 import { markdownUrl, SOCIAL_CARD_PATH } from '#src/shared/model/site-paths.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 
@@ -12,6 +13,11 @@ import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
  * The tag of a page's head that names the social card a link preview shows, by its absolute URL.
  */
 const SOCIAL_CARD_TAG = new RegExp(RegExp.escape(`<meta content="${SITE_URL}${SOCIAL_CARD_PATH}" property="og:image"/>`), 'u');
+
+/**
+ * A line that names a covered version.
+ */
+const COVERAGE_LINE = /^Covers version /mu;
 
 /**
  * What every page's head holds, given the page's absolute URL: a description that is not empty, its Open Graph title,
@@ -34,19 +40,14 @@ const pageTags = (url: string) => {
 interface ListingFiles {
   readonly full: string;
   readonly index: string;
-  readonly sitemap: string;
 }
 
 /**
- * The files of the three that list the pages and leave out the page at the URL: the sitemap by its absolute URL,
- * `llms.txt` by the link to the page's Markdown, and `llms-full.txt` by the page's title.
+ * The files of the two that list the pages and leave out the page at the URL: `llms.txt` by the link to the page's
+ * Markdown, and `llms-full.txt` by the page's title.
  */
 const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
-  const listed = [
-    Tuple.make('sitemap.xml', pipe(files.sitemap, String.includes(`<loc>${pipe(SITE_URL, String.slice(0, -1))}${url}</loc>`))),
-    Tuple.make('llms.txt', pipe(files.index, String.includes(String.concat(`(${SITE_URL}`, `${pipe(markdownUrl(url), String.slice(1))})`)))),
-    Tuple.make('llms-full.txt', pipe(files.full, String.includes(`# ${title}`))),
-  ];
+  const listed = [Tuple.make('llms.txt', pipe(files.index, String.includes(String.concat(`(${SITE_URL}`, `${pipe(markdownUrl(url), String.slice(1))})`)))), Tuple.make('llms-full.txt', pipe(files.full, String.includes(`# ${title}`)))];
 
   return Array.filterMap(listed, ([file, present]) => {
     if (present) {
@@ -58,12 +59,12 @@ const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
 };
 
 /**
- * Registers the suite that checks what search engines, link previews and coding agents read of the built sub-site:
- * every page's head, the social card, the sitemap, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the
+ * Registers the suite that checks what link previews and coding agents read of the built sub-site:
+ * every page's head, the social card, `llms.txt`, `llms-full.txt` and each page's Markdown: every page the
  * docs source lists must be built.
  */
 export const discoverySuite = () => {
-  layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link previews and agents', (it) => {
+  layer(builtSiteLayer)('The site built for GitHub Pages, for link previews and agents', (it) => {
     it.effect('gives every page a description, Open Graph tags and its canonical URL on GitHub Pages', () => {
       return Effect.gen(function* () {
         const missing = yield* Effect.forEach(
@@ -108,17 +109,15 @@ export const discoverySuite = () => {
       });
     });
 
-    it.effect('serves a sitemap of every page and, for coding agents, llms.txt, llms-full.txt and the Markdown each page links', () => {
+    it.effect('serves coding agents every page in llms.txt, by the link to its Markdown, and in llms-full.txt', () => {
       return Effect.gen(function* () {
         const pages = docsSource.getPages();
-        const sitemap = yield* servedText('sitemap.xml');
         const index = yield* servedText('llms.txt');
         const full = yield* servedText('llms-full.txt');
 
         const files: ListingFiles = {
           full,
           index,
-          sitemap,
         };
 
         const missing = Array.filter(pages, (page) => {
@@ -131,6 +130,40 @@ export const discoverySuite = () => {
           }),
           [],
         );
+      });
+    });
+
+    it.effect("names the version the docs cover in llms.txt and every page's Markdown, and none for a project without a package", () => {
+      return Effect.gen(function* () {
+        const expected = coverageText(RELEASE);
+
+        const paths = [
+          'llms.txt',
+          ...Array.map(docsSource.getPages(), (page) => {
+            return pipe(markdownUrl(page.url), String.slice(1));
+          }),
+        ];
+
+        const wrong = yield* Effect.filter(
+          paths,
+          Effect.fnUntraced(function* (path) {
+            const text = yield* servedText(path);
+
+            return Option.match(expected, {
+              onNone: () => {
+                return COVERAGE_LINE.test(text);
+              },
+              onSome: (line) => {
+                return !pipe(text, String.includes(`\n\n${line}\n\n`));
+              },
+            });
+          }),
+          {
+            concurrency: 4,
+          },
+        );
+
+        assert.deepStrictEqual(wrong, []);
       });
     });
 

@@ -19,6 +19,7 @@
     "pretest": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts && node ../../../../apps/docs/src/app/build-if-stale.ts",
     "pretest:coverage": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts && node ../../../../apps/docs/src/app/build-if-stale.ts",
     "pretypecheck": "node ../../packages/harness-kit/tooling/pack/build-if-stale.ts",
+    "stamp-version": "node ../../../../apps/docs/src/app/cli.ts stamp @microeinhundert/harness-kit content examples src ../../packages/harness-kit/README.md ../../packages/harness-kit/tooling/pack/npm-readme.md",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
