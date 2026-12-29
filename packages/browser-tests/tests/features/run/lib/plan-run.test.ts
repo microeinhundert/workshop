@@ -35,7 +35,7 @@ const runPastDeadline = Effect.fnUntraced(function* (deadline: Deadline) {
     },
     deadline,
     options: {
-      url: 'http://localhost:8787',
+      url: 'http://localhost:5173',
     },
     results: workspace.folder,
     workspace,

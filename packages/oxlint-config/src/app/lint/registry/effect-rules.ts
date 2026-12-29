@@ -3,7 +3,6 @@ import { consistentServiceDefinition } from '../consistent-service-definition.ts
 import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
-import { noSemaphoreInWorkers } from '../no-semaphore-in-workers.ts';
 import { noStructuralNodeCompare } from '../no-structural-node-compare.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
@@ -37,11 +36,6 @@ export const effectRules: RuleTable = {
   'log-event-name': {
     level: 'error',
     rule: logEventName,
-  },
-  'no-semaphore-in-workers': {
-    level: 'off',
-    note: 'A package that bundles into a Worker enables it for src/**; a limit shared across requests is a fair permit line there.',
-    rule: noSemaphoreInWorkers,
   },
   'no-structural-node-compare': {
     level: 'error',
@@ -91,7 +85,7 @@ export const effectRules: RuleTable = {
   },
   'single-service-module': {
     level: 'off',
-    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
+    note: 'A package enables it where its rule applies: one whose use cases are `lib/*-service.ts` modules.',
     rule: singleServiceModule,
   },
   'tagged-error-reason-union': {

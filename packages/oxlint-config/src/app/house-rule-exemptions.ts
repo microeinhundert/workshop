@@ -10,7 +10,6 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: {
       'house/no-manual-semaphore-permits': 'error',
       'house/no-predicate-is-error': 'error',
-      'house/no-sql-transaction': 'error',
       'house/no-throw': 'error',
       'house/no-unchecked-dynamic-regexp': 'error',
       'house/require-process-grace-constant': 'error',
@@ -36,7 +35,8 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/component-name-prefix': 'off',
       'house/each-object-rows': 'error',
       'house/no-chai-failure-comparison': 'error',
-      // A test runs foreign callbacks of its stubs itself and awaits the Worker's Promises; a rejection fails the test.
+      // A test runs foreign callbacks of its stubs itself and awaits the
+      // Promises of the code under test; a rejection fails the test.
       'house/no-detached-effect-run': 'off',
       // A test reads the markup its view rendered, and a browser suite drives the document it mounts in.
       'house/no-dom-outside-primitives': 'off',

@@ -22,7 +22,7 @@ layer(Layer.merge(AnswerRecord.layer, NodeServices.layer), {
 })('Plan command', (it) => {
   it.effect("prints Claude's plan for a pull request", () => {
     return Effect.gen(function* () {
-      yield* plan(['http://localhost:8787', '--pr', '7']).pipe(
+      yield* plan(['http://localhost:5173', '--pr', '7']).pipe(
         Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))),
         Effect.provideService(
           Claude,
@@ -63,11 +63,11 @@ layer(Layer.merge(AnswerRecord.layer, NodeServices.layer), {
         }),
       });
 
-      yield* plan(['http://localhost:8787', '--pr', '7', '--context', path.join(folder, 'context.md')]).pipe(Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claude));
+      yield* plan(['http://localhost:5173', '--pr', '7', '--context', path.join(folder, 'context.md')]).pipe(Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claude));
 
       const [task] = yield* Ref.get(tasks);
 
-      assert.include(task?.prompt, 'The site is served at http://localhost:8787.');
+      assert.include(task?.prompt, 'The site is served at http://localhost:5173.');
       assert.include(task?.prompt, 'The site is the fixture site of tests/fixtures.');
       assert.strictEqual(task?.access.checkout, path.resolve('.'));
     });
@@ -76,7 +76,7 @@ layer(Layer.merge(AnswerRecord.layer, NodeServices.layer), {
   it.effect('fails before asking Claude anything where the context file cannot be read', () => {
     return Effect.gen(function* () {
       const message = yield* toolFailureMessage(
-        plan(['http://localhost:8787', '--pr', '7', '--context', '/no/such/context.md']).pipe(Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claudeAnswering({}))),
+        plan(['http://localhost:5173', '--pr', '7', '--context', '/no/such/context.md']).pipe(Effect.provideService(PullRequests, pullRequestsOf(documentationPullRequest('0000000'))), Effect.provideService(Claude, claudeAnswering({}))),
       );
 
       assert.include(message, 'Could not read the context file /no/such/context.md');

@@ -9,7 +9,7 @@ A person's sign-off that a deployment to a lane waits for; the lane requires it,
 _Avoid_: Review, sign-off gate
 
 **Artifact**:
-What a release ships, built once and never changed: a tarball, an image, a Worker version, a site build, a release file.
+What a release ships, built once and never changed: a tarball, an image, a site build, a release file.
 _Avoid_: Build output, bundle
 
 **Attach**:
@@ -25,7 +25,7 @@ Where a release file is built: the workflow's build job, a job of its own on a n
 _Avoid_: Platform, host
 
 **Current release**:
-The release a lane points to for a target, read from the target's platform (the dist-tag's version, the active Worker version, the image tag's digest).
+The release a lane points to for a target, read from the target's platform (the dist-tag's version, the image tag's digest).
 _Avoid_: Live version, deployed version
 
 **Dependency update**:
@@ -53,7 +53,7 @@ The release of a lane's newest successful Deployment, for one target; for files,
 _Avoid_: Pinned release, desired version
 
 **Lane**:
-A named stream of releases (prod, staging, a feature preview) that every target ships to in its own way: an npm dist-tag, a Worker environment, a container tag, a Pages preview. A lane is not a dist-tag or a GitHub environment; those are how one target carries out a lane.
+A named stream of releases (prod, staging, a feature preview) that every target ships to in its own way: an npm dist-tag, a container tag, a GitHub Pages deployment. A lane is not a dist-tag or a GitHub environment; those are how one target carries out a lane.
 _Avoid_: Channel, environment, dist-tag
 
 **Lane instance**:

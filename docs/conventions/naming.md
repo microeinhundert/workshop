@@ -14,7 +14,7 @@
 
 - Data fields are camelCase on the domain and on every wire and storage shape the code owns: every field of a `Schema` Type (domain values, records, views, inputs, error fields), of a plain data value built from one and of the MCP tool parameters and results, RPC payloads, HTTP JSON bodies, query and route parameters, form fields, stored database records and log annotations uses one camelCase name (`apiVersion`, `unpackedSize`, `sampleRate`), so an own boundary maps no keys.
   - A field has one name on both sides; a wire never renames a field only to describe it.
-  - Foreign contracts keep the names their owner defines (a third-party API's bodies such as Sentry's `trace_id` and `sample_rate`, a foreign tool's line format, `_meta` and `openai/*` keys, MCP/JSON-RPC protocol fields, OAuth and HTTP standard names, R2 `httpMetadata`, `effect/rpc` frames) and are mapped only in their adapter: `Schema.encodeKeys` appears only at such a foreign seam (`encodeKeys({ sampleRate: 'sample_rate', traceId: 'trace_id', … })` in `dynamic-sampling-context.ts` of `@microeinhundert/sentry`).
+  - Foreign contracts keep the names their owner defines (a third-party API's bodies such as Sentry's `trace_id` and `sample_rate`, a foreign tool's line format, `_meta` and `openai/*` keys, MCP/JSON-RPC protocol fields, OAuth and HTTP standard names, `effect/rpc` frames) and are mapped only in their adapter: `Schema.encodeKeys` appears only at such a foreign seam (`encodeKeys({ sampleRate: 'sample_rate', traceId: 'trace_id', … })` in `dynamic-sampling-context.ts` of `@microeinhundert/sentry`).
   - Variables, parameters, functions and the members of services, ports and option bags are camelCase too.
 
 ## Type parameters

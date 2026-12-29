@@ -23,7 +23,6 @@ import { noRawGitCommand } from '../no-raw-git-command.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
 import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
-import { noSqlTransaction } from '../no-sql-transaction.ts';
 import { noStaleFileSystemStandIn } from '../no-stale-file-system-stand-in.ts';
 import { noStringifiedThrownValue } from '../no-stringified-thrown-value.ts';
 import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.ts';
@@ -144,13 +143,8 @@ export const effectBanApiRules: RuleTable = {
   },
   'no-silent-command-failure': {
     level: 'off',
-    note: 'A package enables it where its rule applies: an application that runs as a Worker.',
+    note: 'A package enables it where its rule applies: an Effect UI application with a `settleCall` helper of its own.',
     rule: noSilentCommandFailure,
-  },
-  'no-sql-transaction': {
-    level: 'off',
-    note: "Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.",
-    rule: noSqlTransaction,
   },
   'no-stale-file-system-stand-in': {
     level: 'error',

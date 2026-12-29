@@ -22,7 +22,7 @@ export const browserTestsConfigOf = Effect.fn('browserTestsConfigOf')(function* 
 
 /**
  * The Playwright configuration of a run of browser tests, for a configuration file to export:
- * `export default await defineBrowserTests({ url: 'http://localhost:8787', start: { command: 'wrangler dev' } })`.
+ * `export default await defineBrowserTests({ url: 'http://localhost:5173', start: { command: 'npm run dev' } })`.
  * Playwright loads the file outside any Effect runtime, so the configuration is a promise.
  */
 export const defineBrowserTests = (options: BrowserTestsOptions) => {

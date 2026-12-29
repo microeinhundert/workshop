@@ -8,10 +8,10 @@ layer(NodeServices.layer)('defineBrowserTests', (it) => {
   it.effect('builds the configuration for the machine it runs on', () => {
     return Effect.gen(function* () {
       const config = yield* browserTestsConfigOf({
-        url: 'http://localhost:8787',
+        url: 'http://localhost:5173',
       });
 
-      assert.strictEqual(config.use?.baseURL, 'http://localhost:8787');
+      assert.strictEqual(config.use?.baseURL, 'http://localhost:5173');
       assert.isDefined(config.use?.launchOptions);
     });
   });
@@ -20,7 +20,7 @@ layer(NodeServices.layer)('defineBrowserTests', (it) => {
     return Effect.gen(function* () {
       const config = yield* Effect.promise(() => {
         return defineBrowserTests({
-          url: 'http://localhost:8787',
+          url: 'http://localhost:5173',
           viewports: [390],
         });
       });

@@ -15,7 +15,7 @@ const BARE: CheckRequest = {
   readyUrl: Option.none(),
   shouldCheckAccessibility: true,
   start: Option.none(),
-  url: 'http://localhost:8787',
+  url: 'http://localhost:5173',
   viewports: [],
 };
 
@@ -32,7 +32,7 @@ describe('checkRun', () => {
       options: {
         ignoredProblems: [],
         output: '/work/browser-tests-results',
-        url: 'http://localhost:8787',
+        url: 'http://localhost:5173',
       },
       pages: ['/'],
     });
@@ -48,10 +48,10 @@ describe('checkRun', () => {
         ignoredProblems: ['favicon.ico'],
         output: Option.some('results'),
         pages: ['/', '/pricing'],
-        readyUrl: Option.some('http://localhost:8787/health'),
+        readyUrl: Option.some('http://localhost:5173/health'),
         shouldCheckAccessibility: false,
-        start: Option.some('npx wrangler dev'),
-        url: 'http://localhost:8787',
+        start: Option.some('npm run dev'),
+        url: 'http://localhost:5173',
         viewports: [390],
       },
       '/work',
@@ -70,11 +70,11 @@ describe('checkRun', () => {
           baselines: '/work/baselines',
         },
         start: {
-          command: 'npx wrangler dev',
+          command: 'npm run dev',
           cwd: '/work',
-          readyUrl: 'http://localhost:8787/health',
+          readyUrl: 'http://localhost:5173/health',
         },
-        url: 'http://localhost:8787',
+        url: 'http://localhost:5173',
         viewports: [390],
       },
       pages: ['/', '/pricing'],
