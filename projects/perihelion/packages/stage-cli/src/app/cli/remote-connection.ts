@@ -77,16 +77,23 @@ const connectionTo = (endpoint: RemoteEndpoint, webSocket: boolean) => {
 };
 
 /**
- * The stage remote over the connection `--websocket` picks, to the endpoint of {@link StageEndpoint}.
+ * The connection `--websocket` picks, to the endpoint of {@link StageEndpoint}.
  */
-const stageRemoteOver = (webSocket: boolean) => {
+export const stageConnection = (webSocket: boolean) => {
   return Layer.unwrap(
     Effect.gen(function* () {
       const stageEndpoint = yield* StageEndpoint;
 
-      return StageRemote.layerNoDeps.pipe(Layer.provide(connectionTo(stageEndpoint, webSocket)));
+      return connectionTo(stageEndpoint, webSocket);
     }),
   );
+};
+
+/**
+ * The stage remote over the connection `--websocket` picks.
+ */
+const stageRemoteOver = (webSocket: boolean) => {
+  return StageRemote.layerNoDeps.pipe(Layer.provide(stageConnection(webSocket)));
 };
 
 /**

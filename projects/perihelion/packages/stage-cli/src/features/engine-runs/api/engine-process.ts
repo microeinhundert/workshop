@@ -169,21 +169,27 @@ const noteUnfinished = ({ reason }: ProcessUnfinished) => {
 };
 
 /**
- * Clears what an earlier run left and runs an engine program in the terminal, its output passed through, to its end,
- * noting to the turn it runs in whether it saw that end (`noteProgram`). Fails with `EngineRunFailed`, which carries
- * the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a signal
- * ends it, with `EngineRunTimedOut` where it still runs at the run's deadline and is stopped, with
- * `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end cannot be observed, and
- * with the platform's error, before it starts, where something cannot be cleared; stopping the command stops the
+ * Clears what an earlier run left, before the program and whatever goes on beside it start, so that neither takes an
+ * old file for one of this run. Fails with the platform's error where something cannot be cleared.
+ */
+const clearLeftovers = ({ clears }: EngineRun) => {
+  return Effect.forEach(clears, clearEngineOutput, {
+    concurrency: 'unbounded',
+    discard: true,
+  });
+};
+
+/**
+ * Runs an engine program in the terminal, its output passed through, to its end, noting to the turn it runs in
+ * whether it saw that end (`noteProgram`). Fails with `EngineRunFailed`, which carries the program's exit code,
+ * where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a signal ends it, with
+ * `EngineRunTimedOut` where it still runs at the run's deadline and is stopped, with `EngineRunUnfinished`, naming
+ * the platform's reason, where it cannot be started or its end cannot be observed; stopping the command stops the
  * program. It is not exported, so that no caller can leave out the turn or the proof a kind of run needs.
  */
 const runProgram = Effect.fnUntraced(function* (run: EngineRun) {
   const currentTurn = yield* CurrentTurn;
 
-  yield* Effect.forEach(run.clears, clearEngineOutput, {
-    concurrency: 'unbounded',
-    discard: true,
-  });
   yield* noteProgram(true);
 
   const ended = yield* runBoundedProcess(engineCommand(run, currentTurn), run.deadline).pipe(Effect.tapError(noteUnfinished), Effect.mapError(unfinishedRun(run)));
@@ -196,6 +202,7 @@ const runProgram = Effect.fnUntraced(function* (run: EngineRun) {
  * Runs a tool of the engine's, which takes no turn, as {@link runProgram} does: an exit with 0 is its success.
  */
 export const runTool = Effect.fn('runTool')(function* (run: ToolRun) {
+  yield* clearLeftovers(run);
   yield* runProgram(run);
 });
 
@@ -204,7 +211,7 @@ export const runTool = Effect.fn('runTool')(function* (run: ToolRun) {
  * line ({@link inEngineTurn}), as {@link runProgram} does: an exit with 0 is its success.
  */
 export const runAttended = Effect.fn('runAttended')(function* (run: AttendedRun) {
-  yield* inEngineTurn(run.title, runProgram(run));
+  yield* inEngineTurn(run.title, Effect.andThen(clearLeftovers(run), runProgram(run)));
 });
 
 /**
@@ -225,11 +232,21 @@ export interface RunEnd {
 type RunProof<Value, Failure, Requirements> = (end: RunEnd) => Effect.Effect<Value, Failure, Requirements>;
 
 /**
- * Runs the engine to its end with a log and a result file of its own, whatever it ends with.
+ * What is done beside a running engine, given the files the engine writes meanwhile.
  */
-const endOf = Effect.fnUntraced(function* (run: UnattendedRun) {
+type RunCompany<Failure, Requirements> = (files: RunFiles) => Effect.Effect<unknown, Failure, Requirements>;
+
+/**
+ * Runs the engine to its end with a log and a result file of its own, whatever it ends with, and its
+ * company beside it, which ends with it. Where the company fails first, stops the engine and fails with it.
+ */
+const endOf = Effect.fnUntraced(function* <Failure, Requirements>(run: UnattendedRun, company: RunCompany<Failure, Requirements>) {
   const files = yield* runFilesOf(run);
-  const badEnd = yield* runProgram(writingInto(run, files)).pipe(Effect.as(Option.none<BadEnd>()), Effect.catchTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut'], Effect.succeedSome));
+  const ended = runProgram(writingInto(run, files)).pipe(Effect.as(Option.none<BadEnd>()), Effect.catchTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut'], Effect.succeedSome));
+
+  yield* clearLeftovers(run);
+
+  const badEnd = yield* Effect.raceFirst(ended, Effect.andThen(company(files), Effect.never));
 
   const end: RunEnd = {
     badEnd,
@@ -255,15 +272,20 @@ const provenBy = <Value, Failure, Requirements>(proof: RunProof<Value, Failure, 
 };
 
 /**
- * Runs the engine with nobody at it and answers what the proof makes of it, all in one turn on the host's engine line,
- * so that no other run writes the same files before they are read: in the turn it is called in, where there is one, as
- * for runs that belong together, and otherwise in its own ({@link inEngineTurn}). Fails as the proof does, and, without
- * asking it, with `EngineRunUnfinished` where the engine did not start or may still run, with `RunFilesUnwritable`
- * where there is no folder for its log, and with the platform's error where an earlier run's results cannot be cleared.
+ * Runs the engine with nobody at it but its company, and answers what the proof makes of it, all in one turn on the
+ * host's engine line, so that no other run writes the same files before they are read: in the turn it is called in,
+ * where there is one, as for runs that belong together, and otherwise in its own ({@link inEngineTurn}). Fails as the
+ * proof does, and, without asking it, as the company does, which stops the engine, with `EngineRunUnfinished` where the
+ * engine did not start or may still run, with `RunFilesUnwritable` where there is no folder for its log, and with the
+ * platform's error where an earlier run's results cannot be cleared.
  */
-export const runUnattended = Effect.fn('runUnattended')(function* <Value, Failure, Requirements>(run: UnattendedRun, proof: RunProof<Value, Failure, Requirements>) {
+export const runAccompanied = Effect.fn('runAccompanied')(function* <Value, Failure, Requirements, CompanyFailure, CompanyRequirements>(
+  run: UnattendedRun,
+  company: RunCompany<CompanyFailure, CompanyRequirements>,
+  proof: RunProof<Value, Failure, Requirements>,
+) {
   const currentTurn = yield* CurrentTurn;
-  const proven = Effect.flatMap(endOf(run), provenBy(proof));
+  const proven = Effect.flatMap(endOf(run, company), provenBy(proof));
 
   if (Option.isSome(currentTurn)) {
     return yield* proven;
@@ -271,3 +293,11 @@ export const runUnattended = Effect.fn('runUnattended')(function* <Value, Failur
 
   return yield* inEngineTurn(run.title, proven);
 });
+
+/**
+ * Runs the engine with nobody at it and answers what the proof
+ * makes of it, as {@link runAccompanied} does, with no company.
+ */
+export const runUnattended = <Value, Failure, Requirements>(run: UnattendedRun, proof: RunProof<Value, Failure, Requirements>) => {
+  return runAccompanied(run, Function.constant(Effect.void), proof);
+};

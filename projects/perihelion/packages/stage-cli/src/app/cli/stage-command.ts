@@ -27,7 +27,7 @@ const root = Command.make('stage').pipe(Command.withDescription('Build, generate
 /**
  * The subcommands that drive no running stage, the fetching of Sentry's plugin, one per engine task, the
  * bench, the profiles, the comparisons, the films, the formatter, the checks of comments and shaders and
- * the C++ lint: every one but `remote`. None loads the Remote Control client, only its terms
+ * the C++ lint: every one but `sitting` and `remote`. None loads the Remote Control client, only its terms
  * (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
  */
 const LOCAL_COMMANDS = Tuple.make(
@@ -51,23 +51,23 @@ const LOCAL_COMMANDS = Tuple.make(
 );
 
 /**
- * `stage` with every subcommand but `remote`.
+ * `stage` with every subcommand but `sitting` and `remote`.
  */
 export const stageCommand = root.pipe(Command.withSubcommands(LOCAL_COMMANDS));
 
 /**
- * `stage` with every subcommand: it loads the Remote Control client for `remote`.
+ * `stage` with every subcommand: it loads the Remote Control client for `sitting` and `remote`.
  * A client that does not load is a defect, reported with the module that failed.
  */
 export const wholeStageCommand = Effect.tryPromise({
   catch: Cause.die,
   try: () => {
-    return import('#src/app/cli/remote-command.ts');
+    return Promise.all([import('#src/app/cli/remote-command.ts'), import('#src/app/cli/sitting-command.ts')]);
   },
 }).pipe(
   Effect.catch(Effect.failCause),
-  Effect.map(({ remoteCommand }) => {
-    return root.pipe(Command.withSubcommands([...LOCAL_COMMANDS, remoteCommand]));
+  Effect.map(([{ remoteCommand }, { sittingCommand }]) => {
+    return root.pipe(Command.withSubcommands([...LOCAL_COMMANDS, sittingCommand, remoteCommand]));
   }),
 );
 
