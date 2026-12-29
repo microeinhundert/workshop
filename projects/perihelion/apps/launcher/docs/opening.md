@@ -4,11 +4,11 @@
 
 A Show that starts from its beginning opens with the [Opening](../../docs/content/docs/%28guides%29/lights/opening.mdx). In its 26 seconds, the LED wall shows the name of the artist and the [voice](#the-voice) announces it. After the warning of flashing lights, the page "Who is on stage?" asks for it:
 
-| Field     | Meaning                                                                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Artist    | The name on the LED wall, at most 120 characters. If it is empty, the wall shows PERIHELION and the voice welcomes to Perihelion.                    |
-| Say it as | How the voice says the name, if it says it wrong. The wall does not show it. It takes the letters A to Z, with or without an accent, and digits.     |
-| Opening   | Turns the Opening off and on, for every Show. Without the Opening, the voice says nothing and the Show starts on its first beat.                     |
+| Field     | Meaning                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Artist    | The name on the LED wall, at most 120 characters. If it is empty, the wall shows PERIHELION and the voice welcomes to Perihelion.                |
+| Say it as | How the voice says the name, if it says it wrong. The wall does not show it. It takes the letters A to Z, with or without an accent, and digits. |
+| Opening   | Turns the Opening off and on, for every Show. Without the Opening, the voice says nothing and the Show starts on its first beat.                 |
 
 - **Only a start from the beginning plays the Opening.** A pause, a move on the timeline and the Show that starts again by itself do not.
 - **"Skip" ends the Opening within one second.** The last beat and the hit still play.
@@ -40,7 +40,7 @@ The licenses are in `Contents/Resources/licenses` of the app, with a `notice.txt
 ## Limits
 
 - **The voice does not say every name correctly.** A person has heard only "Daft Punk" in this voice. If it says a name wrong, use "Say it as" or add a line to the list of known names.
-- **It forgets the artist when it quits.** Type the name again after that.
+- **The Launcher forgets the artist when it quits.** Type the name again after that.
 - **Every program on this Mac can ask for an announcement**, because the port needs no password. The program must know the ID, which it can calculate if it guesses the artist.
 
 ## Change the voice
