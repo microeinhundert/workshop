@@ -116,6 +116,17 @@ export const changedPaths = Effect.fn('changedPaths')(function* (root: string, c
 });
 
 /**
+ * The files below a folder of a working copy that git neither tracks nor ignores (`git ls-files --others`),
+ * relative to that folder: `changedPaths` leaves them out, so what changed since a commit is both lists
+ * together (below the repository's root, with its `relative`). With `folders`, only the files below those.
+ */
+export const untrackedPaths = Effect.fn('untrackedPaths')(function* (root: string, deadline: Duration.Duration, folders: readonly string[] = []) {
+  const listed = yield* gitStdout(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...folders], deadline);
+
+  return pipe(String.split(listed, NUL), Array.filter(String.isNonEmpty));
+});
+
+/**
  * The URL of the `origin` remote of the working copy, none when it has none.
  */
 export const originUrl = Effect.fn('originUrl')(function* (root: string, deadline: Duration.Duration) {
