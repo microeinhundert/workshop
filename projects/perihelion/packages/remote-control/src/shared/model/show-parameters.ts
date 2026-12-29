@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Schema } from 'effect';
 
 import { ConfettiPieces, JetMask, Level } from '#src/shared/model/desk-measures.ts';

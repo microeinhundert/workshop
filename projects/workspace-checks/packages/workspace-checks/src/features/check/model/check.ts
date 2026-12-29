@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import type { Workspace } from '@microeinhundert/workspaces';
 import { type Effect, type FileSystem, type Path, Predicate, Schema, Struct } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';

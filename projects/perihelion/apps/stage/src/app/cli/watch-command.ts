@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { stateChanges } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Stream } from 'effect';

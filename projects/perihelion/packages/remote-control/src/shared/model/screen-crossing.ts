@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { Schema } from 'effect';
 
 import { between } from '#src/shared/model/measure-range.ts';

@@ -1,3 +1,5 @@
+// @public-surface: part of workspace-checks's public surface, so a change here updates its docs in the same change.
+
 import { configFlag, rootFlag } from '@microeinhundert/kit-foundation';
 import { Array, Option } from 'effect';
 import { Flag } from 'effect/cli';

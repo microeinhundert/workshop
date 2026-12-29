@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 

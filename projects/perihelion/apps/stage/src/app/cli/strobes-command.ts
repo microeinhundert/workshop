@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { ChaseSpread, FlashRate, FlashSeconds, Level, SparkleDensity, StageColour, StrobeColumn, StrobeIndex, StrobeMode, StrobeRow, StrobeSegments, TailSeconds } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';

@@ -1,4 +1,4 @@
-import { changedPaths, gitRun, gitStdout, gitText, headCommit, mergeBase, verifyCommit } from '@microeinhundert/git';
+import { changedPaths, gitRun, gitText, headCommit, mergeBase, untrackedPaths, verifyCommit } from '@microeinhundert/git';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -95,19 +95,6 @@ export const repositoryHead = (root: string) => {
 };
 
 /**
- * The listing of the untracked files below a folder, ignored files left out, each relative to the folder.
- */
-const UNTRACKED_LISTING = ['ls-files', '--others', '--exclude-standard', '-z'];
-
-/**
- * The file names of a listing of git's with `-z`, which ends each
- * with a NUL and so quotes none, whatever characters it holds.
- */
-const listedNames = (listing: string) => {
-  return pipe(listing, String.split('\u0000'), Array.filter(String.isNonEmpty));
-};
-
-/**
  * The files below a folder of a working copy that changed since a commit: committed since, changed and not committed,
  * and untracked (ignored files left out), each relative to the folder.
  */
@@ -122,13 +109,14 @@ export const changedSince = Effect.fn('changedSince')(function* (root: string, b
     GIT_READ_DEADLINE,
   );
 
-  const untracked = yield* gitStdout(root, UNTRACKED_LISTING, GIT_READ_DEADLINE);
+  const untracked = yield* untrackedPaths(root, GIT_READ_DEADLINE);
 
-  return Array.dedupe(Array.appendAll(changed, listedNames(untracked)));
+  return Array.dedupe(Array.appendAll(changed, untracked));
 });
 
 /**
- * The file names one git listing prints; none when git exits with an error, as in a folder that is no working copy.
+ * The file names one git listing with `-z` prints, which ends each with a NUL and so quotes
+ * none; no name when git exits with an error, as in a folder that is no working copy.
  */
 const listedFiles = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
   const run = yield* gitRun(root, args, GIT_READ_DEADLINE);
@@ -137,14 +125,17 @@ const listedFiles = Effect.fnUntraced(function* (root: string, args: readonly st
     return [];
   }
 
-  return listedNames(run.stdout);
+  return pipe(run.stdout, String.split('\u0000'), Array.filter(String.isNonEmpty));
 });
 
 /**
- * The listings that together show what `git status` does, each relative to the folder: the files changed and not
- * staged, those staged (both work before a first commit) and the untracked ones, ignored files left out.
+ * The listings of what `git status` shows of tracked files, each relative to the folder: the
+ * files changed and not staged, and those staged. Both work before a first commit.
  */
-const STATUS_LISTINGS: readonly (readonly string[])[] = [['diff', '--name-only', '--relative', '-z'], ['diff', '--name-only', '--relative', '--cached', '-z'], UNTRACKED_LISTING];
+const STATUS_LISTINGS: readonly (readonly string[])[] = [
+  ['diff', '--name-only', '--relative', '-z'],
+  ['diff', '--name-only', '--relative', '--cached', '-z'],
+];
 
 /**
  * The files `git status` shows as changed below a folder of a working copy: unstaged, staged and untracked (ignored
@@ -161,5 +152,7 @@ export const statusFiles = Effect.fn('statusFiles')(function* (root: string) {
     },
   );
 
-  return Array.dedupe(Array.flatten(listings));
+  const untracked = yield* untrackedPaths(root, GIT_READ_DEADLINE).pipe(Effect.catchReason('GitFailed', 'GitRefused', Function.constant(Effect.succeed(Array.empty<string>()))));
+
+  return Array.dedupe([...Array.flatten(listings), ...untracked]);
 });
