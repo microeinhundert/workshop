@@ -1,5 +1,5 @@
-import { Array, Match, Option } from 'effect';
-import type { Folder, Item, Node } from 'fumadocs-core/page-tree';
+import { Array, Option } from 'effect';
+import { flattenTree, type Folder, type Item, type Node } from 'fumadocs-core/page-tree';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 
@@ -33,23 +33,6 @@ export const tab = (name: string) => {
 };
 
 /**
- * The pages among the given nodes in the sidebar's order, those of a folder in its place, its index first.
- */
-export const pagesOf = (nodes: readonly Node[]): readonly Item[] => {
-  return Array.flatMap(nodes, (node): readonly Item[] => {
-    return Match.value(node).pipe(
-      Match.discriminatorsExhaustive('type')({
-        folder: ({ children, index }) => {
-          return [...Array.fromNullishOr(index), ...pagesOf(children)];
-        },
-        page: Array.of,
-        separator: Array.empty,
-      }),
-    );
-  });
-};
-
-/**
  * The sections that begin with the one of the given name, whose pages come first among the nodes.
  */
 const sectionsFrom = (name: Node['name'], nodes: readonly Node[]): readonly TabSection[] => {
@@ -59,7 +42,7 @@ const sectionsFrom = (name: Node['name'], nodes: readonly Node[]): readonly TabS
 
   const section = {
     name,
-    pages: pagesOf(own),
+    pages: flattenTree(own),
   };
 
   return Array.match(rest, {
@@ -76,5 +59,5 @@ const sectionsFrom = (name: Node['name'], nodes: readonly Node[]): readonly TabS
  * The sections of a tab in the sidebar's order, the first one nameless: it holds what stands above every separator.
  */
 export const sectionsOf = (folder: Folder) => {
-  return sectionsFrom('', [...pagesOf(Array.fromNullishOr(folder.index)), ...folder.children]);
+  return sectionsFrom('', [...Array.fromNullishOr(folder.index), ...folder.children]);
 };

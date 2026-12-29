@@ -25,10 +25,10 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // Vite calls a configuration and a plugin's hooks (the virtual module, the read of the
-    // sources when a build starts), React Router calls a route's loader, the prerender list and
-    // the build end of its configuration, and fumadocs calls the page renderer of the files for
-    // agents (`docs-llms.ts`) and the remark plugin of the glossary's links, each outside any
+    // Vite calls a configuration and a plugin's hooks (the virtual module, the read of the sources when
+    // a build starts), React Router calls a route's loader, the prerender list and the build end of its
+    // configuration, and fumadocs calls the page renderer of the files for agents (`docs-llms.ts`,
+    // which answers their routes too) and the remark plugin of the glossary's links, each outside any
     // application runtime: each starts its own effect and hands its caller the promise it awaits.
     files: [
       'src/app/vite/glossary-links-plugin.ts',
@@ -38,8 +38,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'src/app/vite/source-record-plugin.ts',
       'src/app/vite/generated-pages-setup.ts',
       'src/pages/**/*-page.tsx',
-      'src/app/http/llms-full.ts',
-      'src/app/http/page-markdown.ts',
       'src/app/http/social-card.ts',
       'src/shared/lib/docs-llms.ts',
     ],

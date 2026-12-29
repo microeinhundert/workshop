@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, pipe, String } from 'effect';
+import { flattenTree } from 'fumadocs-core/page-tree';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { pagesOf, tab, tabs } from '#tests/helpers/docs-tabs.ts';
+import { tab, tabs } from '#tests/helpers/docs-tabs.ts';
 
 /**
  * The URL of every page of the docs.
@@ -17,7 +18,7 @@ const pageUrls = () => {
  * The URLs of the pages of the tab of the given name, its folders' included.
  */
 const tabUrls = (name: string) => {
-  return Array.map(pagesOf([tab(name)]), ({ url }) => {
+  return Array.map(flattenTree([tab(name)]), ({ url }) => {
     return url;
   });
 };

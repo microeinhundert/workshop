@@ -24,14 +24,16 @@ export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
 
 /**
- * The route below a sub-site's base under which the Markdown of every docs page is served, for agents and the "Copy
- * Markdown" button: `/docs/guides/testing` at `/markdown/docs/guides/testing.md`.
+ * The path, below a sub-site's base, that the Markdown file of a docs page is served at, for agents
+ * and the "Copy Markdown" button: `/docs/guides/testing.md` at `/markdown/docs/guides/testing.md`.
  */
-const MARKDOWN_ROUTE = '/markdown';
+export const markdownRoute = (file: string) => {
+  return `/markdown${file}`;
+};
 
 /**
  * The path, below a sub-site's base, of the Markdown of the docs page at the given URL.
  */
 export const markdownUrl = (pageUrl: string) => {
-  return `${MARKDOWN_ROUTE}${pageUrl}.md`;
+  return markdownRoute(`${pageUrl}.md`);
 };

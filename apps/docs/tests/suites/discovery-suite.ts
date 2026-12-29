@@ -15,9 +15,9 @@ import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 const SOCIAL_CARD_TAG = new RegExp(RegExp.escape(`<meta content="${SITE_URL}${SOCIAL_CARD_PATH}" property="og:image"/>`), 'u');
 
 /**
- * A line that names a covered version.
+ * A line that names a covered version, in `llms.txt` the summary at its top.
  */
-const COVERAGE_LINE = /^Covers version /mu;
+const COVERAGE_LINE = /^(?:> )?Covers version /mu;
 
 /**
  * What every page's head holds, given the page's absolute URL: a description that is not
@@ -154,7 +154,7 @@ export const discoverySuite = () => {
                 return COVERAGE_LINE.test(text);
               },
               onSome: (line) => {
-                return !pipe(text, String.includes(`\n\n${line}\n\n`));
+                return !pipe(text, String.includes(`${line}\n\n`));
               },
             });
           }),
