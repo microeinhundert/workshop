@@ -98,7 +98,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
       },
       {
         description: 'Set options, ids and the fix your team follows.',
-        title: 'Write the configuration',
+        title: 'The configuration',
         to: `${DOCS_ROUTE}/configuration`,
       },
       {
