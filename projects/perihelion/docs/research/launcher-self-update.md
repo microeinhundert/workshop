@@ -20,7 +20,7 @@ One premise needs a correction: Electron's own updater is out for the signature 
 
 ## Measurements
 
-On an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. What the same steps do on macOS 27 is [the next section](#on-macos-27).
+macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. What the same steps do on macOS 27 is [the next section](#on-macos-27).
 
 | What was tried                                                               | What happened                                                                                             |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ Tried on 29 December 2026 on the same Mac on macOS 27.3.1 (26C91), for #3438, wi
 
 ### The packaged Launcher in `/Applications`
 
-Tried on 27 December 2026 on the same Mac, for #3118. The Launcher was packaged as its `README.md` says, with its fuses, its archive check and its ad hoc signature, as 0.1.0 and 0.1.1. The older one stood in `/Applications` under a name of its own. The staged build and the old one set aside lay in `~/Library/Application Support/Perihelion/launcher/`. The script was that of section 2, with the limit of 60 s.
+Tried on 27 December 2026 on the same Mac, macOS 15.7.2 (24G325), for #3118. The Launcher was packaged as its `README.md` says, with its fuses, its archive check and its ad hoc signature, as 0.1.0 and 0.1.1. The older one stood in `/Applications` under a name of its own. The staged build and the old one set aside lay in `~/Library/Application Support/Perihelion/launcher/`. The script was that of section 2, with the limit of 60 s.
 
 | The new build                  | What happened                                                                                            | Without a window |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -299,7 +299,7 @@ Cannot be tried honestly at all: a power failure between the two renames. The re
 
 **Outcome: open.** "Move to Applications" is built and offered nowhere until a person has tried it on another account of this Mac with a copy a browser downloaded. `OFFERS_MOVE` in the Launcher's `src/app/lib/applications-folders.ts` decides it: set it to `true` for good once every step holds, and leave it `false` otherwise, so that the words that say what to do by hand stay.
 
-**What has been tried** on 28 December 2026, without a browser, another account or `/Applications`: the packaged Launcher under an identifier of its own, in a folder called like the one macOS makes for translocation, with a stand-in for the Applications folder **[measured]**. A page script pressed the real button.
+**What has been tried** on 28 December 2026, macOS 15.7.2, without a browser, another account or `/Applications`: the packaged Launcher under an identifier of its own, in a folder called like the one macOS makes for translocation, with a stand-in for the Applications folder **[measured]**. A page script pressed the real button.
 
 - The Launcher quit and the copy opened within 4 s, without a question from macOS. Its notice no longer said that it can't update, and `launcher.log` shows that it asked for its Version list.
 - The app had been given `com.apple.quarantine` while it ran. The copy had none, its seal held, and its code hash was the running app's.

@@ -756,7 +756,7 @@ The section name follows from `UCLASS(config = RemoteControl)` in the `RemoteCon
 
 ## Answers from the host
 
-Measured on the M2 Max (24 GB GPU memory reported by Metal) with Unreal Engine 5.9.0 (CL 61469031) in issue #2339. A **(host)** mark above refers to these runs.
+Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3) with Unreal Engine 5.9.0 (CL 61469031) in issue #2339. A **(host)** mark above refers to these runs.
 
 1. **SM6 and ray tracing are live.** Yes: a `-game` run logs `rhifeaturelevel="SM6"`, `shaderplatform="METAL_SM6"`, "Ray tracing is enabled." and "Ray tracing shaders are enabled.", and its GPU profile (`-csvGpuStats`) holds the passes `RayTracingScene`, `NaniteRayTracing`, `LumenScreenProbeGather`, `LumenReflections` and `MegaLights`. A `-nullrhi` run reports ray tracing disabled ("not supported by current RHI"), as expected. Nanite renders: `r.Nanite.Visualize Triangles` shows the clusters of the floor, the LED wall, the pillars, the speakers and the truss.
 2. **Hit lighting works on Metal.** Yes: `r.Lumen.HardwareRayTracing.LightingMode 2` runs without a fallback or a shader error. On the stage map (4 spot lights) it costs 0.4 ms (19.9 against 19.5 ms GPU at 2560 by 1440, medians of quiet runs).
