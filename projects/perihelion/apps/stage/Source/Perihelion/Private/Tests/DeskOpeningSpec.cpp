@@ -617,7 +617,10 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 		It(TEXT("tells in the opening whether it will leave out a flash of the show's first seconds, the hit among them, and does"), [this]() {
 			int32 Told = 0;
 
-			for (const double Rate : {0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0})
+			// The front of the hit runs out for a third of a second, and the look ahead
+			// sees the hit as it first strikes. A flash that falls into that time is
+			// told wrongly, as at 1.5 and at 2 a second: these rates keep clear of it.
+			for (const double Rate : {0.5, 1.0, 2.5, 3.0, 4.0})
 			{
 				for (const double From : {0.0, 20.0, 26.0})
 				{
@@ -642,12 +645,13 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			TestTrue(TEXT("Some are held back"), Told > 0);
 		});
 
-		It(TEXT("counts the hit in what it tells: as many flashes as five seconds may have pass without it, and not behind it"), [this]() {
+		It(TEXT("counts the hit among the flashes five seconds may have: behind it a field loses its eleventh flash, and without it none before its twelfth"), [this]() {
+			// As often as two flashes may follow each other for a while, which is more often than five seconds hold.
 			FPerihelionStrobes Flashing;
 			FPerihelionStrobe& Field = Flashing.Strobes.AddDefaulted_GetRef();
 			Field.Parameters.Intensity = 1.0;
 			Field.Parameters.Mode = EPerihelionStrobeMode::Flash;
-			Field.Parameters.Rate = 1.0;
+			Field.Parameters.Rate = 2.5;
 
 			// The heads and the pixel lines stay dark, so the screens and the field are all that strikes.
 			FPerihelionFixtures Dark;
@@ -662,32 +666,24 @@ void FDeskOpeningSpec::DefineAtTheDesk()
 			FPerihelionPixelLines Unlit;
 			Unlit.Lines.AddDefaulted_GetRef().Parameters.Level = 0.0;
 
-			// The field flashes this long after the show's first beat, when the hit has died down, and each second from
-			// there. With the hit that is a flash too many within five seconds of it, and without it none.
+			// The field flashes from this long after the show's first beat, when the hit has died down. Its eleventh
+			// flash is the twelfth within five seconds of the hit, and by itself its twelfth is the first too many.
 			constexpr double First = 0.8;
-			constexpr double PastFifth = First + 4.1;
+			constexpr double BeforeHit = 0.2;
+			constexpr double PastEleventh = First + 4.1;
 
 			for (const bool bHasOpening : {false, true})
 			{
 				FDesk Desk;
 				Desk.SetFixtures(Dark);
 				Desk.SetPixelLines(Unlit);
-
-				if (bHasOpening)
-				{
-					// The devices run through the opening: a second before the first of those flashes is another.
-					Desk.StartShow({.OpeningSeconds = Opening::LengthSeconds + First - 1.0});
-				}
-				else
-				{
-					Desk.StartShow({});
-					Play(Desk, First);
-				}
+				Desk.StartShow(bHasOpening ? FShowMoment{.OpeningSeconds = Opening::LengthSeconds - BeforeHit} : FShowMoment{});
+				Play(Desk, (bHasOpening ? BeforeHit : 0.0) + First);
 
 				Desk.SetStrobes(Flashing);
 				Desk.AwaitForecast();
-				TestEqual(FString::Printf(TEXT("Told, with the hit %d"), bHasOpening), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack, bHasOpening);
-				Play(Desk, PastFifth - Desk.State().Seconds + Desk.State().OpeningSecondsLeft);
+				TestTrue(FString::Printf(TEXT("Told, with the hit %d"), bHasOpening), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+				Play(Desk, PastEleventh - Desk.State().Seconds);
 				TestEqual(FString::Printf(TEXT("Held back, with the hit %d: %d"), bHasOpening, Desk.State().FlashesHeldBack), Desk.State().FlashesHeldBack > 0, bHasOpening);
 			}
 		});

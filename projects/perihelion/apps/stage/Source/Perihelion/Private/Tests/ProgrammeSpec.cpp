@@ -5,6 +5,7 @@
 
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
+#include "Flash.h"
 #include "PixelLines.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
@@ -759,9 +760,9 @@ void FProgrammeSpec::Define()
 		});
 
 		// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the
-		// picture, and warns of flashing that goes on for more than five seconds even within that; the rig and the
-		// strobe field fill the picture in most views, so each one's light and all of it together are held to both.
-		It(TEXT("flashes three times at most in any second, and five at most in any five, the heads, the strobe field, the pixel lines and all of them together"), [this]() {
+		// picture; the rig and the strobe field fill the picture in most views, so each one's light and all of
+		// it together are held to that, and to the stage's own most in five seconds.
+		It(TEXT("flashes three times at most in any second, and eleven at most in any five, the heads, the strobe field, the pixel lines and all of them together"), [this]() {
 			const FPlayedLoop& Loop = PlayedLoop();
 			const TPair<const TCHAR*, const TArray<double>*> Rooms[] = {{TEXT("the heads"), &Loop.Rig}, {TEXT("the field"), &Loop.Field}, {TEXT("the lines"), &Loop.Lines}, {TEXT("the room"), &Loop.Room}};
 
@@ -775,7 +776,7 @@ void FProgrammeSpec::Define()
 				const int32 InFiveSeconds = MostWithin(Flashes, 5.0);
 
 				TestTrue(FString::Printf(TEXT("%d flashes of %s in one second"), InOneSecond, Name), InOneSecond <= 3);
-				TestTrue(FString::Printf(TEXT("%d flashes of %s in five seconds"), InFiveSeconds, Name), InFiveSeconds <= 5);
+				TestTrue(FString::Printf(TEXT("%d flashes of %s in five seconds"), InFiveSeconds, Name), InFiveSeconds <= FlashLimits::MostInFiveSeconds);
 			}
 		});
 

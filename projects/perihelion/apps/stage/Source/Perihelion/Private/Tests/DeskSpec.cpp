@@ -1194,7 +1194,7 @@ void FDeskSpec::DefineScreens()
 				Desk.StoreScreenDrawings({{TEXT("Sheet"), DrawingOf(TEXT("<svg viewBox='0 0 8 8'><rect fill='#fff' width='8' height='8'/></svg>"))}});
 				Desk.SetScreens(Command);
 				Desk.AwaitForecast();
-				const bool bIsHeldBack = Beats < 2.0;
+				const bool bIsHeldBack = Beats < 1.0;
 				TestTrue(FString::Printf(TEXT("Told every %.2f beats"), Beats), Desk.State().FlashForecast == (bIsHeldBack ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
 
 				for (int32 Step = 0; Step < 440; ++Step)
@@ -1335,7 +1335,7 @@ void FDeskSpec::DefineScreens()
 				}
 
 				TestTrue(FString::Printf(TEXT("Every %.2f beats"), Beats), Forecast == (Desk.State().FlashesHeldBack > 0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
-				TestEqual(FString::Printf(TEXT("Held back every %.2f beats"), Beats), Desk.State().FlashesHeldBack > 0, Beats < 2.0);
+				TestEqual(FString::Printf(TEXT("Held back every %.2f beats"), Beats), Desk.State().FlashesHeldBack > 0, Beats < 1.0);
 			}
 		});
 
@@ -1368,7 +1368,7 @@ void FDeskSpec::DefineScreens()
 				Fresh.AwaitForecast();
 
 				TestTrue(FString::Printf(TEXT("Every %.2f beats"), Beats), Overtaken.State().FlashForecast == Fresh.State().FlashForecast);
-				TestTrue(FString::Printf(TEXT("Every %.2f beats, as it should"), Beats), Fresh.State().FlashForecast == (Beats < 2.0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+				TestTrue(FString::Printf(TEXT("Every %.2f beats, as it should"), Beats), Fresh.State().FlashForecast == (Beats < 1.0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
 			}
 		});
 
