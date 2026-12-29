@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
-**In short:** `readCommandLine(input)` gives a configuration's own Policy the commands the line of a Bash call runs, each with its program, its arguments, its folder and what it stands behind, and the files the line's redirections write. What the line does not tell is an `Option.none`, never a guess. [ADR 0047](../../../docs/adr/0047-harness-kit-exports-its-reading-of-a-command-line.md) records the shape and what was left out.
+**In short:** `readCommandLine(input)` gives a configuration's own Policy the commands the line of a Bash call runs, each with its program, its arguments, its folder and what it stands behind, and the files the line's redirections write. What the line does not tell is an `Option.none`, never a guess. [ADR 0048](../../../docs/adr/0048-harness-kit-exports-its-reading-of-a-command-line.md) records the shape and what was left out.
 
 ## A Policy of one's own reads a line with one call
 
