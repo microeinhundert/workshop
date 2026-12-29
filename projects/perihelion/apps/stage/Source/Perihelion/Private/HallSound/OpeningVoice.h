@@ -48,6 +48,12 @@ namespace Perihelion
 		static FWorker OnTasks();
 
 		/**
+		 * How many parts of any voice of this program are awaited: asked for, or being made ready, and neither there
+		 * nor let go. A check waits by it for exactly what it has to wait for.
+		 */
+		static int32 Awaited();
+
+		/**
 		 * The moment of the opening a part starts at, seconds.
 		 */
 		static double MomentOf(AnnouncementFetch::EPart Part);
@@ -93,6 +99,21 @@ namespace Perihelion
 			 * Whether the outcome is written.
 			 */
 			std::atomic<bool> bIsThere = false;
+
+			/**
+			 * A part that is awaited from here on.
+			 */
+			FReady();
+
+			/**
+			 * Not awaited any more, whether it came or not.
+			 */
+			~FReady();
+
+			/**
+			 * Writes the outcome, once.
+			 */
+			void Come(TValueOrError<TSharedRef<const FSoundClip>, FString>&& Result);
 		};
 
 		/**

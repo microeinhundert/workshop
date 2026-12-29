@@ -30,11 +30,6 @@ namespace Perihelion
 			Voice.Announce(Id, *Rate);
 			bIsAnnounced = true;
 		}
-		else
-		{
-			// Nothing of the announcement before is spoken in this show either.
-			Voice.Drop();
-		}
 	}
 
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)

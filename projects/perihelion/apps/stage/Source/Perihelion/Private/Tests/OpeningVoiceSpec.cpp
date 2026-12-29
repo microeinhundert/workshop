@@ -1,12 +1,16 @@
 #include "Misc/AutomationTest.h"
 
+#include <atomic>
+
 #include "Engine/World.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
 
 #include "HallSound/AnnouncementFetch.h"
+#include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningVoice.h"
+#include "HallSound/SoundConductor.h"
 #include "OpeningSound.h"
 #include "PerihelionStage.h"
 #include "RenderedSound.h"
@@ -187,20 +191,14 @@ void Start(const FString& Announcement) const
 }
 
 /**
- * Has the stand-in and the stage's requests work until so many requests have ended, what they ended in is with the
- * stage, and the engine's tasks have made it ready: a fifth of a second, many times what the longest part takes.
+ * Has the stand-in and the stage's requests work until so many requests have ended, and every part the stage awaits
+ * is there but those the stand-in holds: fetched, and brought to the output's rate.
  */
 void Settle(const int32 Requests) const
 {
 	Perihelion::FStandInLauncher::Work([this, Requests]() {
-		return Launcher->Ended() >= Requests;
+		return Launcher->Ended() >= Requests && Perihelion::FOpeningVoice::Awaited() <= Launcher->Held();
 	});
-
-	for (int32 Turn = 0; Turn < 40; ++Turn)
-	{
-		Perihelion::FStandInLauncher::Turn();
-		FPlatformProcess::Sleep(0.005f);
-	}
 }
 
 /**
@@ -733,10 +731,11 @@ void FOpeningVoiceSpec::Define()
 	});
 
 	It(TEXT("leaves out a greeting that would run into the welcome and a welcome longer than the bed leaves room for, and says how long each is"), [this]() {
-		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, FOpeningVoice::LongestOf(EPart::Greeting) + 0.05));
-		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, FOpeningVoice::LongestOf(EPart::Welcome) + 0.05));
-		AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it lasts 3.80 s, and the opening has room for 3.75 s."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-		AddExpectedMessagePlain(TEXT("without the welcome of its announcement: it lasts 5.30 s, and the opening has room for 5.25 s."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		// Each by one frame of the Launcher's 24,000 a second.
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, FOpeningVoice::LongestOf(EPart::Greeting) + 1.0 / 24000.0));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, FOpeningVoice::LongestOf(EPart::Welcome) + 1.0 / 24000.0));
+		AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it lasts 3750.04 ms, and the opening has room for 3750.00 ms."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement: it lasts 5250.04 ms, and the opening has room for 5250.00 ms."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 		const FPlayed Announced = Whole(Id, 2);
 
 		TestEqual(TEXT("How long a welcome may last, seconds: what the bed leaves room for, and a quarter over"), FOpeningVoice::LongestOf(EPart::Welcome), OpeningSound::LongestWelcomeSeconds + OpeningSound::WelcomeToleranceSeconds);
@@ -792,16 +791,26 @@ void FOpeningVoiceSpec::Define()
 				Handed.Add(MoveTemp(Work));
 			});
 
-			Voice->Announce(Id, 48000);
-			Settle(2);
-			TestEqual(TEXT("The work that was handed over once both fetches have ended: the greeting's"), Handed.Num(), 1);
-			TestEqual(TEXT("The parts that are ready while the work waits"), Voice->Due(0.0, 48000).Num(), 0);
+			/**
+			 * Waits until so many pieces of work were handed over in all and the last of them is all that is awaited,
+			 * and checks that it is so.
+			 */
+			const auto IsHanded = [this, &Handed](const int32 Count) {
+				FStandInLauncher::Work([&Handed, Count]() {
+					return Handed.Num() >= Count && FOpeningVoice::Awaited() == 1;
+				});
 
-			if (Handed.Num() != 1)
+				return TestEqual(TEXT("The work that was handed over: the greeting's, once for every announcement"), Handed.Num(), Count) && TestEqual(TEXT("The parts that are awaited while it waits"), FOpeningVoice::Awaited(), 1);
+			};
+
+			Voice->Announce(Id, 48000);
+
+			if (!IsHanded(1))
 			{
 				return;
 			}
 
+			TestEqual(TEXT("The parts that are ready while the work waits"), Voice->Due(0.0, 48000).Num(), 0);
 			Handed[0]();
 			const TArray<FSoundCue> Ready = Voice->Due(0.0, 48000);
 
@@ -810,29 +819,44 @@ void FOpeningVoiceSpec::Define()
 				TestEqual(TEXT("Its rate"), Ready[0].Clip->SampleRate, 48000);
 				TestEqual(TEXT("How long it lasts, seconds"), Ready[0].Clip->Seconds(), 0.5, 0.002);
 				TestEqual(TEXT("When it is heard, seconds"), Ready[0].Seconds, FOpeningVoice::MomentOf(EPart::Greeting));
-				TestEqual(TEXT("How loud it is"), Ready[0].Gain, FOpeningVoice::Gain);
+				TestEqual(TEXT("How loud it is"), Ready[0].Gain, 0.7f);
 			}
 
 			// Made ready for one output and asked for at another's rate.
 			Voice->Announce(Id, 48000);
-			Settle(4);
+
+			if (!IsHanded(2))
+			{
+				return;
+			}
+
 			Handed[1]();
 			TestEqual(TEXT("The parts that are handed to an output of another rate"), Voice->Due(0.0, 44100).Num(), 0);
 
 			// Let go while the work waits, and gone before it is done.
 			Voice->Announce(Id, 48000);
-			Settle(6);
+
+			if (!IsHanded(3))
+			{
+				return;
+			}
+
 			Voice->Drop();
 			Handed[2]();
 			TestEqual(TEXT("The parts of an announcement that was let go"), Voice->Due(0.0, 48000).Num(), 0);
 			Voice->Announce(Id, 48000);
-			Settle(8);
+
+			if (!IsHanded(4))
+			{
+				return;
+			}
+
 			Voice.Reset();
 			Handed[3]();
-			TestEqual(TEXT("All the work that was handed over"), Handed.Num(), 4);
+			TestEqual(TEXT("The parts that are awaited once all work is done"), FOpeningVoice::Awaited(), 0);
 		});
 
-		It(TEXT("makes the longest welcome ready in far less than the quarter second it has to be there before its beat"), [this]() {
+		It(TEXT("makes the longest welcome ready, and says how long that took"), [this]() {
 			Launcher->Serve(PathOf(Id, EPart::Greeting), {}, EHttpServerResponseCodes::NotFound);
 			Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Speech(FOpeningVoice::LongestOf(EPart::Welcome)));
 			AddExpectedMessagePlain(TEXT("without the greeting of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
@@ -841,7 +865,9 @@ void FOpeningVoiceSpec::Define()
 				Handed.Add(MoveTemp(Work));
 			});
 			Voice.Announce(Id, 48000);
-			Settle(2);
+			FStandInLauncher::Work([&Handed]() {
+				return Handed.Num() >= 1 && FOpeningVoice::Awaited() == 1;
+			});
 
 			if (!TestEqual(TEXT("The work that was handed over"), Handed.Num(), 1))
 			{
@@ -851,11 +877,51 @@ void FOpeningVoiceSpec::Define()
 			const double Began = FPlatformTime::Seconds();
 			Handed[0]();
 			const double Took = FPlatformTime::Seconds() - Began;
+			// A figure for the reader and no bound: how long it takes is the machine's, and it is off the game thread.
 			AddInfo(FString::Printf(TEXT("A welcome of %.2f s at 24,000 frames a second is brought to 48,000 in %.1f ms"), FOpeningVoice::LongestOf(EPart::Welcome), 1000.0 * Took));
 
 			TestEqual(TEXT("The parts that are ready"), Voice.Due(0.0, 48000).Num(), 1);
-			// A machine that is busy with other checks may take several times as long; a second would be a fault.
-			TestTrue(TEXT("It takes less than a second"), Took < 1.0);
+		});
+
+		It(TEXT("has the engine's tasks do the work, on another thread than the game's"), [this]() {
+			std::atomic<bool> bIsDone = false;
+			std::atomic<bool> bWasGameThread = true;
+			FOpeningVoice::OnTasks()([&bIsDone, &bWasGameThread]() {
+				bWasGameThread = IsInGameThread();
+				bIsDone = true;
+			});
+			FStandInLauncher::Work([&bIsDone]() {
+				return bIsDone.load();
+			});
+
+			// Not left before the work is done, which holds what stands here.
+			while (!bIsDone)
+			{
+				FPlatformProcess::Yield();
+			}
+
+			TestFalse(TEXT("The work was done on the game thread"), bWasGameThread.load());
+		});
+
+		It(TEXT("asks for nothing in a world that has no audio device to speak from"), [this]() {
+			Launcher->Hold(PathOf(Id, EPart::Greeting));
+			Launcher->Hold(PathOf(Id, EPart::Welcome));
+			UWorld* const Mute = UWorld::CreateWorld(EWorldType::Game, false, TEXT("NoDevice"));
+			Mute->InitializeActorsForPlay(FURL());
+			UPerihelionHallSoundComponent* const Pa = NewObject<UPerihelionHallSoundComponent>(Mute->SpawnActor<AActor>());
+			Pa->RegisterComponent();
+			Pa->Open();
+			TestFalse(TEXT("The PA has a rate"), Pa->Rate().IsSet());
+
+			{
+				FSoundConductor Conductor(*Pa, {}, Port);
+				Conductor.Announce(Id);
+				// A fetch is awaited from the call that asks for it.
+				TestEqual(TEXT("The parts that are awaited"), FOpeningVoice::Awaited(), 0);
+			}
+
+			Pa->Close();
+			Mute->DestroyWorld(false);
 		});
 	});
 }

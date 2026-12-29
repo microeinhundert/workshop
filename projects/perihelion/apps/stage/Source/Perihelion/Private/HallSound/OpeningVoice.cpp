@@ -35,6 +35,39 @@ namespace Perihelion
 	{
 	}
 
+	namespace
+	{
+		/**
+		 * How many parts are awaited, of every voice there is.
+		 */
+		std::atomic<int32> AwaitedParts = 0;
+	}
+
+	FOpeningVoice::FReady::FReady()
+	{
+		++AwaitedParts;
+	}
+
+	FOpeningVoice::FReady::~FReady()
+	{
+		if (!bIsThere)
+		{
+			--AwaitedParts;
+		}
+	}
+
+	void FOpeningVoice::FReady::Come(TValueOrError<TSharedRef<const FSoundClip>, FString>&& Result)
+	{
+		Outcome.Emplace(MoveTemp(Result));
+		bIsThere = true;
+		--AwaitedParts;
+	}
+
+	int32 FOpeningVoice::Awaited()
+	{
+		return AwaitedParts;
+	}
+
 	FOpeningVoice::FWorker FOpeningVoice::OnTasks()
 	{
 		return [](TUniqueFunction<void()>&& Work) {
@@ -81,15 +114,14 @@ namespace Perihelion
 		{
 			// Off the game thread: the best resampler takes long enough for a picture to stand still.
 			Worker([Ready, Clip = MakeShared<const FSoundClip>(Outcome.StealValue()), SampleRate]() {
-				Ready->Outcome.Emplace(MakeValue(SoundClips::AtRate(Clip, SampleRate)));
-				Ready->bIsThere = true;
+				Ready->Come(MakeValue(SoundClips::AtRate(Clip, SampleRate)));
 			});
 
 			return;
 		}
 
-		Ready->Outcome.Emplace(MakeError(Outcome.HasError() ? Outcome.StealError() : FString::Printf(TEXT("it lasts %.2f s, and the opening has room for %.2f s."), Outcome.GetValue().Seconds(), LongestOf(Part))));
-		Ready->bIsThere = true;
+		// To the hundredth of a millisecond, so a part that is one frame too long is seen to be.
+		Ready->Come(MakeError(Outcome.HasError() ? Outcome.StealError() : FString::Printf(TEXT("it lasts %.2f ms, and the opening has room for %.2f ms."), 1000.0 * Outcome.GetValue().Seconds(), 1000.0 * LongestOf(Part))));
 	}
 
 	void FOpeningVoice::Drop()

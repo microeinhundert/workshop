@@ -211,11 +211,10 @@ TOptional<double> UPerihelionHallSoundComponent::Heard() const
 
 TSharedRef<const Perihelion::FSoundCueSheet> UPerihelionHallSoundComponent::SheetAt(const int32 SampleRate)
 {
-	if (!Sheet || Sheet->SampleRate() != SampleRate)
+	// Made once for what is laid out: a device keeps its rate for as long as it lives, and a world its device.
+	if (!Sheet)
 	{
 		Sheet = MakeShared<const Perihelion::FSoundCueSheet>(Laid, SampleRate);
-		// What was laid over has the rate of the device before, and is not converted here.
-		Lift();
 	}
 
 	if (Over.IsEmpty())
