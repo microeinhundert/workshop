@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { MOST_LAYERS, ScreenGenerator, ScreenLayer } from '@microeinhundert/perihelion-remote-control';
 import { Array } from 'effect';
 import { Flag } from 'effect/cli';

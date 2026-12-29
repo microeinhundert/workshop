@@ -1,3 +1,5 @@
+// @public-surface: part of Perihelion's public surface, so a change here updates its docs in the same change.
+
 import { FlownIndex, Level, RailIndex, TrussHeight, TrussTiltDegrees } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
