@@ -3,16 +3,18 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { forgetSavedList, savedDigests } from '#src/shared/api/content-digests.ts';
+import { savedDigests } from '#src/shared/api/content-digests.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { runEngineExplained } from '#src/shared/api/engine-result.ts';
+import { runUnattended } from '#src/shared/api/engine-process.ts';
+import { explainedResult } from '#src/shared/api/engine-result.ts';
 import { generatorSteps } from '#src/shared/api/generator-steps.ts';
 import { keepContent } from '#src/shared/api/kept-content.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
+import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import type { UnattendedRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
 import { requireRegisteredSteps } from '#src/shared/model/generator-steps.ts';
 import { brokenMaterials } from '#src/shared/model/material-errors.ts';
@@ -84,12 +86,21 @@ const savedContent = Effect.fn('savedContent')(function* (stage: StageLayout) {
 
 /**
  * Runs the Generator once, cleanly, with no earlier run's list of saved files left to read for its own: fails with
- * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile.
+ * `MaterialsBroken`, which holds the compiler's errors, where it ends because materials do not compile, and with
+ * `ContentUnreadable`, naming the list and the cause, where an earlier run's list cannot be removed.
  */
-const runOnce = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout) {
-  yield* forgetSavedList(stage.savedList);
-  yield* runEngineExplained(run, brokenMaterials);
-});
+const runOnce = (run: UnattendedRun, stage: StageLayout) => {
+  return runUnattended(run, explainedResult(brokenMaterials)).pipe(
+    // The one error of the platform's that a run passes on as it is: that of the list it clears.
+    Effect.catchTag('PlatformError', (cause) => {
+      return Effect.fail(
+        ContentUnreadable.make({
+          message: `An earlier run's list of the files it saved, ${stage.savedList}, could not be removed before the run: ${cause.message}`,
+        }),
+      );
+    }),
+  );
+};
 
 /**
  * After a first run of the Generator, keeps a copy of what it saved below `Saved/`, runs it again and compares the
@@ -99,7 +110,7 @@ const runOnce = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout)
  * with `ContentNotReproducible`, naming every file whose bytes differ or that only one run saved and where the first
  * run's copy is, where the second run saved any otherwise or none at all.
  */
-const runAgain = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout) {
+const runAgain = Effect.fnUntraced(function* (run: UnattendedRun, stage: StageLayout) {
   const first = yield* savedContent(stage);
 
   yield* keepContent(stage.content, stage.firstRunContent);

@@ -9,29 +9,6 @@ import { CaptureIncomplete } from '#src/shared/model/capture-failures.ts';
 const SEQUENCE_FRAME_NAME = 'MovieFrame';
 
 /**
- * Removes the files and folders of an earlier capture under the
- * same names, so that what the next capture leaves is its own.
- */
-export const clearCaptureFiles = Effect.fn('clearCaptureFiles')(function* (folder: string, files: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  yield* Effect.forEach(
-    files,
-    (file) => {
-      return fileSystem.remove(path.join(folder, file), {
-        force: true,
-        recursive: true,
-      });
-    },
-    {
-      concurrency: 'unbounded',
-      discard: true,
-    },
-  );
-});
-
-/**
  * The verdict of a capture whose run exited with zero, from the files it left, since a zero exit alone does not prove
  * the capture wrote them (a run that fails exits with its own code before this is asked): fails with
  * `CaptureIncomplete` naming every file missing from the folder.

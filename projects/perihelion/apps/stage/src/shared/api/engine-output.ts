@@ -1,12 +1,12 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 
 /**
- * Removes the output folder of an earlier engine run, so that a run which writes nothing cannot pass on the old output.
+ * Removes a file or a folder an engine run wrote its results to; passes where there is none.
  */
-export const clearEngineOutput = Effect.fn('clearEngineOutput')(function* (folder: string) {
+export const clearEngineOutput = Effect.fn('clearEngineOutput')(function* (output: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  yield* fileSystem.remove(folder, {
+  yield* fileSystem.remove(output, {
     force: true,
     recursive: true,
   });

@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, Schema, String } from 'effect';
 
 import { keepingResponseFiles } from '#src/shared/api/build-files.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { runTool } from '#src/shared/api/engine-process.ts';
 import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, dependencyFileOf, isProjectSource } from '#src/shared/model/compile-database.ts';
 import { compileDatabaseRun } from '#src/shared/model/engine-runs.ts';
 import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/shared/model/lint-failures.ts';
@@ -199,7 +199,7 @@ const writeAnalysisDatabase = Effect.fnUntraced(function* (database: string, ana
  * clang-tidy cannot read a unit whose header has a line more or less than it had then.
  */
 export const renewReflection = Effect.fn('renewReflection')(function* (engine: UnrealEngine, stage: StageLayout) {
-  yield* runEngine(compileDatabaseRun(engine, stage)).pipe(keepingResponseFiles(stage.buildFiles));
+  yield* runTool(compileDatabaseRun(engine, stage)).pipe(keepingResponseFiles(stage.buildFiles));
 });
 
 /**
@@ -208,7 +208,7 @@ export const renewReflection = Effect.fn('renewReflection')(function* (engine: U
  * before those of the build take their place again ({@link keepingResponseFiles}).
  */
 const readCommands = Effect.fnUntraced(function* (engine: UnrealEngine, stage: StageLayout) {
-  yield* runEngine(compileDatabaseRun(engine, stage));
+  yield* runTool(compileDatabaseRun(engine, stage));
 
   const commands = yield* projectCommands(stage);
 

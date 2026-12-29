@@ -1,8 +1,8 @@
 import { Console, Effect, Option, Schema } from 'effect';
 
 import { REACH_COMMANDS, REACHES_START, ReachReport, requireReachReport } from '#src/features/comparison/model/reach-findings.ts';
-import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { runGameCleanly } from '#src/shared/api/game-run.ts';
+import { runUnattended } from '#src/shared/api/engine-process.ts';
+import { cleanGame } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import type { ConsoleSetting } from '#src/shared/model/console-setting.ts';
 import { commandedRun } from '#src/shared/model/engine-runs.ts';
@@ -58,7 +58,7 @@ export const compareReaches = Effect.fn('compareReaches')(function* () {
     title: 'The comparison',
   });
 
-  const log = yield* inEngineTurn(run.title, runGameCleanly(run));
+  const log = yield* runUnattended(run, cleanGame);
   const report = yield* Effect.fromResult(requireReachReport(log));
   const text = yield* encodeReport(report);
 

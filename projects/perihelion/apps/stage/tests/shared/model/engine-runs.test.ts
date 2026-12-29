@@ -28,10 +28,12 @@ describe('Engine runs', () => {
   it('buildRun builds the editor target for the Mac with the project, in the project, without the build accelerator’s server for remote helpers', () => {
     assert.deepStrictEqual(buildRun(STAND_IN_ENGINE, STAGE), {
       args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-WaitMutex', '-UBADisableRemote'],
+      clears: [],
       command: STAND_IN_ENGINE.buildScript,
       cwd: '/stage',
       deadline: Duration.infinity,
       environment: {},
+      kind: 'tool',
       title: 'The build',
     });
   });
@@ -39,10 +41,12 @@ describe('Engine runs', () => {
   it("compileDatabaseRun has the build tool write the editor target's compile database into the project's lint folder, waiting for another build", () => {
     assert.deepStrictEqual(compileDatabaseRun(STAND_IN_ENGINE, STAGE), {
       args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-Mode=GenerateClangDatabase', '-OutputDir=/stage/Intermediate/Lint', '-WaitMutex'],
+      clears: [],
       command: STAND_IN_ENGINE.buildScript,
       cwd: '/stage',
       deadline: Duration.minutes(30),
       environment: {},
+      kind: 'tool',
       title: 'The compile database',
     });
   });
@@ -50,7 +54,7 @@ describe('Engine runs', () => {
   it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK, listing the files it saves', () => {
     const run = generateRun(STAND_IN_ENGINE, STAGE, Option.none());
 
-    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600', '-SavedList=/stage/Saved/Generated.txt']);
+    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-run=PerihelionGenerate', '-AgentMode', '-SavedList=/stage/Saved/Generated.txt', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
     assert.strictEqual(run.command, STAND_IN_ENGINE.editorCommandLine);
     assert.deepStrictEqual(run.environment, {
       UE_SKIP_UBT_SDK_SETUP: '1',
@@ -100,10 +104,12 @@ describe('Engine runs', () => {
   it("mcpWaitRun waits for the editor's MCP server with the engine's own Python and client", () => {
     assert.deepStrictEqual(mcpWaitRun(STAND_IN_ENGINE, STAGE), {
       args: ['-I', STAND_IN_ENGINE.mcpClient, 'wait', '--port', '8111', '--seconds', '900'],
+      clears: [],
       command: STAND_IN_ENGINE.python,
       cwd: '/stage',
       deadline: Duration.infinity,
       environment: {},
+      kind: 'tool',
       title: 'The wait for the MCP server',
     });
   });
@@ -119,6 +125,7 @@ describe('Engine runs', () => {
     });
 
     assert.deepStrictEqual(mcpListRun(STAND_IN_ENGINE, STAGE, call).args, ['-I', STAND_IN_ENGINE.mcpClient, 'live', '--port', '8111', '--call', 'describe_toolsets', '--arguments', '{"toolsets":["editor"]}', '--out', '/stage/Saved/Mcp']);
+    assert.deepStrictEqual(mcpListRun(STAND_IN_ENGINE, STAGE, call).clears, [STAGE.mcpRecord]);
   });
 
   it('gameRun runs the game in a window of the resolution, with the Remote Control servers started', () => {

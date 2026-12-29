@@ -46,27 +46,6 @@ const digestsOf = Effect.fnUntraced(function* (folder: string, files: readonly s
 });
 
 /**
- * Removes an earlier run's list of the files it saved, before a run that writes its own: a run that
- * writes none then fails {@link savedDigests} rather than passing on the earlier run's. Fails with
- * `ContentUnreadable`, naming the list and the cause, where it is there and cannot be removed.
- */
-export const forgetSavedList = Effect.fn('forgetSavedList')(function* (list: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  yield* fileSystem
-    .remove(list, {
-      force: true,
-    })
-    .pipe(
-      Effect.mapError((cause) => {
-        return ContentUnreadable.make({
-          message: `An earlier run's list of the files it saved, ${list}, could not be removed before the run: ${cause.message}`,
-        });
-      }),
-    );
-});
-
-/**
  * The SHA-256 digest of every file a run of the Generator saved into `Content/`, by its path
  * below the folder, as the run's list names them (`-SavedList=`): a file an earlier run left
  * there is not among them. Fails with `ContentUnreadable`, naming the list or the folder and

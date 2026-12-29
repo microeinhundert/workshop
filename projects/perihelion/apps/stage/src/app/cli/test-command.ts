@@ -2,9 +2,9 @@ import { Console, Effect, type Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { inEngineTurn } from '#src/shared/api/engine-line.ts';
+import { runUnattended } from '#src/shared/api/engine-process.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { reportOfTests } from '#src/shared/lib/test-report.ts';
+import { reportIn } from '#src/shared/lib/test-report.ts';
 import { requireTestsPassed } from '#src/shared/model/automation-report.ts';
 import { counted } from '#src/shared/model/counted.ts';
 import { testRun } from '#src/shared/model/engine-runs.ts';
@@ -29,12 +29,11 @@ interface TestFlags {
 /**
  * Runs the project's Automation tests, every one or those under a name prefix, and passes on the report they wrote,
  * the one verdict on the Mac, where the engine ends with 0 whatever the tests did: fails with `AutomationTestsFailed`
- * where a test did not pass or none ran, and as `reportOfTests` does where the engine ended before it had written one.
+ * where a test did not pass or none ran, and as `reportIn` does where the engine ended before it had written one.
  */
 const test = Effect.fn('test')(function* ({ filter }: TestFlags) {
   const { engine, stage } = yield* builtStage;
-  const run = testRun(engine, stage, filter);
-  const report = yield* inEngineTurn(run.title, reportOfTests(run, stage));
+  const report = yield* runUnattended(testRun(engine, stage, filter), reportIn(stage.automationReport));
   const passed = yield* Effect.fromResult(requireTestsPassed(report, filter));
 
   yield* Console.log(`passed ${counted(passed, 'Automation test')}`);

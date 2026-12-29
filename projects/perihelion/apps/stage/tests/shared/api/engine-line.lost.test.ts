@@ -4,7 +4,7 @@ import { HANGING, LOST, printing, type ProcessAnswer, scriptedSpawner, signalled
 import { Array, Deferred, Effect, Fiber, Function, Option, pipe, Ref, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
+import { runAttended } from '#src/shared/api/engine-process.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
 import { filesIn } from '#tests/helpers/permit-requests.ts';
@@ -66,7 +66,7 @@ const leftAfter = Effect.fnUntraced(function* (answer: ProcessAnswer, isListed: 
   const { asked, begun, spawner } = yield* spawnerOf(answer, isListed);
 
   const run = Effect.flatMap(StageProject, (stageProject) => {
-    return runEngineInTurn(editorRun(STAND_IN_ENGINE, stageProject));
+    return runAttended(editorRun(STAND_IN_ENGINE, stageProject));
   }).pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
   const fiber = yield* Effect.forkChild(run);

@@ -43,6 +43,11 @@ export const EngineResult = Schema.Struct({
 export type EngineResult = typeof EngineResult.Type;
 
 /**
+ * Decodes the text of a result file.
+ */
+export const decodeEngineResult = Schema.decodeEffect(Schema.fromJsonString(EngineResult));
+
+/**
  * What the result file of a run that crashed says, the whole one and the short
  * one the engine writes before it (`WriteCrashRecordNoAlloc`, `RunResult.cpp`).
  */

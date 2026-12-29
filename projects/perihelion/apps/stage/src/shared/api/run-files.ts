@@ -2,7 +2,8 @@ import { ownProcessId } from '@microeinhundert/effect-kit';
 import { Array, DateTime, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, String } from 'effect';
 
 import { StageProject } from '#src/shared/api/stage-project.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import { decodeEngineResult } from '#src/shared/model/engine-result.ts';
+import type { UnattendedRun } from '#src/shared/model/engine-run.ts';
 import { RunFilesUnwritable } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -153,7 +154,7 @@ const pruneRunFiles = Effect.fnUntraced(function* (folder: string) {
  * the folder first, since the engine writes a crash's result file without making one, and removes the files of
  * the runs before the last fifty. Fails with `RunFilesUnwritable`, naming the folder, where it cannot be made.
  */
-export const runFilesOf = Effect.fn('runFilesOf')(function* (run: EngineRun) {
+export const runFilesOf = Effect.fn('runFilesOf')(function* (run: UnattendedRun) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { runFiles } = yield* StageProject;
@@ -185,7 +186,7 @@ export const runFilesOf = Effect.fn('runFilesOf')(function* (run: EngineRun) {
 /**
  * The run, writing its log and its result file where the given files are (`-ABSLOG=`, `-ResultFile=`).
  */
-export const writingInto = (run: EngineRun, files: RunFiles): EngineRun => {
+export const writingInto = (run: UnattendedRun, files: RunFiles): UnattendedRun => {
   return {
     ...run,
     args: [...run.args, `-ABSLOG=${files.log}`, `-ResultFile=${files.result}`],
@@ -195,11 +196,15 @@ export const writingInto = (run: EngineRun, files: RunFiles): EngineRun => {
 /**
  * Takes the markers out of a result file that has been read, nearly all of its 55 KB (one lists
  * every console variable set): nothing reads them there, and the run's log holds each as a `UE_RUN`
- * line. A file that cannot be written again stays as the engine wrote it, and fails no run.
+ * line. A file that is no result stays as the engine wrote it, since a failure sends its
+ * reader to it. Whatever goes wrong here fails no run.
  */
 export const dropMarkers = Effect.fn('dropMarkers')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const text = yield* fileSystem.readFileString(file);
+
+  yield* decodeEngineResult(text);
+
   const result = yield* decodeResultFile(text);
   const shortened = yield* encodeResultFile(Record.remove(result, MARKERS));
 

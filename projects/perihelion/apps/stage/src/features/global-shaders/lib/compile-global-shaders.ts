@@ -7,8 +7,8 @@ import { requireRegisteredShaders } from '#src/features/global-shaders/model/sha
 import { cppSourcesIn } from '#src/shared/api/cpp-sources.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
-import { runEngineExplained } from '#src/shared/api/engine-result.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import { type RunEnd, runUnattended } from '#src/shared/api/engine-process.ts';
+import { explainedResult } from '#src/shared/api/engine-result.ts';
 import { globalShadersRun } from '#src/shared/model/engine-runs.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
@@ -65,19 +65,13 @@ const checkCooked = Effect.fnUntraced(function* (folder: string, types: readonly
 });
 
 /**
- * Compiles the shaders of the types in the run's own turn, since every such run of the checkout writes the same folder:
- * empties it, runs the commandlet, checks what it left and, however that ends, empties it again.
+ * The proof of a run of the commandlet: that it is clean, and left a shader of every type in the folder.
  */
-const compileTypes = Effect.fnUntraced(
-  function* (run: EngineRun, folder: string, types: readonly string[]) {
-    yield* clearEngineOutput(folder);
-    yield* runEngineExplained(run, brokenShadersIn);
-    yield* checkCooked(folder, types);
-  },
-  (turn, _run, folder) => {
-    return Effect.ensuring(turn, Effect.ignore(clearEngineOutput(folder)));
-  },
-);
+const provenShaders = (folder: string, types: readonly string[]) => {
+  return (end: RunEnd) => {
+    return Effect.andThen(explainedResult(brokenShadersIn)(end), checkCooked(folder, types));
+  };
+};
 
 /**
  * Compiles the project's global shaders for the Mac with the engine's commandlet, which draws nothing, and passes on
@@ -90,7 +84,10 @@ export const compileGlobalShaders = Effect.fn('compileGlobalShaders')(function* 
   const types = yield* shaderTypes(stage);
   const run = globalShadersRun(engine, stage);
 
-  yield* inEngineTurn(run.title, compileTypes(run, stage.cookedShaders, types));
+  const compiled = runUnattended(run, provenShaders(stage.cookedShaders, types));
+
+  // The output goes in the same turn, since every such run of the checkout writes the same folder.
+  yield* inEngineTurn(run.title, Effect.ensuring(compiled, Effect.ignore(clearEngineOutput(stage.cookedShaders))));
 
   return Array.length(types);
 });

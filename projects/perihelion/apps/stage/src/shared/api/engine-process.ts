@@ -2,9 +2,13 @@ import { type ProcessLost, type ProcessNotStarted, type ProcessRun, type Process
 import { Duration, Effect, Function, Match, Option, pipe, PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { inEngineTurn } from '#src/shared/api/engine-line.ts';
+import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
 import { turnSwitch } from '#src/shared/api/left-engine.ts';
 import { CurrentTurn, noteProgram } from '#src/shared/api/permit-line.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import { dropMarkers, type RunFiles, runFilesOf, writingInto } from '#src/shared/api/run-files.ts';
+import type { BadEnd } from '#src/shared/model/bad-end.ts';
+import type { AttendedRun, EngineRun, ToolRun, UnattendedRun } from '#src/shared/model/engine-run.ts';
 import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -33,19 +37,17 @@ const engineCommand = (
 };
 
 /**
- * The process id of an engine run that ended, failing with `EngineRunFailed`,
- * which carries the program's exit code, where it did not end with 0.
+ * Fails with `EngineRunFailed`, which carries the program's exit
+ * code, where an engine run that ended did not end with 0.
  */
-const endedRun = (run: EngineRun) => {
-  return Effect.fnUntraced(function* ({ exitCode, pid }: ProcessRun) {
+const requireZeroExit = (run: EngineRun) => {
+  return Effect.fnUntraced(function* ({ exitCode }: ProcessRun) {
     if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
       return yield* EngineRunFailed.make({
         exitCode,
         message: `${run.title} ended with exit code ${exitCode}`,
       });
     }
-
-    return pid;
   });
 };
 
@@ -167,21 +169,105 @@ const noteUnfinished = ({ reason }: ProcessUnfinished) => {
 };
 
 /**
- * Runs an engine program in the terminal, its output passed through, to its end, noting to the turn it runs in whether
- * it saw that end (`noteProgram`). Fails with `EngineRunFailed`, which carries the program's exit code, where it does
- * not end with 0, with `EngineRunSignalled`, naming the signal, where a signal ends it, with `EngineRunTimedOut` where
- * it still runs at the run's deadline and is stopped, and with `EngineRunUnfinished`, naming the platform's reason,
- * where it cannot be started or its end cannot be observed; stopping the command stops the program. Answers the
- * program's process id, which names the result file of an agent-mode run.
+ * Clears what an earlier run left and runs an engine program in the terminal, its output passed through, to its end,
+ * noting to the turn it runs in whether it saw that end (`noteProgram`). Fails with `EngineRunFailed`, which carries
+ * the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a signal
+ * ends it, with `EngineRunTimedOut` where it still runs at the run's deadline and is stopped, with
+ * `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end cannot be observed, and
+ * with the platform's error, before it starts, where something cannot be cleared; stopping the command stops the
+ * program. It is not exported, so that no caller can leave out the turn or the proof a kind of run needs.
  */
-export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
+const runProgram = Effect.fnUntraced(function* (run: EngineRun) {
   const currentTurn = yield* CurrentTurn;
 
+  yield* Effect.forEach(run.clears, clearEngineOutput, {
+    concurrency: 'unbounded',
+    discard: true,
+  });
   yield* noteProgram(true);
 
   const ended = yield* runBoundedProcess(engineCommand(run, currentTurn), run.deadline).pipe(Effect.tapError(noteUnfinished), Effect.mapError(unfinishedRun(run)));
 
   yield* noteProgram(false);
+  yield* requireZeroExit(run)(ended);
+});
 
-  return yield* endedRun(run)(ended);
+/**
+ * Runs a tool of the engine's, which takes no turn, as {@link runProgram} does: an exit with 0 is its success.
+ */
+export const runTool = Effect.fn('runTool')(function* (run: ToolRun) {
+  yield* runProgram(run);
+});
+
+/**
+ * Runs the engine for the person who ends it, once it is its turn on the host's engine
+ * line ({@link inEngineTurn}), as {@link runProgram} does: an exit with 0 is its success.
+ */
+export const runAttended = Effect.fn('runAttended')(function* (run: AttendedRun) {
+  yield* inEngineTurn(run.title, runProgram(run));
+});
+
+/**
+ * How an unattended run ended: how it did not exit with 0, where it did not, the
+ * log and the result file it was given, and what it is called in a message.
+ */
+export interface RunEnd {
+  readonly badEnd: Option.Option<BadEnd>;
+  readonly files: RunFiles;
+  readonly title: string;
+}
+
+/**
+ * What proves that an unattended run succeeded, from how it ended and what it left:
+ * succeeds with what the command goes on with, and otherwise fails. A run that exits with
+ * 0 may still have failed, and one that does not may have done its work, so it reads both.
+ */
+type RunProof<Value, Failure, Requirements> = (end: RunEnd) => Effect.Effect<Value, Failure, Requirements>;
+
+/**
+ * Runs the engine to its end with a log and a result file of its own, whatever it ends with.
+ */
+const endOf = Effect.fnUntraced(function* (run: UnattendedRun) {
+  const files = yield* runFilesOf(run);
+  const badEnd = yield* runProgram(writingInto(run, files)).pipe(Effect.as(Option.none<BadEnd>()), Effect.catchTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut'], Effect.succeedSome));
+
+  const end: RunEnd = {
+    badEnd,
+    files,
+    title: run.title,
+  };
+
+  return end;
+});
+
+/**
+ * What the proof makes of a run's end. The result file of a run that exited with 0 loses its markers after it, which
+ * only the log keeps: not before, since a full disk may leave the file cut off as it is written again.
+ */
+const provenBy = <Value, Failure, Requirements>(proof: RunProof<Value, Failure, Requirements>) => {
+  return (end: RunEnd) => {
+    if (Option.isSome(end.badEnd)) {
+      return proof(end);
+    }
+
+    return Effect.ensuring(proof(end), dropMarkers(end.files.result));
+  };
+};
+
+/**
+ * Runs the engine with nobody at it and answers what the proof makes of it, all in one turn on the host's engine line,
+ * so that no other run writes the same files before they are read: in the turn it is called in, where there is one, as
+ * for runs that belong together, and otherwise in its own ({@link inEngineTurn}). Fails as the proof does, and, without
+ * asking it, with `EngineRunUnfinished` where the engine did not start or may still run, with `RunFilesUnwritable`
+ * where there is no folder for its log, and with the platform's error where an earlier run's results cannot be cleared.
+ */
+export const runUnattended = Effect.fn('runUnattended')(function* <Value, Failure, Requirements>(run: UnattendedRun, proof: RunProof<Value, Failure, Requirements>) {
+  const currentTurn = yield* CurrentTurn;
+  const proven = Effect.flatMap(endOf(run), provenBy(proof));
+
+  if (Option.isSome(currentTurn)) {
+    return yield* proven;
+  }
+
+  return yield* inEngineTurn(run.title, proven);
 });

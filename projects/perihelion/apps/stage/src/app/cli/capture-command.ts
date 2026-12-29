@@ -5,15 +5,14 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { clearCaptureFiles, verifyCaptureFiles, verifySequence } from '#src/shared/api/capture-files.ts';
+import { verifyCaptureFiles, verifySequence } from '#src/shared/api/capture-files.ts';
 import { completeRecord } from '#src/shared/api/capture-record.ts';
-import { inEngineTurn } from '#src/shared/api/engine-line.ts';
-import { runGameCleanly } from '#src/shared/api/game-run.ts';
+import { type RunEnd, runUnattended } from '#src/shared/api/engine-process.ts';
+import { cleanGame } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
 import { captureFiles, type CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { FrameRate, requireSequence, sequenceFolder } from '#src/shared/model/capture-sequence.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
 import { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -90,21 +89,21 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
 });
 
 /**
- * Runs a capture in place of an earlier one of its name, and records in the frame's record where and when it was taken,
- * the console variables the run set and the internal resolution it rendered at, once the run is clean and every file is
- * there: all in the run's own turn, since every capture of the name in the checkout writes the same files.
+ * The proof of a capture's run: that it is clean and left every file. Records in the frame's record where and when it
+ * was taken, the console variables the run set and the internal resolution it rendered at: still in the run's turn,
+ * since every capture of the name in the checkout writes the same files.
  */
-const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: string, request: CaptureRequest) {
-  const path = yield* Path.Path;
+const provenCapture = (captures: string, request: CaptureRequest) => {
+  return Effect.fnUntraced(function* (end: RunEnd) {
+    const path = yield* Path.Path;
 
-  yield* clearCaptureFiles(captures, [...captureFiles(request), sequenceFolder(request.name)]);
+    // The run's log names the size the stage's view rendered at, which the record takes.
+    const logged = yield* cleanGame(end);
 
-  // The run's log names the size the stage's view rendered at, which the record takes.
-  const logged = yield* runGameCleanly(run);
-
-  yield* verifyCapture(captures, request);
-  yield* completeRecord(path.join(captures, `${request.name}.json`), request, logged);
-});
+    yield* verifyCapture(captures, request);
+    yield* completeRecord(path.join(captures, `${request.name}.json`), request, logged);
+  });
+};
 
 /**
  * Captures one settled frame of the built stage and, where asked, its
@@ -113,9 +112,8 @@ const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: strin
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const request = yield* captureRequest(flags);
   const { engine, stage } = yield* builtStage;
-  const run = captureRun(engine, stage, request);
 
-  yield* inEngineTurn(run.title, takeCapture(run, stage.captures, request));
+  yield* runUnattended(captureRun(engine, stage, request), provenCapture(stage.captures, request));
   yield* printCaptured(stage.captures, request);
 });
 

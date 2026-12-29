@@ -6,7 +6,7 @@ import { Array, Duration, Effect, Fiber, FileSystem, Function, pipe, Ref, String
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
+import { runAttended } from '#src/shared/api/engine-process.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
@@ -38,7 +38,7 @@ const editorBehindCapture = Effect.fnUntraced(function* (process: number) {
     process,
   });
 
-  return yield* runEngineInTurn(editorRun(STAND_IN_ENGINE, stageProject));
+  return yield* runAttended(editorRun(STAND_IN_ENGINE, stageProject));
 });
 
 layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {

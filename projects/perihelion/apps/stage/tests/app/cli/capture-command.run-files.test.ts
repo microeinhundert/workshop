@@ -137,4 +137,25 @@ layer(NodeServices.layer, {
       });
     });
   });
+
+  it.effect('capture leaves a result file that is no result as the engine wrote it, since the failure names it', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const unreadable = '{"schema": 1, "reason": "ok", "markers": []}';
+
+      const { project, result } = yield* runStage(
+        ['capture'],
+        withCapture({
+          result: unreadable,
+        }),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const stem = yield* runFilesStem(project, 'capture');
+      const text = yield* fileSystem.readFileString(`${stem}.result.json`);
+
+      assert.include(failure.message, `The engine left no readable result file ${stem}.result.json: `);
+      assert.strictEqual(text, unreadable);
+    });
+  });
 });
