@@ -1,6 +1,7 @@
 import { Array, Function, Number, Option, Order, pipe, Predicate, Result, String } from 'effect';
 
 import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
+import { pinnedInstalls } from '#src/shared/model/install-commands.ts';
 
 /**
  * A version as its numbers.
@@ -118,11 +119,24 @@ const mentionsOf = (text: string, name: string): readonly VersionMention[] => {
 };
 
 /**
- * Every version of the documented package a text names that the covered release is not, one problem each: an install
- * command or a dependency that would get another version than the one the docs describe. A dist-tag (`@latest`,
- * `@next`) names no version and passes.
+ * Every line with an install command of the package that does not name the covered version exactly, one problem each:
+ * the lines a release's stamp would change.
  */
-export const versionMentions = (text: string, covered: CoveredRelease): readonly string[] => {
+const unpinnedInstalls = (text: string, covered: CoveredRelease) => {
+  return Array.filterMap(String.split(text, '\n'), (line) => {
+    if (pinnedInstalls(line, covered) === line) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`${String.trim(line)} installs ${covered.package} without naming the ${covered.version} the docs describe`);
+  });
+};
+
+/**
+ * What a text names of other versions than the covered one: a command run with `npx` or a dependency that would get
+ * another version. A dist-tag (`@next`) or a range that takes the covered version passes.
+ */
+const otherVersions = (text: string, covered: CoveredRelease): readonly string[] => {
   return Option.match(numbersOf(covered.version), {
     onNone: () => {
       return [`the docs describe ${covered.package}@${covered.version}, which is no release`];
@@ -139,4 +153,13 @@ export const versionMentions = (text: string, covered: CoveredRelease): readonly
       });
     },
   });
+};
+
+/**
+ * What a text of the docs says of the documented package that the covered release is not: each install command that
+ * does not name exactly the version the docs describe (none, a range or a dist-tag included), and each command run with
+ * `npx` or dependency that would get another version.
+ */
+export const versionMentions = (text: string, covered: CoveredRelease): readonly string[] => {
+  return [...unpinnedInstalls(text, covered), ...otherVersions(text, covered)];
 };

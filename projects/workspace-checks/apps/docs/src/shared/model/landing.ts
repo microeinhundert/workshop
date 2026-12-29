@@ -53,7 +53,7 @@ export const DEMO_BAND: DocsBand = {
  * The command that installs workspace-checks, and the guide to read first.
  */
 export const INSTALL: DocsInstall = {
-  command: 'npm install --save-dev @microeinhundert/workspace-checks',
+  command: 'npm install --save-dev @microeinhundert/workspace-checks@0.2.2',
   guide: {
     label: 'Read the getting started guide',
     to: `${DOCS_ROUTE}/getting-started`,

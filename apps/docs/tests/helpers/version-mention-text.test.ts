@@ -37,11 +37,29 @@ describe('versionMentions', () => {
     `;
 
     assert.deepStrictEqual(versionMentions(text, COVERED), [
+      'npm install -D @acme/widgets@1.3.0 installs @acme/widgets without naming the 1.4.2 the docs describe',
       '@acme/widgets@1.3.0 names a version other than the 1.4.2 the docs describe',
       '@acme/widgets@2 names a version other than the 1.4.2 the docs describe',
       '"@acme/widgets": "^1.5.0" names a version other than the 1.4.2 the docs describe',
       '"@acme/widgets": "~1.3.9" names a version other than the 1.4.2 the docs describe',
       '"@acme/widgets": "0.9.0" names a version other than the 1.4.2 the docs describe',
+    ]);
+  });
+
+  it('reports an install command that names no version, a dist-tag or a range, of any package manager, in a block or in a sentence', () => {
+    const text = unindent`
+      npm install --save-dev @acme/widgets
+      pnpm add -D @acme/widgets@latest
+      yarn add @acme/widgets@^1.4.0
+      Run \`bun add @acme/widgets@1.4\` in the plugin folder.
+      Its \`next\` channel is \`@acme/widgets@next\`.
+    `;
+
+    assert.deepStrictEqual(versionMentions(text, COVERED), [
+      'npm install --save-dev @acme/widgets installs @acme/widgets without naming the 1.4.2 the docs describe',
+      'pnpm add -D @acme/widgets@latest installs @acme/widgets without naming the 1.4.2 the docs describe',
+      'yarn add @acme/widgets@^1.4.0 installs @acme/widgets without naming the 1.4.2 the docs describe',
+      'Run `bun add @acme/widgets@1.4` in the plugin folder. installs @acme/widgets without naming the 1.4.2 the docs describe',
     ]);
   });
 

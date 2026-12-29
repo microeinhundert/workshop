@@ -29,6 +29,21 @@ const manifestVersion = Effect.fn('manifestVersion')(function* (root: string, na
 });
 
 /**
+ * The release of the named package in the repository at `root`: the version its manifest has there. Fails where no
+ * workspace has that name or its manifest has no version.
+ */
+export const releaseNamed = Effect.fn('releaseNamed')(function* (root: string, name: string) {
+  const version = yield* manifestVersion(root, name);
+
+  const release: CoveredRelease = {
+    package: name,
+    version,
+  };
+
+  return release;
+});
+
+/**
  * The release the docs of a project describe, read from the checkout they are built from: the package its profile
  * names, at the version that package's manifest has in the repository at `root`. None for a project whose profile names
  * no package. Every part of a build that shows the version (the pages, the metadata the landing page reads) reads it
@@ -41,10 +56,7 @@ export const coveredRelease = Effect.fn('coveredRelease')(function* (root: strin
     return Option.none<CoveredRelease>();
   }
 
-  const version = yield* manifestVersion(root, name.value);
+  const release = yield* releaseNamed(root, name.value);
 
-  return Option.some<CoveredRelease>({
-    package: name.value,
-    version,
-  });
+  return Option.some(release);
 });

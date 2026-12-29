@@ -40,7 +40,9 @@ layer(NodeServices.layer)('versionMentionsIn', (it) => {
         app,
       );
 
-      assert.deepStrictEqual(problems, [`${path.join(app, 'content', 'install.mdx')}: @acme/widgets@1.3.0 names a version other than the 1.4.2 the docs describe`]);
+      const page = path.join(app, 'content', 'install.mdx');
+
+      assert.deepStrictEqual(problems, [`${page}: npm install -D @acme/widgets@1.3.0 installs @acme/widgets without naming the 1.4.2 the docs describe`, `${page}: @acme/widgets@1.3.0 names a version other than the 1.4.2 the docs describe`]);
     });
   });
 

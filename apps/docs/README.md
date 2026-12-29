@@ -108,7 +108,13 @@ The docs of a package describe the version an install gets: the one npm's `lates
 - **No answer.** Where the registry cannot be reached, or records no commit for `latest`, the deployment stops and names the package, so the site never shows a version nobody checked.
 - **A new release.** The site `follows` every documented package (`release.config.ts`), so a release of one releases the site, which builds its docs from the new commit.
 - **Drift.** `npm run -s docs-drift --prefix apps/docs` compares the `releases.json` of the site online (`--site`, the Pages address by default) with npm's `latest`, and fails naming each sub-site that describes another version. The workflow `docs-drift.yml` runs it every day.
-- **Pages.** `versionMentionsIn(profile, folders)` holds the pages and examples to the covered version (below).
+- **Install commands.** Every install command of the package names the covered version exactly. The package's `version` script, which the release pull request runs once the manifest has the new version, runs the docs app's `stamp-version` script:
+
+  ```sh
+  node ../../../../apps/docs/src/app/cli.ts stamp @acme/widgets content examples src ../../packages/widgets/README.md
+  ```
+
+  It rewrites each `npm install`, `npm i`, `pnpm add`, `yarn add` or `bun add` of the package in those files and folders to `@acme/widgets@<version>`, whatever it named before, so a page can be written without the number. `versionMentionsIn(profile, paths)` holds the same files to it (below).
 
 ### Another part of the site
 
@@ -143,7 +149,7 @@ Its `build` script writes the pages to `dist/pages/`, with relative links, since
 | `configurationKeyProblems(schema, text)` (`./generators`)                                               | For a project's tests: each key path in a hand-written page that the Schema does not have.                                                                                                                                                                                                                                          |
 | `decodeCommandLineReference`, `commandLinePage`, `commandLineProblems`, `flagForms` (`./generators`)    | A command-line reference page from the commands an `effect/cli` tool prints as JSON (a flag that is on by default is shown with the form that turns it off), and for a project's tests each command or flag a page shows that the tool lacks, and the forms a flag is written in (its negated one too, which the JSON names).       |
 | `internalMentionsIn(publishedPackage, folders)` (`./testing`)                                           | For the docs of a published package, which people outside the monorepo read: one problem per other workspace of the repository, or real path into it (an example path no workspace has, such as `packages/ui`, is no mention), that the pages, examples or built site name.                                                         |
-| `versionMentionsIn(profile, folders)` (`./testing`)                                                     | For the docs of a published package: one problem per install command, `npx` run or dependency in the pages or examples that names a version of the package other than the one the docs cover. A dist-tag (`@latest`) names no version and passes.                                                                                   |
+| `versionMentionsIn(profile, paths)` (`./testing`)                                                       | For the docs of a published package, in the files and folders given: one problem per install command of the package that does not name exactly the version the docs cover (none, a range or a dist-tag included), and per `npx` run or dependency that names another version. A dist-tag passes outside an install command.         |
 | `builtSiteOf(app)` (`./testing`)                                                                        | The built site of a docs app, failing with the build command to run when there is none or it has no index page, or when a file of the app's `content/`, `examples/` or `src/`, or of the shell's `src/`, is not the one it was built from. A change to a configuration file of either, or to an installed package, it does not see. |
 
 ## Limits

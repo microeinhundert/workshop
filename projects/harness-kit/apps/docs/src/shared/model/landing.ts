@@ -53,7 +53,7 @@ export const DEMO_BAND: DocsBand = {
  * command needs no configuration.
  */
 export const INSTALL: DocsInstall = {
-  command: 'npm install --save-dev @microeinhundert/harness-kit',
+  command: 'npm install --save-dev @microeinhundert/harness-kit@2.0.0',
   guide: {
     label: 'Read the installation guide',
     to: `${DOCS_ROUTE}/getting-started/installation`,

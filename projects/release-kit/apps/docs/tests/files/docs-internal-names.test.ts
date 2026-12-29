@@ -17,12 +17,14 @@ layer(NodeServices.layer)('The docs as they are written', (it) => {
     });
   });
 
-  it.effect('install and run no version of release-kit other than the one they describe, in a page or an example', () => {
+  it.effect('install exactly the version of release-kit they describe, and run no other, in a page, an example, the landing page or the README', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const app = path.resolve(import.meta.dirname, '..', '..');
+      const readme = path.resolve(app, '..', '..', 'packages', 'release-kit', 'README.md');
 
-      const problems = yield* versionMentionsIn(PROFILE, [path.join(app, 'content'), path.join(app, 'examples')]);
+      // The files the package's `version` script stamps (`stamp-version` in this app's manifest).
+      const problems = yield* versionMentionsIn(PROFILE, [path.join(app, 'content'), path.join(app, 'examples'), path.join(app, 'src'), readme]);
 
       assert.deepStrictEqual(problems, []);
     });

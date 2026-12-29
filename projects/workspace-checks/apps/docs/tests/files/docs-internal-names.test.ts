@@ -17,12 +17,14 @@ layer(NodeServices.layer)('The docs as they are written', (it) => {
     });
   });
 
-  it.effect('install and run no version of workspace-checks other than the one they describe, in a page or an example', () => {
+  it.effect('install exactly the version of workspace-checks they describe, and run no other, in a page, an example, the landing page or a README', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const app = path.resolve(import.meta.dirname, '..', '..');
+      const kit = path.resolve(app, '..', '..', 'packages', 'workspace-checks');
 
-      const problems = yield* versionMentionsIn(PROFILE, [path.join(app, 'content'), path.join(app, 'examples')]);
+      // The files the package's `version` script stamps (`stamp-version` in this app's manifest).
+      const problems = yield* versionMentionsIn(PROFILE, [path.join(app, 'content'), path.join(app, 'examples'), path.join(app, 'src'), path.join(kit, 'README.md'), path.join(kit, 'tooling', 'pack', 'npm-readme.md')]);
 
       assert.deepStrictEqual(problems, []);
     });
