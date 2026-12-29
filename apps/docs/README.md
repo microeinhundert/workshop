@@ -2,7 +2,7 @@
 
 This app is the docs shell. It uses [fumadocs](https://fumadocs.dev) on React Router and Vite, and prerenders static HTML with a static search index. The app is private.
 
-- It contains what is the same for the docs of every project: routing, layout, search, page metadata, the files for search engines and coding agents, and the checks of a built site.
+- It contains what is the same for the docs of every project: routing, layout, search, page metadata, the files for coding agents, and the checks of a built site.
 - Its assembler joins the sub-sites of the projects and the other parts of the site for GitHub Pages.
 
 The shell names no project. It finds the docs of a project by the folder `projects/<project>/apps/docs/`.
@@ -87,6 +87,10 @@ The docs of a package describe the version that npm's `latest` names. The `packa
   ```
 
   Write the command without a version, and the script adds it. `versionMentionsIn(profile, paths)` of `@microeinhundert/docs/testing` reports each install command that names no version or another one.
+
+### Search engines
+
+No search engine may list a page of the site. The assembler writes `<meta name="robots" content="noindex">` into every `.html` file that it deploys, and it fails if a page has no `<head>`. A build adds nothing for this. A search engine can still list the other files, such as `llms.txt`, because GitHub Pages sets no header for them.
 
 ### Another part of the site
 

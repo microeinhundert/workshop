@@ -47,9 +47,9 @@ interface FlatTable {
 const NUMBERED_TABLES: readonly NumberedTable[] = [
   {
     documentation: [
-      'The fewest arguments that make a call of a helper data-first, by module and by that number: the widest data-last',
-      'overload takes fewer arguments, or the `dual` of the helper asks for that many. `Option.getOrElse(maybe, f)` passes 2,',
-      '`Option.getOrElse(f)` is its data-last form.',
+      'The fewest arguments that make a call of a helper data-first, by module and by that number:',
+      'the widest data-last overload takes fewer arguments, or the `dual` of the helper asks for that',
+      'many. `Option.getOrElse(maybe, f)` passes 2, `Option.getOrElse(f)` is its data-last form.',
     ],
     name: 'DUAL_THRESHOLD_NAMES',
     pick: (helper) => {
@@ -63,21 +63,21 @@ const NUMBERED_TABLES: readonly NumberedTable[] = [
  */
 const FLAT_TABLES: readonly FlatTable[] = [
   {
-    documentation: ['The helpers that take their configuration first and return a `dual`, by module: `Option.containsWith(equivalence)` returns a', 'function that takes its data first or last.'],
+    documentation: ['The helpers that take their configuration first and return a `dual`, by module:', '`Option.containsWith(equivalence)` returns a function that takes its data first or last.'],
     keep: (helper) => {
       return helper.configured;
     },
     name: 'CONFIGURED_DUAL_NAMES',
   },
   {
-    documentation: ['The helpers whose data-first form takes the data first and whose data-last form never takes a `pipe` there, by module: a', 'call with a `pipe` as its first argument is data-first.'],
+    documentation: ['The helpers whose data-first form takes the data first and whose data-last form never', 'takes a `pipe` there, by module: a call with a `pipe` as its first argument is data-first.'],
     keep: (helper) => {
       return helper.firstArgument;
     },
     name: 'FIRST_ARGUMENT_NAMES',
   },
   {
-    documentation: ['The helpers whose one required argument is their data, by module, so a bare reference is a `pipe` step:', '`pipe(value, String.trimEnd)`.'],
+    documentation: ['The helpers whose one required argument is their data, by module, so', 'a bare reference is a `pipe` step: `pipe(value, String.trimEnd)`.'],
     keep: (helper) => {
       return helper.unary;
     },

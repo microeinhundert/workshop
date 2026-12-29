@@ -240,10 +240,10 @@ layer(standInRegistry)('releasedBuilds', (it) => {
           version: '1.4.0',
         }),
       });
-      assert.deepStrictEqual(beta.page, Option.some('<html>Beta</html>'));
+      assert.deepStrictEqual(beta.page, Option.some('<html><head><title>Beta</title></head></html>'));
       assert.isTrue(Option.isNone(gamma.page));
       assert.deepStrictEqual(delta, {
-        page: Option.some('<html>Delta</html>'),
+        page: Option.some('<html><head><title>Delta</title></head></html>'),
         release: Option.none(),
       });
       assert.deepStrictEqual(report, [`alpha: @acme/alpha@1.4.0, built from ${OLDER_COMMIT}`, 'beta: @acme/beta@2.0.0, built from this checkout', 'gamma: left out, since npm holds no release of @acme/gamma']);
@@ -265,7 +265,7 @@ layer(standInRegistry)('releasedBuilds', (it) => {
 
       assert.strictEqual(failure._tag, 'ReleaseBuildFailed');
       assert.include(failure.message, 'wrote no pages or no project.json to projects/alpha/apps/docs/dist');
-      assert.deepStrictEqual(alpha.page, Option.some('<html>Alpha</html>'));
+      assert.deepStrictEqual(alpha.page, Option.some('<html><head><title>Alpha</title></head></html>'));
     });
   });
 

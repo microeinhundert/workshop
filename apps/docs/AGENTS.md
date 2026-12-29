@@ -55,6 +55,10 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 
 The suites run against the fixture project and the fixture base, so they need no project's build. A test of the registry, of the site online or of a release commit reaches no live service: it answers from a stand-in on the loopback address. The suites of a built sub-site run in each project's own tests and need Chromium.
 
+## Search engines
+
+No page of the site may be listed by a search engine. `keepOutOfSearch` (`src/app/cli/no-index.ts`) writes the `noindex` into every `.html` file of the assembled deployment, and nowhere else is it written: a sub-site is built from the commit of its release, by the shell of that commit, so a tag in the shell's own head would be missing there. Add no `robots.txt`, which would keep crawlers from reading it, and no sitemap.
+
 ## The typeface
 
 Every page is set in Schibsted Grotesk (SIL Open Font License 1.1), self-hosted from [`@microeinhundert/site-look`](../../packages/site-look/README.md).

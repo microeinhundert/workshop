@@ -1,4 +1,4 @@
-import { Array, String } from 'effect';
+import { String } from 'effect';
 import type { MetaDescriptor } from 'react-router';
 import { DOCS_TITLE, SITE_URL, SOCIAL_CARD_ALT } from 'virtual:docs-site';
 
@@ -109,14 +109,3 @@ export const NOT_FOUND_TITLE = `Not found | ${DOCS_TITLE}`;
  * The title of the page in place of one that failed to load.
  */
 export const NOT_LOADED_TITLE = `Not loaded | ${DOCS_TITLE}`;
-
-/**
- * The sitemap of the given pages, by their paths below the site's base, for search engines.
- */
-export const sitemap = (paths: readonly string[]) => {
-  const entries = Array.map(paths, (path) => {
-    return `<url><loc>${pageUrl(path)}</loc></url>\n`;
-  });
-
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.join(entries, '')}</urlset>\n`;
-};

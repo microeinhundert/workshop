@@ -9,7 +9,7 @@ const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
 
 /**
  * The origin GitHub Pages serves the docs at, the repository's custom domain, which the absolute URLs of canonical
- * links, Open Graph tags, sitemaps and the files for agents start with.
+ * links, Open Graph tags and the files for agents start with.
  */
 export const PAGES_ORIGIN = 'https://microeinhundert.com';
 

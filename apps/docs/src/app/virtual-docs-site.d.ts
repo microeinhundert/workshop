@@ -36,8 +36,8 @@ declare module 'virtual:docs-site' {
   export const SITE_BASE: string;
 
   /**
-   * The absolute URL the sub-site is served at, which a page's canonical URL,
-   * its Open Graph tags, the sitemap and the files for agents start with.
+   * The absolute URL the sub-site is served at, which a page's canonical
+   * URL, its Open Graph tags and the files for agents start with.
    */
   export const SITE_URL: string;
 

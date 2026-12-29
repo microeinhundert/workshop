@@ -67,7 +67,7 @@ What nearly every change needs is below. Four topics have a file of their own, i
 
 ### Names that clash
 
-- Modules that must export one name (every React Router route module exports `loader`) are handed out through a barrel as one named wrapper function per module (`sitemapLoader` in `apps/docs/tests/helpers/loaders/sitemap.ts`), since lint bars renamed exports and namespace imports.
+- Modules that must export one name (every React Router route module exports `loader`) are handed out through a barrel as one named wrapper function per module (`llmsFullLoader` in `apps/docs/tests/helpers/loaders/llms-full.ts`), since lint bars renamed exports and namespace imports.
 - A wrapper of a kit component whose natural name clashes with the kit's own keeps its module's head and adds a word for its role.
 
 ## Types and data

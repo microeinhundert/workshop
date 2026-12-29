@@ -40,19 +40,14 @@ const pageTags = (url: string) => {
 interface ListingFiles {
   readonly full: string;
   readonly index: string;
-  readonly sitemap: string;
 }
 
 /**
- * The files of the three that list the pages and leave out the page at the URL: the sitemap by its absolute URL,
- * `llms.txt` by the link to the page's Markdown, and `llms-full.txt` by the page's title.
+ * The files of the two that list the pages and leave out the page at the URL: `llms.txt`
+ * by the link to the page's Markdown, and `llms-full.txt` by the page's title.
  */
 const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
-  const listed = [
-    Tuple.make('sitemap.xml', pipe(files.sitemap, String.includes(`<loc>${pipe(SITE_URL, String.slice(0, -1))}${url}</loc>`))),
-    Tuple.make('llms.txt', pipe(files.index, String.includes(String.concat(`(${SITE_URL}`, `${pipe(markdownUrl(url), String.slice(1))})`)))),
-    Tuple.make('llms-full.txt', pipe(files.full, String.includes(`# ${title}`))),
-  ];
+  const listed = [Tuple.make('llms.txt', pipe(files.index, String.includes(String.concat(`(${SITE_URL}`, `${pipe(markdownUrl(url), String.slice(1))})`)))), Tuple.make('llms-full.txt', pipe(files.full, String.includes(`# ${title}`)))];
 
   return Array.filterMap(listed, ([file, present]) => {
     if (present) {
@@ -64,12 +59,12 @@ const missingFromFiles = (url: string, title: string, files: ListingFiles) => {
 };
 
 /**
- * Registers the suite that checks what search engines, link previews and coding agents read
- * of the built sub-site: every page's head, the social card, the sitemap, `llms.txt`,
- * `llms-full.txt` and each page's Markdown: every page the docs source lists must be built.
+ * Registers the suite that checks what link previews and coding agents read of the
+ * built sub-site: every page's head, the social card, `llms.txt`, `llms-full.txt`
+ * and each page's Markdown: every page the docs source lists must be built.
  */
 export const discoverySuite = () => {
-  layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link previews and agents', (it) => {
+  layer(builtSiteLayer)('The site built for GitHub Pages, for link previews and agents', (it) => {
     it.effect('gives every page a description, Open Graph tags and its canonical URL on GitHub Pages', () => {
       return Effect.gen(function* () {
         const missing = yield* Effect.forEach(
@@ -114,17 +109,15 @@ export const discoverySuite = () => {
       });
     });
 
-    it.effect('serves a sitemap of every page and, for coding agents, llms.txt, llms-full.txt and the Markdown each page links', () => {
+    it.effect('serves coding agents every page in llms.txt, by the link to its Markdown, and in llms-full.txt', () => {
       return Effect.gen(function* () {
         const pages = docsSource.getPages();
-        const sitemap = yield* servedText('sitemap.xml');
         const index = yield* servedText('llms.txt');
         const full = yield* servedText('llms-full.txt');
 
         const files: ListingFiles = {
           full,
           index,
-          sitemap,
         };
 
         const missing = Array.filter(pages, (page) => {

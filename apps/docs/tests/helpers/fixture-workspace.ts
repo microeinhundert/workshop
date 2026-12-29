@@ -34,8 +34,7 @@ export const writeApp = Effect.fn('writeApp')(function* (root: string, app: Fixt
 
   const pages: FileTree = app.pages
     ? {
-        [`${folder}/dist/pages/index.html`]: `<html>${app.title}</html>`,
-        [`${folder}/dist/pages/sitemap.xml`]: '<urlset/>',
+        [`${folder}/dist/pages/index.html`]: `<html><head><title>${app.title}</title></head></html>`,
       }
     : {};
 
