@@ -43,6 +43,7 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `refactor-tests`                | [marekkirejczyk/skills](https://github.com/marekkirejczyk/skills) `skills/refactor-tests`                        | latest    | MIT        |
 | `formal-verification`           | [mattzcarey/everystate](https://github.com/mattzcarey/everystate) `skills/formal-verification`                   | `v0.4.2`  | MIT        |
 | `writing-user-docs`             | [callstackincubator/agent-skills](https://github.com/callstackincubator/agent-skills) `skills/writing-user-docs` | latest    | MIT        |
+| `better-microcopy`              | [rileycx/better-microcopy](https://github.com/rileycx/better-microcopy) `skills/better-microcopy`                | latest    | 0BSD       |
 | `component-docs`                | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/component-docs`                              | `v11.1.0` | MIT        |
 | `storybook-setup`               | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-setup`                             | `v11.1.0` | MIT        |
 | `storybook-upgrade`             | [storybookjs/skills](https://github.com/storybookjs/skills) `skills/storybook-upgrade`                           | `v11.1.0` | MIT        |

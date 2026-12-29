@@ -7,6 +7,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "better-microcopy": {
+      "commit": "f9b2acd00367720aee73ebc77cc2619f1fd75f0e",
+      "computedHash": "dd0266779def85be39507544fd7849790219e6755e0eb95807f96308a570985c",
+      "skillPath": "skills/better-microcopy/SKILL.md",
+      "source": "rileycx/better-microcopy",
+      "sourceType": "github"
+    },
     "codebase-design": {
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
