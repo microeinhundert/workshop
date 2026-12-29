@@ -4,6 +4,8 @@
 
 A bench draws, so it waits for the owner's word ([The GPU](../../AGENTS.md#the-gpu)).
 
+Every GPU time in Perihelion's pages, ADRs and comments up to 29 December 2026, and what this page says of how they behave, was read on macOS 15. The Mac runs macOS 27 since, where none has been read again yet (#3448, [the baseline on macOS 27](../research/macos-27-baseline.md#what-the-gpu-draws-not-taken-again)): compare a new time with a new one, never with one of those.
+
 - **GPU times.** GPU times on the M2 Max vary by up to two times between runs minutes apart, all passes alike, so times of two runs do not compare: `npm run unreal:bench -- --time 40 --variant base --variant Perihelion.Crowd.Show=0` compares variants of the settings in one run, and is the way to say what a setting costs.
   - **The bench.** It alternates the variants (`base`, the stage as the run began, or console variables set to numbers, as `--set` takes them, joined by commas) for `--seconds` each over `--rounds`, after one round in which the game starts, and prints as JSON the median frame time, GPU total and every GPU pass of each. A difference counts where it is larger than what the `rounds` of each variant lie between; name `base` twice to see how large a difference nothing makes. A variable the engine did not set, as a misspelt one, fails with `BenchSettingUnset`.
   - **Compare on a held moment.** With `--playing` the show runs on while the variants take turns, so each variant plays other seconds of the show's 90, and a difference can be the show's and not the setting's; the bench does not say so. Leave `--playing` out to compare what a setting costs, and name `base` twice where you need it.

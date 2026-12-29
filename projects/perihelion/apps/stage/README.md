@@ -49,7 +49,7 @@ Every command is a script of the workspace; `npm run <script> -- --help` lists i
 
 Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture` and `unreal:bench` give up after an hour, or after ten minutes without progress, and `unreal:lint` gives the build tool half an hour to write the compile database and clang-tidy ten minutes per translation unit. `unreal:lint` takes no turn on the engine line (below): it starts no `UnrealEditor`, and the build tool waits for any other with `-WaitMutex`. It leaves the build's own files as they were, so an `unreal:build` after it compiles only what has changed.
 
-Every `unreal:*` command and `compare:reaches` ends with how long it ran, on standard error and in one form: `unreal:lint ran for 11m 3s.` The time holds the wait on the engine line, which the command tells apart above it.
+Every `unreal:*` command and `compare:reaches` ends with how long it ran, on standard error and in one form: `unreal:lint ran for 13m 54s.` The time holds the wait on the engine line, which the command tells apart above it.
 
 ### `unreal:build`
 

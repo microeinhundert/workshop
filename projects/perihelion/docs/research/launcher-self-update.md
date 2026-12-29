@@ -20,7 +20,7 @@ One premise needs a correction: Electron's own updater is out for the signature 
 
 ## Measurements
 
-macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. macOS 26 and 27 were not tried.
+macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. macOS 26 and 27 were not tried then; macOS 27 was [later](#again-on-macos-27).
 
 | What was tried                                                               | What happened                                                                                             |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -38,6 +38,22 @@ macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under a
 | Checking 254 MB with `codesign --verify --deep --strict` and its `cdhash`    | 2.9 s on a busy Mac; another build and one changed file are both refused                                  |
 | A bundle moved to another folder without write permission on the bundle      | "Permission denied"; renamed within its folder, it moves                                                  |
 | `Contents` swapped inside a bundle whose parent folder is not writable       | Passed, while the whole bundle was refused                                                                |
+
+### Again on macOS 27
+
+Tried on 29 December 2026 on the same Mac after its move to macOS 27.3.1 (26C91), for #3438, with the same kind of stand-in (Electron 45.8.2, 253 MB, under its own identifier, signed ad hoc as a whole) in a folder under `/tmp`, at a load of 5. The packaged Launcher in `/Applications` was not tried again. The whole record is in [the baseline on macOS 27](macos-27-baseline.md).
+
+| What was tried                                                                   | What happened                                                                                                                                                   |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `renamex_np` with `RENAME_SWAP` through `osascript`, the stand-in stopped        | **Passed**: the two bundles changed places                                                                                                                      |
+| The same while the stand-in ran                                                  | **Passed**, and no request for App Management in the log; whether macOS 27 dropped the check or this Mac now grants it to Claude Code could not be read (#3453) |
+| A copy of a file marked `com.apple.quarantine`, by `ditto --noqtn` or `cp -X`    | **The copy is marked too**: `ditto` keeps the mark, `cp -X` gets a new one; only `xattr -d` takes it off (#3445)                                                |
+| Two plain renames                                                                | 10.7 ms                                                                                                                                                         |
+| Checking 253 MB with `codesign --verify --deep --strict`                         | 0.12 to 0.13 s, three times; one changed file is refused ("a sealed resource is missing or invalid")                                                            |
+| `spctl --assess` on the ad hoc bundle                                            | "rejected", as before                                                                                                                                           |
+| `tar --no-xattrs --no-mac-metadata -czf`, unpacked with `/usr/bin/tar -xpf`      | 119 MB with its 14 links; unpacked in 0.50 s, three times; the seal holds and the code hash is the same                                                         |
+| Node's `rename` onto a folder that holds something; `mv` onto an existing folder | `ENOTEMPTY`; `mv` moves into it, as before                                                                                                                      |
+| A file a program wrote                                                           | No `com.apple.quarantine`, only `com.apple.provenance`, as before                                                                                               |
 
 ### The packaged Launcher in `/Applications`
 
@@ -267,7 +283,7 @@ Needs a second Mac, or an account that has never opened the Launcher, and a file
 1. **The first opening:** the warning, "Open Anyway", the translocated start, and the first update after it.
 2. **"Move to Applications"** from a really translocated copy, and that the moved copy opens without a question and updates ([the steps](#the-move-tried-by-hand)).
 3. **An update of a copy that was downloaded**, allowed by hand and dragged into `/Applications` in the Finder. [The trial there](#the-packaged-launcher-in-applications) passed with a copy that never had a quarantine, and App Management may treat the other in another way.
-4. **macOS 26 and 27.** Only 15.7.2 was at hand.
+4. **macOS 26 and 27.** Only 15.7.2 was at hand. Since 29 December the Mac runs 27.3.1, where [the stand-in's readings](#again-on-macos-27) were taken again: the atomic swap passed there, and a copy keeps the mark of a download. The packaged Launcher's change-over has not been tried on 27, and 26 not at all.
 5. **A second account:** an administrator who did not install the app, a person without administrator rights, and two people logged in at once.
 6. **A managed Mac.**
 
