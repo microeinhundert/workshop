@@ -31,7 +31,7 @@ export const requestBodies = Effect.fn('requestBodies')(function* ({ examples }:
   return yield* Effect.forEach(
     requests,
     Effect.fnUntraced(function* ({ example, parameters }) {
-      const text = yield* fileSystem.readFileString(path.join(examples, example));
+      const text = yield* fileSystem.readFileString(path.join(examples, example)).pipe(Effect.mapError(unreadable(example)));
       const body = yield* decodeExample(text).pipe(Effect.mapError(unreadable(example)));
 
       return requestBody(body, Option.fromUndefinedOr(parameters));

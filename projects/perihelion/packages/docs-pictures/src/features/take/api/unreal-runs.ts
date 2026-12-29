@@ -26,7 +26,7 @@ const runScript = Effect.fn('runScript')(function* (stage: string, script: strin
       stdout: 'inherit',
     }),
   ).pipe(
-    Effect.catchTag('PlatformError', (error) => {
+    Effect.catchTag(['PlatformError', 'ProcessSignalled'], (error) => {
       return ToolFailed.make({
         message: `${script} did not run to its end (${error.message}); no picture of the docs was changed.`,
         output: '',
