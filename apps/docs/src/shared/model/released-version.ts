@@ -11,9 +11,15 @@ const StableVersion = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/u));
 const isStableVersion = Schema.is(StableVersion);
 
 /**
- * Whether a commit npm records is one, not an empty text.
+ * A commit as git names it in full: forty hexadecimal digits. What the registry records is untrusted and goes to git,
+ * so anything else (a branch, which would build a moving target, or a text git would read as an option) is no commit.
  */
-const isCommit = Schema.is(Schema.NonEmptyString);
+const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/u));
+
+/**
+ * Whether a commit npm records is a full commit id.
+ */
+const isCommit = Schema.is(Commit);
 
 /**
  * What the registry says a package's released version is, which is what an install of the package gets: the version

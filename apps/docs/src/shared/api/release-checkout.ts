@@ -110,7 +110,7 @@ const ensureCommit = Effect.fn('ensureCommit')(function* (root: string, commit: 
     return;
   }
 
-  yield* gitStdout(root, ['fetch', '--no-tags', 'origin', commit], GIT_DEADLINE);
+  yield* gitStdout(root, ['fetch', '--no-tags', '--end-of-options', 'origin', commit], GIT_DEADLINE);
 });
 
 /**
@@ -123,10 +123,15 @@ const worktreeAt = Effect.fn('worktreeAt')(function* (root: string, commit: stri
   const folder = yield* fileSystem.makeTempDirectoryScoped();
   const checkout = path.join(folder, 'checkout');
 
-  return yield* Effect.acquireRelease(Effect.as(gitStdout(root, ['worktree', 'add', '--detach', checkout, commit], GIT_DEADLINE), checkout), () => {
+  return yield* Effect.acquireRelease(Effect.as(gitStdout(root, ['worktree', 'add', '--detach', '--end-of-options', checkout, commit], GIT_DEADLINE), checkout), () => {
     return gitStdout(root, ['worktree', 'remove', '--force', checkout], GIT_DEADLINE).pipe(
-      Effect.tapError(() => {
-        return Effect.logWarning('release_worktree_left').pipe(Effect.annotateLogs('commit', commit));
+      Effect.tapError((error) => {
+        return Effect.logWarning('release_worktree_left').pipe(
+          Effect.annotateLogs({
+            commit,
+            reason: error.reason._tag,
+          }),
+        );
       }),
       Effect.ignore,
     );

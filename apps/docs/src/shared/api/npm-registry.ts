@@ -1,6 +1,7 @@
 import { Config, Duration, Effect, Function, pipe, String } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
+import { transportText } from '#src/shared/api/transport-text.ts';
 import { ReleasedVersion, releasedVersionOf, TaggedManifest } from '#src/shared/model/released-version.ts';
 
 /**
@@ -80,14 +81,15 @@ export const releasedVersion = Effect.fn('releasedVersion')(function* (registry:
   });
 
   return yield* asked.pipe(
+    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     Effect.timeoutOrElse({
       duration: ANSWER_TIME,
       orElse: () => {
         return Effect.succeed(unreachable(`the registry did not answer within ${Duration.toSeconds(ANSWER_TIME)} seconds`));
       },
     }),
-    Effect.catch((error) => {
-      return Effect.succeed(unreachable(`the registry could not be reached (${error.reason._tag})`));
+    Effect.catch(({ reason }) => {
+      return Effect.succeed(unreachable(`the registry could not be reached (${transportText(reason)})`));
     }),
   );
 });

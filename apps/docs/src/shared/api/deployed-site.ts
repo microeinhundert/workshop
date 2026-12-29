@@ -1,6 +1,7 @@
 import { Duration, Effect } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
+import { transportText } from '#src/shared/api/transport-text.ts';
 import { decodeDeployedReleases, RELEASES_FILE } from '#src/shared/model/covered-release.ts';
 import { DeploymentUnreadable } from '#src/shared/model/released-build-failures.ts';
 
@@ -19,9 +20,9 @@ const listIn = Effect.fn('listIn')(
     return yield* decodeDeployedReleases(text);
   },
   (effect, address) => {
-    return Effect.mapError(effect, (cause) => {
+    return Effect.catchTag(effect, 'SchemaError', ({ message }) => {
       return DeploymentUnreadable.make({
-        message: `${address} holds a list of releases that could not be read (${cause._tag}): release the docs again, which writes it.`,
+        message: `${address} holds a list of releases that could not be read (${message}): release the docs again, which writes it.`,
       });
     });
   },
@@ -68,6 +69,7 @@ export const deployedReleasesAt = Effect.fn('deployedReleasesAt')(function* (sit
   });
 
   return yield* asked.pipe(
+    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     Effect.timeoutOrElse({
       duration: ANSWER_TIME,
       orElse: () => {
@@ -76,9 +78,9 @@ export const deployedReleasesAt = Effect.fn('deployedReleasesAt')(function* (sit
         });
       },
     }),
-    Effect.catchTag('HttpClientError', (error) => {
+    Effect.catchTag('HttpClientError', ({ reason }) => {
       return DeploymentUnreadable.make({
-        message: `${address} could not be reached (${error.reason._tag}): run the check again once the site answers.`,
+        message: `${address} could not be reached (${transportText(reason)}): run the check again once the site answers.`,
       });
     }),
   );

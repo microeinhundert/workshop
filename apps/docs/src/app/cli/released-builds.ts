@@ -2,11 +2,11 @@ import { headCommit } from '@microeinhundert/git';
 import { Array, Data, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result } from 'effect';
 
 import { type DocumentedProject, documentedProjects } from '#src/app/cli/assemble.ts';
+import { type CommitBuild, settlingFailed, takeFromCheckout, writeRelease } from '#src/app/cli/released-sub-site.ts';
 import { releasedVersion } from '#src/shared/api/npm-registry.ts';
 import type { BuildAtCommit } from '#src/shared/api/release-checkout.ts';
 import type { CoveredRelease } from '#src/shared/model/covered-release.ts';
-import { decodeProjectMetadata, encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
-import { ReleasedVersionUnknown } from '#src/shared/model/released-build-failures.ts';
+import { ReleaseBuildFailed, ReleasedVersionUnknown } from '#src/shared/model/released-build-failures.ts';
 import { ReleasedVersion } from '#src/shared/model/released-version.ts';
 
 /**
@@ -54,15 +54,6 @@ interface ReleasedBuildsOptions<Failure, Requirements> {
 interface PlannedProject {
   readonly project: DocumentedProject;
   readonly source: ReleasedSource;
-}
-
-/**
- * A project whose sub-site is built from a commit, with the release it then describes.
- */
-interface CommitBuild {
-  readonly commit: string;
-  readonly project: DocumentedProject;
-  readonly release: CoveredRelease;
 }
 
 /**
@@ -174,7 +165,14 @@ const plannedProject = Effect.fn('plannedProject')(function* (registry: string, 
  */
 const plannedProjects = Effect.fn('plannedProjects')(function* (root: string, registry: string) {
   const projects = yield* documentedProjects(root);
-  const head = yield* headCommit(root, HEAD_DEADLINE);
+
+  const head = yield* headCommit(root, HEAD_DEADLINE).pipe(
+    Effect.mapError(({ message }) => {
+      return ReleaseBuildFailed.make({
+        message: `The commit ${root} stands at could not be read: ${message}`,
+      });
+    }),
+  );
 
   return yield* Effect.forEach(
     packageProjects(projects),
@@ -185,43 +183,6 @@ const plannedProjects = Effect.fn('plannedProjects')(function* (root: string, re
       concurrency: 1,
     },
   );
-});
-
-/**
- * Writes the metadata of a sub-site with the release it describes.
- */
-const writeRelease = Effect.fn('writeRelease')(function* (directory: string, release: CoveredRelease) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(directory, 'dist', PROJECT_METADATA_FILE);
-  const text = yield* fileSystem.readFileString(file);
-  const metadata = yield* decodeProjectMetadata(text);
-
-  const written = yield* encodeProjectMetadata({
-    ...metadata,
-    release,
-  });
-
-  yield* fileSystem.writeFileString(file, `${written}\n`);
-});
-
-/**
- * Takes the built sub-site of a docs app from a checkout in place of the one built here: its pages, and its metadata
- * with the release it describes, which the build of an older shell did not write.
- */
-const takeFromCheckout = Effect.fn('takeFromCheckout')(function* (root: string, checkout: string, build: CommitBuild) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const { directory, pages } = build.project;
-  const built = path.join(checkout, path.relative(root, directory), 'dist');
-
-  yield* fileSystem.remove(pages, {
-    force: true,
-    recursive: true,
-  });
-  yield* fileSystem.copy(path.join(built, 'pages'), pages);
-  yield* fileSystem.copyFile(path.join(built, PROJECT_METADATA_FILE), path.join(directory, 'dist', PROJECT_METADATA_FILE));
-  yield* writeRelease(directory, build.release);
 });
 
 /**
@@ -244,7 +205,11 @@ const buildCommit = Effect.fn('buildCommit')(function* <Failure, Requirements>(o
   yield* Effect.forEach(
     builds,
     (build) => {
-      return takeFromCheckout(options.root, checkout, build);
+      return takeFromCheckout({
+        build,
+        checkout,
+        root: options.root,
+      });
     },
     {
       concurrency: 1,
@@ -276,22 +241,30 @@ const commitBuilds = (planned: readonly PlannedProject[]): readonly CommitBuild[
  * Settles a sub-site that is not built from a commit: the one built here gets the release it describes in its
  * metadata, and one of a package npm holds no release of is removed, so the assembler leaves it out.
  */
-const settleInPlace = Effect.fn('settleInPlace')(function* ({ project, source }: PlannedProject) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const settleInPlace = Effect.fn('settleInPlace')(
+  function* ({ project, source }: PlannedProject) {
+    const fileSystem = yield* FileSystem.FileSystem;
 
-  yield* ReleasedSource.$match(source, {
-    AtCommit: Function.constant(Effect.void),
-    Current: ({ release }) => {
-      return writeRelease(project.directory, release);
-    },
-    LeftOut: () => {
-      return fileSystem.remove(project.pages, {
-        force: true,
-        recursive: true,
-      });
-    },
-  });
-});
+    yield* ReleasedSource.$match(source, {
+      AtCommit: Function.constant(Effect.void),
+      Current: ({ release }) => {
+        return writeRelease(project.directory, release);
+      },
+      LeftOut: () => {
+        return fileSystem.remove(project.pages, {
+          force: true,
+          recursive: true,
+        });
+      },
+    });
+  },
+  (effect, { project }) => {
+    return Effect.catchTags(effect, {
+      PlatformError: settlingFailed(project.directory),
+      SchemaError: settlingFailed(project.directory),
+    });
+  },
+);
 
 /**
  * What became of a sub-site, in a line of the report.

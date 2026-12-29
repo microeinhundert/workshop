@@ -1,8 +1,8 @@
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Context, Effect, FileSystem, Function, Layer, Match, Option, Path, type PlatformError, Ref, type Schema } from 'effect';
+import { inRealTime, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, type PlatformError, Ref, type Schema } from 'effect';
 import { HttpRouter, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 
 import { releasedBuilds } from '#src/app/cli/released-builds.ts';
@@ -114,6 +114,18 @@ const standInBuild = (calls: Ref.Ref<readonly string[]>): BuildAtCommit<Platform
 };
 
 /**
+ * A build of a commit that writes nothing, as one whose docs app has another folder at that commit.
+ */
+const emptyBuild: BuildAtCommit<PlatformError.PlatformError | Schema.SchemaError, FileSystem.FileSystem | Path.Path> = () => {
+  return temporaryDirectory();
+};
+
+/**
+ * How long the step may take against the stand-in registry and a fixture repository, in real time.
+ */
+const STEP_LIMIT = Duration.seconds(20);
+
+/**
  * A fixture workspace committed to a git repository of its own, with the docs of a package released from an older
  * commit (`alpha`), of one released from the head (`beta`), of one never released (`gamma`) and of a project without a
  * package (`delta`); gives the root and sets the head as the commit the stand-in names for `beta`.
@@ -192,14 +204,12 @@ const stoppedFor = Effect.fn('stoppedFor')(function* (name: string, calls: Ref.R
   yield* git(root, ['init', '--quiet']);
   yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Fixture']);
 
-  return yield* Effect.flip(
-    releasedBuilds({
-      basePath: FIXTURE_BASE,
-      build: standInBuild(calls),
-      registry: '',
-      root,
-    }),
-  );
+  return yield* releasedBuilds({
+    basePath: FIXTURE_BASE,
+    build: standInBuild(calls),
+    registry: '',
+    root,
+  }).pipe(Effect.flip, inRealTime('the released step against the stand-in registry', STEP_LIMIT));
 });
 
 layer(standInRegistry)('releasedBuilds', (it) => {
@@ -213,7 +223,7 @@ layer(standInRegistry)('releasedBuilds', (it) => {
         build: standInBuild(calls),
         registry: '',
         root,
-      });
+      }).pipe(inRealTime('the released step against the stand-in registry', STEP_LIMIT));
 
       const alpha = yield* subSite(root, 'alpha');
       const beta = yield* subSite(root, 'beta');
@@ -237,6 +247,25 @@ layer(standInRegistry)('releasedBuilds', (it) => {
         release: Option.none(),
       });
       assert.deepStrictEqual(report, [`alpha: @acme/alpha@1.4.0, built from ${OLDER_COMMIT}`, 'beta: @acme/beta@2.0.0, built from this checkout', 'gamma: left out, since npm holds no release of @acme/gamma']);
+    });
+  });
+
+  it.effect('stops where the build of a release wrote no docs, and keeps the ones built here', () => {
+    return Effect.gen(function* () {
+      const root = yield* releasedWorkspace();
+
+      const failure = yield* releasedBuilds({
+        basePath: FIXTURE_BASE,
+        build: emptyBuild,
+        registry: '',
+        root,
+      }).pipe(Effect.flip, inRealTime('the released step against the stand-in registry', STEP_LIMIT));
+
+      const alpha = yield* subSite(root, 'alpha');
+
+      assert.strictEqual(failure._tag, 'ReleaseBuildFailed');
+      assert.include(failure.message, 'wrote no pages or no project.json to projects/alpha/apps/docs/dist');
+      assert.deepStrictEqual(alpha.page, Option.some('<html>Alpha</html>'));
     });
   });
 

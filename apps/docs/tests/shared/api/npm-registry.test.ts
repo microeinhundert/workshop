@@ -1,8 +1,9 @@
 import { NodeHttpServer } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { inRealTime } from '@microeinhundert/test-kit';
-import { Context, Effect, Layer, Match, Option } from 'effect';
-import { FetchHttpClient, HttpClient, HttpRouter, type HttpServerRequest, HttpServerResponse } from 'effect/http';
+import { inRealTime, neverAnswering, scriptedFetch, stubClient } from '@microeinhundert/test-kit';
+import { Duration, Effect, Fiber, Layer, Match, Option } from 'effect';
+import { HttpClient, HttpRouter, type HttpServerRequest, HttpServerResponse } from 'effect/http';
+import { TestClock } from 'effect/testing';
 
 import { releasedVersion } from '#src/shared/api/npm-registry.ts';
 import { ReleasedVersion } from '#src/shared/model/released-version.ts';
@@ -108,14 +109,43 @@ layer(standInRegistry)('releasedVersion', (it) => {
     });
   });
 
-  it.effect('answers a registry nothing listens at as unreachable', () => {
+  it.effect('answers a registry that refuses the connection as unreachable, saying what the transport said', () => {
     return Effect.gen(function* () {
-      const fetchClient = yield* Effect.map(Layer.build(FetchHttpClient.layer), Context.get(HttpClient.HttpClient));
+      const refused = scriptedFetch(() => {
+        return Promise.reject(
+          new TypeError('fetch failed', {
+            cause: new Error('connect ECONNREFUSED 127.0.0.1:4873'),
+          }),
+        );
+      });
 
-      // Port 9 (discard) on the loopback address, where no test server listens: the connection is refused.
-      const asked = yield* releasedVersion('http://127.0.0.1:9', '@acme/widgets').pipe(Effect.provideService(HttpClient.HttpClient, fetchClient), inRealTime('a request to a closed port'));
+      const client = yield* stubClient(refused.run);
+      const asked = yield* releasedVersion('http://127.0.0.1:4873', '@acme/widgets').pipe(Effect.provideService(HttpClient.HttpClient, client));
 
-      assert.isTrue(ReleasedVersion.guards.RegistryUnreachable(asked));
+      assert.deepStrictEqual(
+        asked,
+        ReleasedVersion.cases.RegistryUnreachable.make({
+          reason: 'the registry could not be reached (TransportError: TypeError: fetch failed)',
+        }),
+      );
+    });
+  });
+
+  it.effect('answers a registry that does not answer within 20 seconds as unreachable', () => {
+    return Effect.gen(function* () {
+      const client = yield* stubClient(neverAnswering().run);
+      const fiber = yield* releasedVersion('http://127.0.0.1:4873', '@acme/widgets').pipe(Effect.provideService(HttpClient.HttpClient, client), Effect.forkChild);
+
+      yield* TestClock.adjust(Duration.seconds(20));
+
+      const asked = yield* Fiber.join(fiber);
+
+      assert.deepStrictEqual(
+        asked,
+        ReleasedVersion.cases.RegistryUnreachable.make({
+          reason: 'the registry did not answer within 20 seconds',
+        }),
+      );
     });
   });
 });

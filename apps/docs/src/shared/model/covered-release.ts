@@ -46,4 +46,4 @@ export const encodeDeployedReleases = Schema.encodeEffect(
 /**
  * The releases a deployment's sub-sites describe, read from the text of {@link RELEASES_FILE}.
  */
-export const decodeDeployedReleases = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Array(DeployedRelease)));
+export const decodeDeployedReleases = Schema.decodeEffect(Schema.fromJsonString(Schema.Array(DeployedRelease)));
