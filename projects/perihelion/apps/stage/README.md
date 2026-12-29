@@ -25,7 +25,7 @@ npm run unreal:game       # play the stage in a window
 
 ### The engine line
 
-A run of the engine uses many gigabytes, and the host does not have the memory for two. Thus all engine runs on the host wait in one line, for every checkout, and run one at a time in the order of their requests. These commands use the line: `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`.
+A run of the engine uses many gigabytes, and the host does not have the memory for two. Thus all engine runs on the host wait in one line, for every checkout, and run one at a time in the order of their requests. These commands use the line: `unreal:global-shaders`, `unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:sitting`, `unreal:bench`, `unreal:game`, `unreal:editor` and `compare:reaches`.
 
 - **Waiting.** A run that waits names the runs before it on standard error. After three hours it fails with `EngineLineBusy`.
 - **The folder of the line** is `~/Library/Caches/Perihelion/EngineLine-3`. Its number is the version of the protocol. If a run is killed, its files stay there and the next run removes them. Do not delete anything by hand.

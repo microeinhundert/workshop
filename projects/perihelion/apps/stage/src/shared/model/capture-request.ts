@@ -29,7 +29,7 @@ export interface CaptureRequest extends StagePlacement {
  * What the frame of a capture is taken through, each value as the flag of its
  * name takes it: the camera placed by hand, whatever the View, or else the View.
  */
-const takenThrough = ({ camera, view }: CaptureRequest) => {
+export const takenThrough = ({ camera, view }: Pick<CaptureRequest, 'camera' | 'view'>) => {
   if (Option.isNone(camera)) {
     return {
       view,

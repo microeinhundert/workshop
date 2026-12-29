@@ -10,7 +10,7 @@ const VERSION = '0.0.0';
 
 /**
  * Runs `stage <command>` on the arguments of the process: with the subcommands that need no Remote Control client where
- * they name one of those, and otherwise with every one, for `remote`, the help and a name that is none.
+ * they name one of those, and otherwise with every one, for `sitting`, `remote`, the help and a name that is none.
  */
 export const runStageCommand = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;

@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Record, Schema, Tuple } from 'effect';
 
 import { CaptureRecordUnreadable } from '#src/shared/model/capture-failures.ts';
-import { type CaptureRequest, takenAt } from '#src/shared/model/capture-request.ts';
+import type { ConsoleSetting } from '#src/shared/model/console-setting.ts';
 import { requireInternalResolution } from '#src/shared/model/internal-resolution.ts';
 
 /**
@@ -36,22 +36,38 @@ const INTERNAL_RESOLUTION = 'internal_resolution';
 
 /**
  * The key of a capture's record that holds where and when it was taken, each value as the flag of its name takes it
- * ({@link takenAt}), so that the frame can be taken again; beside the engine's own `camera`, which gives a place in
+ * (`takenAt`), so that the frame can be taken again; beside the engine's own `camera`, which gives a place in
  * the engine's units and neither the View nor the second of the Show.
  */
 const TAKEN = 'taken';
 
 /**
- * Adds to the record of a capture where and when it was taken, the console variables its command line set and the
- * internal resolution its run's log names. Fails with `CaptureRecordUnreadable`, naming the record, where it cannot be
- * read as a JSON object or written back, or where the log names no internal resolution.
+ * The key of a capture's record that holds the bodies of the requests the
+ * stage was sent before the frame, in their order, an empty list where none was.
  */
-export const completeRecord = Effect.fn('completeRecord')(function* (record: string, request: CaptureRequest, logged: string) {
+const REQUESTS = 'requests';
+
+/**
+ * What a capture's record says beside what the engine writes: the requests sent
+ * before it, the console variables its run set, and where and when it was taken.
+ */
+interface CaptureCircumstances {
+  readonly requests: readonly Schema.JsonObject[];
+  readonly settings: readonly ConsoleSetting[];
+  readonly taken: Schema.JsonObject;
+}
+
+/**
+ * Adds to the record of a capture where and when it was taken, the requests sent before it, the console variables its
+ * command line set and the internal resolution its run's log names. Fails with `CaptureRecordUnreadable`, naming the
+ * record, where it cannot be read as a JSON object or written back, or where the log names no internal resolution.
+ */
+export const completeRecord = Effect.fn('completeRecord')(function* (record: string, { requests, settings, taken }: CaptureCircumstances, logged: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const internalResolution = yield* Effect.fromResult(requireInternalResolution(logged, record));
 
   const set = Record.fromEntries(
-    Array.map(request.settings, ({ name, value }) => {
+    Array.map(settings, ({ name, value }) => {
       return Tuple.make(name, value);
     }),
   );
@@ -63,8 +79,9 @@ export const completeRecord = Effect.fn('completeRecord')(function* (record: str
     const recorded = yield* encodeRecord({
       ...fields,
       [INTERNAL_RESOLUTION]: internalResolution,
+      [REQUESTS]: requests,
       [SET_CVARS]: set,
-      [TAKEN]: takenAt(request),
+      [TAKEN]: taken,
     });
 
     yield* fileSystem.writeFileString(record, recorded);

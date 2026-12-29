@@ -361,6 +361,29 @@ export const commandedRun = (engine: UnrealEngine, stage: StageLayout, run: Comm
 };
 
 /**
+ * A run of the game by console commands that take pictures, and the files they have the engine write.
+ */
+interface SittingRun extends GameCommands {
+  readonly files: readonly string[];
+}
+
+/**
+ * The game in agent mode, taking pictures by console commands that quit once they are done, with the Remote Control
+ * servers started, which outside the editor start only for `-RCWebControlEnable`, and without the flash warning
+ * (`-PerihelionWarned`), which would stand over every picture.
+ */
+export const sittingRun = (engine: UnrealEngine, stage: StageLayout, run: SittingRun): UnattendedRun => {
+  return unattendedRun(stage, {
+    args: commandedArgs(run, ['-RCWebControlEnable', '-PerihelionWarned']),
+    clears: Array.map(run.files, (file) => {
+      return `${stage.captures}/${file}`;
+    }),
+    command: engine.editor,
+    title: 'The sitting',
+  });
+};
+
+/**
  * A run of the game by console commands that profile it, and the file they have the engine write the profile to.
  */
 interface BenchRun extends GameCommands {

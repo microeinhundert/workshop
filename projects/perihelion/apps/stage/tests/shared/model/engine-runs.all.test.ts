@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Duration, Effect, Option, Record, Tuple } from 'effect';
 
 import { capturePlacement } from '#src/shared/model/capture-request.ts';
-import { benchRun, buildRun, captureRun, commandedRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { benchRun, buildRun, captureRun, commandedRun, compileDatabaseRun, editorRun, gameRun, generateRun, globalShadersRun, mcpListRun, mcpWaitRun, sittingRun, testRun } from '#src/shared/model/engine-runs.ts';
 import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -43,6 +43,15 @@ const RUNS = [
   Tuple.make('globalShadersRun', globalShadersRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('mcpListRun', mcpListRun(STAND_IN_ENGINE, STAGE, Option.none())),
   Tuple.make('mcpWaitRun', mcpWaitRun(STAND_IN_ENGINE, STAGE)),
+  Tuple.make(
+    'sittingRun',
+    sittingRun(STAND_IN_ENGINE, STAGE, {
+      commands: ['Perihelion.Alternate 60 1 Agent.Capture sitting-start 1'],
+      files: ['sitting-start.png'],
+      placement: capturePlacement(FRONT),
+      resolution: QHD,
+    }),
+  ),
   Tuple.make('testRun', testRun(STAND_IN_ENGINE, STAGE, Option.none())),
 ];
 
@@ -84,6 +93,7 @@ describe('Every engine run', () => {
       ['gameRun', OFFLINE.length],
       ['generateRun', OFFLINE.length],
       ['globalShadersRun', OFFLINE.length],
+      ['sittingRun', OFFLINE.length],
       ['testRun', OFFLINE.length],
     ]);
   });
@@ -105,6 +115,7 @@ describe('Every engine run', () => {
       ['globalShadersRun', 'unattended', UNATTENDED_SWITCHES.length],
       ['mcpListRun', 'tool', 0],
       ['mcpWaitRun', 'tool', 0],
+      ['sittingRun', 'unattended', UNATTENDED_SWITCHES.length],
       ['testRun', 'unattended', UNATTENDED_SWITCHES.length],
     ]);
   });
@@ -123,6 +134,7 @@ describe('Every engine run', () => {
       ['captureRun', ['/stage/Saved/Agent/front.png', '/stage/Saved/Agent/front.json', '/stage/Saved/Agent/front.frames']],
       ['generateRun', ['/stage/Saved/Generated.txt']],
       ['globalShadersRun', [STAGE.cookedShaders]],
+      ['sittingRun', ['/stage/Saved/Agent/sitting-start.png']],
       ['testRun', ['/stage/Saved/Automation/Report']],
     ]);
   });
@@ -144,6 +156,7 @@ describe('Every engine run', () => {
       ['globalShadersRun', 65],
       ['mcpListRun', Infinity],
       ['mcpWaitRun', Infinity],
+      ['sittingRun', 65],
       ['testRun', 65],
     ]);
   });

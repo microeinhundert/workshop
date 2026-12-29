@@ -39,6 +39,7 @@
     "unreal:mcp": "stage mcp",
     "unreal:remote": "stage remote",
     "unreal:sentry": "stage sentry",
+    "unreal:sitting": "stage sitting",
     "unreal:test": "stage test"
   },
   "dependencies": {
