@@ -1,11 +1,14 @@
+import { Predicate } from 'effect';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
-import { CONTRIBUTION } from 'virtual:docs-site';
+import { CONTRIBUTION, RELEASE } from 'virtual:docs-site';
 
+import { isReleased } from '#src/shared/model/covered-release.ts';
 import { DOCS_ROUTE } from '#src/shared/model/site-paths.ts';
 import { CodeText, ForwardArrow, LandingText } from '#src/shared/ui/landing-text.tsx';
 import { MAIN_ACTION, OTHER_ACTION } from '#src/shared/ui/message-page.tsx';
+import { UnreleasedNotice } from '#src/shared/ui/unreleased-notice.tsx';
 
 /**
  * What the opening of the project's landing page shows.
@@ -13,9 +16,14 @@ import { MAIN_ACTION, OTHER_ACTION } from '#src/shared/ui/message-page.tsx';
 const { backdrop: Backdrop, backdropPlacement = 'beside', headline, install, pitch, primaryAction } = CONTRIBUTION.landing;
 
 /**
- * The command a reader starts with, with a button that copies it, and the guide to read before running it.
+ * The command a reader starts with, with a button that copies it, and the guide to read before running it;
+ * where the package has no release to install, a notice that says so.
  */
 const InstallCommand = (): ReactElement => {
+  if (Predicate.isNotUndefined(RELEASE) && !isReleased(RELEASE)) {
+    return <UnreleasedNotice release={RELEASE} />;
+  }
+
   return (
     <div className="flex w-full max-w-xl flex-col gap-2">
       <CodeBlock className="my-0 shadow-sm" title={install.title}>

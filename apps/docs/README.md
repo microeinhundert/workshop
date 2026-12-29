@@ -75,6 +75,8 @@ List the files of the stories in the `inputs` of `build` in the `turbo.json` of 
 The docs of a package describe the version that npm's `latest` names. The `package` of the profile names the package. A page reads the version as `RELEASE` (`{ package, version }`) from `virtual:docs-site`. For a project without a package it is `undefined`.
 
 - **Deployment.** The `site` script runs `docs released` before it assembles. This command asks the registry (`npm_config_registry`) for `latest` and its commit, and builds the docs from that commit.
+- **Where it shows.** Every page shows the version beside the project's name (`v1.4.2`). `llms.txt` and the Markdown of each page name it with the package.
+- **Before the first release.** While the manifest has `0.0.0`, the pages show "Unreleased" and say that the install commands do not work yet. Only a build from a checkout shows this.
 - **No release.** A package is left out of the site if it has no `latest`, or if its `latest` is a prerelease. A staged version is not `latest` until it is approved.
 - **No answer.** If the registry does not answer, or records no commit, the deployment stops and names the package.
 - **Drift.** `npm run -s docs-drift --prefix apps/docs` compares the site online with npm. It fails and names each sub-site that describes another version. The workflow `docs-drift.yml` runs it each day.

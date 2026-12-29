@@ -2,9 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { pngSize } from '@microeinhundert/test-kit/images';
 import { Array, Effect, Option, pipe, Result, String, Tuple } from 'effect';
 import { HttpClient } from 'effect/http';
-import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
+import { RELEASE, SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
+import { coverageText } from '#src/shared/model/covered-release.ts';
 import { markdownUrl, SOCIAL_CARD_PATH } from '#src/shared/model/site-paths.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 
@@ -12,6 +13,11 @@ import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
  * The tag of a page's head that names the social card a link preview shows, by its absolute URL.
  */
 const SOCIAL_CARD_TAG = new RegExp(RegExp.escape(`<meta content="${SITE_URL}${SOCIAL_CARD_PATH}" property="og:image"/>`), 'u');
+
+/**
+ * A line that names a covered version.
+ */
+const COVERAGE_LINE = /^Covers version /mu;
 
 /**
  * What every page's head holds, given the page's absolute URL: a description that is not
@@ -131,6 +137,40 @@ export const discoverySuite = () => {
           }),
           [],
         );
+      });
+    });
+
+    it.effect("names the version the docs cover in llms.txt and every page's Markdown, and none for a project without a package", () => {
+      return Effect.gen(function* () {
+        const expected = coverageText(RELEASE);
+
+        const paths = [
+          'llms.txt',
+          ...Array.map(docsSource.getPages(), (page) => {
+            return pipe(markdownUrl(page.url), String.slice(1));
+          }),
+        ];
+
+        const wrong = yield* Effect.filter(
+          paths,
+          Effect.fnUntraced(function* (path) {
+            const text = yield* servedText(path);
+
+            return Option.match(expected, {
+              onNone: () => {
+                return COVERAGE_LINE.test(text);
+              },
+              onSome: (line) => {
+                return !pipe(text, String.includes(`\n\n${line}\n\n`));
+              },
+            });
+          }),
+          {
+            concurrency: 4,
+          },
+        );
+
+        assert.deepStrictEqual(wrong, []);
       });
     });
 

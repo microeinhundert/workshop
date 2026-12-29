@@ -15,7 +15,7 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 - **The docs of a published package describe the version npm installs as `latest`.** The profile names the package (`package`); the deployment builds its docs from the commit that version was published from.
 - **Every install command names that version** (`npm install --save-dev @acme/widgets@1.4.2`), in the pages, the examples, the landing page and the package's READMEs. Nobody types the number: the package's `version` script runs the docs app's `stamp-version` (`docs stamp`), which the release pull request runs once the manifest has the new version.
   - A new install command may be written without a version and stamped with `npm run -s version` in the package's folder.
-  - `versionMentionsIn` fails on an install command that names another version, a range, a dist-tag or none, and on an `npx` run or a dependency of another version. A page that shows the version elsewhere reads `RELEASE` of `virtual:docs-site`.
+  - `versionMentionsIn` fails on an install command that names another version, a range, a dist-tag or none, and on an `npx` run or a dependency of another version. The shell shows the version on every page, in `llms.txt` and in each page's Markdown (`contributionSuite` checks all three); what shows it elsewhere reads `RELEASE` of `virtual:docs-site`.
 - **The built site is checked by the shell's suites**, those that drive a browser in a test file each ([README](README.md#usage)). Two runs share `dist/` and `.react-router/`: a `SourcesNotRecorded` or a `PagesNotGenerated` can come from a second run beside yours.
 
 ## The shell names no project
