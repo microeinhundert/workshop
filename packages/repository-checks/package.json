@@ -30,11 +30,11 @@
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/pull-request-artifacts": "*",
     "@microeinhundert/workspace-checks": "*",
     "@microeinhundert/workspaces": "*",
     "effect": "4.2.2",
-    "oxc-parser": "0.164.0",
-    "sharp": "0.35.6"
+    "oxc-parser": "0.164.0"
   },
   "devDependencies": {
     "@effect/tsgo": "0.80.0",

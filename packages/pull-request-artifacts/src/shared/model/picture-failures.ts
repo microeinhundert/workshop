@@ -3,14 +3,14 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A screenshot could not be read: the file is no picture.
+ * A picture could not be decoded: its file begins as a PNG and is none, or is cut off.
  */
-export class ScreenshotUnreadable extends Schema.TaggedError<
-  ScreenshotUnreadable,
+export class PictureUnreadable extends Schema.TaggedError<
+  PictureUnreadable,
   {
     readonly brand: unique symbol;
   }
->()('ScreenshotUnreadable', {
+>()('PictureUnreadable', {
   cause: ServerOnlyCause,
   message: Schema.String,
 }) {

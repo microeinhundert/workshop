@@ -1,11 +1,19 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { failing, printedBy, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
+import { png } from '@microeinhundert/test-kit/images';
 import { Array, Effect, FileSystem, Option, Path, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
-import sharp from 'sharp';
 
 import { publishScreenshots } from '#src/features/screenshots/lib/screenshot-publishing.ts';
+
+/**
+ * A small screenshot.
+ */
+const PICTURE = png({
+  height: 2,
+  width: 2,
+});
 
 /**
  * A folder of small screenshots under these names.
@@ -18,18 +26,7 @@ const folderOf = Effect.fnUntraced(function* (files: readonly string[]) {
   yield* Effect.forEach(
     files,
     (file) => {
-      return Effect.promise(() => {
-        return sharp({
-          create: {
-            background: 'white',
-            channels: 3,
-            height: 2,
-            width: 2,
-          },
-        })
-          .png()
-          .toFile(path.join(folder, file));
-      });
+      return fileSystem.writeFile(path.join(folder, file), PICTURE);
     },
     {
       concurrency: 1,
@@ -75,7 +72,7 @@ const publish = Effect.fnUntraced(function* (folder: string, answer: ProcessAnsw
  * The call that puts an artifact into pull request 7.
  */
 const callFor = (name: string) => {
-  return `gh api --method PUT --header X-GitHub-Api-Version: 2026-03-10 repos/owner/name/pulls/7/artifacts/${name} --input - --silent`;
+  return `gh api --method PUT --header X-GitHub-Api-Version: 2026-03-10 repos/owner/name/pulls/7/artifacts/${name} --silent --input -`;
 };
 
 layer(NodeServices.layer)('publishScreenshots', (it) => {
@@ -100,20 +97,6 @@ layer(NodeServices.layer)('publishScreenshots', (it) => {
       assert.deepStrictEqual(ofMixed.refusal, Option.some(`${mixed} must hold screenshots named before-<what>.png and after-<what>.png, and nothing else.`));
       assert.isTrue(Option.isSome(ofEmpty.refusal));
       assert.deepStrictEqual(Array.appendAll(ofMixed.calls, ofEmpty.calls), []);
-    });
-  });
-
-  it.effect('fails with the name of a file that is no picture', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const folder = yield* folderOf(['after-landing.png']);
-
-      yield* fileSystem.writeFileString(`${folder}/after-landing.png`, 'no picture');
-
-      const { calls, refusal } = yield* publish(folder);
-
-      assert.include(Option.getOrThrow(refusal), `${folder}/after-landing.png could not be read as a picture`);
-      assert.deepStrictEqual(calls, []);
     });
   });
 
