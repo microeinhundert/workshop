@@ -12,12 +12,11 @@ The `impeccable` skill's launcher (`.agents/skills/impeccable/scripts/impeccable
 
 ## Rules
 
-- The vendored [`.agents/rules/cloudflare-workers.md`](../../.agents/rules/cloudflare-workers.md), pinned in `.agents/VENDORED.md`: for an application that runs on Cloudflare Workers.
 - The repository's own [`.agents/rules/effect-ui.md`](../../.agents/rules/effect-ui.md): read it before building a notification, menu, popover, picker, tabs, accordion, switch, form validation or motion, to build on the `@effect/ui-kit` component it names, or the primitive the project's UI package wraps it in.
 
 ## MCP servers
 
-They are configured in [`.codex/config.toml`](../../.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](../../.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `cloudflare-docs` (Workers, R2, Wrangler), `effect-docs` (Effect) and `react-aria-docs` (the parts and hooks of `react-aria-components`) for current documentation, `codegraph` for the code itself, `storybook-main-checkout` for the parts of the interfaces, `chrome-devtools` for how fast a page is, and `sentry` for the reports of errors. A server at a local address answers only while its program runs. Without it a session is not held up: the server counts as failed at once, and is there after a reconnect (`/mcp` in Claude Code).
+They are configured in [`.codex/config.toml`](../../.codex/config.toml) (Codex and ChatGPT agents) and [`.mcp.json`](../../.mcp.json) (Claude Code); keep both in sync, since the formats differ and cannot be symlinked: `openai-docs` (ChatGPT Sites, plugins, Codex), `effect-docs` (Effect) and `react-aria-docs` (the parts and hooks of `react-aria-components`) for current documentation, `codegraph` for the code itself, `storybook-main-checkout` for the parts of the interfaces, `chrome-devtools` for how fast a page is, and `sentry` for the reports of errors. A server at a local address answers only while its program runs. Without it a session is not held up: the server counts as failed at once, and is there after a reconnect (`/mcp` in Claude Code).
 
 ### Storybook
 
