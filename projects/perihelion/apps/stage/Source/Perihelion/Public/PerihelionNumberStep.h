@@ -21,8 +21,8 @@ struct PERIHELION_API FPerihelionNumberStep : public FPerihelionPhaserStep
 	double Value = 0.0;
 
 	/**
-	 * The share of the step in which the channel goes over from the step before it, 0 to 1: 0 snaps to it, 1 takes the
-	 * whole step.
+	 * The share of the step in which the channel goes over from the
+	 * step before it, 0 to 1: 0 snaps to it, 1 takes the whole step.
 	 */
 	UPROPERTY()
 	double Transition = 1.0;

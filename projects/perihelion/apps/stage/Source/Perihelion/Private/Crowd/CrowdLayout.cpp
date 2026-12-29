@@ -10,8 +10,8 @@ namespace Perihelion::CrowdLayout
 	namespace
 	{
 		/**
-		 * The density the crowd thins to far from the barrier, relative like the crush's: `DensityScale` makes people a
-		 * square metre of both.
+		 * The density the crowd thins to far from the barrier, relative like
+		 * the crush's: `DensityScale` makes people a square metre of both.
 		 */
 		constexpr double BackDensity = 0.83;
 
@@ -51,8 +51,8 @@ namespace Perihelion::CrowdLayout
 		constexpr int32 CellRows = static_cast<int32>((BackEdge - FrontEdge) / CellSize) + 1;
 
 		/**
-		 * How far apart strangers stand at the density of one person a square metre, metres; friends of one group come
-		 * as close as `MinimumSpacing`.
+		 * How far apart strangers stand at the density of one person a square
+		 * metre, metres; friends of one group come as close as `MinimumSpacing`.
 		 */
 		constexpr double StrangerSpacing = 0.62;
 
@@ -72,8 +72,8 @@ namespace Perihelion::CrowdLayout
 		constexpr double GroupReach = 1.5;
 
 		/**
-		 * The share of groups of 1 to 5 people, in that order: friends come in twos and threes, a few alone, a few in
-		 * fours and fives.
+		 * The share of groups of 1 to 5 people, in that order: friends
+		 * come in twos and threes, a few alone, a few in fours and fives.
 		 */
 		constexpr double GroupSizeShares[] = {0.26, 0.36, 0.21, 0.11, 0.06};
 
@@ -189,8 +189,8 @@ namespace Perihelion::CrowdLayout
 			}
 
 			/**
-			 * Whether a person may stand at a point: nobody closer than `Spacing`, or than `MinimumSpacing` for a
-			 * member of the same group.
+			 * Whether a person may stand at a point: nobody closer than
+			 * `Spacing`, or than `MinimumSpacing` for a member of the same group.
 			 */
 			bool IsFree(const TArray<FPerson>& People, const FVector2D Point, const double Spacing, const int32 Group) const
 			{
@@ -300,8 +300,8 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * A colour drawn from a palette, a little brighter or darker and a little warmer or cooler person to person, as
-		 * fabrics and their wear differ.
+		 * A colour drawn from a palette, a little brighter or darker and a little
+		 * warmer or cooler person to person, as fabrics and their wear differ.
 		 */
 		template <int32 Count> FLinearColor Draw(const FRandomStream& Stream, const FSwatch (&Swatches)[Count])
 		{
@@ -315,9 +315,9 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * A skin tone: the crowd of a European arena show, lighter tones the most common, every tone present. A tone of
-		 * 0 to 1 runs through the measured skin albedos (`Albedo`), darkest, dark, light and lightest, a third of the
-		 * way each.
+		 * A skin tone: the crowd of a European arena show, lighter tones the most common,
+		 * every tone present. A tone of 0 to 1 runs through the measured skin albedos
+		 * (`Albedo`), darkest, dark, light and lightest, a third of the way each.
 		 */
 		FLinearColor Skin(const FRandomStream& Stream)
 		{
@@ -394,9 +394,9 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * Gives a dressed person who joins the floor a body, so nobody stands beside their double: the one whose
-		 * nearest wearer stands farthest, those far enough drawn between. Returns whether nobody in sight then looks
-		 * the same altogether.
+		 * Gives a dressed person who joins the floor a body, so nobody stands beside
+		 * their double: the one whose nearest wearer stands farthest, those far enough
+		 * drawn between. Returns whether nobody in sight then looks the same altogether.
 		 */
 		bool Embody(const FRandomStream& Stream, const FFloorGrid& Grid, const TArray<FPerson>& People, FPerson& Person, const int32 BodyCount)
 		{
@@ -445,9 +445,9 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * A place for a further member of a group beside one of those already placed, the first of whom is `First`: at
-		 * a friend's distance, on whichever side is free, within the group's reach of its anchor. None where a dozen
-		 * tries find none.
+		 * A place for a further member of a group beside one of those already placed, the
+		 * first of whom is `First`: at a friend's distance, on whichever side is free,
+		 * within the group's reach of its anchor. None where a dozen tries find none.
 		 */
 		TOptional<FVector2D> BesideFriend(const FRandomStream& Stream, const FFloorGrid& Grid, const TArray<FPerson>& People, const int32 First, const FVector2D& Anchor, const double Spacing)
 		{
@@ -468,8 +468,8 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * Lets a new person of a group join the floor at a point, dressed and built like nobody in sight as far as
-		 * `MostChanges` of clothes reach.
+		 * Lets a new person of a group join the floor at a point, dressed and
+		 * built like nobody in sight as far as `MostChanges` of clothes reach.
 		 */
 		void Join(const FRandomStream& Stream, FFloorGrid& Grid, TArray<FPerson>& People, const FVector2D& Point, const int32 Group, const TConstArrayView<double> BodyHeights)
 		{
@@ -522,8 +522,8 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * The scale that makes the relative density, integrated over the standing area, the crowd's count: summed once
-		 * over a 10 cm grid.
+		 * The scale that makes the relative density, integrated over the
+		 * standing area, the crowd's count: summed once over a 10 cm grid.
 		 */
 		double DensityScale()
 		{
@@ -584,8 +584,8 @@ namespace Perihelion::CrowdLayout
 
 		while (People.Num() < PeopleCount)
 		{
-			// A group's first member stands where the density draws them: a point of the floor kept by the density's
-			// share of its highest value.
+			// A group's first member stands where the density draws them: a point
+			// of the floor kept by the density's share of its highest value.
 			const FVector2D Anchor(Stream.FRandRange(-HalfWidth, HalfWidth), Stream.FRandRange(FrontEdge, BackEdge));
 
 			if (!IsStandingArea(Anchor) || Stream.GetFraction() * HighestRelativeDensity > RelativeDensity(Anchor.X, Anchor.Y))

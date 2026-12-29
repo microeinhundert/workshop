@@ -69,8 +69,8 @@ namespace Perihelion
 		FLinearColor ColorOf(const FPerihelionColor& Color, const FShowPalette& Palette) const;
 
 		/**
-		 * Every preset a colour may name, under a palette: the key, the accent, then the stored ones in the order they
-		 * were first stored.
+		 * Every preset a colour may name, under a palette: the key, the
+		 * accent, then the stored ones in the order they were first stored.
 		 */
 		TArray<FPerihelionColorPreset> All(const FShowPalette& Palette) const;
 

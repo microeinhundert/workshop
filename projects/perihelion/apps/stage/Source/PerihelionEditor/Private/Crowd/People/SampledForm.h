@@ -9,8 +9,8 @@
 namespace Perihelion
 {
 	/**
-	 * A form sampled on a grid, for what asks it more often than the form itself can answer: a mesher walking its
-	 * cells, a cloth falling onto it.
+	 * A form sampled on a grid, for what asks it more often than the form
+	 * itself can answer: a mesher walking its cells, a cloth falling onto it.
 	 */
 	class FSampledForm
 	{

@@ -6,10 +6,10 @@
 #include "ShowFrame.h"
 
 /**
- * The built-in score: a 90 s show at 128 BPM in six acts of 32 beats, programmed on the show model. Each act has its
- * look (focus, colour and level per group), each 16-beat phrase ends in an answer cue, chases run over the rows, the
- * rails and flown battens move, the lasers fan and the effects fire. A pure function of the show time: the same second
- * always gives the same frame.
+ * The built-in score: a 90 s show at 128 BPM in six acts of 32 beats, programmed on the show
+ * model. Each act has its look (focus, colour and level per group), each 16-beat phrase ends in an
+ * answer cue, chases run over the rows, the rails and flown battens move, the lasers fan and the
+ * effects fire. A pure function of the show time: the same second always gives the same frame.
  */
 namespace Perihelion::Score
 {
@@ -44,8 +44,8 @@ namespace Perihelion::Score
 	PERIHELION_API FShowState StateAt(double Seconds);
 
 	/**
-	 * The rig's frame for a show state, which may come from the score or from Remote Control: the looks, cues and
-	 * chases of the score always apply to it.
+	 * The rig's frame for a show state, which may come from the score or from
+	 * Remote Control: the looks, cues and chases of the score always apply to it.
 	 */
 	PERIHELION_API FShowFrame FrameFrom(const FShowState& State);
 

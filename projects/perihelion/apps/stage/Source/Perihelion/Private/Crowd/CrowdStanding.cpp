@@ -14,8 +14,8 @@ namespace Perihelion
 		constexpr int32 CrowdSeed = 2026;
 
 		/**
-		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y)
-		 * along the stage plan's -z, toward the stage.
+		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which
+		 * looks along its mesh's +y) along the stage plan's -z, toward the stage.
 		 */
 		constexpr double FacingStageYaw = -90.0;
 	}

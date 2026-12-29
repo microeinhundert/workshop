@@ -48,8 +48,8 @@ namespace Perihelion::SmokeLobes
 		}
 
 		/**
-		 * The height of one size of dome at a point of the unit cube, `Period` cells along each side: highest over a
-		 * dome's middle, lowest where the nearest is far.
+		 * The height of one size of dome at a point of the unit cube, `Period` cells
+		 * along each side: highest over a dome's middle, lowest where the nearest is far.
 		 */
 		double DomesAt(const FVector& Point, const int32 Period, const uint32 Size)
 		{

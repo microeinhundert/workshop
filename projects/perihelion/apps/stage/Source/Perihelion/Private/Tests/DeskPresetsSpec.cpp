@@ -9,8 +9,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The presets at the desk: several with one command, and everything that may follow one, each pointed at it by the one
- * field that names it.
+ * The presets at the desk: several with one command, and everything that
+ * may follow one, each pointed at it by the one field that names it.
  */
 BEGIN_DEFINE_SPEC(FDeskPresetsSpec, "Perihelion.DeskPresets", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

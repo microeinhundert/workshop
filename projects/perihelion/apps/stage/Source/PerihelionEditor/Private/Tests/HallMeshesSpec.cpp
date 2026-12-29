@@ -15,8 +15,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The hall's meshes against the design sheet: their size where it matters to the show, that they are modelled whole,
- * and what the Views see of the hall they make together.
+ * The hall's meshes against the design sheet: their size where it matters to the show,
+ * that they are modelled whole, and what the Views see of the hall they make together.
  */
 BEGIN_DEFINE_SPEC(FHallMeshesSpec, "Perihelion.HallMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -38,8 +38,8 @@ struct FModelled
 };
 
 /**
- * The hall's meshes by name, modelled for one test. They hold objects of the engine, which must be gone before it is:
- * a spec lives until the process ends.
+ * The hall's meshes by name, modelled for one test. They hold objects of the
+ * engine, which must be gone before it is: a spec lives until the process ends.
  */
 TMap<FString, FModelled> Modelled;
 
@@ -312,8 +312,8 @@ void FHallMeshesSpec::Define()
 					// The balconies' own are for the people on them, and a sign looked at from behind is another way's.
 					const bool bIsOverFloor = Sign.GetTranslation().Y < 5.0;
 					const bool bFacesEye = Sign.InverseTransformPosition(Eye).Z > 0.0;
-					// The stair towers stand between the audience and the ways off beside the stage, which are the
-					// crew's.
+					// The stair towers stand between the audience and the
+					// ways off beside the stage, which are the crew's.
 					const bool bIsForEye = Sign.GetTranslation().Z > HallLayout::SideDrapeEnd || View == EPerihelionView::Hall;
 					const bool bIsSeen = bIsOverFloor && bFacesEye && bIsForEye;
 

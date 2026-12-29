@@ -23,22 +23,33 @@
 BEGIN_DEFINE_SPEC(FStagePartsSpec, "Perihelion.StageParts", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 private:
-/** A millimetre in Unreal's centimetres. */
+/**
+ * A millimetre in Unreal's centimetres.
+ */
 static constexpr double Millimetre = 0.1;
 
-/** The world the stage stands in while a test runs. */
+/**
+ * The world the stage stands in while a test runs.
+ */
 UWorld* World = nullptr;
 
-/** The stage, built from the Generator's meshes. */
+/**
+ * The stage, built from the Generator's meshes.
+ */
 APerihelionStage* Stage = nullptr;
 
-/** One of the stage's components by its name. */
+/**
+ * One of the stage's components by its name.
+ */
 template <typename TComponent> TComponent* Find(const TCHAR* Name) const
 {
 	return FindObjectFast<TComponent>(Stage, FName(Name));
 }
 
-/** Holds the show at a moment through the stage's own command and ticks the stage once, which hands the frame to its carriers and parts. */
+/**
+ * Holds the show at a moment through the stage's own command and ticks
+ * the stage once, which hands the frame to its carriers and parts.
+ */
 void Show(const double Seconds) const
 {
 	FPerihelionTransport Transport;
@@ -48,7 +59,9 @@ void Show(const double Seconds) const
 	Stage->Tick(0.0f);
 }
 
-/** Tests that a component hangs from another. */
+/**
+ * Tests that a component hangs from another.
+ */
 void TestHangsFrom(const TCHAR* Name, const TCHAR* Parent)
 {
 	const USceneComponent* const Piece = Find<USceneComponent>(Name);
@@ -59,7 +72,10 @@ void TestHangsFrom(const TCHAR* Name, const TCHAR* Parent)
 	}
 }
 
-/** Tests that a component stands where a rail or flown batten of the design stands: its centre across the stage and along the hall, at a height, tilted about the plan's z. */
+/**
+ * Tests that a component stands where a rail or flown batten of the design stands: its
+ * centre across the stage and along the hall, at a height, tilted about the plan's z.
+ */
 void TestCarrier(const TCHAR* What, const USceneComponent* Component, const FVector2D& AcrossAndAlong, const Perihelion::FTrussState& Design)
 {
 	if (!TestNotNull(What, Component))
@@ -77,7 +93,9 @@ void TestCarrier(const TCHAR* What, const USceneComponent* Component, const FVec
 	TestTrue(FString::Printf(TEXT("%s's axis %.3f degrees off the design's tilt of %.3f"), What, AxisDegrees, Design.Tilt), AxisDegrees <= 0.1);
 }
 
-/** Tests the number of instances of an instanced piece. */
+/**
+ * Tests the number of instances of an instanced piece.
+ */
 void TestInstances(const TCHAR* Name, const int32 Expected)
 {
 	const UInstancedStaticMeshComponent* const Piece = Find<UInstancedStaticMeshComponent>(Name);
@@ -88,7 +106,9 @@ void TestInstances(const TCHAR* Name, const int32 Expected)
 	}
 }
 
-/** Tests where one instance of an instanced piece stands in the world. */
+/**
+ * Tests where one instance of an instanced piece stands in the world.
+ */
 void TestInstanceAt(const TCHAR* Name, const int32 Instance, const FVector& PlanPosition)
 {
 	const UInstancedStaticMeshComponent* const Piece = Find<UInstancedStaticMeshComponent>(Name);
@@ -101,7 +121,9 @@ void TestInstanceAt(const TCHAR* Name, const int32 Instance, const FVector& Plan
 	}
 }
 
-/** Ticks the stage's air parts once, as the world would, so they take the haze's share; answers how many there are. */
+/**
+ * Ticks the stage's air parts once, as the world would, so they take the haze's share; answers how many there are.
+ */
 int32 TickAirParts() const
 {
 	const TInlineComponentArray<UPerihelionAirPart*> Parts(Stage);
@@ -130,8 +152,8 @@ float ReadField(const TCHAR* const Field) const
 }
 
 /**
- * Tests that a console switch of the air reaches the field the materials read it from within a tick, and that the field
- * is as designed before and after.
+ * Tests that a console switch of the air reaches the field the materials read
+ * it from within a tick, and that the field is as designed before and after.
  */
 void TestAirSwitch(const TCHAR* const Switch, const TCHAR* const Field)
 {
@@ -176,12 +198,14 @@ void FStagePartsSpec::Define()
 
 	Describe(TEXT("The rails and flown battens"), [this]() {
 		It(TEXT("stand where the design poses them at two moments of the show, the venue's trusses and the props' clamps alike"), [this]() {
-			// Rail 1 stands 20 m house left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's house-right 15 m one, at z 8 + 2 × 18.
+			// Rail 1 stands 20 m house left, 1.75 m behind the centre rail's z of 2.4 for each
+			// step out; flown batten 13 is the third bank's house-right 15 m one, at z 8 + 2 × 18.
 			const FVector2D Rail1(-20.0, 2.4 - 2.0 * 1.75);
 			const FVector2D Flown13(15.0, 8.0 + 2.0 * 18.0);
 
-			// Beat 16, a quarter of the rails' cycle: rail 1 is two steps of .95 rad out in the wave of height and one of 1 rad along in the wave of tilt. The third bank has reached the crown at its high
-			// trim, 14.85 + 2 × .35 m, by beat 28.5, which holds bay 1 level about it and leans it 1.32 m over its 10 m.
+			// Beat 16, a quarter of the rails' cycle: rail 1 is two steps of .95 rad out in the wave of height and
+			// one of 1 rad along in the wave of tilt. The third bank has reached the crown at its high trim,
+			// 14.85 + 2 × .35 m, by beat 28.5, which holds bay 1 level about it and leans it 1.32 m over its 10 m.
 			Show(7.5);
 			TestCarrier(TEXT("Rail 1 at beat 16"), Find<USceneComponent>(TEXT("Rail1")), Rail1, {.Height = 17.6 + 1.45 * -0.32329, .Tilt = 5.4431 * 0.540302});
 			Show(13.5);
@@ -267,7 +291,8 @@ void FStagePartsSpec::Define()
 			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.568, 5.0));
 			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
 
-			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m house left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
+			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m house left of its
+			// centre: the rail at rest, 17.6 m up, is level at the show's first frame.
 			const FTrussState Rail0 = Score::FrameAt(0.0).Rails[0];
 			TestInstanceAt(TEXT("PropsRail0Clamps"), 0,
 				FVector(-30.0 - 3.0 * 1.29 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)) + 0.83 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)),

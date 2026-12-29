@@ -279,8 +279,8 @@ namespace Perihelion
 
 	void FDesk::Advance(const double WorldSeconds)
 	{
-		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them, so a capture reads the same
-		// frame however long loading and shaders took.
+		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them,
+		// so a capture reads the same frame however long loading and shaders took.
 		if (bIsFrozen)
 		{
 			return;
@@ -297,10 +297,10 @@ namespace Perihelion
 			++Changes;
 		}
 
-		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's heads do not depend
-		// on the frames that led to it. The show is sampled at its own steps, so a cue on one of them starts there
-		// whatever rounding the frames before it left; a hold that ends between two leaves the mechanics out of step
-		// with the show, and each takes its nearest.
+		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's
+		// heads do not depend on the frames that led to it. The show is sampled at its own steps, so a
+		// cue on one of them starts there whatever rounding the frames before it left; a hold that
+		// ends between two leaves the mechanics out of step with the show, and each takes its nearest.
 		SinceStep += bIsShowMoving ? World * Transport.Rate : World;
 
 		if (SinceStep >= MechanicsStepSeconds)
@@ -551,8 +551,8 @@ namespace Perihelion
 
 	void FDesk::Retarget()
 	{
-		// Frozen, the heads and the trusses land on the new targets as a jump to the moment would, which no time
-		// between commands changes.
+		// Frozen, the heads and the trusses land on the new targets as a
+		// jump to the moment would, which no time between commands changes.
 		if (bIsFrozen)
 		{
 			PreRoll();
@@ -578,8 +578,8 @@ namespace Perihelion
 		TArray<TPair<double, FEffectDevicesState>> Sampled;
 
 		/**
-		 * The devices as the show has them at a moment, sampled once: the devices that fire together ask for the same
-		 * moments.
+		 * The devices as the show has them at a moment, sampled once:
+		 * the devices that fire together ask for the same moments.
 		 */
 		const auto DevicesAt = [this, &Sampled](const double Seconds) -> const FEffectDevicesState& {
 			const TPair<double, FEffectDevicesState>* const Known = Sampled.FindByPredicate([Seconds](const TPair<double, FEffectDevicesState>& Sample) {
@@ -665,8 +665,8 @@ namespace Perihelion
 		const TStaticArray<FDeviceShot*, EffectDevices::ShotCount> Shots = EffectDevices::ShotsOf(Devices);
 		const TStaticArray<const FDeviceShot*, EffectDevices::ShotCount> Held = EffectDevices::ShotsOf(MomentDevices);
 
-		// A shot the moment still holds runs on the devices' clock from when it fired; one the show or a later command
-		// changed waits for `TakeShots`.
+		// A shot the moment still holds runs on the devices' clock from when it
+		// fired; one the show or a later command changed waits for `TakeShots`.
 		for (int32 Shot = 0; Shot < EffectDevices::ShotCount; ++Shot)
 		{
 			if (Shots[Shot]->bHasFired && EffectDevices::IsSameShot(*Shots[Shot], *Held[Shot]))
@@ -693,8 +693,8 @@ namespace Perihelion
 
 	void FDesk::PreRoll()
 	{
-		// The run ends on the show's last step before the moment, and the moment stands the rest of a step after it, as
-		// playing up to it leaves them.
+		// The run ends on the show's last step before the moment, and the moment
+		// stands the rest of a step after it, as playing up to it leaves them.
 		const int32 Last = FMath::FloorToInt32(Transport.Seconds * MechanicsStepsASecond);
 		const int32 First = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
 
@@ -749,9 +749,9 @@ namespace Perihelion
 			Lights.Play(*Asked, {.DeviceSeconds = MomentOf(Last)});
 		}
 
-		// The trusses hang where they are asked to at once, moving on with a show that plays: a hoist takes longer to a
-		// mark than any run-up lasts. In a show that stands they stand where the moment has them, between two steps
-		// too.
+		// The trusses hang where they are asked to at once, moving on with a show
+		// that plays: a hoist takes longer to a mark than any run-up lasts. In a show
+		// that stands they stand where the moment has them, between two steps too.
 		if (IsShowMoving())
 		{
 			Hoists.Settle(HeightsBefore, HoistHeights, MechanicsStepSeconds);

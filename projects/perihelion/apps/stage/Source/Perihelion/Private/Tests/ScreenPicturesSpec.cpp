@@ -42,8 +42,8 @@ static double BrightnessFrom(const double Beat)
 }
 
 /**
- * The luminance of what the LED faces show at a beat of the show with their carriers at rest, on the mean over a grid
- * of all their texels, one in four each way.
+ * The luminance of what the LED faces show at a beat of the show with their carriers
+ * at rest, on the mean over a grid of all their texels, one in four each way.
  */
 static double WholeLight(const double Beat)
 {
@@ -117,8 +117,8 @@ void FScreenPicturesSpec::Define()
 					Whole += WholeLight(Beat);
 				}
 
-				// The breakdown is the furthest off, by 0.063 of this grid's light and 0.034 of every texel's: a thin
-				// horizon on dark screens is all there is of it.
+				// The breakdown is the furthest off, by 0.063 of this grid's light and 0.034
+				// of every texel's: a thin horizon on dark screens is all there is of it.
 				TestEqual(FString::Printf(TEXT("Act %d's light over the faces'"), Act), Taken / Whole, 1.0, 0.08);
 			}
 		});

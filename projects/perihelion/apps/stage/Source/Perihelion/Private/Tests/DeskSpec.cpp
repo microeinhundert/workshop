@@ -131,8 +131,8 @@ namespace
 	}
 
 	/**
-	 * Programs head 1, the first laser projector, the first strobe, the first stretch of pixel lines and the wall's
-	 * highlights to follow a preset.
+	 * Programs head 1, the first laser projector, the first strobe, the first
+	 * stretch of pixel lines and the wall's highlights to follow a preset.
 	 */
 	void PointAt(Perihelion::FDesk& Desk, const FString& Preset)
 	{
@@ -290,8 +290,8 @@ namespace
 	};
 
 	/**
-	 * A layer that shows the drawing named Logo with a light running along its lines: one that stands still would be
-	 * worked out once and never again.
+	 * A layer that shows the drawing named Logo with a light running along its
+	 * lines: one that stands still would be worked out once and never again.
 	 */
 	FPerihelionScreenLayer RunningLogo()
 	{
@@ -305,8 +305,8 @@ namespace
 	}
 
 	/**
-	 * What the drawing named Logo takes a desk while a layer shows it on every panel, in as many copies as a stack may
-	 * have of it. None where the panels do not show it.
+	 * What the drawing named Logo takes a desk while a layer shows it on every panel, in
+	 * as many copies as a stack may have of it. None where the panels do not show it.
 	 */
 	TOptional<FTimes> TimesOfLogo(const Perihelion::FScreenDrawings::FShared& Logo, const EPerihelionScreenFrame Frame, FPerihelionScreenLayer Layer)
 	{
@@ -406,8 +406,8 @@ namespace
 	}
 
 	/**
-	 * Has a desk hold a picture on every second LED panel that swells once in two beats, from a colour preset named
-	 * House to the palette's key.
+	 * Has a desk hold a picture on every second LED panel that swells once
+	 * in two beats, from a colour preset named House to the palette's key.
 	 */
 	void ShowHouse(Perihelion::FDesk& Desk)
 	{
@@ -420,8 +420,8 @@ namespace
 	}
 
 	/**
-	 * Whether two desks show the same light, to the bit: the panels', the exposures that ride on it, the heads' and
-	 * what the limit on flicker left out.
+	 * Whether two desks show the same light, to the bit: the panels', the exposures
+	 * that ride on it, the heads' and what the limit on flicker left out.
 	 */
 	bool IsLitAlike(const Perihelion::FDesk& Left, const Perihelion::FDesk& Right)
 	{

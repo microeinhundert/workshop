@@ -171,8 +171,8 @@ void UPerihelionSmokePart::Build()
 
 	if (Box)
 	{
-		// A medium: it casts no shadow of its own and stays out of the distance fields, Lumen's scene and the
-		// ray-traced one.
+		// A medium: it casts no shadow of its own and stays out of
+		// the distance fields, Lumen's scene and the ray-traced one.
 		Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Box->SetCastShadow(false);
 		Box->SetAffectDistanceFieldLighting(false);

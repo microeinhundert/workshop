@@ -50,8 +50,8 @@ namespace Perihelion::SmokeMachineMeshes
 		constexpr double LeadRadius = 0.0045;
 
 		/**
-		 * A machine's control panel: a recessed plate with its display, four keys and the ready lamp, facing its own
-		 * +z.
+		 * A machine's control panel: a recessed plate with its
+		 * display, four keys and the ready lamp, facing its own +z.
 		 */
 		FPlanModel ControlPanel()
 		{
@@ -91,8 +91,8 @@ namespace Perihelion::SmokeMachineMeshes
 		}
 
 		/**
-		 * The mains and the data lead from a machine's back down to the deck and off upstage, from where their plugs
-		 * sit.
+		 * The mains and the data lead from a machine's back down
+		 * to the deck and off upstage, from where their plugs sit.
 		 */
 		void AddLeads(FPlanModel& Model, const FVector& Mains, const FVector& Data, const double Reach)
 		{
@@ -107,8 +107,8 @@ namespace Perihelion::SmokeMachineMeshes
 		}
 
 		/**
-		 * A moulded canister standing on its own origin, its cap and neck at one end of its shoulder and a grip in the
-		 * other.
+		 * A moulded canister standing on its own origin, its cap and
+		 * neck at one end of its shoulder and a grip in the other.
 		 */
 		FPlanModel Canister(const FVector& Size)
 		{
@@ -198,8 +198,8 @@ namespace Perihelion::SmokeMachineMeshes
 		const double Middle = Castor + Tall / 2.0;
 		FPlanModel Model = FPlanModel::ForProp();
 
-		// The case, its front and its lid's place open: two sides, a floor, a top, a back and the shelf between the
-		// canister's bay and the machine.
+		// The case, its front and its lid's place open: two sides, a floor, a
+		// top, a back and the shelf between the canister's bay and the machine.
 		for (const double Side : {-1.0, 1.0})
 		{
 			Model.Block(FVector((Wide - Panel) / 2.0 * Side, Middle, 0.0), FVector(Panel, Tall, Deep), 0.002, Body);

@@ -13,8 +13,8 @@
 #include "PerihelionScreenUse.generated.h"
 
 /**
- * One picture on some of the LED panels: a screen preset or layers of its own, and how the panels show it. Remote
- * Control refuses one that gives both or neither.
+ * One picture on some of the LED panels: a screen preset or layers of its own, and
+ * how the panels show it. Remote Control refuses one that gives both or neither.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionScreenUse
@@ -28,8 +28,8 @@ struct PERIHELION_API FPerihelionScreenUse
 	EPerihelionScreenSurfaces Surfaces = EPerihelionScreenSurfaces::All;
 
 	/**
-	 * Which of the group's panels it covers, and the place each has in the spread of the phase. Remote Control refuses
-	 * a mirrored pan or tilt, which a panel does not have.
+	 * Which of the group's panels it covers, and the place each has in the spread of the
+	 * phase. Remote Control refuses a mirrored pan or tilt, which a panel does not have.
 	 */
 	UPROPERTY()
 	FPerihelionSelection Selection;
@@ -72,8 +72,8 @@ struct PERIHELION_API FPerihelionScreenUse
 	double PhaseAcross = 0.0;
 
 	/**
-	 * Whether the backs of the flown battens show the picture the right way round for whoever stands behind them;
-	 * otherwise they show it as if the panel were clear.
+	 * Whether the backs of the flown battens show the picture the right way round for
+	 * whoever stands behind them; otherwise they show it as if the panel were clear.
 	 */
 	UPROPERTY()
 	bool bIsBackFlipped = true;

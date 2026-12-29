@@ -7,14 +7,14 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * How the hands of the crowd hold their fingers: straight, loose or closed to a fist, and never as a claw, whose
- * knuckles lie flat while the joints beyond them bend.
+ * How the hands of the crowd hold their fingers: straight, loose or closed to a fist,
+ * and never as a claw, whose knuckles lie flat while the joints beyond them bend.
  */
 BEGIN_DEFINE_SPEC(FStandInRigSpec, "Perihelion.StandInRig", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * How far each joint of a finger is bent, degrees: at the knuckle against the back of the hand, at the others against
- * the bone before.
+ * How far each joint of a finger is bent, degrees: at the knuckle
+ * against the back of the hand, at the others against the bone before.
  */
 struct FBends
 {
@@ -54,8 +54,8 @@ static FBends BendsOf(const Perihelion::FPoseBuilder& Pose, const Perihelion::FS
 }
 
 /**
- * Poses the cast's hands with a grip and hands on the bends of every finger, 1 the index and 4 the little finger, a
- * failure being the test's error.
+ * Poses the cast's hands with a grip and hands on the bends of every finger,
+ * 1 the index and 4 the little finger, a failure being the test's error.
  */
 void ForEachFinger(const Perihelion::FGrip& Grip, const TFunctionRef<void(const FString& Name, int32 Finger, const FBends& Bends)>& Then)
 {

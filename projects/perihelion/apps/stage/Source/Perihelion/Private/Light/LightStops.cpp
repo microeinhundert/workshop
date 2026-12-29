@@ -50,8 +50,8 @@ namespace
 	}
 
 	/**
-	 * Whether a slot of a component's materials is drawn into the ray-traced scene: a section of a body may be kept out
-	 * of it, as a person's hair is.
+	 * Whether a slot of a component's materials is drawn into the ray-traced
+	 * scene: a section of a body may be kept out of it, as a person's hair is.
 	 */
 	bool IsRayTraced(const UPrimitiveComponent& Component, const int32 Slot)
 	{

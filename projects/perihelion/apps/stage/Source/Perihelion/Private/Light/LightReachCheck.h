@@ -16,9 +16,9 @@
 namespace Perihelion::LightReachCheck
 {
 	/**
-	 * How far apart the two may end and still have met one surface, metres. Each copy of a mesh lies within 3 mm of it
-	 * (`RayTracingError` of the Generator's meshes), so the two lie within 6 mm of each other, which a ray that meets a
-	 * face at 3.5 degrees or more sees as 10 cm at most.
+	 * How far apart the two may end and still have met one surface, metres. Each copy of a mesh
+	 * lies within 3 mm of it (`RayTracingError` of the Generator's meshes), so the two lie within 6
+	 * mm of each other, which a ray that meets a face at 3.5 degrees or more sees as 10 cm at most.
 	 */
 	inline constexpr double Tolerance = 0.1;
 
@@ -45,8 +45,8 @@ namespace Perihelion::LightReachCheck
 		int32 Same = 0;
 
 		/**
-		 * How many ended apart at an edge they graze: one the graphics card has them meet and the triangles pass by a
-		 * hair, or the other way about.
+		 * How many ended apart at an edge they graze: one the graphics card has
+		 * them meet and the triangles pass by a hair, or the other way about.
 		 */
 		int32 Grazing = 0;
 
@@ -67,8 +67,8 @@ namespace Perihelion::LightReachCheck
 	};
 
 	/**
-	 * Compares every ray the lights asked for with its texel, centimetres, row by row
-	 * (`UPerihelionLightReach::ReadNext`).
+	 * Compares every ray the lights asked for with its texel,
+	 * centimetres, row by row (`UPerihelionLightReach::ReadNext`).
 	 */
 	FFindings Compare(TConstArrayView<FLightRays> Lights, TConstArrayView<float> Reaches, const FLightStops& Stops);
 }

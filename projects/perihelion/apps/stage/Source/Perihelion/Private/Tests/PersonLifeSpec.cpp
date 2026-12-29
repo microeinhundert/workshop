@@ -5,8 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What a person near the lens does on their own: eyes and a head that a body could move, blinks as often as people
- * blink, and never in step with a neighbour.
+ * What a person near the lens does on their own: eyes and a head that a body could
+ * move, blinks as often as people blink, and never in step with a neighbour.
  */
 BEGIN_DEFINE_SPEC(FPersonLifeSpec, "Perihelion.PersonLife", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

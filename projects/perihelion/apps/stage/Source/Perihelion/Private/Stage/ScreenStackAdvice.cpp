@@ -135,8 +135,8 @@ namespace Perihelion::ScreenStackAdvice
 
 			constexpr EPerihelionScreenEffectKind Parting[] = {EPerihelionScreenEffectKind::Split, EPerihelionScreenEffectKind::Glitch};
 
-			// Each parts the colours that the other parts as well, so where a layer has both only the two together
-			// count.
+			// Each parts the colours that the other parts as well,
+			// so where a layer has both only the two together count.
 			if (IsLessWithout(Parting) && !IsLessWithout({Parting[0]}) && !IsLessWithout({Parting[1]}))
 			{
 				Ways.Add(TEXT("the Split and the Glitch"));

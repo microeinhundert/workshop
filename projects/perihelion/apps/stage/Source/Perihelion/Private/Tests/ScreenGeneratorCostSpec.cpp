@@ -21,9 +21,9 @@
 BEGIN_DEFINE_SPEC(FScreenGeneratorCostSpec, "Perihelion.ScreenGeneratorCost", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * The most a layer that draws a quarter of a full stack's pictures may take at a place, in yardsticks. On the M2 Max of
- * the stage's Mac 46 of them are about 1 ms of a step with four such layers, so this is about 3.5 ms: what ADR 0042
- * calls at the limit still passes.
+ * The most a layer that draws a quarter of a full stack's pictures may take at a place, in
+ * yardsticks. On the M2 Max of the stage's Mac 46 of them are about 1 ms of a step with
+ * four such layers, so this is about 3.5 ms: what ADR 0042 calls at the limit still passes.
  */
 static constexpr double Most = 160.0;
 
@@ -54,8 +54,8 @@ static double SecondsOf(const TFunctionRef<void()>& Work)
 }
 
 /**
- * A layer of a generator as dear as it may be asked for: a full stack's quarter of the pictures, with the effects that
- * cost the most round them.
+ * A layer of a generator as dear as it may be asked for: a full stack's
+ * quarter of the pictures, with the effects that cost the most round them.
  */
 static Perihelion::FScreenLayer Laden(Perihelion::FScreenLayer Layer)
 {
@@ -69,8 +69,8 @@ static Perihelion::FScreenLayer Laden(Perihelion::FScreenLayer Layer)
 }
 
 /**
- * The layers of a generator that are timed: as it comes, and with the most forms, octaves and bends at either end of
- * its density and its own two parameters, at two sizes.
+ * The layers of a generator that are timed: as it comes, and with the most forms, octaves
+ * and bends at either end of its density and its own two parameters, at two sizes.
  */
 static TArray<Perihelion::FScreenLayer> LayersOf(const Perihelion::EScreenGenerator Generator)
 {

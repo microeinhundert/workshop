@@ -30,9 +30,9 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
- * Nobody passes through anybody, through themself or through the hall at any moment of the show: the crowd
- * `npm run unreal:generate` saved under `Content/`, every one of its 7,202 people, in the poses the stage draws them
- * in. The spec runs after a generate.
+ * Nobody passes through anybody, through themself or through the hall at any moment of
+ * the show: the crowd `npm run unreal:generate` saved under `Content/`, every one of its
+ * 7,202 people, in the poses the stage draws them in. The spec runs after a generate.
  */
 BEGIN_DEFINE_SPEC(FCrowdContactsSpec, "Perihelion.CrowdContacts", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -44,8 +44,8 @@ private:
 static constexpr double Touch = 1.5;
 
 /**
- * How deep a body may lie in itself, centimetres: an arm that rests on the ribs or the hip presses a loose top flat,
- * which stands off the body by about that much.
+ * How deep a body may lie in itself, centimetres: an arm that rests on the ribs or
+ * the hip presses a loose top flat, which stands off the body by about that much.
  */
 static constexpr double Rest = 3.0;
 
@@ -92,8 +92,8 @@ TArray<Perihelion::CrowdContacts::FStanding> Everyone(const Perihelion::FStandin
 }
 
 /**
- * Everyone who stands near the lens of a View at some moment of the show, whom the stage draws in full and gives a life
- * of their own, and whoever they could touch.
+ * Everyone who stands near the lens of a View at some moment of the show, whom the
+ * stage draws in full and gives a life of their own, and whoever they could touch.
  */
 TArray<Perihelion::CrowdContacts::FStanding> NearTheLenses() const
 {
@@ -706,8 +706,8 @@ void FCrowdContactsSpec::Define()
 							}
 						}
 
-						// Between two folds the nearest cloth may be the one of the other: the skin shows where it has
-						// come out of what lay over it too.
+						// Between two folds the nearest cloth may be the one of the other:
+						// the skin shows where it has come out of what lay over it too.
 						const FIntVector& Over = Dress.Triangles[Each.Over];
 						Out = FMath::Min(Out, FVector::DotProduct(At - Cloth[Over.X], FVector::CrossProduct(Cloth[Over.Z] - Cloth[Over.X], Cloth[Over.Y] - Cloth[Over.X]).GetSafeNormal()));
 						Through[Pose] += Out > Shows ? 1 : 0;

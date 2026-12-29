@@ -16,8 +16,8 @@ private:
 static constexpr const TCHAR* Line = TEXT("<svg viewBox=\"0 0 8 8\"><path stroke=\"red\" d=\"M1 1H7\"/></svg>");
 
 /**
- * What happened, in the order it did: a command that landed by its drawings' names, the names dropped after a minus,
- * and an answer after an equals sign.
+ * What happened, in the order it did: a command that landed by its drawings'
+ * names, the names dropped after a minus, and an answer after an equals sign.
  */
 TArray<FString> Events;
 

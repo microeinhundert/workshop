@@ -93,8 +93,8 @@ namespace Perihelion
 		TArray<FSvgName> Names;
 
 		/**
-		 * Whether all of it has one colour, as a logo in black has: it is then shown in the layer's palette unless the
-		 * layer says otherwise.
+		 * Whether all of it has one colour, as a logo in black has: it is
+		 * then shown in the layer's palette unless the layer says otherwise.
 		 */
 		bool bHasOneColor = false;
 

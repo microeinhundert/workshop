@@ -46,10 +46,10 @@ namespace Perihelion::ConfettiMaterial
 		)hlsl");
 
 		/**
-		 * What the pass has it shine with, as the wave turns its face here toward the light and there off it. The pass
-		 * knows the light round about as it is on the mean, and a mirror shows a screen or the dark beside it: so one
-		 * slip of film is bright but for a streak, another dark but for one, and all of them as bright as the mean. A
-		 * wave narrower than two pixels is left out.
+		 * What the pass has it shine with, as the wave turns its face here toward the light and there
+		 * off it. The pass knows the light round about as it is on the mean, and a mirror shows a screen
+		 * or the dark beside it: so one slip of film is bright but for a streak, another dark but for
+		 * one, and all of them as bright as the mean. A wave narrower than two pixels is left out.
 		 */
 		const TCHAR* const Creased = TEXT(R"hlsl(
 			const float Turn = 6.2831853 * Kind.y;
@@ -64,14 +64,14 @@ namespace Perihelion::ConfettiMaterial
 		)hlsl");
 
 		/**
-		 * The material: tissue or film that mirrors, each piece one or the other by the numbers the vertex factory
-		 * hands on in the second coordinates. What the pass that picked a piece has it shine with comes in the third
-		 * and fourth: the heads' beams' light and what comes through from behind, to which the engine adds what falls
-		 * on it in front, or all of it where the last number says so. Such a speck is black to the engine rather than
-		 * unlit, since a material that left that choice to the pixel took none of the heads' light on any piece. Nor is
-		 * a piece a thin sheet that light comes through, a surface of its own to the engine, for which Lumen gathers
-		 * the light behind every pixel of the picture, a millisecond and more for a few pieces near the lens; the pass
-		 * has that light at hand.
+		 * The material: tissue or film that mirrors, each piece one or the other by the numbers the vertex
+		 * factory hands on in the second coordinates. What the pass that picked a piece has it shine with
+		 * comes in the third and fourth: the heads' beams' light and what comes through from behind, to which
+		 * the engine adds what falls on it in front, or all of it where the last number says so. Such a speck
+		 * is black to the engine rather than unlit, since a material that left that choice to the pixel took
+		 * none of the heads' light on any piece. Nor is a piece a thin sheet that light comes through, a
+		 * surface of its own to the engine, for which Lumen gathers the light behind every pixel of the
+		 * picture, a millisecond and more for a few pieces near the lens; the pass has that light at hand.
 		 */
 		TValueOrError<void, FString> Build(FMaterialGraph& Graph)
 		{
@@ -94,8 +94,8 @@ namespace Perihelion::ConfettiMaterial
 }
 
 /**
- * The confetti's material. Its usage with point clouds is what has it compiled for the confetti's own vertex factory
- * (`FPerihelionConfettiVertexFactory`).
+ * The confetti's material. Its usage with point clouds is what has it compiled
+ * for the confetti's own vertex factory (`FPerihelionConfettiVertexFactory`).
  */
 PERIHELION_GENERATOR_STEP(Confetti, Perihelion::StepOrder::Materials, ShowCollection)
 {

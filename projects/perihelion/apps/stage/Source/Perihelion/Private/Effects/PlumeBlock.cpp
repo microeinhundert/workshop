@@ -19,7 +19,8 @@ namespace Perihelion::PlumeBlock
 		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionPlumes, Log, All);
 
 		/**
-		 * The puffs of a stream that are in the air, gathered: how much they hide and where, as the moments of their fog about the nozzle's axis.
+		 * The puffs of a stream that are in the air, gathered: how much they
+		 * hide and where, as the moments of their fog about the nozzle's axis.
 		 */
 		struct FGathered
 		{
@@ -42,8 +43,9 @@ namespace Perihelion::PlumeBlock
 		};
 
 		/**
-		 * The variance of a stream's fog across the nozzle's axis at an age, along one axis, square metres: a puff's own, a ninth of its radius squared for a ball whose density falls as
-		 * (1 - r²)², and that of the puffs' places over the cone, whose angle to the axis each draws evenly up to its half.
+		 * The variance of a stream's fog across the nozzle's axis at an age, along one axis, square metres:
+		 * a puff's own, a ninth of its radius squared for a ball whose density falls as (1 - r²)², and that
+		 * of the puffs' places over the cone, whose angle to the axis each draws evenly up to its half.
 		 */
 		double VarianceAcross(const Co2Plume::FPuffStream& Stream, const Co2Plume::FPuff& Puff)
 		{
@@ -72,7 +74,8 @@ namespace Perihelion::PlumeBlock
 			{
 				const Co2Plume::FPuff Puff = Co2Plume::PuffAt(Stream, YoungestSeconds + (Index + 0.5) * Step);
 				const double Hidden = Puff.HiddenSquareMetres * Stream.PuffsPerSecond * Step;
-				// The puffs leave at speeds spread evenly over a range, which spreads the heights they reach in proportion.
+				// The puffs leave at speeds spread evenly over a range,
+				// which spreads the heights they reach in proportion.
 				const double Spread = Puff.HeightMetres * (Stream.SpeedShares.High - Stream.SpeedShares.Low) / Stream.SpeedShares.Middle();
 				Gathered.Hidden += Hidden;
 				Gathered.HeightSum += Hidden * Puff.HeightMetres;
@@ -85,7 +88,8 @@ namespace Perihelion::PlumeBlock
 		}
 
 		/**
-		 * Fits the plume's stem to the column's puffs that are in the air: from the youngest to where the column hands its snow over to the head.
+		 * Fits the plume's stem to the column's puffs that are in the air: from
+		 * the youngest to where the column hands its snow over to the head.
 		 */
 		void FitStem(FPlume& Plume, const FVector& Outlet, const double YoungestSeconds, const double OldestSeconds)
 		{
@@ -96,14 +100,17 @@ namespace Perihelion::PlumeBlock
 			Plume.StemRadius = StemRadiusOf(Foot);
 			Plume.StemLength = Top.HeightMetres - Foot.HeightMetres;
 			Plume.StemSpread = (StemRadiusOf(Top) - Plume.StemRadius) / Plume.StemLength;
-			// The drag takes the column's speed in proportion to the height it has climbed, down to the speed it sinks at.
+			// The drag takes the column's speed in proportion to the
+			// height it has climbed, down to the speed it sinks at.
 			Plume.StallLength = (Foot.RiseSpeed + EffectDevices::Co2Jet.SinkSpeed) / EffectDevices::Co2Jet.Drag;
-			// The area that crosses the foot a second is its extinction over the Gaussian there, π R² / 2, times its speed.
+			// The area that crosses the foot a second is its extinction
+			// over the Gaussian there, π R² / 2, times its speed.
 			Plume.StemExtinction = Co2Plume::HiddenSquareMetresPerSecond() / (UE_DOUBLE_HALF_PI * FMath::Square(Plume.StemRadius) * Foot.RiseSpeed);
 		}
 
 		/**
-		 * Fits the plume's cap to the head's puffs that are in the air: the Gaussian ellipsoid of their moments, which hides as much as they do.
+		 * Fits the plume's cap to the head's puffs that are in the air: the
+		 * Gaussian ellipsoid of their moments, which hides as much as they do.
 		 */
 		void FitCap(FPlume& Plume, const FVector& Outlet, const FGathered& Head)
 		{
@@ -136,7 +143,8 @@ namespace Perihelion::PlumeBlock
 			return {};
 		}
 
-		// The puffs in the air left the nozzle while the valve was open: the youngest as it closed, the oldest as it opened.
+		// The puffs in the air left the nozzle while the valve was
+		// open: the youngest as it closed, the oldest as it opened.
 		const double Youngest = FMath::Max(0.0, Shot.SinceFiredSeconds - Shot.DurationSeconds);
 		FPlume Plume = {.Albedo = FogAlbedo, .Anisotropy = FogAnisotropy};
 

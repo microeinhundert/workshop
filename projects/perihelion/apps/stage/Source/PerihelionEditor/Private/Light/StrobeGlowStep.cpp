@@ -40,8 +40,8 @@ namespace Perihelion::StrobeGlowAssets
 		)hlsl");
 
 		/**
-		 * The material: light added over the scene, drawn whatever stands in front of the box's faces, since the light
-		 * itself stops at the first opaque surface.
+		 * The material: light added over the scene, drawn whatever stands in front of
+		 * the box's faces, since the light itself stops at the first opaque surface.
 		 */
 		TValueOrError<void, FString> BuildGlow(FMaterialGraph& Graph, const SmokeExpressions::FTargets& Smoke)
 		{

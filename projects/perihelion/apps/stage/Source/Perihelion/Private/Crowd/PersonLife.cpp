@@ -53,8 +53,8 @@ namespace Perihelion::PersonLife
 		}
 
 		/**
-		 * The place in a series of spans of an average length that a moment falls in, the bounds between them drawn per
-		 * person, and how long ago its span began, seconds.
+		 * The place in a series of spans of an average length that a moment falls in, the
+		 * bounds between them drawn per person, and how long ago its span began, seconds.
 		 */
 		TPair<int32, double> SpanAt(const int32 Person, const int32 Series, const double Seconds, const double Length)
 		{
@@ -99,8 +99,8 @@ namespace Perihelion::PersonLife
 		};
 
 		/**
-		 * What a person looks at in a glance: the stage above all, the light over it, a neighbour's face, or the floor
-		 * and a phone.
+		 * What a person looks at in a glance: the stage above all, the
+		 * light over it, a neighbour's face, or the floor and a phone.
 		 */
 		FAim Glance(const int32 Person, const int32 Place, const double StageYaw, const double Excitement)
 		{

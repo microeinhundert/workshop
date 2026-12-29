@@ -42,9 +42,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * Has the picture a capture is about to take show what lies over the viewport. The engine's agent capture asks
-		 * for one without (`AgentCapture.cpp`), at the end of a frame, so the same picture is asked for again before
-		 * the next one is drawn.
+		 * Has the picture a capture is about to take show what lies over the viewport. The
+		 * engine's agent capture asks for one without (`AgentCapture.cpp`), at the end of
+		 * a frame, so the same picture is asked for again before the next one is drawn.
 		 */
 		void ShowInPicture()
 		{

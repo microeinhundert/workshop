@@ -8,8 +8,8 @@
 #include "PerihelionScreenCrossing.generated.h"
 
 /**
- * How a use's picture comes in over what its panels showed before. It runs on the show's clock, so it waits while that
- * stands.
+ * How a use's picture comes in over what its panels showed before.
+ * It runs on the show's clock, so it waits while that stands.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionScreenCrossing

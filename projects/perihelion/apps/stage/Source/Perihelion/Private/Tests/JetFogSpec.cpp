@@ -186,8 +186,8 @@ void FJetFogSpec::Define()
 		});
 
 		It(TEXT("has what the hall scatters of every head's: none with the heads out, 1.52 nits of 126,000 lumens"), [this]() {
-			// A million candela over a cone of tangent .2 are 126,000 lm; between the stands and under the rigging grid
-			// the hall is a box of 66 by 24 by 99 m.
+			// A million candela over a cone of tangent .2 are 126,000 lm; between the
+			// stands and under the rigging grid the hall is a box of 66 by 24 by 99 m.
 			const JetLights::FJetLight Head = Looking(FVector(-10.0, 5.0, 0.0), FVector(0.0, 5.0, 0.0), 0.2);
 
 			TestEqual(TEXT("nits with the heads out"), JetLights::HallLight({}).GetLuminance(), 0.0f);

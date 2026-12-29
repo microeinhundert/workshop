@@ -7,9 +7,9 @@
 namespace Perihelion
 {
 	/**
-	 * What a camera is exposed with, beside the one shutter every View's has (`ViewCamera::ShutterSeconds`). The
-	 * stage's cine camera takes both as a real one does, so the lens that lets the light in also sets how deep the
-	 * picture is sharp.
+	 * What a camera is exposed with, beside the one shutter every View's has
+	 * (`ViewCamera::ShutterSeconds`). The stage's cine camera takes both as a real one
+	 * does, so the lens that lets the light in also sets how deep the picture is sharp.
 	 */
 	struct FCameraExposure
 	{
@@ -50,16 +50,16 @@ namespace Perihelion
 		inline constexpr double WidestAperture = 2.8;
 
 		/**
-		 * The least exposure value, EV100, any View is opened to. The engine keeps the picture in half floats, exposed,
-		 * and the brightest thing it draws is a lit lens (`BrightestNits`): half a stop further open would still hold
-		 * it.
+		 * The least exposure value, EV100, any View is opened to. The engine keeps
+		 * the picture in half floats, exposed, and the brightest thing it draws is a
+		 * lit lens (`BrightestNits`): half a stop further open would still hold it.
 		 */
 		inline constexpr double LeastEv100 = 3.5;
 
 		/**
-		 * The brightest any head's lens is drawn, nits: past every View's white by ten stops and more, and under what a
-		 * half float holds at the least exposure value, 65,504 × 2^3.5. A strobe's bar is brighter and is drawn at what
-		 * the View's picture holds.
+		 * The brightest any head's lens is drawn, nits: past every View's white by ten stops
+		 * and more, and under what a half float holds at the least exposure value, 65,504 ×
+		 * 2^3.5. A strobe's bar is brighter and is drawn at what the View's picture holds.
 		 */
 		inline constexpr double BrightestNits = 500000.0;
 

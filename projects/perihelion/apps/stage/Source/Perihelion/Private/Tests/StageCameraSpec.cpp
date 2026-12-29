@@ -16,8 +16,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The stage's cine camera in a world that plays, as the engine reads it: how it is exposed from View to View, and which
- * changes reach the renderer as a cut.
+ * The stage's cine camera in a world that plays, as the engine reads it: how it
+ * is exposed from View to View, and which changes reach the renderer as a cut.
  */
 BEGIN_DEFINE_SPEC(FStageCameraSpec, "Perihelion.StageCamera", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

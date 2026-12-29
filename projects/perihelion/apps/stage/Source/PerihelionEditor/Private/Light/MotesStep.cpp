@@ -55,8 +55,8 @@ namespace Perihelion::MoteAssets
 		)hlsl");
 
 		/**
-		 * Where a corner of a mote's quad goes, as an offset from where the mesh has it, centimetres. A mote that does
-		 * not show folds away.
+		 * Where a corner of a mote's quad goes, as an offset from where the
+		 * mesh has it, centimetres. A mote that does not show folds away.
 		 */
 		const TCHAR* const Placed = TEXT(R"hlsl(
 			const float2 Corner = Coordinates * 2.0 - 1.0;
@@ -98,9 +98,9 @@ namespace Perihelion::MoteAssets
 		}
 
 		/**
-		 * The material: light added over the scene at each mote, worked out at its quad's corners and drawn over the
-		 * quad in the shape the lens gives it. The lens's blur and the shutter's are in the quad, so the engine's own
-		 * leave it alone.
+		 * The material: light added over the scene at each mote, worked out at its quad's
+		 * corners and drawn over the quad in the shape the lens gives it. The lens's blur
+		 * and the shutter's are in the quad, so the engine's own leave it alone.
 		 */
 		TValueOrError<void, FString> BuildDust(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air, const SmokeExpressions::FTargets& Smoke)
 		{

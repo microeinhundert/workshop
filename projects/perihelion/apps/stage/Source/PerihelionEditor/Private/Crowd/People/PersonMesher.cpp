@@ -113,8 +113,8 @@ namespace Perihelion::PersonMesher
 		constexpr int32 LeastTriangles = 300;
 
 		/**
-		 * A part as the crowd wears it: thinned, and shaded as the part itself is, whose slope it carries at each
-		 * vertex's nearest place.
+		 * A part as the crowd wears it: thinned, and shaded as the part
+		 * itself is, whose slope it carries at each vertex's nearest place.
 		 */
 		FDynamicMesh3 ForCrowd(const FDynamicMesh3& Part)
 		{
@@ -147,8 +147,8 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
-		 * Takes the shares a part's vertices follow from what the body's skin gave them, and gives them to the bones
-		 * the part names.
+		 * Takes the shares a part's vertices follow from what the body's
+		 * skin gave them, and gives them to the bones the part names.
 		 */
 		void Weigh(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const FBoneShares& Shares, const FReferenceSkeleton& Bones)
 		{
@@ -207,8 +207,8 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
-		 * Leaves a vertex a part of what some bones give it and the rest to its other bones, in the shares it has them,
-		 * or to one named where it has no other.
+		 * Leaves a vertex a part of what some bones give it and the rest to its other
+		 * bones, in the shares it has them, or to one named where it has no other.
 		 */
 		void Relieve(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const double Kept, const TFunctionRef<bool(int32 Bone)>& IsRelieved, const int32 Otherwise)
 		{
@@ -247,8 +247,8 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
-		 * Gives the vertices of a person from `First` up to `End`, which are a part's, the weights the part asks for
-		 * over those the body's skin gave them.
+		 * Gives the vertices of a person from `First` up to `End`, which are a
+		 * part's, the weights the part asks for over those the body's skin gave them.
 		 */
 		void WeighPart(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const FDynamicMesh3& Person, const FPersonPart& Part, const int32 First, const int32 End, const FReferenceSkeleton& Bones)
 		{
@@ -285,8 +285,8 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
-		 * Joins the parts of one of a person's meshes and weights them to the skeleton, the nearest skin of the body
-		 * given saying how flesh and cloth follow it.
+		 * Joins the parts of one of a person's meshes and weights them to the skeleton,
+		 * the nearest skin of the body given saying how flesh and cloth follow it.
 		 */
 		TValueOrError<FDynamicMesh3, FString> Assemble(const FPersonParts& Parts, const EPersonDetail Detail, const FReferenceSkeleton& Bones, const FTransientDynamicMesh& Skin)
 		{

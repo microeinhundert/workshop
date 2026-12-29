@@ -8,11 +8,11 @@
 #include "PerihelionStrobeParameters.generated.h"
 
 /**
- * What to program on a strobe, mirroring the show model's `FStrobeState` (`ShowFrame.h`) field for field. Every field
- * is optional: a field left out keeps what the programmer held before, and a field the programmer never held follows
- * playback until it does. Remote Control refuses a command with a value outside its range. However often the strobes
- * are asked to flash, the limit on flicker plays at most three flashes of the room in any second and five in any five
- * (`FPerihelionStageState::MostFlashesASecond`).
+ * What to program on a strobe, mirroring the show model's `FStrobeState` (`ShowFrame.h`) field for field.
+ * Every field is optional: a field left out keeps what the programmer held before, and a field the
+ * programmer never held follows playback until it does. Remote Control refuses a command with a value
+ * outside its range. However often the strobes are asked to flash, the limit on flicker plays at most three
+ * flashes of the room in any second and five in any five (`FPerihelionStageState::MostFlashesASecond`).
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionStrobeParameters
@@ -69,15 +69,15 @@ struct PERIHELION_API FPerihelionStrobeParameters
 	TOptional<double> TailSeconds;
 
 	/**
-	 * How much later the last row flashes than the first, beats, -4 to 4: a chase from the stage to the back of the
-	 * hall, and under 0 from the back to the stage.
+	 * How much later the last row flashes than the first, beats, -4 to 4: a chase
+	 * from the stage to the back of the hall, and under 0 from the back to the stage.
 	 */
 	UPROPERTY()
 	TOptional<double> SpreadAlong;
 
 	/**
-	 * How much later the last column flashes than the first, beats, -4 to 4: a chase from house left to house right,
-	 * and under 0 the other way.
+	 * How much later the last column flashes than the first, beats, -4 to
+	 * 4: a chase from house left to house right, and under 0 the other way.
 	 */
 	UPROPERTY()
 	TOptional<double> SpreadAcross;

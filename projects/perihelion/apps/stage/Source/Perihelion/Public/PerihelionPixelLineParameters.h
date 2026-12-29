@@ -36,8 +36,8 @@ struct PERIHELION_API FPerihelionPixelLineParameters
 	TOptional<FPerihelionColor> SecondColor;
 
 	/**
-	 * What it draws. A command that sets the source starts its movement at the moment it arrives, also where the source
-	 * is the one it had: setting `Runner` again sends another.
+	 * What it draws. A command that sets the source starts its movement at the moment it
+	 * arrives, also where the source is the one it had: setting `Runner` again sends another.
 	 */
 	UPROPERTY()
 	TOptional<EPerihelionPixelLineSource> Source;
@@ -55,8 +55,8 @@ struct PERIHELION_API FPerihelionPixelLineParameters
 	TOptional<double> Spacing;
 
 	/**
-	 * How fast a runner or a wave travels, metres a second, -60 to 60: from the stage to the back of the hall, and
-	 * under 0 from the back to the stage.
+	 * How fast a runner or a wave travels, metres a second, -60 to 60: from the
+	 * stage to the back of the hall, and under 0 from the back to the stage.
 	 */
 	UPROPERTY()
 	TOptional<double> Speed;

@@ -11,9 +11,9 @@ class UMirrorDataTable;
 class USkeletalMesh;
 
 /**
- * A motion of the crowd's repertoire: five whole-body motions the people stand in, two of them at the
- * barrier, and seventeen arm layers over them, each kept close to the body, as in a press of people, but for the cheer,
- * which takes room.
+ * A motion of the crowd's repertoire: five whole-body motions the people stand in,
+ * two of them at the barrier, and seventeen arm layers over them, each kept close
+ * to the body, as in a press of people, but for the cheer, which takes room.
  */
 UENUM(BlueprintType)
 enum class EPerihelionCrowdMotion : uint8
@@ -110,8 +110,8 @@ enum class EPerihelionCrowdMotion : uint8
 	HandUp,
 
 	/**
-	 * Arms layer: one arm up toward the stage, its index finger out, jabbing on the beat, the other hand before the
-	 * chest.
+	 * Arms layer: one arm up toward the stage, its index finger
+	 * out, jabbing on the beat, the other hand before the chest.
 	 */
 	PointUp,
 
@@ -138,9 +138,9 @@ enum class EPerihelionCrowdMotion : uint8
 inline constexpr int32 PerihelionCrowdMotionCount = 22;
 
 /**
- * What a person's look is made of, one float each of the per-instance custom data a crowd mesh reads: the cast says
- * which of them its materials read and in which order (`FPerihelionCrowdBody`), the layout gives every person a value
- * for each.
+ * What a person's look is made of, one float each of the per-instance custom data
+ * a crowd mesh reads: the cast says which of them its materials read and in which
+ * order (`FPerihelionCrowdBody`), the layout gives every person a value for each.
  */
 UENUM(BlueprintType)
 enum class EPerihelionCrowdLook : uint8
@@ -217,8 +217,8 @@ enum class EPerihelionCrowdLook : uint8
 inline constexpr int32 PerihelionCrowdLookCount = static_cast<int32>(EPerihelionCrowdLook::ScreenLevel) + 1;
 
 /**
- * One body of the cast: the meshes one person of it is drawn with, at a distance and near the lens, and what its
- * materials read per person.
+ * One body of the cast: the meshes one person of it is drawn with, at a
+ * distance and near the lens, and what its materials read per person.
  */
 USTRUCT()
 struct FPerihelionCrowdBody
@@ -352,8 +352,8 @@ struct FPerihelionCrowdPlace
 	int32 Track = 0;
 
 	/**
-	 * How tall they are, metres, and how broad against their body's mesh: the layout's draw, but for who holds the
-	 * rail, which their hands have to meet.
+	 * How tall they are, metres, and how broad against their body's mesh: the
+	 * layout's draw, but for who holds the rail, which their hands have to meet.
 	 */
 	UPROPERTY()
 	float Height = 1.75f;
@@ -366,9 +366,9 @@ struct FPerihelionCrowdPlace
 };
 
 /**
- * The crowd as the stage plays it: the cast's bodies, built for instancing and GPU animation, and the repertoire of
- * motions. The Generator's `Crowd` step writes it from a cast and a repertoire (`CrowdCast` in the editor module), so
- * the runtime never sees where the people came from.
+ * The crowd as the stage plays it: the cast's bodies, built for instancing and GPU animation, and
+ * the repertoire of motions. The Generator's `Crowd` step writes it from a cast and a repertoire
+ * (`CrowdCast` in the editor module), so the runtime never sees where the people came from.
  */
 UCLASS()
 class PERIHELION_API UPerihelionCrowd : public UDataAsset
@@ -429,8 +429,8 @@ namespace Perihelion::CrowdAssets
 	inline constexpr const TCHAR* Crowd = TEXT("DA_Crowd");
 
 	/**
-	 * How tall the people who hold the barrier's rail stand against their body's mesh: their hands meet one rail, so
-	 * they are of one height.
+	 * How tall the people who hold the barrier's rail stand against their
+	 * body's mesh: their hands meet one rail, so they are of one height.
 	 */
 	inline constexpr double RailScale = 0.98;
 
@@ -472,9 +472,9 @@ namespace Perihelion::CrowdAssets
 	}
 
 	/**
-	 * The layers a track of the GPU animation plays, bottom to top, each overriding the ones below by its weight, the
-	 * arm layers masked to the arms (`UPerihelionCrowd::ArmsMask`). Every weight is set per track from the show's time,
-	 * so a pose is a pure function of it.
+	 * The layers a track of the GPU animation plays, bottom to top, each overriding the ones
+	 * below by its weight, the arm layers masked to the arms (`UPerihelionCrowd::ArmsMask`).
+	 * Every weight is set per track from the show's time, so a pose is a pure function of it.
 	 */
 	enum class ELayer : uint8
 	{
@@ -513,8 +513,8 @@ namespace Perihelion::CrowdAssets
 	}
 
 	/**
-	 * The index of a motion's clip among the GPU animation's sequences: the repertoire in `EPerihelionCrowdMotion`'s
-	 * order, then all of it again mirrored, left for right.
+	 * The index of a motion's clip among the GPU animation's sequences: the repertoire in
+	 * `EPerihelionCrowdMotion`'s order, then all of it again mirrored, left for right.
 	 */
 	constexpr int32 SequenceOf(const EPerihelionCrowdMotion Motion, const bool bIsMirrored)
 	{

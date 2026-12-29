@@ -10,8 +10,8 @@ namespace Perihelion
 }
 
 /**
- * How the Specs check that the Generator writes the same bytes in two runs: each run in a context of its
- * own, saved, and its files read back.
+ * How the Specs check that the Generator writes the same bytes in two
+ * runs: each run in a context of its own, saved, and its files read back.
  */
 namespace Perihelion::TwoRuns
 {
@@ -21,8 +21,8 @@ namespace Perihelion::TwoRuns
 	FString FileOf(const FString& PackageName);
 
 	/**
-	 * Saves what one run writes, in a run of its own, and gives back the bytes of the files it saved, in the order
-	 * given; a failed save is the test's error.
+	 * Saves what one run writes, in a run of its own, and gives back the bytes of
+	 * the files it saved, in the order given; a failed save is the test's error.
 	 */
 	TArray<TArray<uint8>> SavedBytes(FAutomationTestBase& Test, TConstArrayView<FString> Files, const TFunctionRef<void(FGeneratorContext&)>& Write);
 

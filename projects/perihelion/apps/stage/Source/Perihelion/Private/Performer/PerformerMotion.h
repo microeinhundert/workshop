@@ -83,14 +83,14 @@ namespace Perihelion::PerformerMotion
 	};
 
 	/**
-	 * What the performer decides at a beat of the show, counted from its start (fractional, since the cheer starts and
-	 * ends between beats).
+	 * What the performer decides at a beat of the show, counted from its
+	 * start (fractional, since the cheer starts and ends between beats).
 	 */
 	FDecision Decide(double ShowBeat, const FCrowdState& Desk);
 
 	/**
-	 * The performer's layers at a show time, each a clip of `EPerihelionPerformerMove` (by its index), its beat and
-	 * weight.
+	 * The performer's layers at a show time, each a clip of
+	 * `EPerihelionPerformerMove` (by its index), its beat and weight.
 	 */
 	TStaticArray<FPoseLayer, LayerCount> PoseAt(double ShowSeconds, const FCrowdState& Desk);
 }

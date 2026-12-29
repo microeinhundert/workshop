@@ -8,9 +8,9 @@
 namespace Perihelion
 {
 	/**
-	 * The desk's drawings: SVGs ready to be drawn, under names that a layer of the screens' content shows them by. The
-	 * Director stores and removes them. One that is removed while a preset or a use names it is kept for those, though
-	 * no command can name it any more.
+	 * The desk's drawings: SVGs ready to be drawn, under names that a layer of the screens'
+	 * content shows them by. The Director stores and removes them. One that is removed while
+	 * a preset or a use names it is kept for those, though no command can name it any more.
 	 */
 	class FScreenDrawings
 	{

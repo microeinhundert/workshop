@@ -11,8 +11,8 @@ UENUM(BlueprintType)
 enum class EPerihelionChannel : uint8
 {
 	/**
-	 * The show's state beside the rig (`SetShow`): the clock, the palette, the cue, the screens, the effects and the
-	 * baffles.
+	 * The show's state beside the rig (`SetShow`): the clock, the
+	 * palette, the cue, the screens, the effects and the baffles.
 	 */
 	Show UMETA(DisplayName = "Show"),
 

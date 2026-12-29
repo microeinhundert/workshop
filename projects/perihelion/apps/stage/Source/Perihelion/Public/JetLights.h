@@ -41,8 +41,8 @@ namespace Perihelion::JetLights
 		FLinearColor Candelas = FLinearColor::Black;
 
 		/**
-		 * The share of its beam's light its image lets through (`RigLights::PassedShare`): what the fog beside the beam
-		 * and the hall round it glow with.
+		 * The share of its beam's light its image lets through (`RigLights::PassedShare`):
+		 * what the fog beside the beam and the hall round it glow with.
 		 */
 		double Passes = 1.0;
 
@@ -52,8 +52,8 @@ namespace Perihelion::JetLights
 		int32 Head = INDEX_NONE;
 
 		/**
-		 * The image it carries, which the rig knows (`UPerihelionRigLightsPart::ShownImage`); an open disc until it is
-		 * asked.
+		 * The image it carries, which the rig knows
+		 * (`UPerihelionRigLightsPart::ShownImage`); an open disc until it is asked.
 		 */
 		RigLights::FShownImage Image;
 	};

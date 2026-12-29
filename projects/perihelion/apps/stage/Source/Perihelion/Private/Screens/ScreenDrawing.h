@@ -29,14 +29,14 @@ namespace Perihelion
 		TArray<ScreenText::FStageDrawingChange> Changes;
 
 		/**
-		 * What fades as one, look by look, empty where the layer fades no element of several parts: such elements and
-		 * the SVG's own groups.
+		 * What fades as one, look by look, empty where the layer fades no
+		 * element of several parts: such elements and the SVG's own groups.
 		 */
 		TArray<ScreenText::FStageDrawingGroup> Fades;
 
 		/**
-		 * What masks it, a layer with an SVG that only its cover is read of; none where nothing does, or where the mask
-		 * is at none of its strength.
+		 * What masks it, a layer with an SVG that only its cover is read of;
+		 * none where nothing does, or where the mask is at none of its strength.
 		 */
 		TArray<FScreenLayerDrawing> Mask;
 	};

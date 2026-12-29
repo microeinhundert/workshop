@@ -70,8 +70,8 @@ namespace Perihelion::PersonParts
 
 			if (Person.GetDesign().Top == ETop::Tank)
 			{
-				// Under a strap and just beside it the skin stays with the trunk as the strap does, or the shoulder
-				// came up through it.
+				// Under a strap and just beside it the skin stays with the
+				// trunk as the strap does, or the shoulder came up through it.
 				Part.OnArms = [&Person](const FVector& Point) {
 					return FMath::Lerp(1.0, Person.ArmHold(Point), FMath::SmoothStep(-2.5, -0.2, -Person.TopCut(Point)));
 				};

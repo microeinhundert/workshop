@@ -13,10 +13,10 @@ namespace Perihelion
 }
 
 /**
- * The confetti as the renderer sees it: one primitive as large as the hall's air whose triangles are the pieces the
- * confetti's pass found in the picture. It is lit, shadowed, fogged and blurred as everything solid is and stays out of
- * the ray-traced scene, so no light ends on a piece of paper; the shadows of the pieces near the lens are cast beside
- * it (`UPerihelionConfettiShadowComponent`).
+ * The confetti as the renderer sees it: one primitive as large as the hall's air whose triangles are
+ * the pieces the confetti's pass found in the picture. It is lit, shadowed, fogged and blurred as
+ * everything solid is and stays out of the ray-traced scene, so no light ends on a piece of paper;
+ * the shadows of the pieces near the lens are cast beside it (`UPerihelionConfettiShadowComponent`).
  */
 UCLASS()
 class UPerihelionConfettiComponent : public UPrimitiveComponent
@@ -25,8 +25,8 @@ class UPerihelionConfettiComponent : public UPrimitiveComponent
 
 public:
 	/**
-	 * Makes it light's alone: no collision, no shadow, in neither the distance fields, Lumen's scene nor the ray-traced
-	 * one.
+	 * Makes it light's alone: no collision, no shadow, in neither
+	 * the distance fields, Lumen's scene nor the ray-traced one.
 	 */
 	UPerihelionConfettiComponent();
 

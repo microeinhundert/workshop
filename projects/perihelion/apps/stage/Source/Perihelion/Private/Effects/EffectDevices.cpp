@@ -44,14 +44,14 @@ namespace Perihelion::EffectDevices
 		constexpr double ConfettiShotSeconds = 0.2;
 
 		/**
-		 * How long after a shot the last pieces of confetti have come down, seconds: warm air holds a few up for
-		 * minutes.
+		 * How long after a shot the last pieces of confetti have
+		 * come down, seconds: warm air holds a few up for minutes.
 		 */
 		constexpr double ConfettiFallSeconds = 240.0;
 
 		/**
-		 * One lobe of the eye's colour matching functions: a Gaussian with a different width on each side of its peak,
-		 * nanometres.
+		 * One lobe of the eye's colour matching functions: a Gaussian
+		 * with a different width on each side of its peak, nanometres.
 		 */
 		double Lobe(const double Nanometres, const double Peak, const double WidthBelow, const double WidthAbove)
 		{
@@ -104,8 +104,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * The heat a flame standing at a height releases, watts: Heskestad's flame height, L = 0.235 Q^(2/5) − 1.02 D
-		 * (metres, Q in kilowatts), solved for Q.
+		 * The heat a flame standing at a height releases, watts: Heskestad's flame
+		 * height, L = 0.235 Q^(2/5) − 1.02 D (metres, Q in kilowatts), solved for Q.
 		 */
 		double HeatWatts(const double HeightMetres)
 		{
@@ -131,8 +131,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * The apex a granule launched straight up reaches against a linear drag: its speed over the drag, less what
-		 * gravity takes back.
+		 * The apex a granule launched straight up reaches against a linear
+		 * drag: its speed over the drag, less what gravity takes back.
 		 */
 		double ApexFor(const double Speed)
 		{
@@ -146,10 +146,10 @@ namespace Perihelion::EffectDevices
 		constexpr double AirKelvin = 293.0;
 
 		/**
-		 * The heat the air carries off a sphere a degree hotter than it, watts a square metre per kelvin: Ranz and
-		 * Marshall's Nusselt number for a sphere in a stream, Nu = 2 + 0.6 Re^(1/2) Pr^(1/3), with the air's
-		 * conductivity and viscosity at the film's temperature (power laws through the tables of air from 273 to 2,500
-		 * K, within some ten per cent).
+		 * The heat the air carries off a sphere a degree hotter than it, watts a square metre
+		 * per kelvin: Ranz and Marshall's Nusselt number for a sphere in a stream, Nu = 2 + 0.6
+		 * Re^(1/2) Pr^(1/3), with the air's conductivity and viscosity at the film's temperature
+		 * (power laws through the tables of air from 273 to 2,500 K, within some ten per cent).
 		 */
 		double ConvectionCoefficient(const double DiameterMetres, const double SurfaceKelvin)
 		{
@@ -171,8 +171,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * How long a granule of a size burns at its combustion temperature, seconds: the heat of what burns of it over
-		 * what it radiates and the air carries off a second.
+		 * How long a granule of a size burns at its combustion temperature, seconds: the
+		 * heat of what burns of it over what it radiates and the air carries off a second.
 		 */
 		double GlowSecondsOf(const double DiameterMetres)
 		{
@@ -213,8 +213,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * How high a granule launched straight up at a speed stands at an age, metres, slowed by the air and pulled
-		 * down by gravity.
+		 * How high a granule launched straight up at a speed stands at
+		 * an age, metres, slowed by the air and pulled down by gravity.
 		 */
 		double GranuleHeightAt(const double Speed, const double Seconds)
 		{
@@ -223,8 +223,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * The shot a cue fired: its age since it started and the valve's time, kept once the cue ends; none before it
-		 * started or where no cue was set.
+		 * The shot a cue fired: its age since it started and the valve's time,
+		 * kept once the cue ends; none before it started or where no cue was set.
 		 */
 		FDeviceShot ShotOf(const FEffectCue& Cue, const double ValveSeconds)
 		{
@@ -278,8 +278,8 @@ namespace Perihelion::EffectDevices
 		const FVector3d Tristimulus = BlackBodyTristimulus(Kelvin);
 		const FVector3d Xyz = Tristimulus / Tristimulus.Y;
 
-		// XYZ to linear Rec. 709 (sRGB's primaries, D65); a channel below zero is outside the primaries' gamut and is
-		// clipped before the luminance is restored.
+		// XYZ to linear Rec. 709 (sRGB's primaries, D65); a channel below zero is
+		// outside the primaries' gamut and is clipped before the luminance is restored.
 		const double R = FMath::Max(0.0, 3.2404542 * Xyz.X - 1.5371385 * Xyz.Y - 0.4985314 * Xyz.Z);
 		const double G = FMath::Max(0.0, -0.9692660 * Xyz.X + 1.8760108 * Xyz.Y + 0.0415560 * Xyz.Z);
 		const double B = FMath::Max(0.0, 0.0556434 * Xyz.X - 0.2040259 * Xyz.Y + 1.0572252 * Xyz.Z);
@@ -312,8 +312,8 @@ namespace Perihelion::EffectDevices
 			return {};
 		}
 
-		// The gas that burns left the burner while the valve was open and within the time it burns: the last of it as
-		// the valve closed.
+		// The gas that burns left the burner while the valve was open and
+		// within the time it burns: the last of it as the valve closed.
 		const double Speed = FlameSpeedFor(FullHeight) * 0.5 * (1.0 + FlameUnit.SlowestLaunchShare);
 		const double Youngest = FMath::Max(0.0, Since - Burn);
 		const double Oldest = FMath::Min(Since, FlameUnit.DieSeconds);
@@ -415,9 +415,9 @@ namespace Perihelion::EffectDevices
 
 	double FountainFlux(const FSparkMachineState& Machine)
 	{
-		// Each granule is a glowing sphere (its flux pi times its luminance times its surface); a full fountain holds
-		// every granule of the last lifetime, each at its own share of its life. The mean over a life is worked out
-		// once.
+		// Each granule is a glowing sphere (its flux pi times its luminance times its
+		// surface); a full fountain holds every granule of the last lifetime, each at
+		// its own share of its life. The mean over a life is worked out once.
 		static const double MeanFlux = [] {
 			constexpr int32 Steps = 64;
 			const double Surface = UE_DOUBLE_PI * FMath::Square(GranuleDiameterMetres());

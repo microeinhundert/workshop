@@ -17,11 +17,11 @@
 #include "Kernel/GeneratorStep.h"
 
 /**
- * The effect devices' Niagara systems, each a set of lightweight emitters whose particles follow the device's physics
- * in closed form: launched at a speed, slowed by a linear drag, pushed by gravity or buoyancy. Niagara works in
- * centimetres with z up; the model's numbers are metres, so speeds and sizes are scaled here. Every emitter fires once,
- * for the shot's valve time (the `ValveSeconds` user parameter), so a component held at an age shows the shot at that
- * age.
+ * The effect devices' Niagara systems, each a set of lightweight emitters whose particles follow
+ * the device's physics in closed form: launched at a speed, slowed by a linear drag, pushed by
+ * gravity or buoyancy. Niagara works in centimetres with z up; the model's numbers are metres,
+ * so speeds and sizes are scaled here. Every emitter fires once, for the shot's valve time (the
+ * `ValveSeconds` user parameter), so a component held at an age shows the shot at that age.
  */
 namespace Perihelion::EffectSystems
 {
@@ -59,8 +59,8 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * Starts an emitter's particles in a ball about the outlet, alive for a range of seconds, with a size and a
-		 * random roll.
+		 * Starts an emitter's particles in a ball about the outlet,
+		 * alive for a range of seconds, with a size and a random roll.
 		 */
 		void Initialize(UNiagaraStatelessEmitter& Emitter, const float BallCentimetres, const FVector2f LifeSeconds, const FVector2f MinSize, const FVector2f MaxSize, const bool bRolls)
 		{
@@ -76,8 +76,8 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * Launches an emitter's particles up a cone at a speed, metres a second, from a user parameter, and slows them
-		 * by a drag, per second.
+		 * Launches an emitter's particles up a cone at a speed, metres a
+		 * second, from a user parameter, and slows them by a drag, per second.
 		 */
 		void Launch(UNiagaraStatelessEmitter& Emitter, const TCHAR* Speed, const float ConeDegrees, const FVector2f SpeedSpread, const FVector2f Drag)
 		{
@@ -125,8 +125,8 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * Colours an emitter's particles over their life: linear RGB (a luminance in nits, or light per metre for a
-		 * spark) and alpha.
+		 * Colours an emitter's particles over their life: linear RGB (a
+		 * luminance in nits, or light per metre for a spark) and alpha.
 		 */
 		void Paint(UNiagaraStatelessEmitter& Emitter, const TFunctionRef<FLinearColor(float Age)>& Color)
 		{
@@ -215,8 +215,8 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * The CO2 jet: the two streams of its plume, the hard white column and the head it blooms into, which hangs
-		 * once the valve has closed.
+		 * The CO2 jet: the two streams of its plume, the hard white column
+		 * and the head it blooms into, which hangs once the valve has closed.
 		 */
 		TValueOrError<void, FString> BuildCo2Jet(FGeneratorContext& Context)
 		{
@@ -250,9 +250,9 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * Grows an emitter's sprites from their size at the nozzle as the air slows them and they spread, by a factor
-		 * where it has stopped them, and draws them out along their flight by as many times while they are fast. Their
-		 * life is given in seconds, their drag per second.
+		 * Grows an emitter's sprites from their size at the nozzle as the air slows them and they
+		 * spread, by a factor where it has stopped them, and draws them out along their flight by
+		 * as many times while they are fast. Their life is given in seconds, their drag per second.
 		 */
 		void Spread(UNiagaraStatelessEmitter& Emitter, const float Life, const float Drag, const float Factor, const float Stretch)
 		{
@@ -265,11 +265,11 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * The flame unit. Each sprite is a parcel of gas that burns for `DieSeconds`, the time it takes to fly the
-		 * flame's height, so no sprite outlives the flame the model says is out. The body is a column of them, launched
-		 * fast and slowed hard, which pile up into a ball at its top; tongues tear off it higher up and wander off on
-		 * the turbulence; the blue foot stands over the nozzle; a small flame gutters there after the valve has closed;
-		 * and the hot gas shimmers on over the spent flame.
+		 * The flame unit. Each sprite is a parcel of gas that burns for `DieSeconds`, the time it takes to
+		 * fly the flame's height, so no sprite outlives the flame the model says is out. The body is a
+		 * column of them, launched fast and slowed hard, which pile up into a ball at its top; tongues tear
+		 * off it higher up and wander off on the turbulence; the blue foot stands over the nozzle; a small
+		 * flame gutters there after the valve has closed; and the hot gas shimmers on over the spent flame.
 		 */
 		TValueOrError<void, FString> BuildFlameUnit(FGeneratorContext& Context)
 		{
@@ -371,8 +371,8 @@ namespace Perihelion::EffectSystems
 		constexpr float BurstNits = 900.0f;
 
 		/**
-		 * The light of a granule at a temperature, candela: its luminance times its disc, which the sparks' material
-		 * spreads over the streak it leaves.
+		 * The light of a granule at a temperature, candela: its luminance times
+		 * its disc, which the sparks' material spreads over the streak it leaves.
 		 */
 		FLinearColor GranuleLight(const double Kelvin)
 		{
@@ -412,8 +412,8 @@ namespace Perihelion::EffectSystems
 				Push(Emitter, -9.81f);
 			};
 
-			// A sprite as long as the longest streak, the fastest granule's as it leaves the nozzle, and the room
-			// around it.
+			// A sprite as long as the longest streak, the fastest
+			// granule's as it leaves the nozzle, and the room around it.
 			const double LongestStreak = LaunchSpeedFor(SparkMachine.MaximumHeightMetres) * SpeedShares.Y * ShutterSeconds * Centimetres;
 			const FVector2f Sprite(SparkRoom, LongestStreak + SparkRoom);
 
@@ -438,8 +438,8 @@ namespace Perihelion::EffectSystems
 }
 
 /**
- * The effect devices' Niagara systems: the CO2 jet, the flame unit and the spark fountain. They name the effects'
- * materials, so they need the step that writes them.
+ * The effect devices' Niagara systems: the CO2 jet, the flame unit and the spark
+ * fountain. They name the effects' materials, so they need the step that writes them.
  */
 PERIHELION_GENERATOR_STEP(EffectSystems, Perihelion::StepOrder::Meshes, EffectMaterials)
 {

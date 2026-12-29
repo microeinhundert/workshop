@@ -10,8 +10,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The columns of heads and laser projectors in the backdrop's gaps: where they stand between the screens, and what the
- * score has them do.
+ * The columns of heads and laser projectors in the backdrop's gaps:
+ * where they stand between the screens, and what the score has them do.
  */
 BEGIN_DEFINE_SPEC(FGapColumnsSpec, "Perihelion.GapColumns", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FGapColumnsSpec)

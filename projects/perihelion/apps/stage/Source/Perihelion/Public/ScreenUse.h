@@ -21,8 +21,8 @@ namespace Perihelion
 		TArray<FScreenUsePanel> Panels;
 
 		/**
-		 * The panels it was laid on, of which a later use may have taken some, by their places in
-		 * `ScreenPanels::All()`.
+		 * The panels it was laid on, of which a later use may have
+		 * taken some, by their places in `ScreenPanels::All()`.
 		 */
 		TArray<int32> LaidOn;
 

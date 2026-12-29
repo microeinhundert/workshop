@@ -16,8 +16,8 @@ enum class EPerihelionControlSource : uint8
 	Playback UMETA(DisplayName = "Playback"),
 
 	/**
-	 * The programmer holds values on the channel, which override playback parameter by parameter until they are
-	 * released.
+	 * The programmer holds values on the channel, which override
+	 * playback parameter by parameter until they are released.
 	 */
 	Programmer UMETA(DisplayName = "Programmer"),
 };

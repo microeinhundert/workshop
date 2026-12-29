@@ -129,8 +129,8 @@ namespace Perihelion::VenueLayout
 
 	FPanel RailScreen()
 	{
-		// Laid out from its bottom edge, just over the truss's top chords, so the tiles rise from there and never reach
-		// into the truss.
+		// Laid out from its bottom edge, just over the truss's top chords,
+		// so the tiles rise from there and never reach into the truss.
 		constexpr double Height = CarrierScreenTilesHigh * Backdrop::TileSize;
 		return {.Centre = FVector(0.0, RailScreenBottom + Height / 2.0, 0.3), .Width = CarrierScreenTilesAcross * Backdrop::TileSize, .Height = Height};
 	}

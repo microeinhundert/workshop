@@ -12,8 +12,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The pixel lines as the stage builds them from what `npm run unreal:generate` wrote, and the light they throw in a
- * held moment.
+ * The pixel lines as the stage builds them from what
+ * `npm run unreal:generate` wrote, and the light they throw in a held moment.
  */
 BEGIN_DEFINE_SPEC(FPixelLinesPartSpec, "Perihelion.PixelLinesPart", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

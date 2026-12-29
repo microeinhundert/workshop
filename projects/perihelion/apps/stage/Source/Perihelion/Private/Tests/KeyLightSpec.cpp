@@ -15,8 +15,8 @@ namespace
 {
 	/**
 	 * The light on the performer's face that the design sheet asks of each act, lux
-	 * (`projects/perihelion/docs/design-sheet/crowd-and-performer.md#decision-20`): none in the finale, which leaves
-	 * him to his backlight.
+	 * (`projects/perihelion/docs/design-sheet/crowd-and-performer.md#decision-20`):
+	 * none in the finale, which leaves him to his backlight.
 	 */
 	constexpr double FaceLux[Perihelion::ActCount] = {300.0, 130.0, 300.0, 430.0, 0.0, 0.0};
 
@@ -26,8 +26,8 @@ namespace
 	constexpr double LuxTolerance = 0.1;
 
 	/**
-	 * The light under which a surface counts as unlit, lux: half of one on a white wall is 0.15 nits, nine stops under
-	 * the wide cameras' white.
+	 * The light under which a surface counts as unlit, lux: half of one on
+	 * a white wall is 0.15 nits, nine stops under the wide cameras' white.
 	 */
 	constexpr double Unlit = 0.5;
 
@@ -148,8 +148,8 @@ namespace
 	}
 
 	/**
-	 * How far to the side of a face that looks straight at the audience the light comes from, degrees, positive from
-	 * the audience's right.
+	 * How far to the side of a face that looks straight at the audience
+	 * the light comes from, degrees, positive from the audience's right.
 	 */
 	double SideOf(const FThrownLight& Key)
 	{

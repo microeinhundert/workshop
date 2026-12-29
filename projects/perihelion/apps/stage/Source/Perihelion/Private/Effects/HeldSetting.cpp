@@ -6,9 +6,9 @@
 namespace
 {
 	/**
-	 * The priority a held value is written at: the last below a run's own settings. A capture's `--set` is a line of
-	 * the engine settings' `[ConsoleVariables]`, which the engine applies at `ECVF_SetBySystemSettingsIni`
-	 * (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
+	 * The priority a held value is written at: the last below a run's own settings. A capture's
+	 * `--set` is a line of the engine settings' `[ConsoleVariables]`, which the engine applies
+	 * at `ECVF_SetBySystemSettingsIni` (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
 	 */
 	constexpr EConsoleVariableFlags Priority = ECVF_SetByProjectSetting;
 

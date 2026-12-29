@@ -43,8 +43,8 @@ namespace Perihelion
 		double Beat = 0.0;
 
 		/**
-		 * How much of it shows over the layers below, 0 to 1; at 0 its clip is not sampled. The first layer is laid
-		 * whole whatever its weight.
+		 * How much of it shows over the layers below, 0 to 1; at 0 its clip
+		 * is not sampled. The first layer is laid whole whatever its weight.
 		 */
 		double Weight = 0.0;
 
@@ -83,8 +83,8 @@ namespace Perihelion
 		FLayeredPose& operator=(const FLayeredPose&) = delete;
 
 		/**
-		 * Evaluates layers, the first laid whole, into local bone transforms in the order of the mesh's reference
-		 * skeleton.
+		 * Evaluates layers, the first laid whole, into local bone
+		 * transforms in the order of the mesh's reference skeleton.
 		 */
 		void Evaluate(TConstArrayView<FPoseLayer> Layers, bool bIsMirrored, TArrayView<FTransform> Local);
 

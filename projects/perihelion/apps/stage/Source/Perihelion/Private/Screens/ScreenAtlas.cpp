@@ -5,8 +5,8 @@ namespace Perihelion::ScreenAtlas
 	namespace
 	{
 		/**
-		 * How far apart the strips of the carriers stand, texels: a strip of 18 by 2 tiles and its gutters, on the grid
-		 * of the fourth mip.
+		 * How far apart the strips of the carriers stand, texels: a strip
+		 * of 18 by 2 tiles and its gutters, on the grid of the fourth mip.
 		 */
 		const FIntPoint StripStep(216, 40);
 

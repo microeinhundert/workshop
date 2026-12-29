@@ -18,8 +18,8 @@ namespace Perihelion
 		using FLineWriterFactory = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>;
 
 		/**
-		 * The fields that describe the person or the machine: the person's account, the machine's name in a report and
-		 * in a line of the log, and how the run was started.
+		 * The fields that describe the person or the machine: the person's account, the
+		 * machine's name in a report and in a line of the log, and how the run was started.
 		 */
 		const TArray<FString> PersonalFields{TEXT("user"), TEXT("server_name"), TEXT("server.address"), TEXT("request"), TEXT("command_line")};
 
@@ -29,8 +29,8 @@ namespace Perihelion
 		const TArray<FString> PathFields{TEXT("abs_path"), TEXT("code_file"), TEXT("debug_file"), TEXT("package")};
 
 		/**
-		 * The tag, or a log line's attribute, that says which program a report comes from, as the Launcher's name it
-		 * too.
+		 * The tag, or a log line's attribute, that says which program
+		 * a report comes from, as the Launcher's name it too.
 		 */
 		constexpr const TCHAR* AppField = TEXT("app");
 

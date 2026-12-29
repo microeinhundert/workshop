@@ -40,8 +40,8 @@ namespace Perihelion::RigLayout
 		struct FLaserAim
 		{
 			/**
-			 * The bearing of the right side's off the line toward the audience, degrees, negative toward the centre
-			 * line; the left side's mirrors it.
+			 * The bearing of the right side's off the line toward the audience,
+			 * degrees, negative toward the centre line; the left side's mirrors it.
 			 */
 			double Bearing = 0.0;
 
@@ -153,8 +153,8 @@ namespace Perihelion::RigLayout
 			{
 				for (int32 Step = 0; Step < Backdrop::WingsPerSide; ++Step)
 				{
-					// From the audience's left: the left side's gaps from the outermost in, the right side's from the
-					// innermost out.
+					// From the audience's left: the left side's gaps from the
+					// outermost in, the right side's from the innermost out.
 					const int32 Out = Side < 0 ? Backdrop::WingsPerSide - 1 - Step : Step;
 					const int32 Places = Backdrop::ColumnPlaces(Out);
 					const double Span = (Places - 1) * Backdrop::HeadPitch + Backdrop::PlaceHeight;

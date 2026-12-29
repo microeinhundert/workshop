@@ -8,15 +8,15 @@
 namespace Perihelion
 {
 	/**
-	 * How the Views' exposures move through a show, in stops open of their line-ups (`ViewExposure`), every View's at
-	 * once whichever is watched, so a View cut to is exposed for the show from its first frame, as a vision engineer
-	 * shades the cameras that are not on air.
+	 * How the Views' exposures move through a show, in stops open of their line-ups
+	 * (`ViewExposure`), every View's at once whichever is watched, so a View cut to is exposed for
+	 * the show from its first frame, as a vision engineer shades the cameras that are not on air.
 	 *
-	 * A camera's is ridden by hand to the acts: it opens once a dark act has begun and is closed again before a bright
-	 * one does, and answers nothing within an act, no hit, strobe or flame. A person's eye follows how bright the show
-	 * has been to it over the last seconds: soon to more light, slowly to less. The hall's working light opens them
-	 * all. It runs in whole steps of the desk like the heads' and hoists' mechanics, so a moment's exposures do not
-	 * depend on the frames that led to it.
+	 * A camera's is ridden by hand to the acts: it opens once a dark act has begun and is closed again
+	 * before a bright one does, and answers nothing within an act, no hit, strobe or flame. A person's
+	 * eye follows how bright the show has been to it over the last seconds: soon to more light, slowly
+	 * to less. The hall's working light opens them all. It runs in whole steps of the desk like the
+	 * heads' and hoists' mechanics, so a moment's exposures do not depend on the frames that led to it.
 	 */
 	class FExposureRides
 	{

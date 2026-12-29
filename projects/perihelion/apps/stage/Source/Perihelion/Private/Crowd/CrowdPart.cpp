@@ -24,8 +24,8 @@ namespace
 	using namespace Perihelion;
 
 	/**
-	 * What the crowd says of itself: who stands, who is drawn in full near the lens, and what the Generator has not
-	 * written.
+	 * What the crowd says of itself: who stands, who is drawn in
+	 * full near the lens, and what the Generator has not written.
 	 */
 	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionCrowd, Log, All);
 
@@ -353,8 +353,8 @@ void UPerihelionCrowdPart::PlayLayer(const int32 Track, const int32 Layer)
 			continue;
 		}
 
-		// A layer that shows nothing keeps its clip, so it costs no change of sequence; the body layer always shows, at
-		// the weight every track starts with.
+		// A layer that shows nothing keeps its clip, so it costs no change of sequence;
+		// the body layer always shows, at the weight every track starts with.
 		if (bIsBody || Weight > 0.0f)
 		{
 			if (Sequence != Last.Sequence)

@@ -5,15 +5,15 @@
 #include "Surfaces/TextureBaker.h"
 
 /**
- * The textures of the stage's surfaces and screens, each a tile of a stated size in metres that a material repeats over
- * its mesh's first texture coordinate, which is in metres. Each is baked at about a millimetre a texel, what the
- * closest View resolves on the deck and the equipment.
+ * The textures of the stage's surfaces and screens, each a tile of a stated size in metres that
+ * a material repeats over its mesh's first texture coordinate, which is in metres. Each is baked
+ * at about a millimetre a texel, what the closest View resolves on the deck and the equipment.
  */
 namespace Perihelion::SurfaceTextures
 {
 	/**
-	 * The grain every surface varies by: red the fine albedo grain, green the slow roughness variation, blue the dust's
-	 * speckle, alpha fine scratches.
+	 * The grain every surface varies by: red the fine albedo grain, green the
+	 * slow roughness variation, blue the dust's speckle, alpha fine scratches.
 	 */
 	inline constexpr const TCHAR* Grain = TEXT("T_Grain");
 
@@ -23,8 +23,8 @@ namespace Perihelion::SurfaceTextures
 	inline constexpr double GrainMetres = 0.5;
 
 	/**
-	 * How much larger the grain's second, slower reading is than its tile: an irrational ratio, so the two readings
-	 * never line up into a visible repeat.
+	 * How much larger the grain's second, slower reading is than its tile: an
+	 * irrational ratio, so the two readings never line up into a visible repeat.
 	 */
 	inline constexpr double GrainMacroRatio = 7.31;
 
@@ -64,8 +64,8 @@ namespace Perihelion::SurfaceTextures
 	inline const FVector2D DeckPanelMetres(2.0, 1.0);
 
 	/**
-	 * The life on a touring deck: red the coating worn to the ply, green the soles' scuffs, blue gaffer tape and spike
-	 * marks.
+	 * The life on a touring deck: red the coating worn to the ply,
+	 * green the soles' scuffs, blue gaffer tape and spike marks.
 	 */
 	inline constexpr const TCHAR* DeckWear = TEXT("T_DeckWear");
 

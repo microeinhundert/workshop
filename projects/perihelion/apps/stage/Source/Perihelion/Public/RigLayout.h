@@ -62,8 +62,8 @@ namespace Perihelion
 		FlownRear,
 
 		/**
-		 * The heads of the gap columns (`FGapColumn`), hung at the ladders' pitch up the masts in the backdrop's ten
-		 * gaps.
+		 * The heads of the gap columns (`FGapColumn`), hung at the
+		 * ladders' pitch up the masts in the backdrop's ten gaps.
 		 */
 		GapColumns,
 	};
@@ -116,15 +116,15 @@ namespace Perihelion
 		EFixtureGroup Group = EFixtureGroup::Apron;
 
 		/**
-		 * Its place in its group's row, counted from the row's centre: whole numbers, halves on the flown battens (-3.5
-		 * to 3.5), 0 to 12 up a ladder, and up a gap column its place from 0 at the floor (the projectors' places left
-		 * out). The chases run along it.
+		 * Its place in its group's row, counted from the row's centre: whole numbers, halves on
+		 * the flown battens (-3.5 to 3.5), 0 to 12 up a ladder, and up a gap column its place
+		 * from 0 at the floor (the projectors' places left out). The chases run along it.
 		 */
 		double Cell = 0.0;
 
 		/**
-		 * Where it hangs in its carrier's frame (the stage plan for a fixed head), metres: the point its base turns
-		 * about.
+		 * Where it hangs in its carrier's frame (the stage plan for
+		 * a fixed head), metres: the point its base turns about.
 		 */
 		FVector Position = FVector::ZeroVector;
 
@@ -166,8 +166,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * One flown batten: a 9 m truss over the audience, carrying two ribbon screens and eight heads, that the score
-	 * flies.
+	 * One flown batten: a 9 m truss over the audience, carrying
+	 * two ribbon screens and eight heads, that the score flies.
 	 */
 	struct FFlownBatten
 	{
@@ -240,8 +240,8 @@ namespace Perihelion
 		int32 Side = 1;
 
 		/**
-		 * Which gap of its side it stands in, `Backdrop::GapOffset`: 0 between the wall and the innermost wing, 4
-		 * inside the outermost wing.
+		 * Which gap of its side it stands in, `Backdrop::GapOffset`: 0 between
+		 * the wall and the innermost wing, 4 inside the outermost wing.
 		 */
 		int32 Out = 0;
 
@@ -270,8 +270,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * One laser projector, its housing turned on its mount to where its looks lie, so the scanners reach every one of
-	 * them.
+	 * One laser projector, its housing turned on its mount to where
+	 * its looks lie, so the scanners reach every one of them.
 	 */
 	struct FLaserProjector
 	{
@@ -337,8 +337,8 @@ namespace Perihelion
 		inline constexpr double LadderZ = 1.0;
 
 		/**
-		 * The pyro units' distances from the centre line, metres, one either side: the apron leaves out every head
-		 * within .8 m of one.
+		 * The pyro units' distances from the centre line, metres, one
+		 * either side: the apron leaves out every head within .8 m of one.
 		 */
 		inline constexpr double FlameUnitOffsets[] = {6.0, 13.2, 15.6, 20.4, 25.2};
 
@@ -379,8 +379,8 @@ namespace Perihelion
 		PERIHELION_API TOptional<int32> FlownBank(EFixtureGroup Group);
 
 		/**
-		 * A rail's or flown batten's state at rest: level at its height in the plot (`FRail::Position`,
-		 * `FFlownBatten::Position`).
+		 * A rail's or flown batten's state at rest: level at its height
+		 * in the plot (`FRail::Position`, `FFlownBatten::Position`).
 		 */
 		PERIHELION_API FTrussState RestState(ECarrier Carrier, int32 Index);
 

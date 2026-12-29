@@ -26,10 +26,14 @@ namespace
 	 */
 	constexpr double LampReach = 12.0;
 
-	/** A hung fixture's frame: the upright one turned 180 degrees about z. */
+	/**
+	 * A hung fixture's frame: the upright one turned 180 degrees about z.
+	 */
 	const FQuat Hung = PlanTurn(FVector::ZAxisVector, 180.0);
 
-	/** Placements at positions, all turned alike. */
+	/**
+	 * Placements at positions, all turned alike.
+	 */
 	TArray<FTransform> Placements(const TConstArrayView<FVector> Positions, const FQuat& Rotation = FQuat::Identity)
 	{
 		TArray<FTransform> Result;
@@ -61,7 +65,9 @@ namespace
 		return Result;
 	}
 
-	/** The clamps of the fixtures one carrier holds, in its frame. */
+	/**
+	 * The clamps of the fixtures one carrier holds, in its frame.
+	 */
 	TArray<FTransform> Clamps(const ECarrier Carrier, const int32 CarrierIndex)
 	{
 		TArray<FTransform> Result;
@@ -80,7 +86,8 @@ namespace
 
 void UPerihelionPropsPart::Build()
 {
-	// The fixtures' mounts: pads under the standing ones, clamps over the hung ones, on the stage and on each carrier, the ladders' steel and masts.
+	// The fixtures' mounts: pads under the standing ones, clamps over the hung
+	// ones, on the stage and on each carrier, the ladders' steel and masts.
 	NewInstancedPiece(TEXT("BasePads"), *this, StageAssets::FixtureBasePadMesh, Placements(PropsLayout::BasePads()));
 	NewInstancedPiece(TEXT("StageClamps"), *this, StageAssets::FixtureClampMesh, Clamps(ECarrier::Fixed, 0));
 

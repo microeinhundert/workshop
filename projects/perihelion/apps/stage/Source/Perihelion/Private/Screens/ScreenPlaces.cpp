@@ -8,16 +8,15 @@ namespace Perihelion::ScreenPlaces
 	{
 		/**
 		 * The area a place answers for, m². With more to a place, a thin line that runs over the screens lights a place
-		 * and leaves it again by itself, and the room's light flashes where the picture's does not. Against the
-		 * picture at its full resolution, this much misses none of the show's flashes and adds about one in a run of
-		 * it.
+		 * and leaves it again by itself, and the room's light flashes where the picture's does not. Against the picture
+		 * at its full resolution, this much misses none of the show's flashes and adds about one in a run of it.
 		 */
 		constexpr double PlaceArea = 1.5;
 
 		/**
-		 * How far one face's places lie along it from those of the face before it, a share of their spacing, so faces
-		 * that show one window onto the canvas take it at places of their own: the plastic number's inverse, whose
-		 * multiples keep clear of each other.
+		 * How far one face's places lie along it from those of the face before it, a share of
+		 * their spacing, so faces that show one window onto the canvas take it at places of
+		 * their own: the plastic number's inverse, whose multiples keep clear of each other.
 		 */
 		constexpr double FaceStep = 0.754878;
 

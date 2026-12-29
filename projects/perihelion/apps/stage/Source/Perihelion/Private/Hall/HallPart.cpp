@@ -10,8 +10,8 @@
 namespace
 {
 	/**
-	 * How far the light in a vomitory or a concourse is followed, metres: through its mouth and over the rows before
-	 * it.
+	 * How far the light in a vomitory or a concourse is followed,
+	 * metres: through its mouth and over the rows before it.
 	 */
 	constexpr double WayReach = 14.0;
 

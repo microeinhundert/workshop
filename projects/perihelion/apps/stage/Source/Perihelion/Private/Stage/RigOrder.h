@@ -5,9 +5,9 @@
 #include "Stage/RigPlace.h"
 
 /**
- * The one order of each row of heads, each bank of projectors and each group of LED panels, which an entry's `Index`
- * and its selection count along: line after line from the audience's left, and within a line from the audience's left,
- * from the floor up or from the stage out into the hall.
+ * The one order of each row of heads, each bank of projectors and each group of LED panels, which
+ * an entry's `Index` and its selection count along: line after line from the audience's left, and
+ * within a line from the audience's left, from the floor up or from the stage out into the hall.
  */
 namespace Perihelion::RigOrder
 {

@@ -69,8 +69,8 @@ void FSmoothedMotionSpec::Define()
 
 		TestTrue(FString::Printf(TEXT("Fastest %.3f degrees a second"), Fastest), Fastest <= 185.0 + 1e-6 && Fastest > 100.0);
 		TestTrue(FString::Printf(TEXT("Hardest %.3f degrees a second squared"), Hardest), Hardest <= 124.0 + 1e-6 && Hardest > 120.0);
-		// From full acceleration to full braking over the window of 91 ms: 2 x 124 / 0.0909 = 2,728 degrees a second
-		// cubed.
+		// From full acceleration to full braking over the window of
+		// 91 ms: 2 x 124 / 0.0909 = 2,728 degrees a second cubed.
 		TestTrue(FString::Printf(TEXT("Sharpest %.1f degrees a second cubed"), Sharpest), Sharpest <= 2728.0 + 1.0);
 	});
 

@@ -65,8 +65,8 @@ namespace Perihelion::ConfettiFall
 	PERIHELION_API double StepSeconds();
 
 	/**
-	 * What one barrel throws of a shot of so many pieces, kilograms: its share of the paper and film and the air the
-	 * tank blows with it.
+	 * What one barrel throws of a shot of so many pieces, kilograms: its
+	 * share of the paper and film and the air the tank blows with it.
 	 */
 	PERIHELION_API double LoadOf(int32 Pieces);
 
@@ -86,8 +86,8 @@ namespace Perihelion::ConfettiFall
 	PERIHELION_API FPiece Loaded(int32 Index);
 
 	/**
-	 * A piece one step on, `Step` steps after the shot, over ground whose height is given across and along the hall. A
-	 * piece that lies stays as it is.
+	 * A piece one step on, `Step` steps after the shot, over ground whose height
+	 * is given across and along the hall. A piece that lies stays as it is.
 	 */
 	PERIHELION_API FPiece Stepped(int32 Index, const FPiece& Piece, int32 Step, double Load, const TFunctionRef<double(double X, double Z)>& Ground);
 
@@ -102,8 +102,8 @@ namespace Perihelion::ConfettiFall
 	PERIHELION_API FPose PoseOf(int32 Index, const FPiece& Piece, double Load, double Seconds);
 
 	/**
-	 * Where a point of a piece is that lies so: `Along` its length and `Across` it from -0.5 to 0.5, on the bent slip
-	 * it is.
+	 * Where a point of a piece is that lies so: `Along` its length
+	 * and `Across` it from -0.5 to 0.5, on the bent slip it is.
 	 */
 	PERIHELION_API FVector PointOf(int32 Index, const FPose& Pose, double Along, double Across);
 

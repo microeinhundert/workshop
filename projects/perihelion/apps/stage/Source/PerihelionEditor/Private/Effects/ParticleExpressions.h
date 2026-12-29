@@ -5,8 +5,8 @@
 #include "Kernel/MaterialGraph.h"
 
 /**
- * The expressions a particle's material reads that the stage's material graph (`FMaterialGraph`) does not create: the
- * particle's own attributes and the depth fade.
+ * The expressions a particle's material reads that the stage's material graph
+ * (`FMaterialGraph`) does not create: the particle's own attributes and the depth fade.
  */
 namespace Perihelion::ParticleExpressions
 {
@@ -31,8 +31,8 @@ namespace Perihelion::ParticleExpressions
 	FGraphValue Random(FMaterialGraph& Graph);
 
 	/**
-	 * An opacity faded out where the surface behind is nearer than a distance, centimetres, so a sprite meets the deck
-	 * softly.
+	 * An opacity faded out where the surface behind is nearer than
+	 * a distance, centimetres, so a sprite meets the deck softly.
 	 */
 	FGraphValue DepthFade(FMaterialGraph& Graph, const FGraphValue& Opacity, float DistanceCentimetres);
 }

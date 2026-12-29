@@ -14,14 +14,14 @@ namespace Perihelion::PerformerLayout
 		constexpr double StandBack = 0.328;
 
 		/**
-		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y)
-		 * along the stage plan's +z, toward the audience.
+		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which
+		 * looks along its mesh's +y) along the stage plan's +z, toward the audience.
 		 */
 		constexpr double FacingAudienceYaw = 90.0;
 
 		/**
-		 * The middle of a player's jog surface, in the player's own frame, metres. `BoothMeshes.cpp` models the decks
-		 * with this number and the others here.
+		 * The middle of a player's jog surface, in the player's own frame, metres.
+		 * `BoothMeshes.cpp` models the decks with this number and the others here.
 		 */
 		const FVector JogTop(0.0, 0.127, -0.035);
 

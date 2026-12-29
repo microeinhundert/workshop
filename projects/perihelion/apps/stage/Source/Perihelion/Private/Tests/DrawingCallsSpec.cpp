@@ -17,8 +17,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * How a client stores drawings over HTTP and over WebSocket, with no server between: each gets the same answer, once
- * the drawings are built.
+ * How a client stores drawings over HTTP and over WebSocket, with no
+ * server between: each gets the same answer, once the drawings are built.
  */
 BEGIN_DEFINE_SPEC(FDrawingCallsSpec, "Perihelion.ScreenDrawingCalls", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

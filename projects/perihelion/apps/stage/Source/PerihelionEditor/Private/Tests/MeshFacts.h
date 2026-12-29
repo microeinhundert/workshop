@@ -33,8 +33,8 @@ namespace Perihelion::MeshFacts
 	TArray<int32> MaterialIds(const UE::Geometry::FDynamicMesh3& Mesh);
 
 	/**
-	 * How many of a model's vertices lie within a distance (metres) of a line through two points of the plan (metres):
-	 * none along an edge that is rounded off.
+	 * How many of a model's vertices lie within a distance (metres) of a line through
+	 * two points of the plan (metres): none along an edge that is rounded off.
 	 */
 	int32 VerticesNearLine(const FPlanModel& Model, const FVector& From, const FVector& To, double Distance);
 }

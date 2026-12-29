@@ -18,9 +18,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What the crowd keeps as its people are settled out of each other: as many of them, as dense, as varied, nobody beside
- * their double or in step with whom they could touch. It reads the crowd `npm run unreal:generate` saved under
- * `Content/`: the spec runs after a generate.
+ * What the crowd keeps as its people are settled out of each other: as many of them, as dense,
+ * as varied, nobody beside their double or in step with whom they could touch. It reads the
+ * crowd `npm run unreal:generate` saved under `Content/`: the spec runs after a generate.
  */
 BEGIN_DEFINE_SPEC(FCrowdSettlementSpec, "Perihelion.CrowdSettlement", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

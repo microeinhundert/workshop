@@ -10,11 +10,11 @@ namespace Perihelion::VenueLayout
 }
 
 /**
- * The names and paths of everything the Generator writes, shared by the editor's steps that write an asset and the
- * runtime parts that load it, so the two cannot drift apart. An asset lives at `/Game/Generated/<Kind>/<Name>` (its
- * package) with an object of the same name inside; the map at `/Game/Maps/Stage`. The names follow Unreal's prefixes:
- * `SM_` a static mesh, `M_` a material, `MI_` a material instance, `MPC_` a parameter collection, `T_` and `VT_` a
- * texture and a volume texture.
+ * The names and paths of everything the Generator writes, shared by the editor's steps that write an
+ * asset and the runtime parts that load it, so the two cannot drift apart. An asset lives at
+ * `/Game/Generated/<Kind>/<Name>` (its package) with an object of the same name inside; the map at
+ * `/Game/Maps/Stage`. The names follow Unreal's prefixes: `SM_` a static mesh, `M_` a material, `MI_`
+ * a material instance, `MPC_` a parameter collection, `T_` and `VT_` a texture and a volume texture.
  */
 namespace Perihelion::StageAssets
 {
@@ -29,8 +29,8 @@ namespace Perihelion::StageAssets
 	PERIHELION_API FString MeshPath(FStringView Name);
 
 	/**
-	 * The package of a generated material, material instance or parameter collection,
-	 * `/Game/Generated/Materials/<Name>`.
+	 * The package of a generated material, material instance or
+	 * parameter collection, `/Game/Generated/Materials/<Name>`.
 	 */
 	PERIHELION_API FString MaterialPath(FStringView Name);
 
@@ -248,8 +248,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, ExitSignMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial, StrobeFaceMaterial};
 
 	/**
-	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is
-	 * drawn across it.
+	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the
+	 * small screens and the lens glass, whose iris is drawn across it.
 	 */
 	inline constexpr EFinish FaceLayoutFinishes[] = {EFinish::DeskSheet, EFinish::LensGlass, EFinish::MeterBars, EFinish::WaveformScreen};
 
@@ -371,8 +371,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* CatwalkCrossingMesh = TEXT("SM_CatwalkCrossing");
 
 	/**
-	 * A piece of catwalk whose rail stops short of its far end on one side, where a way turns off: toward z for +1,
-	 * against it for -1.
+	 * A piece of catwalk whose rail stops short of its far end on one
+	 * side, where a way turns off: toward z for +1, against it for -1.
 	 */
 	PERIHELION_API FString CatwalkTurnMesh(int32 Side);
 
@@ -607,8 +607,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* BaffleMesh = TEXT("SM_Baffle");
 
 	/**
-	 * The hall's emissive faces (not Nanite): the LED wall, its wings, the booth's LED panel, the balcony strips, the
-	 * roof spines and the washes' canopies.
+	 * The hall's emissive faces (not Nanite): the LED wall, its wings, the booth's
+	 * LED panel, the balcony strips, the roof spines and the washes' canopies.
 	 */
 	inline constexpr const TCHAR* ScreensMesh = TEXT("SM_Screens");
 
@@ -773,8 +773,8 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* BoothSkirtMesh = TEXT("SM_BoothSkirt");
 
 	/**
-	 * The screens and emitters: meshes Nanite does not render, whose components light the stage as emissive light
-	 * sources.
+	 * The screens and emitters: meshes Nanite does not render,
+	 * whose components light the stage as emissive light sources.
 	 */
 	inline constexpr const TCHAR* EmissiveLightSourceMeshes[] = {ScreensMesh, RailScreenMesh, BattenScreenMesh, RiserEdgeLightsMesh};
 

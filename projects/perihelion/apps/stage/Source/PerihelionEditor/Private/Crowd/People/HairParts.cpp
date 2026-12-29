@@ -21,8 +21,8 @@ namespace Perihelion::PersonParts
 		constexpr int32 LocksPerCrowdLock = 8;
 
 		/**
-		 * The locks of a person in the crowd: one in `LocksPerCrowdLock`, broad enough to stand for the others, bent at
-		 * a few points.
+		 * The locks of a person in the crowd: one in `LocksPerCrowdLock`,
+		 * broad enough to stand for the others, bent at a few points.
 		 */
 		TArray<HairForm::FLock> Thinned(const TConstArrayView<HairForm::FLock> Locks)
 		{
@@ -50,8 +50,8 @@ namespace Perihelion::PersonParts
 		}
 
 		/**
-		 * Lays a card along every lock given in the head's frame, on the bones the lock says: cut out to its strands
-		 * near the lens, solid and pointed in the crowd.
+		 * Lays a card along every lock given in the head's frame, on the bones the lock
+		 * says: cut out to its strands near the lens, solid and pointed in the crowd.
 		 */
 		void AddCards(FPersonParts& Parts, const FPersonMeasures& Person, const EPersonDetail Detail, const TConstArrayView<HairForm::FLock> Locks, const TFunction<FBoneShares(const FVector& Point)>& Follows)
 		{
@@ -190,8 +190,8 @@ namespace Perihelion::PersonParts
 		}
 
 		/**
-		 * One lash at a share of the way along a lid's margin on a side, bending up on the upper lid and down on the
-		 * lower.
+		 * One lash at a share of the way along a lid's margin on a
+		 * side, bending up on the upper lid and down on the lower.
 		 */
 		HairForm::FLock Lash(const FPersonMeasures& Person, const FRandomStream& Stream, const double Side, const bool bIsUpper, const double Share)
 		{

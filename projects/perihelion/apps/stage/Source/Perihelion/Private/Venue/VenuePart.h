@@ -27,16 +27,16 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Rails`, `Flown` and `Show.BafflesDown`; moves the cables only when a carrier moved and the baffles only
-	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture
-	 * (`FScreenPicture`).
+	 * Reads `Rails`, `Flown` and `Show.BafflesDown`; moves the cables only when a
+	 * carrier moved and the baffles only when they did, and has Lumen capture the
+	 * screens' light again only when the frame changed their picture (`FScreenPicture`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 protected:
 	/**
-	 * Places the venue's pieces, the carriers' trusses, frames and screens on their carriers, the cables at rest and
-	 * the baffles hidden.
+	 * Places the venue's pieces, the carriers' trusses, frames and screens
+	 * on their carriers, the cables at rest and the baffles hidden.
 	 */
 	void Build() override;
 
@@ -70,8 +70,8 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Baffles;
 
 	/**
-	 * The cables' transforms, a buffer of a size fixed at compile time, so showing a frame allocates nothing and needs
-	 * nothing a build made.
+	 * The cables' transforms, a buffer of a size fixed at compile time, so
+	 * showing a frame allocates nothing and needs nothing a build made.
 	 */
 	TStaticArray<FTransform, Perihelion::VenueLayout::HoistCount> CableTransforms;
 

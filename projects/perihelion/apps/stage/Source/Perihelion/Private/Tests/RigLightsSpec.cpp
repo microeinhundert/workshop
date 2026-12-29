@@ -29,9 +29,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The light each moving head throws: worked out from its channels, then as the stage's spot lights, beams, lenses and
- * yokes show it. The second half builds the stage from the meshes `npm run unreal:generate` saved: it runs after a
- * generate.
+ * The light each moving head throws: worked out from its channels, then as the
+ * stage's spot lights, beams, lenses and yokes show it. The second half builds the
+ * stage from the meshes `npm run unreal:generate` saved: it runs after a generate.
  */
 BEGIN_DEFINE_SPEC(FRigLightsSpec, "Perihelion.RigLights", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -171,8 +171,8 @@ int32 CountLights(const TFunctionRef<bool(const USpotLightComponent& Light)>& Ho
 }
 
 /**
- * The show at a busy moment with every head open and white but the apron's, which all carry one gobo, each in focus
- * where it lands.
+ * The show at a busy moment with every head open and white but the
+ * apron's, which all carry one gobo, each in focus where it lands.
  */
 static Perihelion::FShowFrame ApronGoboFrame()
 {
@@ -228,8 +228,8 @@ void TestApronShares(const UInstancedStaticMeshComponent& Beams)
 }
 
 /**
- * Tests an open white head's intensity at a zoom, degrees, against the published one, candela, through the whole
- * optical train.
+ * Tests an open white head's intensity at a zoom, degrees, against
+ * the published one, candela, through the whole optical train.
  */
 void TestOpenWhite(const double Zoom, const double Published)
 {
@@ -245,8 +245,8 @@ void TestOpenWhite(const double Zoom, const double Published)
 }
 
 /**
- * Tests every head's beam against the design of a frame: a lit head's instance with its light's colour and intensity
- * from its apex to where it lands, a dark head's hidden.
+ * Tests every head's beam against the design of a frame: a lit head's instance with its
+ * light's colour and intensity from its apex to where it lands, a dark head's hidden.
  */
 void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Beams)
 {
@@ -285,8 +285,8 @@ void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 }
 
 /**
- * A light's brightest band: 0 for none. The engine's own `FLinearColor::GetMax` counts the opacity, which is 1 for
- * black, so it never says that a light is dark.
+ * A light's brightest band: 0 for none. The engine's own `FLinearColor::GetMax`
+ * counts the opacity, which is 1 for black, so it never says that a light is dark.
  */
 static float BrightestBand(const FLinearColor& Light)
 {
@@ -294,8 +294,8 @@ static float BrightestBand(const FLinearColor& Light)
 }
 
 /**
- * Tests every head's lens against the design of a frame: a lit head's with its light's colour and more than none, a
- * dark head's all zero.
+ * Tests every head's lens against the design of a frame: a lit head's
+ * with its light's colour and more than none, a dark head's all zero.
  */
 void TestLensesGlow(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Heads)
 {
@@ -325,8 +325,8 @@ void TestLensesGlow(const Perihelion::FShowFrame& Frame, const UInstancedStaticM
 }
 
 /**
- * Tests some heads of every group against the design of a frame: each at its fixture's pivot, its lens looking along
- * its beam.
+ * Tests some heads of every group against the design of a frame:
+ * each at its fixture's pivot, its lens looking along its beam.
  */
 void TestHeadsTurn(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Heads)
 {
@@ -422,8 +422,8 @@ void TestLightsShow(const double Seconds)
 }
 
 /**
- * Tests that the showcase of one head lights the apron's middle head alone, that it is off by default, and that the rig
- * shines as the score sets it before and after.
+ * Tests that the showcase of one head lights the apron's middle head alone, that it
+ * is off by default, and that the rig shines as the score sets it before and after.
  */
 void TestShowcaseOfOne(IConsoleVariable& Optics)
 {
@@ -446,8 +446,8 @@ void TestShowcaseOfOne(IConsoleVariable& Optics)
 }
 
 /**
- * Tests that the switch of the rows leaves the apron's lit heads alone and puts every other row out, and gives the show
- * back whole.
+ * Tests that the switch of the rows leaves the apron's lit heads
+ * alone and puts every other row out, and gives the show back whole.
  */
 void TestRowsAlone(IConsoleVariable& Groups)
 {
@@ -474,8 +474,8 @@ void TestRowsAlone(IConsoleVariable& Groups)
 }
 
 /**
- * The show at a busy moment with the rows at both ends of the rig held dark at the desk: every head that lights stands
- * between them.
+ * The show at a busy moment with the rows at both ends of the rig
+ * held dark at the desk: every head that lights stands between them.
  */
 static Perihelion::FShowFrame OuterRowsDarkFrame()
 {
@@ -568,8 +568,8 @@ void FRigLightsSpec::DescribeHead()
 		It(TEXT("draws a cone of half the zoom with a flat field over four fifths of its radius in the gate"), [this]() {
 			const RigLights::FHeadLight Light = OpenLight(Head(1.0, 1.0, 6.0));
 			TestEqual(TEXT("Outer half angle"), Light.OuterConeDegrees, 3.0, 1e-9);
-			// The gate's radius maps to the tangent of the angle, so four fifths of it stand at the angle whose tangent
-			// is four fifths of the edge's.
+			// The gate's radius maps to the tangent of the angle, so four fifths
+			// of it stand at the angle whose tangent is four fifths of the edge's.
 			TestEqual(TEXT("Inner half angle"), Light.InnerConeDegrees, FMath::RadiansToDegrees(FMath::Atan(0.8 * FMath::Tan(FMath::DegreesToRadians(3.0)))), 1e-9);
 			TestEqual(TEXT("Flat share"), Light.FlatShare, 0.8, 1e-9);
 		});
@@ -716,9 +716,9 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("runs on past where its middle lands on a slant, to where the last of its light does"), [this]() {
-			// A beam 10 degrees wide from 5 m over the deck, 30 degrees below level toward the audience: its middle
-			// lands 10 m on, its upper edge, 25 degrees below level, 11.8 m on, which is 11.8 m along the axis less a
-			// little for its own slant.
+			// A beam 10 degrees wide from 5 m over the deck, 30 degrees below level toward
+			// the audience: its middle lands 10 m on, its upper edge, 25 degrees below level,
+			// 11.8 m on, which is 11.8 m along the axis less a little for its own slant.
 			const double HalfAngle = FMath::DegreesToRadians(5.0);
 			const FVector Axis(0.0, -0.5, FMath::Sqrt(0.75));
 			RigLights::FHeadBeam Beam = {.Apex = FVector(0.0, 5.0 + 1.47, -14.0), .Axis = Axis, .TanHalfAngle = FMath::Tan(HalfAngle), .Start = 1.0};

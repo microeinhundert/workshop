@@ -5,8 +5,8 @@
 namespace Perihelion
 {
 	/**
-	 * How finely a model follows its shapes: what a camera can resolve of it, and how much ray tracing may bound in one
-	 * triangle.
+	 * How finely a model follows its shapes: what a camera can resolve
+	 * of it, and how much ray tracing may bound in one triangle.
 	 */
 	struct FPlanModelDetail
 	{
@@ -18,8 +18,8 @@ namespace Perihelion
 		double Tolerance = 0.0;
 
 		/**
-		 * The radius every edge of a block is rounded to at least, metres: no real edge is a razor, and a rounded one
-		 * catches a highlight.
+		 * The radius every edge of a block is rounded to at least, metres:
+		 * no real edge is a razor, and a rounded one catches a highlight.
 		 */
 		double LeastEdgeRadius = 0.0;
 

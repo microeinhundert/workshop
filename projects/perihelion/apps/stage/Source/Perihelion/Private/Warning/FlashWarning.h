@@ -89,8 +89,8 @@ namespace Perihelion
 		static double ScaleFor(double WindowHeight, double PixelsPerPoint, double PanelHeight);
 
 		/**
-		 * Eases it in or away and the switch across, and takes the focus back where a click beside the controls
-		 * dropped it.
+		 * Eases it in or away and the switch across, and takes the
+		 * focus back where a click beside the controls dropped it.
 		 */
 		void Tick(const FGeometry& AllottedGeometry, double CurrentTime, float DeltaTime) override;
 

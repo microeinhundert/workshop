@@ -75,8 +75,8 @@ namespace Perihelion::SmokePlume
 	};
 
 	/**
-	 * A class of machine's steady burst from its outlet to where the smoke has spent its push and its warmth, station
-	 * by station a few centimetres apart.
+	 * A class of machine's steady burst from its outlet to where the smoke has
+	 * spent its push and its warmth, station by station a few centimetres apart.
 	 */
 	PERIHELION_API TConstArrayView<FStation> PathOf(SmokeMachines::EKind Kind);
 
@@ -117,8 +117,8 @@ namespace Perihelion::SmokePlume
 		double AgeSeconds = 0.0;
 
 		/**
-		 * How far the hall's eddies have torn it, from 0, a dense body with lobes for an edge, to 1, threads and
-		 * hollows.
+		 * How far the hall's eddies have torn it, from 0, a dense
+		 * body with lobes for an edge, to 1, threads and hollows.
 		 */
 		double Torn = 0.0;
 
@@ -135,8 +135,8 @@ namespace Perihelion::SmokePlume
 	};
 
 	/**
-	 * The smoke one machine has in the air from one burst: none before it fired and once it has thinned to haze.
-	 * `Place` is which of the stage's machines it is.
+	 * The smoke one machine has in the air from one burst: none before it fired and
+	 * once it has thinned to haze. `Place` is which of the stage's machines it is.
 	 */
 	PERIHELION_API TArray<FPuff> PuffsOf(const SmokeMachines::FMachine& Machine, int32 Place, const FDeviceShot& Shot);
 

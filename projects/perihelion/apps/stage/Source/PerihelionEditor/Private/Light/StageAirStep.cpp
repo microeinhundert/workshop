@@ -36,9 +36,9 @@ namespace Perihelion::StageAirAssets
 		}
 
 		/**
-		 * Writes the block of the hall's air, as `StageHaze::AirTexture` describes it: uncompressed, so no block of
-		 * texels shares its levels, and kept whole in memory, since only beams and fog read it, which the engine's
-		 * streamer does not count as meshes in view.
+		 * Writes the block of the hall's air, as `StageHaze::AirTexture` describes it:
+		 * uncompressed, so no block of texels shares its levels, and kept whole in memory, since
+		 * only beams and fog read it, which the engine's streamer does not count as meshes in view.
 		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{

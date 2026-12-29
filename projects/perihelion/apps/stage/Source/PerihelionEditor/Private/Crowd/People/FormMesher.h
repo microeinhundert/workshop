@@ -20,15 +20,15 @@ namespace Perihelion::FormMesher
 	FVector Facing(const FForm& Form, const FVector& Point);
 
 	/**
-	 * The closed surface of a form inside a box, meshed over cells of a size, centimetres, then thinned to a number of
-	 * triangles, each vertex on the form.
+	 * The closed surface of a form inside a box, meshed over cells of a size,
+	 * centimetres, then thinned to a number of triangles, each vertex on the form.
 	 */
 	UE::Geometry::FDynamicMesh3 Closed(const FForm& Form, const FBox& Bounds, double CellSize, int32 Triangles);
 
 	/**
-	 * The part of a form's surface a second function keeps (where it is below 0), as an open sheet of even triangles
-	 * with edges of a length, centimetres, its borders lying where the second function is 0: a garment's cut from the
-	 * body's form.
+	 * The part of a form's surface a second function keeps (where it is below 0), as
+	 * an open sheet of even triangles with edges of a length, centimetres, its borders
+	 * lying where the second function is 0: a garment's cut from the body's form.
 	 */
 	UE::Geometry::FDynamicMesh3 Sheet(const FForm& Form, const FForm& Cut, const FBox& Bounds, double EdgeLength);
 

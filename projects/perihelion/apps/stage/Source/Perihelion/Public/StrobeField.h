@@ -15,9 +15,9 @@ namespace Perihelion::StrobeLayout
 }
 
 /**
- * The strobe field under the hall's roof (`projects/perihelion/docs/design-sheet/roof-lights.md#decision-24`): 56 LED
- * strobes on the rigging grid's even beams, a bar of white between two plates of colour each, and what their light is.
- * Positions are metres in the stage plan.
+ * The strobe field under the hall's roof (`projects/perihelion/docs/design-sheet/roof-lights.md#decision-24`):
+ * 56 LED strobes on the rigging grid's even beams, a bar of white between two plates of colour each, and what
+ * their light is. Positions are metres in the stage plan.
  */
 namespace Perihelion::StrobeField
 {
@@ -135,9 +135,9 @@ namespace Perihelion::StrobeField
 	inline constexpr const TCHAR* GlowMesh = TEXT("SM_StrobeGlow");
 
 	/**
-	 * The material: light added over the scene, integrated along each view ray past the face
-	 * (`Shaders/StageStrobeGlow.ush`). It is the light the volumetric fog, whose cells are metres long, leaves out of
-	 * the haze round a lamp.
+	 * The material: light added over the scene, integrated along each view ray past
+	 * the face (`Shaders/StageStrobeGlow.ush`). It is the light the volumetric fog,
+	 * whose cells are metres long, leaves out of the haze round a lamp.
 	 */
 	inline constexpr const TCHAR* GlowMaterial = TEXT("M_StrobeGlow");
 
@@ -167,8 +167,8 @@ namespace Perihelion::StrobeField
 	PERIHELION_API FLinearColor White();
 
 	/**
-	 * How a source spreads its light: how far off its axis half of it and a tenth of it are left, degrees, across the
-	 * hall and along it.
+	 * How a source spreads its light: how far off its axis half of it
+	 * and a tenth of it are left, degrees, across the hall and along it.
 	 */
 	struct FFan
 	{
@@ -204,21 +204,21 @@ namespace Perihelion::StrobeField
 	inline const FFan PlateFan = {.HalfAcross = StrobeLayout::StrobePlateHalf[0], .TenthAcross = StrobeLayout::StrobePlateTenth[0], .HalfAlong = StrobeLayout::StrobePlateHalf[1], .TenthAlong = StrobeLayout::StrobePlateTenth[1]};
 
 	/**
-	 * The share of its axis' intensity a fan has left along a direction: `Off` degrees off its axis, `Round` degrees
-	 * round it from across the hall.
+	 * The share of its axis' intensity a fan has left along a direction: `Off`
+	 * degrees off its axis, `Round` degrees round it from across the hall.
 	 */
 	PERIHELION_API double FanAt(const FFan& Fan, double Off, double Round);
 
 	/**
-	 * The share of its axis' intensity a fan has left toward a direction of the stage plan, from a strobe that looks
-	 * where they all look.
+	 * The share of its axis' intensity a fan has left toward a direction
+	 * of the stage plan, from a strobe that looks where they all look.
 	 */
 	PERIHELION_API double FanToward(const FFan& Fan, const FVector& Way);
 
 	/**
-	 * A fan as the engine reads one from a light's profile (`IESLightProfilesCommon.ush`), at a point of that texture
-	 * from (0, 0) to (1, 1): along u from straight ahead of the light to straight behind it, along v once round it from
-	 * its own y through its z, which lies across the hall.
+	 * A fan as the engine reads one from a light's profile (`IESLightProfilesCommon.ush`), at a point
+	 * of that texture from (0, 0) to (1, 1): along u from straight ahead of the light to straight
+	 * behind it, along v once round it from its own y through its z, which lies across the hall.
 	 */
 	PERIHELION_API double FanInProfile(const FFan& Fan, const FVector2D& Point);
 
@@ -359,8 +359,8 @@ namespace Perihelion::StrobeField
 		FLinearColor Candelas = FLinearColor::Black;
 
 		/**
-		 * Whether it spreads as a bar does (`BarFan`), which most of its light on the axis then comes from, or as the
-		 * plates do (`PlateFan`).
+		 * Whether it spreads as a bar does (`BarFan`), which most of its light
+		 * on the axis then comes from, or as the plates do (`PlateFan`).
 		 */
 		bool bIsBars = true;
 	};

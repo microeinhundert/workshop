@@ -45,8 +45,8 @@ namespace Perihelion::JetLights
 		}
 
 		/**
-		 * The light a head throws on a plume, lux: the greater of what its column and its head take, each as a ball
-		 * round its middle.
+		 * The light a head throws on a plume, lux: the greater of what
+		 * its column and its head take, each as a ball round its middle.
 		 */
 		double IlluminanceOn(const PlumeBlock::FPlume& Plume, const FJetLight& Light)
 		{

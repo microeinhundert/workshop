@@ -32,10 +32,10 @@ namespace Perihelion
 		virtual void SetMoment(const FStageMoment& Moment) = 0;
 
 		/**
-		 * Starts reporting where whoever started the run asked for it, what earlier runs left to send included; where
-		 * nobody did, throws that away. Null where the run reports nothing: because nobody asked, because the build
-		 * holds nothing to report with, or because that did not start. The collection is that of the engine's
-		 * subsystems, which is being filled.
+		 * Starts reporting where whoever started the run asked for it, what earlier runs left to
+		 * send included; where nobody did, throws that away. Null where the run reports nothing:
+		 * because nobody asked, because the build holds nothing to report with, or because that
+		 * did not start. The collection is that of the engine's subsystems, which is being filled.
 		 */
 		static TUniquePtr<IReporter> Start(FSubsystemCollectionBase& Collection);
 	};

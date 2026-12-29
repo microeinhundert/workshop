@@ -49,8 +49,8 @@ static FString EnumeratorsOf(const UEnum& Enum)
 }
 
 /**
- * What a value of a property is on the wire: an optional's or an array's value, a struct's fields by name, an enum's
- * enumerators, a number's or a text's type.
+ * What a value of a property is on the wire: an optional's or an array's value,
+ * a struct's fields by name, an enum's enumerators, a number's or a text's type.
  */
 static FString KindOf(const FProperty& Property)
 {
@@ -90,9 +90,9 @@ static FString KindOf(const FProperty& Property)
 }
 
 /**
- * The stage's Remote Control API as a client sees it, one line each: every function the stage actor declares with its
- * parameters and its answer, every property it lets be read, every range the guard holds a number to, the refusal's
- * body, the WebSocket messages and the push's form.
+ * The stage's Remote Control API as a client sees it, one line each: every function the stage
+ * actor declares with its parameters and its answer, every property it lets be read, every range
+ * the guard holds a number to, the refusal's body, the WebSocket messages and the push's form.
  */
 static FString ApiDescription()
 {
@@ -207,8 +207,8 @@ static FString ApiDescription()
 }
 
 /**
- * Tests that the stage actor answers the function of this name, which takes nothing, remotely and with the struct
- * given.
+ * Tests that the stage actor answers the function of this name,
+ * which takes nothing, remotely and with the struct given.
  */
 void TestAnswers(const TCHAR* const Name, const UScriptStruct& Answer)
 {
@@ -227,16 +227,16 @@ void TestAnswers(const TCHAR* const Name, const UScriptStruct& Answer)
 }
 
 /**
- * Why the API's fingerprint is not the one set for its version, naming the version to raise to and the fingerprint to
- * add; none where it is.
+ * Why the API's fingerprint is not the one set for its version, naming
+ * the version to raise to and the fingerprint to add; none where it is.
  */
 static TOptional<FString> ApiFingerprintError()
 {
 	const FString Description = ApiDescription();
 	const uint32 Fingerprint = FCrc::StrCrc32(*Description);
 
-	// The fingerprint each version was set for: a change to the API raises `APerihelionStage::ApiVersion` and adds its
-	// fingerprint here.
+	// The fingerprint each version was set for: a change to the API raises
+	// `APerihelionStage::ApiVersion` and adds its fingerprint here.
 	const TMap<int32, uint32> Fingerprints = {
 		{1, 0x230CBDAEu},
 		{2, 0x75C6FCCBu},
@@ -323,8 +323,8 @@ void FPerihelionStageSpec::Define()
 
 				TestTrue(FString::Printf(TEXT("%s is read-only"), Name), Property->HasAllPropertyFlags(CPF_BlueprintVisible | CPF_BlueprintReadOnly | CPF_EditConst));
 #if WITH_METADATA
-				// Remote Control in the editor's binary reads a private property only where it allows private access
-				// (RemoteControlModule.cpp, IsPropertyAllowed).
+				// Remote Control in the editor's binary reads a private property only where
+				// it allows private access (RemoteControlModule.cpp, IsPropertyAllowed).
 				TestTrue(FString::Printf(TEXT("%s is visible to Remote Control"), Name), Property->GetBoolMetaData(TEXT("AllowPrivateAccess")) || !Property->HasAnyPropertyFlags(CPF_NativeAccessSpecifierPrivate));
 #endif
 			}

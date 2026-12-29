@@ -29,8 +29,8 @@ namespace Perihelion::HallLayout
 		constexpr double RodRadius = 0.012;
 
 		/**
-		 * The radius of the wires that hold the lighter things: the spine LEDs, the pixel lines, a sign, a drape's
-		 * track.
+		 * The radius of the wires that hold the lighter things: the
+		 * spine LEDs, the pixel lines, a sign, a drape's track.
 		 */
 		constexpr double WireRadius = 0.005;
 
@@ -85,8 +85,8 @@ namespace Perihelion::HallLayout
 		constexpr int32 SideBalconies = 2;
 
 		/**
-		 * The bays of the deck across the hall whose middle sheet holds a smoke vent, by the purlins left of them from
-		 * the middle one.
+		 * The bays of the deck across the hall whose middle sheet holds
+		 * a smoke vent, by the purlins left of them from the middle one.
 		 */
 		constexpr int32 VentColumns[] = {-5, -2, 1, 4};
 
@@ -128,8 +128,8 @@ namespace Perihelion::HallLayout
 		};
 
 		/**
-		 * The frame of a bay of a stand in the stage plan: from its fascia's front outward along x, at a height, its
-		 * middle along the stand at the origin.
+		 * The frame of a bay of a stand in the stage plan: from its fascia's front
+		 * outward along x, at a height, its middle along the stand at the origin.
 		 */
 		FTransform BayFrame(const ERun Run, const double Height, const int32 Bay)
 		{
@@ -172,8 +172,8 @@ namespace Perihelion::HallLayout
 		constexpr double WayEnd = 74.0;
 
 		/**
-		 * The straight runs the house lights hang along, 4 m apart: under each way along the hall, and under the ways
-		 * across from one side of the hall to the other.
+		 * The straight runs the house lights hang along, 4 m apart: under each way along
+		 * the hall, and under the ways across from one side of the hall to the other.
 		 */
 		TArray<FCatwalk> LampRuns()
 		{
@@ -194,8 +194,8 @@ namespace Perihelion::HallLayout
 		}
 
 		/**
-		 * The pieces the catwalks are built of: whole ones, those whose rails open where another way joins, and the
-		 * rails across the ends.
+		 * The pieces the catwalks are built of: whole ones, those whose
+		 * rails open where another way joins, and the rails across the ends.
 		 */
 		void AddCatwalks(TArray<FPiece>& Pieces)
 		{
@@ -223,8 +223,8 @@ namespace Perihelion::HallLayout
 
 					if (!bIsAlongHall)
 					{
-						// What lies between two ways is not a whole number of pieces long: each is a hand's width
-						// longer or shorter.
+						// What lies between two ways is not a whole number of
+						// pieces long: each is a hand's width longer or shorter.
 						Whole.Places.Add(FTransform(FQuat::Identity, Middle, FVector(Piece / CatwalkPiece, 1.0, 1.0)));
 						continue;
 					}
@@ -389,8 +389,8 @@ namespace Perihelion::HallLayout
 		}
 
 		/**
-		 * What the roof's steel carries besides the show: the catwalks with the house lights under them, the ducts and
-		 * the sprinklers.
+		 * What the roof's steel carries besides the show: the catwalks
+		 * with the house lights under them, the ducts and the sprinklers.
 		 */
 		void AddServices(TArray<FPiece>& Pieces)
 		{
@@ -509,8 +509,8 @@ namespace Perihelion::HallLayout
 			}
 
 			/**
-			 * Hangs a run of drape: its panels side by side about a middle, each as wide as fills the run, from the
-			 * track down to a foot.
+			 * Hangs a run of drape: its panels side by side about a middle,
+			 * each as wide as fills the run, from the track down to a foot.
 			 */
 			const auto Hang = [&Tracks, &Cloth](const FVector& Middle, const double Width, const double Turn, const double Foot) {
 				const int32 Panels = FMath::RoundToInt32(Width / DrapePanelWidth);

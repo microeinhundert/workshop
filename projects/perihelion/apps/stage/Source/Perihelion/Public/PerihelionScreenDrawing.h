@@ -13,8 +13,8 @@ struct PERIHELION_API FPerihelionScreenDrawing
 	GENERATED_BODY()
 
 	/**
-	 * The name: a letter, then letters, digits, spaces, `-` and `_`, 32 characters at most. Two names that differ only
-	 * in their capitals are one.
+	 * The name: a letter, then letters, digits, spaces, `-` and `_`, 32
+	 * characters at most. Two names that differ only in their capitals are one.
 	 */
 	UPROPERTY()
 	FString Name;

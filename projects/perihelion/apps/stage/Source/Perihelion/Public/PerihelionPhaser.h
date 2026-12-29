@@ -5,8 +5,8 @@
 #include "PerihelionPhaser.generated.h"
 
 /**
- * How a phaser runs: a channel's walk through its steps, over and over, in time with the show's clock. A jump of the
- * transport, a pause and the rate move it with the show.
+ * How a phaser runs: a channel's walk through its steps, over and over, in time with the
+ * show's clock. A jump of the transport, a pause and the rate move it with the show.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionPhaser

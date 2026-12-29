@@ -70,8 +70,8 @@ namespace Perihelion::Score
 		};
 
 		/**
-		 * The key's place: the outer end of the front bank's inner right batten, 8.8 m out, on the side the deck's
-		 * camera sees.
+		 * The key's place: the outer end of the front bank's inner
+		 * right batten, 8.8 m out, on the side the deck's camera sees.
 		 */
 		constexpr FPlace KeyPlace{.Batten = 1, .Cell = 3.5};
 
@@ -87,8 +87,8 @@ namespace Perihelion::Score
 		constexpr double AimDrop = 0.15;
 
 		/**
-		 * Half the height the blades leave of it, metres at the performer: from a hand over his head to the decks under
-		 * his hands, and off the booth's screens.
+		 * Half the height the blades leave of it, metres at the performer: from a hand
+		 * over his head to the decks under his hands, and off the booth's screens.
 		 */
 		constexpr double HalfHeight = 0.6;
 

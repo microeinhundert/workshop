@@ -234,8 +234,8 @@ namespace Perihelion::DesignSample
 	const TValueOrError<FSample, FString>& Load();
 
 	/**
-	 * The largest deviation of one quantity from the sample over a test, with the worst place, reported against a
-	 * visible tolerance.
+	 * The largest deviation of one quantity from the sample over a
+	 * test, with the worst place, reported against a visible tolerance.
 	 */
 	class FDeviation
 	{
@@ -256,8 +256,8 @@ namespace Perihelion::DesignSample
 		void Add(const FLinearColor& Expected, const FLinearColor& Actual, const FString& Where);
 
 		/**
-		 * Adds an error for every comparison beyond the tolerance (the first five spelled out) and an info line with
-		 * the largest deviation.
+		 * Adds an error for every comparison beyond the tolerance (the first
+		 * five spelled out) and an info line with the largest deviation.
 		 */
 		void Report(FAutomationTestBase& Test) const;
 

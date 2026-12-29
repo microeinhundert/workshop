@@ -19,8 +19,8 @@ struct PERIHELION_API FPerihelionScreenDrawingState
 	FString Name;
 
 	/**
-	 * The `id` of each of its elements that a layer can change (`FPerihelionScreenDrawingElement`), an element before
-	 * those within it.
+	 * The `id` of each of its elements that a layer can change
+	 * (`FPerihelionScreenDrawingElement`), an element before those within it.
 	 */
 	UPROPERTY()
 	TArray<FString> Elements;

@@ -11,8 +11,8 @@
 #include "PerihelionFixtureParameters.generated.h"
 
 /**
- * One framing blade to program, mirroring `FFramingBlade` (`ShowFrame.h`); a field left out keeps what the programmer
- * held before.
+ * One framing blade to program, mirroring `FFramingBlade` (`ShowFrame.h`);
+ * a field left out keeps what the programmer held before.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionFramingBlade
@@ -50,8 +50,8 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	FPerihelionNumbers Pan;
 
 	/**
-	 * The tilt, degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when
-	 * hung), 90 level; the head stops at 135.
+	 * The tilt, degrees from the base's axis, 0 to 180: 0 points straight out of
+	 * the base (up when upright, down when hung), 90 level; the head stops at 135.
 	 */
 	UPROPERTY()
 	FPerihelionNumbers Tilt;
@@ -105,9 +105,9 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	FPerihelionNumbers Yellow;
 
 	/**
-	 * A desk's shorthand for the flags: a colour, which sets the three to what makes its hue and saturation
-	 * (`FixtureColor::FiltersFor`). It takes the place of flags programmed before it, and a flag set in the same
-	 * command or a later one wins over it.
+	 * A desk's shorthand for the flags: a colour, which sets the three to what makes its
+	 * hue and saturation (`FixtureColor::FiltersFor`). It takes the place of flags
+	 * programmed before it, and a flag set in the same command or a later one wins over it.
 	 */
 	UPROPERTY()
 	FPerihelionColors Color;
@@ -119,8 +119,8 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	FPerihelionNumbers Cto;
 
 	/**
-	 * The colour wheel's position in slots, 0 (open) to 5: a whole number a filter, a fraction a split of two
-	 * neighbours.
+	 * The colour wheel's position in slots, 0 (open) to 5: a whole
+	 * number a filter, a fraction a split of two neighbours.
 	 */
 	UPROPERTY()
 	FPerihelionNumbers ColorWheel;
@@ -216,8 +216,8 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	FPerihelionNumbers PrismSpeed;
 
 	/**
-	 * The framing blades, clockwise from the top as the head looks down its beam: at most four, the first entry the top
-	 * blade; an empty list keeps them all.
+	 * The framing blades, clockwise from the top as the head looks down its beam:
+	 * at most four, the first entry the top blade; an empty list keeps them all.
 	 */
 	UPROPERTY()
 	TArray<FPerihelionFramingBlade> Framing;

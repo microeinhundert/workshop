@@ -47,8 +47,8 @@ namespace
 	}
 
 	/**
-	 * The haze's extinction at a point without its folds, per metre: the fill, the rig's layer and what every hazer
-	 * adds.
+	 * The haze's extinction at a point without its folds, per
+	 * metre: the fill, the rig's layer and what every hazer adds.
 	 */
 	double HazeAt(const FVector& Point)
 	{
@@ -143,8 +143,8 @@ void FStageHazeSpec::Define()
 	});
 
 	It(TEXT("holds no more than its four hazers keep up against the ventilation of a full hall"), [this]() {
-		// 13,126 people and the 30 m³ of outdoor air an hour a design moves for each; a hazer gives 60 to 600 ml of its
-		// fluid an hour.
+		// 13,126 people and the 30 m³ of outdoor air an hour a design
+		// moves for each; a hazer gives 60 to 600 ml of its fluid an hour.
 		constexpr double AirPerHour = 13126.0 * 30.0;
 		const double GramsPerHour = HazeAcrossHall() / StageHaze::SquareMetresPerGram * AirPerHour / StageAirLayout::Hazers;
 		TestTrue(FString::Printf(TEXT("%.0f g an hour from each hazer, 100 to 300"), GramsPerHour), GramsPerHour >= 100.0 && GramsPerHour <= 300.0);
@@ -198,8 +198,8 @@ void FStageHazeSpec::Define()
 		const double Lux = Light.Candelas * FMath::Square(FMath::Tan(FMath::DegreesToRadians(Light.OuterConeDegrees)) / Radius);
 		const double Shaft = Lux * HazeAt(Lens) * HazePhase(FMath::Cos(Off)) * 2.0 * Radius / FMath::Sin(Off);
 
-		// Polished glass throws what it scatters mostly forward (Harvey and Shack); the front glass alone sends three
-		// fifths of the light, and what lies behind it more.
+		// Polished glass throws what it scatters mostly forward (Harvey and Shack); the
+		// front glass alone sends three fifths of the light, and what lies behind it more.
 		const double Glass = 0.6 * Glow.Scattered.GetLuminance() * 3.67 * FMath::Pow(1.0 + 100.0 * FMath::Square(FMath::Sin(Off) - Glow.FieldSine), -0.75);
 
 		TestTrue(FString::Printf(TEXT("The glass at %.0f nits, the shaft before it at %.0f"), Glass, Shaft), Glass > Shaft);

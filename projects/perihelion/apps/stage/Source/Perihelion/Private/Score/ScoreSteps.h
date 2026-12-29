@@ -38,10 +38,10 @@ namespace Perihelion::Score
 	double BafflesDownAt(double Beat);
 
 	/**
-	 * The dimmer, 0 to 1, for a level of a head's full light in a colour: the flags make the colour's hue and the
-	 * dimmer its brightness. A level the head cannot give in that colour asks for all it has. The looks, the cues
-	 * and the accents all say how much light they want, and this is the one place that turns it into a dimmer, by the
-	 * curve the heads dim by (`RigLights::DimmerFor`).
+	 * The dimmer, 0 to 1, for a level of a head's full light in a colour: the flags make the colour's
+	 * hue and the dimmer its brightness. A level the head cannot give in that colour asks for all it
+	 * has. The looks, the cues and the accents all say how much light they want, and this is the one
+	 * place that turns it into a dimmer, by the curve the heads dim by (`RigLights::DimmerFor`).
 	 */
 	double DimmerFor(double Level, const FLinearColor& Color);
 
@@ -52,14 +52,14 @@ namespace Perihelion::Score
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier, TOptional<int32> WaitingGobo = {});
 
 	/**
-	 * A laser projector's look for a show state: the act's, or the answer cue's once the cue has taken over, each faded
-	 * through dark so no figure is seen to turn into another.
+	 * A laser projector's look for a show state: the act's, or the answer cue's once the cue
+	 * has taken over, each faded through dark so no figure is seen to turn into another.
 	 */
 	FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector);
 
 	/**
-	 * What a tube of a pixel line under the roof shows in a show state (`FShowState::RoofBeat`), by its line and its
-	 * place along it.
+	 * What a tube of a pixel line under the roof shows in a show state
+	 * (`FShowState::RoofBeat`), by its line and its place along it.
 	 */
 	FPixelTubeState PixelTubeAt(const FShowState& State, int32 Line, int32 Tube);
 

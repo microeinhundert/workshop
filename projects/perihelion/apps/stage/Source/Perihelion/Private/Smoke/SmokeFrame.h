@@ -246,8 +246,8 @@ namespace Perihelion::SmokeAir
 	TArray<FSmokeLight> FlashesOf(const FShowFrame& Frame, const TOptional<FVector>& Toward);
 
 	/**
-	 * The regions the screens' light on the smoke is worked out from, `StageSmokeLayout::SmokeWallRegions` of them: the
-	 * LED wall's, then each wing's.
+	 * The regions the screens' light on the smoke is worked out from,
+	 * `StageSmokeLayout::SmokeWallRegions` of them: the LED wall's, then each wing's.
 	 */
 	TConstArrayView<FSmokeRegion> ScreenRegions();
 }

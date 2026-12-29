@@ -33,11 +33,11 @@
 namespace Perihelion
 {
 	/**
-	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the programmer the Director's
-	 * values go into, and the View. Everything it shows follows from the commands and the time advanced alone, never
-	 * from the wall clock, so the same commands always give the same show. It takes commands as their boundary checked
-	 * them, every number finite and in its range: Remote Control's (`RemoteControlGuard`) and the command line's
-	 * (`FLaunchSwitches`).
+	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the
+	 * programmer the Director's values go into, and the View. Everything it shows follows from the
+	 * commands and the time advanced alone, never from the wall clock, so the same commands always
+	 * give the same show. It takes commands as their boundary checked them, every number finite and in
+	 * its range: Remote Control's (`RemoteControlGuard`) and the command line's (`FLaunchSwitches`).
 	 */
 	class FDesk
 	{
@@ -48,8 +48,8 @@ namespace Perihelion
 		static constexpr double ActSeconds = Score::LoopSeconds / ActCount;
 
 		/**
-		 * The longest step one advance takes on the timeline, seconds, so a hitch of the game thread does not jump the
-		 * show.
+		 * The longest step one advance takes on the timeline, seconds,
+		 * so a hitch of the game thread does not jump the show.
 		 */
 		static constexpr double LongestStepSeconds = 0.5;
 
@@ -95,8 +95,8 @@ namespace Perihelion
 		EPerihelionFlashForecast SetPixelLines(const FPerihelionPixelLines& Command);
 
 		/**
-		 * Stores the colour presets the command gives, which whatever names one shows from the next frame on, and
-		 * answers as `SetShow` does.
+		 * Stores the colour presets the command gives, which whatever names
+		 * one shows from the next frame on, and answers as `SetShow` does.
 		 */
 		EPerihelionFlashForecast SetColorPresets(const FPerihelionColorPresets& Command);
 
@@ -116,8 +116,8 @@ namespace Perihelion
 		EPerihelionFlashForecast SetScreens(const FPerihelionScreens& Command);
 
 		/**
-		 * Stores the screen presets the command gives, which every use that names one shows from the next frame on, and
-		 * answers as `SetShow` does.
+		 * Stores the screen presets the command gives, which every use that
+		 * names one shows from the next frame on, and answers as `SetShow` does.
 		 */
 		EPerihelionFlashForecast SetScreenPresets(const FPerihelionScreenPresets& Command);
 
@@ -132,8 +132,8 @@ namespace Perihelion
 		const FScreenPresets& ScreenPresets() const;
 
 		/**
-		 * Stores drawings, which every layer that names one shows from the next frame on, and answers as `SetShow`
-		 * does.
+		 * Stores drawings, which every layer that names one shows
+		 * from the next frame on, and answers as `SetShow` does.
 		 */
 		EPerihelionFlashForecast StoreScreenDrawings(TConstArrayView<FScreenDrawings::FBuilt> Built);
 
@@ -223,8 +223,8 @@ namespace Perihelion
 		FShowFrame Targets() const;
 
 		/**
-		 * Each effect device's firings since the show's start, in `EffectDevices::ShotsOf`'s order, as of the last
-		 * command or jump.
+		 * Each effect device's firings since the show's start, in
+		 * `EffectDevices::ShotsOf`'s order, as of the last command or jump.
 		 */
 		const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& DeviceFirings() const;
 
@@ -234,8 +234,8 @@ namespace Perihelion
 		FPerihelionStageState State() const;
 
 		/**
-		 * What the stage reports of itself while it shows a frame of this desk, so a tick that has the frame computes
-		 * nothing again.
+		 * What the stage reports of itself while it shows a frame of this
+		 * desk, so a tick that has the frame computes nothing again.
 		 */
 		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
 
@@ -245,8 +245,8 @@ namespace Perihelion
 		void AwaitForecast() const;
 
 		/**
-		 * How many steps of the heads' mechanics a second holds: the targets are sampled at this rate, as a desk sends
-		 * DMX. The show's loop holds a whole number.
+		 * How many steps of the heads' mechanics a second holds: the targets are sampled
+		 * at this rate, as a desk sends DMX. The show's loop holds a whole number.
 		 */
 		static constexpr double MechanicsStepsASecond = Mechanics::FSmoothedMotion::StepsASecond;
 
@@ -268,8 +268,8 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's
-		 * fields over it.
+		 * The show state the stage plays at a moment: the score's, its
+		 * tempo times the rate, with the programmer's fields over it.
 		 */
 		FShowState ShowStateAt(double Seconds) const;
 
@@ -296,21 +296,21 @@ namespace Perihelion
 		void Target(FShowFrame&& Frame);
 
 		/**
-		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
-		 * It writes nothing but `Picture`, the light of the screens the caller keeps, so several threads may ask for
-		 * frames at once, each with its own.
+		 * What playback and the programmer ask of the stage at a moment of the show and of the
+		 * devices' clock, seconds. It writes nothing but `Picture`, the light of the screens
+		 * the caller keeps, so several threads may ask for frames at once, each with its own.
 		 */
 		FShowFrame AskedAt(double Seconds, double DeviceSeconds, FMeasuredPicture& Picture) const;
 
 		/**
-		 * The same with the heads and the screens as playback has them, and without the screens' light
-		 * (`FProgrammer::FrameUnderHeads`).
+		 * The same with the heads and the screens as playback has them,
+		 * and without the screens' light (`FProgrammer::FrameUnderHeads`).
 		 */
 		FShowFrame UnderHeadsAt(double Seconds, double DeviceSeconds) const;
 
 		/**
-		 * Has the room's lights play the step that ends on a moment of the devices' clock, seconds, as the last targets
-		 * ask them.
+		 * Has the room's lights play the step that ends on a moment of
+		 * the devices' clock, seconds, as the last targets ask them.
 		 */
 		void PlayLights(double DeviceSeconds);
 
@@ -349,19 +349,19 @@ namespace Perihelion
 		void PreRoll();
 
 		/**
-		 * Takes the effect devices' shots at the transport's moment and records their firings on the devices' clock
-		 * (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and once the show has moved, the record is
-		 * rebuilt from the score as playing up to the moment fires the devices, so one moment has one record however it
-		 * was reached; while the moment stands it is carried on, so a cue the desk fires in its hold starts there while
-		 * the shots before it burn on.
+		 * Takes the effect devices' shots at the transport's moment and records their firings on the
+		 * devices' clock (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and once the
+		 * show has moved, the record is rebuilt from the score as playing up to the moment fires the
+		 * devices, so one moment has one record however it was reached; while the moment stands it is
+		 * carried on, so a cue the desk fires in its hold starts there while the shots before it burn on.
 		 */
 		void TakeShots(bool bIsJump);
 
 		/**
-		 * A device's firings as playing up to the transport's moment has them, rebuilt from its latest shot back to the
-		 * show's start and written on the devices' clock, which reads `Now`: the shot before one is the device's shot
-		 * just before it started. `Shot` is the device's place in `EffectDevices::ShotsOf`'s order, and `DevicesAt` the
-		 * devices as the show has them at a moment.
+		 * A device's firings as playing up to the transport's moment has them, rebuilt from its latest
+		 * shot back to the show's start and written on the devices' clock, which reads `Now`: the shot
+		 * before one is the device's shot just before it started. `Shot` is the device's place in
+		 * `EffectDevices::ShotsOf`'s order, and `DevicesAt` the devices as the show has them at a moment.
 		 */
 		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, double Now, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
 
@@ -413,8 +413,8 @@ namespace Perihelion
 		FRoomLights Lights;
 
 		/**
-		 * The light of the held pictures to come, as the looks ahead since they last changed drew it; none where none
-		 * has.
+		 * The light of the held pictures to come, as the looks ahead
+		 * since they last changed drew it; none where none has.
 		 */
 		TSharedPtr<FPicturesAhead> Pictures;
 
@@ -424,8 +424,8 @@ namespace Perihelion
 		FFlashForecaster Forecaster;
 
 		/**
-		 * The devices' clock when the show last moved or was set to a moment, seconds: since then a flash of the score
-		 * runs on by itself.
+		 * The devices' clock when the show last moved or was set to a moment,
+		 * seconds: since then a flash of the score runs on by itself.
 		 */
 		double StoodSince = 0.0;
 
@@ -510,8 +510,8 @@ namespace Perihelion
 		bool bIsWarningGiven = true;
 
 		/**
-		 * Whether the show plays on once the warning is given: it played when the warning stopped it, and nobody has
-		 * set the transport since.
+		 * Whether the show plays on once the warning is given: it played when
+		 * the warning stopped it, and nobody has set the transport since.
 		 */
 		bool bWaitsToPlay = false;
 

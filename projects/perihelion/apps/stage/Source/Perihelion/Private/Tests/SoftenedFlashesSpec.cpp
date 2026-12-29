@@ -11,9 +11,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What a show gives whose flashes are softened (`FPerihelionFlashes::bAreSoftened`): glows in place of the strobe
- * field's flashes, the strobing heads and the strikes, and everything else as in the show that flashes. The numbers are
- * the design sheet's.
+ * What a show gives whose flashes are softened (`FPerihelionFlashes::bAreSoftened`):
+ * glows in place of the strobe field's flashes, the strobing heads and the strikes,
+ * and everything else as in the show that flashes. The numbers are the design sheet's.
  */
 BEGIN_DEFINE_SPEC(FSoftenedFlashesSpec, "Perihelion.SoftenedFlashes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -316,8 +316,8 @@ void FSoftenedFlashesSpec::Define()
 				Brightest = FMath::Max(Brightest, Now);
 				const double SinceDrop = Desk.Seconds() - DropSeconds;
 				Swollen = SinceDrop > 0.0 && SinceDrop < 0.334 ? FMath::Max(Swollen, Now) : Swollen;
-				// The third hit falls two beats after the first, 15/16 s, and the next cue of the field six beats after
-				// it.
+				// The third hit falls two beats after the first, 15/16
+				// s, and the next cue of the field six beats after it.
 				Left = SinceDrop > 2.95 && SinceDrop < 3.7 ? FMath::Min(Left, Now) : Left;
 			}
 
@@ -502,8 +502,8 @@ void FSoftenedFlashesSpec::Define()
 			TestTrue(TEXT("Held"), BrightestStrobe(Desk.Frame()) <= MostLight + Close);
 			Desk.SetTransport(At(QuietSeconds + 5.0, false));
 			TestTrue(TEXT("Held after a jump"), BrightestStrobe(Desk.Frame()) <= MostLight + Close);
-			// The limit on flicker lets the field burn again once it has been dark for as long as two flashes stand
-			// apart.
+			// The limit on flicker lets the field burn again once it
+			// has been dark for as long as two flashes stand apart.
 			Desk.Advance(0.4);
 			Desk.SetFlashes(Softened(false));
 			Desk.Advance(0.05);

@@ -5,8 +5,8 @@
 namespace Perihelion
 {
 	/**
-	 * A phaser as one head or projector runs it: the steps, which all of the entry's share, and what the selection made
-	 * of them for this one.
+	 * A phaser as one head or projector runs it: the steps, which all of
+	 * the entry's share, and what the selection made of them for this one.
 	 */
 	template <typename PhaserType> struct TRunningPhaser
 	{

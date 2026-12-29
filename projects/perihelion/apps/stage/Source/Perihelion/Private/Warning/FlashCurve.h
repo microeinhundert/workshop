@@ -6,9 +6,9 @@
 namespace Perihelion
 {
 	/**
-	 * The light of a row of strobe hits drawn as one line over time: peaks where they flash, low hills where they are
-	 * softened. It shows what the flash warning's switch does without a word, and stands still, so it never flashes
-	 * itself.
+	 * The light of a row of strobe hits drawn as one line over time: peaks where they
+	 * flash, low hills where they are softened. It shows what the flash warning's
+	 * switch does without a word, and stands still, so it never flashes itself.
 	 */
 	class SFlashCurve final : public SLeafWidget
 	{

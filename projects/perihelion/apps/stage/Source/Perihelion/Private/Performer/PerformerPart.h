@@ -18,8 +18,8 @@ class UPerihelionPosedMeshComponent;
  * (`PersonLife`). The body and its moves come from the performer's cast, so
  * another body takes its place without a change to this part.
  *
- * Laid when play begins, like the crowd; nothing ticks: the pose changes only when the stage shows a frame, at two to
- * four clip samples a frame.
+ * Laid when play begins, like the crowd; nothing ticks: the pose changes
+ * only when the stage shows a frame, at two to four clip samples a frame.
  */
 UCLASS()
 class UPerihelionPerformerPart : public UPerihelionStagePart
@@ -28,8 +28,8 @@ class UPerihelionPerformerPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Stands the performer at the decks in their clothes; where the Generator has not written them, the booth stays
-	 * empty, with a warning.
+	 * Stands the performer at the decks in their clothes; where the
+	 * Generator has not written them, the booth stays empty, with a warning.
 	 */
 	void BeginPlay() override;
 

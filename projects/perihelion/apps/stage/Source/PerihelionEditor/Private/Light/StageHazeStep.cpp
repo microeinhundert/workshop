@@ -23,8 +23,8 @@ namespace Perihelion::StageHazeAssets
 		)hlsl");
 
 		/**
-		 * The haze's material, as `StageHaze::HazeMaterial` describes it: white droplets whose extinction feeds the
-		 * volume's extinction input (its subsurface colour).
+		 * The haze's material, as `StageHaze::HazeMaterial` describes it: white droplets
+		 * whose extinction feeds the volume's extinction input (its subsurface colour).
 		 */
 		TValueOrError<void, FString> BuildHaze(FMaterialGraph& Graph, UTexture& Air)
 		{

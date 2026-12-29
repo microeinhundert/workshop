@@ -12,15 +12,15 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * The acts that fill the stage: the opening, the breakdown, the build and the drop. The last two leave it
-		 * nearly dark, with a few heads picked out.
+		 * The acts that fill the stage: the opening, the breakdown, the build and
+		 * the drop. The last two leave it nearly dark, with a few heads picked out.
 		 */
 		constexpr int32 FullActCount = 4;
 
 		/**
-		 * How bright each stage row rests in each full act, 0 to 1 of full output, its rows in `EFixtureGroup`'s order:
-		 * the apron, the rear truss, the rails, the ladders and the back row. The ladders wait for their cues, and the
-		 * breakdown leaves the floor out too.
+		 * How bright each stage row rests in each full act, 0 to 1 of full output, its rows in
+		 * `EFixtureGroup`'s order: the apron, the rear truss, the rails, the ladders and the
+		 * back row. The ladders wait for their cues, and the breakdown leaves the floor out too.
 		 */
 		constexpr double RowLevels[][FullActCount] = {
 			{0.14, 0.0, 0.14, 0.22},
@@ -41,8 +41,8 @@ namespace Perihelion::Score
 		const FVector BoothPoint = PropsLayout::PerformerHead();
 
 		/**
-		 * The beats into an act of the clock's moment: the end of the act the score leaves, and the start of the one it
-		 * enters.
+		 * The beats into an act of the clock's moment: the end of the
+		 * act the score leaves, and the start of the one it enters.
 		 */
 		double ActBeatOf(const FShowClock& Clock, const int32 Act)
 		{
@@ -77,8 +77,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * What every stage row has in common: its act's level on the circuits that are open, with a slow swell of a
-		 * seventh that runs out along the row once a phrase.
+		 * What every stage row has in common: its act's level on the circuits that are
+		 * open, with a slow swell of a seventh that runs out along the row once a phrase.
 		 */
 		double RowLevel(const FShowClock& Clock, const int32 Act, const FRigFixture& Fixture)
 		{
@@ -103,8 +103,8 @@ namespace Perihelion::Score
 		constexpr double RingRadius = 3.0;
 
 		/**
-		 * How far up the ring over the performer's shoulder a column's lowest head stands, degrees; its highest passes
-		 * straight over him.
+		 * How far up the ring over the performer's shoulder a column's
+		 * lowest head stands, degrees; its highest passes straight over him.
 		 */
 		constexpr double RingShoulder = 45.0;
 
@@ -127,10 +127,10 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * The gap columns' look, a wall of light behind the performer: act 0 opens each column's fan over the act, act
-		 * 1 runs a slow crest up the columns once a phrase, act 2 closes a ring round the performer with a crest
-		 * running up, act 3 fans over the audience between its hits, and in the finale the heads in every fourth place,
-		 * from the third up, hold the booth in a narrow beam.
+		 * The gap columns' look, a wall of light behind the performer: act 0 opens each column's fan over
+		 * the act, act 1 runs a slow crest up the columns once a phrase, act 2 closes a ring round the
+		 * performer with a crest running up, act 3 fans over the audience between its hits, and in the
+		 * finale the heads in every fourth place, from the third up, hold the booth in a narrow beam.
 		 */
 		FBeamLook ColumnLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture)
 		{
@@ -182,8 +182,8 @@ namespace Perihelion::Score
 			const double X = Fixture.PlanPosition.X;
 			const double Side = FMath::Sign(X);
 			const double Cell = Fixture.Cell;
-			// The sweep every row but the rails and ladders rides: a sine that runs out along the row, one cycle a
-			// phrase; the slower one takes an act.
+			// The sweep every row but the rails and ladders rides: a sine that runs
+			// out along the row, one cycle a phrase; the slower one takes an act.
 			const double Sweep = FMath::Sin(Envelope::TurnAt(Clock.Beat, BeatsPerPhrase) + FMath::Abs(X) * 0.099);
 			const double Drift = Envelope::TurnAt(Clock.Beat, BeatsPerAct);
 			const bool bIsFullAct = Act < FullActCount;
@@ -287,9 +287,9 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * The home pan of a head of the two rear flown banks by its place across the stage, degrees. Their beams swing
-		 * to and fro across straight upstage, half a turn from where the heads face: a home to the side keeps a head
-		 * from going the whole way round at each crossing.
+		 * The home pan of a head of the two rear flown banks by its place across the stage, degrees.
+		 * Their beams swing to and fro across straight upstage, half a turn from where the heads
+		 * face: a home to the side keeps a head from going the whole way round at each crossing.
 		 */
 		double RearBankHome(const double X)
 		{
@@ -324,8 +324,8 @@ namespace Perihelion::Score
 				Look.Focus = FVector(-X * 0.029 + Cell * 0.11, -1.0, Throw * (0.42 + 0.18 * Swing));
 				Look.Throw = 25.0;
 				Look.Spread = Act == 1 ? 4.7 : 3.3;
-				// The breakdown's wash fills the air over the audience with a cloud of its colour, which a show's thin
-				// haze takes this much light for.
+				// The breakdown's wash fills the air over the audience with a cloud
+				// of its colour, which a show's thin haze takes this much light for.
 				Look.Level = (Act == 1 ? 0.056 : 0.03) * Swell * Circuit;
 				Look.Color = Act == 4 ? ScoreColors::FromHex(ScoreColors::WashViolet) : BankColor;
 			}

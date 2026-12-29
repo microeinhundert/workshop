@@ -49,9 +49,9 @@ namespace Perihelion::Drape
 	};
 
 	/**
-	 * Hangs a sheet on a body. The sheet starts where it is; the pattern it was cut to, a place for each of its
-	 * vertices, says how long its threads are, so a pattern larger than the sheet falls into folds and a smaller one
-	 * gathers it.
+	 * Hangs a sheet on a body. The sheet starts where it is; the pattern it was cut
+	 * to, a place for each of its vertices, says how long its threads are, so a
+	 * pattern larger than the sheet falls into folds and a smaller one gathers it.
 	 */
 	void Hang(UE::Geometry::FDynamicMesh3& Sheet, TConstArrayView<FVector> Pattern, const FormMesher::FForm& Body, const FBox& Bounds, const FCloth& Cloth);
 }
