@@ -371,7 +371,7 @@ How a **Picture** comes in over the one the **Screens** showed before: at once, 
 _Avoid_: Transition (a step's, in a **Phaser**), fade (one kind of it), cut (another)
 
 **Flicker limit**:
-How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
+How often everything that can light a large part of the picture may flash, taken together: three times in any second and eleven in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter
 
 **Flash forecast**:

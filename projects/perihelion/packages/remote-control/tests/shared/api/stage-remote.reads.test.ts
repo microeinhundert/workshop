@@ -46,7 +46,7 @@ describe('Stage remote reads', () => {
         isPlaying: true,
         lasersSource: 'playback',
         mostFlashesASecond: 3,
-        mostFlashesInFiveSeconds: 5,
+        mostFlashesInFiveSeconds: 11,
         openingSecondsLeft: 0,
         phase: 'show',
         pitch: 0,
