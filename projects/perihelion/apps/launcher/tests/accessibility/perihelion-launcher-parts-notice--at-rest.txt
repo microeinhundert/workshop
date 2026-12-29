@@ -1,0 +1,5 @@
+- main:
+  - button "Stage 1.4.0"
+  - status
+  - status
+  - button "Reports are off"

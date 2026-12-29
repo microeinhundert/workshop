@@ -1,0 +1,27 @@
+- main:
+  - paragraph:
+    - status: The Stage is no longer running
+  - button "Start it again"
+  - button "New Launcher needs 999.9 MB more" [expanded]
+  - group "Details":
+    - group "Launcher 10.21.31 is waiting for room on this disk. Free 999.9 MB more, and it arrives by itself.":
+      - paragraph: Launcher 10.21.31 is waiting for room on this disk. Free 999.9 MB more, and it arrives by itself.
+      - status
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: A new Launcher is waiting for room on this disk.
+  - status
+  - heading "Tell us what goes wrong?" [level=1]
+  - paragraph: We remove your name and address. Your files and screen are never sent.
+  - separator
+  - paragraph: "Reports tell Sentry, an error service:"
+  - list "Reports tell Sentry, an error service:":
+    - listitem: What went wrong and where in the code
+    - listitem: What came before it
+    - listitem: How long things took
+    - listitem: Your Mac’s chip, memory and macOS version
+  - button "Yes, send reports"
+  - button "No, send nothing"
+  - status: Nothing is sent before a yes. Change your answer at any time, at the top right.

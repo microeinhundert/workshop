@@ -5,6 +5,7 @@ import { TestConsole } from 'effect/testing';
 
 import { hookCommand, pluginTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
+import { FAILED_CALL_CONFIG } from '#tests/helpers/config-modules.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { failureMessage, GUARD_CONFIG, harnessKitIn, hooksIn, settingsIn } from '#tests/helpers/settings-project.ts';
 
@@ -38,6 +39,31 @@ const dropEvent = Effect.fn('dropEvent')(function* (plugin: string, event: strin
 layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
 })('Settings command', (it) => {
+  it.effect('writes the entry of a failed tool call for a Policy that runs on one, which the check then finds up to date', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': FAILED_CALL_CONFIG,
+      });
+
+      yield* harnessKitIn(root, ['settings', 'sync']);
+      yield* harnessKitIn(root, ['settings', 'check']);
+
+      const hooks = yield* hooksIn(root, '.claude/settings.json');
+      assert.deepStrictEqual(hooks.PostToolUseFailure, [
+        {
+          hooks: [
+            {
+              command: hookCommand(PROJECT_TARGET, 'PostToolUseFailure'),
+              timeout: 11,
+              type: 'command',
+            },
+          ],
+          matcher: 'Bash',
+        },
+      ]);
+    });
+  });
+
   it.effect('writes an entry into .claude/settings.json for each event with an active Policy, keeping every other setting and entry', () => {
     return Effect.gen(function* () {
       const root = yield* configProject({

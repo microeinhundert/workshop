@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 import { Effect, String } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { formOf } from '#tests/helpers/asked-by.ts';
 import { sent, sentForm } from '#tests/helpers/sent-forms.ts';
@@ -20,8 +20,12 @@ describe('the routes of the page', () => {
       form: formOf('retry'),
     },
     {
-      call: 'start /stage/Perihelion 1.4.0',
-      form: formOf('start'),
+      call: 'restart the Launcher',
+      form: formOf('restart'),
+    },
+    {
+      call: 'move the Launcher',
+      form: formOf('move'),
     },
     {
       call: 'stop',
@@ -40,12 +44,34 @@ describe('the routes of the page', () => {
         isPlaying: true,
       }),
     },
-  ])('tell the Stage "$call"', ({ call, form }) => {
+  ])('pass on "$call"', ({ call, form }) => {
     return Effect.gen(function* () {
       const { status, told } = yield* sentForm(form);
 
       assert.strictEqual(status, 200);
       assert.deepStrictEqual(told, [call]);
+    });
+  });
+
+  it.effect.each([
+    {
+      isUnderway: false,
+      told: ['ask what starts', 'start /stage/Perihelion 1.4.0'],
+      what: 'start the installed Stage where none is underway',
+    },
+    {
+      isUnderway: true,
+      told: [],
+      what: 'ask for no Stage where one is underway',
+    },
+  ])('$what', ({ isUnderway, told }) => {
+    return Effect.gen(function* () {
+      const answer = yield* sentForm(formOf('start'), {
+        isUnderway,
+      });
+
+      assert.strictEqual(answer.status, 200);
+      assert.deepStrictEqual(answer.told, told);
     });
   });
 
@@ -58,6 +84,28 @@ describe('the routes of the page', () => {
       assert.strictEqual(status, 200);
       assert.include(text, 'StageCommandRefused');
       assert.notInclude(text, 'a wire broke');
+    });
+  });
+
+  it.effect.each([
+    {
+      failure: 'LauncherNotReplaced',
+      form: formOf('restart'),
+      what: 'a restart for which no newer Launcher can take the place',
+    },
+    {
+      failure: 'LauncherPlaceTaken',
+      form: formOf('move'),
+      what: 'a move to where another Launcher lies',
+    },
+  ])('answer $what as data', ({ failure, form }) => {
+    return Effect.gen(function* () {
+      const { status, text } = yield* sentForm(form, {
+        isRefusing: true,
+      });
+
+      assert.strictEqual(status, 200);
+      assert.include(text, failure);
     });
   });
 
@@ -142,7 +190,7 @@ describe('the routes of the page', () => {
       const { text, told } = yield* sentForm(formOf('start'), CHECKING);
 
       assert.include(text, 'StageNotInstalled');
-      assert.deepStrictEqual(told, []);
+      assert.deepStrictEqual(told, ['ask what starts']);
     });
   });
 
@@ -171,14 +219,15 @@ describe('the routes of the page', () => {
     });
   });
 
-  it.effect('begin the changes the page follows with everything it shows', () => {
+  it.effect('begin the changes the page follows with everything it shows, and know from then on that the page has answered', () => {
     return Effect.gen(function* () {
-      const { text } = yield* sent(new Request('http://launcher.test/changes'), CHECKING);
+      const { text, told } = yield* sent(new Request('http://launcher.test/changes'), CHECKING);
 
       assert.include(text, '"install":{"_tag":"Checking"}');
       assert.include(text, '"run":{"_tag":"Stopped"}');
       assert.include(text, '"isOpeningPlayed":true');
       assert.include(text, '"voice":"ready"');
+      assert.deepStrictEqual(told, ['the page has answered']);
     });
   });
 });

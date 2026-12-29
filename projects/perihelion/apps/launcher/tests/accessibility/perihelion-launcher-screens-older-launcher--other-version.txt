@@ -1,0 +1,13 @@
+- main:
+  - button "Stage 10.20.30"
+  - status
+  - status
+  - button "Reports are on"
+  - heading "The Stage doesn’t match this Launcher" [level=1]
+  - paragraph: They come from different versions, so the Launcher closed the Stage.
+  - separator
+  - list:
+    - listitem: A newer Launcher arrives by itself.
+    - listitem: The newest Launcher matches the newest Stage. Once it is open, start the Stage again.
+  - button "Try again"
+  - status

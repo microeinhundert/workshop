@@ -1,0 +1,19 @@
+- main:
+  - button "Launcher moved" [expanded]
+  - group "Details":
+    - group "Perihelion is in Applications now. You can delete the one you opened before.":
+      - paragraph: Perihelion is in Applications now. You can delete the one you opened before.
+      - status
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: The Launcher has moved to Applications.
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Stage 10.20.30 opens in its own window.
+  - paragraph: You play the Show from here.
+  - status
+  - heading "The Stage is ready" [level=1]
+  - button "Start the Stage"

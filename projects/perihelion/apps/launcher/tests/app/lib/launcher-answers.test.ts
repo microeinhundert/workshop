@@ -1,15 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
+import { InstallState } from '@microeinhundert/updates';
 import { Array, Effect, ErrorReporter, FileSystem, Function, Layer, Ref } from 'effect';
 import { Etag, HttpPlatform } from 'effect/http';
 
 import { loader } from '#src/app/http/changes.ts';
 import { launcherAnswers } from '#src/app/lib/launcher-answers.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
+import { stillUpdateLayer, thisLauncherLayer } from '#tests/helpers/this-launcher.ts';
 
 /**
  * What serves files on this machine.
@@ -78,7 +79,7 @@ const answered = Effect.fnUntraced(
     };
   },
   Effect.scoped,
-  provideBuilt(Layer.merge(stillStageLayer(InstallState.cases.Unpacking.make({})), stillReportsLayer)),
+  provideBuilt(Layer.mergeAll(stillStageLayer(InstallState.cases.Unpacking.make({})), stillReportsLayer, stillUpdateLayer(), thisLauncherLayer)),
 );
 
 layer(FILES_LAYER)('launcherAnswers', (it) => {

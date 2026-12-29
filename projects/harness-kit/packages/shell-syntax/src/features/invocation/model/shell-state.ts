@@ -1,8 +1,8 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, Record } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, Record } from 'effect';
 
 import type { Location } from '#src/features/invocation/model/invocation.ts';
 import { resolveFrom } from '#src/features/invocation/model/path-resolution.ts';
-import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
 import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
@@ -26,6 +26,12 @@ export interface Shell {
  * The options of `cd` and `pushd` that change how a path resolves but not which folder it names.
  */
 const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
+
+/**
+ * An argument of `cd`, `pushd` or `popd` that reads as an option or as an entry of the stack (`-q`, `+1`), not the lone
+ * `-` of the folder before.
+ */
+const OPTION_LIKE = /^[-+]./u;
 
 /**
  * The shell at the start of a command line.
@@ -60,15 +66,31 @@ export const variableLookup = (shell: Shell, location: Location): VariableLookup
 };
 
 /**
- * The folder the operand of a `cd` or `pushd` names: its home folder without one, the previous folder for `-`.
+ * A command that may change the shell's folder: its program name, its argument words, their texts, and how a word and
+ * the variables read there.
  */
-const targetFolder = (shell: Shell, lookup: VariableLookup, operand: Option.Option<Word>) => {
+interface DirectoryCommand {
+  readonly args: readonly Word[];
+  readonly argumentOf: (word: Word) => Option.Option<string>;
+  readonly lookup: VariableLookup;
+  readonly program: string;
+  readonly texts: readonly string[];
+}
+
+/**
+ * The folder the operand of a `cd` or `pushd` names: the home folder without one, the previous folder for `-`. A shell
+ * reads `HOME` as any other path, so a relative one is below the folder the shell is in, and an empty one is that
+ * folder.
+ */
+const targetFolder = (shell: Shell, { argumentOf, lookup }: DirectoryCommand, operand: Option.Option<Word>) => {
   return Option.match(operand, {
     onNone: () => {
-      return lookup('HOME');
+      return Option.flatMap(lookup('HOME'), (home) => {
+        return resolveFrom(shell.cwd, home);
+      });
     },
     onSome: (word) => {
-      return Option.flatMap(wordValue(word, lookup), (path) => {
+      return Option.flatMap(argumentOf(word), (path) => {
         return Match.value(path).pipe(
           Match.when('-', Function.constant(shell.previous)),
           Match.orElse(() => {
@@ -83,7 +105,7 @@ const targetFolder = (shell: Shell, lookup: VariableLookup, operand: Option.Opti
 /**
  * The operand of a `cd` or `pushd`: its first argument that is no option.
  */
-const directoryOperand = (args: readonly Word[], texts: readonly string[]) => {
+const directoryOperand = ({ args, texts }: DirectoryCommand) => {
   return pipe(
     Array.findFirstIndex(texts, (text) => {
       return !DIRECTORY_FLAGS.test(text) && text !== '--';
@@ -92,6 +114,18 @@ const directoryOperand = (args: readonly Word[], texts: readonly string[]) => {
       return Array.get(args, index);
     }),
   );
+};
+
+/**
+ * Whether a command is a `cd` to the home folder, which it names by having no operand, while `HOME` is empty or unset.
+ * Bash fails it where `HOME` is unset and zsh does not; neither leaves the folder.
+ */
+export const isHomelessMove = (command: DirectoryCommand) => {
+  if (command.program !== 'cd' || Option.isSome(directoryOperand(command))) {
+    return false;
+  }
+
+  return Option.contains(command.lookup('HOME'), '');
 };
 
 /**
@@ -163,15 +197,6 @@ const moveTo = (shell: Shell, cwd: Option.Option<string>): Shell => {
 };
 
 /**
- * A command that may change the shell's folder: its program name, its argument words and their texts.
- */
-interface DirectoryCommand {
-  readonly args: readonly Word[];
-  readonly program: string;
-  readonly texts: readonly string[];
-}
-
-/**
  * The shell after `popd`: back at the folder on top of the `pushd` stack, or where it was with an empty stack.
  */
 const popDirectory = (shell: Shell): Shell => {
@@ -189,13 +214,13 @@ const popDirectory = (shell: Shell): Shell => {
 /**
  * The shell after `pushd`: in the folder its operand names, or swapped with the top of the stack without one.
  */
-const pushDirectory = (shell: Shell, lookup: VariableLookup, operand: Option.Option<Word>): Shell => {
+const pushDirectory = (shell: Shell, command: DirectoryCommand, operand: Option.Option<Word>): Shell => {
   const target = Option.match(operand, {
     onNone: () => {
       return Option.flatten(Array.head(shell.stack));
     },
     onSome: () => {
-      return targetFolder(shell, lookup, operand);
+      return targetFolder(shell, command, operand);
     },
   });
 
@@ -206,17 +231,50 @@ const pushDirectory = (shell: Shell, lookup: VariableLookup, operand: Option.Opt
 };
 
 /**
+ * The builtins that move the shell, which leave it where it was when they fail.
+ */
+const MOVING = ['cd', 'popd', 'pushd'];
+
+/**
+ * Whether a program is a builtin that moves the shell.
+ */
+export const changesDirectory = (program: string) => {
+  return Array.contains(MOVING, program);
+};
+
+/**
+ * Whether a `cd`, `pushd` or `popd` is written in the form {@link changeDirectory} follows: at most the one folder its
+ * operand names, none for `popd`, and no option but those it knows. It follows no other (`cd old new`, `cd -q x`,
+ * `pushd +1`), of which bash and zsh each have their own.
+ */
+export const isPlainMove = ({ program, texts }: Pick<DirectoryCommand, 'program' | 'texts'>) => {
+  const [first, ...others] = Array.filter(texts, (text) => {
+    return !DIRECTORY_FLAGS.test(text) && text !== '--';
+  });
+
+  if (Predicate.isUndefined(first)) {
+    return true;
+  }
+
+  if (program === 'popd' || OPTION_LIKE.test(first)) {
+    return false;
+  }
+
+  return Array.isReadonlyArrayEmpty(others);
+};
+
+/**
  * The shell after `cd`, `pushd` or `popd`, or nothing for any other command.
  */
-export const changeDirectory = (shell: Shell, lookup: VariableLookup, { args, program, texts }: DirectoryCommand) => {
-  const operand = directoryOperand(args, texts);
+export const changeDirectory = (shell: Shell, command: DirectoryCommand) => {
+  const operand = directoryOperand(command);
 
-  return Match.value(program).pipe(
+  return Match.value(command.program).pipe(
     Match.when('cd', () => {
-      return Option.some(moveTo(shell, targetFolder(shell, lookup, operand)));
+      return Option.some(moveTo(shell, targetFolder(shell, command, operand)));
     }),
     Match.when('pushd', () => {
-      return Option.some(pushDirectory(shell, lookup, operand));
+      return Option.some(pushDirectory(shell, command, operand));
     }),
     Match.when('popd', () => {
       return Option.some(popDirectory(shell));
@@ -242,13 +300,13 @@ export const withVariable = (shell: Shell, name: string, value: Option.Option<st
  * walk cannot know (an appended or element assignment too) is known to be unknown, so that it no longer reads from the
  * starting environment.
  */
-export const assignVariables = (shell: Shell, lookup: VariableLookup, assignments: readonly Assignment[]): Shell => {
+export const assignVariables = (shell: Shell, assignments: readonly Assignment[], valueOf: (word: Word) => Option.Option<string>): Shell => {
   return {
     ...shell,
     variables: Array.reduce(assignments, shell.variables, (variables, assignment) => {
       const replaced = !assignment.append && Option.isNone(assignment.subscript);
 
-      return HashMap.set(variables, assignment.name, replaced ? wordValue(assignment.value, lookup) : Option.none());
+      return HashMap.set(variables, assignment.name, replaced ? valueOf(assignment.value) : Option.none());
     }),
   };
 };

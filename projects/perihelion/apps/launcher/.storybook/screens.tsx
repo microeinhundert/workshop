@@ -5,7 +5,7 @@ import { HeldLauncher, SCREEN_NAMES, screenOf } from '#.storybook/held-launcher.
 import { placeOfWords, textsIn } from '#.storybook/place-of-words.ts';
 import { OPENING_WINDOW, WINDOW_PARAMETERS } from '#.storybook/surroundings.tsx';
 import type { FilledField } from '#tests/helpers/filled-fields.ts';
-import type { PressedButton } from '#tests/helpers/measured-screens.ts';
+import type { PressedButton } from '#tests/helpers/measured-screen.ts';
 
 /**
  * What a story of a screen shows: the screen, by its name in the list the test of the layout measures.

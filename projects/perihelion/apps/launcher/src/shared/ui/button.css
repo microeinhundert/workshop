@@ -126,11 +126,14 @@
   min-inline-size: 0;
 }
 
-.button[data-size='small'][data-look='other'] {
-  box-shadow: inset 0 0 0 var(--stroke-rule) var(--color-frame);
+.button[data-size='small']:where([data-look='main'], [data-look='other']) {
   font: var(--control-small-font-framed);
   font-stretch: var(--control-width);
   padding-inline: var(--button-small-padding);
+}
+
+.button[data-size='small'][data-look='other'] {
+  box-shadow: inset 0 0 0 var(--stroke-rule) var(--color-frame);
 }
 
 /**

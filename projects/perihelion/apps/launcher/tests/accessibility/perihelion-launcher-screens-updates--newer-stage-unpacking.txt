@@ -1,0 +1,11 @@
+- main:
+  - button "New Stage unpacking"
+  - status
+  - status
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - paragraph: Its window was closed, or it stopped answering.
+  - paragraph: Start it again, and the Show begins anew.
+  - status
+  - heading "The Stage is no longer running" [level=1]
+  - button "Start it again"

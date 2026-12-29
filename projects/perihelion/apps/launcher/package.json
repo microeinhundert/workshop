@@ -2,7 +2,7 @@
   "name": "@microeinhundert/perihelion-launcher",
   "version": "0.1.0",
   "private": true,
-  "description": "The Launcher, a desktop app that downloads the Perihelion Stage when it is first opened, starts and stops it, and plays its Show.",
+  "description": "The Launcher, a desktop app that downloads the Perihelion Stage when it is first opened, keeps it current, starts and stops it, and plays its Show.",
   "type": "module",
   "main": "./dist/server/index.js",
   "imports": {
@@ -30,6 +30,7 @@
     "@microeinhundert/effect-router": "*",
     "@microeinhundert/perihelion-remote-control": "*",
     "@microeinhundert/sentry": "*",
+    "@microeinhundert/updates": "*",
     "effect": "4.2.2",
     "phonon-tts": "0.10.2",
     "react": "19.3.1",

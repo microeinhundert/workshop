@@ -1,15 +1,17 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 import { Deferred, Effect, Fiber, FileSystem, Function, Layer } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 import { fakeShell } from '#tests/helpers/fake-shell.ts';
 import { stillReportsLayer } from '#tests/helpers/recorded-reports.ts';
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce, runningLauncher } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
+import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Runs a Launcher whose services also do what the layer does, and quits it once its page is there: gives how it ended,
@@ -24,14 +26,14 @@ const endedWith = Effect.fnUntraced(function* (addedLayer: Layer.Layer<never>) {
     build: buildOf({}),
     clientFolder: folder,
     reports: stillReportsLayer,
-    services: Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), addedLayer),
+    services: Layer.mergeAll(stillStageLayer(InstallState.cases.Checking.make({})), stillUpdateLayer(), addedLayer),
   });
 
   const quitting = Effect.andThen(doneOnce(electron, 'loaded launcher://app/'), Effect.sync(electron.quit));
 
   yield* Effect.forkScoped(quitting);
 
-  const exit = yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.exit);
+  const exit = yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.provideService(ThisLauncher, PRIVATE_LAUNCHER), Effect.exit);
   const log = yield* fileSystem.readFileString(`${folder}/launcher.log`);
 
   return {
@@ -41,7 +43,7 @@ const endedWith = Effect.fnUntraced(function* (addedLayer: Layer.Layer<never>) {
 });
 
 // The live clock, so that the waits for what the Launcher does beside the test run on.
-layer(NodeServices.layer, {
+layer(LAUNCHER_MACHINE, {
   excludeTestServices: true,
 })('runLauncher', (it) => {
   it.effect('answers the page over its own scheme, and comes to the front when it is opened again', () => {

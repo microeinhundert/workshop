@@ -92,6 +92,26 @@ const showWorked = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
+ * Opens what there is to know beside the notice, and hides it with Escape.
+ */
+const noticeWorked = Effect.fnUntraced(function* (page: Page) {
+  const details = page.getByRole('group', {
+    name: 'Details',
+  });
+
+  yield* pressed(page, 'Stage 1.4.0');
+  yield* Effect.promise(() => {
+    return details.waitFor();
+  });
+  yield* keyed(page, 'Escape');
+  yield* Effect.promise(() => {
+    return details.waitFor({
+      state: 'hidden',
+    });
+  });
+});
+
+/**
  * Opens the settings of the reports and leaves them with Escape.
  */
 const settingsWorked = Effect.fnUntraced(function* (page: Page) {
@@ -138,6 +158,7 @@ layer(NodeServices.layer, {
 
         yield* downloadWorked(page, finishFile);
         yield* showWorked(page);
+        yield* noticeWorked(page);
         yield* settingsWorked(page);
         yield* errorWorked(page, address);
 

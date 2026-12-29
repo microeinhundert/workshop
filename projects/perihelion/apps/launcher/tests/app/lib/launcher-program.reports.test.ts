@@ -1,11 +1,11 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { InstallState } from '@microeinhundert/updates';
 import { Array, Effect, FileSystem, Function, Layer } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
@@ -15,6 +15,8 @@ import { countIn, recordedSentry, SENTRY_ADDRESS, tracesIn } from '#tests/helper
 import { stillStageLayer } from '#tests/helpers/recorded-stage.ts';
 import { doneOnce } from '#tests/helpers/running-launcher.ts';
 import { buildOf } from '#tests/helpers/server-build.ts';
+import { PRIVATE_LAUNCHER, stillUpdateLayer } from '#tests/helpers/this-launcher.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Runs a Launcher whose person agreed to the reports or not, lets something happen once its page is there and quits it:
@@ -41,7 +43,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
         version: '0.1.0',
       }),
     ).pipe(Layer.provide([clientLayer, SecureRandom.layerWebCrypto])),
-    services: Layer.merge(stillStageLayer(InstallState.cases.Checking.make({})), addedLayer),
+    services: Layer.mergeAll(stillStageLayer(InstallState.cases.Checking.make({})), stillUpdateLayer(), addedLayer),
   });
 
   /**
@@ -54,7 +56,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
   });
 
   yield* Effect.forkScoped(used);
-  yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.exit);
+  yield* launcher.pipe(Effect.provideService(LauncherFolder, folder), Effect.provideService(ThisLauncher, PRIVATE_LAUNCHER), Effect.exit);
 
   return {
     log: yield* fileSystem.readFileString(`${folder}/launcher.log`),
@@ -127,7 +129,7 @@ const FAULTS: readonly Fault[] = [
 ];
 
 // The live clock, so that the waits for what the Launcher does beside the test run on.
-layer(NodeServices.layer, {
+layer(LAUNCHER_MACHINE, {
   excludeTestServices: true,
 })('the reports of runLauncher', (it) => {
   it.effect.each(FAULTS)('hold $name once, which the log has too', ({ happen, logged, reported }) => {

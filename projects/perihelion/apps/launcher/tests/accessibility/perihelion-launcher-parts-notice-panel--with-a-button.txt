@@ -1,0 +1,14 @@
+- main:
+  - button "New Launcher ready" [expanded]
+  - group "Details":
+    - group "Launcher 0.2.0 is ready. Restarting closes the Stage.":
+      - paragraph: Launcher 0.2.0 is ready. Restarting closes the Stage.
+      - status
+      - button "Restart to update"
+    - separator
+    - paragraph: Launcher 0.1.0 Stage 1.4.0
+    - button "Copy"
+    - status
+  - status: A new Launcher is ready.
+  - status
+  - button "Reports are off"

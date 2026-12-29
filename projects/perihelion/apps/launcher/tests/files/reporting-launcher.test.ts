@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { INSTALL_PLATFORM } from '@microeinhundert/updates/testing';
 import { Array, Duration, Effect, FileSystem, Option, Schedule, Schema, String } from 'effect';
 import type { Page } from 'playwright';
 
@@ -7,7 +8,6 @@ import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { ConsentIdSchema } from '#src/features/reports/model/reports-standing.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
 import { breakInPage, crashPageInElectron, sendInPage } from '#tests/helpers/in-electron.ts';
-import { INSTALL_PLATFORM } from '#tests/helpers/install-runs.ts';
 import { pressed, quit, screenShown } from '#tests/helpers/opened-launcher.ts';
 import { readyToOpen } from '#tests/helpers/ready-launcher.ts';
 import { countIn, tracesIn } from '#tests/helpers/recorded-sentry.ts';

@@ -1,0 +1,251 @@
+.notice {
+  -webkit-app-region: no-drag;
+  position: relative;
+}
+
+/**
+ * As quiet as the line beside it, and as large to press.
+ */
+.notice-button {
+  align-items: center;
+  background: none;
+  block-size: var(--button-small-height);
+  border: 0;
+  color: var(--color-quiet);
+  display: flex;
+  font: var(--control-small-font);
+  font-stretch: var(--control-width);
+  letter-spacing: var(--control-small-spacing);
+  padding: 0;
+  position: relative;
+  transition: color var(--time-answer) var(--ease-soft);
+  white-space: nowrap;
+
+  &::after {
+    block-size: var(--target);
+    content: '';
+    inset-block-start: 50%;
+    inset-inline: 0;
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  &:hover {
+    color: var(--color-paper);
+  }
+
+  &:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-paper);
+    outline-offset: var(--stroke-focus);
+  }
+}
+
+/**
+ * Words that take the place of others come as those of a screen do.
+ */
+.notice-words {
+  animation: notice-arrive var(--time-arrive) var(--ease-soft) backwards;
+  text-box: trim-both cap alphabetic;
+  text-decoration: underline dotted var(--stroke-rule) var(--color-underline);
+  text-underline-offset: var(--control-underline-offset);
+}
+
+/**
+ * The colours of the light lie behind the letters, and show where the letters give up their own. While the light
+ * passes they are spread so far that the letters stand in one of them.
+ */
+.notice-value {
+  background-clip: text;
+  background-image: linear-gradient(90deg, var(--colors-light));
+  font-variant-numeric: tabular-nums;
+  transition: color var(--time-arrive) var(--ease-soft);
+
+  /**
+   * The colours would show at the edges of the letters. They stay until the letters have their own colour again.
+   */
+  &[data-light='none'] {
+    background-image: none;
+    transition:
+      background-image var(--time-arrive) step-end allow-discrete,
+      color var(--time-arrive) var(--ease-soft);
+  }
+
+  &[data-light='passing'] {
+    animation: notice-pass var(--time-pass) linear infinite alternate;
+    background-size: 5000% 100%;
+    color: transparent;
+  }
+
+  &[data-light='full'] {
+    color: transparent;
+  }
+}
+
+/**
+ * The room above the panel belongs to it, so that the pointer reaches it without losing it. As it comes it can be
+ * reached at once, though still faint, so that a quick press of Tab goes on into it.
+ */
+.notice-details {
+  color: var(--color-quiet);
+  font: var(--control-small-font);
+  font-stretch: var(--control-width);
+  inline-size: max-content;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  letter-spacing: var(--control-small-spacing);
+  opacity: 0;
+  padding-block-start: var(--space-word);
+  position: absolute;
+  transition:
+    opacity var(--time-answer) var(--ease-soft),
+    visibility var(--time-answer);
+  visibility: hidden;
+
+  &[data-shown='true'] {
+    opacity: 1;
+    transition: opacity var(--time-answer) var(--ease-soft);
+    visibility: visible;
+  }
+}
+
+.notice-panel {
+  background-color: var(--color-ground);
+  border: var(--stroke-rule) solid var(--color-frame);
+  display: grid;
+  gap: var(--space-header);
+  outline: none;
+  padding: var(--space-header);
+}
+
+/**
+ * A part whose lines take the place of others comes as the words of the notice do. Its button is as wide as its words.
+ */
+.notice-part {
+  animation: notice-arrive var(--time-arrive) var(--ease-soft) backwards;
+  display: grid;
+  gap: var(--space-header);
+  justify-items: start;
+}
+
+/**
+ * What was refused lies over the lines it takes the place of, which alone say how much room there is.
+ */
+.notice-lines {
+  display: grid;
+  justify-self: stretch;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.notice-next,
+.notice-refusal,
+.notice-versions-list {
+  display: grid;
+  gap: var(--space-word);
+  margin: 0;
+}
+
+/**
+ * Lines that something takes the place of give way at once, and come back softly.
+ */
+.notice-next {
+  transition: opacity var(--time-answer) var(--ease-soft);
+
+  &[aria-hidden='true'] {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/**
+ * What did not work looks as it does in a note: as loud as what is read first, behind a bar.
+ */
+.notice-refusal {
+  align-self: start;
+  inline-size: 0;
+  min-inline-size: 100%;
+
+  &:not(:empty) {
+    animation: notice-arrive var(--time-arrive) var(--ease-soft) backwards;
+    border-inline-start: var(--stroke-line) solid var(--color-paper);
+    color: var(--color-paper);
+    padding-inline-start: var(--space-word);
+  }
+}
+
+/**
+ * What a part says first is read first.
+ */
+.notice-next > :first-child {
+  color: var(--color-paper);
+}
+
+/**
+ * The button stands beside the lines it copies, in their middle whether there is one or two.
+ */
+.notice-versions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-columns);
+  justify-content: space-between;
+}
+
+.notice-versions-list {
+  cursor: text;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.notice-news {
+  block-size: var(--unseen);
+  clip-path: inset(50%);
+  inline-size: var(--unseen);
+  overflow: hidden;
+  position: absolute;
+}
+
+@keyframes notice-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes notice-pass {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+/**
+ * What passes stands still, in one colour of the light.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .notice-value[data-light='passing'] {
+    animation: none;
+  }
+}
+
+/**
+ * In colours of the person's own every word has the colour of what it is part of.
+ */
+@media (forced-colors: active) {
+  .notice-button {
+    color: ButtonText;
+  }
+
+  .notice-panel,
+  .notice-refusal,
+  .notice-next > :first-child {
+    color: CanvasText;
+  }
+
+  .notice-value {
+    background: none;
+
+    &[data-light] {
+      color: ButtonText;
+    }
+  }
+}

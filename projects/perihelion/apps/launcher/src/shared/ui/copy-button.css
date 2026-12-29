@@ -1,0 +1,15 @@
+/**
+ * As wide as its longest word needs, whichever it says.
+ */
+.copy-button {
+  display: inline-grid;
+  inline-size: var(--button-copy-width);
+}
+
+.copy-button-news {
+  block-size: var(--unseen);
+  clip-path: inset(50%);
+  inline-size: var(--unseen);
+  overflow: hidden;
+  position: absolute;
+}

@@ -4,7 +4,7 @@ import { _electron, type ElectronApplication, type Page } from 'playwright';
 import { electronPath } from '#tests/helpers/electron.ts';
 import type { FilledField } from '#tests/helpers/filled-fields.ts';
 import { quitInElectron } from '#tests/helpers/in-electron.ts';
-import type { PressedButton } from '#tests/helpers/measured-screens.ts';
+import type { PressedButton } from '#tests/helpers/measured-screen.ts';
 
 /**
  * Opens the Launcher of the build with these variables as its whole environment, and closes it with the scope
@@ -165,15 +165,13 @@ const processEnded = (application: ElectronApplication) => {
 };
 
 /**
- * Quits the Launcher as its menu does, and waits until its process has ended: gives its exit code.
+ * Asks the Launcher for something that ends it, and waits until its process has ended: gives its exit code.
  */
-export const quit = Effect.fnUntraced(function* (application: ElectronApplication) {
-  // The Launcher may be gone before it answers the call, which then fails: its exit code says how it went.
+export const endedBy = Effect.fnUntraced(function* (application: ElectronApplication, ask: () => Promise<void>) {
+  // The Launcher may be gone before it answers, which then fails: its exit code says how it went.
   const asked = Effect.tryPromise({
     catch: Function.constVoid,
-    try: () => {
-      return application.evaluate(quitInElectron);
-    },
+    try: ask,
   }).pipe(Effect.ignore);
 
   const [exitCode] = yield* Effect.all([processEnded(application), asked], {
@@ -182,3 +180,12 @@ export const quit = Effect.fnUntraced(function* (application: ElectronApplicatio
 
   return exitCode;
 });
+
+/**
+ * Quits the Launcher as its menu does, and waits until its process has ended: gives its exit code.
+ */
+export const quit = (application: ElectronApplication) => {
+  return endedBy(application, () => {
+    return application.evaluate(quitInElectron);
+  });
+};

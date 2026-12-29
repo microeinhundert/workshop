@@ -1,9 +1,8 @@
+import { AppUpdateState, DiskFull, InstallState, SourceUnknown, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Option } from 'effect';
 
-import { DiskFull, SourceUnknown } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import type { LauncherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { launcherView } from '#src/pages/launcher-page/launcher-view.ts';
 import { UNTOUCHED_SHOW } from '#src/pages/launcher-page/show-screens.ts';
@@ -30,12 +29,18 @@ export const UNTOUCHED: PageState = {
  * A Launcher whose Stage waits to be started, and whose reports nobody was asked about.
  */
 export const READY: LauncherSnapshot = {
+  hasMoved: false,
   install: InstallState.cases.Installed.make({
-    version: StageVersion.make('1.4.0'),
+    version: VersionNumber.make('1.4.0'),
   }),
   isOpeningPlayed: true,
+  launcher: {
+    version: VersionNumber.make('0.1.0'),
+  },
+  launcherUpdate: AppUpdateState.cases.Idle.make({}),
   reports: 'unasked',
   run: StageRun.cases.Stopped.make({}),
+  update: UpdateState.cases.Idle.make({}),
   voice: 'ready',
 };
 
@@ -114,6 +119,36 @@ export const failedWithoutSource = (): LauncherSnapshot => {
       failure: SourceUnknown.make({}),
     }),
   );
+};
+
+/**
+ * What the header says of what is installed and of what is newer.
+ */
+export const noticeOf = (snapshot: LauncherSnapshot, state = UNTOUCHED): LauncherNotice => {
+  return launcherView(snapshot, state).header.notice;
+};
+
+/**
+ * What the header says while an update of the Stage is that far.
+ */
+export const noticeWhile = (update: UpdateState, snapshot = READY, state = UNTOUCHED): LauncherNotice => {
+  return noticeOf(
+    {
+      ...snapshot,
+      update,
+    },
+    state,
+  );
+};
+
+/**
+ * What the header says while an update of the Launcher itself is that far.
+ */
+export const noticeOfLauncher = (launcherUpdate: AppUpdateState, snapshot = READY): LauncherNotice => {
+  return noticeOf({
+    ...snapshot,
+    launcherUpdate,
+  });
 };
 
 /**

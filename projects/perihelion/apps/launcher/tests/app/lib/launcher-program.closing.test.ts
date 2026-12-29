@@ -1,17 +1,17 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Deferred, Duration, Effect, Fiber, FileSystem } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { fakeShell } from '#tests/helpers/fake-shell.ts';
 import { doneOnce, runningLauncher } from '#tests/helpers/running-launcher.ts';
+import { LAUNCHER_MACHINE } from '#tests/helpers/whole-launcher-app.ts';
 
 /**
  * Longer than the Launcher waits for what it closes.
  */
 const TOO_LONG = Duration.minutes(1);
 
-layer(NodeServices.layer)('runLauncher, whose services never close', (it) => {
+layer(LAUNCHER_MACHINE)('runLauncher, whose services never close', (it) => {
   it.effect('lets the app quit all the same, and logs that it did', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

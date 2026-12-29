@@ -1,6 +1,6 @@
-import { StagePlatform } from '#src/features/install/model/stage-release.ts';
+import { Platform } from '@microeinhundert/updates';
 
 /**
- * The kind of machine this program runs on, as the list of versions names it.
+ * The kind of machine this program runs on, as the Version list names it.
  */
-export const THIS_PLATFORM = StagePlatform.make(`${globalThis.process.platform}-${globalThis.process.arch}`);
+export const THIS_PLATFORM = Platform.make(`${globalThis.process.platform}-${globalThis.process.arch}`);

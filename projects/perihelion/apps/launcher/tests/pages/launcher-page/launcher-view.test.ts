@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { InstallState } from '@microeinhundert/updates';
 import { Function } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { DOWNLOADING, failedWithoutSource, installing, LOST, READY, running, showing, shown, UNPACKING, UNTOUCHED } from '#tests/helpers/viewed-launcher.ts';
 

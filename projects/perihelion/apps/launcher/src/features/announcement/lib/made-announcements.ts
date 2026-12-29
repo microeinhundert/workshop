@@ -1,3 +1,4 @@
+import { crashReporterFor } from '@microeinhundert/effect-kit';
 import { AnnouncementId } from '@microeinhundert/perihelion-remote-control';
 import { Array, Cause, Effect, Function, Match, Option, Schema, type Semaphore } from 'effect';
 import { Digest } from 'effect/crypto';
@@ -7,7 +8,6 @@ import { AnnouncementFailure, VoiceFailed } from '#src/features/announcement/mod
 import type { AnnouncementWords } from '#src/features/announcement/model/announcement.ts';
 import { AnnouncerVoice } from '#src/features/announcement/model/announcer-voice.ts';
 import { VOICE_VERSION } from '#src/features/announcement/model/voice-files.ts';
-import { crashReporterFor } from '#src/shared/lib/report-crash.ts';
 
 /**
  * What an announcement waits in: turns with the one voice, and whether it is still wanted as its turn comes.

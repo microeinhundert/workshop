@@ -1,0 +1,47 @@
+{
+  "name": "@microeinhundert/updates",
+  "private": true,
+  "description": "What an app needs to bring out new Versions of a product and to take them safely: the installation that finds, downloads, checks and unpacks a Version, the signed Version list, and the command line that creates the key and signs a Version, generic over the product.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "exports": {
+    ".": "./src/app/updates.ts",
+    "./installing": "./src/app/installing.ts",
+    "./mac-app": "./src/app/mac-app.ts",
+    "./signing": "./src/app/signing.ts",
+    "./testing": "./tests/helpers/testing.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:models": "vp test run --config model-checks.config.ts",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@microeinhundert/effect-kit": "*",
+    "effect": "4.2.2"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.2",
+    "@effect/tsgo": "0.80.0",
+    "@effect/vitest": "4.2.2",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/test-kit": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

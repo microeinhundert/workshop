@@ -1,11 +1,18 @@
 import type { Options } from '@electron/packager';
 import { String } from 'effect';
 
+import { LAUNCHER, LAUNCHER_NAME } from '#src/features/launcher-update/model/launcher-product.ts';
+
 /**
  * What an app holds of the Launcher's folder, from that folder: its manifest, which names the main program, its build,
  * and the files of its voice, but for their licences, which lie where people can read them.
  */
 const PACKAGED = /^\/(?:package\.json|dist|voice(?!\/licenses))(?:\/|$)/u;
+
+/**
+ * The app's icon, in the main program's folder and among the app's resources alike.
+ */
+const ICON = 'perihelion.icns';
 
 /**
  * How the app is signed: ad hoc, as the Mac asks of every program for Apple silicon. That names no developer, so
@@ -25,29 +32,44 @@ const SIGNING: Options['osxSign'] = {
 };
 
 /**
- * How the Launcher in a folder becomes an app for Apple silicon, in `release/` of that folder.
+ * The versions an app is packaged with: its own, and that of the Electron it is made of.
  */
-export const packageOptions = (launcherFolder: string, electronVersion: string): Options => {
+interface PackagedVersions {
+  readonly electron: string;
+  /**
+   * The Launcher's own, which the app then says of itself and a Version of it is signed as.
+   */
+  readonly launcher: string;
+}
+
+/**
+ * How the Launcher in a folder becomes an app for Apple silicon, in `packaged/` of that folder.
+ */
+export const packageOptions = (launcherFolder: string, versions: PackagedVersions): Options => {
   return {
-    appBundleId: 'com.microeinhundert.perihelion',
+    appBundleId: LAUNCHER.identifier,
     appCategoryType: 'public.app-category.entertainment',
+    appVersion: versions.launcher,
     arch: 'arm64',
     // The app starts only from this archive, and only with the hash the packager writes of it (`electron-fuses.ts`).
     asar: true,
     asarIntegrityDigest: true,
     dir: launcherFolder,
-    electronVersion,
-    executableName: 'Perihelion',
-    // In `Contents/Resources/licenses` of the app, outside its archive.
-    extraResource: `${launcherFolder}/voice/licenses`,
-    icon: `${launcherFolder}/src/app/perihelion.icns`,
+    electronVersion: versions.electron,
+    executableName: LAUNCHER_NAME,
+    // The packager's own `icon` looks for an icon of Icon Composer too, and warns that there is none.
+    extendInfo: {
+      CFBundleIconFile: ICON,
+    },
+    // Outside the app's archive: its icon, and in `Contents/Resources/licenses` the licences of its voice.
+    extraResource: [`${launcherFolder}/src/app/${ICON}`, `${launcherFolder}/voice/licenses`],
     ignore: (path) => {
       // The empty path is the folder itself.
       return String.isNonEmpty(path) && !PACKAGED.test(path);
     },
-    name: 'Perihelion',
+    name: LAUNCHER_NAME,
     osxSign: SIGNING,
-    out: `${launcherFolder}/release`,
+    out: `${launcherFolder}/packaged`,
     overwrite: true,
     platform: 'darwin',
     // The build holds what it needs, so no package goes along.

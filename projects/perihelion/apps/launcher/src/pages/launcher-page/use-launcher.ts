@@ -7,6 +7,7 @@ import { placeOf } from '#src/features/playback/model/stage-telling.ts';
 import { doCommand, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { launcherScreen } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
+import { isLauncherMoving, noticePlaceOf } from '#src/pages/launcher-page/launcher-update-notice.ts';
 import { type LauncherView, launcherView } from '#src/pages/launcher-page/launcher-view.ts';
 import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
 import { type ScreenCommand, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
@@ -29,9 +30,9 @@ interface Launcher {
 }
 
 /**
- * The commands that wait while another one to the Stage or the installation is under way.
+ * The commands that wait while another one to the Stage, the installation or the Launcher is under way.
  */
-const STAGE_COMMANDS: readonly ScreenCommand[] = ['begin', 'flash', 'retry', 'rewind', 'skip', 'soften', 'start', 'stop'];
+const STAGE_COMMANDS: readonly ScreenCommand[] = ['begin', 'flash', 'move', 'restart', 'retry', 'rewind', 'skip', 'soften', 'start', 'stop'];
 
 /**
  * The commands that wait while a Show has been started and the Stage has not told of it yet.
@@ -52,11 +53,18 @@ const STILL: Transport = {
 };
 
 /**
- * What works a screen: the page's commands to the Stage, its answers about reports, what it asks before a Show, and the
- * Show.
+ * What works a screen: its commands to the Stage and those of the notice over it, the answers about reports, what the
+ * page asks before a Show, and the Show. A Launcher that moves takes no more commands, also once the one that moved it
+ * was answered, since it is about to quit.
  */
 interface LauncherControls {
   readonly commands: CommandSender;
+  readonly inNotice: CommandSender;
+  readonly isMoving: boolean;
+  /**
+   * Whether the last command to the Stage asks it to close, and was not refused.
+   */
+  readonly isStopAsked: boolean;
   readonly opening: OpeningControl;
   readonly reports: ReportsControl;
   readonly show: ShowPosition;
@@ -66,7 +74,7 @@ interface LauncherControls {
  * What the window shows now. The Stage says where its Show is only from time to time, and the page counts on from
  * there.
  */
-const useView = (latest: LauncherSnapshot, { commands: { isStopAsked }, opening: { fields, isChecked, isOpeningPlayed }, reports, show: { seconds } }: LauncherControls): LauncherView => {
+const useView = (latest: LauncherSnapshot, { isStopAsked, opening: { fields, isChecked, isOpeningPlayed }, reports, show: { seconds } }: LauncherControls): LauncherView => {
   const { answering, isUnsaved, openedOn } = reports.place;
 
   return useMemo(() => {
@@ -95,7 +103,7 @@ const useView = (latest: LauncherSnapshot, { commands: { isStopAsked }, opening:
 /**
  * The Show on the Stage with the Opening before it, and what moves it.
  */
-const useShow = ({ run }: LauncherSnapshot, { isStopAsked, refusal, send }: CommandSender) => {
+const useShow = ({ run }: LauncherSnapshot, { refusal, send }: CommandSender, isStopAsked: boolean) => {
   const transport = useMemo((): Transport => {
     if (!StageRun.guards.Running(run)) {
       return STILL;
@@ -129,25 +137,30 @@ const useControls = (latest: LauncherSnapshot): LauncherControls => {
 
   // The Opening and its Show are one screen, on which the title says what plays and what rests.
   const place = `${screen.key}: ${titleOf(screen)}`;
-  const commands = useCommand(place);
-  const choice = useCommand(place);
+  const noticePlace = noticePlaceOf(latest.launcherUpdate);
+  const { from, isStopAsked } = useCommand([place, noticePlace]);
+  const commands = from(place);
+  const choice = useCommand([place]).from(place);
 
   return {
     commands,
+    inNotice: from(noticePlace),
+    isMoving: isLauncherMoving(latest.launcherUpdate),
+    isStopAsked,
     opening: useOpeningQuestion(latest.isOpeningPlayed, {
       choice,
       commands,
       isAsked: screen.key === 'beginning',
     }),
     reports: useReportsPlace(latest.reports),
-    show: useShow(latest, commands),
+    show: useShow(latest, commands, isStopAsked),
   };
 };
 
 /**
- * What to say of the last command that was refused. The page about reports has two that can be, an answer and the start
- * of the Stage in its header, and what the person did last comes first. So has the page before a Show, whose start is
- * more to the point than a choice that was not kept.
+ * What to say of the last command of the screen that was refused. The page about reports has two that can be, an answer
+ * and the start of the Stage in its header, and what the person did last comes first. So has the page before a Show,
+ * whose start is more to the point than a choice that was not kept.
  */
 const refusalOn = (isAboutReports: boolean, { commands, opening, reports }: LauncherControls): Option.Option<readonly string[]> => {
   if (!isAboutReports) {
@@ -162,28 +175,48 @@ const refusalOn = (isAboutReports: boolean, { commands, opening, reports }: Laun
 };
 
 /**
- * What the buttons, the fields and the timeline of a screen do.
+ * What a button does whose commands go this way.
+ */
+const pressing = ({ opening, reports, show }: LauncherControls, { send }: CommandSender) => {
+  return doCommand({
+    answer: reports.answer,
+    begin: () => {
+      reports.giveWay();
+      opening.begin();
+    },
+    close: reports.close,
+    send: (form) => {
+      reports.giveWay();
+      void send(form);
+    },
+    turn: show.turn,
+  });
+};
+
+/**
+ * The commands whose buttons take no press just now.
+ */
+const busyOf = ({ commands, isMoving, opening, reports }: LauncherControls): readonly ScreenCommand[] => {
+  return Array.flatten([commands.isBusy || isMoving ? STAGE_COMMANDS : [], opening.isStarting ? STARTS : [], reports.isBusy ? ANSWERS : []]);
+};
+
+/**
+ * What the buttons, the fields and the timeline of a screen do, and the button of the notice over it.
  */
 const handsOf = (controls: LauncherControls, isAboutReports: boolean): ScreenHands => {
-  const { commands, opening, reports, show } = controls;
+  const { commands, inNotice, opening, show } = controls;
+  const busyCommands = busyOf(controls);
 
   return {
-    busyCommands: Array.flatten([commands.isBusy ? STAGE_COMMANDS : [], opening.isStarting ? STARTS : [], reports.isBusy ? ANSWERS : []]),
+    busyCommands,
     fieldRefs: opening.fieldRefs,
+    notice: {
+      busyCommands,
+      onCommand: pressing(controls, inNotice),
+      refusal: inNotice.refusal,
+    },
     onCancel: show.follow,
-    onCommand: doCommand({
-      answer: reports.answer,
-      begin: () => {
-        reports.giveWay();
-        opening.begin();
-      },
-      close: reports.close,
-      send: (form) => {
-        reports.giveWay();
-        void commands.send(form);
-      },
-      turn: show.turn,
-    }),
+    onCommand: pressing(controls, commands),
     onField: opening.fill,
     onHold: show.hold,
     onOpening: opening.choose,

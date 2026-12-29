@@ -1,0 +1,13 @@
+- main:
+  - button "New Launcher needs 999.9 MB more"
+  - status: A new Launcher is waiting for room on this disk.
+  - status
+  - button "Reports are on"
+  - heading "No Stage for this computer yet" [level=1]
+  - paragraph: No download fits both this kind of computer and this version of the Launcher.
+  - separator
+  - list:
+    - listitem: Launcher 10.21.31 is waiting for room on this disk. Free 999.9 MB more, and it arrives by itself.
+    - listitem: A newer Launcher may find one. Otherwise, look again another day.
+  - button "Look again"
+  - status

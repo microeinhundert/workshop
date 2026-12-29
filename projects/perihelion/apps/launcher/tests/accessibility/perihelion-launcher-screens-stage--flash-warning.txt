@@ -1,4 +1,7 @@
 - main:
+  - button "Stage 10.20.30"
+  - status
+  - status
   - button "Reports are on"
   - heading "This Show has flashing lights" [level=1]
   - paragraph: Flashing lights can set off seizures in people with photosensitive epilepsy.

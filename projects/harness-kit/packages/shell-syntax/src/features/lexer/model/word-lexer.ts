@@ -85,7 +85,9 @@ const lexQuoted = (lexer: Lexer): Option.Option<WordPart> => {
     return Option.some(lexAnsiCQuoted(lexer));
   }
 
-  if (isAt(lexer, '$"')) {
+  const isTranslated = isAt(lexer, '$"');
+
+  if (isTranslated) {
     advance(lexer, 1);
   }
 
@@ -93,7 +95,7 @@ const lexQuoted = (lexer: Lexer): Option.Option<WordPart> => {
     return Option.none();
   }
 
-  return Option.some(lexDoubleQuoted(lexer));
+  return Option.some(lexDoubleQuoted(lexer, isTranslated));
 };
 
 /**

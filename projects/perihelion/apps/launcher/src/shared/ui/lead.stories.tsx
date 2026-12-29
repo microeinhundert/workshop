@@ -79,6 +79,6 @@ export const Tones = meta.story({
  */
 export const Longest = meta.story({
   args: {
-    lines: ['The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded.'],
+    lines: ['The list of downloads isn’t one that this Launcher trusts, so nothing was downloaded.'],
   },
 });

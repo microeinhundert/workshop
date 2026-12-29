@@ -17,9 +17,10 @@ const EXEMPTIONS = {
         rules: ['react-doctor/hook-use-state'],
       },
       {
-        // It hands its elements the props that the hooks of react-aria make for them, of react-aria's own types. Which
-        // ones they are changes with its version, and one that is left out here would take a key or a press away.
-        files: ['src/shared/ui/timeline.tsx'],
+        // They hand their elements the props that the hooks of react-aria make for them, of react-aria's own types.
+        // Which ones they are changes with its version, and one that is left out here would take a key, a press or the
+        // focus away.
+        files: ['src/shared/ui/notice.tsx', 'src/shared/ui/timeline.tsx'],
         rules: ['react-doctor/jsx-props-no-spreading'],
       },
       {

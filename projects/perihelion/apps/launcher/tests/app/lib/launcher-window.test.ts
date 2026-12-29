@@ -25,11 +25,11 @@ const openedPage = Effect.gen(function* () {
 });
 
 describe('the window of the Launcher', () => {
-  it.effect('denies its page new windows and everything the page asks the system for', () => {
+  it.effect('denies its page new windows and everything the page asks the system for but to copy a text', () => {
     return Effect.gen(function* () {
       const { deeds } = yield* openedPage;
 
-      assert.deepStrictEqual(MutableRef.get(deeds), ['new window: deny', 'permission held: false', 'permission given: false']);
+      assert.deepStrictEqual(MutableRef.get(deeds), ['new window: deny', 'media held: false', 'clipboard-read held: false', 'clipboard-sanitized-write held: true', 'media given: false', 'clipboard-read given: false', 'clipboard-sanitized-write given: true']);
     });
   });
 

@@ -1,10 +1,12 @@
+import type { AppUpdateState, InstallState } from '@microeinhundert/updates';
 import { Function, Match } from 'effect';
 
-import type { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { failurePage, failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
+import { failurePage } from '#src/pages/launcher-page/failure-page.ts';
+import { failureScreen } from '#src/pages/launcher-page/failure-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
-import { amountsUpTo, type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
+import { versionMismatchPage } from '#src/pages/launcher-page/older-launcher-screen.ts';
+import { arrivedOf, type PageScreen, type PosterScreen, type ScreenAction, ScreenProgress, type StageKey, type StageScreen } from '#src/pages/launcher-page/screen-parts.ts';
 import { CLOSE_STAGE, type PageOfShow, runningScreen } from '#src/pages/launcher-page/show-screens.ts';
 
 /**
@@ -46,71 +48,81 @@ const startWith = (label: string): readonly ScreenAction[] => {
  * The poster of a download: the Stage appears in the name as far as it has arrived.
  */
 const downloadPoster = (received: number, size: number): StagePoster => {
-  const part = received / size;
-  const amount = amountsUpTo(size);
+  const arrived = arrivedOf(received, size);
 
   return {
     ...STILL_POSTER,
     key: 'downloading',
     light: {
       kind: 'fill',
-      part,
+      part: arrived.part,
     },
-    progress: ScreenProgress.cases.Download.make({
-      amount: `${amount(received)} of ${amount(size)}`,
-      part,
-      percent: `${Math.floor(part * 100)}%`,
-    }),
+    progress: ScreenProgress.cases.Download.make(arrived),
     title: 'Downloading the Stage',
     words: ['You can close the Launcher at any time.', 'The download picks up where it left off.'],
   };
 };
 
 /**
+ * The poster of a Stage that is looked for.
+ */
+const CHECKING_POSTER: StagePoster = {
+  ...WORKING_POSTER,
+  key: 'checking',
+  light: {
+    kind: 'absent',
+  },
+  title: 'Looking for the Stage',
+  words: ['If it isn’t on this computer yet, the download starts by itself.'],
+};
+
+/**
+ * The poster of a Stage that is unpacked.
+ */
+const UNPACKING_POSTER: StagePoster = {
+  ...WORKING_POSTER,
+  key: 'unpacking',
+  light: {
+    kind: 'packed',
+  },
+  title: 'Unpacking the Stage',
+  words: ['Everything has arrived.', 'This can take a few minutes.'],
+};
+
+/**
+ * The poster of an installed Stage. It says whose version it names, since the header may name one of the Launcher.
+ */
+const readyPoster = (version: string): StagePoster => {
+  return {
+    ...STILL_POSTER,
+    actions: startWith('Start the Stage'),
+    key: 'ready',
+    light: {
+      kind: 'lit',
+    },
+    title: 'The Stage is ready',
+    words: [`Stage ${version} opens in its own window.`, 'You play the Show from here.'],
+  };
+};
+
+/**
  * The screen of an installation, while the Stage does not run.
  */
-const installScreen = Match.typeTags<InstallState, StageScreen>()({
-  Checking: () => {
-    return {
-      ...WORKING_POSTER,
-      key: 'checking',
-      light: {
-        kind: 'absent',
-      },
-      title: 'Looking for the Stage',
-      words: ['If it isn’t on this computer yet, the download starts by itself.'],
-    };
-  },
-  Downloading: ({ received, size }) => {
-    return downloadPoster(received, size);
-  },
-  Failed: ({ failure }) => {
-    return failureScreen(failure);
-  },
-  Installed: ({ version }) => {
-    return {
-      ...STILL_POSTER,
-      actions: startWith('Start the Stage'),
-      key: 'ready',
-      light: {
-        kind: 'lit',
-      },
-      title: 'The Stage is ready',
-      words: [`Version ${version} opens in its own window.`, 'You play the Show from here.'],
-    };
-  },
-  Unpacking: () => {
-    return {
-      ...WORKING_POSTER,
-      key: 'unpacking',
-      light: {
-        kind: 'packed',
-      },
-      title: 'Unpacking the Stage',
-      words: ['Everything has arrived.', 'This can take a few minutes.'],
-    };
-  },
-});
+const installScreen = (install: InstallState, launcherUpdate: AppUpdateState): StageScreen => {
+  return Match.valueTags(install, {
+    Checking: Function.constant(CHECKING_POSTER),
+    Downloading: ({ received, size }) => {
+      return downloadPoster(received, size);
+    },
+    Failed: ({ failure }) => {
+      return failureScreen(failure, launcherUpdate);
+    },
+    Installed: ({ version }) => {
+      return readyPoster(version);
+    },
+    Unpacking: Function.constant(UNPACKING_POSTER),
+  });
+};
 
 /**
  * The poster of a Stage that starts, whose light comes up.
@@ -153,28 +165,10 @@ const LOST_POSTER: StagePoster = {
  */
 const PORT_TAKEN_PAGE: PageScreen<StageKey> = failurePage({
   actions: startWith('Start the Stage'),
-  help: ['Close the other Stage, then start this one.'],
+  help: [['Close the other Stage, then start this one.']],
   key: 'port-taken',
   title: ['Another Stage', 'seems to be open'],
   what: 'It was started without this Launcher, or is left over from last time.',
-});
-
-/**
- * The page of a Stage of another version. The step that helps is outside the Launcher, so its button is not the main
- * one.
- */
-const VERSION_MISMATCH_PAGE: PageScreen<StageKey> = failurePage({
-  actions: [
-    {
-      command: 'start',
-      label: 'Try again',
-      rank: 'other',
-    },
-  ],
-  help: ['Get the newest Launcher, and start the Stage from there.'],
-  key: 'version-mismatch',
-  title: ['The Stage doesn’t', 'match this Launcher'],
-  what: 'They come from different versions, so the Launcher closed the Stage.',
 });
 
 /**
@@ -201,10 +195,10 @@ export interface PageOfStage {
 
 /**
  * What there is to show of the Stage: what it does where there is something to say of that, and otherwise how far its
- * installation is.
+ * installation is. Where only a newer Launcher helps, it says how far that one is.
  */
-export const launcherScreen = (snapshot: Omit<LauncherSnapshot, 'reports'>, { isStopAsked, show }: PageOfStage): StageScreen => {
-  const { install, run } = snapshot;
+export const launcherScreen = (snapshot: Pick<LauncherSnapshot, 'install' | 'isOpeningPlayed' | 'launcherUpdate' | 'run' | 'voice'>, { isStopAsked, show }: PageOfStage): StageScreen => {
+  const { install, launcherUpdate, run } = snapshot;
 
   if (isStopAsked && StageRun.isAnyOf(['Running', 'Starting'])(run)) {
     return CLOSING_POSTER;
@@ -218,8 +212,10 @@ export const launcherScreen = (snapshot: Omit<LauncherSnapshot, 'reports'>, { is
     },
     Starting: Function.constant(STARTING_POSTER),
     Stopped: () => {
-      return installScreen(install);
+      return installScreen(install, launcherUpdate);
     },
-    VersionMismatch: Function.constant(VERSION_MISMATCH_PAGE),
+    VersionMismatch: () => {
+      return versionMismatchPage(launcherUpdate);
+    },
   });
 };

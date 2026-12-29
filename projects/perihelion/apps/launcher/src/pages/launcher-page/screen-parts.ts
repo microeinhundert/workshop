@@ -6,10 +6,11 @@ import type { TitleTone } from '#src/shared/ui/title.tsx';
 
 /**
  * What a button of the page does: agrees to reports or declines them, closes the page about them, answers the warning
- * of flashing light, with the flashes as they are or softened, begins the Show, takes it back to its beginning, skips
- * its Opening, pauses it or plays it, begins the installation again, or starts the Stage or closes it.
+ * of flashing light, with the flashes as they are or softened, moves the Launcher to where it can update itself, begins
+ * the Show, takes it back to its beginning, skips its Opening, pauses it or plays it, restarts the Launcher for a newer
+ * one, begins the installation again, or starts the Stage or closes it.
  */
-export type ScreenCommand = 'agree' | 'begin' | 'close' | 'decline' | 'flash' | 'pause' | 'play' | 'retry' | 'rewind' | 'skip' | 'soften' | 'start' | 'stop';
+export type ScreenCommand = 'agree' | 'begin' | 'close' | 'decline' | 'flash' | 'move' | 'pause' | 'play' | 'restart' | 'retry' | 'rewind' | 'skip' | 'soften' | 'start' | 'stop';
 
 /**
  * How much a button asks to be pressed: the step most people take next, of which a screen has one at most, a step
@@ -41,14 +42,14 @@ export type StageKey =
   | 'lost'
   | 'port-taken'
   | 'ready'
-  | 'release-missing'
-  | 'releases-untrusted'
   | 'running'
   | 'source-unknown'
   | 'source-unreachable'
   | 'starting'
   | 'unpacking'
-  | 'version-mismatch';
+  | 'version-list-untrusted'
+  | 'version-mismatch'
+  | 'version-missing';
 
 /**
  * The name of a screen: one about the Stage, the question of reports, or their settings.
@@ -84,7 +85,8 @@ export const ScreenProgress = Schema.TaggedUnion({
 export type ScreenProgress = typeof ScreenProgress.Type;
 
 /**
- * What every screen has: its buttons, the main one first, its name, and how the Stage shines through the app's name.
+ * What every screen has: its buttons, its name, and how the Stage shines through the app's name. The main button is the
+ * first, but for one that joins the others while the screen stands: it comes last, so that none of them moves.
  */
 interface ScreenBase<Key extends ScreenKey> {
   readonly actions: readonly ScreenAction[];
@@ -160,6 +162,11 @@ export const titleOf = (screen: LauncherScreen): string => {
 };
 
 /**
+ * How many bytes a megabyte has, as the Mac counts it.
+ */
+const MEGABYTE = 1_000_000;
+
+/**
  * How many bytes a gigabyte has, as the Mac counts it.
  */
 const GIGABYTE = 1_000_000_000;
@@ -168,7 +175,7 @@ const GIGABYTE = 1_000_000_000;
  * Writes amounts in the unit that fits the largest of them, so amounts beside each other share it. The digit after the
  * point is always there, so the words beside a growing amount stand still.
  */
-export const amountsUpTo = (largest: number) => {
+const amountsUpTo = (largest: number) => {
   const unit = largest >= GIGABYTE ? 'GB' : 'MB';
 
   return (bytes: number): string => {
@@ -178,5 +185,31 @@ export const amountsUpTo = (largest: number) => {
       trailingZeros: true,
       unit,
     });
+  };
+};
+
+/**
+ * Writes how much room a disk lacks, rounded up: whoever frees what it says has freed enough.
+ */
+export const roomAmount = (missing: number) => {
+  const unit = missing >= GIGABYTE ? GIGABYTE : MEGABYTE;
+  const step = unit / 10;
+  const room = Math.ceil(missing / step) * step;
+
+  return amountsUpTo(room)(room);
+};
+
+/**
+ * How much of a download has arrived: in both amounts, as a part from 0 to 1, and in percent. What is not all there
+ * yet is never called so.
+ */
+export const arrivedOf = (received: number, size: number) => {
+  const amount = amountsUpTo(size);
+  const part = received / size;
+
+  return {
+    amount: `${amount(received)} of ${amount(size)}`,
+    part,
+    percent: `${Math.floor(part * 100)}%`,
   };
 };

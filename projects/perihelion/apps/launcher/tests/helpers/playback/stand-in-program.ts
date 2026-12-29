@@ -1,14 +1,20 @@
 import { NodeRuntime, NodeServices, NodeSocketServer } from '@effect/platform-node';
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
-import { Array, Config, Duration, Effect, FileSystem, Function, Match, Schema, Stdio } from 'effect';
+import { Array, Config, Duration, Effect, FileSystem, Match, Schema, Stdio } from 'effect';
 
 import { servedStage, standInState } from '#tests/helpers/playback/stand-in-stage.ts';
 
 /**
- * How the stand-in behaves: as the Stage does, as one whose connections break as a Show is started, without ever
- * answering, or deaf to the polite signal to end.
+ * How the stand-in behaves: as the Stage does, as one whose connections break as a Show is started, as one that loads
+ * for a while first, or deaf to the polite signal to end. One that never serves is the shell that would have started
+ * this.
  */
-const Habit = Schema.Literals(['dropping', 'serving', 'silent', 'stubborn']);
+const Habit = Schema.Literals(['dropping', 'serving', 'late', 'stubborn']);
+
+/**
+ * How long a late stand-in is there before it listens.
+ */
+const LOADING = Duration.seconds(1);
 
 /**
  * The file its script wrote the process id to. Beside it, it writes how the last Show was started.
@@ -58,12 +64,7 @@ const served = Effect.fnUntraced(function* (isDropping: boolean) {
 }, Effect.scoped);
 
 /**
- * Waits for the end of the test, awake, since a process with nothing to wait for would end by itself.
- */
-const idle = Effect.forever(Effect.sleep(Duration.seconds(1)));
-
-/**
- * Behaves as `STAGE_HABIT` says until it is ended.
+ * Behaves as `STAGE_HABIT` says until it is ended. The shell that starts it has written its process id.
  */
 const program = Effect.gen(function* () {
   const habit = yield* Config.schema(Habit, 'STAGE_HABIT');
@@ -75,7 +76,9 @@ const program = Effect.gen(function* () {
     Match.when('serving', () => {
       return served(false);
     }),
-    Match.when('silent', Function.constant(idle)),
+    Match.when('late', () => {
+      return Effect.delay(served(false), LOADING);
+    }),
     Match.when('stubborn', () => {
       return Effect.uninterruptible(served(false));
     }),

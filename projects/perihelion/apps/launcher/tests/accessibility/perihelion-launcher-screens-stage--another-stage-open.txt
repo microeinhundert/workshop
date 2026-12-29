@@ -1,4 +1,7 @@
 - main:
+  - button "Stage 10.20.30"
+  - status
+  - status
   - button "Reports are on"
   - heading "Another Stage seems to be open" [level=1]
   - paragraph: It was started without this Launcher, or is left over from last time.

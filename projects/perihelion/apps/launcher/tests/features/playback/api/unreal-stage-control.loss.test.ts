@@ -1,13 +1,35 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { signalProcess, unindent } from '@microeinhundert/effect-kit';
-import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
+import { type RemoteEndpoint, STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, ErrorReporter, FileSystem, Layer, Path, Ref, Schedule } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import type { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
-import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { CASE_TIMEOUT, clientOf, controlAt, decodePid, freeze, isGroupLeft, namingSpawner, programOf, runWhere, STAND_IN_VERSION, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+
+/**
+ * Has a running Stage drop its connections, and waits until a command moves the Show to the moment again.
+ */
+const connectedAgain = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, stageControl: Pick<StageControl['Service'], 'changes' | 'setTransport'>, seconds: number) {
+  const client = yield* clientOf(endpoint);
+
+  yield* Effect.ignore(client.nextAct);
+
+  // A command is refused until the connection has come back.
+  yield* stageControl
+    .setTransport({
+      isPlaying: false,
+      seconds,
+    })
+    .pipe(Effect.retry(Schedule.spaced(Duration.millis(100))), inRealTime('the Stage being connected again', Duration.seconds(25)));
+
+  yield* runWhere(stageControl, (run): run is typeof StageRun.cases.Running.Type => {
+    return StageRun.guards.Running(run) && run.seconds === seconds;
+  });
+}, Effect.scoped);
 
 describe(
   'The control of a Stage that is lost',
@@ -64,18 +86,19 @@ describe(
             habit: 'silent',
           });
 
-          // Long enough that its process has written its id before it is ended, on a machine that is busy.
+          const { pid, spawner } = yield* namingSpawner(stage.executable);
+
           const stageControl = yield* controlAt(stage.endpoint, {
-            start: Duration.seconds(12),
-          });
+            start: Duration.seconds(4),
+          }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
           yield* stageControl.start(stage);
 
-          const pid = yield* stage.pid;
+          const started = yield* pid;
 
           yield* runWhere(stageControl, StageRun.guards.Lost);
 
-          const isLeft = yield* isGroupLeft(pid);
+          const isLeft = yield* isGroupLeft(started);
 
           assert.isFalse(isLeft);
         });
@@ -99,24 +122,12 @@ describe(
         });
       });
 
-      it.effect('connects again where the Stage drops the connection', () => {
+      it.effect('connects again each time the Stage drops the connection', () => {
         return Effect.gen(function* () {
           const { pid, stage, stageControl } = yield* startedStage();
-          const client = yield* clientOf(stage.endpoint);
 
-          yield* Effect.ignore(client.nextAct);
-
-          // A command is refused until the connection has come back.
-          yield* stageControl
-            .setTransport({
-              isPlaying: false,
-              seconds: 30,
-            })
-            .pipe(Effect.retry(Schedule.spaced(Duration.millis(100))), inRealTime('the Stage being connected again', Duration.seconds(25)));
-
-          yield* runWhere(stageControl, (run): run is typeof StageRun.cases.Running.Type => {
-            return StageRun.guards.Running(run) && run.seconds === 30;
-          });
+          yield* connectedAgain(stage.endpoint, stageControl, 30);
+          yield* connectedAgain(stage.endpoint, stageControl, 45);
 
           const isLeft = yield* isGroupLeft(pid);
 

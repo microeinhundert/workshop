@@ -33,7 +33,7 @@ const meta = preview.meta({
     ),
     words: (
       <>
-        <Lead lines={['Version 1.4.0 opens in its own window.']} tone="plain" />
+        <Lead lines={['Stage 1.4.0 opens in its own window.']} tone="plain" />
         <Lead lines={['You play the Show from here.']} tone="quiet" />
       </>
     ),

@@ -1,66 +1,9 @@
-import { LONGEST_ARTIST_NAME } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Array, String } from 'effect';
+import { Array } from 'effect';
 
-import { filled, type FilledField, LONGEST_NAME, LONGEST_SAID } from '#tests/helpers/filled-fields.ts';
-import { BEGINNING, DOWNLOADING, HELD_SCREENS, type HeldStateMaker, LOST, OPENING, PLAYING, PORT_TAKEN, READY, WARNING } from '#tests/helpers/held-screens.ts';
-
-/**
- * What lies where the Launcher keeps the answer about reports: a yes, a no, nothing yet, or something that keeps it
- * from being written down.
- */
-export type KeptAnswer = 'agreed' | 'blocked' | 'declined' | 'none';
-
-/**
- * A press on the way to a screen: what is written before it, the words of the button or the switch, and those that show
- * once it was answered.
- */
-export interface PressedButton {
-  readonly button: string;
-  readonly fills?: readonly FilledField[];
-  readonly role?: 'button' | 'switch';
-  readonly shown: string;
-}
-
-/**
- * A screen to measure: the answer that was given before, its name, the presses that lead to it, and the state the
- * stand-in is held in.
- */
-export interface MeasuredScreen {
-  readonly answer: KeptAnswer;
-  readonly name: string;
-  readonly presses: readonly PressedButton[];
-  readonly state: HeldStateMaker;
-}
-
-/**
- * Presses a button whose command the Stage refuses.
- */
-const refused = (button: string): PressedButton => {
-  return {
-    button,
-    shown: 'or close the Stage and start it again.',
-  };
-};
-
-/**
- * Presses a button that starts a Stage which is gone.
- */
-const missed = (button: string): PressedButton => {
-  return {
-    button,
-    shown: 'Close the Launcher and open it again to download it.',
-  };
-};
-
-/**
- * Presses a button whose answer cannot be written down.
- */
-const unkept = (button: string): PressedButton => {
-  return {
-    button,
-    shown: 'or look whether this computer has room left.',
-  };
-};
+import { HELD_SCREENS } from '#tests/helpers/held-screens.ts';
+import { DOWNLOADING, LOST, LOST_UNPACKING, LOST_WAITING, PLAYING, READY, WARNING } from '#tests/helpers/held-states.ts';
+import { type MeasuredScreen, unkept } from '#tests/helpers/measured-screen.ts';
+import { REFUSED_SCREENS } from '#tests/helpers/refused-screens.ts';
 
 /**
  * Every screen about the Stage.
@@ -73,118 +16,6 @@ const STAGE_SCREENS = Array.map(HELD_SCREENS, ({ name, state }): MeasuredScreen 
     state,
   };
 });
-
-/**
- * Every command that can be refused, on each kind of screen it stands on.
- */
-const REFUSED_SCREENS: readonly MeasuredScreen[] = [
-  {
-    answer: 'agreed',
-    name: 'a ready Stage that is gone',
-    presses: [missed('Start the Stage')],
-    state: READY,
-  },
-  {
-    answer: 'agreed',
-    name: 'a closed Stage that is gone',
-    presses: [missed('Start it again')],
-    state: LOST,
-  },
-  {
-    answer: 'agreed',
-    name: 'a failure whose Stage is gone',
-    presses: [missed('Start the Stage')],
-    state: PORT_TAKEN,
-  },
-  {
-    answer: 'agreed',
-    name: 'a refused pause',
-    presses: [refused('Pause')],
-    state: PLAYING,
-  },
-  {
-    answer: 'agreed',
-    name: 'a refused answer to the warning',
-    presses: [refused('Use full flashes')],
-    state: WARNING,
-  },
-  {
-    answer: 'agreed',
-    name: 'a skip without an answer',
-    presses: [
-      {
-        button: 'Skip',
-        shown: 'try again, or close the Stage and start it again.',
-      },
-    ],
-    state: OPENING,
-  },
-  {
-    answer: 'agreed',
-    name: 'a refused start of the longest names',
-    presses: [
-      {
-        ...refused('Start the Show'),
-        fills: filled(LONGEST_NAME, LONGEST_SAID),
-      },
-    ],
-    state: BEGINNING,
-  },
-  {
-    answer: 'agreed',
-    name: 'an Opening whose choice could not be kept',
-    presses: [
-      {
-        button: 'Opening',
-        role: 'switch',
-        shown: 'Your choice holds, but could not be saved.',
-      },
-    ],
-    state: BEGINNING,
-  },
-  {
-    answer: 'agreed',
-    name: 'names that are too long',
-    presses: [
-      {
-        button: 'Start the Show',
-        fills: filled(String.repeat(LONGEST_NAME, 2), String.repeat(LONGEST_NAME, 2)),
-        shown: `Shorten it by ${LONGEST_ARTIST_NAME} characters.`,
-      },
-    ],
-    state: BEGINNING,
-  },
-  {
-    answer: 'agreed',
-    name: 'names nobody can see',
-    presses: [
-      {
-        button: 'Start the Show',
-        fills: filled('\u200B', '\u200B'),
-        shown: 'Type something that shows.',
-      },
-    ],
-    state: BEGINNING,
-  },
-  {
-    answer: 'agreed',
-    name: 'a name the voice cannot read',
-    presses: [
-      {
-        button: 'Start the Show',
-        fills: filled('Kygo', '\u0416'),
-        shown: 'Use the letters A to Z.',
-      },
-    ],
-    state: BEGINNING,
-  },
-  {
-    answer: 'none',
-    name: 'the question while the Stage is gone',
-    presses: [missed('Start the Stage')],
-    state: READY,
-  },
-];
 
 /**
  * Every page about reports.
@@ -207,6 +38,18 @@ const REPORTS_SCREENS: readonly MeasuredScreen[] = [
     name: 'the question once the Stage has closed',
     presses: [],
     state: LOST,
+  },
+  {
+    answer: 'none',
+    name: 'the question while a newer Stage is unpacked',
+    presses: [],
+    state: LOST_UNPACKING,
+  },
+  {
+    answer: 'none',
+    name: 'the question while a newer Launcher waits for room',
+    presses: [],
+    state: LOST_WAITING,
   },
   {
     answer: 'blocked',

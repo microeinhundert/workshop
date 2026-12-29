@@ -336,6 +336,28 @@ _Avoid_: Beam angle, spread, focus
 What builds the **Stage**'s meshes, materials and map from code, so none of them is drawn by hand.
 _Avoid_: Importer, builder, baker
 
+### Giving it out
+
+**Version**:
+One downloadable build of the **Stage** or of the **Launcher**, named by a Semantic Version. The word is the shared updates package's, which knows neither of the two.
+_Avoid_: Release (which clears the **Programmer**), update (which fetches one), **API version**
+
+**Version list**:
+The signed text that names the archive, the size and the hashes of each **Version** of one product. The word is the shared updates package's too.
+_Avoid_: Release list, manifest, feed, appcast
+
+**Working Version**:
+A **Version** of the **Stage** that has reached the running state at least once on this Mac.
+_Avoid_: Good version, stable version, last version
+
+**Refused Version**:
+A **Version** that was tried and did not start, and is never tried again.
+_Avoid_: Bad version, broken version, blocked version
+
+**Update**:
+Fetching a newer **Version** beside the one in use and changing over to it.
+_Avoid_: Upgrade, patch, installation (a first **Version**'s)
+
 ## Relationships
 
 - The **Design sheet** says what the **Stage** is, in the **Stage plan**; the engine's own systems decide how it is built.
@@ -348,3 +370,6 @@ _Avoid_: Importer, builder, baker
 - A **Score** is made of **Acts**; in the built-in one an **Act** is made of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
 - A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.
 - The **Generator** builds the **Stage**; a **Show** only plays on what it built.
+- The **Stage** and the **Launcher** each have **Versions** and a **Version list** of their own, and the **Launcher** reads both lists.
+- An **Update** and a **Refused Version** are the **Stage**'s or the **Launcher**'s; a **Working Version** is only ever the **Stage**'s.
+- An **Update** ends in a **Version** in use or in a **Refused Version**, and the **Version** before it then stays in use.

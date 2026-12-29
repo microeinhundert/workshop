@@ -10,6 +10,7 @@ import { failedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
 import { PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
+import type { CallEdits, EditedFiles } from '#src/features/shell-edits/model/edited-files.ts';
 import { editedNote } from '#src/features/shell-edits/model/edited-note.ts';
 import { owedStatusReason } from '#src/features/status-sync/model/status-sync.ts';
 import { failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
@@ -95,6 +96,21 @@ const LINT_PROBLEM = failedProblem(
   },
 );
 
+/**
+ * An edit of the hostile folder.
+ */
+const HOSTILE_EDIT: EditedFiles = {
+  files: [HOSTILE_FOLDER],
+  through: 'python',
+};
+
+/**
+ * The note on the given edits, with the kit's own step.
+ */
+const noteOn = (edits: CallEdits) => {
+  return Option.getOrElse(editedNote(edits, Option.none()), Function.constant(''));
+};
+
 describe('the messages of the kit that name a path, a branch or an issue', () => {
   it.each([
     {
@@ -143,14 +159,18 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
       what: 'failedProblem',
     },
     {
-      says: editedNote(
-        {
-          files: [HOSTILE_FOLDER],
-          through: 'python',
-        },
-        Option.none(),
-      ),
-      what: 'editedNote',
+      says: noteOn({
+        guessed: Option.none(),
+        told: Option.some(HOSTILE_EDIT),
+      }),
+      what: 'editedNote of a file the line tells it wrote',
+    },
+    {
+      says: noteOn({
+        guessed: Option.some(HOSTILE_EDIT),
+        told: Option.none(),
+      }),
+      what: 'editedNote of a file a program may have written',
     },
     ...Array.map(
       refusalNotes(

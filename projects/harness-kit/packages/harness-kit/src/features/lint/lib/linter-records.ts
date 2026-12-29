@@ -12,7 +12,7 @@ import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 const LINTERS = 'linters';
 
 /**
- * Whose linters are remembered: the Policy's of the given id, in the folder it works in, for the session that stops.
+ * Whose linters are remembered: the Policy's of the given id, in the folder it works in, for the agent that stops.
  */
 export interface LinterOwner {
   readonly id: PolicyId;
@@ -21,11 +21,12 @@ export interface LinterOwner {
 }
 
 /**
- * The entry of a linter: a linter whose command or globs were changed is another one, which nothing is remembered of.
+ * The entry of a linter, one per agent that stops: a linter whose command or globs were changed is another one, which
+ * nothing is remembered of, and what a subagent was blocked for must still block the main agent.
  */
-const recordName = ({ id, root }: LinterOwner, { globs, run }: Linter) => {
+const recordName = ({ id, input, root }: LinterOwner, { globs, run }: Linter) => {
   return SessionState.use((sessionState) => {
-    return sessionState.keyed(LINTERS, Array.join([id, root, Array.join(run, '\u0000'), Array.join(globs, '\u0000')], '\n'));
+    return sessionState.keyed(LINTERS, Array.join([id, root, Array.join(run, '\u0000'), Array.join(globs, '\u0000'), ...Option.toArray(input.agentId)], '\n'));
   });
 };
 

@@ -110,13 +110,13 @@ export const THROWING = policyConstructor({
 
 /**
  * A stand-in that names where it works, `working-folder`: gives `works in <root>` as context on every Bash call and
- * every `Write`, from the `PolicyRoot` the kit gives it.
+ * every `Write`, before it runs and when it failed, from the `PolicyRoot` the kit gives it.
  */
 export const WORKING_FOLDER = policyConstructor({
   failMode: 'open',
   make: () => {
     return {
-      events: ['PreToolUse'],
+      events: ['PreToolUse', 'PostToolUseFailure'],
       run: Effect.fn('workingFolder.run')(function* () {
         const { root } = yield* PolicyRoot;
 

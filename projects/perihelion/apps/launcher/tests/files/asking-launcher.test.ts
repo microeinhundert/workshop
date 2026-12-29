@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 
 import { openedAsking, reportingTo } from '#tests/helpers/asking-launcher.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { READY } from '#tests/helpers/held-screens.ts';
+import { READY } from '#tests/helpers/held-states.ts';
 import { pressed, screenShown } from '#tests/helpers/opened-launcher.ts';
 
 /**
@@ -60,7 +60,20 @@ layer(NodeServices.layer, {
         assert.strictEqual(beforeAnswer, '');
 
         yield* keyed(page, 'Shift+Tab');
+        yield* focused(page, 'Stage 10.20.30');
+        yield* keyed(page, 'Shift+Tab');
         yield* focused(page, 'Start the Stage');
+        yield* keyed(page, 'Tab');
+        yield* focused(page, 'Stage 10.20.30');
+        yield* Effect.promise(() => {
+          return page
+            .getByRole('button', {
+              name: 'Copy',
+            })
+            .waitFor();
+        });
+        yield* keyed(page, 'Tab');
+        yield* focused(page, 'Copy');
         yield* keyed(page, 'Tab');
         yield* focused(page, 'Yes, send reports');
         yield* keyed(page, 'Tab');

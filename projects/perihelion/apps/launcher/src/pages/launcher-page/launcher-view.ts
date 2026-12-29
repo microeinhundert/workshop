@@ -2,6 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, Struct } from 'effect';
 
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
+import { type LauncherNotice, launcherNotice } from '#src/pages/launcher-page/launcher-notice.ts';
 import { launcherScreen, type PageOfStage } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { REPORTS_LEAVE_OUT, REPORTS_WORDS, type ReportsAnswer } from '#src/pages/launcher-page/reports-words.ts';
@@ -49,12 +50,21 @@ interface ScreenStatus {
 }
 
 /**
- * What stands in the header: the way to the page about reports, what starts the Stage, and what the Stage does.
+ * What stands in the header because of the screen below it: the way to the page about reports, what starts the Stage,
+ * and what the Stage does.
  */
-export interface LauncherHeader {
+interface ScreenHeader {
   readonly link: Option.Option<string>;
   readonly start: Option.Option<ScreenAction>;
   readonly status: Option.Option<ScreenStatus>;
+}
+
+/**
+ * What stands in the header: what the screen below it asks for, and on every screen what is installed and how far a
+ * newer Stage is.
+ */
+export interface LauncherHeader extends ScreenHeader {
+  readonly notice: LauncherNotice;
 }
 
 /**
@@ -65,6 +75,13 @@ export interface LauncherView {
   readonly header: LauncherHeader;
   readonly screen: LauncherScreen;
   readonly stageKey: StageKey;
+}
+
+/**
+ * A screen with what it asks of the header.
+ */
+interface ScreenView extends Omit<LauncherView, 'header'> {
+  readonly header: ScreenHeader;
 }
 
 /**
@@ -83,20 +100,20 @@ const LEAVES_ROOM_TO_ASK = LookupTable.make<StageKey, boolean>({
   lost: true,
   'port-taken': false,
   ready: true,
-  'release-missing': false,
-  'releases-untrusted': false,
   running: false,
   'source-unknown': false,
   'source-unreachable': false,
   starting: false,
   unpacking: true,
+  'version-list-untrusted': false,
   'version-mismatch': false,
+  'version-missing': false,
 });
 
 /**
  * The header of a screen of the Stage in a build that can report to nobody.
  */
-const EMPTY_HEADER: LauncherHeader = {
+const EMPTY_HEADER: ScreenHeader = {
   link: Option.none(),
   start: Option.none(),
   status: Option.none(),
@@ -125,7 +142,7 @@ const stageFigure = (stage: StageScreen): Option.Option<ScreenFigure> => {
 /**
  * The header over a page about reports, which says what the Stage does meanwhile and starts it where it can be.
  */
-const headerOver = (stage: StageScreen): LauncherHeader => {
+const headerOver = (stage: StageScreen): ScreenHeader => {
   return {
     link: Option.none(),
     start: Array.findFirst(stage.actions, ({ command, rank }) => {
@@ -222,7 +239,7 @@ const isAsking = (place: ReportsPlace, reports: ReportsAnswer, key: StageKey): b
 /**
  * What the window shows in a build that can report.
  */
-const askingView = (reports: ReportsAnswer, stage: StageScreen, place: ReportsPlace): LauncherView => {
+const askingView = (reports: ReportsAnswer, stage: StageScreen, place: ReportsPlace): ScreenView => {
   const { key } = stage;
   const isAsked = isAsking(place, reports, key);
 
@@ -244,11 +261,10 @@ const askingView = (reports: ReportsAnswer, stage: StageScreen, place: ReportsPl
 };
 
 /**
- * What the window shows for what the Launcher and the page know. This is the one place that decides which screen it is,
- * and with that whether it is a poster or a page: what the person opened, then a warning, a failure or a Stage in use,
- * then the question of reports, then what the Stage does.
+ * The one place that decides which screen it is, and with that whether it is a poster or a page: what the person
+ * opened, then a warning, a failure or a Stage in use, then the question of reports, then what the Stage does.
  */
-export const launcherView = (snapshot: LauncherSnapshot, state: PageState): LauncherView => {
+const screenView = (snapshot: LauncherSnapshot, state: PageState): ScreenView => {
   const { reports } = snapshot;
   const stage = launcherScreen(snapshot, state);
 
@@ -260,5 +276,22 @@ export const launcherView = (snapshot: LauncherSnapshot, state: PageState): Laun
     header: EMPTY_HEADER,
     screen: stage,
     stageKey: stage.key,
+  };
+};
+
+/**
+ * What the window shows for what the Launcher and the page know: one screen, and over each the same notice of what
+ * is installed.
+ */
+export const launcherView = (snapshot: LauncherSnapshot, state: PageState): LauncherView => {
+  const { header, screen, stageKey } = screenView(snapshot, state);
+
+  return {
+    header: {
+      ...header,
+      notice: launcherNotice(snapshot),
+    },
+    screen,
+    stageKey,
   };
 };

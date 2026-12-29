@@ -1,4 +1,7 @@
+import { expect, within } from 'storybook/test';
+
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
+import { DETAILS } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -131,6 +134,47 @@ export const UnkeptOpening = meta.story({
 UnkeptOpening.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 UnkeptOpening.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The newer Launcher that was ready can no longer be opened, on a page that only such a one helps out of.
+ */
+export const RefusedRestart = meta.story({
+  args: {
+    screen: 'a refused restart',
+  },
+  name: 'Refused restart',
+  tags: ['picture'],
+});
+
+RefusedRestart.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedRestart.test('fits the largest window', LARGEST_WINDOW, fits);
+
+/**
+ * The same from the notice, where the button stands: what became of the press is said right above it, and the screen
+ * below stays as it is.
+ */
+export const RefusedRestartInTheNotice = meta.story({
+  args: {
+    screen: 'a refused restart beside a ready Stage',
+  },
+  name: 'Refused restart in the notice',
+  tags: ['picture'],
+});
+
+RefusedRestartInTheNotice.test('is said in the notice alone', async ({ canvas }) => {
+  await expect(
+    within(canvas.getByRole('group', DETAILS)).getByRole('group', {
+      name: 'The new Launcher can’t open now. It tries again at the next start.',
+    }),
+  ).toBeVisible();
+  await expect(canvas.getAllByText('It tries again at the next start.')).toHaveLength(1);
+  await expect(canvas.getByText('You play the Show from here.')).toBeVisible();
+});
+
+RefusedRestartInTheNotice.test('fits the smallest window', SMALLEST_WINDOW, fits);
+
+RefusedRestartInTheNotice.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
  * The start in the header of the question is refused, and said where the question has its note.

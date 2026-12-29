@@ -1,9 +1,11 @@
+import { AppUpdateState, InstallState, UpdateState, VersionNumber } from '@microeinhundert/updates';
 import { Effect, Schema, Stream } from 'effect';
 
 import { Announcements } from '#src/features/announcement/model/announcements.ts';
 import { VoiceState } from '#src/features/announcement/model/voice-state.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { LauncherUpdate } from '#src/features/launcher-update/model/launcher-update.ts';
+import { ThisLauncher } from '#src/features/launcher-update/model/this-launcher.ts';
 import { OpeningSetting } from '#src/features/opening/model/opening-setting.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -14,13 +16,31 @@ import { Reports } from '#src/features/reports/model/reports.ts';
  * Everything the page shows, at one moment.
  */
 export const LauncherSnapshot = Schema.Struct({
+  /**
+   * Whether the Launcher has moved to where it lies, and was opened by that.
+   */
+  hasMoved: Schema.Boolean,
   install: InstallState,
   /**
    * Whether the Opening plays before a Show that is started.
    */
   isOpeningPlayed: Schema.Boolean,
+  /**
+   * The Launcher that runs.
+   */
+  launcher: Schema.Struct({
+    version: VersionNumber,
+  }),
+  /**
+   * How far a newer Launcher is.
+   */
+  launcherUpdate: AppUpdateState,
   reports: ReportsState,
   run: StageRun,
+  /**
+   * How far a newer Stage is.
+   */
+  update: UpdateState,
   voice: VoiceState,
 });
 
@@ -38,14 +58,22 @@ export const launcherSnapshots = Effect.gen(function* () {
   const stageInstall = yield* StageInstall;
   const stageControl = yield* StageControl;
   const reports = yield* Reports;
+  const launcherUpdate = yield* LauncherUpdate;
+  const { version } = yield* ThisLauncher;
 
-  return Stream.zipLatestAll(stageInstall.changes, openingSetting.changes, reports.changes, stageControl.changes, announcements.voice).pipe(
-    Stream.map(([install, isOpeningPlayed, areReported, run, voice]): LauncherSnapshot => {
+  return Stream.zipLatestAll(stageInstall.changes, openingSetting.changes, reports.changes, stageControl.changes, announcements.voice, stageInstall.updates, launcherUpdate.changes).pipe(
+    Stream.map(([install, isOpeningPlayed, areReported, run, voice, update, ownUpdate]): LauncherSnapshot => {
       return {
+        hasMoved: launcherUpdate.hasMoved,
         install,
         isOpeningPlayed,
+        launcher: {
+          version,
+        },
+        launcherUpdate: ownUpdate,
         reports: areReported,
         run,
+        update,
         voice,
       };
     }),

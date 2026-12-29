@@ -1,0 +1,15 @@
+- main:
+  - button "New Launcher ready"
+  - status: A new Launcher is ready.
+  - status
+  - button "Reports are on"
+  - heading "The Stage doesn’t match this Launcher" [level=1]
+  - paragraph: They come from different versions, so the Launcher closed the Stage.
+  - separator
+  - list:
+    - listitem: Launcher 10.21.31 is ready. It opens the next time you start the Launcher.
+    - listitem: The newest Launcher matches the newest Stage. Once it is open, start the Stage again.
+  - button "Try again"
+  - button "Restart to update"
+  - status: The new Launcher can’t open now. It tries again at the next start.
+# read out by itself: The new Launcher can’t open now. It tries again at the next start.

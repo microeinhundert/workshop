@@ -1,17 +1,21 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
+import { VersionNumber } from '@microeinhundert/updates';
 import { Array, Effect, Function, Option, Struct } from 'effect';
 import { createContext, type ReactElement, useContext, useState } from 'react';
 import { type ActionFunctionArgs, createRoutesStub } from 'react-router';
 
+import { LauncherNotReplaced } from '#src/features/launcher-update/model/launcher-update-failures.ts';
 import { OpeningNotKept } from '#src/features/opening/model/opening-failures.ts';
 import { StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { ChoiceNotKept } from '#src/features/reports/model/reports-failures.ts';
 import type { ReportsState } from '#src/features/reports/model/reports-state.ts';
 import { commandOutcome } from '#src/pages/launcher-page/launcher-commands.ts';
-import { StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
+import { type CommandFailure, StageNotInstalled } from '#src/pages/launcher-page/launcher-failures.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { LiveLauncher } from '#src/pages/launcher-page/live-launcher.tsx';
-import { type KeptAnswer, MEASURED_SCREENS, type MeasuredScreen } from '#tests/helpers/measured-screens.ts';
+import type { KeptAnswer, MeasuredScreen } from '#tests/helpers/measured-screen.ts';
+import { MEASURED_SCREENS } from '#tests/helpers/measured-screens.ts';
+import { moveRefusalOf } from '#tests/helpers/stuck-launchers.ts';
 
 /**
  * Props of {@link HeldLauncher}: the screen, by its name in the list the test of the layout measures.
@@ -47,11 +51,19 @@ export const screenOf = (name: string): MeasuredScreen => {
 };
 
 /**
+ * The Launcher that runs, in as long a version as there may be.
+ */
+const LAUNCHER: LauncherSnapshot['launcher'] = {
+  version: VersionNumber.make('10.20.30'),
+};
+
+/**
  * What the Launcher says while it is held on a screen, before anything is pressed.
  */
 export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot => {
   return {
     ...state(),
+    launcher: LAUNCHER,
     reports: REPORTS_BY_ANSWER.get(answer),
   };
 };
@@ -59,7 +71,7 @@ export const snapshotOf = ({ answer, state }: MeasuredScreen): LauncherSnapshot 
 /**
  * Answers a command with its refusal, as the routes of the Launcher do.
  */
-const refusing = (failure: () => ChoiceNotKept | OpeningNotKept | StageCommandRefused | StageCommandUnanswered | StageNotInstalled) => {
+const refusing = (failure: () => (typeof CommandFailure)['Type']) => {
   return () => {
     return Effect.runPromise(commandOutcome(Effect.failSync(failure)));
   };
@@ -113,6 +125,41 @@ const STAGE_ROUTES = [
     path: '/stage/stop',
   },
 ];
+
+/**
+ * What answers a command that the Launcher quits for: it is refused on a screen that a press leads to, and never
+ * answered on any other, as by a Launcher that is about to quit.
+ */
+const quittingAction = ({ presses }: MeasuredScreen, failure: () => (typeof CommandFailure)['Type']) => {
+  if (Array.isReadonlyArrayNonEmpty(presses)) {
+    return refusing(failure);
+  }
+
+  return () => {
+    return Effect.runPromise(Effect.never);
+  };
+};
+
+/**
+ * What answers every command but that about the reports.
+ */
+const commandRoutes = (measured: MeasuredScreen) => {
+  return [
+    ...STAGE_ROUTES,
+    {
+      action: quittingAction(measured, () => {
+        return moveRefusalOf(measured.state().launcherUpdate);
+      }),
+      path: '/launcher/move',
+    },
+    {
+      action: quittingAction(measured, () => {
+        return LauncherNotReplaced.make({});
+      }),
+      path: '/launcher/restart',
+    },
+  ];
+};
 
 /**
  * What an answer in a form is.
@@ -214,8 +261,8 @@ type ChosenPart = Pick<LauncherSnapshot, 'isOpeningPlayed'> | Pick<LauncherSnaps
 /**
  * The page with everything that answers it, for the life of a story. What a choice changes is told.
  */
-const routerOf = ({ answer }: MeasuredScreen, onChange: (changed: ChosenPart) => void) => {
-  const reportsAnswer = reportsRoute(answer === 'blocked', (reports) => {
+const routerOf = (measured: MeasuredScreen, onChange: (changed: ChosenPart) => void) => {
+  const reportsAnswer = reportsRoute(measured.answer === 'blocked', (reports) => {
     onChange({
       reports,
     });
@@ -232,7 +279,7 @@ const routerOf = ({ answer }: MeasuredScreen, onChange: (changed: ChosenPart) =>
       Component: HeldPage,
       path: '/',
     },
-    ...STAGE_ROUTES,
+    ...commandRoutes(measured),
     openingAnswer,
     reportsAnswer,
   ]);

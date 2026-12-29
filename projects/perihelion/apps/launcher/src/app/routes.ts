@@ -8,6 +8,8 @@ const ROUTES: RouteConfig = [
   index('../pages/launcher-page/launcher-page.tsx'),
   route('changes', 'http/changes.ts'),
   route('install/retry', 'http/retry-install.ts'),
+  route('launcher/move', 'http/move-launcher.ts'),
+  route('launcher/restart', 'http/restart-launcher.ts'),
   route('stage/start', 'http/start-stage.ts'),
   route('stage/stop', 'http/stop-stage.ts'),
   route('show/transport', 'http/set-transport.ts'),

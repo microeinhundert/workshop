@@ -262,25 +262,6 @@ export const programsFirst = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does, with the programs of the given folder first
- * ({@link programsFirst}).
- */
-export const runBundledBinWithPrograms = (folder: string) => {
-  return Effect.fnUntraced(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
-    return yield* runNode(
-      {
-        bin: Option.none(),
-        env: yield* programsFirst(folder),
-        nodeOptions: [],
-        project: Option.some(project),
-      },
-      args,
-      input,
-    );
-  });
-};
-
-/**
  * Runs the bundled bin as {@link runBundledBinIn} does, with its debug log on (`HARNESS_KIT_DEBUG=1`).
  */
 export const runBundledBinDebugIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {

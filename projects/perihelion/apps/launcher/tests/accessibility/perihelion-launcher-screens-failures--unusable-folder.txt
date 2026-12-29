@@ -1,4 +1,7 @@
 - main:
+  - button "Launcher 10.20.30"
+  - status
+  - status
   - button "Reports are on"
   - heading "The Launcher can’t use its folder" [level=1]
   - paragraph: The Launcher keeps the Stage in its own folder, but couldn’t read or write there.

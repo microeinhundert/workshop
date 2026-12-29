@@ -36,7 +36,8 @@
       - code: 25.8%
       - paragraph: 280.7 px in this window
   - heading "Header and buttons" [level=2]
-  - paragraph: The header leaves room for the window's own buttons, and what is pressed is as large as it looks, and at least as large as a finger or an unsteady hand needs.
+  - paragraph: The header leaves room for the window's own buttons and for the way to another page, whichever words that has, and what is pressed is as large as it looks, and at least as large as a finger or an unsteady hand needs. A button that copies has room for each word it may say, so that it keeps its size.
+  - paragraph: On a page a button is as wide as half the first column, also where it stands alone, so that another can join it while it stays as it is. The width below is the least it has anywhere.
   - list:
     - listitem:
       - code: "--header-height"
@@ -44,6 +45,10 @@
       - paragraph: 48.0 px in this window
     - listitem:
       - code: "--header-start"
+      - code: 6rem
+      - paragraph: 96.0 px in this window
+    - listitem:
+      - code: "--header-link-width"
       - code: 6rem
       - paragraph: 96.0 px in this window
     - listitem:
@@ -66,6 +71,10 @@
       - code: "--button-small-padding"
       - code: 0.875rem
       - paragraph: 14.0 px in this window
+    - listitem:
+      - code: "--button-copy-width"
+      - code: 7rem
+      - paragraph: 112.0 px in this window
     - listitem:
       - code: "--slab-width"
       - code: calc(1.5 * var(--display-size))

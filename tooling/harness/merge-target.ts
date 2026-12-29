@@ -1,15 +1,10 @@
 // oxlint-disable eslint/no-restricted-imports -- by path, as harness.config.ts says
 
 import { DecisionSchema, type HookInput } from '@microeinhundert/harness-kit';
-import { Array, Effect, Function, Option, String } from '@microeinhundert/harness-kit/effect';
+import { Array, Effect, Function, Option, pipe, String } from '@microeinhundert/harness-kit/effect';
 
 import { ALLOW, BLANK, commandLine, firstCapture, matchesAny, SHELL_SYNTAX } from './bash-calls.ts';
-import { printed } from './processes.ts';
-
-/**
- * The repository whose pull requests the `merge-target` Policy answers for.
- */
-const REPOSITORY = 'microeinhundert/workshop';
+import { lowRiskFinding, type PullRequest, pullRequestOf, REPOSITORY } from './low-risk-merge.ts';
 
 /**
  * What may stand between two words of a `gh` command, as a pattern's source: white space, and in front of it a flag and
@@ -76,21 +71,47 @@ const withoutQuoting = Function.flow(String.replaceAll(WITHIN_A_WORD, ''), Strin
 const MERGE_HELP = /^gh pr merge (?:--help|-h)$/u;
 
 /**
- * The one flag a `gh api` merge may carry besides its method: how the pull request is merged.
+ * The flags a `gh api` merge may carry besides its method, as a pattern's source: how the pull request is merged, and
+ * the commit its head must be (the pin), which only a field that is sent as written may name.
  */
-const MERGE_METHOD_FIELD = '(?:-f|-F|--field|--raw-field) merge_method=(?:squash|merge|rebase)';
+const MERGE_FIELDS = '(?: (?:(?:-f|-F|--field|--raw-field) merge_method=(?:squash|merge|rebase)|(?:-f|--raw-field) sha=\\w+))*';
 
 /**
  * The whole command lines that merge a pull request whose target can be checked, each with the pull request's number
- * as its one capture: `gh pr merge <n>` with only the flags that say how to merge, and
- * `gh api -X PUT repos/<this repository>/pulls/<n>/merge` with at most the merge method. No `--repo`, no `--auto`, no
- * `--admin`, no branch name or URL in place of the number.
+ * as its one capture: `gh pr merge <n>` with only the flags that say how to merge and `--match-head-commit <sha>`, and
+ * `gh api -X PUT repos/<this repository>/pulls/<n>/merge` with at most the merge method and `sha=<sha>`. No `--repo`,
+ * no `--auto`, no `--admin`, no branch name or URL in place of the number.
  */
 const CHECKABLE_MERGES = [
-  /^gh pr merge (\d+)(?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*$/u,
-  new RegExp(`^gh api (?:-X|--method) PUT repos/${REPOSITORY}/pulls/(\\d+)/merge(?: ${MERGE_METHOD_FIELD})?$`, 'u'),
-  new RegExp(`^gh api repos/${REPOSITORY}/pulls/(\\d+)/merge (?:-X|--method) PUT(?: ${MERGE_METHOD_FIELD})?$`, 'u'),
+  /^gh pr merge (\d+)(?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d|--match-head-commit \w+))*$/u,
+  new RegExp(`^gh api (?:-X|--method) PUT repos/${REPOSITORY}/pulls/(\\d+)/merge${MERGE_FIELDS}$`, 'u'),
+  new RegExp(`^gh api repos/${REPOSITORY}/pulls/(\\d+)/merge (?:-X|--method) PUT${MERGE_FIELDS}$`, 'u'),
 ];
+
+/**
+ * Each commit a checkable merge pins the pull request's head to, in either form of the command.
+ */
+const PINS = /(?<= --match-head-commit | (?:-f|--raw-field) sha=)\w+/gu;
+
+/**
+ * The commits a checkable merge says the pull request's head must be, for GitHub to merge it: none for a merge without
+ * a pin, and more than one where the line repeats it.
+ */
+const pinsOf = (line: string) => {
+  return pipe(line, String.match(PINS), Option.getOrElse(Function.constant<readonly string[]>([])));
+};
+
+/**
+ * Whether a merge is pinned to a commit: it names that commit in full, and no other.
+ */
+const isPinnedTo = (pins: readonly string[], sha: string) => {
+  return (
+    Array.isReadonlyArrayNonEmpty(pins) &&
+    Array.every(pins, (pin) => {
+      return pin === sha;
+    })
+  );
+};
 
 /**
  * The number of the pull request a merge command line names, when the line is one checkable merge with no shell
@@ -107,57 +128,74 @@ const mergedPullRequest = (line: string) => {
 };
 
 /**
- * What GitHub answers for a pull request's target, with the branch as its one capture: the marker keeps an error
- * message, which `gh` prints in place of the answer, from reading as a branch name.
- */
-const BASE_BRANCH = /^base=(\S+)$/u;
-
-/**
- * The branch GitHub says a pull request merges into; none when `gh` cannot be started, fails or answers anything else.
- * No answer needs no report of its own: the merge is refused for it, and the refusal says so.
- */
-const baseBranch = (number: string) => {
-  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says
-  return Effect.map(Effect.orElseSucceed(printed('gh', ['api', `repos/${REPOSITORY}/pulls/${number}`, '--jq', '"base=" + .base.ref']), Function.constant('')), (text) => {
-    return firstCapture(text, BASE_BRANCH);
-  });
-};
-
-/**
  * A refused merge, with the one way on.
  */
 const refusedMerge = (reason: string) => {
   return DecisionSchema.cases.Deny.make({
-    fix: 'Ask the user to merge it: a merge into main is theirs.',
+    fix: 'Ask the user to merge it: a merge into main that is not low-risk is theirs.',
     reason,
   });
 };
 
 /**
- * Refuses the merge of a pull request into `main`, or of one GitHub does not say the target of.
+ * A refused merge into `main` that is not pinned to the pull request's head commit, with the two ways to write the
+ * pin. The Policy then answers for that commit alone, and GitHub merges no other, so that a commit pushed after the
+ * Policy read the pull request is not merged unread.
  */
-const targetDecision = Effect.fnUntraced(function* (number: string) {
-  const base = yield* baseBranch(number);
+const unpinnedMerge = (number: string, sha: string) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: `Merge it by its head commit: \`gh pr merge ${number} --squash --match-head-commit ${sha}\`, or \`gh api -X PUT repos/${REPOSITORY}/pulls/${number}/merge -f merge_method=squash -f sha=${sha}\`.`,
+    reason: `Pull request #${number} merges into main, and the merge does not name its head commit, ${sha}, in full and alone.`,
+  });
+};
 
-  if (Option.isNone(base)) {
-    return refusedMerge(`GitHub did not say which branch pull request #${number} merges into.`);
+/**
+ * Lets the merge of a pull request into `main` pass where the merge is pinned to the pull request's head commit and
+ * the pull request is low-risk; refuses any other, a pull request that is not low-risk with the first rule it breaks.
+ */
+const mainDecision = Effect.fnUntraced(function* (number: string, pins: readonly string[], pullRequest: PullRequest) {
+  if (!isPinnedTo(pins, pullRequest.sha)) {
+    return unpinnedMerge(number, pullRequest.sha);
   }
 
-  if (base.value !== 'main') {
-    return ALLOW;
+  const finding = yield* lowRiskFinding(number, pullRequest);
+
+  if (Option.isSome(finding)) {
+    return refusedMerge(`Pull request #${number} merges into main and is not low-risk: ${finding.value}.`);
   }
 
-  return refusedMerge(`Pull request #${number} merges into main.`);
+  return ALLOW;
 });
 
 /**
- * Refuses a merge into `main`, and a merge whose target it cannot read: one with no pull request number, with shell
- * syntax or another command around it, a flag beside how to merge, into another repository, or of a pull request
- * GitHub does not answer for. Any other Bash call passes, and so does the merge command's help, which merges nothing,
- * where it is the whole line. Out of its reach is a merge inside a script file, as it was out of the deny rules', one
- * whose words the line does not hold (a variable, an alias, another program), and one with an argument the search does
- * not read past: a line break in quotes in front of `merge`, the endpoint or the method, or, between two words of `gh`,
- * a `;`, `&` or `|` or more than twenty words.
+ * Lets the merge of a pull request into a branch other than `main` pass, pinned or not, decides one into `main` by
+ * {@link mainDecision}, and refuses one GitHub does not say the target of.
+ */
+const targetDecision = Effect.fnUntraced(function* (number: string, pins: readonly string[]) {
+  const pullRequest = yield* pullRequestOf(number);
+
+  if (Option.isNone(pullRequest)) {
+    return refusedMerge(`GitHub did not say which branch pull request #${number} merges into.`);
+  }
+
+  if (pullRequest.value.base !== 'main') {
+    return ALLOW;
+  }
+
+  return yield* mainDecision(number, pins, pullRequest.value);
+});
+
+/**
+ * Refuses a merge into `main` of a pull request that is not low-risk (`LOW_RISK` of `low-risk-merge.ts`), one that is
+ * not pinned to the pull request's head commit, and a merge whose target it cannot read: one with no pull request
+ * number, with shell syntax or another command around it, a flag beside how to merge and the pin, into another
+ * repository, or of a pull request GitHub does not answer for. Any other Bash call
+ * passes, and so does the merge command's help, which merges nothing, where it is the whole line. Out of its reach is
+ * a merge inside a script file, as it was out of the deny rules', one whose words the line does not hold (a variable,
+ * an alias, another program), and one with an argument the search does not read past: a line break in quotes in front
+ * of `merge`, the endpoint or the method, or, between two words of `gh`, a `;`, `&` or `|` or more than twenty words.
+ * It reads the pull request before the merge runs, and a merge into `main` names the head commit it read, which is the
+ * one GitHub then merges or none: a commit pushed in between is merged by no command the Policy let pass.
  */
 export const mergeTargetDecision = Effect.fnUntraced(function* (input: HookInput) {
   const merge = Option.filter(commandLine(input), Function.flow(withoutQuoting, mergesPullRequest));
@@ -169,8 +207,10 @@ export const mergeTargetDecision = Effect.fnUntraced(function* (input: HookInput
   const number = mergedPullRequest(merge.value);
 
   if (Option.isNone(number)) {
-    return refusedMerge(`A merge is allowed only as one plain \`gh pr merge <number>\` or \`gh api -X PUT repos/${REPOSITORY}/pulls/<number>/merge\`, with no flag but how to merge, so its target can be checked.`);
+    return refusedMerge(
+      `A merge is allowed only as one plain \`gh pr merge <number>\` or \`gh api -X PUT repos/${REPOSITORY}/pulls/<number>/merge\`, with no flag but how to merge and the head commit it merges (\`--match-head-commit <sha>\`, or \`-f sha=<sha>\`), so its target can be checked.`,
+    );
   }
 
-  return yield* targetDecision(number.value);
+  return yield* targetDecision(number.value, pinsOf(merge.value));
 });

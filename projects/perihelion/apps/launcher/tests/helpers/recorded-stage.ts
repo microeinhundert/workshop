@@ -1,10 +1,11 @@
+import { InstallState, UpdateState } from '@microeinhundert/updates';
 import { Effect, Function, Layer, Option, Ref, Stream } from 'effect';
 
-import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageInstall } from '#src/features/install/model/stage-install.ts';
 import { type StageCommandFailure, StageCommandRefused, StageCommandUnanswered } from '#src/features/playback/model/playback-failures.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
 import { recordedOpeningLayer } from '#tests/helpers/recorded-opening.ts';
 
 /**
@@ -21,6 +22,14 @@ interface RecordedStage {
    * Whether the answer to every command is lost.
    */
   readonly isSilent?: boolean;
+  /**
+   * Whether a Stage is starting or runs already, so that no other one starts.
+   */
+  readonly isUnderway?: boolean;
+  /**
+   * How far a newer Stage is, where a test says so: none is known of otherwise.
+   */
+  readonly update?: UpdateState;
 }
 
 /**
@@ -37,22 +46,23 @@ const recordIn = (calls: RecordedStage['calls']) => {
 /**
  * An installation that stays as it is, with a Stage to start once it is installed.
  */
-const stageInstallLayer = ({ calls, install }: RecordedStage) => {
-  const installed = Option.liftPredicate(install, InstallState.guards.Installed);
+const stageInstallLayer = ({ calls, install, update = UpdateState.cases.Idle.make({}) }: RecordedStage) => {
+  const record = recordIn(calls);
+
+  const starter = Option.map(Option.liftPredicate(install, InstallState.guards.Installed), ({ version }) => {
+    return starterOf({
+      executable: '/stage/Perihelion',
+      version,
+    });
+  });
 
   return Layer.succeed(
     StageInstall,
     StageInstall.of({
       changes: Stream.succeed(install),
-      installed: Effect.succeed(
-        Option.map(installed, ({ version }) => {
-          return {
-            executable: '/stage/Perihelion',
-            version,
-          };
-        }),
-      ),
-      retry: recordIn(calls)('retry'),
+      retry: record('retry'),
+      starter: Effect.as(record('ask what starts'), starter),
+      updates: Stream.succeed(update),
     }),
   );
 };
@@ -67,6 +77,21 @@ const placeOf = (seconds: number | undefined): string => {
       return `at ${sought}`;
     },
   });
+};
+
+/**
+ * A start that writes down the Stage it is given, and does nothing where one is underway already.
+ */
+const recordedStart = ({ calls, isUnderway = false }: RecordedStage): StageControl['Service']['start'] => {
+  return (starter) => {
+    const started = Effect.flatMap(starter, ({ run }) => {
+      return run(({ executable, version }) => {
+        return recordIn(calls)(`start ${executable} ${version}`);
+      });
+    });
+
+    return Effect.when(started, Effect.succeed(!isUnderway));
+  };
 };
 
 /**
@@ -116,9 +141,7 @@ const stageControlLayer = (stage: RecordedStage) => {
         return command(`playing: ${isPlaying} ${placeOf(seconds)}`);
       },
       skipOpening: command('skip the Opening'),
-      start: ({ executable, version }) => {
-        return record(`start ${executable} ${version}`);
-      },
+      start: recordedStart(stage),
       startShow: ({ announcement, artist, hasOpening }) => {
         return command(`start the Show, Opening: ${hasOpening}, artist: ${artist}, announcement: ${announcement}`);
       },
@@ -137,12 +160,13 @@ export const recordedStageLayer = (stage: RecordedStage) => {
 /**
  * The services of the routes, with a Stage of which no test reads what it was told.
  */
-export const stillStageLayer = (install: InstallState) => {
+export const stillStageLayer = (install: InstallState, update: UpdateState = UpdateState.cases.Idle.make({})) => {
   return Layer.unwrap(
     Effect.map(Ref.make<readonly string[]>([]), (calls) => {
       return recordedStageLayer({
         calls,
         install,
+        update,
       });
     }),
   );

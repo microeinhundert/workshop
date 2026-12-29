@@ -1,0 +1,14 @@
+- main:
+  - button "Launcher can’t update"
+  - status: The Launcher can’t update itself where it is, but it can move.
+  - status
+  - button "Reports are on"
+  - heading "The Stage doesn’t match this Launcher" [level=1]
+  - paragraph: They come from different versions, so the Launcher closed the Stage.
+  - separator
+  - list:
+    - listitem: Perihelion is on another disk than your home folder. A copy in your own Applications folder can update itself.
+    - listitem: The newest Launcher matches the newest Stage. Once it is open, start the Stage again.
+  - button "Try again"
+  - button "Move to Applications"
+  - status

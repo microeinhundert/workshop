@@ -1,10 +1,10 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
+import { fileSha256 } from '@microeinhundert/updates/signing';
 import { Duration, Effect, FileSystem, Option, Stream, String } from 'effect';
 import { HttpClient, type HttpClientError, type HttpClientResponse } from 'effect/http';
 
 import { VoiceNotFetched } from '#src/features/announcement/model/voice-download-failures.ts';
 import type { DownloadedFile } from '#src/features/announcement/model/voice-files.ts';
-import { fileSha256 } from '#src/shared/api/file-digest.ts';
 
 /**
  * How long a source may stay silent before it counts as gone.

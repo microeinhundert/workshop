@@ -13,6 +13,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a workspace needs to 
   - The tags `ai-generated` and `needs-work` and the `CssCheck` story stay out: a story that is not right is not committed.
   - Every story says in its comment what it shows.
 - **A story test with more than one stage names each** with `step`, in a person's words and with what it leads to ("Escape closes the settings"): a stage is one thing done and what is expected of it. A failure then begins with that name. `house/named-story-steps` holds it for `userEvent`, `fireEvent` and `pressKeys`; a helper that presses is yours to see. A test that does one thing needs none, since its own name says it.
+- **A story test compares what a rectangle measures**, its `toJSON()` or the fields it is about, never two `DOMRect`s with `toEqual` or `toStrictEqual`: a `DOMRect` has no own fields, so two of them are always equal (`house/no-dom-rect-equality`).
 - **A picture that changed** is looked at before it is kept: `--update` is the last step of a change of look, never the way to a green test.
 
 ## The shell names no project

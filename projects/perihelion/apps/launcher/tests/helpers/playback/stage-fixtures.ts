@@ -1,22 +1,30 @@
-import { NodeSocketServer } from '@effect/platform-node';
-import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
+import { NodeSocket, NodeSocketServer } from '@effect/platform-node';
+import { DigitsNumberSchema, PROCESS_GRACE, type ProcessRun, runProcess, signalProcess, unindent } from '@microeinhundert/effect-kit';
 import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
 import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Context, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
+import { type InstalledVersion, VersionNumber } from '@microeinhundert/updates';
+import { Array, Context, Deferred, Duration, Effect, Fiber, FileSystem, Function, Layer, Match, Order, Path, pipe, type Predicate, Schedule, Schema, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { Socket } from 'effect/socket';
 
-import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
 import { StageControl } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { starterOf } from '#tests/helpers/playback/program-starter.ts';
+
+/**
+ * How a stand-in for the Stage behaves. It ends by itself before it runs where it crashes and where its window is
+ * closed. A late one serves only a while after its start, and a dropping one breaks its connections as a Show is
+ * started.
+ */
+export type StandInHabit = 'closing' | 'crashing' | 'dropping' | 'late' | 'serving' | 'silent' | 'stubborn';
 
 /**
  * How a stand-in for the Stage differs from one that serves at once and speaks the Launcher's version.
  */
 interface StandInOptions {
-  readonly habit?: 'dropping' | 'serving' | 'silent' | 'stubborn';
+  readonly habit?: StandInHabit;
   /**
    * The port it serves on, a free one where none is given.
    */
@@ -27,7 +35,7 @@ interface StandInOptions {
 /**
  * The version a stand-in is installed as.
  */
-export const STAND_IN_VERSION = '1.4.0';
+export const STAND_IN_VERSION = VersionNumber.make('1.4.0');
 
 /**
  * The limits of the tests: short, but for a start, which has to load Node.
@@ -122,11 +130,23 @@ const linesOf = Effect.fnUntraced(function* (file: string) {
 const decodeStart = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
 
 /**
+ * What a stand-in does once it has noted its process. Node loads for seconds on a busy machine, so only one that serves
+ * waits for it: the shell itself ends as one that crashes or is closed does, and is silent.
+ */
+const behaviourOf = (habit: StandInHabit, serving: string) => {
+  return Match.value(habit).pipe(
+    Match.when('crashing', Function.constant('exit 1')),
+    Match.when('closing', Function.constant('exit 0')),
+    Match.when('silent', Function.constant('exec sleep 3600')),
+    Match.whenOr('dropping', 'late', 'serving', 'stubborn', Function.constant(serving)),
+    Match.exhaustive,
+  );
+};
+
+/**
  * What stands in for the packaged Stage: the text of its program, where it answers, the id of its process once it has
- * run, and how it was last told to start the Show.
- *
- * The script writes the id itself and then becomes the program. Written by the program, it would never come where Node
- * loads for longer than the Launcher waits for a silent Stage before it ends it.
+ * started, and how it was last told to start the Show. The shell writes the id before Node takes its place under the
+ * same one, so a busy machine that loads Node slowly holds no test up; the id does not say that Node runs.
  */
 export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -152,7 +172,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
       env | grep '^SENTRY_' > '${pidFile}.environment'
       env | grep '^PERIHELION_ANNOUNCEMENTS_' > '${pidFile}.announcements'
       printf '%s' $$ > '${pidFile}'
-      STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"
+      ${behaviourOf(habit, `STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec '${node}' '${program}' "$@"`)}
     `,
     showStart: Effect.flatMap(fileSystem.readFileString(`${pidFile}.start`), decodeStart),
   };
@@ -160,7 +180,7 @@ export const standInScript = Effect.fnUntraced(function* ({ habit = 'serving', p
 
 /**
  * A program that stands in for the packaged Stage: where it answers, its path, and the id of its process once it has
- * run.
+ * started.
  */
 export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}) {
   const { script, ...stage } = yield* standInScript(options);
@@ -175,7 +195,7 @@ export const standIn = Effect.fnUntraced(function* (options: StandInOptions = {}
 
 /**
  * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with other limits where a test
- * names some.
+ * names some. A test starts a program it has with `start`, and one that is asked for with `startGiven`.
  */
 export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, changed: Partial<typeof TEST_LIMITS> = {}) {
   const limits = {
@@ -185,13 +205,21 @@ export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, 
 
   const services = yield* unrealStageControlLayer.pipe(Layer.provide([Socket.layerWebSocketConstructorGlobal, Layer.succeed(StageEndpoint, endpoint), Layer.succeed(StageLimits, limits)]), Layer.build);
 
-  return Context.get(services, StageControl);
+  const { start: startGiven, ...stageControl } = Context.get(services, StageControl);
+
+  return {
+    ...stageControl,
+    start: (program: InstalledVersion) => {
+      return startGiven(Effect.succeed(starterOf(program)));
+    },
+    startGiven,
+  };
 });
 
 /**
  * Waits until the Stage is in a state a test accepts, and gives it.
  */
-export const runWhere = Effect.fnUntraced(function* <Run extends StageRun>(stageControl: StageControl['Service'], isAwaited: Predicate.Refinement<StageRun, Run>) {
+export const runWhere = Effect.fnUntraced(function* <Run extends StageRun>(stageControl: Pick<StageControl['Service'], 'changes'>, isAwaited: Predicate.Refinement<StageRun, Run>) {
   const run = yield* stageControl.changes.pipe(Stream.filter(isAwaited), Stream.runHead, inRealTime('the Stage coming to a state', STATE_WAIT));
 
   return yield* Effect.fromOption(run);
@@ -215,6 +243,40 @@ export const startedStage = Effect.fnUntraced(function* (options: StandInOptions
 });
 
 /**
+ * Waits until a program listens at the endpoint: a stand-in has its process id a while before it does.
+ */
+const listening = Effect.fnUntraced(
+  function* ({ host, webSocketPort }: RemoteEndpoint) {
+    const socket = yield* NodeSocket.makeNet({
+      host,
+      port: webSocketPort,
+    });
+
+    yield* Effect.asVoid(Socket.readerBytes(socket));
+  },
+  Effect.scoped,
+  Effect.retry(Schedule.spaced(Duration.millis(50))),
+  inRealTime('the stand-in listening', STATE_WAIT),
+);
+
+/**
+ * Waits until a stand-in has ended, and fails the test then: with its exit code and what it said, or with the signal
+ * that ended it.
+ */
+const endedEarly = Effect.fnUntraced(function* <Failure extends Error>(running: Fiber.Fiber<ProcessRun, Failure>) {
+  const ending = yield* Effect.match(Fiber.join(running), {
+    onFailure: ({ message }) => {
+      return message;
+    },
+    onSuccess: ({ exitCode, stderr, stdout }) => {
+      return `exit code ${exitCode}\n${stdout}${stderr}`;
+    },
+  });
+
+  return yield* Effect.die(`the stand-in ended before it listened: ${ending}`);
+});
+
+/**
  * A stand-in as {@link startedElsewhere} starts it.
  */
 interface StageElsewhere<Failure> {
@@ -224,8 +286,8 @@ interface StageElsewhere<Failure> {
 }
 
 /**
- * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope,
- * and waits until it holds its port.
+ * Starts a stand-in the layer knows nothing of, as a person who starts the Stage from the project does, for the scope,
+ * and waits until it listens on its port. One that ends before it does fails the test.
  */
 export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: StageElsewhere<Failure>) {
   const command = ChildProcess.make(stage.executable, ['-RCWebControlEnable'], {
@@ -233,21 +295,9 @@ export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: Sta
     stdin: 'ignore',
   });
 
-  const program = yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+  const running = yield* Effect.forkScoped(runProcess(command));
 
-  // A program that ends before it answers fails the test at once.
-  const ended = Fiber.join(program).pipe(Effect.andThen(Effect.die('the stand-in ended before it answered')));
-
-  yield* isPortAnswering(stage.endpoint).pipe(
-    Effect.repeat({
-      schedule: Schedule.spaced(Duration.millis(50)),
-      until: (isAnswering: boolean) => {
-        return isAnswering;
-      },
-    }),
-    Effect.raceFirst(ended),
-    inRealTime('the stand-in answering at its port', STATE_WAIT),
-  );
+  yield* Effect.raceFirst(listening(stage.endpoint), endedEarly(running));
 
   return yield* stage.pid;
 });
@@ -307,6 +357,32 @@ export const clientOf = Effect.fnUntraced(function* (endpoint: RemoteEndpoint) {
   const connection = yield* webSocketRemoteControlLayer(endpoint).pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal), Layer.build);
 
   return yield* Effect.provideContext(StageRemote.make, connection);
+});
+
+/**
+ * A spawner that starts every command as before, and the id of the program's process, known as soon as it is started:
+ * for a Stage that may be ended before it has written its id itself.
+ */
+export const namingSpawner = Effect.fnUntraced(function* (executable: string) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const started = yield* Deferred.make<ChildProcessSpawner.ProcessId>();
+
+  const spawner = ChildProcessSpawner.make((command) => {
+    const spawned = childProcessSpawner.spawn(command);
+
+    if (ChildProcess.isStandardCommand(command) && command.command === executable) {
+      return Effect.tap(spawned, ({ pid }) => {
+        return Deferred.succeed(started, pid);
+      });
+    }
+
+    return spawned;
+  });
+
+  return {
+    pid: Deferred.await(started).pipe(inRealTime('the Stage being started', STATE_WAIT)),
+    spawner,
+  };
 });
 
 /**

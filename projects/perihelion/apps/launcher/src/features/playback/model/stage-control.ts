@@ -1,4 +1,5 @@
 import type { ShowStart } from '@microeinhundert/perihelion-remote-control';
+import type { VersionStarter } from '@microeinhundert/updates';
 import { Context, type Effect, type Stream } from 'effect';
 
 import type { StageCommandFailure } from '#src/features/playback/model/playback-failures.ts';
@@ -29,17 +30,6 @@ export interface TransportMove {
 }
 
 /**
- * A Stage on this machine that can be started.
- */
-export interface StageProgram {
-  /**
-   * The path of its program.
-   */
-  readonly executable: string;
-  readonly version: string;
-}
-
-/**
  * Runs the Stage and plays its Show.
  */
 interface StageControlPort {
@@ -57,9 +47,12 @@ interface StageControlPort {
    */
   readonly skipOpening: Effect.Effect<void, StageCommandFailure>;
   /**
-   * Starts the Stage. It does nothing while the Stage is starting or runs.
+   * Starts a Stage with the starter it is given, and says how the start goes: the Version works once the Stage runs,
+   * and has failed where the Stage ends with a fault before that. Where the starter goes on with another Version then,
+   * the Stage is starting until that one runs. It does nothing while the Stage is starting or runs, and asks for no
+   * starter then. Every other start waits while one is asked for, so what gives it is short.
    */
-  readonly start: (program: StageProgram) => Effect.Effect<void>;
+  readonly start: <Failure>(starter: Effect.Effect<VersionStarter, Failure>) => Effect.Effect<void, Failure>;
   /**
    * Starts the Show from its beginning, with the Opening before it or without. Before the warning of flashing light is
    * answered, it waits for that.

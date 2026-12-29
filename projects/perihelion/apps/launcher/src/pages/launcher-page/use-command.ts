@@ -1,23 +1,19 @@
-import { Function, Option, Struct } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
 import { type CommandForm, type CommandOutcome, refusalWords, STOP_FORM } from '#src/pages/launcher-page/launcher-commands.ts';
 
 /**
- * Sends the commands of the page, one at a time.
+ * Sends the commands of one place of the page.
  */
 export interface CommandSender {
   /**
-   * Whether the last command is still under way.
+   * Whether the last command of the page is still under way, wherever it was sent from.
    */
   readonly isBusy: boolean;
   /**
-   * Whether the last command asks the Stage to close, and was not refused.
-   */
-  readonly isStopAsked: boolean;
-  /**
-   * What to say of the last command, a sentence each, where it was refused or not answered.
+   * What to say of the last command, a sentence each, where it was sent from here and refused or not answered.
    */
   readonly refusal: Option.Option<readonly string[]>;
   /**
@@ -28,7 +24,22 @@ export interface CommandSender {
 }
 
 /**
- * A command that was sent: the path it went to, what the page showed then, and whether that has changed since.
+ * The commands of the page, one at a time.
+ */
+interface Commands {
+  /**
+   * Sends commands from the place with this key, one of those the page has.
+   */
+  readonly from: (place: string) => CommandSender;
+  /**
+   * Whether the last command asks the Stage to close, and was not refused.
+   */
+  readonly isStopAsked: boolean;
+}
+
+/**
+ * A command that was sent: the path it went to, the key of the place it was sent from, and whether the page has been
+ * without that place since.
  */
 interface SentCommand extends Pick<CommandForm, 'path'> {
   readonly isLeft: boolean;
@@ -60,13 +71,13 @@ const usePost = () => {
 };
 
 /**
- * Keeps which command was sent last, and whether the page has shown another place since.
+ * Keeps which command was sent last, and whether the page has been without the place it was sent from since.
  */
-const useSentCommand = (place: string) => {
+const useSentCommand = (places: readonly string[]) => {
   const [sent, setSent] = useState(Option.none<SentCommand>);
 
   const isLeaving = Option.exists(sent, (command) => {
-    return !command.isLeft && command.place !== place;
+    return !command.isLeft && !Array.contains(places, command.place);
   });
 
   // React renders again at once, before it shows anything of this render.
@@ -81,7 +92,7 @@ const useSentCommand = (place: string) => {
   }
 
   return {
-    note: ({ path }: CommandForm) => {
+    note: ({ path }: CommandForm, place: string) => {
       setSent(
         Option.some({
           isLeft: false,
@@ -95,31 +106,44 @@ const useSentCommand = (place: string) => {
 };
 
 /**
- * Sends commands to the Launcher's routes, and says what became of the last one. A refusal is said only until the page
- * shows another place than the one the command was sent from: by then the Stage has said itself what it does.
+ * Whether the last command was sent from this place, which the page has had ever since.
  */
-export const useCommand = (place: string): CommandSender => {
+const isSentFrom = (place: string, sent: Option.Option<SentCommand>): boolean => {
+  return Option.exists(sent, (command) => {
+    return !command.isLeft && command.place === place;
+  });
+};
+
+/**
+ * Whether the last command asks the Stage to close.
+ */
+const isStopSent = Option.exists<SentCommand>(({ path }) => {
+  return path === STOP_FORM.path;
+});
+
+/**
+ * Sends commands to the Launcher's routes from the places the page has now, given by their keys, and says what became
+ * of the last one where it was sent from. A refusal is said only until the page is without the place the command was
+ * sent from, such as its screen: by then the Stage has said itself what it does, and anywhere else the words are of no
+ * use.
+ */
+export const useCommand = (places: readonly string[]): Commands => {
   const { data, isBusy, post } = usePost();
-  const { note, sent } = useSentCommand(place);
-
-  const isFromHere = Option.exists(sent, ({ isLeft }) => {
-    return !isLeft;
-  });
-
-  const isStop = Option.exists(sent, ({ path }) => {
-    return path === STOP_FORM.path;
-  });
-
+  const { note, sent } = useSentCommand(places);
   const refusal = !isBusy && data?.kind === 'failed' ? Option.some(refusalWords(data.failure)) : Option.none<readonly string[]>();
 
   return {
-    isBusy,
-    isStopAsked: isStop && Option.isNone(refusal),
-    refusal: Option.filter(refusal, Function.constant(isFromHere)),
-    send: (form) => {
-      note(form);
+    from: (place) => {
+      return {
+        isBusy,
+        refusal: Option.filter(refusal, Function.constant(isSentFrom(place, sent))),
+        send: (form) => {
+          note(form, place);
 
-      return post(form);
+          return post(form);
+        },
+      };
     },
+    isStopAsked: isStopSent(sent) && Option.isNone(refusal),
   };
 };

@@ -271,8 +271,10 @@ const BUTTON_WORKS = LookupTable.make<ScreenCommand, ButtonWork>({
   },
   decline: answering(false),
   flash: sending(flashWarningForm(false)),
+  move: sending(emptyForm('/launcher/move')),
   pause: turning,
   play: turning,
+  restart: sending(emptyForm('/launcher/restart')),
   retry: sending(emptyForm('/install/retry')),
   rewind: sending(
     transportForm({
@@ -298,11 +300,16 @@ export const doCommand = (work: CommandWork) => {
 /**
  * What the page says of a command that was refused or not answered, what happened and what to do, in two lines of about
  * one length, so that it stands beside the buttons of the narrowest window in no more than two. Without an answer
- * nobody knows whether the Stage did it, so the words are right either way.
+ * nobody knows whether the Stage did it, so the words are right either way. What the button of the notice can be
+ * refused with has room in the panel of the notice, in the Launcher's own face: each of its lines stays one line there,
+ * as wide as the lines it takes the place of and the versions under them leave it.
  */
 export const refusalWords = (failure: (typeof CommandFailure)['Encoded']): readonly string[] => {
   return Match.valueTags(failure, {
     ChoiceNotKept: Function.constant(CHOICE_NOT_KEPT),
+    LauncherNotMoved: Function.constant(['The Launcher couldn’t move itself.', 'Drag it to Applications, and open it there.']),
+    LauncherNotReplaced: Function.constant(['The new Launcher can’t open now.', 'It tries again at the next start.']),
+    LauncherPlaceTaken: Function.constant(['Another Perihelion is already in Applications.', 'Quit to open it, or delete it and try again.']),
     OpeningNotKept: Function.constant(['Your choice holds, but could not be saved.', 'Look whether this computer has room left.']),
     StageCommandRefused: Function.constant(['That didn’t work. Try again,', 'or close the Stage and start it again.']),
     StageCommandUnanswered: Function.constant(['The Stage didn’t answer. If nothing changes,', 'try again, or close the Stage and start it again.']),

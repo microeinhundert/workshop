@@ -5,7 +5,7 @@ import { Effect, Schema, Struct } from 'effect';
 import type { Plugin, UserConfig } from 'vite-plus';
 
 import { sentryAddressOfBuild } from '#src/app/lib/sentry-address-setting.ts';
-import { stageSourceOfBuild } from '#src/app/lib/stage-source-setting.ts';
+import { versionSourcesOfBuild } from '#src/app/lib/version-sources-setting.ts';
 import { VOICE_PROGRAM } from '#src/app/lib/voice-place.ts';
 
 /**
@@ -19,14 +19,14 @@ const APP_DIRECTORY = `${import.meta.dirname}/..`;
 const encodeVariables = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * The settings of the Launcher, where the Stage is downloaded from and where reports go, as the expression a build
- * writes into the main program.
+ * The settings of the Launcher, where the Stage and its own newer Versions are downloaded from and where reports go, as
+ * the expression a build writes into the main program.
  */
 const settingsText = Effect.gen(function* () {
-  const stageSource = yield* stageSourceOfBuild;
+  const versionSources = yield* versionSourcesOfBuild;
   const sentryAddress = yield* sentryAddressOfBuild;
 
-  return yield* encodeVariables(Struct.assign(stageSource, sentryAddress));
+  return yield* encodeVariables(Struct.assign(versionSources, sentryAddress));
 });
 
 /**

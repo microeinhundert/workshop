@@ -3,6 +3,7 @@ import { eachObjectRows } from '../each-object-rows.ts';
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
 import { namedStorySteps } from '../named-story-steps.ts';
 import { noChaiFailureComparison } from '../no-chai-failure-comparison.ts';
+import { noDomRectEquality } from '../no-dom-rect-equality.ts';
 import { noEffectInPlainTest } from '../no-effect-in-plain-test.ts';
 import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
 import { noExpectedFailure } from '../no-expected-failure.ts';
@@ -43,6 +44,10 @@ export const testsRules: RuleTable = {
     level: 'off',
     note: 'Enabled for tests below; source code makes no assertions.',
     rule: noChaiFailureComparison,
+  },
+  'no-dom-rect-equality': {
+    level: 'error',
+    rule: noDomRectEquality,
   },
   'no-effect-in-plain-test': {
     level: 'error',

@@ -1,4 +1,7 @@
+import { expect } from 'storybook/test';
+
 import { HeldLauncher } from '#.storybook/held-launcher.tsx';
+import { DETAILS, DETAILS_OVER_LEAD } from '#.storybook/notice-stories.tsx';
 import preview from '#.storybook/preview.ts';
 import { fits, SCREEN_META } from '#.storybook/screens.tsx';
 import { LARGEST_WINDOW, SMALLEST_WINDOW } from '#.storybook/surroundings.tsx';
@@ -62,21 +65,6 @@ UnusableFolder.test('fits the smallest window', SMALLEST_WINDOW, fits);
 UnusableFolder.test('fits the largest window', LARGEST_WINDOW, fits);
 
 /**
- * Nothing to download fits.
- */
-export const NoStageForThisComputer = meta.story({
-  args: {
-    screen: 'no Stage for this computer',
-  },
-  name: 'No Stage for this computer',
-  tags: ['picture'],
-});
-
-NoStageForThisComputer.test('fits the smallest window', SMALLEST_WINDOW, fits);
-
-NoStageForThisComputer.test('fits the largest window', LARGEST_WINDOW, fits);
-
-/**
  * The list of downloads does not carry the right signature. Its lead is the longest there is.
  */
 export const UntrustedDownloads = meta.story({
@@ -105,6 +93,18 @@ export const NoDownloadSource = meta.story({
 NoDownloadSource.test('fits the smallest window', SMALLEST_WINDOW, fits);
 
 NoDownloadSource.test('fits the largest window', LARGEST_WINDOW, fits);
+
+NoDownloadSource.test('says of itself that it does not update', DETAILS_OVER_LEAD, async ({ canvas, userEvent }) => {
+  await userEvent.hover(
+    canvas.getByRole('button', {
+      name: 'Launcher 10.20.30',
+    }),
+  );
+
+  const details = await canvas.findByRole('group', DETAILS);
+
+  await expect(details).toHaveTextContent('This build does not update itself.');
+});
 
 /**
  * The download cannot be reached. What has arrived is kept.

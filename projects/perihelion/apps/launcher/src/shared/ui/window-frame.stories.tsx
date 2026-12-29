@@ -48,7 +48,7 @@ const meta = preview.meta({
     children: PAGE,
     currency: 'current',
     entrance: 'words',
-    header: <Header link={<ButtonCommand buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />} status={null} step={null} />,
+    header: <Header link={<ButtonCommand buttonRef={null} isBusy={false} label="Reports are off" look="quiet" onPress={Function.constVoid} size="small" />} notice={null} status={null} step={null} />,
     leaving: null,
     name: (
       <Name

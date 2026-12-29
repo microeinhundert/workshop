@@ -1,15 +1,16 @@
-import { Array, Option, pipe, Record } from 'effect';
+import { Array, Function, Option, pipe, Record } from 'effect';
 
-import { shellAfterUnset } from '#src/features/invocation/model/current-shell.ts';
+import { isSourcing, shellAfterUnset, wrapsInCurrentShell } from '#src/features/invocation/model/current-shell.ts';
 import { shellsAfterDeclaration } from '#src/features/invocation/model/declarations.ts';
 import { expandedParts, expandedWord } from '#src/features/invocation/model/expanded-text.ts';
+import { afterDefinition } from '#src/features/invocation/model/function-definitions.ts';
 import { afterPossibleCompound } from '#src/features/invocation/model/possible-compounds.ts';
 import { afterPossibleList } from '#src/features/invocation/model/possible-lists.ts';
 import { maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
-import type { Given, Reading, TextReader } from '#src/features/invocation/model/reading.ts';
+import type { Reading, ScriptStart, TextReader } from '#src/features/invocation/model/reading.ts';
 import { changeDirectory, lostShell, type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
 import { shellAfterExpansions, shellsAfterChange } from '#src/features/invocation/model/variable-changes.ts';
-import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
+import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 
 /**
  * The programs that end the shell they run in.
@@ -20,7 +21,7 @@ const ENDING = ['exit', 'return'];
  * The shell with what a command hands a script it runs: its `NAME=value` prefixes, then the environment its wrappers
  * set.
  */
-const startingShell = (shell: Shell, given: Given) => {
+const startingShell = (shell: Shell, { given }: ScriptStart) => {
   return Array.reduce(Record.toEntries(given()), shell, (current, [name, value]) => {
     return withVariable(current, name, value);
   });
@@ -40,6 +41,7 @@ const expandingReader = (lookup: VariableLookup): TextReader => {
         return expandedParts(parts, lookup);
       });
     },
+    printsPlainly: Function.constTrue,
     wordText: (word) => {
       return expandedWord(word, lookup);
     },
@@ -60,7 +62,7 @@ export const POSSIBLE_READING: Reading = {
     return pipe(
       shellAfterUnset(shell, call),
       Option.orElse(() => {
-        return changeDirectory(shell, call.lookup, call);
+        return changeDirectory(shell, call);
       }),
       Option.map(Array.of),
       Option.orElse(() => {
@@ -72,15 +74,23 @@ export const POSSIBLE_READING: Reading = {
     );
   },
   afterCompound: afterPossibleCompound,
+  afterDefinition,
   afterList: afterPossibleList,
+  afterPipe: Function.identity,
   afterUnread: (shell, walk) => {
     return maybeForgetful(walk, lostShell(shell));
   },
+  argumentValue: wordValue,
+  assignedValue: wordValue,
   childShell: startingShell,
+  doubtsPartial: false,
   endsShell: (program) => {
     return Array.contains(ENDING, program);
   },
   evalShell: startingShell,
   expandedShell: shellAfterExpansions,
+  hidesFolder: Function.constFalse,
+  isUnread: isSourcing,
+  sharesShell: wrapsInCurrentShell,
   textReader: expandingReader,
 };

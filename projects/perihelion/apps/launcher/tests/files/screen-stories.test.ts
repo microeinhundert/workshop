@@ -1,18 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Path, String, Struct } from 'effect';
 
 import { MEASURED_SCREENS } from '#tests/helpers/measured-screens.ts';
-
-/**
- * Where a story names the screen it shows.
- */
-const SHOWN_SCREEN = /\n\s+screen: '(?<name>[^']+)',\n\s+\},\n(?!\s+component)/gu;
+import { storiedScreens } from '#tests/helpers/storied-screens.ts';
 
 /**
  * The names of the screens the stories beside the page show.
  */
-const storiedScreens = Effect.gen(function* () {
+const screensBesidePage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = path.resolve(import.meta.dirname, '../../src/pages/launcher-page');
@@ -28,22 +24,13 @@ const storiedScreens = Effect.gen(function* () {
     },
   );
 
-  return Array.flatMap(texts, (text) => {
-    return pipe(
-      text,
-      String.matchAll(SHOWN_SCREEN),
-      Array.fromIterable,
-      Array.flatMap(({ groups }) => {
-        return Array.fromNullishOr(groups?.name);
-      }),
-    );
-  });
+  return Array.flatMap(texts, storiedScreens);
 });
 
 layer(NodeServices.layer)('The stories of the screens', (it) => {
   it.effect('show every screen the test of the layout measures', () => {
     return Effect.gen(function* () {
-      const storied = yield* storiedScreens;
+      const storied = yield* screensBesidePage;
       const measured = Array.map(MEASURED_SCREENS, Struct.get('name'));
 
       assert.deepStrictEqual(Array.difference(measured, storied), []);

@@ -116,7 +116,6 @@ const mounted = Effect.gen(function* () {
           senders: {
             commands: {
               isBusy,
-              isStopAsked: false,
               refusal: Option.filter(Option.some(['That didn’t work.']), Function.constant(isRefused)),
               send: () => {
                 MutableRef.increment(sent);

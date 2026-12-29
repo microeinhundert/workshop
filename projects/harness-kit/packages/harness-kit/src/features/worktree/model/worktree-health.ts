@@ -28,9 +28,15 @@ const short = (commit: string) => {
 };
 
 /**
+ * What an agent whose brief names its base does about a base that is not the main checkout's: nothing. It stands before
+ * the command for the other case, since an agent that reads the command first leaves the base it was given.
+ */
+const GIVEN_BASE = 'If your brief names the base to build from (a branch or a commit), keep it and change nothing here';
+
+/**
  * The session context when the worktree at `root` does not start at the main checkout's HEAD or a descendant of it: a
  * worktree an agent starts in can sit at an older commit than the session's branch, which only the main checkout holds
- * checked out.
+ * checked out. It names the base a brief gives first, and the command only for a worktree meant for the session tip.
  */
 export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoot }: CheckoutBase) => {
   const where = `This worktree (${shownName(root)}) is at ${short(head)}, which is neither the HEAD of the main checkout (${shownName(mainRoot)}, ${short(mainHead)}) nor a descendant of it`;
@@ -48,8 +54,8 @@ export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoo
     return Array.join(
       [
         `${where}: it is behind the main checkout, so it may lack files and packages the task names.`,
-        `If it is meant to build on the session tip, check the base before installing dependencies here: ${forward}, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
-        'An agent given an older base on purpose, to build from a fixed commit while other work lands on the branch, keeps it: a fast-forward would pull in that work.',
+        `${GIVEN_BASE}: a fast-forward would pull in the work that base leaves out.`,
+        `Only if the worktree is meant to build on the session tip, check the base before installing dependencies here: ${forward}, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
       ],
       ' ',
     );
@@ -58,7 +64,8 @@ export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoo
   return Array.join(
     [
       `${where}: it has diverged from the main checkout, so it may lack files and packages the task names.`,
-      `A fast-forward does not reach it: if the worktree is meant to build on the session tip, rebase its commits onto that commit (${mainHead}). An agent given its base on purpose keeps it.`,
+      `${GIVEN_BASE}.`,
+      `Only if the worktree is meant to build on the session tip: a fast-forward does not reach it, so rebase its commits onto that commit (${mainHead}).`,
     ],
     ' ',
   );

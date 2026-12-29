@@ -1,0 +1,17 @@
+- main:
+  - button "New Stage needs 110.8 GB more" [expanded]
+  - group "Details":
+    - group "Perihelion is on another disk than your home folder. Move it to the disk of your home folder, and open it there.":
+      - paragraph: Perihelion is on another disk than your home folder. Move it to the disk of your home folder, and open it there.
+      - status
+    - separator
+    - group "Stage 10.21.30 is waiting for room on this disk. Free 110.8 GB more, and it arrives by itself.":
+      - paragraph: Stage 10.21.30 is waiting for room on this disk. Free 110.8 GB more, and it arrives by itself.
+      - status
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status
+  - status
+  - button "Reports are off"

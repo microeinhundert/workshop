@@ -6,5 +6,6 @@ dist/
 # The voice `launcher fetch-voice` brings.
 voice/
 
-# The apps `npm run package` makes.
+# The apps `npm run package` makes, and the folder it made them in before.
+packaged/
 release/

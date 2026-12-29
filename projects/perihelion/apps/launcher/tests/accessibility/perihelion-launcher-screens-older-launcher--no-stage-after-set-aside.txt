@@ -1,0 +1,13 @@
+- main:
+  - button "New Launcher set aside"
+  - status: The new Launcher didn’t work and was set aside. Launcher 10.20.30 is in use.
+  - status
+  - button "Reports are on"
+  - heading "No Stage for this computer yet" [level=1]
+  - paragraph: No download fits both this kind of computer and this version of the Launcher.
+  - separator
+  - list:
+    - listitem: Launcher 10.21.31 didn’t work, so it was set aside. Launcher 10.20.30 is in use until a newer one arrives.
+    - listitem: A newer Launcher may find one. Otherwise, look again another day.
+  - button "Look again"
+  - status

@@ -28,11 +28,13 @@ export const stopIn = (root: string, stopHookActive: boolean) => {
 };
 
 /**
- * A `SubagentStop` of the agent with the given id in the given working copy, in the session of {@link stopIn}.
+ * A `SubagentStop` of the agent with the given id in the given working copy, in the session of {@link stopIn}, with a
+ * transcript of the agent's own beside the session's.
  */
 export const subagentStopIn = (root: string, agentId: string) => {
   return HookInputSchema.cases.SubagentStop.make({
     agentId: Option.some(AgentIdSchema.make(agentId)),
+    agentTranscriptPath: Option.some(`${root}/agent-${agentId}.jsonl`),
     agentType: Option.some('worker'),
     cwd: root,
     lastAssistantMessage: Option.none(),

@@ -1,9 +1,9 @@
 import { Array, Effect, Function, Option } from 'effect';
 
-import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookInput, isToolUse, type ToolUse } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';
 import type { PolicyScope } from '#src/features/project/model/stacks.ts';
-import { callWrites, type ToolUse, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { callWrites, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 
 /**
  * Whether a tool call may write a file: a call of any tool but Bash, or a Bash command with a word that may write.
@@ -24,7 +24,7 @@ const mayWrite = (call: ToolUse) => {
  * not parsed.
  */
 const touchedFiles = (input: HookInput) => {
-  const call = Option.filter(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])), mayWrite);
+  const call = Option.filter(Option.liftPredicate(input, isToolUse), mayWrite);
 
   if (Option.isNone(call)) {
     return Effect.succeed(Array.empty<string>());

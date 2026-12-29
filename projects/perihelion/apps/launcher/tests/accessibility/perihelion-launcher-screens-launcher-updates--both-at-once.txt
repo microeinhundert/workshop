@@ -1,0 +1,26 @@
+- main:
+  - button "New Launcher ready" [expanded]
+  - group "Details":
+    - group "Launcher 10.21.31 is ready. Restarting closes the Stage.":
+      - paragraph: Launcher 10.21.31 is ready. Restarting closes the Stage.
+      - status
+      - button "Restart to update"
+    - separator
+    - group "Stage 10.21.30 is on its way. 47.1 GB of 110.8 GB":
+      - paragraph: Stage 10.21.30 is on its way. 47.1 GB of 110.8 GB
+      - status
+    - separator
+    - paragraph: Launcher 10.20.30 Stage 10.20.30
+    - button "Copy"
+    - status
+  - status: A new Launcher is ready.
+  - status: A new Stage is on its way.
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - slider "Moment of the Show": "80"
+  - paragraph: Watch it in the Stage’s window.
+  - paragraph: When it ends, it starts over.
+  - status
+  - heading "The Show is playing" [level=1]
+  - button "Close the Stage"
+  - button "Pause"

@@ -6,8 +6,8 @@ import { steppedClock } from '@microeinhundert/test-kit';
 import { Array, BigInt, Cause, Clock, Effect, Exit, FileSystem, Function, Layer, Match, MutableRef, Option, pipe, PlatformError, Result, Schema, String } from 'effect';
 
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
-import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
 import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
+import { readingMeter } from '#src/shared/lib/reading-meter.ts';
 import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { ALLOWING, judging, reading, refusal, refusals, REFUSING } from '#tests/helpers/main-checkout-line-readings.ts';

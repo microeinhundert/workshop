@@ -1,2 +1,2 @@
 - main:
-  - paragraph: The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded.
+  - paragraph: The list of downloads isn’t one that this Launcher trusts, so nothing was downloaded.

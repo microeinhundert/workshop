@@ -1,5 +1,5 @@
 - main:
-  - paragraph: Version 1.4.0 opens in its own window.
+  - paragraph: Stage 1.4.0 opens in its own window.
   - paragraph: You play the Show from here.
   - heading "The Stage is ready" [level=1]
   - button "Start"

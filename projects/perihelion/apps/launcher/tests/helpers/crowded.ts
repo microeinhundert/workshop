@@ -35,8 +35,8 @@ const FACE = {
  * belongs together, nearer than what is in two.
  */
 const PARTS = {
-  blocks: '.poster-title, .status, .button, .lead, .fact, .note, .title, .facts-caption',
-  groups: '.header-state, .header > .button, .page-title, .page-lead, .page-facts, .page-foot, .poster-words, .poster-alert, .poster-title, .poster-actions',
+  blocks: '.poster-title, .status, .button, .notice, .lead, .fact, .note, .title, .facts-caption',
+  groups: '.header-state, .header-link, .notice, .page-title, .page-lead, .page-facts, .page-foot, .poster-words, .poster-alert, .poster-title, .poster-actions',
 };
 
 /**

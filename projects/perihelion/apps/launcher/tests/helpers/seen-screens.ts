@@ -1,8 +1,6 @@
+import { AppUpdateState, type InstallFailure, InstallState, VersionNumber } from '@microeinhundert/updates';
 import { Array, Struct } from 'effect';
 
-import type { InstallFailure } from '#src/features/install/model/install-failures.ts';
-import { InstallState } from '#src/features/install/model/install-state.ts';
-import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { launcherScreen, type PageOfStage } from '#src/pages/launcher-page/launcher-screen.ts';
 import type { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
@@ -36,17 +34,41 @@ const UNTOUCHED: PageOfStage = {
 };
 
 /**
+ * An installed Stage that does not run, in a Launcher that knows of no newer one, with an Opening that plays.
+ */
+const RESTING: Pick<LauncherSnapshot, 'install' | 'isOpeningPlayed' | 'launcherUpdate' | 'run' | 'voice'> = {
+  ...PLAYED,
+  install: InstallState.cases.Installed.make({
+    version: VersionNumber.make('1.4.0'),
+  }),
+  launcherUpdate: AppUpdateState.cases.Idle.make({}),
+  run: STOPPED,
+};
+
+/**
+ * The screen of an installed Stage that rests, but for what is changed, on a page nobody has touched but to close the
+ * Stage where that is said.
+ */
+export const screenWhere = (changed: Partial<typeof RESTING>, isStopAsked = false): StageScreen => {
+  return launcherScreen(
+    {
+      ...RESTING,
+      ...changed,
+    },
+    {
+      ...UNTOUCHED,
+      isStopAsked,
+    },
+  );
+};
+
+/**
  * The screen of an installation while no Stage runs.
  */
 export const screenOfInstall = (install: InstallState): StageScreen => {
-  return launcherScreen(
-    {
-      ...PLAYED,
-      install,
-      run: STOPPED,
-    },
-    UNTOUCHED,
-  );
+  return screenWhere({
+    install,
+  });
 };
 
 /**
@@ -66,10 +88,8 @@ export const screenOfFailure = (failure: InstallFailure): StageScreen => {
 export const screenOfRun = (run: StageRun, opening: OpeningSnapshot = PLAYED, page: Partial<PageOfStage> = {}): StageScreen => {
   return launcherScreen(
     {
+      ...RESTING,
       ...opening,
-      install: InstallState.cases.Installed.make({
-        version: StageVersion.make('1.4.0'),
-      }),
       run,
     },
     {

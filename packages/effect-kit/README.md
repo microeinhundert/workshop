@@ -100,6 +100,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`. `pid` is also the id of the process group the process leads (except on Windows), so `kill -- -<pid>` signals what it started. A stream the command does not pipe reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
+- `runProcess(command, onSpawn)` runs `onSpawn` with the id of the process once it has started, for a caller that needs it while the process runs. A failure of it fails the call and stops the process. Keep it short: nothing the process writes is read before it ends, so it must not wait for the process.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; run it with `runBoundedProcess` and `{ readUntil: 'exit' }`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
 - `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
@@ -138,7 +139,7 @@ run.pipe(
 
 ### streamProcessLines
 
-Starts a command and streams the lines of its standard output and standard error as they are written, handing the started process's id to `onSpawn` before the first line is read. `runProcess` returns `pid` only once the process has ended, which a long-running server never does, so a caller that must record the process (or its group, which it leads) at its start uses this.
+Starts a command and streams the lines of its standard output and standard error as they are written, handing the started process's id to `onSpawn` before the first line is read. It is for a process whose lines matter while it runs, such as a server's. It says nothing of how the process ended; `runProcess` does.
 
 ```ts
 const lines = streamProcessLines(command, (pid) => record(pid));
@@ -223,6 +224,27 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 ### causeProblem
 
 `causeProblem(cause)`: what went wrong in a few words, for the `problem` of a log line or the sentence of a message, from the failure or defect behind it. An error gives its name and message, then in parentheses what its message does not say: what it holds as `cause=` (the defects of an Effect `Cause`, five at most, a Schema's issue, or the system's error behind a `PlatformError`) and its own fields (`CallRefused: the token has expired (kind=auth)`). Any other value reads as `Formatter.format` writes it, cut at 300 characters. It never throws, whatever foreign code threw. `thrownText` leaves all but the name and message out, for a failure that keeps the thrown value in its own `cause`. It is in both entries.
+
+### systemFailure
+
+`systemFailure({ cause, method, module, pathOrDescriptor })`: the `PlatformError` of a call of Node's own that Effect has no service for, from what the call threw, for the `catch` of an `Effect.tryPromise`. Its reason carries the tag that Effect's own services for Node give the error's `code` (`EACCES` and `EPERM` are `PermissionDenied`, `ENOENT` is `NotFound`), or `Unknown` for any other code and for a value without one, and the `syscall` the error names, so a caller tells a missing permission from a busy file as it does for a call of `FileSystem`. A `description` is optional. It is in the Node entry alone. `house/no-unknown-system-error-tag` reports the tag `'Unknown'` written out beside such a `cause` in its place.
+
+```ts
+const stats = Effect.tryPromise({
+  catch: (cause) => systemFailure({ cause, method: 'statfs', module: 'FileSystem', pathOrDescriptor: folder }),
+  try: () => statfs(folder),
+});
+```
+
+### crashReporterFor
+
+`crashReporterFor(isExpected)`: makes what reports the crashes of a cause to Effect's `ErrorReporter`, for work in the background that nobody else hears of. Effect makes a failure a defect too where a finalizer crashed after it, and puts it before the crash; where `isExpected` knows that failure, it is only logged by its tag, as the warning `failure_before_crash`, and the crash alone is reported. A failure that was made a crash on purpose is reported. It is in both entries.
+
+```ts
+const reportCrash = crashReporterFor(Schema.is(InstallFailure));
+
+work.pipe(Effect.tapCauseIf(Cause.hasDies, reportCrash));
+```
 
 ## Development
 

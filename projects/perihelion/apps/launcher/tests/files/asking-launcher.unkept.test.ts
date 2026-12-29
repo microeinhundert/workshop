@@ -5,7 +5,7 @@ import type { Page } from 'playwright';
 
 import { openedAsking, reportingTo } from '#tests/helpers/asking-launcher.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { type HeldStateMaker, PLAYING, READY, WARNING } from '#tests/helpers/held-screens.ts';
+import { type HeldStateMaker, PLAYING, READY, WARNING } from '#tests/helpers/held-states.ts';
 import { refuseAgainInPage } from '#tests/helpers/in-electron.ts';
 import { pressed, screenShown } from '#tests/helpers/opened-launcher.ts';
 

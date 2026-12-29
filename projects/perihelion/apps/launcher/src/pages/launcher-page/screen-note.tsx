@@ -1,13 +1,13 @@
 import { Array, Option } from 'effect';
 import type { ReactElement } from 'react';
 
-import type { ScreenHands } from '#src/pages/launcher-page/screen-hands.ts';
+import type { ButtonHands } from '#src/pages/launcher-page/screen-hands.ts';
 import { Note } from '#src/shared/ui/note.tsx';
 
 /**
  * Props of {@link ScreenNote}: what explains the buttons of a screen, and what became of a refused command.
  */
-interface ScreenNoteProps extends Pick<ScreenHands, 'refusal'> {
+interface ScreenNoteProps extends Pick<ButtonHands, 'refusal'> {
   readonly note: Option.Option<readonly string[]>;
 }
 
