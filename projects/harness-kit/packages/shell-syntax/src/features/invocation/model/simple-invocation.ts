@@ -171,10 +171,10 @@ const scopeIn = (command: SimpleCommand, before: Shell, walk: Walk): Scope => {
 
   return {
     argumentOf: (word) => {
-      return walk.reading.argumentValue(word, lookup);
+      return walk.reading.argumentValue(word, lookup, shell);
     },
     lookup,
-    reader: walk.reading.textReader(lookup),
+    reader: walk.reading.textReader(lookup, shell),
     shell,
     walk,
   };

@@ -82,7 +82,7 @@ const partsValue = (parts: readonly WordPart[], lookup: VariableLookup) => {
 /**
  * Whether a word starts with an unquoted tilde that expands to the home folder.
  */
-const startsWithTilde = (word: Word) => {
+export const startsWithTilde = (word: Word) => {
   return Option.exists(Array.head(word.parts), (first) => {
     return Predicate.isTagged(first, 'Literal') && LEADING_TILDE.test(first.text);
   });

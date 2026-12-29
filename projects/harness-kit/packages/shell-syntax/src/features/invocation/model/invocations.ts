@@ -171,7 +171,7 @@ const walkPipe = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk) => {
   });
 
   Array.forEach(shells, (shell, place) => {
-    const reader = walk.reading.textReader(walkLookup(walk, shell));
+    const reader = walk.reading.textReader(walkLookup(walk, shell), shell);
 
     const stages = Array.map(outcomes, (perShell, index) => {
       return Option.flatMap(Array.get(perShell, place), (outcome) => {

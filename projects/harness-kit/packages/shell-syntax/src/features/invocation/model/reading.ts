@@ -172,9 +172,9 @@ export interface Reading {
    */
   readonly afterUnread: (shell: Shell, walk: Walk) => readonly Shell[];
   /**
-   * The value of a word as an argument, where the reading knows it.
+   * The value of a word as an argument in a shell, where the reading knows it.
    */
-  readonly argumentValue: (word: Word, lookup: VariableLookup) => Option.Option<string>;
+  readonly argumentValue: (word: Word, lookup: VariableLookup, shell: Shell) => Option.Option<string>;
   /**
    * The value an assignment (`NAME=value`) gives its variable, where the reading knows it.
    */
@@ -213,7 +213,7 @@ export interface Reading {
    * Whether a wrapper runs what it wraps in the current shell, by its program.
    */
   readonly sharesShell: Predicate.Predicate<string>;
-  readonly textReader: (lookup: VariableLookup) => TextReader;
+  readonly textReader: (lookup: VariableLookup, shell: Shell) => TextReader;
 }
 
 /**

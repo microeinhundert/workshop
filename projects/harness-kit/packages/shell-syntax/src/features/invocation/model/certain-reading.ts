@@ -1,19 +1,22 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
-import { argumentValue, assignedValue, declaresTilde } from '#src/features/invocation/model/argument-value.ts';
+import { argumentValue, assignedValue, declaresUnlike } from '#src/features/invocation/model/argument-value.ts';
 import { afterCertainCompound } from '#src/features/invocation/model/certain-compounds.ts';
 import { afterCertainDefinition } from '#src/features/invocation/model/certain-functions.ts';
-import { unknownShell, withoutValues } from '#src/features/invocation/model/certain-shells.ts';
+import { afterArithmetic, SEPARATORS, startedShell, unknownShell, withoutAnyValue, withoutValues } from '#src/features/invocation/model/certain-shells.ts';
+import { certainReader } from '#src/features/invocation/model/certain-text.ts';
 import { isSourcing, wrapsInCurrentShell } from '#src/features/invocation/model/current-shell.ts';
+import { declaredName, isDeclaring } from '#src/features/invocation/model/declarations.ts';
 import { expandsInText } from '#src/features/invocation/model/expanded-text.ts';
 import { POSSIBLE_READING } from '#src/features/invocation/model/possible-reading.ts';
-import { anyOf, forgetful } from '#src/features/invocation/model/possible-shells.ts';
-import type { BuiltinCall, Reading, TextReader } from '#src/features/invocation/model/reading.ts';
-import { changesDirectory, isPlainMove, lostShell, type Shell } from '#src/features/invocation/model/shell-state.ts';
+import { anyOf } from '#src/features/invocation/model/possible-shells.ts';
+import type { BuiltinCall, Reading } from '#src/features/invocation/model/reading.ts';
+import { changesDirectory, isHomelessMove, isPlainMove, lostShell, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { assignsInArithmetic, shellAfterExpansions } from '#src/features/invocation/model/variable-changes.ts';
-import { programName } from '#src/features/invocation/model/word-value.ts';
-import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
+import { commandParameters, hidesName, shellAfterExpansions } from '#src/features/invocation/model/variable-changes.ts';
+import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import type { Parameter, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
+import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
  * The commands of the current shell that change it in a way the walk does not follow: a move by another name, one
@@ -65,31 +68,48 @@ const hidesFolder = ({ wrappers }: Unwrapped) => {
 };
 
 /**
- * The name an argument `NAME=value` assigns.
+ * The names a declaration (`export NAME=value`) assigns a value the shells do not read alike; none for any other
+ * command.
  */
-const assignedName = (text: string) => {
-  return pipe(text, String.split('='), Array.headNonEmpty);
-};
+const unreadNames = ({ args, lookup, program, texts }: BuiltinCall) => {
+  if (!isDeclaring(program)) {
+    return [];
+  }
 
-/**
- * The names a declaration (`export NAME=value`) assigns a value whose tilde the walk does not read.
- */
-const unreadNames = ({ args, texts }: BuiltinCall) => {
   return Array.flatMap(args, (word, index) => {
     return pipe(
       Array.get(texts, index),
       Option.filter(() => {
-        return declaresTilde(word);
+        return declaresUnlike(word, lookup);
       }),
-      Option.map(assignedName),
+      Option.map(declaredName),
       Option.toArray,
     );
   });
 };
 
 /**
+ * The shells after a command that ends no shell and moves none out of sight: every variable is unknown after a builtin
+ * that may change one whose name the walk cannot read.
+ */
+const afterChanges = (shell: Shell, call: BuiltinCall) => {
+  const after = POSSIBLE_READING.afterBuiltin(shell, call);
+
+  if (hidesName(call)) {
+    return anyOf(call.walk, Array.map(after, withoutAnyValue));
+  }
+
+  const unread = unreadNames(call);
+
+  return Array.map(after, (left) => {
+    return withoutValues(left, unread);
+  });
+};
+
+/**
  * The shells after a builtin of the current shell: none after an `exit`, and one in no folder the walk knows after a
- * move in a form it does not read.
+ * move in a form it does not read. A `cd` to an empty home folder leaves the shell where it is, with or without a
+ * folder it comes from.
  */
 const afterCertainBuiltin = (shell: Shell, call: BuiltinCall): readonly Shell[] => {
   if (Array.contains(ENDING, call.program)) {
@@ -100,11 +120,13 @@ const afterCertainBuiltin = (shell: Shell, call: BuiltinCall): readonly Shell[] 
     return [lostShell(shell)];
   }
 
-  const unread = unreadNames(call);
+  const after = afterChanges(shell, call);
 
-  return Array.map(POSSIBLE_READING.afterBuiltin(shell, call), (after) => {
-    return withoutValues(after, unread);
-  });
+  if (isHomelessMove(call)) {
+    return anyOf(call.walk, [shell], after);
+  }
+
+  return after;
 };
 
 /**
@@ -124,39 +146,75 @@ const assignsAlone = ({ assignments, words }: SimpleCommand) => {
 };
 
 /**
- * The shell once it expanded the words of a command: every variable is unknown after arithmetic that may set one, and
- * so is one assigned beside another (`A=1 B=$A`) or for a command (`A=1 ls`), which one shell keeps and another does
- * not.
+ * The start of an expansion that zsh alone may take for an assignment: one that replaces whatever its variable held
+ * (`${name::=value}`), and one behind a sign or flags (`${=name:=value}`, `${(P)name::=value}`).
+ */
+const ZSH_EXPANSION = /^\$\{(?:\W|\w+::=)/u;
+
+/**
+ * Whether an expansion may assign a variable in a way zsh alone has. It looks for an `=` and no further, so it may
+ * answer yes for one that assigns nothing (`${@:-a=b}`), never the reverse.
+ */
+const assignsInZsh = ({ text }: Parameter) => {
+  return ZSH_EXPANSION.test(text) && pipe(text, String.includes('='));
+};
+
+/**
+ * The shell after the expansions of a command that zsh alone may take for assignments, which leave no variable known.
+ */
+const afterZshExpansions = (shell: Shell, command: SimpleCommand) => {
+  if (Array.some(commandParameters(command), assignsInZsh)) {
+    return withoutAnyValue(shell);
+  }
+
+  return shell;
+};
+
+/**
+ * Whether a command surely gives its shell the separators back that it was run with (`IFS=: read …`): a shell keeps
+ * them past a command of no words, or of none but empty variables, and past one that names them (`IFS=: export IFS`).
+ */
+const restoresSeparators = ({ words }: SimpleCommand, lookup: VariableLookup) => {
+  const runs = Option.exists(Array.head(words), (word) => {
+    return Option.exists(wordValue(word, lookup), String.isNonEmpty);
+  });
+
+  return (
+    runs &&
+    !Array.some(words, (word) => {
+      return pipe(wordText(word), String.includes(SEPARATORS));
+    })
+  );
+};
+
+/**
+ * The names a command assigns before its words that are unknown after it.
+ */
+const withheldNames = (command: SimpleCommand, lookup: VariableLookup) => {
+  const names = Array.map(command.assignments, Struct.get('name'));
+
+  if (!Array.contains(names, SEPARATORS) || !restoresSeparators(command, lookup)) {
+    return names;
+  }
+
+  return Array.filter(names, (name) => {
+    return name !== SEPARATORS;
+  });
+};
+
+/**
+ * The shell once it expanded the words of a command: a variable is unknown after arithmetic that may set it, and so is
+ * one assigned beside another (`A=1 B=$A`) or for a command (`A=1 ls`), which one shell keeps and another does not.
  */
 const expandedShell: Reading['expandedShell'] = (shell, command, lookup) => {
-  const expanded = shellAfterExpansions(shell, command, lookup);
-  const known = assignsInArithmetic(command) ? forgetful(expanded) : expanded;
+  const expanded = afterZshExpansions(shellAfterExpansions(shell, command, lookup), command);
+  const known = afterArithmetic(expanded, command);
 
   if (assignsAlone(command)) {
     return known;
   }
 
-  return withoutValues(known, Array.map(command.assignments, Struct.get('name')));
-};
-
-/**
- * A sequence some shells replace as they print it: a backslash of `echo`, and what `printf` reads its format by.
- */
-const REPLACED_IN_PRINT = /[%\\]/u;
-
-/**
- * Whether every shell prints the arguments of `echo` or `printf` as the line writes them: `printf` prints no argument
- * after a plain format, and shells differ on `echo` and a backslash.
- */
-const printsPlainly: TextReader['printsPlainly'] = (program, args) => {
-  return Match.value(program).pipe(
-    Match.when('printf', () => {
-      return Predicate.isTupleOf(args, 1) && !REPLACED_IN_PRINT.test(args[0]);
-    }),
-    Match.orElse(() => {
-      return !Array.some(args, String.includes('\\'));
-    }),
-  );
+  return withoutValues(known, withheldNames(command, lookup));
 };
 
 /**
@@ -199,11 +257,7 @@ export const CERTAIN_READING: Reading = {
   argumentValue,
   assignedValue,
   childShell: (shell, { folder }) => {
-    return {
-      ...unknownShell(shell),
-      cwd: folder,
-      stack: [],
-    };
+    return startedShell(shell, folder);
   },
   doubtsPartial: true,
   endsShell: Function.constFalse,
@@ -216,10 +270,5 @@ export const CERTAIN_READING: Reading = {
   sharesShell: Predicate.or(wrapsInCurrentShell, (program: string) => {
     return program === 'time';
   }),
-  textReader: (lookup) => {
-    return {
-      ...POSSIBLE_READING.textReader(lookup),
-      printsPlainly,
-    };
-  },
+  textReader: certainReader,
 };

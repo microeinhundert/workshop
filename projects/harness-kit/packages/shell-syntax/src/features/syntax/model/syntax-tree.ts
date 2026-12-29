@@ -97,7 +97,8 @@ export const DoubleQuotedPart = Schema.Union([Literal, Escaped, Parameter, Arith
 export type DoubleQuotedPart = typeof DoubleQuotedPart.Type;
 
 /**
- * Text in double quotes, in which expansions and substitutions still run.
+ * Text in double quotes, in which expansions and substitutions still run; a translated string (`$"…"`) has a dollar
+ * sign before it, which bash drops and zsh keeps as text.
  */
 export class DoubleQuoted extends Schema.TaggedClass<
   DoubleQuoted,
@@ -107,6 +108,7 @@ export class DoubleQuoted extends Schema.TaggedClass<
 >()('DoubleQuoted', {
   parts: Schema.Array(DoubleQuotedPart),
   span: Span,
+  translated: Schema.Boolean,
 }) {}
 
 /**

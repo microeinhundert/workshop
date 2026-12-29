@@ -3,7 +3,7 @@ import { Array, Function, Option, pipe, Predicate, Schema, String, Struct } from
 
 import { parse } from '#src/features/parser/model/parse.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
-import { type AnyRedirection, Arithmetic, ArithmeticCommand, ArithmeticFor, CommandSubstitution, Heredoc, type Script, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
+import { type AnyRedirection, Arithmetic, ArithmeticCommand, ArithmeticFor, CommandSubstitution, DoubleQuoted, Heredoc, type Script, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 import { commandsOf, simpleCommandTexts, simpleCommandWords, textsOf } from '#tests/helpers/script-nodes.ts';
 
@@ -202,6 +202,12 @@ describe('parse', () => {
       }),
       ['Literal', 'Parameter', 'Parameter', 'Arithmetic', 'DoubleQuoted', 'CommandSubstitution', 'ProcessSubstitution', 'ProcessSubstitution', 'Parameter', 'Parameter', 'Literal', 'AnsiCQuoted'],
     );
+  });
+
+  it('tells a translated string from one in plain double quotes', () => {
+    const strings = Array.filter(Array.flatMap(firstSimple('echo $"a" "a"').words, Struct.get('parts')), Schema.is(DoubleQuoted));
+
+    assert.deepStrictEqual(Array.map(strings, Struct.get('translated')), [true, false]);
   });
 
   it('gives each node the span of its text', () => {

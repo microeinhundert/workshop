@@ -16,7 +16,7 @@ The kit has three readings of one line, all by the shell parser's one traversal:
 
 - **As it is written** (`screenedLine`), for a note about a command's words.
 - **The shells it may leave**, beside it, for a guard that refuses what either finds (`main-checkout-commands`).
-- **What the line itself tells** (`certainWalk`), which only `readCommandLine` uses. A value or a folder that not every shell the line may leave agrees on is none.
+- **What the line itself tells** (`certainWalk`), which only `readCommandLine` uses. A value, a folder or a written path that not every shell the line may leave agrees on is none, and neither is one that bash and zsh read apart: `$B:refs/heads/main`, or an argument with an unquoted `$X` in it after the line set `IFS` to a character of that argument.
 
 The first two each take a line the way the kit's Policies need it, and answer more than they know. A Policy of someone else cannot know which way that is, so it gets the third: a note rests on facts alone, and a refusal can refuse what is none too.
 

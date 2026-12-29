@@ -20,17 +20,37 @@ const NOWHERE = {
 const PLENTY = 1_000_000_000;
 
 /**
- * The work the walk of a line of the given number of moves, each with a command after it, takes.
+ * How long a line may take before its test fails: far above what it takes, so that a busy machine does not fail it, and
+ * far below what a reading takes that goes over the line again for each of its characters.
  */
-const walkCost = (count: number) => {
+const PATIENCE = 5000;
+
+/**
+ * The work the walk of a line takes.
+ */
+const costOf = (line: string) => {
   const meter = makeMeter({
     isTimeUp: Function.constFalse,
     work: PLENTY,
   });
 
-  certainWalk(parse(pipe('cd src && ls "$D"; ', String.repeat(count))).script, NOWHERE, meter);
+  certainWalk(parse(line).script, NOWHERE, meter);
 
   return PLENTY - MutableRef.get(meter.left);
+};
+
+/**
+ * The work the walk of a line of the given number of moves, each with a command after it, takes.
+ */
+const walkCost = (count: number) => {
+  return costOf(pipe('cd src && ls "$D"; ', String.repeat(count)));
+};
+
+/**
+ * The work the walk of a line takes that sets ten thousand separators, before a word of the given number of variables.
+ */
+const splitCost = (count: number) => {
+  return costOf(`IFS=${pipe('.', String.repeat(10_000))}; X=a; ls ${pipe('$X', String.repeat(count))}`);
 };
 
 describe('certainWalk', () => {
@@ -227,4 +247,28 @@ describe('certainWalk', () => {
   it('costs about twice as much for twice as many commands', () => {
     assert.isBelow(walkCost(1000) / walkCost(500), 2.5);
   });
+
+  it('reads the separators of the line once for a word, however many variables it has', () => {
+    assert.isBelow(splitCost(100) / splitCost(10), 2);
+  });
+
+  it('gives the commands of one script the same wrapper, however many words it has', () => {
+    const wrappers = Array.flatMap(certainly("env A=1 B=2 sh -c 'a; b'").commands, Struct.get('wrappers'));
+    const [first, second] = Array.splitAt(wrappers, 2);
+
+    const areSame = Array.zipWith(first, second, (left, right) => {
+      return left === right;
+    });
+
+    assert.deepStrictEqual(areSame, [true, true]);
+  });
+
+  it(
+    'reads arithmetic of any length in one pass',
+    () => {
+      assert.deepStrictEqual(lsFolders(`((a = 1, $${pipe('x', String.repeat(200_000))})); cd; ls`), ['/home/agent']);
+      assert.deepStrictEqual(lsFolders(`((${pipe('x', String.repeat(200_000))} $n = 1)); cd; ls`), [UNKNOWN]);
+    },
+    PATIENCE,
+  );
 });

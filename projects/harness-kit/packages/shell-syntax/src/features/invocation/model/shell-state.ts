@@ -78,12 +78,16 @@ interface DirectoryCommand {
 }
 
 /**
- * The folder the operand of a `cd` or `pushd` names: its home folder without one, the previous folder for `-`.
+ * The folder the operand of a `cd` or `pushd` names: the home folder without one, the previous folder for `-`. A shell
+ * reads `HOME` as any other path, so a relative one is below the folder the shell is in, and an empty one is that
+ * folder.
  */
 const targetFolder = (shell: Shell, { argumentOf, lookup }: DirectoryCommand, operand: Option.Option<Word>) => {
   return Option.match(operand, {
     onNone: () => {
-      return lookup('HOME');
+      return Option.flatMap(lookup('HOME'), (home) => {
+        return resolveFrom(shell.cwd, home);
+      });
     },
     onSome: (word) => {
       return Option.flatMap(argumentOf(word), (path) => {
@@ -110,6 +114,18 @@ const directoryOperand = ({ args, texts }: DirectoryCommand) => {
       return Array.get(args, index);
     }),
   );
+};
+
+/**
+ * Whether a command is a `cd` to the home folder, which it names by having no operand, while `HOME` is empty or unset.
+ * Bash fails it where `HOME` is unset and zsh does not; neither leaves the folder.
+ */
+export const isHomelessMove = (command: DirectoryCommand) => {
+  if (command.program !== 'cd' || Option.isSome(directoryOperand(command))) {
+    return false;
+  }
+
+  return Option.contains(command.lookup('HOME'), '');
 };
 
 /**

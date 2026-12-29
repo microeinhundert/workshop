@@ -1,12 +1,11 @@
 import { Array, Equal, Function, Match, Option } from 'effect';
 
-import { unknownShell } from '#src/features/invocation/model/certain-shells.ts';
+import { afterArithmetic, unknownShell } from '#src/features/invocation/model/certain-shells.ts';
 import { afterPossibleCompound } from '#src/features/invocation/model/possible-compounds.ts';
 import { anyOf, forgetful, joinedOf } from '#src/features/invocation/model/possible-shells.ts';
 import { type CurrentShellCompound, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
 import { type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
-import { assignsInArithmetic } from '#src/features/invocation/model/variable-changes.ts';
-import type { ArithmeticFor, For, Loop } from '#src/features/syntax/model/syntax-tree.ts';
+import type { ArithmeticCommand, ArithmeticFor, For, Loop } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * One run of a loop from the given shells: every shell it is in at its end, or leaves the loop in.
@@ -124,21 +123,30 @@ const afterFor = ({ body, variable }: For, shells: readonly Shell[], walk: Walk)
 };
 
 /**
- * The shells after a C-style `for` loop, whose header may set any variable.
+ * The shells after a command's arithmetic.
  */
-const afterArithmeticFor = ({ body }: ArithmeticFor, shells: readonly Shell[], walk: Walk) => {
+const afterEachArithmetic = (command: ArithmeticCommand | ArithmeticFor, shells: readonly Shell[]) => {
+  return Array.map(shells, (shell) => {
+    return afterArithmetic(shell, command);
+  });
+};
+
+/**
+ * The shells after a C-style `for` loop, whose header sets variables as other arithmetic does (`afterArithmetic`).
+ */
+const afterArithmeticFor = (loop: ArithmeticFor, shells: readonly Shell[], walk: Walk) => {
   return afterRuns(
     (entering) => {
-      return walk.walkScript(body, entering, walk).after;
+      return walk.walkScript(loop.body, entering, walk).after;
     },
-    Array.map(shells, forgetful),
+    afterEachArithmetic(loop, shells),
     walk,
   );
 };
 
 /**
  * The outcome of a compound command that runs in the current shell, of which only what is certain is known: a loop is
- * walked until no further run can tell more, and arithmetic that assigns may have set any variable.
+ * walked until no further run can tell more, and arithmetic that assigns may have set any variable of the line.
  */
 export const afterCertainCompound = (command: CurrentShellCompound, shells: readonly Shell[], walk: Walk): Outcome => {
   return Match.value(command).pipe(
@@ -152,7 +160,7 @@ export const afterCertainCompound = (command: CurrentShellCompound, shells: read
       return settled(afterArithmeticFor(loop, shells, walk));
     }),
     Match.tag('ArithmeticCommand', (arithmetic) => {
-      return settled(assignsInArithmetic(arithmetic) ? Array.map(shells, forgetful) : shells);
+      return settled(afterEachArithmetic(arithmetic, shells));
     }),
     Match.orElse((compound) => {
       return afterPossibleCompound(compound, shells, walk);

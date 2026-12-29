@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option, Predicate, String } from 'effect';
 
-import { VARIABLE_NAME } from '#src/features/invocation/model/declarations.ts';
+import { declaredName, isDeclaring, VARIABLE_NAME } from '#src/features/invocation/model/declarations.ts';
 import { expandsInText } from '#src/features/invocation/model/expanded-text.ts';
 import { maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
 import type { BuiltinCall } from '#src/features/invocation/model/reading.ts';
@@ -51,6 +51,35 @@ const printedNames = (texts: readonly string[]) => {
 };
 
 /**
+ * The builtins that set the variables their words name to what the walk cannot know.
+ */
+const SETTING = ['getopts', 'mapfile', 'read', 'readarray', 'vared'];
+
+/**
+ * The words by which a builtin names the variables it changes, among others where it has such words (`-r`); none for a
+ * command that changes no variable it names.
+ */
+const namingTexts = ({ program, texts }: BuiltinCall) => {
+  return Match.value(program).pipe(
+    Match.when('printf', () => {
+      return printedNames(texts);
+    }),
+    Match.whenOr('unset', ...SETTING, Function.constant(texts)),
+    Match.when(isDeclaring, () => {
+      return Array.map(texts, declaredName);
+    }),
+    Match.orElse(Array.empty<string>),
+  );
+};
+
+/**
+ * Whether a builtin may change a variable whose name the walk cannot read (`export "$1=x"`, `read "$NAME"`).
+ */
+export const hidesName = (call: BuiltinCall) => {
+  return Array.some(namingTexts(call), expandsInText);
+};
+
+/**
  * The shells after `unset` removes variables, which then read as empty, or after a builtin sets variables to what the
  * walk cannot know (`read`, `mapfile`, `printf -v`); the shell alone after any other command.
  */
@@ -59,14 +88,11 @@ export const shellsAfterChange = (shell: Shell, call: BuiltinCall): readonly She
     Match.when('unset', () => {
       return withNamed(shell, call, Option.some(''));
     }),
-    Match.whenOr('getopts', 'mapfile', 'read', 'readarray', 'vared', () => {
-      return withNamed(shell, call, Option.none());
-    }),
-    Match.when('printf', () => {
+    Match.whenOr('printf', ...SETTING, () => {
       return withNamed(
         shell,
         {
-          texts: printedNames(call.texts),
+          texts: namingTexts(call),
           walk: call.walk,
         },
         Option.none(),
@@ -105,34 +131,43 @@ const partParameters = (part: Parameter['parts'][number] | WordPart): readonly P
 const ASSIGNING_ARITHMETIC = /[=]|\+\+|--/u;
 
 /**
- * Whether some parts of a word hold arithmetic that may set a variable (`$((i += 1))`, `((i++))`).
+ * The arithmetic of a part of a word that may set a variable (`$((i += 1))`, `((i++))`), as the line wrote it.
  */
-const partsAssign = (parts: readonly (Parameter['parts'][number] | WordPart)[]): boolean => {
-  return Array.some(parts, (part) => {
-    return Match.value(part).pipe(
-      Match.tag('Arithmetic', ({ text }) => {
-        return ASSIGNING_ARITHMETIC.test(text);
-      }),
-      Match.tag('DoubleQuoted', ({ parts: inner }) => {
-        return partsAssign(inner);
-      }),
-      Match.tag('ArrayValue', ({ elements }) => {
-        return Array.some(elements, ({ parts: inner }) => {
-          return partsAssign(inner);
-        });
-      }),
-      Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', Function.constFalse),
-      Match.exhaustive,
-    );
+const assigningTexts = (part: Parameter['parts'][number] | WordPart): readonly string[] => {
+  return Match.value(part).pipe(
+    Match.tag('Arithmetic', ({ text }) => {
+      return Array.filter([text], (expression) => {
+        return ASSIGNING_ARITHMETIC.test(expression);
+      });
+    }),
+    Match.tag('DoubleQuoted', ({ parts }) => {
+      return Array.flatMap(parts, assigningTexts);
+    }),
+    Match.tag('ArrayValue', ({ elements }) => {
+      return Array.flatMap(elements, ({ parts }) => {
+        return Array.flatMap(parts, assigningTexts);
+      });
+    }),
+    Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', Function.constant([])),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The arithmetic among the words a command holds itself that may set a variable, each as the line wrote it.
+ */
+export const assigningArithmetic = (command: Command) => {
+  return Array.flatMap(commandWords(command), ({ parts }) => {
+    return Array.flatMap(parts, assigningTexts);
   });
 };
 
 /**
- * Whether arithmetic among the words a command holds itself may set a variable.
+ * The parameter expansions among the words a command holds itself, those inside the braces of others too.
  */
-export const assignsInArithmetic = (command: Command) => {
-  return Array.some(commandWords(command), ({ parts }) => {
-    return partsAssign(parts);
+export const commandParameters = (command: Command) => {
+  return Array.flatMap(commandWords(command), ({ parts }) => {
+    return Array.flatMap(parts, partParameters);
   });
 };
 
@@ -141,11 +176,7 @@ export const assignsInArithmetic = (command: Command) => {
  * have given it a default.
  */
 export const shellAfterExpansions = (shell: Shell, command: SimpleCommand, lookup: VariableLookup) => {
-  const parameters = Array.flatMap(commandWords(command), ({ parts }) => {
-    return Array.flatMap(parts, partParameters);
-  });
-
-  const defaulted = Array.filter(parameters, ({ name, text }) => {
+  const defaulted = Array.filter(commandParameters(command), ({ name, text }) => {
     return ASSIGNING_EXPANSION.test(text) && Option.exists(lookup(name), Predicate.not(String.isNonEmpty));
   });
 
