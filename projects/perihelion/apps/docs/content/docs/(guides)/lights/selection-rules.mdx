@@ -95,9 +95,25 @@ npm run unreal:remote -- set-fixtures --group flown-front --dimmer 1 --pan=-60/0
 
 `Every` picks every so many heads and `Offset` says where to begin. The others keep what they have:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/dark-every-second.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="dark-every-second.ts"'>../../../../examples/client/dark-every-second.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-fixtures --group apron --every 2 --offset 1 --dimmer 0
 ```
+
+</Tab>
+</Tabs>
 
 ## How the rules work together
 

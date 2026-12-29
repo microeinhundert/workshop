@@ -11,7 +11,25 @@ Its fields sit in groups. Write a group plain, and each field in it as an object
 
 Acts count from 0, so this plays the Looks of the fifth, in a red of your own:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
 <include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-show.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="play-the-fifth-act.ts"'>../../../../examples/client/play-the-fifth-act.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --act 4 --primary 1,0.1,0.05
+```
+
+</Tab>
+</Tabs>
 
 - `Primary` colours the apron, the Rails and the highlights on the screens.
 - `Secondary` colours the rear truss, the ladders, the back row and the depths of the screens.
@@ -67,9 +85,7 @@ Say when they fire, as a moment of the Show in seconds, and for how long:
 </Tab>
 <Tab value="Shell">
 
-```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-show --flames-at 61.25
-```
+`set-show` has no flag for `DurationSeconds`: `--flames-at 61.25` fires the flames for as long as Playback's own firing runs.
 
 </Tab>
 </Tabs>
@@ -84,9 +100,25 @@ To fire them now, read `Seconds` from [the state](/docs/remote-control/state) an
 
 `Confetti` fires the twelve cannons under the roof, all at once, and `ConfettiPieces` says how many pieces they throw. The pieces take a minute and more to come down, so keep the Stage bright while they fall: a piece shows only where light reaches it. They stay on the ground until you fire the cannons again, also when the Show starts over. A jump to another moment sweeps them away.
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fire-the-confetti.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fire-the-confetti.ts"'>../../../../examples/client/fire-the-confetti.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-show --confetti-at 12 --confetti-pieces 250000
 ```
+
+</Tab>
+</Tabs>
 
 ## Call a Cue
 
