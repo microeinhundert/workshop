@@ -37,10 +37,10 @@ const sectionNames = () => {
 
 describe('docsSource', () => {
   it('serves every page of the contribution under the docs route, an index file at its folder', () => {
-    assert.sameMembers(pageUrls(), ['/docs', '/docs/guides/first-steps', '/docs/reference/cli']);
+    assert.sameMembers(pageUrls(), ['/docs', '/docs/command-line', '/docs/getting-started', '/docs/glossary', '/docs/guides/first-steps', '/docs/reference/cli', '/docs/troubleshooting']);
   });
 
   it('lays a tab out in the sections its meta file lists', () => {
-    assert.deepStrictEqual(sectionNames(), ['Guides']);
+    assert.deepStrictEqual(sectionNames(), ['Get started', 'Use the fixture', 'Look up']);
   });
 });

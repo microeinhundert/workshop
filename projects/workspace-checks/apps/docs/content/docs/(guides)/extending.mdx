@@ -20,7 +20,7 @@ You need a `workspace-checks.config.ts`. A JSON configuration cannot hold code.
 
 - `options` says which options it takes. An unknown one is an error.
 - `make` returns the Check. Its `run` gets the repository as `context` and returns one object for each Violation.
-- `loosenings` matters only for a [shared configuration](/docs/central-configuration). It lists the ways in which a repository's options are weaker than the shared ones. Leave it out, and a repository cannot change them.
+- `loosenings` matters only for a [shared configuration](/docs/configuration/share). It lists the ways in which a repository's options are weaker than the shared ones. Leave it out, and a repository cannot change them.
 
 Each Violation has three texts:
 

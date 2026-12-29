@@ -75,7 +75,7 @@ export const workspaceRoot = Effect.fn('workspaceRoot')(function* (from: string)
 
   if (Option.isNone(found)) {
     const limit = Option.match(checkout, {
-      onNone: Function.constant(''),
+      onNone: Function.constant(' up to the root of the file system'),
       onSome: (folder) => {
         return ` up to ${folder}`;
       },
@@ -83,7 +83,7 @@ export const workspaceRoot = Effect.fn('workspaceRoot')(function* (from: string)
 
     return yield* ManifestFolderMissing.make({
       from,
-      message: `no folder at or above ${from}${limit} holds the package.json looked for`,
+      message: `no valid package.json declares \`workspaces\` from ${start}${limit}`,
     });
   }
 

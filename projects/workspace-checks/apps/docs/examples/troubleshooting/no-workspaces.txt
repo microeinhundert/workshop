@@ -1,2 +1,2 @@
 ERROR
-  no folder at or above /work/acme up to /work/acme holds the package.json looked for
+  no package.json declares `workspaces` in /work/acme, the root of the git repository

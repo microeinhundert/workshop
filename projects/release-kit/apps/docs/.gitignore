@@ -2,5 +2,7 @@ dist/
 
 .react-router/
 
-# The reference pages the build generates from release-kit's code (`src/app/cli.ts`), in their own sidebar tab.
+# The pages the build generates (`src/app/generate-pages.ts`): the reference from release-kit's code, in its own sidebar tab, and
+# the Glossary page from the project's GLOSSARY.md.
 content/docs/reference/
+content/docs/(guides)/glossary.mdx

@@ -10,9 +10,7 @@ describe('The llms.txt route', () => {
     'lists every page, each linking the absolute URL of its Markdown',
     () => {
       return Effect.gen(function* () {
-        const index = yield* routeResponse(() => {
-          return Promise.resolve(loader());
-        });
+        const index = yield* routeResponse(loader);
 
         assert.strictEqual(index.status, 200);
         assert.include(index.type, 'text/plain');

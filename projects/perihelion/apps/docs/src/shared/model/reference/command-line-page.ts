@@ -23,7 +23,7 @@ export const remoteCommandLinePage = ({ commands, globalFlags }: CommandLine) =>
 
   return commandLinePage({
     description: 'Every command of npm run unreal:remote and its flags, which take the same values as the requests they send.',
-    file: 'reference/command-line.mdx',
+    file: 'reference/cli.mdx',
     reference: {
       commands: called,
       globalFlags,

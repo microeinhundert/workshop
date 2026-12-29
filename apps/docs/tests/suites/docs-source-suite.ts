@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Match, Option, pipe, String } from 'effect';
-import type { Folder, Node } from 'fumadocs-core/page-tree';
+import { Array, pipe, String } from 'effect';
+import { flattenTree } from 'fumadocs-core/page-tree';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
+import { tab, tabs } from '#tests/helpers/docs-tabs.ts';
 
 /**
  * The URL of every page of the docs.
@@ -14,53 +15,12 @@ const pageUrls = () => {
 };
 
 /**
- * The sidebar's tabs: the root folders at the top of the page tree.
+ * The URLs of the pages of the tab of the given name, its folders' included.
  */
-const tabs = () => {
-  return Array.filter(docsSource.pageTree.children, (node: Node): node is Folder => {
-    return node.type === 'folder' && node.root === true;
+const tabUrls = (name: string) => {
+  return Array.map(flattenTree([tab(name)]), ({ url }) => {
+    return url;
   });
-};
-
-/**
- * The tab of the given name.
- */
-const tab = (name: string) => {
-  return Option.getOrThrow(
-    Array.findFirst(tabs(), (folder) => {
-      return folder.name === name;
-    }),
-  );
-};
-
-/**
- * The URLs of a tab's pages, its folders' included.
- */
-const tabUrls = (folder: Folder): readonly string[] => {
-  const index = Array.fromNullishOr(folder.index?.url);
-
-  return [
-    ...index,
-    ...Array.flatMap(folder.children, (node) => {
-      return Match.value(node).pipe(
-        Match.when(
-          {
-            type: 'page',
-          },
-          (page) => {
-            return [page.url];
-          },
-        ),
-        Match.when(
-          {
-            type: 'folder',
-          },
-          tabUrls,
-        ),
-        Match.orElse(Function.constant<readonly string[]>([])),
-      );
-    }),
-  ];
 };
 
 /**
@@ -85,13 +45,13 @@ export const docsSourceSuite = (expectedUrls: readonly string[]) => {
     });
 
     it('keeps every generated page in the API reference tab and none in the guides', () => {
-      const misplaced = Array.filter(tabUrls(tab('Guides')), (url) => {
+      const misplaced = Array.filter(tabUrls('Guides'), (url) => {
         return pipe(url, String.startsWith('/docs/reference'));
       });
 
       assert.deepStrictEqual(misplaced, []);
       assert.isTrue(
-        Array.every(tabUrls(tab('API reference')), (url) => {
+        Array.every(tabUrls('API reference'), (url) => {
           return pipe(url, String.startsWith('/docs/reference/'));
         }),
       );

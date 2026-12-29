@@ -21,23 +21,25 @@ A docs app's own `AGENTS.md` adds what is true of its site alone. How it plugs i
 
 ### One shape for every project
 
-A reader who knows the docs of one project finds their way in the next: the same kind of page has the same title, address, place and parts. A project leaves out a page it has no content for, and adds its own between the shared ones.
+A reader who knows the docs of one project finds their way in the next: the same kind of page has the same title, address, place and parts. `sharedGuidesSuite`, part of `contributionSuite`, holds the titles, the addresses and the order of the shared pages and sections, and the parts of the command line page. A project adds its own pages between them, in sections named after a task. What no test sees is what each page has, in this order:
 
-| Place in the guides                                    | Page (address)                                  | Parts, in this order                                                                                                                                             |
-| ------------------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First, above every section                             | Introduction (`index`)                          | What it does, one example with its output, "The words to know" (a table), "What you need", "Where to go next" (cards)                                            |
-| Section "Get started"                                  | Get started (`getting-started`)                 | What the reader has at the end, what they need, then `<Steps>` from nothing to a first result on this one page; the next steps of the set-up follow as own pages |
-| Sections of the project's own, each named after a task | A page a feature, or a few that belong together | What it is for, then for each feature: input, output, **Fix:** where it refuses something, options, limits                                                       |
-| Section "Configure"                                    | The configuration (`configuration`)             | What the file looks like, then a part a task                                                                                                                     |
-| The same section                                       | Write your own … (`extending`)                  | An example, its test, how to turn it on                                                                                                                          |
-| Last section, "Look up"                                | The command line (`command-line`)               | "The commands", "The flags", "Exit codes"                                                                                                                        |
-| Last page                                              | Troubleshooting (`troubleshooting`)             | "Messages", a heading each with the message as printed, its meaning and the fix; then what else goes wrong                                                       |
+| Page                                                  | Parts                                                                                                                                                                                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Introduction                                          | What it does, one example with its output, "The words to know" (a table "Word, Meaning", then the link to the glossary), "What you need", "Where to go next" (cards)                                                     |
+| Get started                                           | "At the end of this page …", what the reader needs, `<Steps>` with a `##` heading each from nothing to a first result, "If it does not work", "Next" (a list of links); the next steps of the set-up follow as own pages |
+| A page of a feature, or of a few that belong together | What it is for, then for each feature: input, output, **Fix:** where it refuses something, options, limits; "If it does not work" where something can go wrong without a message                                         |
+| The configuration                                     | What the file looks like, then a part a task                                                                                                                                                                             |
+| Write your own …                                      | An example, its test, how to turn it on                                                                                                                                                                                  |
+| The command line                                      | How to run a command, a table "Command, What it does", a table "Flag, Commands, What it does" with the link to the reference, a table "Code, Meaning"; then what is the project's own                                    |
+| Troubleshooting                                       | "Messages", or a few groups "Messages about …" where there are many: a heading each with the message as printed, its meaning and the **Fix:**; then what else goes wrong                                                 |
+
+**The Glossary page is generated** from the project's `GLOSSARY.md`, and every page links a term where it first uses it, so a guide links none by hand but the introduction. [The glossary's words](../../docs/agents/domain.md#the-glossarys-words) says which entries are published, and how.
 
 - **A concept is explained where the reader first needs it**, and has no section of its own.
 - **One look for the same thing.** What a command prints stands in a block titled "Output", a file in a block titled with its path, and options in a table "Option, What it does, Default", with "Key" for the keys of the configuration.
 - **One example world**: the repository `acme` with the package `@acme/widgets`. A project that is no package, such as one that is an app, uses its own.
-- **One set of words** for what the projects share: "Get started", "the configuration", "the command line", "exit code". A project's own words come from its glossary.
-- **The landing pages** have the same bands with the same titles: "Why use it", "See it work", "Install", then the ways through the docs.
+- **One set of words** for what the projects share: "Get started", "the configuration", "the command line", "exit code", "Node.js 26 or later". A project's own words come from its glossary.
+- **The landing pages** have the same bands with the same titles: "Why use it", "See it work", "Install", then the ways through the docs, which end with "Troubleshooting" and "API reference". The first button is "Get started", and a link to a page has the page's title.
 
 ## The shell names no project
 
@@ -48,7 +50,7 @@ A reader who knows the docs of one project finds their way in the next: the same
 ## Traps
 
 - **Gates run through the package scripts.** A bare `vp lint` stops with "needs the effecttsgo plugin"; `npm run lint` is `house-lint`.
-- **A remark plugin changes the syntax tree in place.** fumadocs writes a page's Markdown from its source and knows an embedded example or card by its node, so a plugin that returns a copy (`{ ...node, children }`) splices the text at the wrong places with no error from the build. `markdownLosses` is the check a project's tests run for it.
+- **A remark plugin changes the syntax tree in place.** fumadocs writes a page's Markdown from its source and knows an embedded example or card by its node, so a plugin that returns a copy (`{ ...node, children }`) splices the text at the wrong places with no error from the build. `markdownLosses` is the check a project's tests run for it. The shell's own is `remarkGlossaryLinks`.
 - **React Router writes route typings** into `.react-router/types/` below a path made of the relative path to its `appDirectory`; with the app in the shell that path can land inside a project's `src/app/`, and React Router has no option to write them elsewhere. `removeLeakedTypings` removes them when a build ends and the root `.gitignore` hides them; a dev server leaves them until its next build, which is why a docs app's `tsconfig.json` excludes `src/app/**/+types`.
 - **The record of a build's sources is read at the build's start** (`sourceRecordPlugin`, first in `docsSiteConfig`'s plugins). Read at the end, a page edited while the build ran would be recorded as built.
 

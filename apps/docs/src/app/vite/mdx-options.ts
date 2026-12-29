@@ -1,15 +1,9 @@
 import { applyMdxPreset } from 'fumadocs-mdx/config';
 
 import { rehypeCellLabels } from '#src/app/vite/cell-labels.ts';
+import { remarkGlossaryLinks } from '#src/app/vite/glossary-links-plugin.ts';
 import { rehypeTableBreaks } from '#src/app/vite/table-breaks.ts';
 import { PACKAGE_MANAGER_TABS } from '#src/shared/model/package-managers.ts';
-
-/**
- * The remark plugins a project adds to fumadocs' own, as `applyMdxPreset` takes them: a function from the plugins so
- * far to the plugins to run. A plugin changes the page's syntax tree in place: one that copies a node garbles the
- * processed Markdown the files for agents and the "Copy Markdown" button serve.
- */
-type RemarkPlugins = NonNullable<NonNullable<Parameters<typeof applyMdxPreset>[0]>['remarkPlugins']>;
 
 /**
  * The `postprocess` option of a project's `defineDocs` collection: the processed Markdown of each page, its embedded
@@ -20,13 +14,13 @@ export const DOCS_POSTPROCESS = {
 };
 
 /**
- * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from
- * the source text, so the project writes those literals and cannot spread options): code blocks
- * highlighted in themes that keep WCAG AA contrast, a `text` block shown as written, an `npm` code
- * block turned into tabs for the package managers, the cells of a table labelled for where it is
- * narrow and their code and names broken where a reader would, and the project's remark plugins.
+ * The `mdxOptions` of a project's `defineDocs` collection (fumadocs-mdx reads `dir` and `async` from the
+ * source text, so the project writes those literals and cannot spread options): code blocks highlighted in
+ * themes that keep WCAG AA contrast, a `text` block shown as written, an `npm` code block turned into tabs for
+ * the package managers, the cells of a table labelled for where it is narrow and their code and names broken
+ * where a reader would, and the project's words linked to its Glossary page where a page first uses them.
  */
-export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
+export const docsMdxOptions = () => {
   return applyMdxPreset({
     rehypeCodeOptions: {
       // The class names a block's language, which `app.css` wraps the long lines of plain text blocks by.
@@ -45,6 +39,9 @@ export const docsMdxOptions = (remarkPlugins: RemarkPlugins) => {
         id: 'package-manager',
       },
     },
-    remarkPlugins,
+    // After fumadocs' own plugins, so that the search index reads the prose before a link splits it.
+    remarkPlugins: (plugins) => {
+      return [...plugins, remarkGlossaryLinks];
+    },
   });
 };
