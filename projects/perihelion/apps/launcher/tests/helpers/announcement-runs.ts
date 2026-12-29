@@ -51,8 +51,9 @@ export const soundsLasting = (words: AnnouncementWords, welcome: Duration.Durati
 
 /**
  * A voice that waits before it says anything, so that what comes meanwhile waits for it, and tells when it is asked.
+ * Once it may go on it gives the sounds it is told to.
  */
-export const heldVoice = Effect.gen(function* () {
+export const heldVoiceOf = Effect.fnUntraced(function* (sounds: (words: AnnouncementWords) => AnnouncementSounds) {
   const goOn = yield* Deferred.make<void>();
   const started = yield* Deferred.make<void>();
 
@@ -63,7 +64,7 @@ export const heldVoice = Effect.gen(function* () {
     yield* Deferred.succeed(started, undefined);
     yield* Deferred.await(goOn);
 
-    return soundsOf(words);
+    return sounds(words);
   });
 
   return {
@@ -72,6 +73,11 @@ export const heldVoice = Effect.gen(function* () {
     started,
   };
 });
+
+/**
+ * Such a voice, whose sounds are short.
+ */
+export const heldVoice = heldVoiceOf(soundsOf);
 
 /**
  * Runs an effect with the announcements of a Launcher whose files are in a folder and whose voice speaks as told: gives

@@ -324,6 +324,7 @@ export const NameTheVoiceCannotSay = meta.story({
     screen: 'an Opening whose name the voice cannot say',
   },
   name: 'Name the voice cannot say',
+  tags: ['picture'],
 });
 
 NameTheVoiceCannotSay.test('fits the smallest window', SMALLEST_WINDOW, fits);

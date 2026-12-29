@@ -1,13 +1,14 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { printedBy } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Fiber, Function, Layer, Option } from 'effect';
+import { Array, Deferred, Duration, Effect, Fiber, Function, Layer, Option } from 'effect';
 import { Digest } from 'effect/crypto';
+import { TestClock } from 'effect/testing';
 
 import { idOf } from '#src/features/announcement/lib/made-announcements.ts';
 import { VoiceFailed } from '#src/features/announcement/model/announcement-failures.ts';
 import { type AnnouncementWords, announcementWords, LONGEST_WELCOME } from '#src/features/announcement/model/announcement.ts';
-import { announced, announcing, artist, heard, heardStates, launcherFolder, soundsLasting, soundsOf } from '#tests/helpers/announcement-runs.ts';
+import { announced, announcing, artist, heard, heardStates, heldVoiceOf, launcherFolder, soundsLasting, soundsOf, TAKEN } from '#tests/helpers/announcement-runs.ts';
 
 /**
  * The generic welcome.
@@ -15,11 +16,32 @@ import { announced, announcing, artist, heard, heardStates, launcherFolder, soun
 const GENERIC = 'Welcome to Perihelion.';
 
 /**
+ * The sounds of a welcome that lasts so long for an artist, and is short for the generic words.
+ */
+const soundsFor = (length: Duration.Duration) => {
+  return (words: AnnouncementWords) => {
+    if (words.welcome === GENERIC) {
+      return soundsOf(words);
+    }
+
+    return soundsLasting(words, length);
+  };
+};
+
+/**
+ * A Show whose Opening ends after a second.
+ */
+const ENDING = {
+  ...TAKEN,
+  over: Effect.sleep(Duration.seconds(1)),
+};
+
+/**
  * A voice whose welcome for an artist lasts so long, and whose generic welcome is short.
  */
 const speakingFor = (length: Duration.Duration) => {
   return (words: AnnouncementWords) => {
-    return Effect.succeed(words.welcome === GENERIC ? soundsOf(words) : soundsLasting(words, length));
+    return Effect.succeed(soundsFor(length)(words));
   };
 };
 
@@ -117,9 +139,35 @@ layer(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, Digest.laye
     });
   });
 
+  it.effect('has the generic words left unspoken where the Opening it stood in for ended meanwhile', () => {
+    return Effect.gen(function* () {
+      const folder = yield* launcherFolder;
+      const { goOn, speak, started } = yield* heldVoiceOf(soundsFor(TOO_LONG));
+
+      const { spoken, value } = yield* announcing(
+        folder,
+        Effect.gen(function* () {
+          const ended = yield* announced(artist('Daft Punk'), ENDING);
+
+          // The voice is at the name as the Opening ends, so the name is made, and nobody wants what would replace it.
+          yield* Deferred.await(started);
+          yield* TestClock.adjust(Duration.seconds(1));
+          yield* Deferred.succeed(goOn, undefined);
+
+          return yield* heard(ended, 'welcome');
+        }),
+        speak,
+      );
+
+      assert.strictEqual(value.status, 404);
+      assert.deepStrictEqual(spoken, ['Please welcome... Daft Punk!']);
+    });
+  });
+
   it.effect('has the generic words spoken once where several names at once are too long', () => {
     return Effect.gen(function* () {
       const folder = yield* launcherFolder;
+      const { goOn, speak, started } = yield* heldVoiceOf(soundsFor(TOO_LONG));
 
       const { spoken, value } = yield* announcing(
         folder,
@@ -137,6 +185,11 @@ layer(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, Digest.laye
             },
           );
 
+          // The voice is still at the first name, so the other two wait before the generic words of any: each of the
+          // three then finds them not kept and waits for a turn to make them.
+          yield* Deferred.await(started);
+          yield* Deferred.succeed(goOn, undefined);
+
           return yield* Effect.forEach(
             ids,
             (id) => {
@@ -147,7 +200,7 @@ layer(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, Digest.laye
             },
           );
         }),
-        speakingFor(TOO_LONG),
+        speak,
       );
 
       assert.deepStrictEqual(
