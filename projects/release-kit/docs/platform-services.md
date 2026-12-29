@@ -22,7 +22,7 @@ A platform that cannot answer now (a 5xx, a 429, a spent rate limit, a network e
 - An upload is sent once too, without the 30 seconds: it fails once no byte has moved for 60 seconds, or once GitHub has not answered 5 minutes after the last one (`github-upload-body.ts`). The file is streamed and digested as it is sent, and an asset GitHub recorded otherwise than it was sent (state, size, or digest where GitHub gives one) is deleted before the upload fails.
 - An asset counts as attached only in the state `uploaded` (`carriesAsset` of `github-records.ts`): an upload that broke off may leave its name behind as `starter`, which the step deletes and uploads again.
 - A command line's `*Unavailable` is retried with `retryTransient(<failure class>)`. A command that has not ended in time, or that a signal ended, fails with a rerun fix rather than an install fix (`git-cli.ts`'s `spawnGit`, over `gitRunWithin` of `@microeinhundert/git`, for git; `runInTerminal` reads the handle's `exitStatus`, since Node fails its `exitCode` where a signal ended the process).
-- A rerun fix is worded for a job. On a person's machine (`run-place.ts`) the services a person's command runs say what to do there instead: `GitHub` through `wordedFor` of `github-rest.ts`, `BuildScripts`, and `Git.workingTree`. A new failure of these names the next step for both.
+- A rerun fix is worded for a job. On a person's machine (`run-place.ts`) the services a person's command runs say what to do there instead: `GitHub` through `wordedFor` of `github-rest.ts`, `BuildScripts`, `Git.workingTree`, and `Npm.addDistTag` where npm asks for a one-time password. A new failure of these names the next step for both.
 
 ## Fakes and the world
 

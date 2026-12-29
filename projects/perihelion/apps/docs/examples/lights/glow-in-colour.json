@@ -1,0 +1,28 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetStrobes",
+  "parameters": {
+    "Command": {
+      "Strobes": [
+        {
+          "Parameters": {
+            "Mode": {
+              "Mode": "Steady"
+            },
+            "Plates": {
+              "Plates": 0.2
+            },
+            "Color": {
+              "Color": {
+                "R": 1,
+                "G": 0.1,
+                "B": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

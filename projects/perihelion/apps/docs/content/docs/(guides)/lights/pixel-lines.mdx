@@ -44,15 +44,49 @@ Send `Source` again to start the Runners over. Leave it out to change only how t
 
 `Source` `Wave` blends from `Color` to `SecondColor` and back over each `Length`:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/draw-a-slow-wave.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="draw-a-slow-wave.ts"'>../../../../examples/client/draw-a-slow-wave.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-pixel-lines --source wave --level 0.05 --color 1,0.1,0 --second-color 0.1,0,0.4 --length 40 --speed 5
 ```
+
+</Tab>
+</Tabs>
 
 ## Program one stretch
 
 `Line` counts from the audience's left, 0 to 6. `From` and `To` are metres from the end over the Stage, up to 87:
 
-<include meta='title="Light 20 metres of one line"'>../../../../examples/requests/set-pixel-lines.json</include>
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-pixel-lines.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="light-a-stretch.ts"'>../../../../examples/client/light-a-stretch.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-pixel-lines --line 3 --from 20 --to 40 --level 0.2 --color 0,0.4,1
+```
+
+</Tab>
+</Tabs>
 
 A line is made of tubes a metre long, and an entry programs whole tubes: those whose middles lie between `From` and `To`. A stretch that holds none is refused.
 
@@ -60,9 +94,25 @@ A line is made of tubes a metre long, and an entry programs whole tubes: those w
 
 `Source` `Screens` lays the LED wall's picture over the hall, from the Stage to the back, and each line shows the part above it. The colours are the picture's. `Level` sets how bright it is here, apart from the wall's own `WallLevel`.
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/carry-the-screens.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="carry-the-screens.ts"'>../../../../examples/client/carry-the-screens.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-pixel-lines --source screens --level 0.2
 ```
+
+</Tab>
+</Tabs>
 
 ## How bright
 
