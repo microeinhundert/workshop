@@ -139,7 +139,7 @@ const settings: AppStartSettings = {
   app: {
     bundle: Option.some('/Applications/Shelf.app'), // none while a developer runs it outside an app
     platform: Platform.make('darwin-arm64'),
-    system: '15.7.2',
+    system: '27.3.1',
     version: VersionNumber.make('1.4.0'),
   },
   folder: '/Users/ada/Library/Application Support/Shelf/shelf',

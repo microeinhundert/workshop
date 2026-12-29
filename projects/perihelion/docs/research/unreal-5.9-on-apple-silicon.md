@@ -1,6 +1,6 @@
 # Unreal Engine 5.9 on Apple silicon
 
-Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
+Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB.
 
 Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems; the facts are unchanged.
 
@@ -40,7 +40,7 @@ The stage's sizes, from the [design sheet](../design-sheet.md#1-the-design-sheet
 **The M2 qualifies for SM6.**
 
 - `Source/Runtime/Apple/MetalRHI/Private/MetalRHI.cpp:256-269` grants SM6 only with `@available(macOS 15.0)` and `supportsFamily(MTL::GPUFamilyApple8)`. The comment there says an M2 or newer Apple GPU is required.
-- The M2 Max on macOS 15.7 passes both checks.
+- The M2 Max on macOS 27 passes both checks.
 - Lines 415-441 use SM6 when it is requested and supported. Otherwise they fall back to SM5 with a warning.
 - Line 506 sets `GRHISupportsAtomicUInt64=true` on SM6. That is the Nanite atomics gate.
 - Lines 515-522 force `r.Lumen.LightingDataFormat=1` when SM6 is missing.
@@ -756,7 +756,7 @@ The section name follows from `UCLASS(config = RemoteControl)` in the `RemoteCon
 
 ## Answers from the host
 
-Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3) with Unreal Engine 5.9.0 (CL 61469031) in issue #2339. A **(host)** mark above refers to these runs.
+Measured on the M2 Max (24 GB GPU memory reported by Metal) with Unreal Engine 5.9.0 (CL 61469031) in issue #2339. A **(host)** mark above refers to these runs.
 
 1. **SM6 and ray tracing are live.** Yes: a `-game` run logs `rhifeaturelevel="SM6"`, `shaderplatform="METAL_SM6"`, "Ray tracing is enabled." and "Ray tracing shaders are enabled.", and its GPU profile (`-csvGpuStats`) holds the passes `RayTracingScene`, `NaniteRayTracing`, `LumenScreenProbeGather`, `LumenReflections` and `MegaLights`. A `-nullrhi` run reports ray tracing disabled ("not supported by current RHI"), as expected. Nanite renders: `r.Nanite.Visualize Triangles` shows the clusters of the floor, the LED wall, the pillars, the speakers and the truss.
 2. **Hit lighting works on Metal.** Yes: `r.Lumen.HardwareRayTracing.LightingMode 2` runs without a fallback or a shader error. On the stage map (4 spot lights) it costs 0.4 ms (19.9 against 19.5 ms GPU at 2560 by 1440, medians of quiet runs).

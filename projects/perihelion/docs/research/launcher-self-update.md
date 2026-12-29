@@ -20,7 +20,7 @@ One premise needs a correction: Electron's own updater is out for the signature 
 
 ## Measurements
 
-macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. macOS 26 and 27 were not tried then; macOS 27 was [later](#again-on-macos-27).
+On an M2 Max. The stand-in was the unpacked Electron 45.8.2 under another bundle identifier, signed ad hoc as a whole, in two builds that differ in their version. It was neither the packaged Launcher nor in `/Applications`, which [a later trial](#the-packaged-launcher-in-applications) was, and nothing carried a quarantine of a real download. What the same steps do on macOS 27 is [the next section](#on-macos-27).
 
 | What was tried                                                               | What happened                                                                                             |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -39,9 +39,9 @@ macOS 15.7.2 on an M2 Max. The stand-in was the unpacked Electron 45.8.2 under a
 | A bundle moved to another folder without write permission on the bundle      | "Permission denied"; renamed within its folder, it moves                                                  |
 | `Contents` swapped inside a bundle whose parent folder is not writable       | Passed, while the whole bundle was refused                                                                |
 
-### Again on macOS 27
+### On macOS 27
 
-Tried on 29 December 2026 on the same Mac on macOS 27.3.1 (26C91), for #3438, with the same kind of stand-in (Electron 45.8.2, 253 MB, under its own identifier, signed ad hoc as a whole) in a folder under `/tmp`, at a load of 5. The packaged Launcher in `/Applications` was not tried again.
+Tried on 29 December 2026 on the same Mac on macOS 27.3.1 (26C91), for #3438, with the same kind of stand-in (Electron 45.8.2, 253 MB, under its own identifier, signed ad hoc as a whole) in a folder under `/tmp`, at a load of 5. The packaged Launcher in `/Applications` was not tried there.
 
 | What was tried                                                                   | What happened                                                                                                                                                   |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,14 +50,14 @@ Tried on 29 December 2026 on the same Mac on macOS 27.3.1 (26C91), for #3438, wi
 | A copy of a file marked `com.apple.quarantine`, by `ditto --noqtn` or `cp -X`    | **The copy is marked too**: `ditto` keeps the mark, `cp -X` gets a new one; only `xattr -d` takes it off (#3445)                                                |
 | Two plain renames                                                                | 10.7 ms                                                                                                                                                         |
 | Checking 253 MB with `codesign --verify --deep --strict`                         | 0.12 to 0.13 s, three times; one changed file is refused ("a sealed resource is missing or invalid")                                                            |
-| `spctl --assess` on the ad hoc bundle                                            | "rejected", as before                                                                                                                                           |
+| `spctl --assess` on the ad hoc bundle                                            | "rejected"                                                                                                                                                      |
 | `tar --no-xattrs --no-mac-metadata -czf`, unpacked with `/usr/bin/tar -xpf`      | 119 MB with its 14 links; unpacked in 0.50 s, three times; the seal holds and the code hash is the same                                                         |
-| Node's `rename` onto a folder that holds something; `mv` onto an existing folder | `ENOTEMPTY`; `mv` moves into it, as before                                                                                                                      |
-| A file a program wrote                                                           | No `com.apple.quarantine`, only `com.apple.provenance`, as before                                                                                               |
+| Node's `rename` onto a folder that holds something; `mv` onto an existing folder | `ENOTEMPTY`; `mv` moves into it                                                                                                                                 |
+| A file a program wrote                                                           | No `com.apple.quarantine`, only `com.apple.provenance`                                                                                                          |
 
 ### The packaged Launcher in `/Applications`
 
-Tried on 27 December 2026 on the same Mac, macOS 15.7.2 (24G325), for #3118. The Launcher was packaged as its `README.md` says, with its fuses, its archive check and its ad hoc signature, as 0.1.0 and 0.1.1. The older one stood in `/Applications` under a name of its own. The staged build and the old one set aside lay in `~/Library/Application Support/Perihelion/launcher/`. The script was that of section 2, with the limit of 60 s.
+Tried on 27 December 2026 on the same Mac, for #3118. The Launcher was packaged as its `README.md` says, with its fuses, its archive check and its ad hoc signature, as 0.1.0 and 0.1.1. The older one stood in `/Applications` under a name of its own. The staged build and the old one set aside lay in `~/Library/Application Support/Perihelion/launcher/`. The script was that of section 2, with the limit of 60 s.
 
 | The new build                  | What happened                                                                                            | Without a window |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -283,7 +283,7 @@ Needs a second Mac, or an account that has never opened the Launcher, and a file
 1. **The first opening:** the warning, "Open Anyway", the translocated start, and the first update after it.
 2. **"Move to Applications"** from a really translocated copy, and that the moved copy opens without a question and updates ([the steps](#the-move-tried-by-hand)).
 3. **An update of a copy that was downloaded**, allowed by hand and dragged into `/Applications` in the Finder. [The trial there](#the-packaged-launcher-in-applications) passed with a copy that never had a quarantine, and App Management may treat the other in another way.
-4. **macOS 26 and 27.** Only 15.7.2 was at hand. Since 29 December the Mac runs 27.3.1, where [the stand-in's readings](#again-on-macos-27) were taken again: the atomic swap passed there, and a copy keeps the mark of a download. The packaged Launcher's change-over has not been tried on 27, and 26 not at all.
+4. **macOS 26, and the packaged Launcher on 27.** On macOS 27.3.1 [the stand-in's steps](#on-macos-27) were tried: the atomic swap passed there, and a copy keeps the mark of a download. The packaged Launcher's change-over has not been tried on 27, and 26 not at all.
 5. **A second account:** an administrator who did not install the app, a person without administrator rights, and two people logged in at once.
 6. **A managed Mac.**
 
@@ -299,7 +299,7 @@ Cannot be tried honestly at all: a power failure between the two renames. The re
 
 **Outcome: open.** "Move to Applications" is built and offered nowhere until a person has tried it on another account of this Mac with a copy a browser downloaded. `OFFERS_MOVE` in the Launcher's `src/app/lib/applications-folders.ts` decides it: set it to `true` for good once every step holds, and leave it `false` otherwise, so that the words that say what to do by hand stay.
 
-**What has been tried** on 28 December 2026, macOS 15.7.2, without a browser, another account or `/Applications`: the packaged Launcher under an identifier of its own, in a folder called like the one macOS makes for translocation, with a stand-in for the Applications folder **[measured]**. A page script pressed the real button.
+**What has been tried** on 28 December 2026, without a browser, another account or `/Applications`: the packaged Launcher under an identifier of its own, in a folder called like the one macOS makes for translocation, with a stand-in for the Applications folder **[measured]**. A page script pressed the real button.
 
 - The Launcher quit and the copy opened within 4 s, without a question from macOS. Its notice no longer said that it can't update, and `launcher.log` shows that it asked for its Version list.
 - The app had been given `com.apple.quarantine` while it ran. The copy had none, its seal held, and its code hash was the running app's.

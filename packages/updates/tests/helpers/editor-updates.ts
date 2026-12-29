@@ -109,7 +109,7 @@ export const freshEditor = Effect.gen(function* () {
     app: {
       bundle: Option.some(path.join(applications, EDITOR.bundle)),
       platform: Platform.make('darwin-arm64'),
-      system: '15.7.2',
+      system: '27.3.1',
       version: RUNNING,
     },
     applications: Option.none(),
