@@ -150,6 +150,17 @@ const TARGETS: readonly ShownExample[] = [
     world: draftedApp([APP_MANUAL]),
   },
   {
+    args: ['job', 'deploy', ...legOf('prod', '@acme/widgets-app')],
+    config: 'targets/files/person.config.ts',
+    environment: {
+      GITHUB_EVENT_NAME: 'workflow_dispatch',
+      RELEASE_KIT_REJECT: APP_VERSION,
+    },
+    file: 'targets/files/given-up.txt',
+    job: 'summary',
+    world: draftedApp([APP_MANUAL]),
+  },
+  {
     args: ['attach', ...PROJECT, APP_VERSION],
     before: buildApp,
     config: 'targets/files/person.config.ts',

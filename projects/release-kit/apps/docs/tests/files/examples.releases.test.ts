@@ -4,7 +4,7 @@ import { Struct } from 'effect';
 
 import { settingsAnswers } from '#tests/helpers/settings-answers.ts';
 import { assertExample, type ShownExample } from '#tests/helpers/shown-example.ts';
-import { allAnswers, awaiting, COMMAND_TIMEOUT, FIRST_CONFIG, legOf, manualRun, movesDistTag, NOTHING_STAGED, PROJECT, released } from '#tests/helpers/widgets-world.ts';
+import { allAnswers, awaiting, COMMAND_TIMEOUT, FIRST_CONFIG, legOf, manualRun, movesDistTag, NOTHING_STAGED, PLAN, PROJECT, released, releasing } from '#tests/helpers/widgets-world.ts';
 
 /**
  * The outputs of a first release and of the days after it.
@@ -83,6 +83,30 @@ const RELEASES: readonly ShownExample[] = [
           },
         });
       },
+    }),
+  },
+  {
+    args: PLAN,
+    config: FIRST_CONFIG,
+    environment: {
+      GITHUB_EVENT_NAME: 'workflow_dispatch',
+      RELEASE_KIT_DRY_RUN: 'true',
+    },
+    file: 'operate/dry-run.txt',
+    job: 'summary',
+    world: releasing,
+  },
+  {
+    args: ['job', 'deploy', ...legOf('prod')],
+    config: FIRST_CONFIG,
+    environment: {
+      GITHUB_EVENT_NAME: 'workflow_dispatch',
+      RELEASE_KIT_REJECT: '@acme/widgets@1.4.0',
+    },
+    file: 'operate/given-up.txt',
+    job: 'summary',
+    world: Struct.assign(awaiting, {
+      npm: NOTHING_STAGED,
     }),
   },
 ];

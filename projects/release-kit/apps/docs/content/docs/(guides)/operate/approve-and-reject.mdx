@@ -47,7 +47,13 @@ Once npm has published a version, you can no longer reject it:
 
 ### If you rejected it on npmjs.com
 
-GitHub does not know about it yet. In the **Actions** tab, run your release workflow with `reject` set to `@acme/widgets@1.4.0` and every other input empty. The run records the rejection and deletes the draft. It refuses a version npm still holds.
+GitHub does not know about it yet. In the **Actions** tab, run your release workflow with `reject` set to `@acme/widgets@1.4.0` and every other input empty. The run records the rejection and deletes the draft:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/operate/given-up.txt
+</include>
+
+It refuses a version npm still holds.
 
 ## Who approves what
 

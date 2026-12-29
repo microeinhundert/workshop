@@ -100,4 +100,10 @@ While the release is a draft, you can give it up:
 - **Files alone**: in the **Actions** tab, run your release workflow on the default branch with `reject` set to `@acme/widgets-app@1.4.0` and every other input empty.
 - **Beside an npm package**: [reject the version](/docs/operate/approve-and-reject#reject-a-version). That gives up both. Once npm has published the version, only attaching the missing file is left.
 
+The run says what is gone:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/targets/files/given-up.txt
+</include>
+
 A version whose files the workflow builds beside a [website](/docs/targets/files#attach-files-beside-a-website) waits for nobody, so there is nothing to give up.
