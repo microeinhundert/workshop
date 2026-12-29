@@ -1,20 +1,14 @@
 #include "Misc/AutomationTest.h"
 
-#include "Audio.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
-#include "HAL/PlatformProcess.h"
 #include "HttpManager.h"
 #include "HttpModule.h"
-#include "HttpPath.h"
-#include "HttpServerModule.h"
-#include "HttpServerRequest.h"
-#include "HttpServerResponse.h"
-#include "IHttpRouter.h"
 
 #include "HallSound/AnnouncementFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "RenderedSound.h"
+#include "StandInLauncher.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -37,42 +31,7 @@ FString Id = TEXT("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abc
 /**
  * What answers in the Launcher's place, while a test runs.
  */
-TSharedPtr<IHttpRouter> Router;
-
-/**
- * What a request asks it, by its handle.
- */
-TArray<FHttpRouteHandle> Routes;
-
-/**
- * Serves bytes at a path, with a code of its own and, where it sends the client on, the address to go to.
- */
-void Serve(const FString& Path, const TArray<uint8>& Bytes, const EHttpServerResponseCodes Code = EHttpServerResponseCodes::Ok, const FString& Location = FString())
-{
-	Routes.Add(Router->BindRoute(FHttpPath(Path), EHttpServerRequestVerbs::VERB_GET, FHttpRequestHandler::CreateLambda([Bytes, Code, Location](const FHttpServerRequest&, const FHttpResultCallback& OnComplete) {
-		TUniquePtr<FHttpServerResponse> Response = FHttpServerResponse::Create(TArray<uint8>(Bytes), TEXT("audio/wav"));
-		Response->Code = Code;
-
-		if (!Location.IsEmpty())
-		{
-			Response->Headers.Add(TEXT("Location"), {Location});
-		}
-
-		OnComplete(MoveTemp(Response));
-
-		return true;
-	})));
-}
-
-/**
- * Takes what is asked at a path and never answers it, as a voice that is still speaking does for a while.
- */
-void ServeNothing(const FString& Path)
-{
-	Routes.Add(Router->BindRoute(FHttpPath(Path), EHttpServerRequestVerbs::VERB_GET, FHttpRequestHandler::CreateLambda([](const FHttpServerRequest&, const FHttpResultCallback&) {
-		return true;
-	})));
-}
+TUniquePtr<Perihelion::FStandInLauncher> Launcher;
 
 /**
  * The path the ID's greeting is asked for at.
@@ -87,17 +46,7 @@ FString GreetingPath() const
  */
 static TArray<uint8> VoiceFile()
 {
-	TArray<int16> Voice;
-
-	for (int32 Frame = 0; Frame < 12000; ++Frame)
-	{
-		Voice.Add(static_cast<int16>(12000.0 * FMath::Sin(UE_DOUBLE_TWO_PI * 300.0 * Frame / 24000.0)));
-	}
-
-	TArray<uint8> File;
-	SerializeWaveFile(File, reinterpret_cast<const uint8*>(Voice.GetData()), static_cast<int32>(Voice.NumBytes()), 1, 24000);
-
-	return File;
+	return Perihelion::FStandInLauncher::Tone(300.0, 0.5);
 }
 
 /**
@@ -111,24 +60,11 @@ TOptional<Perihelion::AnnouncementFetch::FOutcome> Fetched(const FString& Asked,
 	const AnnouncementFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Asked, Part, [&Outcome](AnnouncementFetch::FOutcome&& Got) {
 		Outcome.Emplace(MoveTemp(Got));
 	});
-	Wait([&Outcome]() {
+	Perihelion::FStandInLauncher::Work([&Outcome]() {
 		return Outcome.IsSet();
 	});
 
 	return Outcome;
-}
-
-/**
- * Has the server and the client work until something holds, or for five seconds.
- */
-static void Wait(const TFunctionRef<bool()>& IsDone)
-{
-	for (int32 Tick = 0; Tick < 1000 && !IsDone(); ++Tick)
-	{
-		FHttpServerModule::Get().Tick(0.01f);
-		FHttpModule::Get().GetHttpManager().Tick(0.01f);
-		FPlatformProcess::Sleep(0.005f);
-	}
 }
 
 END_DEFINE_SPEC(FAnnouncementFetchSpec)
@@ -162,23 +98,16 @@ void FAnnouncementFetchSpec::Define()
 
 	Describe(TEXT("from a server on the loopback address"), [this]() {
 		BeforeEach([this]() {
-			Router = FHttpServerModule::Get().StartListener(++Port);
-			TestTrue(TEXT("It listens"), Router.IsValid());
+			Launcher = MakeUnique<FStandInLauncher>(++Port);
+			TestTrue(TEXT("It listens"), Launcher->Listens());
 		});
 
 		AfterEach([this]() {
-			for (const FHttpRouteHandle& Route : Routes)
-			{
-				Router->UnbindRoute(Route);
-			}
-
-			Routes.Reset();
-			Router.Reset();
-			FHttpServerModule::Get().StopListener(Port);
+			Launcher.Reset();
 		});
 
 		It(TEXT("plays what it fetched, which is no asset"), [this]() {
-			Serve(GreetingPath(), VoiceFile());
+			Launcher->Serve(GreetingPath(), VoiceFile());
 			TOptional<AnnouncementFetch::FOutcome> Outcome = Fetched(Id, EPart::Greeting);
 
 			if (!TestTrue(TEXT("It came"), Outcome && Outcome->HasValue()))
@@ -202,7 +131,7 @@ void FAnnouncementFetchSpec::Define()
 		});
 
 		It(TEXT("says why there is none where the server has none, or serves something else"), [this]() {
-			Serve(GreetingPath(), {'<', 'h', 't', 'm', 'l', '>'});
+			Launcher->Serve(GreetingPath(), {'<', 'h', 't', 'm', 'l', '>'});
 			const TOptional<AnnouncementFetch::FOutcome> Page = Fetched(Id, EPart::Greeting);
 			const TOptional<AnnouncementFetch::FOutcome> Missing = Fetched(Id, EPart::Welcome);
 			const TOptional<AnnouncementFetch::FOutcome> Refused = Fetched(TEXT("../greeting"), EPart::Greeting);
@@ -215,7 +144,7 @@ void FAnnouncementFetchSpec::Define()
 		It(TEXT("stops a body that is longer than the longest sound's file where it passes that"), [this]() {
 			TArray<uint8> Long = VoiceFile();
 			Long.AddZeroed(SoundClips::LongestWavBytes + 4 * 1024 * 1024 - Long.Num());
-			Serve(GreetingPath(), Long);
+			Launcher->Serve(GreetingPath(), Long);
 			const TOptional<AnnouncementFetch::FOutcome> Outcome = Fetched(Id, EPart::Greeting);
 
 			if (TestTrue(TEXT("It ends in an error"), Outcome && Outcome->HasError()))
@@ -225,8 +154,8 @@ void FAnnouncementFetchSpec::Define()
 		});
 
 		It(TEXT("hands nothing over of a fetch that was let go, or that another took the place of"), [this]() {
-			Serve(GreetingPath(), VoiceFile());
-			Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile());
+			Launcher->Serve(GreetingPath(), VoiceFile());
+			Launcher->Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile());
 			TArray<FString> Came;
 
 			/**
@@ -245,12 +174,12 @@ void FAnnouncementFetchSpec::Define()
 			// A show that is started twice asks twice, into the same place.
 			AnnouncementFetch::FFetch Held = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, Noting(TEXT("first")));
 			Held = AnnouncementFetch::Fetch(Port, Id, EPart::Welcome, Noting(TEXT("second")));
-			Wait([&Came]() {
+			FStandInLauncher::Work([&Came]() {
 				return Came.Contains(TEXT("second"));
 			});
 			// Long enough for an answer to the others to have come too.
 			int32 Ticks = 0;
-			Wait([&Ticks]() {
+			FStandInLauncher::Work([&Ticks]() {
 				return ++Ticks > 60;
 			});
 
@@ -258,7 +187,7 @@ void FAnnouncementFetchSpec::Define()
 		});
 
 		It(TEXT("ends the request of a fetch that was let go, though nothing has answered it"), [this]() {
-			ServeNothing(GreetingPath());
+			Launcher->Hold(GreetingPath());
 			TArray<FHttpRequestRef> Asked;
 			FHttpManager& Manager = FHttpModule::Get().GetHttpManager();
 			const FDelegateHandle Noting = Manager.OnRequestAdded().AddLambda([&Asked](const FHttpRequestRef& Request) {
@@ -277,7 +206,7 @@ void FAnnouncementFetchSpec::Define()
 			}
 
 			// Without an answer a request that nobody ended is under way until its time is up, 20 seconds on.
-			Wait([&Asked]() {
+			FStandInLauncher::Work([&Asked]() {
 				return Asked[0]->GetStatus() != EHttpRequestStatus::Processing;
 			});
 
@@ -286,9 +215,9 @@ void FAnnouncementFetchSpec::Define()
 		});
 
 		It(TEXT("refuses a sound it is sent on to, and one that comes with an error"), [this]() {
-			Serve(TEXT("/elsewhere.wav"), VoiceFile());
-			Serve(GreetingPath(), {}, EHttpServerResponseCodes::Redirect, FString::Printf(TEXT("http://127.0.0.1:%d/elsewhere.wav"), Port));
-			Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile(), EHttpServerResponseCodes::NotFound);
+			Launcher->Serve(TEXT("/elsewhere.wav"), VoiceFile());
+			Launcher->Serve(GreetingPath(), {}, EHttpServerResponseCodes::Redirect, FString::Printf(TEXT("http://127.0.0.1:%d/elsewhere.wav"), Port));
+			Launcher->Serve(FString::Printf(TEXT("/%s/welcome.wav"), *Id), VoiceFile(), EHttpServerResponseCodes::NotFound);
 			const TOptional<AnnouncementFetch::FOutcome> SentOn = Fetched(Id, EPart::Greeting);
 			const TOptional<AnnouncementFetch::FOutcome> Missing = Fetched(Id, EPart::Welcome);
 

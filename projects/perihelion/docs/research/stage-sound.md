@@ -76,6 +76,12 @@ The engine starts a sound at the next update of the audio thread and mixes it fr
 - The audio thread is suspended while the device lives (`FAudioThreadSuspendContext`), so its commands run at once and two runs give the same samples.
 - The main submix records between a start and a stop; the harness records each block by itself and checks that it got the whole of it.
 
+## A sound that comes while a run plays
+
+- **A run goes on under a cue that is laid over it.** The order to the rendering thread carries the run's own number and a sheet made of the one it plays (`FSoundCueSheet::With`): what both hold is the same clip, so the thread goes on at the frame it stood at, without the fade a new run starts with. **Measured:** what is heard until the new cue starts is sample for sample what plays without it, and the cue starts within two blocks of its moment.
+- **The rendering thread is ahead of what it last said.** A cue is laid over only where it starts a quarter of a second or more after the moment the thread last reported (`UPerihelionHallSoundComponent::Reachable`); a closer one would start cut. The quarter is a margin against the blocks rendered since, of up to 1,024 frames each, and is not measured on a loudspeaker.
+- **A check hears a voice as a difference.** `Perihelion.OpeningVoice` renders the same show with an announcement and without one; the device gives the same samples for the same show, so what differs is the voice alone, with the hall's answer. **Measured:** a stand-in greeting starts with the light at beat 28 within a frame of the picture, at -21 dB of full scale at the Floor View for a tone of -15 dB, and 0.2 s after its end the hall answers 19 dB under it.
+
 ## A sound over HTTP
 
 - **The engine's client follows a redirection by itself and cannot be told not to.** **Read:** on the Mac a request is an `NSURLSession` task (`<R>/Online/HTTP/Private/Apple/AppleHttp.cpp`). The session's delegate has no `URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:`, which is where a redirection is refused, the interface has no option for it (`HttpRequestOptions` holds the request's mode alone), and the session is the module's own.

@@ -18,9 +18,15 @@ namespace Perihelion
 		constexpr double LongestWait = 0.1;
 	}
 
-	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, const TConstArrayView<FSoundCue> Cues) : Sound(&Sound)
+	FSoundConductor::FSoundConductor(UPerihelionHallSoundComponent& Sound, const TConstArrayView<FSoundCue> Cues, const TOptional<int32> Port) : Sound(&Sound), Voice(Port)
 	{
 		Sound.Lay(Cues);
+	}
+
+	void FSoundConductor::Announce(const FStringView Id)
+	{
+		Voice.Announce(Id);
+		bIsAnnounced = true;
 	}
 
 	double FSoundConductor::Follow(const FDesk& Desk, const double WorldSeconds)
@@ -42,10 +48,31 @@ namespace Perihelion
 			State.Emplace<FSilent>();
 		}
 
+		if (bHasJumped)
+		{
+			// What was spoken in the show before is not heard in this one, and no skip or jump is survived by a voice.
+			Sound->Lift();
+
+			if (!bIsAnnounced)
+			{
+				Voice.Drop();
+			}
+		}
+
+		bIsAnnounced = false;
+
 		if (State.IsType<FSilent>() && bIsMoving && Moment.OpeningSeconds)
 		{
 			Sound->Play(Moment.Position());
 			State.Emplace<FWaiting>();
+		}
+
+		if (Moment.OpeningSeconds)
+		{
+			if (const TArray<FSoundCue> Spoken = Voice.Due(Sound->Reachable().Get(Moment.Position())); !Spoken.IsEmpty())
+			{
+				Sound->LayOver(Spoken);
+			}
 		}
 
 		const bool bIsFollowed = State.IsType<FWaiting>() || State.IsType<FHeard>();

@@ -20,6 +20,7 @@
 
 #include "Capture/RenderedSize.h"
 #include "Hall/WorkingLightPart.h"
+#include "HallSound/AnnouncementFetch.h"
 #include "HallSound/HallSoundComponent.h"
 #include "HallSound/OpeningCues.h"
 #include "HallSound/SoundConductor.h"
@@ -385,6 +386,11 @@ void APerihelionStage::StartOpening(const double From, const FStringView Artist,
 	}
 
 	Desk->StartShow(FShowMoment{.OpeningSeconds = 0.0}.At(From), MoveTemp(Name), Announcement);
+
+	if (Conductor && !Announcement.IsEmpty())
+	{
+		Conductor->Announce(Announcement);
+	}
 }
 
 void APerihelionStage::OpenSound()
@@ -400,7 +406,7 @@ void APerihelionStage::OpenSound()
 	Sound->SetupAttachment(GetRootComponent());
 	Sound->RegisterComponent();
 	Sound->Open();
-	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load());
+	Conductor = MakeShared<FSoundConductor>(*Sound, OpeningCues::Load(), AnnouncementFetch::Port());
 }
 
 void APerihelionStage::LetNameLand()

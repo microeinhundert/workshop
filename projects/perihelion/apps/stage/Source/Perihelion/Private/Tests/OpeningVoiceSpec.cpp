@@ -1,0 +1,546 @@
+#include "Misc/AutomationTest.h"
+
+#include "Engine/World.h"
+#include "HAL/PlatformMisc.h"
+
+#include "HallSound/AnnouncementFetch.h"
+#include "HallSound/OpeningVoice.h"
+#include "PerihelionStage.h"
+#include "RenderedSound.h"
+#include "Score/Opening.h"
+#include "StandInLauncher.h"
+
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+
+/**
+ * The voice in the hall: what a stage speaks of an announcement the Launcher serves, heard as the difference between
+ * the same show rendered with the announcement and without it, which is the voice alone, with the hall's answer.
+ */
+BEGIN_DEFINE_SPEC(FOpeningVoiceSpec, "Perihelion.OpeningVoice", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * How many frames of sound a second holds.
+ */
+static constexpr int32 Rate = Perihelion::FRenderedSound::SampleRate;
+
+/**
+ * Where the light stood as a frame of sound began to be rendered.
+ */
+struct FLight
+{
+	/**
+	 * The frame of sound.
+	 */
+	int32 Frame = 0;
+
+	/**
+	 * How long the opening has played, seconds.
+	 */
+	double Seconds = 0.0;
+
+	/**
+	 * Whether two are the same.
+	 */
+	bool operator==(const FLight& Other) const = default;
+};
+
+/**
+ * A show as it was heard and seen.
+ */
+struct FPlayed
+{
+	/**
+	 * The samples, the left and the right of each frame side by side.
+	 */
+	TArray<float> Samples;
+
+	/**
+	 * Where the light stood, picture by picture.
+	 */
+	TArray<FLight> Lights;
+
+	/**
+	 * The first frame of sound from one on at which the opening has played for some seconds.
+	 */
+	int32 FrameAt(const double Seconds, const int32 From = 0) const
+	{
+		const FLight* const Light = Lights.FindByPredicate([Seconds, From](const FLight& Seen) {
+			return Seen.Frame >= From && Seen.Seconds >= Seconds;
+		});
+
+		return Light ? Light->Frame : Samples.Num() / 2;
+	}
+
+	/**
+	 * How long the opening had played as a frame of sound was heard, seconds.
+	 */
+	double LightAt(const int32 Frame) const
+	{
+		const FLight* const Light = Lights.FindByPredicate([Frame](const FLight& Seen) {
+			return Seen.Frame >= Frame;
+		});
+
+		return Light ? Light->Seconds : -1.0;
+	}
+
+	/**
+	 * What this has that another show, played alike, has not.
+	 */
+	TArray<float> Over(const FPlayed& Plain) const
+	{
+		TArray<float> Difference;
+
+		for (int32 Sample = 0; Sample < FMath::Min(Samples.Num(), Plain.Samples.Num()); ++Sample)
+		{
+			Difference.Add(Samples[Sample] - Plain.Samples[Sample]);
+		}
+
+		return Difference;
+	}
+};
+
+/**
+ * The port a test serves on: each its own, since the system holds one back for a while after its use.
+ */
+int32 Port = 47960;
+
+/**
+ * An announcement's ID, as the Launcher makes them.
+ */
+const FString Id = TEXT("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
+/**
+ * Another announcement's.
+ */
+const FString Second = TEXT("fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210");
+
+/**
+ * What answers in the Launcher's place, while a test runs.
+ */
+TUniquePtr<Perihelion::FStandInLauncher> Launcher;
+
+/**
+ * The world and its sound, while a show plays.
+ */
+TUniquePtr<Perihelion::FRenderedSound> Rendered;
+
+/**
+ * The stage in it.
+ */
+APerihelionStage* Stage = nullptr;
+
+/**
+ * Where the light stood in the show that plays.
+ */
+TArray<FLight> Lights;
+
+/**
+ * The opening without an announcement, from its start until the hall has rung out, which every test hears the same.
+ */
+TOptional<FPlayed> Unannounced;
+
+/**
+ * The path a part of an announcement is asked for at.
+ */
+static FString PathOf(const FString& Announcement, const Perihelion::AnnouncementFetch::EPart Part)
+{
+	return FString::Printf(TEXT("/%s/%s.wav"), *Announcement, Part == Perihelion::AnnouncementFetch::EPart::Greeting ? TEXT("greeting") : TEXT("welcome"));
+}
+
+/**
+ * Makes a world with a stage in it that a Launcher has started.
+ */
+void Open()
+{
+	Rendered = MakeUnique<Perihelion::FRenderedSound>();
+	Rendered->AddPlayer();
+	Stage = Rendered->World().SpawnActor<APerihelionStage>();
+	Stage->DispatchBeginPlay();
+	Lights.Reset();
+}
+
+/**
+ * Ends the world, and gives what was heard and seen in it.
+ */
+FPlayed Close()
+{
+	FPlayed Played{.Samples = TArray<float>(Rendered->Samples()), .Lights = Lights};
+	Stage->Destroy();
+	Stage = nullptr;
+	Rendered.Reset();
+
+	return Played;
+}
+
+/**
+ * Starts a show with its opening, announced or not.
+ */
+void Start(const FString& Announcement) const
+{
+	Stage->StartShow({.bHasOpening = true, .Announcement = Announcement.IsEmpty() ? TOptional<FString>() : Announcement});
+}
+
+/**
+ * Has the stand-in and the stage's requests work until so many requests have ended, and what they ended in is with
+ * the stage.
+ */
+void Settle(const int32 Requests) const
+{
+	Perihelion::FStandInLauncher::Work([this, Requests]() {
+		return Launcher->Ended() >= Requests;
+	});
+
+	for (int32 Turn = 0; Turn < 3; ++Turn)
+	{
+		Perihelion::FStandInLauncher::Turn();
+	}
+}
+
+/**
+ * Plays the stage on.
+ */
+void Run(const double Seconds)
+{
+	Rendered->Run(Seconds, [this](const double Frame) {
+		Perihelion::FStandInLauncher::Turn();
+		Stage->Tick(static_cast<float>(Frame));
+		Lights.Add({.Frame = Rendered->Rendered(), .Seconds = Perihelion::Opening::LengthSeconds - Stage->GetState().OpeningSecondsLeft});
+	});
+}
+
+/**
+ * How long a whole opening is played for, seconds: until the hall has rung out.
+ */
+static constexpr double WholeSeconds = Perihelion::Opening::LengthSeconds + 6.0;
+
+/**
+ * Plays a whole opening, announced or not, with so many requests ending as it starts.
+ */
+FPlayed Whole(const FString& Announcement, const int32 Requests)
+{
+	Open();
+	Start(Announcement);
+	Settle(Requests);
+	Run(WholeSeconds);
+
+	return Close();
+}
+
+/**
+ * The opening without an announcement, played once for all tests.
+ */
+const FPlayed& PlainOpening()
+{
+	if (!Unannounced)
+	{
+		Unannounced = Whole(FString(), 0);
+	}
+
+	return *Unannounced;
+}
+
+/**
+ * Checks that a tone starts with the light at a moment of the opening, within a frame of the picture, after silence,
+ * and has its pitch. Gives the frame of sound it starts at.
+ */
+int32 TestSpoken(const TCHAR* const What, const FPlayed& Played, const TConstArrayView<float> Voice, const double Moment, const double Pitch)
+{
+	using namespace Perihelion;
+
+	const int32 Due = Played.FrameAt(Moment);
+	const float Before = SoundSamples::Peak(Voice, Due - Rate / 5, Due - Rate / 50);
+	const TOptional<int32> First = SoundSamples::FirstLouder(Voice, FMath::Max(4.0f * Before, 0.01f), Due - Rate / 5);
+
+	if (!TestTrue(FString::Printf(TEXT("%s is heard"), What), First.IsSet()))
+	{
+		return Due;
+	}
+
+	TestEqual(FString::Printf(TEXT("%s: where the light stands as it starts, seconds"), What), Played.LightAt(*First), Moment, FRenderedSound::FrameSeconds);
+	TestEqual(FString::Printf(TEXT("%s: its pitch, Hz"), What), SoundSamples::Pitch(Voice, *First, *First + Rate / 5), Pitch, 0.05 * Pitch);
+
+	return *First;
+}
+
+/**
+ * Plays an opening whose greeting comes only some seconds after its moment, or before it, and whose welcome is there
+ * from the start. Checks that the welcome is spoken, and nothing before it.
+ */
+void TestGreetingLeftOut(const double After)
+{
+	using namespace Perihelion;
+	using AnnouncementFetch::EPart;
+
+	Launcher->Hold(PathOf(Id, EPart::Greeting));
+	Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, 0.5));
+	Open();
+	Start(Id);
+	Settle(1);
+	Run(FOpeningVoice::MomentOf(EPart::Greeting) + After);
+	Launcher->Answer(FStandInLauncher::Tone(440.0, 0.5));
+	Settle(2);
+	Run(WholeSeconds - FOpeningVoice::MomentOf(EPart::Greeting) - After);
+	const FPlayed Announced = Close();
+	const TArray<float> Voice = Announced.Over(PlainOpening());
+
+	const int32 Welcome = TestSpoken(TEXT("The welcome"), Announced, Voice, FOpeningVoice::MomentOf(EPart::Welcome), 660.0);
+	TestEqual(TEXT("Nothing is spoken before the welcome"), SoundSamples::Peak(Voice, 0, Welcome - Rate / 100), 0.0f);
+}
+
+END_DEFINE_SPEC(FOpeningVoiceSpec)
+
+void FOpeningVoiceSpec::Define()
+{
+	using namespace Perihelion;
+	using AnnouncementFetch::EPart;
+
+	BeforeEach([this]() {
+		Launcher = MakeUnique<FStandInLauncher>(++Port);
+		TestTrue(TEXT("It listens"), Launcher->Listens());
+		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, *FString::FromInt(Port));
+	});
+
+	AfterEach([this]() {
+		if (Stage)
+		{
+			Close();
+		}
+
+		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, TEXT(""));
+		Launcher.Reset();
+	});
+
+	It(TEXT("speaks the greeting and the welcome at their beats, from the PA, into the hall"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 0.5));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, 0.5));
+		const FPlayed Announced = Whole(Id, 2);
+		const TArray<float> Voice = Announced.Over(PlainOpening());
+
+		TestTrue(TEXT("The light moves as it does without a voice"), Announced.Lights == PlainOpening().Lights);
+		const int32 Greeting = TestSpoken(TEXT("The greeting"), Announced, Voice, FOpeningVoice::MomentOf(EPart::Greeting), 440.0);
+		TestSpoken(TEXT("The welcome"), Announced, Voice, FOpeningVoice::MomentOf(EPart::Welcome), 660.0);
+		TestEqual(TEXT("Nothing is spoken before the greeting"), SoundSamples::Peak(Voice, 0, Greeting - Rate / 100), 0.0f);
+
+		const double Spoken = SoundSamples::Decibels(Voice, Greeting + Rate / 10, Greeting + 4 * Rate / 10);
+		const double Answered = SoundSamples::Decibels(Voice, Greeting + 7 * Rate / 10, Greeting + 8 * Rate / 10);
+		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale; 0.2 s after its end the hall answers at %.1f dB"), Spoken, Answered));
+		TestTrue(TEXT("It is heard well"), Spoken > -30.0);
+		TestTrue(TEXT("The hall answers it, under it"), Answered < Spoken - 6.0 && Answered > Spoken - 30.0);
+	});
+
+	It(TEXT("is the same with softened flashes"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 0.5));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, 0.5));
+		const FPlayed Full = Whole(Id, 2);
+		Open();
+		Stage->SetFlashes({.bAreSoftened = true});
+		Start(Id);
+		Settle(4);
+		Run(WholeSeconds);
+		const FPlayed Softened = Close();
+
+		TestTrue(TEXT("Every sample"), Softened.Samples == Full.Samples);
+	});
+
+	It(TEXT("leaves out a part that comes after its moment, speaks the other, and says so once"), [this]() {
+		AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it was not there in time"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		TestGreetingLeftOut(0.3);
+	});
+
+	It(TEXT("leaves out a part that comes too shortly before its moment to be spoken from its start, and says so once"), [this]() {
+		AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it was not there in time"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		TestGreetingLeftOut(-0.1);
+	});
+
+	It(TEXT("leaves out a part the Launcher refuses and one that is no sound, and the opening is as long as ever"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), {}, EHttpServerResponseCodes::NotFound);
+		Launcher->Serve(PathOf(Id, EPart::Welcome), {'<', 'h', 't', 'm', 'l', '>'});
+		AddExpectedMessagePlain(TEXT("without the greeting of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		const FPlayed Announced = Whole(Id, 2);
+
+		TestTrue(TEXT("The light moves as it does without a voice"), Announced.Lights == PlainOpening().Lights);
+		TestEqual(TEXT("How long the opening takes, seconds"), static_cast<double>(Announced.FrameAt(Opening::LengthSeconds)) / Rate, Opening::LengthSeconds, 0.1);
+		TestTrue(TEXT("Every sample is as without a voice"), Announced.Samples == PlainOpening().Samples);
+	});
+
+	It(TEXT("never waits for a part that does not come, and says once that it did not"), [this]() {
+		Launcher->Hold(PathOf(Id, EPart::Greeting));
+		Launcher->Hold(PathOf(Id, EPart::Welcome));
+		AddExpectedMessagePlain(TEXT("without the greeting of its announcement: it was not there in time"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement: it was not there in time"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		const FPlayed Announced = Whole(Id, 0);
+
+		TestTrue(TEXT("The light moves as it does without a voice"), Announced.Lights == PlainOpening().Lights);
+		TestTrue(TEXT("Every sample is as without a voice"), Announced.Samples == PlainOpening().Samples);
+	});
+
+	It(TEXT("speaks nothing where no Launcher started the stage, and says so"), [this]() {
+		FPlatformMisc::SetEnvironmentVar(AnnouncementFetch::PortVariable, TEXT(""));
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 0.5));
+		AddExpectedMessagePlain(TEXT("no Launcher has told the stage where to ask"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		const FPlayed Announced = Whole(Id, 0);
+
+		TestTrue(TEXT("Every sample is as without a voice"), Announced.Samples == PlainOpening().Samples);
+	});
+
+	It(TEXT("speaks nothing of an earlier show's announcement in a show that is started over it"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 2.0));
+		Launcher->Hold(PathOf(Id, EPart::Welcome));
+
+		/**
+		 * Plays a show into its greeting, starts another without an announcement, and has the first one's welcome
+		 * come only then. Gives the frame of sound the other started at, too.
+		 */
+		const auto Twice = [this](const FString& First) {
+			Open();
+			Start(First);
+			Settle(First.IsEmpty() ? 0 : 1);
+			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.3);
+			const int32 Again = Rendered->Rendered();
+			Start(FString());
+			Run(1.0);
+			Launcher->Answer(FStandInLauncher::Tone(660.0, 0.5));
+			Settle(First.IsEmpty() ? 0 : 2);
+			Run(Opening::LengthSeconds);
+
+			return MakeTuple(Close(), Again);
+		};
+
+		const TTuple<FPlayed, int32> Announced = Twice(Id);
+		const TArray<float> Voice = Announced.Key.Over(Twice(FString()).Key);
+		const int32 Again = Announced.Value;
+		const double Spoken = SoundSamples::Decibels(Voice, Again - Rate / 5, Again - Rate / 50);
+		const int32 Greeting = Announced.Key.FrameAt(FOpeningVoice::MomentOf(EPart::Greeting), Again + Rate);
+		AddInfo(FString::Printf(TEXT("The first greeting is heard at %.1f dB of full scale"), Spoken));
+
+		TestTrue(TEXT("The first show's greeting is heard until the second starts"), Spoken > -30.0);
+		TestTrue(TEXT("It ends without a click"), SoundSamples::LargestStep(Voice, Again - Rate / 100, Again + Rate / 10) <= 1.5f * SoundSamples::LargestStep(Voice, Again - Rate / 5, Again - Rate / 100));
+		TestTrue(TEXT("Only the hall is heard of it then"), SoundSamples::Decibels(Voice, Again + Rate / 5, Again + 3 * Rate / 10) < Spoken - 6.0);
+		TestTrue(TEXT("The second show's greeting comes"), Greeting > Again + 10 * Rate && Greeting < Voice.Num() / 2);
+		TestTrue(TEXT("Nothing is spoken in the second show"), SoundSamples::Decibels(Voice, Greeting - Rate / 10, Voice.Num() / 2) < Spoken - 60.0);
+	});
+
+	It(TEXT("speaks a second show's own announcement alone"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 2.0));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), FStandInLauncher::Tone(660.0, 2.0));
+		Launcher->Serve(PathOf(Second, EPart::Greeting), FStandInLauncher::Tone(880.0, 0.2));
+		Launcher->Serve(PathOf(Second, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+
+		/**
+		 * Plays a show into its greeting, and then another to its welcome's end. Gives the frame of sound the other
+		 * started at, too.
+		 */
+		const auto Twice = [this](const FString& First, const FString& Then) {
+			Open();
+			Start(First);
+			Settle(First.IsEmpty() ? 0 : 2);
+			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.3);
+			const int32 Again = Rendered->Rendered();
+			Start(Then);
+			Settle(Then.IsEmpty() ? 0 : 4);
+			Run(FOpeningVoice::MomentOf(EPart::Welcome) + 3.0);
+
+			return MakeTuple(Close(), Again);
+		};
+
+		const TTuple<FPlayed, int32> Announced = Twice(Id, Second);
+		const TArray<float> Voice = Announced.Key.Over(Twice(FString(), FString()).Key);
+		const int32 Again = Announced.Value;
+		const int32 Due = Announced.Key.FrameAt(FOpeningVoice::MomentOf(EPart::Greeting), Again + Rate);
+		const TOptional<int32> First = SoundSamples::FirstLouder(Voice, 0.01f, Due - Rate / 5);
+
+		if (!TestTrue(TEXT("The second greeting is heard"), First.IsSet()))
+		{
+			return;
+		}
+
+		const double Spoken = SoundSamples::Decibels(Voice, *First, *First + Rate / 5);
+		const int32 Welcome = Announced.Key.FrameAt(FOpeningVoice::MomentOf(EPart::Welcome), Again + Rate);
+		TestEqual(TEXT("Where the light stands as it starts, seconds"), Announced.Key.LightAt(*First), FOpeningVoice::MomentOf(EPart::Greeting), FRenderedSound::FrameSeconds);
+		TestEqual(TEXT("Its pitch is the second announcement's, Hz"), SoundSamples::Pitch(Voice, *First, *First + Rate / 5), 880.0, 44.0);
+		TestTrue(TEXT("It ends where the second's does, well before the first's would"), SoundSamples::Decibels(Voice, *First + 9 * Rate / 10, *First + 12 * Rate / 10) < Spoken - 12.0);
+		TestTrue(TEXT("No welcome is spoken, as the second has none"), SoundSamples::Decibels(Voice, Welcome + Rate / 10, Welcome + Rate) < Spoken - 30.0);
+	});
+
+	It(TEXT("ends with a skip, without a click, and speaks nothing after"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 2.0));
+		Launcher->Hold(PathOf(Id, EPart::Welcome));
+
+		/**
+		 * Plays a show into its greeting, skips the rest, and has the welcome come only then. Gives the frame of
+		 * sound of the skip, too.
+		 */
+		const auto Skipped = [this](const FString& Announcement) {
+			Open();
+			Start(Announcement);
+			Settle(Announcement.IsEmpty() ? 0 : 1);
+			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.5);
+			const int32 Skip = Rendered->Rendered();
+			Stage->SkipOpening({});
+			Run(0.5);
+			Launcher->Answer(FStandInLauncher::Tone(660.0, 0.5));
+			Settle(Announcement.IsEmpty() ? 0 : 2);
+			Run(9.5);
+
+			return MakeTuple(Close(), Skip);
+		};
+
+		const TTuple<FPlayed, int32> Announced = Skipped(Id);
+		const TArray<float> Voice = Announced.Key.Over(Skipped(FString()).Key);
+		const int32 Skip = Announced.Value;
+		const double Spoken = SoundSamples::Decibels(Voice, Skip - Rate / 5, Skip - Rate / 50);
+		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale until the skip"), Spoken));
+
+		TestTrue(TEXT("The greeting is heard until the skip"), Spoken > -30.0);
+		TestTrue(TEXT("It ends without a click"), SoundSamples::LargestStep(Voice, Skip - Rate / 100, Skip + Rate / 10) <= 1.5f * SoundSamples::LargestStep(Voice, Skip - Rate / 5, Skip - Rate / 100));
+		TestTrue(TEXT("Only the hall is heard of it then"), SoundSamples::Decibels(Voice, Skip + Rate / 5, Skip + 3 * Rate / 10) < Spoken - 6.0);
+		TestTrue(TEXT("Nothing is spoken after"), SoundSamples::Decibels(Voice, Skip + 8 * Rate, Voice.Num() / 2) < Spoken - 60.0);
+	});
+
+	It(TEXT("holds with the opening, and goes on where it stood"), [this]() {
+		Launcher->Serve(PathOf(Id, EPart::Greeting), FStandInLauncher::Tone(440.0, 2.0));
+		Launcher->Serve(PathOf(Id, EPart::Welcome), {}, EHttpServerResponseCodes::NotFound);
+		AddExpectedMessagePlain(TEXT("without the welcome of its announcement"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+
+		/**
+		 * Plays a show into its greeting, holds it for a while and plays it on. Gives the frames of sound it was held
+		 * at and went on at, too.
+		 */
+		const auto Held = [this](const FString& Announcement) {
+			Open();
+			Start(Announcement);
+			Settle(Announcement.IsEmpty() ? 0 : 2);
+			Run(FOpeningVoice::MomentOf(EPart::Greeting) + 0.5);
+			const int32 Hold = Rendered->Rendered();
+			Stage->SetTransport({.bIsPlaying = false});
+			Run(1.5);
+			const int32 On = Rendered->Rendered();
+			Stage->SetTransport({.bIsPlaying = true});
+			Run(3.0);
+
+			return MakeTuple(Close(), Hold, On);
+		};
+
+		const TTuple<FPlayed, int32, int32> Announced = Held(Id);
+		const FPlayed& Played = Announced.Get<0>();
+		const TArray<float> Voice = Played.Over(Held(FString()).Get<0>());
+		const int32 Hold = Announced.Get<1>();
+		const int32 On = Announced.Get<2>();
+		const double Spoken = SoundSamples::Decibels(Voice, Hold - Rate / 5, Hold - Rate / 50);
+		// The greeting lasts two seconds of the opening, whatever was held in between.
+		const int32 End = Played.FrameAt(FOpeningVoice::MomentOf(EPart::Greeting) + 2.0, On);
+		AddInfo(FString::Printf(TEXT("The greeting is heard at %.1f dB of full scale; it ends %.2f s after the opening goes on"), Spoken, static_cast<double>(End - On) / Rate));
+
+		TestTrue(TEXT("The greeting is heard until it is held"), Spoken > -30.0);
+		TestTrue(TEXT("It is held without a click"), SoundSamples::LargestStep(Voice, Hold - Rate / 100, Hold + Rate / 10) <= 1.5f * SoundSamples::LargestStep(Voice, Hold - Rate / 5, Hold - Rate / 100));
+		TestTrue(TEXT("Only the hall is heard while it is held"), SoundSamples::Decibels(Voice, Hold + Rate / 2, On) < Spoken - 10.0);
+		TestEqual(TEXT("It goes on as loud, dB"), SoundSamples::Decibels(Voice, On + Rate / 5, End - Rate / 10), Spoken, 3.0);
+		TestTrue(TEXT("It ends where it would have, a second and a half on"), End - On > 13 * Rate / 10 && End - On < 17 * Rate / 10);
+		TestTrue(TEXT("Only the hall is heard after its end"), SoundSamples::Decibels(Voice, End + Rate / 5, End + 3 * Rate / 10) < Spoken - 6.0);
+	});
+}
+
+#endif

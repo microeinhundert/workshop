@@ -4,6 +4,7 @@
 #include "Misc/TVariant.h"
 #include "UObject/WeakObjectPtr.h"
 
+#include "HallSound/OpeningVoice.h"
 #include "HallSound/SoundCue.h"
 
 class UPerihelionHallSoundComponent;
@@ -17,6 +18,9 @@ namespace Perihelion
 	 * with it. While the opening plays, the sound decides how fast: the desk moves on to the moment that is heard, by
 	 * the audio device's clock, since an ear hears a skip in the sound and no eye sees a frame that is a millisecond
 	 * longer. Sound that does not come, or stops coming, is given up, and the light plays on by the world's time.
+	 *
+	 * The opening's voice goes with the show it was announced for (`FOpeningVoice`): its parts are laid over the cues
+	 * as they come, and any jump of the desk that is not that show's start ends it, with the rest of the sound.
 	 */
 	class FSoundConductor
 	{
@@ -39,9 +43,16 @@ namespace Perihelion
 		static constexpr double CorrectsBy = 0.1;
 
 		/**
-		 * Plays cues on the opening's clock over a component that is open, which they are laid out on once, here.
+		 * Plays cues on the opening's clock over a component that is open, which they are laid out on once, here. The
+		 * voice of an announcement is asked for at the Launcher's port; without one, none is spoken.
 		 */
-		FSoundConductor(UPerihelionHallSoundComponent& Sound, TConstArrayView<FSoundCue> Cues);
+		FSoundConductor(UPerihelionHallSoundComponent& Sound, TConstArrayView<FSoundCue> Cues, TOptional<int32> Port = {});
+
+		/**
+		 * Has the voice of an announcement, by its ID, speak in the opening of the show the desk was just started
+		 * with, in place of any before.
+		 */
+		void Announce(FStringView Id);
 
 		/**
 		 * Has the sound follow what the desk does, and answers how far the desk is to move on in a frame that lasted
@@ -71,6 +82,17 @@ namespace Perihelion
 		 * How often the desk had jumped when the sound last followed it.
 		 */
 		uint32 Jumps = 0;
+
+		/**
+		 * The voice of the opening that plays.
+		 */
+		FOpeningVoice Voice;
+
+		/**
+		 * Whether a voice was announced since the sound last followed the desk: the jump it then finds is that show's
+		 * start.
+		 */
+		bool bIsAnnounced = false;
 
 		/**
 		 * No run of the sound plays.
