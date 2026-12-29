@@ -133,6 +133,12 @@ npm refused moving the dist-tag latest of @acme/widgets to 1.4.0: …
 
 With trusted publishing, turn on **Allow npm dist-tag** for the release workflow's trusted publisher on npmjs.com (the package's Settings, Trusted publishing). The deploy job moves the lanes' dist-tags with its OIDC token.
 
+```text
+npm refused moving the dist-tag latest of @acme/widgets to 1.4.0 without a one-time password, which release-kit cannot enter: …
+```
+
+npm asks for a one-time password where the token or login release-kit uses may not move a dist-tag without one, so running it again alone does not help. In a job, set up the trusted publisher as above. To move the dist-tag by hand, run `npm dist-tag add @acme/widgets@1.4.0 latest` yourself, signed in to npm, then rerun the job or run the command again.
+
 ### A job finds no artifact
 
 ```text
