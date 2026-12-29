@@ -756,7 +756,7 @@ The section name follows from `UCLASS(config = RemoteControl)` in the `RemoteCon
 
 ## Answers from the host
 
-Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3) with Unreal Engine 5.9.0 (CL 61469031) in issue #2339. A **(host)** mark above refers to these runs.
+Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3) with Unreal Engine 5.9.0 (CL 61469031) in issue #2339, but for answer 15, read on macOS 27. A **(host)** mark above refers to these runs.
 
 1. **SM6 and ray tracing are live.** Yes: a `-game` run logs `rhifeaturelevel="SM6"`, `shaderplatform="METAL_SM6"`, "Ray tracing is enabled." and "Ray tracing shaders are enabled.", and its GPU profile (`-csvGpuStats`) holds the passes `RayTracingScene`, `NaniteRayTracing`, `LumenScreenProbeGather`, `LumenReflections` and `MegaLights`. A `-nullrhi` run reports ray tracing disabled ("not supported by current RHI"), as expected. Nanite renders: `r.Nanite.Visualize Triangles` shows the clusters of the floor, the LED wall, the pillars, the speakers and the truss.
 2. **Hit lighting works on Metal.** Yes: `r.Lumen.HardwareRayTracing.LightingMode 2` runs without a fallback or a shader error. On the stage map (4 spot lights) it costs 0.4 ms (19.9 against 19.5 ms GPU at 2560 by 1440, medians of quiet runs).
@@ -800,3 +800,15 @@ Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3
     | Held 2    | none      | none   | none    | none  | 1.18        |
     - Held, no part's step runs at all: the stage hands its parts a frame only when the desk's revision has changed since the last (`APerihelionStage::ShowFrame`), so a held moment writes nothing.
     - Playing, the rig's lights take about half a millisecond, a tenth of the game thread's time over a held frame; nearly every head changes every frame while the show plays (chases on the dimmers, moving looks, the pools' reach).
+
+15. **The stage on macOS 27** (27.3.1, Xcode 27.3, Metal toolchain 32023.928.1, the same engine build; 29 December 2026, #3448). The built stage at 1920 by 1080 with the confetti off, in milliseconds:
+
+    | Run                                                                               | GPU, median   | macOS 15                                                                                      |
+    | --------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------- |
+    | Floor, held at 2.8 s, 302 frames (95th percentile 67.2)                           | 65.4          | not read                                                                                      |
+    | Floor, playing from 31.5 s, the stage as it is named twice in one run of 7 rounds | 85.7 and 85.0 | 84.0 ([ADR 0042](../adr/0042-the-screens-are-drawn-into-one-atlas-at-a-texel-to-two-leds.md)) |
+    - SM6, ray tracing and its shaders are on, as in answer 1, and the profile holds time for Nanite, Lumen's screen probes, MegaLights and the ray-traced scene. `GPU/TemporalSuperResolution` and `GPU/LumenReflections` read 0 in every frame, which is no proof that they do not run (#3040).
+    - The rounds of the playing run lie between 66.9 and 98.4 ms, since each plays other seconds of the show, so 1 ms between the systems is no difference.
+    - The lights end where they should: `compare:reaches` compared 1,465,696 rays, of which 40 graze an edge and none is apart.
+    - What MegaLights costs was not read: Unreal 5.9 has no variable `r.MegaLights`, which the run set to 0 and which changed nothing. `r.MegaLights.Allowed` is the switch (`MegaLights.cpp:37`).
+    - No run hung, and the GPU was at 0 % within 5 s of each. Three runs do not show that the hang of #2831 is gone.
