@@ -18,6 +18,7 @@ The design sheet says what the stage is, and the engine's own system for each jo
 - `<Stage>/Content/` is a build product of `npm run unreal:generate` and is git-ignored: a change to an asset is a change to the Generator's C++, never an asset saved from the editor or edited as text ([Assets](docs/conventions/building.md#assets)).
 - [`packages/stage-cli/`](packages/stage-cli/README.md): the Effect command line `stage`, which every `unreal:*` script of `<Stage>` runs in its folder. A new kind of engine run is a builder in `packages/stage-cli/src/features/engine-runs/model/engine-runs.ts`, a command in `packages/stage-cli/src/app/cli/` and an `unreal:<name>` script in `<Stage>/package.json`.
 - [`apps/docs/`](apps/docs/AGENTS.md): the docs of programming the stage, a docs contribution whose reference comes from the client's schemas and the command line's `packages/stage-cli/tooling/reference/print-reference.ts`.
+- [`packages/docs-pictures/`](packages/docs-pictures/README.md): the recipe of every picture of the docs, `npm run due` for those a change made out of date and `npm run take` to take them again on the built stage.
 - [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal 5.9 on this Mac, with its sources, and the open questions only a running editor answers. Read it before changing the renderer settings, Remote Control or a command line.
 
 ## What always holds

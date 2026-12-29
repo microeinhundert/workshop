@@ -1,5 +1,5 @@
 import { atLeast } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Console, Effect, Function, Option, Path, Schema } from 'effect';
+import { Array, Cause, Console, Effect, Function, Option, Path, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
@@ -8,7 +8,7 @@ import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { verifyCaptureFiles, verifySequence } from '#src/features/captures/api/capture-files.ts';
 import { completeRecord } from '#src/features/captures/api/capture-record.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/features/captures/model/capture-name.ts';
-import { captureFiles, type CaptureRequest } from '#src/features/captures/model/capture-request.ts';
+import { captureFiles, type CaptureRequest, takenAt } from '#src/features/captures/model/capture-request.ts';
 import { FrameRate, requireSequence, sequenceFolder } from '#src/features/captures/model/capture-sequence.ts';
 import { FlashWarningControl } from '#src/features/captures/model/flash-warning.ts';
 import { type RunEnd, runUnattended } from '#src/features/engine-runs/api/engine-process.ts';
@@ -16,6 +16,8 @@ import { cleanGame } from '#src/features/engine-runs/api/game-run.ts';
 import { captureRun } from '#src/features/engine-runs/model/engine-runs.ts';
 import type { Resolution } from '#src/features/placement/model/resolution.ts';
 import { OPENING_VIEW } from '#src/features/placement/model/stage-opening.ts';
+import { requireRequestable } from '#src/features/sitting/model/requested-capture.ts';
+import { RequestBodies } from '#src/features/sitting/model/sitting.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 
 /**
@@ -26,6 +28,7 @@ interface CaptureFlags extends PlacementFlags {
   readonly frames: number;
   readonly name: string;
   readonly perf: Option.Option<number>;
+  readonly request: readonly (readonly Schema.JsonObject[])[];
   readonly resolution: Resolution;
   readonly sequence: Option.Option<number>;
   readonly warning: Option.Option<FlashWarningControl>;
@@ -101,9 +104,36 @@ const provenCapture = (captures: string, request: CaptureRequest) => {
     const logged = yield* cleanGame(end);
 
     yield* verifyCapture(captures, request);
-    yield* completeRecord(path.join(captures, `${request.name}.json`), request, logged);
+    yield* completeRecord(
+      path.join(captures, `${request.name}.json`),
+      {
+        requests: [],
+        settings: request.settings,
+        taken: takenAt(request),
+      },
+      logged,
+    );
   });
 };
+
+/**
+ * Captures one settled frame of the built stage once it was sent the requests, as a sitting of one picture. Loads the
+ * Remote Control client only here: a capture that sends nothing runs also where the client does not load.
+ */
+const captureRequested = Effect.fnUntraced(function* (request: CaptureRequest, requests: readonly Schema.JsonObject[]) {
+  const sitting = yield* Effect.fromResult(requireRequestable(request, requests));
+  const { engine, stage } = yield* builtStage;
+
+  const { takeOnStage } = yield* Effect.tryPromise({
+    catch: Cause.die,
+    try: () => {
+      return import('#src/app/cli/take-on-stage.ts');
+    },
+  }).pipe(Effect.catch(Effect.failCause));
+
+  yield* takeOnStage(engine, stage, sitting);
+  yield* printCaptured(stage.captures, request);
+});
 
 /**
  * Captures one settled frame of the built stage and, where asked, its
@@ -111,6 +141,12 @@ const provenCapture = (captures: string, request: CaptureRequest) => {
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const request = yield* captureRequest(flags);
+  const requests = Array.flatten(flags.request);
+
+  if (Array.isReadonlyArrayNonEmpty(requests)) {
+    return yield* captureRequested(request, requests);
+  }
+
   const { engine, stage } = yield* builtStage;
 
   yield* runUnattended(captureRun(engine, stage, request), provenCapture(stage.captures, request));
@@ -135,6 +171,12 @@ export const captureCommand = Command.make(
     ),
     name: schemaFlag(Primitive.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
     perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
+    request: schemaFlag(Primitive.FileText, 'request', RequestBodies).pipe(
+      Flag.atLeast(0),
+      Flag.withDescription(
+        'Send the stage the request in this JSON file, or each of the list it holds, before the frame: the body of a call to /remote/object/call, as the docs show it. Repeat it for more; they are sent in order, and the capture fails where the stage refuses one. The moment is held; not with --playing, --perf, --sequence or --warning',
+      ),
+    ),
     sequence: schemaFlag(Primitive.Int, 'sequence', Schema.Int.check(atLeast(2))).pipe(
       Flag.optional,
       Flag.withMetavar('frames'),

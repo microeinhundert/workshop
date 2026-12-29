@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "test": {
+      "description": "Runs every suite, including the checks that each picture in the docs' folder has a recipe and each recipe its picture, and that the requests of the recipes are the docs' own examples, so it reruns when one of those changes.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/docs/content/**", "$TURBO_ROOT$/projects/perihelion/apps/docs/examples/**", "$TURBO_ROOT$/projects/perihelion/apps/docs/src/shared/assets/captures/**"]
+    },
+    "test:coverage": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/docs/content/**", "$TURBO_ROOT$/projects/perihelion/apps/docs/examples/**", "$TURBO_ROOT$/projects/perihelion/apps/docs/src/shared/assets/captures/**"]
+    }
+  }
+}

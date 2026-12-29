@@ -16,16 +16,9 @@ Due with a change to the stage's API (a function, a field, a range, a default), 
 
    Then record both in [`docs/remote-control.md`](../../../../docs/remote-control.md), in the last session or one of its own with the day and the API's version: a call as its function with its parameters, any other request and a message whole, and the answer with its white space taken out and every digit as it came. `npx vp test run tests/files/examples.test.ts` names the file of each example the record lacks. An example with a client program beside it changes with it.
 
-4. **A picture.** Capture the View and the second it names in `show-captures.ts` (`taken`), look at it, and write it over the old one, in the stage's folder:
+4. **A picture.** Its recipe (View, second, requests, size) is in [`@microeinhundert/perihelion-docs-pictures`](../../../../packages/docs-pictures/README.md), whose `npm run due` lists what a change made due and whose `npm run take -- <name>` takes it again and writes it here. Look at each on the sheet it prints, before and after:
 
-   ```sh
-   npm run unreal:capture -- --view floor --time 7.9 --name docs_flames --frames 60 --resolution 1920x1080
-   node --input-type=module -e "import sharp from 'sharp'; await sharp('Saved/Agent/docs_flames.png').resize(1280).webp({ quality: 88 }).toFile('../docs/src/shared/assets/captures/flames.webp')"
-   ```
-
-   - A picture beside a request is taken of a stage that was sent that request ([Show what Remote Control changed](../../../../docs/agents/captures.md)).
-   - The opening's picture (`floor-wings.webp`, the Floor at 42 s) is captured at 2560 by 1440. The landing page shows it across the whole opening with the words in its crowd, so a new one needs a dark lower quarter; the words keep 4.5:1 on it (3:1 the headline), which no check measures.
-   - The opening's picture is 2560 px wide, the Views' 800, the heads' 640, all of them under 300 KB; `social-card.jpg` is the opening's, 1200 by 630.
-   - Its alt text in `show-captures.ts` or `programmed-captures.ts` says what the new picture shows, and its `taken` the View and the second the capture was given, to the digit, where the Show plays by itself: copy both from `taken` of the capture's record (`Saved/Agent/<name>.json`); a caption that says a second says the same one, rounded at most. `rig-places.ts` places the numbers on the picture of the Rig.
+   - Its alt text in `show-captures.ts` or `programmed-captures.ts` still says what it shows; a caption that says a second says the recipe's, rounded at most. `rig-places.ts` places the numbers on the picture of the Rig.
+   - The landing page shows the opening's picture (`floor-wings`) across the whole opening with the words in its crowd, so a new one needs a dark lower quarter; the words keep 4.5:1 on it (3:1 the headline), which no check measures.
 
 5. **The whole.** `npm test`, and look at each changed page at a phone's and a desktop's width. A change to a configuration file or an installed package alone does not make the site stale: run `npm run build` after one.

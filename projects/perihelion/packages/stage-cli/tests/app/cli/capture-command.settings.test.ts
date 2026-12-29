@@ -39,6 +39,7 @@ layer(NodeServices.layer, {
         },
         internal_resolution: [1172, 660],
         name: 'captured',
+        requests: [],
         set_cvars: {
           'Perihelion.Air.Haze': '0.5',
           'r.Lumen.Reflections.Allow': '0',
