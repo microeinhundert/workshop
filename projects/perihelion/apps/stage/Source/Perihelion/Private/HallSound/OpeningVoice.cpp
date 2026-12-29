@@ -90,7 +90,8 @@ namespace Perihelion
 			}
 			else
 			{
-				Cues.Add({.Clip = MakeShared<const FSoundClip>(Came->StealValue()), .Seconds = MomentOf(Part), .Gain = Gain});
+				const TSharedRef<const FSoundClip> Clip = MakeShared<const FSoundClip>(Came->StealValue());
+				Cues.Add({.Clip = Clip, .Seconds = MomentOf(Part), .Gain = Gain});
 			}
 
 			// Its fetch ends with it, so nothing of it comes after.
