@@ -3,4 +3,4 @@
 
 ERROR
   The release configuration /work/acme/release.config.ts could not be loaded: SyntaxError: Cannot use import statement outside a module.
-Fix: Make /work/acme/release.config.ts load (a JSON file holds one JSON object; a TypeScript file default-exports `defineConfig({ … })` and imports only what resolves from its folder), then run `release-kit plan --config <path>` until it passes.
+Fix: Set `"type": "module"` in /work/acme/package.json (`npm pkg set type=module` in its folder), whose `"type": "commonjs"` keeps Node.js from loading a TypeScript file with an `import` or an `export`, then run `release-kit plan --config <path>` until it passes.

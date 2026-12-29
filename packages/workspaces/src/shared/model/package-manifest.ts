@@ -63,6 +63,7 @@ const MANIFEST_FIELDS = {
   private: Schema.Boolean.pipe(Schema.optionalKey),
   repository: RepositoryFieldSchema.pipe(Schema.optionalKey),
   scripts: Schema.Record(Schema.String, Schema.String).pipe(Schema.optionalKey),
+  type: Schema.Unknown.pipe(Schema.optionalKey),
   version: Schema.String.pipe(Schema.optionalKey),
   workspaces: WorkspacesFieldSchema.pipe(Schema.optionalKey),
 };
@@ -72,8 +73,8 @@ const MANIFEST_FIELDS = {
  * package's and a fixture's decode alike: its name, version and privacy, its dependencies by kind and the root's
  * `overrides` (whose values may nest, so they stay unknown), its `bin` (a path or a map of command names to
  * paths), its `imports` and its `exports` (trees whose leaves are a target or `null`, since a list of fallbacks
- * and an object of subpaths or conditions may nest in any order), its `scripts`, its `devEngines`, its
- * `repository` and its `workspaces`. Every other key is ignored, so a manifest decodes whatever else it holds.
+ * and an object of subpaths or conditions may nest in any order), its `scripts`, its `type`, its `devEngines`,
+ * its `repository` and its `workspaces`. Every other key is ignored, so a manifest decodes whatever else it holds.
  */
 export const PackageManifestSchema = Schema.Struct(MANIFEST_FIELDS);
 
