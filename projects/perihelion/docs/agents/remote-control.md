@@ -11,4 +11,4 @@ The game (`npm run unreal:game`, a run [that draws](../../AGENTS.md#the-gpu)) se
 
 - **From code**, through `@microeinhundert/perihelion-remote-control` (`packages/remote-control/`).
 - **A stage of another version is refused**, naming both: build the stage again and restart it.
-- **A change to the guard's ranges** (`Source/Perihelion/Private/Stage/CommandRanges.cpp`) or the constants they name changes the client's schemas with it: the client's `tests/files/command-ranges.test.ts` reads the C++ and names each field where the two differ.
+- **A change to the guard's ranges** (`Source/Perihelion/Private/Stage/CommandRanges.cpp`) or the constants they name changes the client's schemas with it: the client's `packages/remote-control/tests/files/command-ranges.test.ts` reads the C++ and names each field where the two differ.

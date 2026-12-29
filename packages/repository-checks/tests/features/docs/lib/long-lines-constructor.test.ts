@@ -8,14 +8,19 @@ import { LONG_LINES_CONSTRUCTOR } from '#src/features/docs/lib/long-lines-constr
 import { builtCheck } from '#tests/helpers/built-check.ts';
 
 /**
- * A paragraph line of exactly 1000 characters, the longest the Check allows.
+ * A paragraph line of exactly 700 characters, the longest the Check allows.
  */
-const LIMIT = String.repeat('a', 1000);
+const LIMIT = String.repeat('a', 700);
 
 /**
- * A paragraph line one character over the limit.
+ * A line one character over what a table row or a line of a code block may hold.
  */
 const OVER = String.repeat('a', 1001);
+
+/**
+ * A paragraph line one character over what prose may hold, which a line of a code block may hold.
+ */
+const OVER_PROSE = String.repeat('a', 701);
 
 /**
  * A short cell padded as the formatter pads it to the width of a column whose widest cell is `OVER`, which puts its
@@ -34,10 +39,10 @@ const PADDED_NAME = String.padEnd('Name', 1001, ' ');
 const SEPARATOR = String.repeat('-', 1001);
 
 layer(NodeServices.layer)('Long lines', (it) => {
-  it.effect('reports a line over 1000 characters of a Markdown or MDX document, and passes the limit, a changelog, a vendored skill and other files', () => {
+  it.effect('reports a line of prose over 700 characters and one of a code block over 1000, and passes the limits, a changelog, a vendored skill and other files', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryRepository({
-        '.agents/skills/effect/SKILL.md': `# Effect\n\n${OVER}\n`,
+        '.agents/skills/effect/SKILL.md': `# Effect\n\n${OVER_PROSE}\n`,
         '.agents/skills/vendored/SKILL.md': `# Vendored\n\n${OVER}\n`,
         'package.json': {
           name: 'root',
@@ -45,7 +50,7 @@ layer(NodeServices.layer)('Long lines', (it) => {
         'packages/kit/CHANGELOG.md': `# Changelog\n\n${OVER}\n`,
         'packages/kit/notes.txt': OVER,
         'packages/kit/README.md': `# Kit\n\n${LIMIT}\n`,
-        'projects/kit/apps/docs/content/docs/page.mdx': `# Page\n\nShort.\n\n${OVER}\n`,
+        'projects/kit/apps/docs/content/docs/page.mdx': `# Page\n\n\`\`\`text\n${OVER_PROSE}\n${OVER}\n\`\`\`\n`,
         'skills-lock.json': {
           skills: {
             vendored: {
@@ -63,13 +68,13 @@ layer(NodeServices.layer)('Long lines', (it) => {
         {
           entry: CheckIdSchema.make('long-lines'),
           fix: 'Split the line into nested sub-items or shorter paragraphs of one idea each, keeping every rule as written.',
-          message: 'Line 3 of .agents/skills/effect/SKILL.md is 1001 characters long, over the 1000 a document line may hold.',
+          message: 'Line 3 of .agents/skills/effect/SKILL.md is 701 characters long, over the 700 it may hold.',
           subject: '.agents/skills/effect/SKILL.md:3',
         },
         {
           entry: CheckIdSchema.make('long-lines'),
           fix: 'Split the line into nested sub-items or shorter paragraphs of one idea each, keeping every rule as written.',
-          message: 'Line 5 of projects/kit/apps/docs/content/docs/page.mdx is 1001 characters long, over the 1000 a document line may hold.',
+          message: 'Line 5 of projects/kit/apps/docs/content/docs/page.mdx is 1001 characters long, over the 1000 it may hold.',
           subject: 'projects/kit/apps/docs/content/docs/page.mdx:5',
         },
       ]);
@@ -92,7 +97,7 @@ layer(NodeServices.layer)('Long lines', (it) => {
         {
           entry: CheckIdSchema.make('long-lines'),
           fix: 'Keep the cell to a short summary and move its detail below the table, in a paragraph or list after it: the formatter pads every row of a table to its widest cell, so one long cell makes every row long.',
-          message: 'Line 6 of packages/kit/README.md is a table row whose cells hold 1005 characters, over the 1000 a document line may hold.',
+          message: 'Line 6 of packages/kit/README.md is a table row whose cells hold 1005 characters, over the 1000 it may hold.',
           subject: 'packages/kit/README.md:6',
         },
       ]);

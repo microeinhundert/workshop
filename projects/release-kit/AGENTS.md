@@ -8,13 +8,13 @@ Operating release-kit in this repository (the release pull request, a failed run
 
 ## Where the code is
 
-- The package is [`packages/release-kit/`](packages/release-kit/README.md), `@microeinhundert/release-kit`: a bundled command line behind the committed stub `bin/release-kit.mjs`, and a library entry (`src/app/release-kit.ts`) that exports only `defineConfig` and the configuration types.
+- The package is [`packages/release-kit/`](packages/release-kit/README.md), `@microeinhundert/release-kit`: a bundled command line behind the committed stub `bin/release-kit.mjs`, and a library entry (`packages/release-kit/src/app/release-kit.ts`) that exports only `defineConfig` and the configuration types.
 - Its layers are checked twice: by `house/package-layout` ([Modules](../../docs/conventions.md#where-a-module-sits)) and by the hexagonal architecture lint, `release-kit/hexagonal-architecture` (`packages/release-kit/tooling/architecture.ts`: `model` is the domain, `lib` the application, `api` the outbound adapters, `app` the composition).
 - The fixtures use neutral names (`widgets`, `@acme/widgets`).
 
 ## Differences from the conventions
 
-- The bin (`src/app/bin.ts`) and its committed stand-in (`bin/release-kit.mjs`) are held to `PRE_EFFECT_MODULE_RULES`: they run on whatever Node starts them, before Effect loads.
+- The bin (`packages/release-kit/src/app/bin.ts`) and its committed stand-in (`bin/release-kit.mjs`) are held to `PRE_EFFECT_MODULE_RULES`: they run on whatever Node starts them, before Effect loads.
 - The library entry re-exports the configuration's surface (`house/no-re-export` exempts a package's entries, the modules of `src/app/` its `exports` map stands for).
 
 ## Gates and tests

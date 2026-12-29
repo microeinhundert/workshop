@@ -23,6 +23,7 @@
     "fmt:root": "vp fmt . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
     "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
     "issues:stale": "node packages/repository-checks/src/app/stale-issues.ts",
+    "links:web": "node packages/repository-checks/src/app/web-links.ts",
     "lint": "turbo run lint",
     "lint:workflows": "sh scripts/lint-workflows.sh",
     "prepare": "sh scripts/prepare.sh",

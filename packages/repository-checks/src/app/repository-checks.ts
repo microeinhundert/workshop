@@ -7,10 +7,12 @@ import { NESTED_INSTRUCTIONS_CONSTRUCTOR } from '#src/features/agents/lib/nested
 import { OWNER_QUESTIONS_CONSTRUCTOR } from '#src/features/agents/lib/owner-questions-constructor.ts';
 import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
 import { REPEATED_SENTENCES_CONSTRUCTOR } from '#src/features/agents/lib/repeated-sentences-constructor.ts';
+import { ADR_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/adr-citations-constructor.ts';
 import { ADR_NUMBERS_CONSTRUCTOR } from '#src/features/docs/lib/adr-numbers-constructor.ts';
 import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 import { DOCUMENT_LENGTH_CONSTRUCTOR } from '#src/features/docs/lib/document-length-constructor.ts';
 import { LONG_LINES_CONSTRUCTOR } from '#src/features/docs/lib/long-lines-constructor.ts';
+import { RULE_NAMES_CONSTRUCTOR } from '#src/features/docs/lib/rule-names-constructor.ts';
 import { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-citations-constructor.ts';
 import { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-constructor.ts';
 import { CI_COVERS_CHECK_CONSTRUCTOR } from '#src/features/workflows/lib/ci-covers-check-constructor.ts';
@@ -55,6 +57,8 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   LONG_LINES_CONSTRUCTOR,
   DOCUMENT_LENGTH_CONSTRUCTOR,
   ADR_NUMBERS_CONSTRUCTOR,
+  ADR_CITATIONS_CONSTRUCTOR,
+  RULE_NAMES_CONSTRUCTOR,
   WILDCARD_EXPORTS_CONSTRUCTOR,
   EXPORT_TARGETS_CONSTRUCTOR,
   WORKSPACE_READMES_CONSTRUCTOR,

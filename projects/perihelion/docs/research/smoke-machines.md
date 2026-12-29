@@ -2,7 +2,11 @@
 
 What the stage's smoke machines and their plumes are to be held to (issue #2750): the machines a large show stands on its stage, what each puts out, how a hot jet of fog droplets slows, widens, lifts and thins into the hall's air, how dense it is against the hall's haze, and what it does to a beam. The hall's thin haze and its droplets are in [`hall-air.md`](hall-air.md) (decision 19), the CO2 jets, flame units and spark machines in [`effect-devices.md`](effect-devices.md) (decisions 15 and 16); this file says only where a smoke machine differs from both.
 
-**The owner settled the placement:** the smoke machines stand on the stage, none is flown. That is a choice, not the only practice: vertical foggers are built to run at any angle and makers sell truss brackets for them ([Chauvet's Vesuvio II page](https://chauvetprofessional.com/product/vesuvio-ii/): "vertically, horizontally or from overhead with mounting brackets"; [Briteq's BT-Powerjet Mk2 page](https://briteq-lighting.com/bt-powerjet-mk2): "Can also operate upside down to produce powerful downward smoke columns"), and a designer's account of the same units says the deck gives "tall, billowing fog towers" while inverting them on a downstage or mid-stage truss gives a curtain ([Chauvet, "Alex Kay's Atmospheric Ride"](https://chauvetprofessional.com/news/alex-kays-atmospheric-ride/)). The towers are what the stage wants, and they come off the deck.
+**The owner settled the placement:** the smoke machines stand on the stage, none is flown.
+
+That is a choice, not the only practice: vertical foggers are built to run at any angle and makers sell truss brackets for them ([Chauvet's Vesuvio II page](https://chauvetprofessional.com/product/vesuvio-ii/): "vertically, horizontally or from overhead with mounting brackets"; [Briteq's BT-Powerjet Mk2 page](https://briteq-lighting.com/bt-powerjet-mk2): "Can also operate upside down to produce powerful downward smoke columns").
+
+A designer's account of the same units says the deck gives "tall, billowing fog towers" while inverting them on a downstage or mid-stage truss gives a curtain ([Chauvet, "Alex Kay's Atmospheric Ride"](https://chauvetprofessional.com/news/alex-kays-atmospheric-ride/)). The towers are what the stage wants, and they come off the deck.
 
 Read on 23 December 2026. A claim taken from a search engine's summary, because the page is a PDF or gave no text, is marked **(search snippet)**; a figure from a retailer's listing rather than the maker is marked **(retailer)**; what follows by arithmetic from a source is marked **Inference**, and what no source gives **Estimate**. No file was downloaded and no picture kept. Makers' documents are cited by their titles; the stage builds a class of device, not anyone's product.
 
@@ -16,7 +20,7 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 
 ## What this means for the stage
 
-Which machines stand where is decision 23 of the [design sheet](../design-sheet.md#4-decisions): twelve, inside the three to fifteen of the published lists, beside the hall's four hazers.
+Which machines stand where is decision 23 of the [design sheet](../design-sheet/effect-devices.md#decision-23): twelve, inside the three to fifteen of the published lists, beside the hall's four hazers.
 
 **The numbers to start from:**
 
@@ -41,7 +45,11 @@ Which machines stand where is decision 23 of the [design sheet](../design-sheet.
 | Fold sizes, turnover                             | largest lobes a quarter of the local width; most of a second at 3 m, seconds in the dying cloud | Inference                                                                                                                                                                                                                                               |
 | Density people may stand in                      | 40 mg/m³, 0.2 a metre                                                                           | [Actors' Equity](https://actorsequity.org/resources/producers/safe-and-sanitary/smoke-and-haze); Inference for the extinction                                                                                                                           |
 
-**How the smoke must differ from a CO2 jet, so the two never read as one effect.** Their cones are nearly the same (10° against 11.8°), so every other property has to do the work. A CO2 jet is cold and heavy: it leaves at about 45 m/s, stands 3 m up in a tenth of a second, is white only over its first tenth and seen through above its first metre, sinks, and is gone 2.4 s after the valve shuts, leaving nothing ([`effect-devices.md`](effect-devices.md)). Smoke is warm and light: it leaves at about 30 m/s, so its front is visibly slower and its head visibly fatter than its stem; it is opaque for its first metres, where the CO2 is translucent; it rises and keeps rising after the cue, where the CO2 falls; it eats a beam and throws a shadow, where the CO2 only glows in one; and it is still there, torn and drifting, half a minute later, where the CO2 has left an empty stage. If a viewer cannot tell them apart in a still frame, the fault is the density and the opacity, not the shape.
+**How the smoke must differ from a CO2 jet, so the two never read as one effect.** Their cones are nearly the same (10° against 11.8°), so every other property has to do the work. A CO2 jet is cold and heavy: it leaves at about 45 m/s, stands 3 m up in a tenth of a second, is white only over its first tenth and seen through above its first metre, sinks, and is gone 2.4 s after the valve shuts, leaving nothing ([`effect-devices.md`](effect-devices.md)).
+
+Smoke is warm and light: it leaves at about 30 m/s, so its front is visibly slower and its head visibly fatter than its stem; it is opaque for its first metres, where the CO2 is translucent; it rises and keeps rising after the cue, where the CO2 falls; it eats a beam and throws a shadow, where the CO2 only glows in one; and it is still there, torn and drifting, half a minute later, where the CO2 has left an empty stage.
+
+If a viewer cannot tell them apart in a still frame, the fault is the density and the opacity, not the shape.
 
 **The three things most likely to make it look fake:**
 

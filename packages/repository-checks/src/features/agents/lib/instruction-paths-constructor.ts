@@ -10,7 +10,7 @@ import { proseLines } from '#src/shared/lib/prose-lines.ts';
 /**
  * A backticked path to what instructs an agent or a workflow: `.agents/`, `.github/`, the agent documents, conventions
  * and ADRs, at the root or in a project, and a project's other documents and its `AGENTS.md`. A path of another kind
- * may be written from a package's folder or belong to another repository, so it is not judged.
+ * is judged only where it names a file of a workspace.
  */
 const INSTRUCTION_PATH = /`((?:projects\/[^\s/`]+\/)?(?:\.agents|\.github|docs\/(?:adr|agents|conventions))(?:[./][^\s`]*)?|projects\/[^\s/`]+\/(?:AGENTS\.md|docs\/[^\s`]*))`/gu;
 
@@ -20,10 +20,10 @@ const INSTRUCTION_PATH = /`((?:projects\/[^\s/`]+\/)?(?:\.agents|\.github|docs\/
 const WORKSPACE_FILE = /`((?:apps|packages|projects|scripts|src|tests|tooling)\/[^\s`]*\.[a-z]\w*(?:[#:][^\s`]*)?)`/gu;
 
 /**
- * The documents whose workspace files may be a reader's own: a README, whose usage shows examples, and the pages of a
- * docs site.
+ * The documents whose workspace files may be another repository's: a README, whose usage shows examples, the pages of a
+ * docs site, and research, which names the files of what it tried.
  */
-const EXAMPLE_DOCUMENT = /(?:^|\/)README\.md$|\/content\//u;
+const EXAMPLE_DOCUMENT = /(?:^|\/)README\.md$|\/content\/|\/docs\/research\//u;
 
 /**
  * What follows a path without being part of it: a section, a line or a range of lines, the slash of a folder.
@@ -34,6 +34,11 @@ const PATH_TAIL = /(?:#.*|:\d+(?:-\d+)?|\/)$/u;
  * A part of a path that stands for several: braces, a variable or an ellipsis, which the Check does not judge.
  */
 const UNJUDGED = /[{}$…]/u;
+
+/**
+ * A placeholder. The path of a workspace file that holds one is a rule for files yet to be written.
+ */
+const PLACEHOLDER = /[<*]/u;
 
 /**
  * How to repair a path that leads nowhere.
@@ -70,34 +75,12 @@ const namedPaths = (text: string, kind: RegExp): readonly string[] => {
 };
 
 /**
- * The folders at the repository root that hold the workspaces.
- */
-const WORKSPACE_ROOTS = ['apps', 'packages', 'projects'];
-
-/**
- * Whether the first folder of a workspace file's path exists: at the repository root for one that holds workspaces,
- * else in a folder below the root that the document lies in, since a document of a project may name the files of any
- * package.
- */
-const isJudged = (tracked: HashSet.HashSet<string>, from: string, path: string): boolean => {
-  const folder = pipe(String.split(path, '/'), Array.headNonEmpty);
-
-  if (Array.contains(WORKSPACE_ROOTS, folder) && HashSet.has(tracked, folder)) {
-    return true;
-  }
-
-  return Array.some(Array.drop(pathsFromAbove(from, folder), 1), (candidate) => {
-    return HashSet.has(tracked, candidate);
-  });
-};
-
-/**
  * The findings of some documents: each path one names, as `named` reads them off a line, that leads nowhere.
  */
-const goneFindings = (tracked: HashSet.HashSet<string>, documents: readonly TextFile[], named: (from: string, text: string) => readonly string[]) => {
+const goneFindings = (tracked: HashSet.HashSet<string>, documents: readonly TextFile[], named: (text: string) => readonly string[]) => {
   return Array.flatMap(documents, ({ path: from, text }) => {
     return Array.flatMap(proseLines(text), ({ line, text: content }) => {
-      const gone = Array.filter(named(from, content), (path) => {
+      const gone = Array.filter(named(content), (path) => {
         return !isTracked(tracked, from, String.replace(path, PATH_TAIL, ''));
       });
 
@@ -123,13 +106,13 @@ const pathFindings = ({ files, trackedPaths }: Pick<CheckContext, 'files' | 'tra
     return !EXAMPLE_DOCUMENT.test(path) && !isChangelog(path);
   });
 
-  const instructions = goneFindings(tracked, instructionFiles(files), (_from, text) => {
+  const instructions = goneFindings(tracked, instructionFiles(files), (text) => {
     return namedPaths(text, INSTRUCTION_PATH);
   });
 
-  const workspaceFiles = goneFindings(tracked, documents, (from, text) => {
+  const workspaceFiles = goneFindings(tracked, documents, (text) => {
     return Array.filter(namedPaths(text, WORKSPACE_FILE), (path) => {
-      return isJudged(tracked, from, path);
+      return !PLACEHOLDER.test(path);
     });
   });
 
@@ -139,9 +122,9 @@ const pathFindings = ({ files, trackedPaths }: Pick<CheckContext, 'files' | 'tra
 /**
  * Builds the `instruction-paths` Check: every backticked path to instructions that an instruction file names leads to a
  * file or a folder git tracks, from the repository root or from a folder above the file. So does every backticked path
- * to a file of a workspace, in any document but a README, a changelog or a page of a docs site. A placeholder
- * (`<project>`, `*`) holds when some path fills it. It reports each path that leads nowhere by the file's path and the
- * line number; a link is left to `broken-link`.
+ * to a file of a workspace, in any document but a README, a changelog, research or a page of a docs site. A placeholder
+ * (`<project>`, `*`) holds when some path to instructions fills it, and is not judged in a workspace file. It reports
+ * each path that leads nowhere by the file's path and the line number; a link is left to `broken-link`.
  */
 export const INSTRUCTION_PATHS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {

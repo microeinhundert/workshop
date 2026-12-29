@@ -1,6 +1,6 @@
 # Pixel lines over an arena: the tubes, their light, how runs are laid and how they are programmed
 
-What the pixel lines of the stage are held to: the pixel batten or tube as an object, how it is joined and hung, how bright it is and how it reads from the floor and how shows play it. The layout is decision 25 of the [design sheet](../design-sheet.md#4-decisions).
+What the pixel lines of the stage are held to: the pixel batten or tube as an object, how it is joined and hung, how bright it is and how it reads from the floor and how shows play it. The layout is decision 25 of the [design sheet](../design-sheet/roof-lights.md#decision-25).
 
 Read on 23 December 2026. A claim taken from a search engine's summary, because the page refused to be read, is marked **(search snippet)**; what follows by arithmetic from a source is marked **Inference**, and what no source gives **Estimate**. Makers' documents are cited as sources only: no maker's name, mark or design goes onto a mesh. The sources are given in this note's own words. No file was saved.
 

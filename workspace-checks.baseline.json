@@ -1,7 +1,6 @@
 {
   "document-length": [
     "projects/harness-kit/docs/research/linter-commands.md",
-    "projects/perihelion/docs/design-sheet.md",
     "projects/perihelion/docs/research/metahuman-terms.md"
   ],
   "unused-exports": [

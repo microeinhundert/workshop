@@ -10,4 +10,4 @@ Every job re-plans from fresh state and every step probes before it writes, so t
   - `attach` uploads before it reads the Deployment, and the deploy leg makes the Deployment before it reads the draft and npm again, so one of them always sees the other: keep both orders.
 - The publish and release jobs find the npm artifact of every release they need one for before their first write, so a missing or mismatched one fails the job with nothing staged or tagged.
 - Build and release share one concurrency group per Project, as the step protocol's model requires of the release job ([`packages/release-kit/tooling/models/`](../../packages/release-kit/tooling/models/README.md)).
-- Every command the workflow runs first compares the workflow file it runs (`RELEASE_KIT_WORKFLOW`) with the shipped one and fails `WorkflowSkew` at once on a difference (`src/app/cli/workflow-file.ts`).
+- Every command the workflow runs first compares the workflow file it runs (`RELEASE_KIT_WORKFLOW`) with the shipped one and fails `WorkflowSkew` at once on a difference (`packages/release-kit/src/app/cli/workflow-file.ts`).

@@ -34,10 +34,10 @@ namespace Perihelion::CraneMoves
 		};
 
 		/**
-		 * The moves, as the design sheet has them (`projects/perihelion/docs/design-sheet.md`): across and up through
-		 * the opening, a long sink through the breakdown to look in under the low battens, across the build to hold
-		 * over the drop, up and away in it, down across the finale's first beat, and two shorter ones through the dark
-		 * acts, back to where the opening starts from.
+		 * The moves, as the design sheet has them (`projects/perihelion/docs/design-sheet/views.md`): across and up
+		 * through the opening, a long sink through the breakdown to look in under the low battens, across the build to
+		 * hold over the drop, up and away in it, down across the finale's first beat, and two shorter ones through the
+		 * dark acts, back to where the opening starts from.
 		 */
 		constexpr FMove Moves[] = {
 			{.Start = 0.4, .End = 12.4, .Across = 6.5, .Up = 12.4},

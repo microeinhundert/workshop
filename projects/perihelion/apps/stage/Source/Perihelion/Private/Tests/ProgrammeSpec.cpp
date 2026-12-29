@@ -29,8 +29,8 @@ namespace
 	constexpr int32 LoopSteps = 90 * 44;
 
 	/**
-	 * The beats the score strikes an accent on (`projects/perihelion/docs/design-sheet.md`, decision 15): the gap
-	 * columns' hits of act 3, on the first beat of each phrase and of its answer.
+	 * The beats the score strikes an accent on (`projects/perihelion/docs/design-sheet/programme.md#decision-15`): the
+	 * gap columns' hits of act 3, on the first beat of each phrase and of its answer.
 	 */
 	constexpr double AccentBeats[] = {96.0, 104.0, 112.0, 120.0};
 
@@ -481,7 +481,7 @@ namespace
 	};
 
 	/**
-	 * The score's aiming cues (`projects/perihelion/docs/design-sheet.md`, decision 15).
+	 * The score's aiming cues (`projects/perihelion/docs/design-sheet/programme.md#decision-15`).
 	 */
 	TArray<FAimingCue> AimingCues()
 	{
@@ -654,7 +654,7 @@ namespace
 
 /**
  * The score's light and movement over the whole loop, step by step of the desk, held to what a viewer can watch and
- * a rig can do (`projects/perihelion/docs/design-sheet.md`, decision 15).
+ * a rig can do (`projects/perihelion/docs/design-sheet/programme.md#decision-15`).
  */
 BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

@@ -1,6 +1,7 @@
 import type { TextFile } from '@microeinhundert/workspace-checks';
 import { Array, pipe, String } from 'effect';
 
+import { isChangeset } from '#src/shared/lib/changesets.ts';
 import { ownFiles } from '#src/shared/lib/own-files.ts';
 
 /**
@@ -11,9 +12,13 @@ export const isDocument = (path: string): boolean => {
 };
 
 /**
- * Whether a path is a changelog, which a release tool writes.
+ * Whether a path is a changelog, which a release tool writes, or a changeset, which becomes an entry of one.
  */
 export const isChangelog = (path: string): boolean => {
+  if (isChangeset(path)) {
+    return true;
+  }
+
   return path === 'CHANGELOG.md' || pipe(path, String.endsWith('/CHANGELOG.md'));
 };
 

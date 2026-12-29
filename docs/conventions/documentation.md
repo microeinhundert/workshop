@@ -27,7 +27,7 @@ Status, plans and progress go on the issue, never into a document.
 A `README.md` is for the person who uses what its folder holds. **A workspace's README** (a package or an app) has these parts, in this order, each only where it has something to say, and no other second-level heading:
 
 1. `# <name>`, the `name` of its manifest. Then one paragraph that opens with "This package" or "This app", says what it does, and ends with "The package is private." or "The package is published to npm." (for an app, "The app is private.").
-2. `## Usage`: the install, the import or the command, with one real example.
+2. `## Usage`: the install, the import or the command, with one real example. A package whose npm page is a file of its own (`npm-readme.md`) has them there alone, and links to it here.
 3. `## Documentation`: the link to its docs site, for a package that has one. Such a README stops at a quick start.
 4. `## Reference`: what a user must know that types, a Schema or `--help` do not say.
 5. `## Limits`: what it leaves out on purpose that a user would otherwise expect.

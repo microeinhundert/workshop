@@ -4,7 +4,7 @@ The parts are `@microeinhundert/kit-foundation`'s (the failure reports, `exiting
 
 ## The entry point
 
-- **A command line** has one `src/app/cli.ts` that runs an `effect/cli` tree. A subcommand is one module, `src/app/cli/<name>-command.ts`, that wires a `features/<slice>/lib/` function and holds no logic.
+- **A command line** has one `cli.ts` in `src/app/` that runs an `effect/cli` tree. A subcommand is one module, `src/app/cli/<name>-command.ts`, that wires a `features/<slice>/lib/` function and holds no logic.
 - **A bare script** (a generator, a step in `tooling/`) runs `program.pipe(Effect.provide(layer), NodeRuntime.runMain())`; its default report suits a caller that reads the exit code and the terminal.
 - **`runMain` reports on standard output**, where the default logger writes. A program whose standard output is a protocol, or whose caller reads standard error alone (a Claude Code hook), therefore passes `disableErrorReporting: true` and reports itself with `withFailureReport`, `withLayerFailureReport` and `LOGS_ON_STANDARD_ERROR` merged into the layer.
   - `effecttsgo/strict-effect-provide` wants the provide right before `runMain`, so the reporter sits inside it and never sees the layer's build; `withLayerFailureReport` reports that, which would otherwise end the program in silence.

@@ -15,9 +15,9 @@ namespace Perihelion::StrobeLayout
 }
 
 /**
- * The strobe field under the hall's roof (`projects/perihelion/docs/design-sheet.md`, decision 24): 56 LED strobes on
- * the rigging grid's even beams, a bar of white between two plates of colour each, and what their light is. Positions
- * are metres in the stage plan.
+ * The strobe field under the hall's roof (`projects/perihelion/docs/design-sheet/roof-lights.md#decision-24`): 56 LED
+ * strobes on the rigging grid's even beams, a bar of white between two plates of colour each, and what their light is.
+ * Positions are metres in the stage plan.
  */
 namespace Perihelion::StrobeField
 {

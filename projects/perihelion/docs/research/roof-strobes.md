@@ -1,6 +1,6 @@
 # Strobes in an arena's roof: what they are, how much light they throw and how often they may flash
 
-What the strobe field of the stage is held to: the fixture as an object, its light on a floor 24 m below, and what safety bodies say of flashing light. The layout is decision 24 of the [design sheet](../design-sheet.md#4-decisions).
+What the strobe field of the stage is held to: the fixture as an object, its light on a floor 24 m below, and what safety bodies say of flashing light. The layout is decision 24 of the [design sheet](../design-sheet/roof-lights.md#decision-24).
 
 Read on 23 December 2026. A claim taken from a search engine's summary, because the page refused to be read, is marked **(search snippet)**; what follows by arithmetic from a source is marked **Inference**, and what no source gives **Estimate**. Makers' documents are cited as sources only: no maker's name, mark or design goes onto a mesh. The sources are given in this note's own words, but for one short quotation. No file was saved.
 

@@ -37,7 +37,9 @@ A suite that outgrows the 250 lines of `eslint/max-lines` is split into files na
 
 ### Asserting a message
 
-The `RuleTester` refuses an error that gives both `message` and `messageId`. Assert the id by default, with `data` for its placeholders (`tests/app/lint/no-array-length-comparison.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`). To assert only that a message names something, check the template: `assert.include(messageOf(rule, '<id>'), '<text>')` (`tests/helpers/message-of.ts` fails for an id the rule does not declare) in an `it` inside a `describe` named after the rule, beside `ruleTester.run` (`vitest/require-top-level-describe` wants the `describe`; `tests/app/lint/no-encoded-failure-cause.test.ts`).
+The `RuleTester` refuses an error that gives both `message` and `messageId`. Assert the id by default, with `data` for its placeholders (`tests/app/lint/no-array-length-comparison.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).
+
+To assert only that a message names something, check the template: `assert.include(messageOf(rule, '<id>'), '<text>')` (`tests/helpers/message-of.ts` fails for an id the rule does not declare) in an `it` inside a `describe` named after the rule, beside `ruleTester.run` (`vitest/require-top-level-describe` wants the `describe`; `tests/app/lint/no-encoded-failure-cause.test.ts`).
 
 ### A rule of the `effecttsgo` plugin
 

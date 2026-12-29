@@ -63,7 +63,7 @@ layer(NodeServices.layer)('Instruction paths', (it) => {
 
           Read \`docs/conventions/tests.md\`, \`docs/conventions/\`, \`docs/conventions/tests.md#tests\`, \`docs/conventions/tests.md:1\`, \`docs/conventions/tests.md:1-12\`, \`projects/<project>/AGENTS.md\`, \`projects/*/docs/**\` and \`docs/conventions/<topic>.md\`.
 
-          Not \`docs/internals/of-another-repository.md\`, \`packages/gone/src/gone.ts\` or \`docs/agents/{a,b}.md\`.
+          Not \`docs/internals/of-another-repository.md\` or \`docs/agents/{a,b}.md\`.
         `,
         'docs/conventions/tests.md': '# Tests\n',
         'package.json': {
@@ -82,7 +82,7 @@ layer(NodeServices.layer)('Instruction paths', (it) => {
 
   it.effect('reports a file of a workspace that leads nowhere, once, in any document but an example', () => {
     return Effect.gen(function* () {
-      const gone = '# Rules\n\nAs in `src/lint/gone.ts` and `tests/gone.test.ts:3`, not `src/lint/rule.ts` or `scripts/gone.ts`.\n';
+      const gone = '# Rules\n\nAs in `src/lint/gone.ts` and `tests/gone.test.ts:3`, not `src/lint/rule.ts`.\n';
 
       const root = yield* temporaryRepository({
         'AGENTS.md': '# Instructions\n\nRead `projects/kit/docs/gone.md`.\n',
@@ -94,9 +94,10 @@ layer(NodeServices.layer)('Instruction paths', (it) => {
         'packages/lint/README.md': gone,
         'packages/lint/src/lint/rule.ts': 'export {};\n',
         'packages/lint/tests/rule.test.ts': 'export {};\n',
-        'projects/kit/AGENTS.md': '# Kit\n\nThe engine has its `tooling/engine.ts`.\n',
+        'projects/kit/AGENTS.md': '# Kit\n\nThe engine has its `packages/engine/tooling/engine.ts`.\n',
         'projects/kit/apps/docs/content/docs/index.mdx': '# Kit\n\nWrite `apps/gone.ts`.\n',
-        'tooling/pack.ts': 'export {};\n',
+        'projects/kit/docs/research/linters.md': '# Linters\n\nIt reads `src/first.cpp`.\n',
+        'projects/kit/packages/engine/tooling/engine.ts': 'export {};\n',
       });
 
       const check = yield* builtCheck(INSTRUCTION_PATHS_CONSTRUCTOR);

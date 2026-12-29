@@ -7,9 +7,10 @@
 namespace Perihelion
 {
 	/**
-	 * One light of a show whose flashes are softened (`projects/perihelion/docs/design-sheet.md`, decision 15): it
-	 * swells to a glow and fades where it was asked to flash, and swells to its level where it was asked to strike.
-	 * Every light is a share of the light's own full.
+	 * One light of a show whose flashes are softened
+	 * (`projects/perihelion/docs/design-sheet/programme.md#decision-15`): it swells to a glow and fades where it was
+	 * asked to flash, and swells to its level where it was asked to strike. Every light is a share of the light's own
+	 * full.
 	 */
 	class FSoftenedLight
 	{

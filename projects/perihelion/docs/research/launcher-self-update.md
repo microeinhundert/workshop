@@ -4,7 +4,8 @@ What macOS does to an Electron app that is signed ad hoc and swaps itself for a 
 
 ## 1. Why Electron's updater is out
 
-- **What it checks.** On a Mac `autoUpdater` [is Squirrel.Mac](https://github.com/electron/electron/blob/v45.8.2/docs/api/auto-updater.md). As it starts, Squirrel copies the [designated requirement of the running app](https://github.com/Squirrel/Squirrel.Mac/blob/fffea30e4a339a7f7d69a3391314b72548d209bd/Squirrel/SQRLCodeSignature.m#L48-L95), and an update has to [satisfy that requirement](https://github.com/Squirrel/Squirrel.Mac/blob/fffea30e4a339a7f7d69a3391314b72548d209bd/Squirrel/SQRLCodeSignature.m#L103-L148) with every nested part. Its installer [checks it once more](https://github.com/Squirrel/Squirrel.Mac/blob/fffea30e4a339a7f7d69a3391314b72548d209bd/Squirrel/SQRLInstaller.m#L245-L270).
+- **What it checks.** On a Mac `autoUpdater` [is Squirrel.Mac](https://github.com/electron/electron/blob/v45.8.2/docs/api/auto-updater.md). As it starts, Squirrel copies the [designated requirement of the running app](https://github.com/Squirrel/Squirrel.Mac/blob/fffea30e4a339a7f7d69a3391314b72548d209bd/Squirrel/SQRLCodeSignature.m#L48-L95), and an update has to [satisfy that requirement](https://github.com/Squirrel/Squirrel.Mac/blob/fffea30e4a339a7f7d69a3391314b72548d209bd/Squirrel/SQRLCodeSignature.m#L103-L148) with every nested part.
+  - Its installer [checks it once more](https://github.com/Squirrel/Squirrel.Mac/blob/fffea30e4a339a7f7d69a3391314b72548d209bd/Squirrel/SQRLInstaller.m#L245-L270).
 - **What an ad hoc app requires.** "Ad hoc signed code … has a DR but it's tied to that specific version of the code" ([TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)). In the source, the default is [the hash of the code itself](https://github.com/apple-oss-distributions/Security/blob/Security-61901.120.67/OSX/libsecurity_codesigning/lib/StaticCode.cpp#L2190-L2208). No later build can meet it, and none did **[measured]**.
 - **The gap in that argument.** `codesign` takes a requirement of one's own for an ad hoc signature too. With `designated => identifier "…"` alone, Electron's updater replaced the app **[measured]**. Such a requirement proves nothing, since anybody can sign an app with that identifier, so our own key would still have to vouch for the archive first.
 
@@ -43,7 +44,7 @@ What macOS does to an Electron app that is signed ad hoc and swaps itself for a 
 
 ### The move, tried by hand
 
-**Outcome: open.** "Move to Applications" is built and offered nowhere until a person has tried it on another account of this Mac with a copy a browser downloaded. `OFFERS_MOVE` in the Launcher's `src/app/lib/applications-folders.ts` decides it: set it to `true` for good once every step holds, and leave it `false` otherwise, so that the words that say what to do by hand stay.
+**Outcome: open.** "Move to Applications" is built and offered nowhere until a person has tried it on another account of this Mac with a copy a browser downloaded. `OFFERS_MOVE` in the Launcher's `apps/launcher/src/app/lib/applications-folders.ts` decides it: set it to `true` for good once every step holds, and leave it `false` otherwise, so that the words that say what to do by hand stay.
 
 **What has been tried** on 28 December 2026, macOS 15.7.2, without a browser, another account or `/Applications`: the packaged Launcher under an identifier of its own, in a folder called like the one macOS makes for translocation, with a stand-in for the Applications folder **[measured]**. A page script pressed the real button.
 
