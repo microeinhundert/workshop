@@ -803,12 +803,14 @@ Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3
 
 15. **The stage on macOS 27** (27.3.1, Xcode 27.3, Metal toolchain 32023.928.1, the same engine build; 29 December 2026, #3448). The built stage at 1920 by 1080 with the confetti off, in milliseconds:
 
-    | Run                                                                               | GPU, median   | macOS 15                                                                                      |
-    | --------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------- |
-    | Floor, held at 2.8 s, 302 frames (95th percentile 67.2)                           | 65.4          | not read                                                                                      |
-    | Floor, playing from 31.5 s, the stage as it is named twice in one run of 7 rounds | 85.7 and 85.0 | 84.0 ([ADR 0042](../adr/0042-the-screens-are-drawn-into-one-atlas-at-a-texel-to-two-leds.md)) |
+    | Run                                                                                         | GPU, median   | macOS 15                                                                                      |
+    | ------------------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------- |
+    | Floor, held at 2.8 s, 302 frames (95th percentile 67.2)                                     | 65.4          | not read                                                                                      |
+    | Floor, playing from 31.5 s, the stage as it is named twice in one run of 7 rounds           | 85.7 and 85.0 | 84.0 ([ADR 0042](../adr/0042-the-screens-are-drawn-into-one-atlas-at-a-texel-to-two-leds.md)) |
+    | Crane, playing from 31.5 s, the rounds before each switch to the variant without MegaLights | 79.7          | 80.4 (ADR 0042)                                                                               |
     - SM6, ray tracing and its shaders are on, as in answer 1, and the profile holds time for Nanite, Lumen's screen probes, MegaLights and the ray-traced scene. `GPU/TemporalSuperResolution` and `GPU/LumenReflections` read 0 in every frame, which is no proof that they do not run (#3040).
     - The rounds of the playing run lie between 66.9 and 98.4 ms, since each plays other seconds of the show, so 1 ms between the systems is no difference.
     - The lights end where they should: `compare:reaches` compared 1,465,696 rays, of which 40 graze an edge and none is apart.
-    - What MegaLights costs was not read: Unreal 5.9 has no variable `r.MegaLights`, which the run set to 0 and which changed nothing. `r.MegaLights.Allowed` is the switch (`MegaLights.cpp:37`).
-    - No run hung, and the GPU was at 0 % within 5 s of each. Three runs do not show that the hang of #2831 is gone.
+    - **MegaLights holds as the choice.** From the Crane, with `r.MegaLights.Allowed=0` in turns of 2.5 s with the stage as it is, the GPU takes 207 ms at the median against 79.7: virtual shadow maps for the heads 97 ms, the volumetric fog 51, the translucent lighting 30, the lights 16, where MegaLights itself takes 3.4. Single frames took up to 1.5 s, and the rounds right after the variant were still slower (109 ms), so only the rounds before it count for the stage as it is. The other Views were not tried without it.
+    - Unreal 5.9 has no variable `r.MegaLights`: a bench at the Floor that set it to 0 changed nothing. `r.MegaLights.Allowed` is the switch (`MegaLights.cpp:37`).
+    - No run hung, and the GPU came back to rest within 10 s of each. Four runs do not show that the hang of #2831 is gone.
