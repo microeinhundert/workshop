@@ -1,7 +1,6 @@
-import { Array, Function, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 
 import type { DoubleQuotedPart, Parameter, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
-import { Escaped, Literal } from '#src/features/syntax/model/word-parts.ts';
 
 /**
  * A part of a word, or of what stands in double quotes in it.
@@ -25,17 +24,16 @@ const READ_DOLLAR = /\$(?:[=~^[]|\+?(?:\w|\P{ASCII}))/u;
 /**
  * Whether a part is unquoted or double-quoted text.
  */
-const isLiteral = Schema.is(Literal);
+const isLiteral = (part: AnyPart) => {
+  return Predicate.isTagged(part, 'Literal');
+};
 
 /**
  * Whether a part is what is left of a backslash before a newline, which joins the lines and leaves no text.
  */
-const isLineJoin: Predicate.Predicate<AnyPart> = pipe(
-  Schema.is(Escaped),
-  Predicate.compose(({ text }: Escaped) => {
-    return String.isEmpty(text);
-  }),
-);
+const isLineJoin = (part: AnyPart) => {
+  return Predicate.isTagged(part, 'Escaped') && String.isEmpty(part.text);
+};
 
 /**
  * Whether zsh takes the text after a parameter for more of it, which braces around the parameter keep it from.

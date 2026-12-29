@@ -1,12 +1,11 @@
-import { Array, Function, HashSet, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Function, HashSet, Iterable, Match, Option, pipe, Predicate, String } from 'effect';
 
 import { separatorsOf } from '#src/features/invocation/model/certain-shells.ts';
 import { holdsLeftOver } from '#src/features/invocation/model/left-over-text.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import { partValue, startsWithTilde, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { expandsApart } from '#src/features/invocation/model/zsh-parameters.ts';
-import { Parameter, type Word, type WordPart } from '#src/features/syntax/model/syntax-tree.ts';
-import { Literal } from '#src/features/syntax/model/word-parts.ts';
+import type { Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * What stands for the parts of a word that are no unquoted text, whose characters expand nothing.
@@ -112,38 +111,29 @@ const standsForOthers = pipe(
 /**
  * Whether a part of a word is text the line wrote unquoted.
  */
-const isLiteral = Schema.is(Literal);
+const isLiteral = Predicate.isTagged('Literal');
 
 /**
  * Whether a part of a word is an unquoted variable.
  */
-const isParameter = Schema.is(Parameter);
+const isParameter = Predicate.isTagged('Parameter');
 
 /**
- * Whether two texts have a character in common.
+ * Whether a part of a word is one the shell splits: a variable, or text beside it, without quotes.
  */
-const sharesCharacter = (left: string, right: string) => {
-  if (String.isEmpty(left)) {
-    return false;
-  }
-
-  const characters = HashSet.fromIterable(left);
-
-  return Array.some(Array.fromIterable(right), (character) => {
-    return HashSet.has(characters, character);
-  });
-};
+export const isUnquoted = Predicate.or(isLiteral, isParameter);
 
 /**
- * Whether a value may hold a character the line made a separator.
+ * Whether a text holds one of some characters.
  */
-const holdsSeparator = (value: string, lookup: VariableLookup, shell: Shell) => {
-  return Option.match(separatorsOf(shell, lookup), {
-    onNone: Function.constTrue,
-    onSome: (separators) => {
-      return sharesCharacter(separators, value);
-    },
-  });
+const holdsAnyOf = (characters: string): Predicate.Predicate<string> => {
+  const known = HashSet.fromIterable(characters);
+
+  return (text) => {
+    return Iterable.some(text, (character) => {
+      return HashSet.has(known, character);
+    });
+  };
 };
 
 /**
@@ -158,13 +148,17 @@ const startsInHome = (word: Word, lookup: VariableLookup, isUnlike: Predicate.Pr
  * where it starts with the tilde of one, or a variable's value.
  */
 const unquotedValue = (word: Word, part: WordPart, lookup: VariableLookup) => {
-  if (!isLiteral(part) && !isParameter(part)) {
+  if (!isUnquoted(part)) {
     return Option.none();
   }
 
   const value = partValue(part, lookup);
 
-  if (!startsWithTilde(word) || !Option.contains(Array.head(word.parts), part)) {
+  const isFirst = Option.exists(Array.head(word.parts), (first) => {
+    return first === part;
+  });
+
+  if (!isFirst || !startsWithTilde(word)) {
     return value;
   }
 
@@ -187,10 +181,24 @@ const splitsPart = (word: Word, lookup: VariableLookup, isSplit: Predicate.Predi
 
 /**
  * Whether a part of a word may hold a character the line made a separator, at which bash splits it and zsh does not.
+ * The separators are read once for a word, and no part of it where the line made none.
  */
-export const splitsApart = (word: Word, lookup: VariableLookup, shell: Shell) => {
-  return splitsPart(word, lookup, (value) => {
-    return holdsSeparator(value, lookup, shell);
+export const splitsApart = (word: Word, lookup: VariableLookup, shell: Shell): Predicate.Predicate<WordPart> => {
+  if (!Array.some(word.parts, isParameter)) {
+    return Function.constFalse;
+  }
+
+  return Option.match(separatorsOf(shell, lookup), {
+    onNone: () => {
+      return splitsPart(word, lookup, Function.constTrue);
+    },
+    onSome: (separators) => {
+      if (String.isEmpty(separators)) {
+        return Function.constFalse;
+      }
+
+      return splitsPart(word, lookup, holdsAnyOf(separators));
+    },
   });
 };
 
@@ -238,8 +246,12 @@ const openingPart = (part: WordPart, lookup: VariableLookup) => {
 /**
  * Whether zsh may read a tilde or an equals sign of a word behind an expansion, where bash leaves it as text.
  */
-const opensApart = ({ parts }: Word, lookup: VariableLookup) => {
-  const texts = Array.map(parts, (part) => {
+const opensApart = (word: Word, lookup: VariableLookup) => {
+  if (!/[~=]/u.test(unquotedText(word))) {
+    return false;
+  }
+
+  const texts = Array.map(word.parts, (part) => {
     return openingPart(part, lookup);
   });
 

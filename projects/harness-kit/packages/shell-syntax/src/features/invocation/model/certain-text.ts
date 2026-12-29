@@ -1,6 +1,6 @@
 import { Array, Match, Option, pipe, Predicate, String } from 'effect';
 
-import { splitsApart } from '#src/features/invocation/model/argument-value.ts';
+import { isUnquoted, splitsApart } from '#src/features/invocation/model/argument-value.ts';
 import { leftOver } from '#src/features/invocation/model/left-over-text.ts';
 import type { TextReader } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
@@ -28,11 +28,6 @@ const printsPlainly: TextReader['printsPlainly'] = (program, args) => {
 };
 
 /**
- * Whether a part of a word is one the shell splits: a variable, or text beside it, without quotes.
- */
-const isUnquoted = Predicate.or(Predicate.isTagged('Literal'), Predicate.isTagged('Parameter'));
-
-/**
  * The text a part expands to, given whether bash and zsh expand it apart: the value the walk knows, else what the line
  * wrote, marked as left over (`leftOver`).
  */
@@ -53,15 +48,13 @@ const certainPart = (part: AnyPart, isApart: boolean, lookup: VariableLookup): s
       return pipe(text, String.replaceAll('$', leftOver('$')));
     }),
     Match.tag('AnsiCQuoted', 'Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Escaped', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', (single) => {
-      return pipe(
-        partValue(single, lookup),
-        Option.filter(() => {
-          return !isApart;
-        }),
-        Option.getOrElse(() => {
-          return leftOver(single.text);
-        }),
-      );
+      if (isApart) {
+        return leftOver(single.text);
+      }
+
+      return Option.getOrElse(partValue(single, lookup), () => {
+        return leftOver(single.text);
+      });
     }),
     Match.exhaustive,
   );

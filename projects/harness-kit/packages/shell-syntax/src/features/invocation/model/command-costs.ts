@@ -17,7 +17,7 @@ const WORD_COST = 100;
 
 /**
  * What a part of a word costs beside its characters, an expansion, an escape or a quoted text: it is read as a text, as
- * a value and for what it may assign, about two microseconds together.
+ * a value, for what it may assign and for where the shells split it or read it apart, about two microseconds together.
  */
 const PART_COST = 60;
 

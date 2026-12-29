@@ -26,17 +26,31 @@ const PLENTY = 1_000_000_000;
 const PATIENCE = 5000;
 
 /**
- * The work the walk of a line of the given number of moves, each with a command after it, takes.
+ * The work the walk of a line takes.
  */
-const walkCost = (count: number) => {
+const costOf = (line: string) => {
   const meter = makeMeter({
     isTimeUp: Function.constFalse,
     work: PLENTY,
   });
 
-  certainWalk(parse(pipe('cd src && ls "$D"; ', String.repeat(count))).script, NOWHERE, meter);
+  certainWalk(parse(line).script, NOWHERE, meter);
 
   return PLENTY - MutableRef.get(meter.left);
+};
+
+/**
+ * The work the walk of a line of the given number of moves, each with a command after it, takes.
+ */
+const walkCost = (count: number) => {
+  return costOf(pipe('cd src && ls "$D"; ', String.repeat(count)));
+};
+
+/**
+ * The work the walk of a line takes that sets ten thousand separators, before a word of the given number of variables.
+ */
+const splitCost = (count: number) => {
+  return costOf(`IFS=${pipe('.', String.repeat(10_000))}; X=a; ls ${pipe('$X', String.repeat(count))}`);
 };
 
 describe('certainWalk', () => {
@@ -232,6 +246,10 @@ describe('certainWalk', () => {
 
   it('costs about twice as much for twice as many commands', () => {
     assert.isBelow(walkCost(1000) / walkCost(500), 2.5);
+  });
+
+  it('reads the separators of the line once for a word, however many variables it has', () => {
+    assert.isBelow(splitCost(100) / splitCost(10), 2);
   });
 
   it('gives the commands of one script the same wrapper, however many words it has', () => {
