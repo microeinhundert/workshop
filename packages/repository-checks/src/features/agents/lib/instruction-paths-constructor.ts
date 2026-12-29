@@ -113,7 +113,8 @@ const goneFindings = (tracked: HashSet.HashSet<string>, documents: readonly Text
 };
 
 /**
- * The findings of the instruction files, and of the workspace files that any document but an example or a changelog names.
+ * The findings of the instruction files, and of the workspace files that any document but an example or a changelog
+ * names.
  */
 const pathFindings = ({ files, trackedPaths }: Pick<CheckContext, 'files' | 'trackedPaths'>) => {
   const tracked = HashSet.fromIterable(Array.appendAll(trackedPaths, Array.flatMap(trackedPaths, foldersAbove)));
