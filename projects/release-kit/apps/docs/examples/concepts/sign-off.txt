@@ -1,0 +1,5 @@
+## Deployments of widgets
+
+### Awaiting sign-off
+
+- @acme/widgets 1.4.0 to prod: sign off with a manual run of the release workflow with `target` @acme/widgets, `version` 1.4.0 and `lane` prod.

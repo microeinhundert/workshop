@@ -1,4 +1,4 @@
 {
-  "title": "Operate",
-  "pages": ["approve-and-reject", "deploy-and-roll-back", "pull-request-check", "setup-and-status"]
+  "title": "Release day to day",
+  "pages": ["pull-request-check", "release-pull-request", "approve-and-reject", "deploy-and-roll-back", "setup-and-status", "update"]
 }

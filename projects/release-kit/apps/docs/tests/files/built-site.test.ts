@@ -18,10 +18,7 @@ layer(builtSiteLayer)('The release-kit site built for GitHub Pages', (it) => {
       assert.include(html, '<title>release-kit</title>');
       assert.include(html, 'Releases you declare, not script.');
       assert.include(visibleText(html), 'tag @acme/widgets@1.4.0');
-      assert.includeMembers(
-        [...referencedUrls(html)],
-        Array.map(['docs', 'docs/getting-started/installation', 'docs/getting-started/first-release', 'docs/concepts/projects-targets-and-lanes', 'docs/concepts/approval', 'docs/operate/approve-and-reject', 'docs/reference/cli'], below),
-      );
+      assert.includeMembers([...referencedUrls(html)], Array.map(['docs', 'docs/getting-started', 'docs/getting-started/first-release', 'docs/targets/files', 'docs/concepts/lanes', 'docs/operate/deploy-and-roll-back', 'docs/reference/cli'], below));
     });
   });
 

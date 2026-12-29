@@ -1,0 +1,3 @@
+ERROR
+  The npm target names the workspace `@acme/widget`, which the repository does not have; its workspaces are @acme/widgets.
+Fix: Name a workspace of the repository in the target's `workspace`, by its package name, or add the workspace to the root manifest's `workspaces`.

@@ -1,0 +1,3 @@
+ERROR
+  release-kit's pull request check found 1 problem(s): `@acme/widgets` of the Project `widgets` changed with no changeset covering it (packages/parser/index.js): add a changeset naming `@acme/widgets` (`npx changeset`), or an empty one (`npx changeset add --empty`) when the change should release nothing.
+Fix: Correct each problem as it says, commit and push; the check runs again on the pull request.

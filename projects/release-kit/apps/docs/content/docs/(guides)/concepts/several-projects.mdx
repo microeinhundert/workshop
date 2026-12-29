@@ -1,0 +1,47 @@
+---
+title: Release parts on their own
+description: Give the packages of one repository separate releases, each with its own configuration and pull request.
+---
+
+One Project can have many targets, and they all ship with one release pull request. Make a second Project when a part of the repository should ship in its own time, such as a command line beside a library.
+
+## Add a Project
+
+Give each Project a `release.config.ts` in the folder of a workspace, with a `name` of its own:
+
+```text title="Files"
+packages/widgets/release.config.ts          name: 'widgets'
+packages/widgets-cli/release.config.ts      name: 'widgets-cli'
+.github/workflows/release.yml               calls release-kit for widgets
+.github/workflows/release-cli.yml           calls release-kit for widgets-cli
+.github/workflows/release-kit.yml           shared by both
+```
+
+1. Set `"type": "module"` in the `package.json` of that workspace, so that Node.js can load the configuration.
+2. Copy your [release workflow](/docs/getting-started/first-release#add-your-release-workflow) for it. Give it another `name`, and set `config` to the new file.
+3. Name the new workflow file in the package's trusted publisher on npm.
+4. Run `npx release-kit setup --config packages/widgets-cli/release.config.ts`.
+
+Each Project now has its own release pull request, `changeset-release/widgets-cli` for this one. `release-kit check` finds both without further settings.
+
+A workspace belongs to one Project, and no two Projects share a name.
+
+## Keep changesets apart
+
+All Projects share `.changeset/`. A changeset may name several packages, but only of one Project. This one names two:
+
+<include lang="md" meta='title=".changeset/shared-sizes.md"'>
+  ../../../../examples/concepts/shared-sizes.md.txt
+</include>
+
+<include lang="text" meta='title="Output of release-kit check"'>
+  ../../../../examples/concepts/shared-changeset.txt
+</include>
+
+**Fix:** write two changesets, one for each Project.
+
+An empty changeset belongs to no Project. The next release pull request of any Project removes it.
+
+## Release one Project after another
+
+If one Project ships a package of the other, a [follow-on release](/docs/concepts/follow-on-releases) keeps it up to date.

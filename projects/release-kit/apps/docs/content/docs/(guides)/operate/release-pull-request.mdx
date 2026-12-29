@@ -1,0 +1,40 @@
+---
+title: The release pull request
+description: What release-kit puts into it, how to change it, and what merging it starts.
+---
+
+After every push to the default branch, release-kit opens or updates one pull request for each Project. It holds the next versions, their changelogs, and nothing else. Merge it when you want to ship. Until then it collects every changeset you merge.
+
+<include lang="md" meta='title="chore(release): widgets: @acme/widgets 1.4.0"'>
+  ../../../../examples/first-release/release-pull-request.txt
+</include>
+
+Its title is a [Conventional Commit](https://www.conventionalcommits.org), so it passes a check of titles.
+
+## Change what it says
+
+**Do not edit its branch**, `changeset-release/widgets`. The next push to the default branch writes it anew, and your edit is lost.
+
+Edit the changesets in `.changeset/` on the default branch instead: change `minor` to `patch`, rewrite the changelog line, or delete the file to release nothing. When no changeset is left, release-kit closes the pull request and says why.
+
+## Update more files with the version
+
+Give the package a `version` script to write the new version into other files. release-kit runs it in the package's folder and commits what it changed:
+
+```json title="packages/widgets/package.json"
+{
+  "scripts": {
+    "version": "node stamp-version.mjs"
+  }
+}
+```
+
+release-kit updates `package-lock.json` itself. Private workspaces get their versions like any other, whatever `privatePackages` says in the settings of Changesets.
+
+## What merging it starts
+
+The [release workflow](/docs/release-workflow) tests the merge commit, builds the versions and hands them to npm, or publishes them if their lane asks for no approval.
+
+<Callout title="A version you raise by hand ships too" type="warn">
+  release-kit releases any version in a `package.json` that npm does not have, has no tag, and has no changeset waiting. Mind this when you adopt release-kit for a package whose `package.json` is ahead of npm: the first push stages that version.
+</Callout>

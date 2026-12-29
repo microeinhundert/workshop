@@ -1,0 +1,4 @@
+ERROR
+  release-kit cannot tell which GitHub repository it releases from: `GITHUB_REPOSITORY` does not name one (SchemaError(Expected string
+  at ["GITHUB_REPOSITORY"])).
+Fix: Run the command in a checkout whose `origin` is the repository on GitHub, or export `GITHUB_REPOSITORY=<owner>/<name>` and a token in `GITHUB_TOKEN` (such as `gh auth token`'s).

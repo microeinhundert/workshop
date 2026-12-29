@@ -1,0 +1,3 @@
+ERROR
+  The release configuration /work/acme/release.config.ts is invalid: `targets[0].files[1].builder.runsOn` names the Windows runner `windows-latest`, and release-kit runs on macOS and Linux only: build the file for Windows on one of those.
+Fix: Correct /work/acme/release.config.ts, then run `release-kit plan --config <path>` until it passes.

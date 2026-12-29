@@ -1,0 +1,7 @@
+## Release plan of widgets
+
+- @acme/widgets 1.4.0 (npm) into prod under `latest`
+
+### Approval
+
+- `prod` of `@acme/widgets`: npm two-factor approval of the staged publish (`release-kit approve`)

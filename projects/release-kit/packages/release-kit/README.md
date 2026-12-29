@@ -7,11 +7,10 @@ This package releases the targets of a Project from GitHub Actions: npm packages
 
 ## Usage
 
-You need macOS or Linux, and a repository that uses npm workspaces and Changesets. Install the package as a development dependency and check that it runs:
+You need macOS or Linux, Node.js 26 or later, and a repository that uses npm workspaces. The root `package.json` needs `"type": "module"`. Install the package and Changesets as development dependencies:
 
 ```sh
-npm install --save-dev @microeinhundert/release-kit@0.4.1
-npx release-kit --version
+npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1 @changesets/cli
 ```
 
 1. Describe the Project in `release.config.ts`:
@@ -37,7 +36,7 @@ Every failure prints its message and a `Fix:` line, and exits with 1.
 
 ## Documentation
 
-The [documentation site](https://microeinhundert.com/release-kit/) has the guides and the reference. The guides cover the installation, a first release, targets, approval, prerelease trains, operation and troubleshooting. The reference lists every command and configuration key.
+The [documentation site](https://microeinhundert.com/release-kit/) has the guides and the reference. [Get started](https://microeinhundert.com/release-kit/docs/getting-started) takes you from an empty folder to a passing check, without an account. The reference lists every command and configuration key.
 
 ## Reference
 

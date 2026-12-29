@@ -1,0 +1,1 @@
+`@acme/widgets` of the Project `widgets` changed since @acme/widgets@1.3.0 with no pending changeset covering it (packages/widgets/index.js): add a changeset naming it, or an empty one if the change should release nothing

@@ -1,0 +1,3 @@
+ERROR
+  release-kit does not release on a `pull_request` event.
+Fix: Start release-kit from a push or a manual run (`workflow_dispatch`) of the thin workflow.

@@ -1,0 +1,7 @@
+Merging this pull request releases widgets-cli with follow-on releases only: no hand-written changeset of widgets-cli is pending, so it ships nothing but the followed releases its changelog entries link. release-kit rewrites it from the default branch on every run while widgets-cli has pending changesets or followed releases.
+
+## @acme/widgets-cli 0.8.1
+
+### Patch Changes
+
+- Follows [`@acme/widgets` 1.4.0](https://github.com/acme/widgets/releases/tag/%40acme%2Fwidgets%401.4.0).

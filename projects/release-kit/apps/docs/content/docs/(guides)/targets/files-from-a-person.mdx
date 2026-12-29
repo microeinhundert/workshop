@@ -1,0 +1,109 @@
+---
+title: Files a person builds
+description: Attach a file only your own machine can build, and publish the release that waited for it.
+---
+
+Some files cannot be built in GitHub Actions, such as an app that needs licensed software. Mark such a file with `builder: 'person'`. The workflow does everything else, keeps the release as a draft, and publishes it once somebody attached the file with one command.
+
+## Declare the file
+
+Here, the workflow makes the manual and a person builds the app:
+
+<include meta='title="release.config.ts"'>../../../../examples/targets/files/person.config.ts</include>
+
+`release-kit check` then reminds everyone, on every pull request, that releases wait:
+
+<include lang="text" meta='title="Output of release-kit check"'>
+  ../../../../examples/targets/files/person-check.txt
+</include>
+
+The other options are those of [every file](/docs/targets/files#the-options-of-a-file).
+
+## Attach the file
+
+After you merge the release pull request, the run ends green, and its summary says what is missing:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/targets/files/waiting.txt
+</include>
+
+The release may wait for days, and a newer version does not wait for it. On the machine that can build the file:
+
+<Steps>
+<Step>
+
+### Check out the tag
+
+```bash
+git fetch origin tag @acme/widgets-app@1.4.0
+git switch --detach @acme/widgets-app@1.4.0
+npm ci
+```
+
+</Step>
+<Step>
+
+### Build
+
+Build `dist/Widgets.app` the way you always do. If the file names a `buildScript`, skip this step: `attach` runs it.
+
+</Step>
+<Step>
+
+### Attach
+
+Sign in to the GitHub command line (`gh auth login`) with an account that may push to the repository, then:
+
+```bash
+npx release-kit attach --config release.config.ts @acme/widgets-app@1.4.0
+```
+
+<include lang="text" meta='title="Output"'>
+  ../../../../examples/targets/files/attached.txt
+</include>
+
+The run it starts finds every file and publishes the release.
+
+</Step>
+</Steps>
+
+## When attaching does not go to plan
+
+- **The upload broke off.** Run the command again. Files that are attached already are kept.
+- **Several people build a file each.** Name yours with `--file`, as often as you need. The last file starts the run:
+
+  ```bash
+  npx release-kit attach --config release.config.ts --file widgets-app-1.4.0-macos-arm64.tar.gz @acme/widgets-app@1.4.0
+  ```
+
+- **You attached the wrong file.** `attach` never replaces one. Delete it on the draft's page on GitHub while no release run is in progress, then attach again.
+- **`attach` refuses your checkout.** It builds only from the released commit: check out the tag, without changed or untracked files. Files git ignores are not looked at, so mind them yourself.
+- **`attach` says the build is too old.** The files were last written before the released commit. Build again. If your build copies a file and keeps its old time, have it `touch` the copy.
+
+## Beside an npm package
+
+If the workspace has an npm target too, the release needs both your file and the npm approval, in either order:
+
+- **`approve` first**: npm serves the version at once. The GitHub Release stays a draft, and `attach` starts the run that publishes it.
+- **`attach` first**: it starts nothing and names the `approve` command, which starts the run.
+
+If you approve on npmjs.com instead, the next run of the release workflow publishes the release.
+
+## Give a version up
+
+<Callout title="This cannot be undone" type="warn">
+  The draft is deleted with every file on it. The tag stays, and the version number is never used again.
+</Callout>
+
+While the release is a draft, you can give it up:
+
+- **Files alone**: in the **Actions** tab, run your release workflow on the default branch with `reject` set to `@acme/widgets-app@1.4.0` and every other input empty.
+- **Beside an npm package**: [reject the version](/docs/operate/approve-and-reject#reject-a-version). That gives up both. Once npm has published the version, only attaching the missing file is left.
+
+The run says what is gone:
+
+<include lang="md" meta='title="Summary of the run"'>
+  ../../../../examples/targets/files/given-up.txt
+</include>
+
+A version whose files the workflow builds beside a [website](/docs/targets/files#attach-files-beside-a-website) waits for nobody, so there is nothing to give up.

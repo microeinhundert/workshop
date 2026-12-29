@@ -1,0 +1,25 @@
+---
+title: Update release-kit
+description: Raise the version of release-kit together with its workflow.
+---
+
+release-kit has two parts in your repository: the package, and the workflow in `.github/workflows/release-kit.yml`. Both have to be of the same version, so update them in one pull request:
+
+```bash
+npm install --save-dev --save-exact @microeinhundert/release-kit@0.4.1
+npx release-kit workflow
+```
+
+`release-kit workflow` needs no token. Commit both changes.
+
+## When Dependabot updates it
+
+Dependabot raises the package and leaves the workflow, so the [pull request check](/docs/operate/pull-request-check) fails:
+
+<include lang="text" meta='title="Output of release-kit check"'>
+  ../../../../examples/operate/stale-workflow.txt
+</include>
+
+Finish the pull request yourself: check out its branch, run `npm ci` and `npx release-kit workflow`, then commit and push.
+
+Do not edit the workflow by hand: every job compares it with the one release-kit ships, and stops if they differ. What you may set, such as another runner or a longer build, is an [input](/docs/release-workflow#the-inputs) in your own `release.yml`.
