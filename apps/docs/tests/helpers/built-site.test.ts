@@ -108,7 +108,7 @@ layer(NodeServices.layer)('built-site', (it) => {
       const { app } = yield* builtRepository();
 
       yield* writeFiles(app, {
-        'src/app/http/+types/sitemap.ts': 'export {};',
+        'src/app/http/+types/llms-index.ts': 'export {};',
       });
 
       yield* builtSiteOf(app);

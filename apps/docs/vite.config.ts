@@ -72,7 +72,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // The functions the browser suites run inside the page are sent there as their source text, without imports or the
     // module's scope (`Array` of `effect` is undefined there, as is every import and module constant): they use the
     // page's own arrays, strings and numbers, define their helpers inside, and measure the document.
-    files: ['tests/helpers/in-page-fit.ts', 'tests/helpers/in-page-focus.ts', 'tests/helpers/in-page-line-breaks.ts'],
+    files: ['tests/helpers/in-page-entries.ts', 'tests/helpers/in-page-fit.ts', 'tests/helpers/in-page-focus.ts', 'tests/helpers/in-page-line-breaks.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
       // `house/no-import-in-page-function` keeps a function's helpers inside it, so its lines cannot be split off.

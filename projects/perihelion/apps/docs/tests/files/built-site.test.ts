@@ -49,14 +49,11 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
     });
   });
 
-  it.effect('serves a sitemap with the guides and the reference and, for coding agents, llms.txt and the Markdown of a guide', () => {
+  it.effect('serves coding agents llms.txt and the Markdown of a guide', () => {
     return Effect.gen(function* () {
-      const sitemap = yield* servedText('sitemap.xml');
       const index = yield* servedText('llms.txt');
       const markdown = yield* servedText('markdown/docs/lights/lasers.md');
 
-      assert.include(sitemap, `<loc>${SITE_URL}docs/troubleshooting</loc>`);
-      assert.include(sitemap, `<loc>${SITE_URL}docs/reference/set-lasers</loc>`);
       assert.include(index, `(${SITE_URL}markdown/docs/lights/lasers.md)`);
       assert.match(markdown, /^# Program the lasers\n/u);
       assert.include(markdown, '"Beams": { "Values": [5] }');
