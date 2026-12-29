@@ -70,17 +70,49 @@ The beats are the Stage's own, so a chase follows [the tempo you program](/docs/
 
 `Mode` `Sparkle` lights a few strobes at a time, each at a moment of its own. `Density` is the share of the field that is lit at once, up to 0.05: three strobes.
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/sparkle.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="sparkle.ts"'>../../../../examples/client/sparkle.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-strobes --mode sparkle --density 0.05 --intensity 0.6 --flash-seconds 0.05
 ```
+
+</Tab>
+</Tabs>
 
 ## Glow in colour
 
 `Plates` is the dimmer of the two plates and `Color` their colour. `Mode` `Steady` holds them:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/glow-in-colour.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="glow-in-colour.ts"'>../../../../examples/client/glow-in-colour.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-strobes --mode steady --plates 0.2 --color 1,0.1,0
 ```
+
+</Tab>
+</Tabs>
 
 `Intensity` is the dimmer of the white bar, which has no colour. Both go by the square, as a head's Dimmer does.
 

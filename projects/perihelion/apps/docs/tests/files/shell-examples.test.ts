@@ -189,9 +189,12 @@ layer(ShellRequests.layerFrom(shownCommandLines), {
       const found = Array.getSomes(mismatches);
 
       assert.strictEqual(found.length, 1);
-      assert.deepStrictEqual(Array.map(found, ({ sent: bodies }) => {
-        return bodies.length;
-      }), [1]);
+      assert.deepStrictEqual(
+        Array.map(found, ({ sent: bodies }) => {
+          return bodies.length;
+        }),
+        [1],
+      );
     });
   });
 

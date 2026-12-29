@@ -188,9 +188,25 @@ npm run unreal:remote -- set-screens --preset "House rings" --surfaces wall --ov
 
 The Desk holds 64 screen presets. To remove one:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/remove-screen-presets.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="remove-house-rings.ts"'>../../../../examples/client/remove-house-rings.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- remove-screen-presets --name "House rings"
 ```
+
+</Tab>
+</Tabs>
 
 Panels that showed it keep the layers they had last.
 
@@ -298,9 +314,25 @@ These lose some of their flashes:
 
 ## Give the screens back
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/give-the-screens-back.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="give-the-screens-back.ts"'>../../../../examples/client/give-the-screens-back.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- release --channel screens
 ```
+
+</Tab>
+</Tabs>
 
 The Show's own look comes back on every panel. Your presets stay until you remove them or the Stage stops.
 

@@ -53,7 +53,7 @@ export interface ExampleTabs {
 /**
  * The words of a command line as a shell hands them to the program, each word's quotes taken off.
  */
-const shellWords =(line: string): readonly string[] => {
+const shellWords = (line: string): readonly string[] => {
   return Array.map(groupValues(line, SHELL_WORD, 'word'), (word) => {
     return pipe(
       word,

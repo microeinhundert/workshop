@@ -42,7 +42,7 @@ const encodeCommandLines = Schema.encodeEffect(Schema.fromJsonString(Schema.Arra
  * Runs the stage's printer on the command lines, in a temporary folder that holds the files they name as the stage's
  * folder would, and gives what each sent; a run that fails quotes its standard error.
  */
-const sentByCommandLines =Effect.fn('sentByCommandLines')(function* (commandLines: readonly (readonly string[])[], files: readonly StageFile[]) {
+const sentByCommandLines = Effect.fn('sentByCommandLines')(function* (commandLines: readonly (readonly string[])[], files: readonly StageFile[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const stage = yield* referenceGeneration.folder;

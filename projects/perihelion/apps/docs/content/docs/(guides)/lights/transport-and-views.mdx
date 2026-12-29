@@ -37,21 +37,51 @@ Everything lands where the Show would have it at that moment, trusses included. 
 
 ## Play it faster or slower
 
-Set `bIsPlaying` to `true` and `Rate` to a multiple of real time. The Show is written at 128 BPM, so a track at 120 BPM needs a rate of 120/128, which is 0.9375.
+Set `bIsPlaying` to `true` and `Rate` to a multiple of real time. The Show is written at 128 BPM, so a track at 120 BPM needs a rate of 120/128, which is 0.9375. This plays it from the start at that rate:
 
-From a shell, `--playing` plays on from the moment:
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/play-at-the-tracks-tempo.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="play-at-the-tracks-tempo.ts"'>../../../../examples/client/play-at-the-tracks-tempo.ts</include>
+
+</Tab>
+<Tab value="Shell">
 
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-transport --time 0 --playing --rate 0.9375
 ```
 
+</Tab>
+</Tabs>
+
 ## Skip to the next Act
 
 `NextAct` jumps 1.25 seconds into the next Act, and from the last one back to the first:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/next-act.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="play-the-next-act.ts"'>../../../../examples/client/play-the-next-act.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- next-act
 ```
+
+</Tab>
+</Tabs>
 
 ## Watch from another place
 

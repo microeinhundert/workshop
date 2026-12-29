@@ -121,17 +121,49 @@ npm run unreal:remote -- set-fixtures --group rear-truss --index 40 --pan 0 --ti
 
 Open the zoom and put the heavy frost in. The frost softens the beam until it has no edge:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/make-a-wash.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="make-a-wash.ts"'>../../../../examples/client/make-a-wash.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-fixtures --group flown-front --zoom 45 --heavy-frost 1 --dimmer 0.4
 ```
+
+</Tab>
+</Tabs>
 
 ## Strobe
 
 `ShutterMode` says how the Shutter moves and `StrobeRate` how many flashes a second:
 
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/strobe-the-apron.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="strobe-the-apron.ts"'>../../../../examples/client/strobe-the-apron.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- set-fixtures --group apron --shutter-mode strobe --strobe-rate 3 --dimmer 1
 ```
+
+</Tab>
+</Tabs>
 
 The Stage plays at most three flashes a second, and five in any five seconds, whatever rate you set: [the limit on flicker](/docs/lights/flicker-limit) says how. The answer's `FlashForecast` tells you whether it leaves flashes out. For one flash over the whole hall, use [the strobes](/docs/lights/strobes).
 
