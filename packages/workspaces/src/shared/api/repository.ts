@@ -182,7 +182,7 @@ const rootManifest = Effect.fn('rootManifest')(function* (from: string, ceiling:
   const manifest = yield* Effect.fromOption(found, () => {
     return ManifestFolderMissing.make({
       from,
-      message: `no folder at or above ${from} holds the package.json looked for`,
+      message: `the package.json of ${root} was removed while it was read`,
     });
   });
 

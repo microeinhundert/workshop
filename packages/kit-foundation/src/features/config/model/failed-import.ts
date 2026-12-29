@@ -41,6 +41,29 @@ export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
 };
 
 /**
+ * The starts of V8's refusals of a module's syntax in a file Node takes for CommonJS:
+ * an `import`, an `export`, `import.meta` and an `await` outside a function.
+ */
+const MODULE_SYNTAX_REFUSALS = ['Cannot use import statement outside a module', "Unexpected token 'export'", "Cannot use 'import.meta' outside a module", 'await is only valid in async functions'];
+
+/**
+ * Whether a load failed because Node read a file with the syntax of a module as CommonJS.
+ */
+export const isModuleSyntaxRefusal = (cause: unknown): boolean => {
+  return pipe(
+    thrownError(cause),
+    Option.filter(({ name }) => {
+      return name === 'SyntaxError';
+    }),
+    Option.exists(({ message }) => {
+      return Array.some(MODULE_SYNTAX_REFUSALS, (refusal) => {
+        return String.startsWith(message, refusal);
+      });
+    }),
+  );
+};
+
+/**
  * The texts of the failures a swapped bundle causes: V8's report of reading `bind` of an `undefined`
  * export, which only a chunk that lacks what its importer expects leaves (a bug in a configuration
  * reads other properties, or a `null`), and Effect's `Fiber.runLoop: Not a valid effect`.

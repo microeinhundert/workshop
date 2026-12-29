@@ -1,2 +1,3 @@
 ERROR
   The workspace-checks configuration /work/acme/workspace-checks.config.ts could not be loaded: SyntaxError: Cannot use import statement outside a module.
+Fix: Set `"type": "module"` in /work/acme/package.json (`npm pkg set type=module` in its folder), whose `"type": "commonjs"` keeps Node.js from loading a TypeScript file with an `import` or an `export`, then run `workspace-checks config check` until it passes.

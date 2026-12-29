@@ -151,6 +151,71 @@ layer(NodeServices.layer)('Config module', (it) => {
     });
   });
 
+  // Vitest transforms the TypeScript module it imports, so it never meets Node's refusal: each case throws it as Node
+  // words it. The docs examples of the kits (`troubleshooting/commonjs.txt`) hold the refusal of Node itself.
+  it.effect.each([
+    {
+      refusal: 'Cannot use import statement outside a module',
+    },
+    {
+      refusal: "Unexpected token 'export'",
+    },
+    {
+      refusal: "Cannot use 'import.meta' outside a module",
+    },
+    {
+      refusal: 'await is only valid in async functions and the top level bodies of modules',
+    },
+  ])('names the package.json whose type keeps a TypeScript module from loading: $refusal', ({ refusal }) => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'package.json': {
+          type: 'commonjs',
+        },
+        'settings/demo.config.ts': `throw new SyntaxError(\`${refusal}\`);\n`,
+      });
+
+      const failure = yield* loadIn(root, 'settings/demo.config.ts').pipe(Effect.flip);
+
+      assertTrue(Predicate.isTagged(failure, 'ConfigUnloadable'));
+      assert.instanceOf(failure.cause, SyntaxError);
+      assert.include(failure.message, `could not be loaded: SyntaxError: ${refusal}.`);
+      assertTrue(pipe(failure.fix, String.startsWith(`Set \`"type": "module"\` in ${path.join(root, 'package.json')} (\`npm pkg set type=module\` in its folder)`)));
+    });
+  });
+
+  it.effect.each([
+    {
+      files: {
+        'demo.config.ts': "throw new SyntaxError('Unexpected token `=`');\n",
+        'package.json': {
+          type: 'commonjs',
+        },
+      },
+      name: 'a syntax error of its own',
+    },
+    {
+      files: {
+        'demo.config.ts': "throw new SyntaxError('Cannot use import statement outside a module');\n",
+        'package.json': {
+          type: 'module',
+        },
+      },
+      name: 'the type of a package it loads, its own being a module',
+    },
+  ])('leaves the type out of the fix of a module that fails on $name', ({ files }) => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory(files);
+
+      const failure = yield* loadIn(root, 'demo.config.ts').pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+      assertTrue(pipe(failure.fix, String.startsWith('Make ')));
+    });
+  });
+
   it.effect('reports a module that throws a value nothing can be read of as unloadable', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({

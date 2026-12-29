@@ -27,15 +27,17 @@ The message names the folder it searched.
 
 **Fix:** create the file there, or name yours with `--config`.
 
-### No folder holds the package.json looked for
+### No package.json declares workspaces
 
 <include lang="text" meta='title="Output"'>
   ../../../examples/troubleshooting/no-workspaces.txt
 </include>
 
-No `package.json` from your folder up to the root of the git repository has `workspaces`.
+workspace-checks looks from your folder up to the root of the git repository.
 
-**Fix:** add them to the root one, as `npm pkg set "workspaces[0]=packages/*"` does.
+**Fix:** add `workspaces` to the `package.json` at that root, as `npm pkg set "workspaces[0]=packages/*"` does.
+
+If the message says that a `package.json` is broken, repair that file first. It may hold a merge conflict.
 
 ### The options do not decode
 
