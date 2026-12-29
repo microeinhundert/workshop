@@ -2,7 +2,7 @@ import { Function, MutableRef, Option, Struct } from 'effect';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { useCountedSeconds } from '#src/pages/launcher-page/use-counted-seconds.ts';
-import { movedTo, type ShowMover, turned, useHeldMoment } from '#src/pages/launcher-page/use-held-moment.ts';
+import { type ShowMover, useHeldMoment } from '#src/pages/launcher-page/use-held-moment.ts';
 import { useMutableRef } from '#src/shared/lib/use-mutable-ref.ts';
 
 /**
@@ -23,8 +23,8 @@ export interface ShowPosition {
   readonly release: (seconds: number) => void;
   readonly seconds: number;
   /**
-   * Plays the paused Show, or pauses the playing one: at the moment the timeline was moved to, where it was not let go
-   * of yet, and otherwise where the Show stands.
+   * Plays the paused Show, or pauses the playing one: at the moment the person moved the timeline to, for as long as it
+   * is kept there, and otherwise where the Show stands.
    */
   readonly turn: () => void;
 }
@@ -34,7 +34,7 @@ export interface ShowPosition {
  */
 export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPosition => {
   const counted = useCountedSeconds(transport);
-  const { follow, held, hold, send } = useHeldMoment(transport, mover);
+  const { follow, held, hold, move, turn } = useHeldMoment(transport, mover);
 
   // Whether the timeline was moved since the Stage was last asked: only then is there something to let go of.
   const isMoved = useMutableRef(false);
@@ -55,14 +55,13 @@ export const useShowPosition = (transport: Transport, mover: ShowMover): ShowPos
     },
     release: (moment) => {
       if (MutableRef.getAndSet(isMoved, false)) {
-        send(moment, movedTo(moment, Struct.get('isPlaying')));
+        move(moment, Struct.get('isPlaying'));
       }
     },
     seconds,
     turn: () => {
-      const isPlaying = Function.constant(!transport.isPlaying);
-
-      send(seconds, MutableRef.getAndSet(isMoved, false) ? movedTo(seconds, isPlaying) : turned(isPlaying));
+      MutableRef.set(isMoved, false);
+      turn(seconds, Function.constant(!transport.isPlaying));
     },
   };
 };

@@ -34,7 +34,26 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
     });
   });
 
-  it.live('asks for no moment again that the Stage was asked for', () => {
+  it.live('asks for no moment again once the Stage says the Show is there', () => {
+    return Effect.gen(function* () {
+      const { answer, asked, say, show } = yield* mounted;
+
+      say(PAUSED);
+      moved(show(), 10);
+      yield* answer;
+      say({
+        isThere: true,
+        transport: pausedAt(10),
+      });
+      show().turn();
+
+      const commands = yield* asked;
+
+      assert.deepStrictEqual(commands, [pausedAt(10), PLAY]);
+    });
+  });
+
+  it.live('asks for the picked moment again where the Stage refused the first command for it', () => {
     return Effect.gen(function* () {
       const { answer, asked, say, show } = yield* mounted;
 
@@ -42,11 +61,31 @@ describe('useShowPosition, as a Show is told to play or to pause', () => {
       moved(show(), 10);
       yield* settled;
       show().turn();
+      // The page shows the refusal only after the next command has gone.
+      yield* answer;
+      say({
+        ...PAUSED,
+        isRefused: true,
+      });
+
+      const commands = yield* asked;
+
+      assert.deepStrictEqual(commands, [pausedAt(10), playingAt(10)]);
+    });
+  });
+
+  it.live('asks for no moment where the Show is told to play twice before the Stage answers', () => {
+    return Effect.gen(function* () {
+      const { answer, asked, say, show } = yield* mounted;
+
+      say(PAUSED);
+      show().turn();
+      show().turn();
       yield* answer;
 
       const commands = yield* asked;
 
-      assert.deepStrictEqual(commands, [pausedAt(10), PLAY]);
+      assert.deepStrictEqual(commands, [PLAY, PLAY]);
     });
   });
 
