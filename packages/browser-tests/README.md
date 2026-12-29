@@ -1,6 +1,6 @@
 # @microeinhundert/browser-tests
 
-Browser tests of any page a browser can open: a deployed site, a dev server, a Cloudflare Worker under `wrangler dev`, a static folder behind any server. It runs on Playwright's own test runner and checks each page in Chromium, at each viewport width. A test fails on:
+Browser tests of any page a browser can open: a deployed site, a dev server, a static folder behind any server. It runs on Playwright's own test runner and checks each page in Chromium, at each viewport width. A test fails on:
 
 - an error the page throws or logs, a request that fails, or a 4xx or 5xx response;
 - what axe finds against WCAG 2.2 AA;
@@ -12,12 +12,12 @@ The package is private: a workspace uses it through a dependency entry.
 
 ## Usage
 
-The examples serve a Cloudflare Worker with `wrangler dev`: for pages served another way, give that server's command and address.
+The examples serve the pages with a Vite dev server (`npm run dev`, on port 5173): for pages served another way, give that server's command and address.
 
 Check a URL without writing a spec. The command serves the pages first where `--start` is given:
 
 ```sh
-npx browser-tests check http://localhost:8787 --start "npx wrangler dev" --page / --page /about
+npx browser-tests check http://localhost:5173 --start "npm run dev" --page / --page /about
 ```
 
 For specs of your own, export a Playwright configuration and write the specs as `*.spec.ts` files in its `specs` folder (`specs` beside the configuration file where it is left out):
@@ -31,9 +31,9 @@ export default await defineBrowserTests({
     baselines: 'baselines',
   },
   start: {
-    command: 'npx wrangler dev',
+    command: 'npm run dev',
   },
-  url: 'http://localhost:8787',
+  url: 'http://localhost:5173',
 });
 ```
 
@@ -57,8 +57,8 @@ Then run `npx playwright test`. Pass `--update-snapshots=changed` to write the m
 Test a pull request from its checkout, with `ANTHROPIC_API_KEY` set and `gh` signed in (or `GH_TOKEN` set):
 
 ```sh
-npx browser-tests plan http://localhost:8787 --pr 42 --context browser-tests.md     # the cases, as JSON; runs nothing
-npx browser-tests run http://localhost:8787 --pr 42 --start "npx wrangler dev" --context browser-tests.md
+npx browser-tests plan http://localhost:5173 --pr 42 --context browser-tests.md     # the cases, as JSON; runs nothing
+npx browser-tests run http://localhost:5173 --pr 42 --start "npm run dev" --context browser-tests.md
 npx browser-tests report --pr 42                                                     # the results as the pull request's comment
 ```
 
@@ -147,7 +147,7 @@ jobs:
           node-version-file: .node-version
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx browser-tests run http://localhost:8787 --pr ${{ inputs.pr }} --start "npx wrangler dev" --context browser-tests.md
+      - run: npx browser-tests run http://localhost:5173 --pr ${{ inputs.pr }} --start "npm run dev" --context browser-tests.md
         working-directory: projects/<project>/apps/<site>
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
