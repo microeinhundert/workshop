@@ -65,6 +65,16 @@ void Serve(const FString& Path, const TArray<uint8>& Bytes, const EHttpServerRes
 }
 
 /**
+ * Takes what is asked at a path and never answers it, as a voice that is still speaking does for a while.
+ */
+void ServeNothing(const FString& Path)
+{
+	Routes.Add(Router->BindRoute(FHttpPath(Path), EHttpServerRequestVerbs::VERB_GET, FHttpRequestHandler::CreateLambda([](const FHttpServerRequest&, const FHttpResultCallback&) {
+		return true;
+	})));
+}
+
+/**
  * The path the ID's greeting is asked for at.
  */
 FString GreetingPath() const
@@ -245,6 +255,34 @@ void FAnnouncementFetchSpec::Define()
 			});
 
 			TestEqual(TEXT("What came"), FString::Join(Came, TEXT(", ")), FString(TEXT("second")));
+		});
+
+		It(TEXT("ends the request of a fetch that was let go, though nothing has answered it"), [this]() {
+			ServeNothing(GreetingPath());
+			TArray<FHttpRequestRef> Asked;
+			FHttpManager& Manager = FHttpModule::Get().GetHttpManager();
+			const FDelegateHandle Noting = Manager.OnRequestAdded().AddLambda([&Asked](const FHttpRequestRef& Request) {
+				Asked.Add(Request);
+			});
+
+			{
+				const AnnouncementFetch::FFetch LetGo = AnnouncementFetch::Fetch(Port, Id, EPart::Greeting, [](AnnouncementFetch::FOutcome&&) {});
+			}
+
+			Manager.OnRequestAdded().Remove(Noting);
+
+			if (!TestEqual(TEXT("The requests it made"), Asked.Num(), 1))
+			{
+				return;
+			}
+
+			// Without an answer a request that nobody ended is under way until its time is up, 20 seconds on.
+			Wait([&Asked]() {
+				return Asked[0]->GetStatus() != EHttpRequestStatus::Processing;
+			});
+
+			TestTrue(TEXT("It is no longer under way"), Asked[0]->GetStatus() == EHttpRequestStatus::Failed);
+			TestTrue(TEXT("It was ended, not answered"), Asked[0]->GetFailureReason() == EHttpFailureReason::Cancelled);
 		});
 
 		It(TEXT("refuses a sound it is sent on to, and one that comes with an error"), [this]() {
