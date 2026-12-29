@@ -6,6 +6,7 @@
 
 #include "HallSoundComponent.generated.h"
 
+class FAudioDevice;
 class UReverbEffect;
 
 /**
@@ -45,6 +46,12 @@ public:
 	 * Plays what was laid out from a moment of the opening on, seconds, in place of what plays.
 	 */
 	void Play(double Seconds);
+
+	/**
+	 * Has the PA ask another for how long a sound a device has rendered takes to be heard, seconds, in place of the
+	 * engine and the Mac (`Perihelion::OutputLatency::Of`): a check does, whose device has no output to wait for.
+	 */
+	void AskLatency(TFunction<double(const FAudioDevice&)> Asked);
 
 	/**
 	 * Ends what plays; the hall rings out.
@@ -99,6 +106,11 @@ private:
 	 * The moment that run started at, seconds; none while nothing plays.
 	 */
 	TOptional<double> StartedAt;
+
+	/**
+	 * Who is asked how long a rendered sound takes to be heard.
+	 */
+	TFunction<double(const FAudioDevice&)> LatencyOf;
 
 	/**
 	 * How long a rendered sound takes to be heard, seconds, asked as a run starts.

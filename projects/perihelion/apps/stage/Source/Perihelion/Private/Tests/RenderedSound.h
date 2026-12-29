@@ -5,7 +5,9 @@
 #include "CoreMinimal.h"
 #include "Templates/UnrealTemplate.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+
+class APlayerController;
 
 namespace Audio
 {
@@ -18,7 +20,8 @@ namespace Perihelion
 	/**
 	 * A world whose sound is rendered block by block on a check's word and kept, so the check reads the samples an
 	 * output would get. The device is the engine's own, whole, with no hardware behind it, and the same check gives the
-	 * same samples every time.
+	 * same samples every time. The device comes with the editor alone (`NonRealtimeAudioRenderer`), and so do the
+	 * checks that use it.
 	 */
 	class FRenderedSound : public FNoncopyable
 	{
@@ -64,8 +67,18 @@ namespace Perihelion
 		void Listen(const FVector& Place, bool bIsTurned = false) const;
 
 		/**
-		 * Plays some seconds, frame by frame: what the game does in a frame, given its length in seconds, and then the
-		 * sound of as long.
+		 * Gives the world a player at this machine, whose camera the listener then stands at.
+		 */
+		APlayerController& AddPlayer() const;
+
+		/**
+		 * Where the listener stands, in the engine's own frame.
+		 */
+		FVector Listener() const;
+
+		/**
+		 * Plays some seconds, frame by frame: what the game does in a frame, given its length in seconds, then what
+		 * the engine does of its own for the ear of a player, if the world has one, and then the sound of as long.
 		 */
 		void Run(double Length, const TFunctionRef<void(double)>& Frame);
 
@@ -106,6 +119,12 @@ namespace Perihelion
 		bool Save(const FString& File) const;
 
 	private:
+		/**
+		 * Has every player's camera take the place of what it looks through and puts the listener there, as the
+		 * engine's viewport does where a frame is drawn (`UGameViewportClient::Draw`), which none is here.
+		 */
+		void ListenAsPlayers() const;
+
 		/**
 		 * Renders whole blocks until the sound has caught up with the picture.
 		 */

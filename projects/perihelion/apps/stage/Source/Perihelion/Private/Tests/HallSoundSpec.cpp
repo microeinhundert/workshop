@@ -10,7 +10,7 @@
 #include "HallSound/OutputLatency.h"
 #include "RenderedSound.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
  * The PA in the hall as the engine's mixer renders it: when a run is heard, how loud it is at each View and what the
@@ -118,6 +118,40 @@ void FHallSoundSpec::Define()
 		}
 	});
 
+	It(TEXT("says the moment that is heard, which is behind the one it renders by what the output takes"), [this]() {
+		Pa->AskLatency([](const FAudioDevice&) {
+			return 0.1;
+		});
+		Run(0.1);
+		const int32 Asked = Rendered->Rendered();
+		TArray<FSoundCue> Cues = Noise(0.2, 0.5f);
+		Cues[0].Seconds = 5.25;
+		Pa->Lay(Cues);
+		Pa->Play(5.0);
+		Run(0.05);
+		TestFalse(TEXT("Nothing of the run is heard while its first sample is on its way"), Pa->Heard().IsSet());
+		Run(0.15);
+		const TOptional<double> Heard = Pa->Heard();
+		const int32 At = Rendered->Rendered();
+		Run(0.4);
+		const TOptional<int32> First = Rendered->FirstLouder(0.0f, Asked);
+
+		if (TestTrue(TEXT("It is heard"), Heard.IsSet() && First.IsSet()))
+		{
+			// The cue is 5.25 s in; what is heard is what was rendered a tenth of a second before.
+			TestEqual(TEXT("The moment it said, seconds"), *Heard, 5.25 - static_cast<double>(*First - At) / FRenderedSound::SampleRate - 0.1, 0.001);
+		}
+	});
+
+	It(TEXT("takes the hall's answer off the device as it closes"), [this]() {
+		Run(0.1);
+		TestNotNull(TEXT("What answers while it is open"), Rendered->Device().GetCurrentReverbEffect());
+		Pa->Close();
+		Run(0.1);
+
+		TestNull(TEXT("What answers once it is closed"), Rendered->Device().GetCurrentReverbEffect());
+	});
+
 	It(TEXT("is softer the farther a listener stands, and at half the front's level at the hall's far end at the least"), [this]() {
 		const double Front = LevelAt(FVector(0.0, 1.67, 12.0));
 		const double Floor = LevelAt(FVector(0.0, 2.58, 34.0));
@@ -184,8 +218,13 @@ void FHallSoundSpec::Define()
 
 	It(TEXT("does not wait for hardware there is none of, and believes no output more than the longest wait"), [this]() {
 		TestEqual(TEXT("The engine's share, seconds"), OutputLatency::OfEngine(Rendered->Device()), 0.0);
+		TestEqual(TEXT("All of it, seconds"), OutputLatency::Of(Rendered->Device()), 0.0);
 		TestTrue(TEXT("The Mac's output"), OutputLatency::OfHardware() >= 0.0 && OutputLatency::OfHardware() <= OutputLatency::LongestSeconds);
 		AddInfo(FString::Printf(TEXT("This Mac's output takes %.1f ms"), 1000.0 * OutputLatency::OfHardware()));
+	});
+
+	It(TEXT("counts every buffer the engine queues for an output, and the one that plays"), [this]() {
+		TestEqual(TEXT("Two buffers of 1,024 frames at 48 kHz, as on the Mac, seconds"), OutputLatency::OfBuffers(2, 1024, 48000.0), 0.064, 1e-9);
 	});
 
 	It(TEXT("keeps the stage's sound when another app stands in front of it"), [this]() {

@@ -15,8 +15,14 @@ namespace Perihelion::OutputLatency
 	inline constexpr double LongestSeconds = 0.4;
 
 	/**
-	 * What the engine keeps rendered ahead of the output, seconds: every buffer it queues, and the one that plays.
-	 * Nothing on a device that renders without hardware, whose sound is heard as it is rendered.
+	 * What buffers of so many frames keep rendered ahead of an output, seconds: every one that is queued, and the one
+	 * that plays.
+	 */
+	double OfBuffers(int32 Queued, int32 Frames, double SampleRate);
+
+	/**
+	 * What the engine keeps rendered ahead of the output, seconds (`OfBuffers`). Nothing on a device that renders
+	 * without hardware, whose sound is heard as it is rendered.
 	 */
 	double OfEngine(const FAudioDevice& Device);
 
@@ -25,4 +31,10 @@ namespace Perihelion::OutputLatency
 	 * Loudspeakers of the Mac take some milliseconds, and wireless headphones far more than a frame.
 	 */
 	double OfHardware();
+
+	/**
+	 * How long a sound a device has rendered takes to be heard, seconds: the engine's share and, where the device has
+	 * hardware, the Mac's.
+	 */
+	double Of(const FAudioDevice& Device);
 }

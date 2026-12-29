@@ -13,7 +13,7 @@
 #include "Score/Opening.h"
 #include "Stage/Desk.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
  * Sound and light together: a desk that plays the opening and the sound that plays with it, both read from what they

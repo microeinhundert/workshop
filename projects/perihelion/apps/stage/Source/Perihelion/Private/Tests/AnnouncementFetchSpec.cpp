@@ -16,7 +16,7 @@
 #include "HallSound/HallSoundComponent.h"
 #include "RenderedSound.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
  * The voice's way to the stage: by an ID alone, over the loopback address, from memory into the hall.

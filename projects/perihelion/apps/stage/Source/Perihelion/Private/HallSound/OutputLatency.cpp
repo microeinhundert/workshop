@@ -54,9 +54,14 @@ namespace Perihelion::OutputLatency
 	}
 #endif
 
+	double OfBuffers(const int32 Queued, const int32 Frames, const double SampleRate)
+	{
+		return (Queued + 1) * static_cast<double>(Frames) / SampleRate;
+	}
+
 	double OfEngine(const FAudioDevice& Device)
 	{
-		return Device.IsNonRealtime() ? 0.0 : (Device.GetNumBuffers() + 1) * static_cast<double>(Device.GetBufferLength()) / Device.GetSampleRate();
+		return Device.IsNonRealtime() ? 0.0 : OfBuffers(Device.GetNumBuffers(), Device.GetBufferLength(), Device.GetSampleRate());
 	}
 
 	double OfHardware()
@@ -79,5 +84,10 @@ namespace Perihelion::OutputLatency
 #else
 		return 0.0;
 #endif
+	}
+
+	double Of(const FAudioDevice& Device)
+	{
+		return OfEngine(Device) + (Device.IsNonRealtime() ? 0.0 : OfHardware());
 	}
 }

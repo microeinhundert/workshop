@@ -57,6 +57,7 @@ UPerihelionHallSoundComponent::UPerihelionHallSoundComponent(const FObjectInitia
 	bOverrideAttenuation = true;
 	AttenuationOverrides = PaAttenuation();
 	SetRelativeLocation(StageSpace::Position(HallAcoustics::PaCentre()));
+	LatencyOf = &OutputLatency::Of;
 }
 
 void UPerihelionHallSoundComponent::Open()
@@ -118,7 +119,12 @@ void UPerihelionHallSoundComponent::Play(const double Seconds)
 
 	Line->Orders.WriteAndSwap(FSoundOrder(TInPlaceType<FSoundRun>(), FSoundRun{.Run = ++Run, .Sheet = SheetAt(FMath::RoundToInt32(Device->GetSampleRate())), .Seconds = Seconds}));
 	StartedAt = Seconds;
-	Latency = OutputLatency::OfEngine(*Device) + (Device->IsNonRealtime() ? 0.0 : OutputLatency::OfHardware());
+	Latency = LatencyOf(*Device);
+}
+
+void UPerihelionHallSoundComponent::AskLatency(TFunction<double(const FAudioDevice&)> Asked)
+{
+	LatencyOf = MoveTemp(Asked);
 }
 
 void UPerihelionHallSoundComponent::Silence()

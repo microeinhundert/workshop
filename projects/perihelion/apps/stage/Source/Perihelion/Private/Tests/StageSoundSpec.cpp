@@ -11,7 +11,7 @@
 #include "Score/Eclipse.h"
 #include "Score/Opening.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 /**
  * What is heard of the stage itself, with the sounds the Generator built, in a world whose sound is rendered.
@@ -47,10 +47,9 @@ void FStageSoundSpec::Define()
 
 	BeforeEach([this]() {
 		Rendered = MakeUnique<FRenderedSound>();
-		Rendered->World().SpawnActor<APlayerController>();
+		Rendered->AddPlayer();
 		Stage = Rendered->World().SpawnActor<APerihelionStage>();
 		Stage->DispatchBeginPlay();
-		Rendered->Listen(FVector(0.0, 1.7, 20.0));
 	});
 
 	AfterEach([this]() {
@@ -91,6 +90,26 @@ void FStageSoundSpec::Define()
 		TestTrue(TEXT("It beats again, out of near silence"), Rendered->Peak(Third, Third + 2400) > 3.0f * Rendered->Peak(Third - 1200, Third - 100));
 		const int32 Still = *First + FMath::RoundToInt32((Strokes.Last().Beat + 8.0) * BeatFrames);
 		TestTrue(TEXT("Nothing is heard once the light no longer beats"), Rendered->Peak(Still, Rendered->Rendered()) < 0.001f);
+	});
+
+	It(TEXT("moves the opening on with the sound that is heard, not by how long the picture's frames say they were"), [this]() {
+		Stage->StartShow({.bHasOpening = true});
+		// Each frame says it took twice as long as the sound that came with it.
+		Rendered->Run(2.0, [this](const double Frame) {
+			Stage->Tick(static_cast<float>(2.0 * Frame));
+		});
+
+		TestEqual(TEXT("Where the opening stands after two seconds of sound, seconds"), Opening::LengthSeconds - Stage->GetState().OpeningSecondsLeft, 2.0, 3.0 * FRenderedSound::FrameSeconds);
+	});
+
+	It(TEXT("is heard from where the View's camera stands"), [this]() {
+		Stage->StartShow({.bHasOpening = true});
+		Run(0.1);
+		const FVector Listener = Rendered->Listener();
+		AddInfo(FString::Printf(TEXT("The listener stands at %s"), *Listener.ToString()));
+
+		// The Floor View of the design sheet, cm in the engine's frame.
+		TestTrue(TEXT("At the Floor View, to a centimetre"), FVector::Dist(Listener, FVector(-3400.0, 0.0, 258.0)) < 1.0);
 	});
 
 	It(TEXT("is silent in a show that starts without the opening"), [this]() {

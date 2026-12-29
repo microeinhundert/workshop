@@ -1,6 +1,6 @@
 #include "Tests/RenderedSound.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 #include "Audio.h"
 #include "AudioDevice.h"
@@ -8,8 +8,11 @@
 #include "AudioMixerDevice.h"
 #include "AudioMixerPlatformNonRealtime.h"
 #include "AudioMixerSubmix.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
 
 #include "StageSpace.h"
@@ -64,6 +67,50 @@ namespace Perihelion
 		Mixer->SetListener(Played, 0, FTransform(Forward.ToOrientationQuat(), StageSpace::Position(Place)), 0.0f);
 	}
 
+	APlayerController& FRenderedSound::AddPlayer() const
+	{
+		APlayerController* const Controller = Played->SpawnActor<APlayerController>();
+		ULocalPlayer* const Player = NewObject<ULocalPlayer>(GEngine);
+		// As much of a player at this machine as tells the engine that the controller looks through its own camera;
+		// one that belongs to another machine is asked for where it last said it stood.
+		Controller->Player = Player;
+		Player->PlayerController = Controller;
+
+		return *Controller;
+	}
+
+	FVector FRenderedSound::Listener() const
+	{
+		FTransform Transform;
+		const bool bIsThere = Mixer->GetListenerTransform(0, Transform);
+		checkf(bIsThere, TEXT("A device has a first listener."));
+
+		return Transform.GetLocation();
+	}
+
+	void FRenderedSound::ListenAsPlayers() const
+	{
+		for (FConstPlayerControllerIterator Player = Played->GetPlayerControllerIterator(); Player; ++Player)
+		{
+			APlayerController* const Controller = Player->Get();
+
+			if (!Controller || !Controller->PlayerCameraManager)
+			{
+				continue;
+			}
+
+			Controller->PlayerCameraManager->UpdateCamera(static_cast<float>(FrameSeconds));
+			FVector Location;
+			FVector Front;
+			FVector Right;
+			Controller->GetAudioListenerPosition(Location, Front, Right);
+			FTransform Transform(FRotationMatrix::MakeFromXY(Front, Right));
+			Transform.SetTranslation(Location);
+			Transform.NormalizeRotation();
+			Mixer->SetListener(Played, 0, Transform, static_cast<float>(FrameSeconds));
+		}
+	}
+
 	void FRenderedSound::Run(const double Length, const TFunctionRef<void(double)>& Frame)
 	{
 		const int32 Frames = FMath::RoundToInt32(Length / FrameSeconds);
@@ -71,6 +118,7 @@ namespace Perihelion
 		for (int32 Index = 0; Index < Frames; ++Index)
 		{
 			Frame(FrameSeconds);
+			ListenAsPlayers();
 			Seconds += FrameSeconds;
 			Render();
 		}
