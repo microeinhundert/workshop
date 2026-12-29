@@ -167,12 +167,13 @@ void FAnnouncementFetchSpec::Define()
 				return;
 			}
 
+			const TSharedRef<const FSoundClip> Voice = MakeShared<const FSoundClip>(Outcome->StealValue());
 			FRenderedSound Rendered;
 			UPerihelionHallSoundComponent* const Pa = NewObject<UPerihelionHallSoundComponent>(Rendered.World().SpawnActor<AActor>());
 			Pa->RegisterComponent();
 			Pa->Open();
 			Rendered.Listen(FVector(0.0, 1.7, 20.0));
-			Pa->Play({{{.Clip = MakeShared<const FSoundClip>(Outcome->StealValue())}}}, 0.0);
+			Pa->Play({{{.Clip = Voice}}}, 0.0);
 			Rendered.Run(0.4, [](double) {});
 			Pa->Close();
 
