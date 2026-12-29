@@ -14,7 +14,7 @@ A new area is a new module in `src/app/lint/registry/` and one spread in `src/ap
 ## Where a helper goes
 
 - `src/shared/lib/<module>.ts` holds what a rule reads of any code: syntax, scopes, types, names, comments, package files.
-- `src/shared/lib/<library>/<module>.ts` holds what knows one library's API: `effect/`, `effect-ui/` (a view, a command, a message), `vitest/`. A helper about any code with a case for a library stays flat (`module-imports` follows Effect's re-exports, `readonly-wrappers` knows `ReadonlyRecord`).
+- `src/shared/lib/<library>/<module>.ts` holds what knows one library's API: `effect/`, `vitest/`. A helper about any code with a case for a library stays flat (`module-imports` follows Effect's re-exports, `readonly-wrappers` knows `ReadonlyRecord`).
 - `src/features/<slice>/lib/<module>.ts` holds what no rule reads and one command does: `lint-runs` (`house-lint`, `lint:rule`, `lint:fix`), `helper-tables` (`generate:effect-helpers`), `rule-scaffold` (`new-rule`). `spacing` is the policy of one family of rules.
 - A module is named for what its exports are about, never `-more` or after the rule that asked for it first; two rules share a helper through it, never by importing each other.
 

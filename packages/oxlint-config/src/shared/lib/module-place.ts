@@ -40,17 +40,3 @@ export const modulePlace = (filename: string): ModulePlace => {
 export const moduleDirectories = (filename: string): readonly string[] => {
   return Array.dropRight(pathSegments(filename), 1);
 };
-
-/**
- * A kebab-case name in PascalCase: `GroupPageContent` of `group-page-content`.
- */
-export const pascalCase = (name: string): string => {
-  return pipe(name, String.split('-'), Array.map(String.capitalize), Array.join(''));
-};
-
-/**
- * Whether a module is named as a part of what its directory is named for: `group-page-content.ts` in `group-page/`.
- */
-export const isPartOfDirectory = (place: ModulePlace): boolean => {
-  return pipe(place.stem, String.startsWith(`${place.directory}-`));
-};

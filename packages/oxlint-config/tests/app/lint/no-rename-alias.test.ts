@@ -34,7 +34,7 @@ ruleTester.run('house/no-rename-alias', noRenameAlias, {
       name: 'a renamed import',
     },
     {
-      code: "import { type ButtonProps as KitButtonProps } from '@effect/ui-kit'; let props: KitButtonProps;",
+      code: "import { type ButtonProps as KitButtonProps } from 'react-aria-components'; let props: KitButtonProps;",
       errors: [IMPORT_ERROR],
       name: 'a renamed type import',
     },

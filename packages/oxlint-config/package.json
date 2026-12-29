@@ -47,7 +47,6 @@
   "devDependencies": {
     "@effect/ai-anthropic": "4.2.2",
     "@effect/platform-node-shared": "4.2.2",
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/vitest": "4.2.2",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",

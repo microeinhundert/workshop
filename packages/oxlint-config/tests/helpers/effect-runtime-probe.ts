@@ -40,7 +40,7 @@ export type Numbered = readonly (readonly [string, number])[];
 
 /**
  * What a module of the tables imports from at runtime: `effect/Array`, `effect/http/HttpClient`, or for a module of
- * another package (`@effect/ui/Command`, `@effect/ui/html.Html`) its own path.
+ * another package (`@effect/ai-anthropic/AnthropicConfig`) its own path.
  */
 const importSpecifier = (module: string): string => {
   const isOwned = Array.some(HELPER_PACKAGES, ({ prefix }) => {

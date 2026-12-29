@@ -30,7 +30,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['src/features/page-checks/api/specs/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
       'house/no-import-in-page-function': [
         'error',
         {

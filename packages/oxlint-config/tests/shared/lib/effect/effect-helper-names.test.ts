@@ -25,8 +25,8 @@ const collapsed = (source: string): string => {
 const TABLE_LINE = /^export const (\w+)/u;
 
 /**
- * A line that opens a key of a table, a module (`'@effect/ui/Command'` included) or a number, indented two spaces per
- * level.
+ * A line that opens a key of a table, a module (`'@effect/platform-node/NodeRuntime'` included) or a number, indented
+ * two spaces per level.
  */
 const KEY_LINE = /^( *)'?([\w.@/-]+)'?: [`{]/u;
 

@@ -86,12 +86,12 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The pages are React, which has no mounts of the UI kit: the component that listens to the whole document, for how
+    // The component that listens to the whole document, for how
     // the reader points, and the one that asks whether the reader is near it and hears from its frame reach it in a
     // React effect (`useEffect`).
     files: ['src/shared/ui/pointer-mark.tsx', 'src/shared/ui/story.tsx'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {

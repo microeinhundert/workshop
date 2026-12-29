@@ -4,6 +4,7 @@ import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
 import { noStructuralNodeCompare } from '../no-structural-node-compare.ts';
+import { pickCapturedContext } from '../pick-captured-context.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
@@ -40,6 +41,10 @@ export const effectRules: RuleTable = {
   'no-structural-node-compare': {
     level: 'error',
     rule: noStructuralNodeCompare,
+  },
+  'pick-captured-context': {
+    level: 'error',
+    rule: pickCapturedContext,
   },
   'redacted-secret-config': {
     level: 'error',

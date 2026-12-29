@@ -47,7 +47,7 @@ export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
       roles: ['domain', 'outbound'],
     },
     presentation: {
-      packages: ['@effect/ui', 'effect'],
+      packages: ['react-dom', 'effect'],
       roles: ['contract', 'domain', 'presentation'],
     },
   }),

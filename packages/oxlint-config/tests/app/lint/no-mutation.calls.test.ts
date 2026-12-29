@@ -129,12 +129,7 @@ describe('house/no-mutation calls', () => {
           ],
         },
       ],
-      valid: [
-        "import * as Arr from 'effect/Array'; const reversed = Arr.reverse(items);",
-        "import { Array as Arr } from 'effect'; const sorted = Arr.sort(items, order);",
-        'items.map.call(items, format);',
-        "import { Router } from '@effect/ui'; const navigate = Router.push(StudioRoute, route);",
-      ],
+      valid: ["import * as Arr from 'effect/Array'; const reversed = Arr.reverse(items);", "import { Array as Arr } from 'effect'; const sorted = Arr.sort(items, order);", 'items.map.call(items, format);'],
     });
   });
 });

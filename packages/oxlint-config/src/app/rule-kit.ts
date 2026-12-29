@@ -1,11 +1,5 @@
 export { childNodes, type VisitorKeys } from '../shared/lib/child-nodes.ts';
 
-export { chainTag } from '../shared/lib/effect-ui/builder-chain-tag.ts';
-
-export { EFFECT_UI } from '../shared/lib/effect-ui/component-constructions.ts';
-
-export { isInHandlerOfCommand, isInsideCommand } from '../shared/lib/effect-ui/ui-commands.ts';
-
 export { memberName } from '../shared/lib/member-name.ts';
 
 export { mirroredSources } from '../shared/lib/mirrored-sources.ts';

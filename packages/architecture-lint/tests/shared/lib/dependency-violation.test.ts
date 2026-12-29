@@ -20,7 +20,7 @@ describe('Dependency violations', () => {
     },
     {
       source: 'src/features/drafts/ui/draft-form.ts',
-      specifier: '@effect/ui',
+      specifier: 'react-dom',
     },
     {
       source: 'src/features/drafts/model/draft.ts',
@@ -64,9 +64,9 @@ describe('Dependency violations', () => {
       specifier: '#src/features/drafts/lib/save-draft.ts',
     },
     {
-      reason: 'domain code may not import @effect/ui.',
+      reason: 'domain code may not import react-dom.',
       source: 'src/features/drafts/model/draft.ts',
-      specifier: '@effect/ui',
+      specifier: 'react-dom',
     },
     {
       reason: 'outbound code may not depend on presentation code (src/shared/ui/button.ts).',

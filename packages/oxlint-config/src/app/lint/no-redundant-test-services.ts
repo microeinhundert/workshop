@@ -1,8 +1,6 @@
-import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { holdsNode } from '../../shared/lib/child-nodes.ts';
-import { constInitializer } from '../../shared/lib/const-initializers.ts';
 import { isEffectFnCall } from '../../shared/lib/effect/effect-fn-body.ts';
 import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
@@ -10,15 +8,13 @@ import { memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { containsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { resolveVariable } from '../../shared/lib/scope.ts';
 import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest/vitest-scoped-tests.ts';
 import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
- * The packages the test services, `Effect` and `TestHost` are imported from: `effect`, its `effect/testing` and the
- * `@effect/ui/testing` of Effect UI.
+ * The packages the test services and `Effect` are imported from.
  */
-const EFFECT_PACKAGES = ['effect', 'effect/testing', '@effect/ui/testing'];
+const EFFECT_PACKAGES = ['effect', 'effect/testing'];
 
 /**
  * The test services `it.effect` and `layer(…)` of `@effect/vitest` already provide, unless a `layer(…)` block passes
@@ -145,63 +141,6 @@ const returnedScopes = (references: References, effect: References, node: ESTree
 };
 
 /**
- * The test files whose tests run without a runtime, layers or a host: a Scene and a Story.
- */
-const HOSTLESS_FILES = ['.scene.test.ts', '.story.test.ts'];
-
-/**
- * Whether a node reads `TestHost.layer`, or holds a node that does.
- */
-const containsTestHost = (context: Context, effect: References, node: ESTree.Node): boolean => {
-  return holdsNode(node, context.sourceCode.visitorKeys, (candidate) => {
-    return isReferenceTo(effect, candidate, ['TestHost.layer']);
-  });
-};
-
-/**
- * Whether an argument of a `layer(…)` block is, or is bound to, a layer that builds `TestHost.layer(…)`: the call
- * itself, or an identifier whose `const` initializer in this file contains one. A binding imported from another module
- * has no initializer to read here.
- */
-const isTestHostArgument = (context: Context, effect: References, argument: ESTree.Argument): boolean => {
-  return Match.value(argument).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.exists(Option.flatMap(resolveVariable(context.sourceCode, identifier), constInitializer), (initializer) => {
-        return containsTestHost(context, effect, initializer);
-      });
-    }),
-    Match.orElse((other) => {
-      return containsTestHost(context, effect, other);
-    }),
-  );
-};
-
-/**
- * Whether a file is a Scene or a Story, whose tests run without a host.
- */
-const isHostlessFile = (filename: string): boolean => {
-  return Array.some(HOSTLESS_FILES, (suffix) => {
-    return pipe(filename, String.endsWith(suffix));
-  });
-};
-
-/**
- * The layer a `layer(…)` block of a Scene or Story file is given that builds a `TestHost.layer(…)`, which neither
- * needs.
- */
-const providedHosts = (context: Context, references: References, node: ESTree.CallExpression): readonly ESTree.Node[] => {
-  if (!isHostlessFile(context.filename) || !isLayerOpener(references, node.callee)) {
-    return [];
-  }
-
-  const effect = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
-
-  return Array.filter(Array.take(node.arguments, 1), (argument) => {
-    return isTestHostArgument(context, effect, argument);
-  });
-};
-
-/**
  * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`, which leaves out the test clock and
  * the test console.
  */
@@ -295,8 +234,7 @@ const reportAll = (context: Context, messageId: string, nodes: readonly ESTree.N
  * Bans what `@effect/vitest` already gives every Effect test: providing the test clock or test console again, which
  * splits what a test writes from what it reads, and wrapping the body of `it.effect`, `it.live` or their `.prop` in
  * `Effect.scoped`, which every one of them already runs in a scope that closes per run (per generated sample for
- * `.prop`). A Scene or Story file also passes no layer built from `TestHost.layer()` to a `layer(…)` block: neither
- * runs a host. Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` or `live` test (which
+ * `.prop`). Inside a `layer(…, { excludeTestServices: true })` block or a top-level `it.live` or `live` test (which
  * provides no `TestEnv`; the `it` of a `layer(…)` block is `MethodsNonLive` and has no `live`) the test clock and
  * console are not provided, so providing them is allowed.
  */
@@ -312,7 +250,6 @@ export const noRedundantTestServices = defineRule({
         });
 
         reportAll(context, 'redundantTestScope', scopes);
-        reportAll(context, 'redundantTestHost', providedHosts(context, references, node));
       },
       MemberExpression: (node) => {
         if (!isReferenceTo(effect, node, PROVIDED_SERVICES) || isInExcludingBlock(references, node) || isInTopLevelLiveTest(references, node)) {
@@ -331,10 +268,9 @@ export const noRedundantTestServices = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow TestClock.layer and TestConsole.layer, Effect.scoped around a test body, which @effect/vitest already provides, and TestHost.layer in a Scene or Story file.',
+      description: 'Disallow TestClock.layer and TestConsole.layer, Effect.scoped around a test body, which @effect/vitest already provides.',
     },
     messages: {
-      redundantTestHost: 'A Scene or a Story runs without a runtime, layers or a host; drop the layer that builds `TestHost.layer()` from the `layer(…)` block (use `describe`, or keep the block only for the layers its tests read).',
       redundantTestScope: '`it.effect`, `it.live` and their `.prop` already run their body in a scope that closes per run (per generated sample for `.prop`); drop `Effect.scoped`.',
       redundantTestService:
         '`it.effect` and `layer(…)` already provide the test clock and the test console (unless the block passes `{ excludeTestServices: true }`; a top-level `it.live` provides neither); read them with `TestClock.*` and `TestConsole.*` without providing another instance.',

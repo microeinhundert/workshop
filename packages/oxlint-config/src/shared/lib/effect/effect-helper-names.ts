@@ -1024,26 +1024,6 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
       addGenAIAnnotations
   `,
   },
-  '@effect/ui/Command': {
-    2: `
-      afterRefetch as map match
-  `,
-  },
-  '@effect/ui/Component': {
-    3: `
-      provide
-  `,
-  },
-  '@effect/ui/Mount': {
-    2: `
-      map
-  `,
-  },
-  '@effect/ui/UiStruct': {
-    2: `
-      evolve
-  `,
-  },
 };
 
 /**

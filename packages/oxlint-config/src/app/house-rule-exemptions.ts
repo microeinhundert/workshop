@@ -29,17 +29,13 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Tests.
     files: ['tests/**'],
     rules: {
-      // A suite defines its stand-in components beside the cases that mount them, named for the part they play, not for
-      // the suite's module.
-      'house/component-file-kind': 'off',
-      'house/component-name-prefix': 'off',
       'house/each-object-rows': 'error',
       'house/no-chai-failure-comparison': 'error',
       // A test runs foreign callbacks of its stubs itself and awaits the
       // Promises of the code under test; a rejection fails the test.
       'house/no-detached-effect-run': 'off',
-      // A test reads the markup its view rendered, and a browser suite drives the document it mounts in.
-      'house/no-dom-outside-primitives': 'off',
+      // A test reads the markup its component rendered, and a browser suite drives the document it mounts in.
+      'house/no-direct-dom': 'off',
       // An unexpected rejection becomes a defect that fails the test; one the test expects goes through `tryPromise`.
       'house/no-effect-promise': 'off',
       'house/no-exit-failure-assertion': 'error',
@@ -48,14 +44,11 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-inline-codec': 'off',
       'house/no-module-scope-run': 'error',
       'house/no-per-test-layer-timeout': 'error',
-      'house/no-scene-start': 'error',
       'house/no-shared-console-reads': 'error',
       'house/no-try-catch-in-tests': 'error',
       // A test reads a number from the text it wrote itself, and one of a codec's own behaviour names the codec.
       'house/no-unchecked-number-text': 'off',
       'house/no-vitest-spies': 'error',
-      // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
-      'house/one-component-per-file': 'off',
       // `house/no-try-catch-in-tests` bans every `try` in a test, this shape included.
       'house/prefer-lift-throwable': 'off',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.

@@ -142,12 +142,12 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The window is Electron's and no page's, and the page is React, which has no mounts of the UI kit: it takes over
+    // The window is Electron's and no page's, and the page takes over
     // the whole document, puts a text on the clipboard, a screen takes the focus as it appears, and Escape hides
     // details wherever the focus is.
     files: ['src/app/entry.client.tsx', 'src/app/lib/launcher-window.ts', 'src/pages/launcher-page/copy-text.ts', 'src/pages/launcher-page/use-screen-focus.ts', 'src/shared/ui/use-details.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -161,7 +161,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // What a token is worth, and how large something is, where and what lies there, only the page itself can say.
     files: ['.storybook/place-of-words.ts', '.storybook/timeline-hand.ts', '.storybook/token-worth.ts', '.storybook/use-measured.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {

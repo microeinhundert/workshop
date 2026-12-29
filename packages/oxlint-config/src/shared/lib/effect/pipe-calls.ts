@@ -36,7 +36,7 @@ export const isPipeMethod = (callee: ESTree.Node): callee is ESTree.MemberExpres
  * Whether a callee is Effect's `pipe` function, as `pipe`, `Function.pipe` or a local name of either, as the references
  * resolve it.
  */
-export const isPipeFunction = (references: References, callee: ESTree.Node): boolean => {
+const isPipeFunction = (references: References, callee: ESTree.Node): boolean => {
   return isReferenceTo(references, callee, PIPE_FUNCTIONS);
 };
 

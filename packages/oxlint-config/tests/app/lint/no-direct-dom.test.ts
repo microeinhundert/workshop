@@ -1,6 +1,6 @@
 import { Array } from 'effect';
 
-import { noDomOutsidePrimitives } from '#src/app/lint/no-dom-outside-primitives.ts';
+import { noDirectDom } from '#src/app/lint/no-direct-dom.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
@@ -22,7 +22,7 @@ const METHOD_ERROR = {
   messageId: 'domMethod',
 };
 
-ruleTester.run('house/no-dom-outside-primitives', noDomOutsidePrimitives, {
+ruleTester.run('house/no-direct-dom', noDirectDom, {
   invalid: [
     {
       code: "designSignal.addEventListener('change', redraw);",
@@ -101,27 +101,13 @@ ruleTester.run('house/no-dom-outside-primitives', noDomOutsidePrimitives, {
       errors: [METHOD_ERROR],
       name: 'a listener of an element',
     },
-    {
-      code: "import { HtmlCommand } from 'other';\nHtmlCommand.focus(ref, onFocus);",
-      errors: [METHOD_ERROR],
-      name: 'an HtmlCommand of another package',
-    },
-    {
-      code: "import { HtmlCommand } from '@effect/ui/html';\nHtmlCommand.scrollIntoView(ref, onScroll);\nelement.scrollIntoView();",
-      errors: [METHOD_ERROR],
-      name: 'scrollIntoView of an element beside the command',
-    },
   ],
   valid: [
-    "import { HtmlCommand } from '@effect/ui/html';\nconst command = HtmlCommand.focus(ref, onFocus, { preventScroll: true });",
-    "import { HtmlCommand } from '@effect/ui/html';\nconst command = HtmlCommand.scrollIntoView(ref, onScroll);",
-    "import { HtmlCommand as Focus } from '@effect/ui/html';\nconst command = Focus.focus(ref, onFocus);",
-    "import * as HtmlCommand from '@effect/ui/html/HtmlCommand';\nconst command = HtmlCommand.focus(ref, onFocus);",
     'const document = parse(text);\nconst name = document.schema;',
     'const wait = (window) => window.deadline;',
     'const fields = { document: text, window: range };',
     'const shown = page.window;',
-    "const button = HtmlLocator.role('button');",
+    "const button = Locator.role('button');",
     "signal.addEventListener('abort', stop);",
     "request.signal.removeEventListener('abort', stop);",
     "const abortSignal = controller.signal;\nabortSignal.addEventListener('abort', stop);",

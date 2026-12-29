@@ -75,7 +75,7 @@ export const STORIES_EXEMPTIONS: Exemptions = [
     rules: {
       'effecttsgo/async-function': 'off',
       'house/declared-dependencies': 'off',
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
 ];

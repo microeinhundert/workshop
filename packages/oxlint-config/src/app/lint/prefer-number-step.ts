@@ -272,7 +272,7 @@ export const preferNumberStep = defineRule({
     messages: {
       preferCallStep: 'Replace the whole `{{method}}` call with `{{replacement}}(ref)`, which takes the ref.',
       preferPipedCallStep: 'Replace the whole `{{method}}` call with the bare `{{replacement}}`, which takes the ref as the pipeline passes it.',
-      preferStep: 'Use `{{replacement}}` from `effect` instead of an arrow function that only steps its parameter by one; this form is reported even where the Effect UI docs show it, such as `(n) => n + 1` in the `$.evolve` example.',
+      preferStep: 'Use `{{replacement}}` from `effect` instead of an arrow function that only steps its parameter by one.',
     },
     type: 'suggestion',
   },

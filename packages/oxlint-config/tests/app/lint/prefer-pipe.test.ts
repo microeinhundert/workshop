@@ -112,7 +112,7 @@ ruleTester.run('house/prefer-pipe', preferPipe, {
       name: 'a module of effect/unstable',
     },
     {
-      code: "import { Command } from '@effect/ui';\nCommand.map(Command.make('save').pipe(Command.as(1)), f);",
+      code: "import { AnthropicConfig } from '@effect/ai-anthropic';\nAnthropicConfig.withClientTransform(program.pipe(Effect.asVoid), f);",
       errors: [PIPED],
       name: 'a helper of another Effect package',
     },

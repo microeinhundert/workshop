@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree, type Reference, type SourceCode 
 
 import { isAbortSignal } from '../../shared/lib/abort-signal.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { globalReferences, isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { globalReferences, isReferenceTo, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The browser globals that reach the document, the window or their observers.
@@ -62,12 +62,6 @@ const DOM_METHODS: readonly string[] = [
  * The properties only DOM nodes have.
  */
 const DOM_PROPERTIES: readonly string[] = ['classList', 'innerHTML'];
-
-/**
- * The `HtmlCommand` functions of Effect UI that share a name with a DOM method: they are Commands the runtime runs
- * against the element a ref names, so a component that calls them touches no DOM.
- */
-const HTML_COMMANDS: readonly string[] = ['HtmlCommand.focus', 'HtmlCommand.scrollIntoView', 'focus', 'scrollIntoView'];
 
 /**
  * Whether a member reads one of the given names.
@@ -140,21 +134,13 @@ const memberDomGlobal = (references: References, member: ESTree.MemberExpression
 };
 
 /**
- * Whether a callee is `focus` or `scrollIntoView` of Effect UI's `HtmlCommand`, as `HtmlCommand.focus(ref, …)` or under
- * a local name of the module or the function.
- */
-const isHtmlCommand = (sourceCode: SourceCode, callee: ESTree.MemberExpression): boolean => {
-  return isReferenceTo(packageReferences(sourceCode, '@effect/ui/html', '@effect/ui/html/HtmlCommand'), callee, HTML_COMMANDS);
-};
-
-/**
  * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it; none
  * for an abort signal's listener.
  */
 const domMethod = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const { callee } = call;
 
-  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(sourceCode, callee) || isHtmlCommand(sourceCode, callee)) {
+  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(sourceCode, callee)) {
     return Option.none();
   }
 
@@ -209,15 +195,14 @@ const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
 };
 
 /**
- * Keeps the DOM behind the UI kit's primitives: a read of a browser global that reaches the document or
+ * Keeps the DOM out of code that draws: a read of a browser global that reaches the document or
  * the window (`document`, `window`, `location`, `matchMedia`, the observers, …), a call of a method only
  * DOM nodes and event targets have (`querySelector`, `addEventListener`, `focus`, …) and a property only
  * DOM nodes have (`innerHTML`, `classList`). What a web worker has too stays allowed: the `navigator`
- * members `userAgent` and its kind, and an abort signal's listeners. A component draws with its view
- * helper and reaches the element through a mount or a primitive; the primitives, the kit's DOM helpers and
- * the page's boot modules, which hand the document to Effect UI, are exempt in the lint configuration.
+ * members `userAgent` and its kind, and an abort signal's listeners. React draws the page; the few
+ * modules that have to reach the document are exempt in the lint configuration of their package, with the reason.
  */
-export const noDomOutsidePrimitives = defineRule({
+export const noDirectDom = defineRule({
   create: (context) => {
     const references = globalReferences(context.sourceCode);
 
@@ -242,11 +227,11 @@ export const noDomOutsidePrimitives = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow DOM globals and DOM methods outside the UI kit primitives and the browser boundaries.',
+      description: 'Disallow DOM globals and DOM methods outside the modules the lint configuration names.',
     },
     messages: {
-      domGlobal: '`{{name}}` reaches the DOM. Draw with the view helper, and reach the element through a mount or a primitive of the UI kit.',
-      domMethod: 'This reaches the DOM. Draw with the view helper, and reach the element through a mount or a primitive of the UI kit.',
+      domGlobal: '`{{name}}` reaches the DOM. Render it with React; a module that has to reach the document is exempt in the lint configuration, with its reason.',
+      domMethod: 'This reaches the DOM. Render it with React; a module that has to reach the document is exempt in the lint configuration, with its reason.',
     },
     type: 'problem',
   },

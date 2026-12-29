@@ -151,21 +151,6 @@ const BANNED_MEMBERS = {
     message: 'Read a body into memory with `readBounded` or `readDownload` of `#src/shared/api/byte-stream.ts` and `#src/shared/api/bounded-download.ts`, which cut the transfer off at a size limit, not with an unbounded `Stream.mk…` buffer.',
     note: 'A package enables it where its rule applies: one that bounds its reads with readers of its own.',
   },
-  /**
-   * Bans `Router.subscription` outside the root component's module. It is the subscription that feeds route changes
-   * into the root's `update`, holding the route from the root's Model; a page that uses it is a second route source,
-   * fed from its props, whose order against the root's is an internal detail of `@effect/ui` (a non-root subscriber
-   * also calls `engine.delivered`, and within one flush the first caller wins). A page keys a
-   * `Subscription.make(name, deps, build)` on the prop instead. The root's module is exempt in the lint configuration,
-   * with its reason.
-   */
-  'router-subscription-in-root': {
-    description: 'Disallow Router.subscription outside the root component, which holds the route in its Model.',
-    members: ['Router.subscription'],
-    message:
-      'Only the root component feeds route changes into its `update` with `Router.subscription`, holding the route in its Model; a second route source has no documented order against it. Key a `Subscription.make(name, deps, build)` on the prop that carries the route instead.',
-    packages: ['@effect/ui'],
-  },
 } as const satisfies { readonly [Key in string]: BannedMembers };
 
 /**

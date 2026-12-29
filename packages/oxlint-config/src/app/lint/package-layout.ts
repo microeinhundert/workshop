@@ -292,7 +292,7 @@ const mirrorViolation = (root: string, relativePath: string): Option.Option<Viol
 };
 
 /**
- * Keeps every TypeScript module of a workspace package at a path of the one source layout (ADR 0007). Below `src/`:
+ * Keeps every TypeScript module of a workspace package at a path of the one source layout. Below `src/`:
  * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views, vite,
  * lib), `pages/…` (placed by `house/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
  * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold

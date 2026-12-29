@@ -56,8 +56,7 @@ export const HOUSE_PRESET: OxlintConfig = {
     // From the `style` preset: a service id is its package, module path and class name. By default it checks services;
     // errors pass no identifier, so their schema identifier defaults to the `_tag` that `catchTag` matches.
     'effecttsgo/deterministic-keys': 'error',
-    // Effect UI marks its whole API experimental; it is adopted deliberately from a snapshot pinned by commit (ADR
-    // 0006).
+    // `Supervisor`, which test-kit uses, is marked experimental; Effect's version is pinned exactly.
     'effecttsgo/experimental-api-usage': 'off',
     // Reports every two-deep nest, data-first calls with more arguments included (`Effect.map(Effect.exit(task), f)`),
     // which the house convention leaves as they are, and its fixes undo `house/no-pipe-flat-map`; `house/prefer-pipe`
@@ -85,12 +84,11 @@ export const HOUSE_PRESET: OxlintConfig = {
     'eslint/complexity': ['error', 10],
     'eslint/func-names': 'off',
     'eslint/func-style': ['error', 'expression'],
-    // `x`, `y` and `z` are the names of coordinates, in image APIs such as purejsimage's crop offsets and in 3D scenes;
-    // `h` and `$` are the view helper and update builder Effect UI hands every view and update function.
+    // `x`, `y` and `z` are the names of coordinates, in image APIs such as purejsimage's crop offsets and in 3D scenes.
     'eslint/id-length': [
       'error',
       {
-        exceptions: ['$', '_', 'h', 'x', 'y', 'z'],
+        exceptions: ['_', 'x', 'y', 'z'],
         min: 2,
       },
     ],
@@ -140,7 +138,7 @@ export const HOUSE_PRESET: OxlintConfig = {
     // TypeScript itself rejects a duplicate block-scoped, function or class declaration, so the rule finds nothing the
     // compiler misses. What it adds is a report on a Schema const paired with a type alias of the same name, which is
     // Effect's documented idiom (`const Person = Schema.Struct(…)` with `type Person = typeof Person.Type`,
-    // `effect/src/Schema.ts:3591-3599`) and the house's (`ui-schema-type-name`).
+    // `effect/src/Schema.ts:3591-3599`).
     'eslint/no-redeclare': 'off',
     'eslint/no-restricted-imports': [
       'error',

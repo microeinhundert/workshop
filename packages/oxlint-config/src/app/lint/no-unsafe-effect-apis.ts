@@ -18,7 +18,7 @@ const readOptions = ruleOptions(
 /**
  * The packages whose modules the rule checks.
  */
-const EFFECT_PACKAGES = ['effect', '@effect/platform-node', '@effect/ui'];
+const EFFECT_PACKAGES = ['effect', '@effect/platform-node'];
 
 /**
  * The module and member a reference path ends in, `HttpServerResponse.jsonUnsafe` of

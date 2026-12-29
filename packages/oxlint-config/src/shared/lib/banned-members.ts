@@ -33,7 +33,7 @@ export interface BannedMembers {
    */
   readonly note?: string;
   /**
-   * The packages the members are exported from (`@effect/ui`); without it, `effect` and its entry points.
+   * The packages the members are exported from (`vite-plus/lint/plugins`); without it, `effect` and its entry points.
    */
   readonly packages?: readonly string[];
 }

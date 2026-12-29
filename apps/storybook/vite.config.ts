@@ -41,7 +41,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // focus hangs on the frame it is in.
     files: ['src/app/preview.ts', 'src/shared/lib/inert-frame.ts', 'src/shared/lib/mounted-styles.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -49,7 +49,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // room a story has, and to its docs pages, which read how high a story is.
     files: ['src/app/ui/manager.ts', 'src/shared/lib/color-scheme.ts', 'src/shared/lib/fitted-frames.ts', 'src/shared/lib/fitted-stories.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {
@@ -59,7 +59,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     rules: {
       'effecttsgo/async-function': 'off',
       'house/no-detached-effect-run': 'off',
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
       'vitest/no-hooks': 'off',
       'vitest/no-standalone-expect': 'off',
       'vitest/require-top-level-describe': 'off',
@@ -69,7 +69,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // What looks into the accessibility of a story reads the page it left, and takes the focus through it.
     files: ['src/shared/lib/announcements.ts', 'src/shared/lib/axe-faults.ts', 'src/shared/lib/focused-pixels.ts', 'src/shared/lib/walked-focus.ts'],
     rules: {
-      'house/no-dom-outside-primitives': 'off',
+      'house/no-direct-dom': 'off',
     },
   },
   {

@@ -4,7 +4,7 @@ This folder contains the fixture packages for the tests of the lint rules. A fix
 
 ## Layout of a fixture package
 
-- **Folder**: one for each fixture, with the name `<what-it-shows>-package`. A folder of modules without a manifest has the name `<what-it-shows>-directory`.
+- **Folder**: one for each fixture, with the name `<what-it-shows>-package`.
 - **`package.json`** at the root of the fixture:
   - `name` is `@acme/<name>-fixture` for an outside package. It is `@microeinhundert/<name>-fixture` if the rule treats the package as a workspace.
   - `type` is `"module"`.

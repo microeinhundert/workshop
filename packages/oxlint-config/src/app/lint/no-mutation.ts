@@ -21,13 +21,13 @@ const MUTATING_FUNCTIONS = HashSet.make('Object.assign', 'Object.definePropertie
 const FRESH_VALUES = HashSet.make('ArrayExpression', 'NewExpression', 'ObjectExpression');
 
 /**
- * The packages whose namespace functions return new data rather than mutate a receiver: `effect` and `@effect/ui`.
+ * The packages whose namespace functions return new data rather than mutate a receiver.
  */
-const NON_MUTATING_PACKAGES = ['effect', '@effect/ui'];
+const NON_MUTATING_PACKAGES = ['effect'];
 
 /**
  * What the rule resolves a callee against: the imports of the Effect packages, whose namespace functions
- * (`Array.reverse(items)`, `Router.push(route)`) return new data rather than mutate a receiver, and the globals, whose
+ * (`Array.reverse(items)`) return new data rather than mutate a receiver, and the globals, whose
  * mutating functions it knows by path.
  */
 interface Lookups {

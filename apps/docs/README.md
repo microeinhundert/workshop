@@ -92,7 +92,6 @@ The assembler stops if:
 ## Limits
 
 - A remark plugin of a contribution must change the syntax tree in place. fumadocs finds the source of a page's Markdown for agents by node identity. If a plugin returns a copy of a node, that Markdown is wrong and the build does not fail.
-- The pages are React. The rule that a project writes its Effect UI views in plain `.ts` does not apply to its docs app.
 - The suites test the site at the default base path, not at the base path of the deployment.
 - `commandLinePage` shows the negated form of a flag only if the flag is on by default in every run. It shows none for a flag without a default, or for one that the environment or a prompt can decide. Name the negated form in the description if it is important. The page can show a mapped boolean flag (`Flag.map`, `orElse`) incorrectly.
 - `commandLineProblems` reads a command line on a page as `effect/cli` does. The reference lists no aliases, hidden flags or hidden commands, so it reports a page that uses one. It does not find an unknown short flag, a missing value, or an error after a `|` in round brackets (`(--a | --b)`).

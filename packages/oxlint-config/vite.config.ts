@@ -90,7 +90,6 @@ const JSON_GUARD_EXEMPTIONS: Exemptions[number] = {
  * runs inside an Effect, and its Node `access` is asynchronous, so `Effect.runSync` cannot run it. `node:path` splits
  * and joins with the platform's separators, which the paths Oxlint hands the rule use; Effect's static `Path.layer` is
  * POSIX-only, and providing `NodePath.layer` for each pure path call would wrap plain string work in an Effect run.
- * `house/command-in-issuer-file` reads the component module beside a commands module the same way, and
  * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/mirrored-tests.ts`) by
  * listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies` does not
  * count as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the Effect
@@ -98,7 +97,6 @@ const JSON_GUARD_EXEMPTIONS: Exemptions[number] = {
  */
 const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
   files: [
-    'src/app/lint/command-in-issuer-file.ts',
     'src/app/lint/declared-dependencies.ts',
     'src/app/lint/no-re-export.ts',
     'src/app/lint/package-layout.ts',
@@ -107,7 +105,6 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
     'src/shared/lib/rule-tester.ts',
-    'tests/app/lint/command-in-issuer-file.test.ts',
     'tests/app/lint/declared-dependencies.test.ts',
     'tests/app/lint/no-re-export.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
@@ -198,7 +195,6 @@ const LOOKUP_TABLE_EXEMPTIONS: Exemptions[number] = {
  */
 const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
   files: [
-    'src/app/lint/effect-ui-test-file-kind.ts',
     'src/app/lint/no-array-length-comparison.ts',
     'src/app/lint/no-reduce-accumulator-copy.ts',
     'src/app/lint/prefer-chai-assert.ts',

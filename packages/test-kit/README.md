@@ -8,7 +8,7 @@ Import from an entry of the package, never from a file path:
 
 ```ts
 import { scriptedSpawner } from '@microeinhundert/test-kit';
-import { renderedView } from '@microeinhundert/test-kit/views';
+import { settled } from '@microeinhundert/test-kit/views';
 ```
 
 In an agent session, the `console` output of a test shows only with `npx vp test run --silent=false` ([A test's output](../../docs/conventions/tests.md#a-tests-output)).
@@ -17,8 +17,8 @@ In an agent session, the `console` output of a test shows only with `npx vp test
 
 Each helper is documented where it is declared. Each entry is for one test environment, so a test loads only what it can run:
 
-- **`.`** contains what any Node.js test uses. It needs no DOM, Playwright, `@effect/ui` or `node:zlib`. It is the only entry that a program in a real browser can import.
-- **`./views`** needs `@effect/ui` and a DOM.
+- **`.`** contains what any Node.js test uses. It needs no DOM, Playwright or `node:zlib`. It is the only entry that a program in a real browser can import.
+- **`./views`** waits for what a rendered page shows.
 - **`./browsers`** loads Playwright and axe.
 - **`./images`** reads `node:zlib`.
 - **`./other-user`** and **`./compile-cache-setup`** each declare a key of Vitest's `ProvidedContext`. Only a run with their global setup provides that key. In `.`, the declaration would break the type of each Vite configuration that does not run the setup.
