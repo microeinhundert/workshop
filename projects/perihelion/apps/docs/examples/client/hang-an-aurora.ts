@@ -1,7 +1,7 @@
 import { LayerName, Level, StageRemote } from '@microeinhundert/perihelion-remote-control';
 
 /**
- * Curtains of light from deep blue to green, across every screen.
+ * Curtains of light across every screen, violet with pale blue hems.
  */
 export const hangAnAurora = StageRemote.use((stageRemote) => {
   return stageRemote.setScreens({

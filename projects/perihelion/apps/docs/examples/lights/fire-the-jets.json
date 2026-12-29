@@ -1,0 +1,15 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Effects": {
+        "Jets": {
+          "StartSeconds": { "StartSeconds": 65 }
+        },
+        "JetMask": { "JetMask": 63 }
+      }
+    }
+  },
+  "generateTransaction": false
+}
