@@ -1166,6 +1166,73 @@ On the WebSocket, with the screen preset `House rings` stored, the Show held at 
 ← {"Type":"StageStateChanged","Extent":"Changes","State":{"Seconds":0.18524757996201657,"Beat":0.39519483725230203}}
 ```
 
+### A session with the transport's optional fields
+
+Real requests and answers of a stage of version 12, sent from Node to a game started with `npm run unreal:game -- --warned --resolution 1280x720` (Unreal 5.9.0, 29 December 2026), in one run: every `SetTransport` the guides and the landing page show, in the form version 12 gives it, with `Seconds` and `Rate` as optional fields. A field that is left out keeps what it had, and the answer shows it as `{}`. A bare value is refused, as is a field the transport does not have. A rate of 0 is taken and stands until another is sent, so the Show that is told to play after it does not move. The state's other fields are written as `…` where the answer before has them:
+
+```json
+GetApi {}
+→ 200 {"ReturnValue":{"Version":12,"WebSocketMessages":["stage.subscribe","stage.unsubscribe","stage.setScreenDrawings"]}}
+SetTransport {"Command":{"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":false,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":10.549860927462579,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":22.506369978586836,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"ScreenDrawings":[],"Screens":[],"bAreScreensHeldBack":false,"HeadsWithoutImage":0}}
+SetTransport {"Command":{"Seconds":{"Seconds":16.25},"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{"Seconds":16.25},"bIsPlaying":false,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":16.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":34.666666666666664,"Act":1,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,…}}
+SetTransport {"Command":{"Seconds":{"Seconds":0},"bIsPlaying":true}}
+→ 200 {"Command":{"Seconds":{"Seconds":0},"bIsPlaying":true,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":1.0611199103295803,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":2.2637224753697711,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,…}}
+SetTransport {"Command":{"Seconds":{"Seconds":0},"bIsPlaying":true,"Rate":{"Rate":0.9375}}}
+→ 200 {"Command":{"Seconds":{"Seconds":0},"bIsPlaying":true,"Rate":{"Rate":0.9375}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":1.0410686989780515,"bIsPlaying":true,"Rate":0.9375,"Tempo":120,"Beat":2.2209465578198433,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,…}}
+SetTransport {"Command":{"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":false,"Rate":{}}}
+SetTransport {"Command":{"bIsPlaying":true}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":true,"Rate":{}}}
+SetTransport {"Command":{"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":false,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":1.609349901555106,"bIsPlaying":false,"Rate":0.9375,"Tempo":120,"Beat":3.4332797899842262,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,…}}
+SetTransport {"Command":{"Seconds":16.25}}
+→ 403 {"errorMessage":"Command.Seconds is optional, so it is {} or {\"Seconds\": <value>}; a bare value is not read.","field":"Command.Seconds"}
+SetTransport {"Command":{"Rate":1}}
+→ 403 {"errorMessage":"Command.Rate is optional, so it is {} or {\"Rate\": <value>}; a bare value is not read.","field":"Command.Rate"}
+SetTransport {"Command":{"Seconds":{"Seconds":90.5}}}
+→ 200 {"Command":{"Seconds":{"Seconds":90.5},"bIsPlaying":true,"Rate":{}}}
+SetTransport {"Command":{"Rate":{"Rate":0}}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":true,"Rate":{"Rate":0}}}
+SetTransport {"Command":{"Speed":{"Speed":2}}}
+→ 403 {"errorMessage":"Command.Speed is no field of PerihelionTransport.","field":"Command.Speed"}
+SetView {"Command":{"View":"Floor"}}
+→ 200 {"Command":{"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1}}
+SetTransport {"Command":{"Seconds":{"Seconds":9.4},"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{"Seconds":9.4000000000000004},"bIsPlaying":false,"Rate":{}}}
+SetView {"Command":{"View":"Crane"}}
+→ 200 {"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1}}
+SetTransport {"Command":{"Seconds":{"Seconds":47.4},"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{"Seconds":47.399999999999999},"bIsPlaying":false,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":47.399999999999999,"bIsPlaying":false,"Rate":0,"Tempo":0,"Beat":101.11999999999999,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1,…}}
+```
+
+On the WebSocket, a batch and a single message, and then over HTTP again:
+
+```json
+→ {"MessageName":"batch","Parameters":{"Requests":[{"MessageName":"http","Parameters":{"RequestId":3,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetView","parameters":{"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}},"generateTransaction":false}}},{"MessageName":"http","Parameters":{"RequestId":4,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetTransport","parameters":{"Command":{"Seconds":{"Seconds":16.25},"bIsPlaying":false}},"generateTransaction":false}}}]}}
+← {"RequestId":3,"ResponseCode":200,"ResponseBody":{"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}}
+← {"RequestId":4,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":{"Seconds":16.25},"bIsPlaying":false,"Rate":{}}}}
+→ {"MessageName":"http","Parameters":{"RequestId":1,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetTransport","parameters":{"Command":{"Seconds":{"Seconds":46.25},"bIsPlaying":true}},"generateTransaction":false}}}
+← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":{"Seconds":46.25},"bIsPlaying":true,"Rate":{}}}}
+SetTransport {"Command":{"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":{},"bIsPlaying":false,"Rate":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Phase":"Show","OpeningSecondsLeft":0,"Seconds":46.25,"bIsPlaying":false,"Rate":0,"Tempo":0,"Beat":98.666666666666671,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,…}}
+```
+
 ### A session with the guides' last examples
 
 Real requests and answers of a stage of version 11, sent from Node to a game started as `unreal:game` starts it, with `-PerihelionView=Floor -PerihelionTime=2.8 -AgentMode` and the confetti left out (`-ini:Engine:[ConsoleVariables]:Perihelion.Confetti.Show=0`) (Unreal 5.9.0, 29 December 2026), in one run: the examples that gave each request of the guides its JSON beside its command line, the show held at 2.8 s until the two of the transport. A game on the null driver cannot take them, since the engine starts Remote Control only where it can render.
