@@ -24,5 +24,5 @@ The kit keeps `/effect` as its one Effect entry and adds no per-module subpath e
 
 ## Consequences
 
-- A configuration that wants to skip the barrel's cost imports no Effect from the kit; the cost stays 8–10 ms per warm hook for one that does, and [the startup page](../../packages/harness-kit/docs/bin.md) lists it with the measured figure.
+- A configuration that wants to skip the barrel's cost imports no Effect from the kit; the cost stays 8–10 ms per warm hook for one that does, as measured above.
 - Reopen the decision when a measurement shows the barrel above about 15 ms (a tenth of the budget), when Effect itself ships its modules in a form that a bundle can share without a re-export module, or when a configuration of the kit's users asks for one module only.

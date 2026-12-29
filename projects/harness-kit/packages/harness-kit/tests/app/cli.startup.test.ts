@@ -12,8 +12,9 @@ import { fastest, heldBudget, loadFactor, REFERENCE_IDLE } from '#tests/helpers/
 
 /**
  * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
- * idle machine; Claude Code waits for it before every tool call (docs/bin.md). It is the limit of the kit's own work:
- * the stand-in's budget stays under it, while the repository's configuration adds work of its own as it loads.
+ * idle machine; Claude Code waits for it before every tool call (docs/agents/hook-path.md). It is the limit of the
+ * kit's own work: the stand-in's budget stays under it, while the repository's configuration adds work of its own as it
+ * loads.
  */
 const STARTUP_BUDGET = Duration.millis(200);
 

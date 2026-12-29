@@ -107,7 +107,9 @@ export const FINDING_READERS = LookupTable.make<FindingReaderName, FindingReader
     continues: (body) => {
       return CLANG_TIDY_CONTINUATION.test(body);
     },
-    // The whole line, its task included: the same relative path in the folders of two tasks is two files.
+    // The whole line, its task included: the same relative path in the folders of two tasks is two files. The notes
+    // below are not compared, since a finding of a header names in them the unit it was reached from. One invocation
+    // repeats a header's finding only where its units include it by different relative paths; several always do.
     identity: ({ body, task }) => {
       return pipe(
         Option.liftPredicate(body, (text) => {

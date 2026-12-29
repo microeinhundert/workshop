@@ -2,6 +2,18 @@
   "adr-numbers": [
     "ADR 0028"
   ],
+  "document-length": [
+    "projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md",
+    "projects/harness-kit/docs/reference-harness/inventory/02-core-scripts.md",
+    "projects/harness-kit/docs/reference-harness/inventory/03-tracker-jira.md",
+    "projects/harness-kit/docs/reference-harness/inventory/04-stacks-backend-frontend.md",
+    "projects/harness-kit/docs/reference-harness/inventory/05-ops.md",
+    "projects/harness-kit/docs/reference-harness/inventory/06-bin-tooling.md",
+    "projects/harness-kit/docs/reference-harness/spec.md",
+    "projects/harness-kit/docs/research/linter-commands.md",
+    "projects/perihelion/docs/design-sheet.md",
+    "projects/perihelion/docs/research/metahuman-terms.md"
+  ],
   "unused-exports": [
     "apps/docs/src/app/cli/assemble.ts: test-only export assemble",
     "apps/docs/src/app/cli/assemble.ts: test-only export documentedProjects",

@@ -50,7 +50,7 @@ The guides, the recipes and the generated reference of every command, configurat
 
 ## Development
 
-The gates are the workspace's own: `npm run lint`, `npm run typecheck`, `npm run test` and `npm run test:coverage` build `dist/` first when it is missing or stale, and `npm run test:models` runs the TLA+ model checks that `npm run test` leaves out. Contributors read [`AGENTS.md`](AGENTS.md), which also covers the docs of each slice and how the kit is released. The package's npm page shows [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md), not this file.
+The gates are the workspace's own: `npm run lint`, `npm run typecheck`, `npm run test` and `npm run test:coverage` build `dist/` first when it is missing or stale, and `npm run test:models` runs the TLA+ model checks that `npm run test` leaves out. Contributors read [`AGENTS.md`](AGENTS.md), which also points to how the kit is released. The package's npm page shows [`tooling/pack/npm-readme.md`](tooling/pack/npm-readme.md), not this file.
 
 ## License
 

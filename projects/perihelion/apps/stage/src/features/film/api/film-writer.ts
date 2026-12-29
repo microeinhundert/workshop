@@ -13,7 +13,9 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
 const FILM_DEADLINE = Duration.minutes(10);
 
 /**
- * The program that writes a film with the Mac's own encoder (AVFoundation), below the stage's root.
+ * The program that writes a film with the Mac's own encoder (AVFoundation), below the stage's root. Xcode's Swift runs
+ * it, so nothing is installed for it: `ffmpeg` would be one more tool to install, and `avconvert`, the only film tool
+ * macOS brings, reads films and no pictures.
  */
 const WRITER = 'tooling/film/WriteFilm.swift';
 

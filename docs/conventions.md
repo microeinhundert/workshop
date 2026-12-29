@@ -1,14 +1,14 @@
 # Code conventions
 
-The conventions below are the ones no automated check enforces in every workspace package; reviewers enforce them. A project's own conventions add to them in its folder (its `CONVENTIONS.md`). Everything a check can see is enforced by lint instead and is not restated here: `vp check` runs Oxfmt, Oxlint with type information (the shared preset `HOUSE_PRESET` and the house rules of [`@microeinhundert/oxlint-config`](../packages/oxlint-config/README.md), a package's own rules, Effect's `effecttsgo/*` rules: its strict preset and the further rules `src/app/preset.ts` enables) and the type check under the compiler options of [`@microeinhundert/typescript-config`](../packages/typescript-config/). A lint error names its fix; the configuration (`packages/oxlint-config/src/app/preset.ts`, `src/app/house-rule-exemptions.ts` (the exemptions; the rules and their levels sit in `src/app/lint/registry/`) and each package's own exemptions) gives the reason for every rule that is off or exempted.
+The conventions below are the ones no automated check enforces in every workspace package; reviewers enforce them. A project's own conventions add to them in its folder (its `CONVENTIONS.md`). What a check can see is enforced by lint and is not restated here: a lint error names its fix, and the configuration of [`@microeinhundert/oxlint-config`](../packages/oxlint-config/README.md) gives the reason for every rule that is off or exempted.
 
 ## What always holds
 
 - Identifiers are unabbreviated words naming the concept (`configFile`, not `file`; `requestId`, not `rid`).
 - Boolean values and predicates start with a verb in the present tense: `is`, `has`, `can`, `may`, `should`, or another in the third person (`namesFiles`). [Naming](conventions/naming.md#predicates-and-boolean-values) holds the forms.
 - Module-scope constants holding data (strings, numbers, lookup tables, lists) use `SCREAMING_SNAKE_CASE`. Functions, effects, schemas and classes use their conventional casing.
-- Inline comments only explain a non-obvious reason.
-- A type alias or interface is declared above the first module-level statement that uses it (function, constant, class or another type), so a module reads top to bottom without forward references to its types. The one exception is types that refer to each other (`Substitution` and `Substitutions` in `packages/oxlint-config/src/shared/lib/type-alias-resolution.ts`, `WireValue` and `WireArguments` in `packages/test-kit/src/shared/lib/json-text.ts`), where one must come first. This is checked in review, not by a house rule.
+- The code explains itself; an inline comment gives only a reason that is not obvious from it, at the place it explains.
+- A type alias or interface is declared above the first module-level statement that uses it (function, constant, class or another type), so a module reads top to bottom without forward references to its types. The one exception is types that refer to each other.
 - Data is immutable: a value is never changed after construction; a change produces a new value.
 - Where order is semantically significant, construct the value from an ordered sequence instead of an object literal, whose keys lint sorts.
 - Represent absence with `Option`, and test runtime shapes with `Predicate`, `Match`, `Schema.is` or Schema decoding rather than hand-written checks.
@@ -28,7 +28,7 @@ Each topic has one reference in [`conventions/`](conventions/), which holds its 
 - **A lint fix, a rename across the workspace, or an object whose key order matters**: [Lint fixes and key order](conventions/lint-fixes.md).
 - **A commit, or a pull request's title**: [Commits](conventions/commits.md).
 - **A change to a published package or the documentation site, or a version**: [Releases](conventions/releases.md), the changeset each needs.
-- **A `README.md`, or a workspace's `AGENTS.md`**: [READMEs](conventions/readmes.md).
+- **Any Markdown**: [Documentation](conventions/documentation.md), whether it is needed at all, and the parts of a README.
 - **A new or changed test**: [Tests](conventions/tests.md), and beside it:
   - **a new or split test file, a test helper, or a test of a configuration, a document or a stylesheet**: [Test files and helpers](conventions/test-files.md);
   - **a service, a test double, a browser global, or state that outlives a test**: [Services and doubles in tests](conventions/test-doubles.md);

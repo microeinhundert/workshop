@@ -36,6 +36,6 @@ harness-kit is published to the public npm registry (`registry.npmjs.org`) as `@
 ## Consequences
 
 - Installing the kit is `npm install --save-dev @microeinhundert/harness-kit`, with no `.npmrc` or token; the installation guide says so.
-- A maintainer sets up, once, the npm scope, the `npm` environment, Actions' permission to open pull requests, the first publish and the trusted publisher, as the kit's README describes under "Releasing".
+- A maintainer sets up, once, the npm scope, the `npm` environment, Actions' permission to open pull requests, the first publish and the trusted publisher ([Releasing](../../packages/harness-kit/docs/agents/releasing.md)).
 - Every change to the kit's behaviour carries a changeset; one without it is released only with the next change that has one, and its note is missing from the changelog.
 - Moving the release workflow to another file or environment breaks publishing until the trusted publisher on npm names the new one.

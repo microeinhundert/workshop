@@ -172,7 +172,9 @@ const answerPreToolUse: EventAnswer = (event, verdict) => {
 
 /**
  * `PostToolUse` and `PostToolUseFailure` cannot undo the call: an objection blocks with its reason, which Claude Code
- * hands the agent beside the tool's result or error, and the context goes beside it.
+ * hands the agent beside the tool's result or error, and the context goes beside it. Claude Code's hooks reference
+ * lists only `additionalContext` in the section of `PostToolUseFailure` and `decision: "block"` in its table of every
+ * event; Claude Code 2.1.358 was observed to hand the agent both.
  */
 const answerPostToolUse: EventAnswer = (event, verdict) => {
   const reason = objection(verdict);

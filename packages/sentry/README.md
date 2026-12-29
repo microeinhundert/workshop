@@ -37,45 +37,16 @@ A client exists only while the switch is on. Until `turnOn`, no event, breadcrum
 
 `SentryOptions` names its fields as the official SDK's `init` does. Every callback answers an `Option`, and `none` drops what it was given. A callback that throws drops what it was given (a throwing `tracesSampler` samples the trace out) and is logged as `sentry_callback_threw`, annotated with the `callback` that threw, such as `before_send`, and never with what it was given.
 
-| Option                                 | Default             | What it does                                                                                       |
-| -------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| `dsn`                                  | required by `layer` | Where events go, as a `Redacted`.                                                                  |
-| `environment`, `release`, `serverName` | none                | Set on every event, transaction and log.                                                           |
-| `sampleRate`                           | `1`                 | The share of error and message events sent.                                                        |
-| `tracesSampleRate`, `tracesSampler`    | `0`                 | The share of new traces sent as transactions; the sampler wins over the rate.                      |
-| `tracePropagationTargets`              | every URL           | The URLs (a substring or a `RegExp`) that `withTracePropagation` adds trace headers to.            |
-| `enableLogs`                           | `false`             | Sends every log as a Sentry log too, in batches of 100 or every 5 seconds.                         |
-| `maxBreadcrumbs`                       | `100`               | How many breadcrumbs an event carries at most.                                                     |
-| `beforeSend`, `beforeSendTransaction`  | keep                | Change or drop an event; `beforeSend` gets a `SentryEventHint` with the cause, error and severity. |
-| `beforeBreadcrumb`, `beforeSendLog`    | keep                | Change or drop a breadcrumb or a log.                                                              |
-| `scrub`                                | keep                | Replaces what may not leave the program in a text ([Privacy](#privacy)).                           |
-| `shutdownTimeout`                      | 2 seconds           | How long closing the layer waits for the envelopes in flight.                                      |
-| `sdk`                                  | this package        | The SDK name and version events carry.                                                             |
-| `tags`                                 | none                | What the program says of itself: tags of every event and transaction, attributes of every log.     |
+Sampling of traces and sending of logs are off until `tracesSampleRate` or `tracesSampler`, and `enableLogs`, turn them on.
 
 ### Capturing
 
-- `captureCause(cause)` sends the cause's first failure, or else its first defect, as an error event, with the errors that failure links to through `cause`. A cause that holds only interruptions sends nothing. A failure whose class sets `[ErrorReporter.severity]` is sent at that level (`Warn` becomes `warning`), any other at `error`.
-- `captureException(value)` captures any value, the way the official SDK does.
-- `captureMessage(message, level?)` sends a message event, at `info` unless a level is given.
-- `captureEvent({ exception?, message?, level? })` sends an event built elsewhere, such as a failure a browser reported, with its exceptions and frames as given, at `error` unless it names a level. `stackFramesOf(stack)` reads the frames of a V8, Gecko or WebKit stack for it, the oldest first.
-- Each of them answers `Option<SentryEventId>`: `none` when there is no client, or when sampling or `beforeSend` dropped the event.
-- `flush(timeout)` sends the logs collected so far and waits for every envelope in flight. It answers whether all of them were sent in time.
-- The layer's `ErrorReporter` sends what Effect reports on its own (an `Effect.withErrorReporting` failure, an unhandled fiber cause) as an unhandled error event, one for each error Effect reports, with that error alone and the whole cause in the hint.
-
-### Scope and breadcrumbs
-
-`withTags`, `withExtra`, `withContext`, `withUser`, `withLevel` and `withFingerprint` change the scope of the effect they wrap, and of the fibers it forks, and of nothing else. A user id is branded: build one with `SentryUserIdSchema.make(id)`.
-
-`addBreadcrumb({ message, category?, level?, data?, timestamp? })` records a breadcrumb, stamped with the current time unless it carries one. The logger also records every log as a breadcrumb. `withIsolationScope(effect)` gives an effect breadcrumbs of its own, so wrap each request in it. Outside an isolation scope, breadcrumbs go to the client's shared buffer.
-
-### Tracing
-
-The layer replaces the program's `Tracer` with its own, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000; one that ends later is dropped. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
-
-- `continueTrace(headers)(effect)` runs an effect in the trace that a request's `sentry-trace` and `baggage` headers carry in, and keeps the caller's sampling decision.
-- `traceHeaders` answers those two headers for the current span, or `none` without a client or outside any span, so they can be sent on. Work under `Effect.withTracerEnabled(false)` counts to the span around it, here and for its events and logs.
-- `withTracePropagation(client)` adds them to every request whose URL is one of the `tracePropagationTargets`.
+- A capture answers `Option<SentryEventId>`: `none` when there is no client, or when sampling or `beforeSend` dropped the event. A cause that holds only interruptions sends nothing.
+- A failure whose class sets `[ErrorReporter.severity]` is sent at that level, any other at `error`. What Effect reports on its own (`Effect.withErrorReporting`, an unhandled fiber cause) is sent as an unhandled error event.
+- `captureEvent` sends an event built elsewhere, such as a failure a browser reported; `stackFramesOf(stack)` reads the frames of a V8, Gecko or WebKit stack for it.
+- The scope functions (`withTags`, `withUser` and the like) change the scope of the effect they wrap and of the fibers it forks, and of nothing else. Breadcrumbs are the client's, shared, outside `withIsolationScope(effect)`: wrap each request in it.
+- The layer replaces the program's `Tracer`. A sampled root span is sent as a transaction when it ends, with every child span that ended before it, up to 1,000; one that ends later is dropped.
+- `continueTrace(headers)(effect)` runs an effect in the trace a request carries in, and `withTracePropagation(client)` sends the trace on to the `tracePropagationTargets`, every URL unless given.
 
 ### Privacy
 

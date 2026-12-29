@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR 0009 kept harness-kit private under `@microeinhundert/*` until it moves into its own project (#667), and left the npm scope, the release workflow and publishing to that move. The kit is now complete enough for another project to use, and waiting for the move-out keeps it from anyone outside this repository. Its build already bundles everything a hook needs into `dist/` (`projects/harness-kit/packages/harness-kit/docs/bin.md`), so publishing it needs a name, a registry, a version and a release, not a new repository.
+ADR 0009 kept harness-kit private under `@microeinhundert/*` until it moves into its own project (#667), and left the npm scope, the release workflow and publishing to that move. The kit is now complete enough for another project to use, and waiting for the move-out keeps it from anyone outside this repository. Its build already bundles everything a hook needs into `dist/`, so publishing it needs a name, a registry, a version and a release, not a new repository.
 
 ## Decision
 

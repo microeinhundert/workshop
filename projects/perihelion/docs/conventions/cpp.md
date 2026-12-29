@@ -9,7 +9,7 @@
 
 ## Includes
 
-- **Include what you use**, in this order with a blank line between groups: the file's own header first (it proves the header stands alone), then the engine's, then the project's, each sorted, with the `.generated.h` last in a header (UHT requires it).
+- **Include what you use**, in this order with a blank line between groups: the file's own header first (it proves the header stands alone), then the engine's, then the project's, each sorted, with the `.generated.h` last in a header (UHT requires it). The lint sees a missing one only where the precompiled header brought it, as a `clang-diagnostic-error`; UnrealBuildTool's `-Mode=IWYU` finds the rest.
 - **`CoreMinimal.h` only in a public header** that needs its basic types; a `.cpp` includes the exact headers it uses, which keeps builds fast under the engine's include-order version (`Unreal5_9`).
 
 ## Failures and logs

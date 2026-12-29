@@ -11,6 +11,13 @@ export const isDocument = (path: string): boolean => {
 };
 
 /**
+ * Whether a path is a changelog, which a release tool writes.
+ */
+export const isChangelog = (path: string): boolean => {
+  return path === 'CHANGELOG.md' || pipe(path, String.endsWith('/CHANGELOG.md'));
+};
+
+/**
  * The documents a Check reads: the Markdown and MDX files among the repository's own.
  */
 export const ownDocuments = (files: readonly TextFile[]): readonly TextFile[] => {

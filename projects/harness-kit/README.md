@@ -14,7 +14,7 @@ Install the kit from npm and follow its [quick start](packages/harness-kit/READM
 
 ## Development
 
-Contributors read [`AGENTS.md`](AGENTS.md), then the `AGENTS.md` of the workspace they touch. The release steps are in the kit's [`AGENTS.md`](packages/harness-kit/docs/agents/releasing.md).
+Contributors read [`AGENTS.md`](AGENTS.md), then the `AGENTS.md` of the workspace they touch. The release steps are in the kit's [Releasing](packages/harness-kit/docs/agents/releasing.md).
 
 ## Knowledge
 

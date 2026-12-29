@@ -66,12 +66,7 @@ npx browser-tests report --pr 42                                                
 
 ## Reference
 
-### `browser-tests check <url>`
-
-Checks each `--page` of the URL (`/` where none is given) and exits with Playwright's exit code. Its report and the artifacts of failed checks go into `--output` (`browser-tests-results` in the working directory). `--help` lists the flags. They mirror the options below, except:
-
-- `--skip-accessibility` turns the axe check off.
-- `--update-baselines` writes the screenshots that differ from their baselines instead of failing.
+`--help` lists the flags of each command.
 
 ### `browser-tests plan <url> --pr <n>`
 
@@ -87,36 +82,13 @@ The results folder (`--results`, `browser-tests-cases` in the working directory)
 
 ### `browser-tests report`
 
-Turns a results folder into the report: a summary table, then one collapsible section per case with its user story, start path, steps, verdict and trace, a failed case expanded. With `--pr` it becomes the pull request's one browser-tests comment, replacing an earlier one; `--artifact-url` links the traces to the workflow artifact that holds them. With `--out <file>` it is written to a file and GitHub is not contacted. A trace opens in Playwright's [trace viewer](https://trace.playwright.dev).
+Turns a results folder into the pull request's one browser-tests comment, replacing an earlier one; `--artifact-url` links the traces to the workflow artifact that holds them. With `--out <file>` it is written to a file and GitHub is not contacted.
 
 ### `defineBrowserTests(options)`
 
-Gives the Playwright configuration of a run, as a promise for a configuration file to await. To set anything else Playwright offers, spread it: `export default { ...(await defineBrowserTests(options)), retries: 2 }`. `browserTestsConfigOf` gives the same configuration as an Effect. Every path in the options is relative to the configuration file.
-
-| Option            | What it sets                                                                                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `url`             | The URL every test's paths are relative to.                                                                                                                                                                        |
-| `start`           | The command that serves the URL before the tests run, in `cwd`, until `readyUrl` (the URL where it is left out) answers, for at most `timeoutSeconds`. Outside CI, a server that already answers is used as it is. |
-| `viewports`       | The viewport widths, one Playwright project each (390, 768 and 1280 where it is left out), 900 pixels high.                                                                                                        |
-| `headers`         | The headers every request sends, such as an access token for a preview deployment.                                                                                                                                 |
-| `storageState`    | A Playwright storage state file, for pages behind a sign-in.                                                                                                                                                       |
-| `accessibility`   | The axe check: `bestPractices` adds axe's best practices, `skippedRules` leaves rules out, and `false` turns the check off.                                                                                        |
-| `ignoredProblems` | Texts that leave out the page problems containing them, such as a third-party script's error.                                                                                                                      |
-| `screenshots`     | The `baselines` folder, with a subfolder per platform and viewport, and the `tolerance`: the share of pixels allowed to differ (0.005 where it is left out).                                                       |
-| `specs`           | The folder of the specs.                                                                                                                                                                                           |
-| `output`          | The folder of the HTML report and the failure artifacts (`browser-tests-results` where it is left out).                                                                                                            |
+Gives the Playwright configuration of a run, as a promise for a configuration file to await. To set anything else Playwright offers, spread it: `export default { ...(await defineBrowserTests(options)), retries: 2 }`. Every path in the options is relative to the configuration file.
 
 On CI (`CI` set) the run refuses `test.only` and never reuses a running server. Every run emulates reduced motion and keeps a trace and a screenshot of each failed test.
-
-### `browserTest` and `checkPages`
-
-`browserTest` is Playwright's `test` with these fixtures:
-
-- **`pageProblems`** runs in every test without being asked for. It fails the test on the page problems the run does not ignore.
-- **`visit(path)`** opens a path of the URL and waits until its fonts and images have settled.
-- **`accessibilityProblems()`** gives what axe finds on the page as it is now.
-
-`checkPages(pages)` declares one test per page, named after its path (`/blog/My Post` → `blog-my-post`, `/` → `home`) or after the name given. Each test runs every check of the run, and a failed check does not stop the others.
 
 ### Testing a pull request in CI
 

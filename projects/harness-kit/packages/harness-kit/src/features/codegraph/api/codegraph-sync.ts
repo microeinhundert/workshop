@@ -200,6 +200,11 @@ const clearAndSyncAgain = Effect.fnUntraced(function* (bin: string, root: string
  * unlock and two syncs per call. A sync that still fails ends as `CodeGraphSyncUnresolved`, with its failure and the
  * lock as a last look finds it (`Held` for a live holder, whose lock stays); a sync that cannot be run or that a signal
  * ends fails as its process does. Under a dry run (`DryRun`) no command runs and the sync counts as done.
+ *
+ * Two calls at once may both find the lock's process gone, and the second unlock then removes the live lock of the
+ * first or of the MCP server. The kit accepts that: reading the lock again only narrows the window, and a mutex among
+ * the kit's own calls does not bind the server (`tooling/models/CodeGraphLock.tla`). SQLite still serialises the
+ * writes, and only an unlock of CodeGraph that compares before it removes would close it (#1498).
  */
 export const syncClearingStaleLock = Effect.fn('syncClearingStaleLock')(function* (bin: string, root: string) {
   return yield* unlessDryRun(syncIndex(bin, root), undefined).pipe(

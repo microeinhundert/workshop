@@ -76,6 +76,11 @@ const retireChunk = Effect.fn('retireChunk')(function* (target: string, retired:
  * demand, and a bin that started on the previous build and loads one after the swap finds it there
  * (`retiredChunkLoading`, #1357). The expired chunks go first, so a chunk retired now is never among them. Entries keep
  * their names from build to build and never retire, and a build that replaces no chunk, or no build, makes no folder.
+ *
+ * Loading every chunk at the start would undo the gain of loading on demand, and versioned folders behind a link named
+ * `dist` would break `npm pack` and turbo's cache, which keep the link and not what it points at. What stays open is a
+ * swap in the first milliseconds of a hook, before its configuration has loaded the kit's entries by their fixed names:
+ * the hook then fails with a message that names the rebuild.
  */
 const retireChunks = Effect.fn('retireChunks')(function* (staging: string, target: string) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -1,6 +1,6 @@
 # @microeinhundert/storybook
 
-The Storybook shell: one [Storybook](https://storybook.js.org) for the interface parts of every project. It holds what is the same for all of them (Storybook's version and settings, the toolbar, the tests every story runs as, the comparison of pictures and the checks of a design system) and shows the stories of every workspace that takes part under the name of its project. It is private and names no project: it finds the workspaces that take part by their `.storybook/` folder.
+The Storybook shell: one [Storybook](https://storybook.js.org) for the interface parts of every project. It holds what is the same for all of them (Storybook's version and settings, the toolbar, the tests every story runs as, the comparison of pictures and the checks of a design system) and shows the stories of every workspace that takes part under the name of its project. It is private and names no project.
 
 ## Usage
 
@@ -54,7 +54,7 @@ import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/v
 "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test"
 ```
 
-A story stands beside its part, in `<part>.stories.tsx`. A page that belongs to no part, as one about the tokens, stands in `.storybook/pages/`. Storybook reads the `title` from the text, and the folders of the workspace come before it:
+A story stands beside its part, in `<part>.stories.tsx`. A page that belongs to no part, as one about the tokens, stands in `.storybook/pages/`. Storybook reads the `title` from the text:
 
 ```tsx
 import preview from '#.storybook/preview.ts';
@@ -75,7 +75,7 @@ Main.test('tells of a press', async ({ args, canvas, userEvent }) => {
 });
 ```
 
-The line after `@summary` is what an agent chooses the part by: what it is for, when to take it and, where two are close, when to take the other. It is one line, and says nothing of the look. Everything above it is shown on the part's docs page.
+The line after `@summary` is what an agent chooses the part by: what it is for, when to take it and, where two are close, when to take the other. It says nothing of the look.
 
 One test file registers the checks of the workspace's design system:
 
@@ -85,9 +85,7 @@ import { designSystemSuite } from '@microeinhundert/storybook/testing';
 designSystemSuite({ directory: `${import.meta.dirname}/../..`, parts: 'src/shared/ui', tokens: 'src/shared/ui/tokens.css' });
 ```
 
-It fails on a part without stories, on one whose stories have no `@summary` over `meta`, and on a colour, a size or a duration that a stylesheet in `parts` writes out where a token belongs. Only the stylesheet that defines the `tokens` may.
-
-The Storybook is online as a part of the documentation's site, at `/storybook/`, and is released with it. The workspace is listed under `bundles` in the site's release configuration (`apps/docs/release.config.ts`), and a change to it adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes. The repository's release check refuses a pull request without it.
+The Storybook is online as a part of the documentation's site, at `/storybook/`, and is released with it. A workspace that takes part is listed under `bundles` in the site's release configuration (`apps/docs/release.config.ts`), and a change to it adds a changeset naming `@microeinhundert/docs`, or an empty one where nothing on the site changes.
 
 ## Reference
 
@@ -133,62 +131,33 @@ The rules of axe that run are those of WCAG 2.0 to 2.2 A and AA, its best practi
 
 **What no test here says** is how it is to use a screen with a screen reader. The tests hold what a browser gives one, and not what it makes of it: nobody has listened with VoiceOver. The kept text also leaves out descriptions and the words of a slider's value, which a part's own test asks for.
 
-### The look
-
-The window round the stories and the docs pages have the look of the site they are a part of, from [`@microeinhundert/site-look`](../../packages/site-look/README.md): ink on paper, hairlines, one accent and its typeface. It names no project, and both halves follow the system of whoever reads, light or dark, also while the Storybook is open. The ground behind a story stays the one its workspace gives.
-
-- **The name of the repository** stands at the top left, from the `name` in the root `package.json`. In the Storybook of the site an arrow stands before it, and both lead up to the site.
-- **The stories get the room.** The panel with the controls and the checks is closed until you open it (`⌥ A`), and Storybook remembers how you left it.
-- **A story with a window size of its own is shown whole.** Where your window is smaller, the story is made smaller as a picture is, and still has the size it asks for.
-
 ### A story in a page of the docs
 
 The projects' docs show single stories, live, with [`<Story>`](../docs/README.md#a-story-in-a-page). There a story is a picture: its page holds the frame `inert`, and a story in such a frame takes no focus, whatever it or its `play` asks for. The docs name a story by its id, so one that is renamed or removed fails their build until the page names another.
 
-### The toolbar
+### The settings of a story
 
-| Entry           | What it does                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| Viewport        | Shows the story in one of the workspace's window sizes.                                      |
-| Higher contrast | Applies what the stylesheet does under `prefers-contrast: more`, or `no-preference`.         |
-| Reduced motion  | Applies what the stylesheet does under `prefers-reduced-motion: reduce`, or `no-preference`. |
-
-A story sets the same as `globals`: `viewport`, `contrast`, `motion` and `forcedColors`. In the tests the browser itself then has that feature, for scripts too. In the Storybook you open, a page cannot change its browser, so the toolbar rewrites the conditions of the stylesheets instead: a script that asks `matchMedia` still hears what your system says, and forced colours show only where your system forces them.
+A story sets as `globals` what the toolbar offers: `viewport`, `contrast` and `motion`, and `forcedColors` besides. In the tests the browser itself then has that feature, for scripts too. In the Storybook you open, a page cannot change its browser, so the toolbar rewrites the conditions of the stylesheets instead: a script that asks `matchMedia` still hears what your system says, and forced colours show only where your system forces them.
 
 ### What leaves this machine
 
-Nothing: no usage data, crash reports, version checks or news, and no fonts or pictures from elsewhere. The settings say so, and the scripts set `STORYBOOK_DISABLE_TELEMETRY=1` besides, since Storybook reports its start before it has read its settings.
+Nothing: no usage data, crash reports, version checks or news, and no fonts or pictures from elsewhere. The scripts set `STORYBOOK_DISABLE_TELEMETRY=1` besides, since Storybook reports its start before it has read its settings.
 
 ### What agents ask
 
-In the main checkout `npm run storybook` runs at `http://127.0.0.1:8112/`, and agents ask it there, at `/mcp`, for the parts, their props and their stories. It answers this machine alone and no web page. In a worktree it takes any free port. The built Storybook has no such server.
+In the main checkout `npm run storybook` runs at `http://127.0.0.1:8112/`, and agents ask it there, at `/mcp`, for the parts, their props and their stories. It answers this machine alone and no web page. In a worktree it takes any free port.
 
 ### The review of a change
 
 `npm run storybook:review` compares the working copy with where the branch left `origin/main`, commits and open changes alike, and prints the address of a page with every story those files are part of. `-- --since <branch, tag or commit>` compares with another point. The page is on this machine alone and is gone when you end the command (Ctrl+C).
 
-- The stories are live and as they are now; how they were before is not on the page. The comparison of pictures shows both.
-- A changed stylesheet, component, picture or typeface that no story shows is named in the terminal and at the head of the page. A change of this package, such as its theme, is named the same way: it changes the window round the stories, which a review cannot show.
-- A change of a workspace's own `.storybook/preview.ts` brings in all its stories. A change of its `main.ts` is not looked at, and neither is a file that is gone.
-- If no story shows any of the change, the command says so and starts nothing.
-
-### Entries
-
-| Entry       | Reason                                                                               |
-| ----------- | ------------------------------------------------------------------------------------ |
-| `./main`    | Loaded by Storybook in Node: `defineMain`.                                           |
-| `./keys`    | Bundled for the browser, into stories: `pressKeys`.                                  |
-| `./preview` | Bundled for the browser: `definePreview`.                                            |
-| `./preset`  | Loaded by Storybook as an addon, which `defineMain` names: the look of its window.   |
-| `./vite`    | Loaded by a workspace's `vite.config.ts`: `storiesProject` and `STORIES_EXEMPTIONS`. |
-| `./stories` | Loaded by a build in Node: `storyIds`, the id of every story, read without a build.  |
-| `./testing` | Loaded by a workspace's tests: `designSystemSuite`.                                  |
+The stories are live and as they are now; the comparison of pictures shows how they were before. What changed and no story shows, a change of this package too, is named in the terminal and at the head of the page. A change of a workspace's `main.ts` is not looked at, and neither is a file that is gone.
 
 ## Limits
 
 - The code of a story on a docs page is light on dark in both schemes: Storybook draws it so and takes no other setting.
 - The stories run as tests only in their own workspace, so the button that runs them is in that workspace's Storybook (`npm run storybook` in its folder) and not in the one of all.
-- On a docs page each story stands in a frame of its own, since a stylesheet styles the whole document it is in. The frame is a window 600 pixels high, of which the page shows as much as the story fills; a story that fills a window says how high it is in `parameters.docs.story.height`. The page therefore lists a part's props and has no controls; those are on the page of each story.
+- On a docs page each story stands in a frame of its own, 600 pixels high, since a stylesheet styles the whole document it is in; a story that fills a window says how high it is in `parameters.docs.story.height`. The page therefore has no controls; those are on the page of each story.
 - A part's stylesheet that the part imports itself stays in the page after its story, also in the Storybook of all projects. Two projects whose parts share a class name would style each other's.
 - A story that sets its window size in `globals` has it for good: the toolbar cannot change it there.
 - A picture is as good as the Mac that drew it: a new version of macOS may draw the system's face anew, and the pictures are then drawn again.

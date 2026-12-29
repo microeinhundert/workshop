@@ -66,7 +66,7 @@ export const FORMATTER_PRESETS = LookupTable.make<FormatterPresetName, ProjectTo
     missingHint: NODE_PACKAGE_HINT,
     run: ['node_modules/.bin/oxfmt', '--write', '--no-error-on-unmatched-pattern', FILE_PLACEHOLDER],
     // A `vite.config.*` is none of them: oxfmt reads one only where `vp` started it, and would write its own defaults
-    // here.
+    // here. Each name was tried on oxfmt 0.82.0, which reads no other extension of `oxfmt.config`.
     whenFiles: ['.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts'],
     wrapIf: Option.none(),
   },

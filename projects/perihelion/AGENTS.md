@@ -31,11 +31,9 @@ The design sheet says what the stage is, and the engine's own system for each jo
 ## What always holds
 
 - **The engine runs through the workspace's `unreal:*` scripts**, one run at a time on the host's engine line, and unattended ones in agent mode.
-- **A zero exit is not success.** Read the run's result file, and generate until it ends clean before you test.
 - **The engine phones home and listens on every interface unless its switches say otherwise**: a direct engine command takes the ones [Engine runs](docs/agents/engine-runs.md) lists.
 - **The docs follow the stage's look too**: beside a page's words and its example, its picture ([Updating the docs with the stage](apps/docs/docs/agents/updating-with-the-stage.md)).
 - **What needs the owner's Mac.** A ticket that changes `<Stage>/Source/`, `Shaders/` or `Config/`, or that runs the engine, runs there and carries the label `runs-on-mac`; one for the Launcher, the command line or the docs alone needs no engine and runs in the cloud. A worktree with a built stage costs about 15 GiB and a full build, so a spec's tickets that build the stage block each other in a row, and each removes its worktree at its end.
-- **One saturating step at a time**: `unreal:build` and `unreal:lint` each take every core of the Mac.
 - **The harness lays out the C++, C# and shaders you write**, and at a session's stop checks what changed in them; a subagent runs those checks itself ([Gates](docs/agents/gates.md)).
 
 ## Read before you act
@@ -43,10 +41,10 @@ The design sheet says what the stage is, and the engine's own system for each jo
 Each topic has one file, which holds its rules in full. Read it before the first step it covers.
 
 - **Any C++, C# or HLSL**: [Conventions](CONVENTIONS.md), a short core that holds for every change and an index that says when the reference of each topic is due.
-- **The first engine run or build, a failed one, or its log**: [Engine runs](docs/agents/engine-runs.md), what each command needs and leaves, what a change has to build and generate, and the engine's own skills.
+- **The first engine run or build, a failed one, or its log**: [Engine runs](docs/agents/engine-runs.md) and [what needs a generate](docs/agents/engine-runs.md#what-needs-a-generate). A zero exit is not success, and `unreal:build` and `unreal:lint` run one at a time.
 - **A picture, a film or a comparison of two, or any claim about how the stage looks**: [Captures](docs/agents/captures.md).
 - **What a setting costs, or any claim about how fast the stage runs**: [GPU times](docs/agents/gpu-times.md).
 - **Driving a running stage, or a change to its commands or the guard**: [Remote Control](docs/agents/remote-control.md).
 - **Looking into the open editor**: [The editor and its MCP server](docs/agents/editor-and-mcp.md).
 - **The Launcher's parts, their look or their stories, and any change to the Launcher outside its tests**: [The Launcher's design system](docs/agents/launcher-design-system.md).
-- **Before a commit, a push or a pull request with a change to the stage**: [Gates](docs/agents/gates.md), a ticket's checks, the whole stage's, the comments, the HLSL and the C++ lint.
+- **Before a commit, a push or a pull request with a change to the stage**: [Gates](docs/agents/gates.md), a ticket's checks and the whole stage's.

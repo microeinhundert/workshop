@@ -48,7 +48,8 @@ export interface ProjectPackageManager {
   /**
    * The option of its install that names the folder to install (`--prefix`, `--dir`, `--cwd`), so the install names
    * the project root and does the same from any folder: npm's bare `npm ci` in a workspace folder installs that
-   * workspace alone.
+   * workspace alone, which drops what it does not need, the kit's link included, while a `--prefix` keeps npm from
+   * looking for the workspace (#1871).
    */
   readonly rootOption: string;
   /**

@@ -1,7 +1,7 @@
 import { checkConstructor, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect, pipe, String } from 'effect';
 
-import { ownDocuments } from '#src/shared/lib/own-documents.ts';
+import { isChangelog, ownDocuments } from '#src/shared/lib/own-documents.ts';
 
 /**
  * The most characters a line of a document may hold.
@@ -22,13 +22,6 @@ const TABLE_FIX = 'Keep the cell to a short summary and move its detail below th
  * A line of a Markdown table: its first character after the indentation is a pipe.
  */
 const TABLE_ROW = /^\s*\|/u;
-
-/**
- * Whether a path is a changelog, which a release tool writes.
- */
-const isChangelog = (path: string): boolean => {
-  return path === 'CHANGELOG.md' || String.endsWith(path, '/CHANGELOG.md');
-};
 
 /**
  * A table row as its cells hold it, without the padding the formatter adds: the indentation dropped, the spaces around

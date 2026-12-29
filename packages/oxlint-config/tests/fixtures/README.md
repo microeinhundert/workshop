@@ -9,6 +9,4 @@ A rule that reads the package a file belongs to (its `package.json`, or the modu
 - The modules a rule opens, at the paths it looks for them (`src/shared/lib/`, `scripts/`), each holding a line or two of valid code: a rule never lints them here, it only finds them. A module the manifest names but the rule never opens (the `exports` of `entry-package/`, a `dist/` build) stays absent.
 - A fixture is never a workspace: the root `package.json` globs do not match `packages/oxlint-config/tests/fixtures/`.
 
-## Using one in a suite
-
-A suite builds the root once (`join(import.meta.dirname, '..', '..', 'fixtures', '<fixture>')`) and gives each case a `filename` under it, since the rule finds the package from the file's own path, the nearest ancestor holding a `package.json`. The code of the case is the module's content; it need not match the file on disk.
+A suite gives each case a `filename` under the fixture, since the rule finds the package from the file's own path. The code of the case need not match the file on disk.

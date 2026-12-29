@@ -266,10 +266,6 @@ export default defineConfig({
       name: 'workshop',
       places: [
         {
-          file: '.agents/skills/effect/references/community-sources.md',
-          reason: 'Not this repository: the playbook cites the external effect-workshop repository by its name.',
-        },
-        {
           file: '.agents/skills/impeccable/reference/document.md',
           reason: 'Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md).',
         },

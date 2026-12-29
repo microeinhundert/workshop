@@ -57,7 +57,7 @@ namespace Perihelion
  * every time, with the tick still running: `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
  *
  * Remote Control calls its functions on the actor's object path with `PUT /remote/object/call`, each command as the
- * parameter `Command`; `projects/perihelion/docs/remote-control.md` is the reference.
+ * parameter `Command`; `projects/perihelion/docs/remote-control.md` says why they have their form.
  */
 UCLASS()
 class PERIHELION_API APerihelionStage : public AActor

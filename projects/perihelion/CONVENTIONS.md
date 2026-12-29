@@ -25,4 +25,3 @@ Each topic has one reference in [`docs/conventions/`](docs/conventions/), which 
 - **A new or changed Spec**: [Tests](docs/conventions/tests.md).
 - **A layout clang-format writes that surprises you, or a change to `.clang-format`**: [Layout](docs/conventions/layout.md).
 - **A finding of clang-tidy, a `NOLINT`, or a change to `.clang-tidy`**: [The lint](docs/conventions/lint.md).
-- **A new check, a finding whose rule you look for, or a review**: [What checks which rule](docs/conventions/checks.md).

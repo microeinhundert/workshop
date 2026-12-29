@@ -1,6 +1,6 @@
 # Pixel lines over an arena: the tubes, their light, how runs are laid and how they are programmed
 
-What the pixel lines of the stage are held to: the pixel batten or tube as an object, how it is joined and hung, how bright it is and how it reads from the floor, how shows lay long runs of it, and how they play them. For the issue #2772; the layout that follows from it is in `roof-lights-proposal.md`.
+What the pixel lines of the stage are held to: the pixel batten or tube as an object, how it is joined and hung, how bright it is and how it reads from the floor and how shows play it. The layout is decision 25 of the [design sheet](../design-sheet.md#4-decisions).
 
 Read on 23 December 2026. A claim taken from a search engine's summary, because the page refused to be read, is marked **(search snippet)**; what follows by arithmetic from a source is marked **Inference**, and what no source gives **Estimate**. Makers' documents are cited as sources only: no maker's name, mark or design goes onto a mesh. The sources are given in this note's own words. No file was saved.
 
@@ -60,24 +60,7 @@ Sources: [the batten family's sheet, 2021](https://goknight.com/content/document
 ### What it does to what is round it
 
 - **The floor. Inference:** eight lines of 640 m in all, at 125 cd a metre, all white and full: 23 lx at the front of the crowd, 28 in the middle, 18 at the back, 40 on the highest seats. A clean wash of one colour from everywhere, with no shadow to speak of.
-- **Steel.** Half a metre from a line at full, what faces it gets 390 lx, and paint that returns a tenth shows 12 nits; at a tenth of full 1.2 (**Inference**). A batten throws its light down over 120°, so the truss above it gets only what the tube diffuser lets out sideways and up, which no source gives.
 - **Haze.** The stage's air throws little light sideways. The air just beside a line at full, two degrees off it, glows at about one nit (**Inference**), six stops under white. The glow a photograph shows round such a line is the lens's bloom, which grows with the light; a halo drawn into the air would be a fault.
-
-## How runs are laid over a hall
-
-| Where                                               | How much                                                                    | How                                                                                                                                           | Source                                                                                                                      |
-| --------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| An arena tour, 2017                                 | over 650 battens at 10 mm, in lengths cut to the surfaces                   | as the outline of the set and of the ship hung over the stage                                                                                 | [SoundLightUp](https://en.soundlightup.com/news/650-vdo-sceptrons-martin-helps-electrify-the-weeknds-world-tour.html)       |
-| A festival stage in Toronto, 2018                   | over 900 battens of 1,000 and 320 mm, over 600 couplers                     | six rows a side on a sign, along the claws that hold the roof, round the video cubes, so that a movement runs from the cubes up into the roof | [LSi](https://lsionline.com/news/vdo-sceptron-dazzles-veld-music-festival)                                                  |
-| A band's back wall                                  | 120 battens in ten rows                                                     | level, across the whole stage and round its ends                                                                                              | [Show Technology](https://www.showtech.com.au/rufus-du-sol-embrace-martin-vdo-sceptrons/)                                   |
-| A rave act's arena tour                             | 136 battens                                                                 | on zigzag trusses over the stage                                                                                                              | [Access All Areas](https://accessaa.co.uk/inside-the-retinal-onslaught-of-the-prodigys-new-tour-light-show/)                |
-| A London hall for 5,000, 120 × 30 m and 16.8 m high | over 180 m of battens, in 17 strips down each side and 8 in the moving pods | upright along the walls and in the roof's pods                                                                                                | [LSi](https://lsionline.com/news/digital-insanity-turns-to-green-hippo); the 180 m and the hall's size **(search snippet)** |
-| A London club's main room, 2020s                    | 350 m of round tube                                                         | over the ceiling and the architecture                                                                                                         | [InDepth](https://indepth-creative.co.uk/blog/nightclub-lighting-installation-xoyo-london)                                  |
-| A club in Heinsberg                                 | 256 tubes over 4 × 4 m, 10 strips of 240 pixels in the ceiling              | upright, 16 by 16, as a block of light                                                                                                        | [Madrix](https://www.madrix.com/downloads/press/MADRIX_CaseStudy_Himmerich_EN_Small.pdf)                                    |
-
-- **Three ways lines are used:** as an outline, which draws a shape in the dark; as a parallel set, which gives depth and carries movement; and as a block, which is a picture. The first two are what the issue asks for.
-- **Why along the hall.** Parallel lines that run from the stage to the back meet at the stage's vanishing point for whoever faces it, so they lead the eye there: the perspective tunnel. **Inference**, from geometry; no designer was found saying it of an arena's roof.
-- **Not found:** a show that ran pixel lines the length of an arena over the audience, with metres and spacing. The nearest are the London hall and the club. The spacing in the proposal comes from the stage's own steel.
 
 ## How they are programmed
 
@@ -85,23 +68,7 @@ Sources: [the batten family's sheet, 2021](https://goknight.com/content/document
 - **From the desk.** Without video a batten is seven channels and three more a pixel, with built-in effects (its manual, "Pixel Mode"), and the two can be crossed over in the show (the sheet, page 2).
 - **What they play. Estimate**, in the words of the trade: a dim static line that shows the building; a slow wave of level; a runner, a lit stretch of 2 to 10 m that travels, with or without a tail; a wipe that draws the line on or off; runners on neighbouring lines in step, or one after another; a sparkle of single pixels.
 - **Restraint.** The tour's designer dropped matching every note: it grew messy and took the eye from the picture (SoundLightUp, the same).
-- **Tied to the screens.** Two forms exist: the same content carried on over the lines, or the lines in the screens' colours with a movement of their own on the same beat. A line is one pixel wide, so of a picture it can show only what moves along it and how bright the picture is there; fine drawing is lost.
 - **Flashing.** A line fills little of what is seen, and its light on the crowd is a twentieth of a strobe hit's; still, all eight lines struck together count as a flash of the room and fall under the same limit ([Flicker and safety](roof-strobes.md#flicker-and-safety)). Regular stripes are a trigger of their own where more than five pairs fill a quarter of a picture and reverse or jump, by [BT.1702-3](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf), Attachment 1; ones that flow smoothly one way are exempt. So a runner glides and never blinks on the spot.
-
-## What this means for the stage
-
-| What                    | Number                                                                 | From                                            |
-| ----------------------- | ---------------------------------------------------------------------- | ----------------------------------------------- |
-| Length                  | 1.000 m, butted                                                        | the sheet                                       |
-| Section                 | profile .027 × .028 m, tube diffuser .050 m across, .074 m high in all | the sheet, page 7                               |
-| Pixels a metre          | 50 (20 mm)                                                             | the sheet; the choice is the stage's            |
-| Light at full white     | 125 cd and 375 lm a metre                                              | the sheet                                       |
-| Luminance at full white | 2,500 nits on the diffuser                                             | **Inference**                                   |
-| Levels in a show        | .02 to .2 of full, 50 to 500 nits                                      | **Estimate**, from the Views' exposures         |
-| Joint                   | 6 mm dark                                                              | **Estimate**                                    |
-| Brackets                | two a metre, on a rail; the rail on a wire every 3 m or so             | the manual; the rail and its wires **Estimate** |
-| Feed                    | a cable from the roof every 20 m                                       | **Inference** from the manual                   |
-| Metres                  | about 640                                                              | `roof-lights-proposal.md`                       |
 
 ## Open points
 

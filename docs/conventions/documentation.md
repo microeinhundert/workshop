@@ -1,0 +1,42 @@
+# Documentation
+
+The code is the single source of truth. Prefer self-explanatory code over a comment, a comment over a document, and no document over a redundant one: the aim is the smallest footprint that loses no meaningful context.
+
+## Where a fact goes
+
+Take the first that fits:
+
+1. **The code shows it** (a name, a type, a test's title, `--help`, a configuration): write nothing.
+2. **It explains one place in the code** (a quirk, a workaround, a constraint, a choice that looks wrong): a [comment](comments.md) there that says why.
+3. **It is a decision that is hard to take back**: an ADR, with the reason and the rejected alternatives.
+4. **It cannot be read off the code and belongs to no one place in it** (domain knowledge, an outside system's behaviour, an operational step, a rule for contributors): the one document that owns the topic, as briefly as it can be said.
+
+Status, plans and progress go on the issue, never into a document.
+
+## Keeping it small
+
+- **Before you add to a document**, look for the line it makes redundant. A new file needs a reader and a question that no existing file answers.
+- **Delete rather than rewrite** what repeats the code or another document, has gone stale, or describes what is not built. Git keeps the old text.
+- **Before you delete**, move each reason, constraint or measurement that stands nowhere else to its place above, and mend what cites the document.
+- **A research note serves an open decision.** Once that lands, its conclusions stand in the ADR, the design or a comment, and the note goes. It stays only while its sources or measurements are still needed and would be costly to find again.
+- **The length limit** of the `document-length` Check (2,500 words) is a ceiling and no target. A document over it retells the code or holds two topics; one that must stay longer, such as a tool's input, is recorded in the baseline.
+
+## The parts of a README
+
+A `README.md` is for the person who uses what its folder holds. **A workspace's README** (a package or an app) has these parts, in this order, each only where it has something to say, and no other second-level heading:
+
+1. `# <name>`, the `name` of its manifest, then what it is, who uses it and whether it is private or published.
+2. `## Usage`: the install, the import or the command, with one real example.
+3. `## Documentation`: the link to its docs site, for a package that has one. Such a README stops at a quick start.
+4. `## Reference`: what a user must know that types, a Schema or `--help` do not say.
+5. `## Limits`: what it leaves out on purpose that a user would otherwise expect.
+6. `## Development`: commands that differ from `npm run <lint|typecheck|test> --workspace=<name>`, and a link to its `AGENTS.md`.
+7. `## License`: for a published package.
+
+**A project's README** (`projects/<project>/README.md`, and the root's) has the project's name as its title and what it is, then `## Workspaces`, `## Usage`, `## Development` and `## Knowledge`, under the same rule. A README of any other folder has no fixed parts.
+
+A README names none of its package's consumers.
+
+## AGENTS.md
+
+A workspace's `AGENTS.md` (with a `CLAUDE.md` symlink to it), or its project's where that covers the workspace, holds what a contributor needs and cannot find by looking: a trap, a difference from these conventions, the reason behind a choice. It follows the `writing-for-agents` skill.

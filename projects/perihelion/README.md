@@ -23,14 +23,14 @@ The first builds the C++, the second writes the stage's assets and the third ope
 
 ## Development
 
-[`AGENTS.md`](AGENTS.md) says where things are, how to run the engine unattended and how to drive the editor through its MCP server; [`CONVENTIONS.md`](CONVENTIONS.md) holds the core rules of the C++, C# and HLSL and leads to the others. The gates of the workspace run without the engine, in CI as anywhere; the C++ is built and its tests run on the Mac.
+The gates of the workspaces run without the engine, in CI as anywhere; the C++ is built and its tests run on the Mac.
 
 ## Knowledge
 
-- [`AGENTS.md`](AGENTS.md): the agent instructions for Perihelion.
-- [`CONVENTIONS.md`](CONVENTIONS.md): the conventions of its Unreal code: the core that holds for every change, and the index of the references in `docs/conventions/`, one per topic.
+- [`AGENTS.md`](AGENTS.md): the agent instructions for Perihelion, which lead to those of each topic.
+- [`CONVENTIONS.md`](CONVENTIONS.md): the conventions of its Unreal code.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
 - [`docs/adr/`](docs/adr/): its decisions, from 0033.
-- [`docs/design-sheet.md`](docs/design-sheet.md): the design sheet of the stage, how each part is built and how the work splits into packages.
-- [`docs/remote-control.md`](docs/remote-control.md): what the stage's guard lets through and why its requests have their form, and the sessions recorded with a running stage.
-- [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal Engine 5.9 on Apple silicon, with its sources.
+- [`docs/design-sheet.md`](docs/design-sheet.md): what the stage is, in numbers.
+- [`docs/remote-control.md`](docs/remote-control.md): what a change to the stage's API has to keep, and the session recorded with a running stage.
+- [`docs/research/`](docs/research/): what outside sources and measurements say.

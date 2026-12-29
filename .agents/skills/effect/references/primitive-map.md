@@ -1,12 +1,8 @@
 # Primitive map: where to look before hand-writing
 
-A map from the task a piece of code performs to the modules of the installed Effect packages that may already do it. Use it before writing a helper, a loop or a re-implementation, and when reviewing one, as the `effect-auditor` does. It points; it is not evidence. The authority is the installed source and documentation, which the search procedure below reads.
+From the task a piece of code performs to the modules of the installed Effect packages that may already do it. It points and is not evidence: the installed source and guides are, which the search procedure below reads.
 
-Installed: `effect@4.2.2`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.2.2`, `@effect/platform-node@4.2.2` (with `@effect/platform-node-shared`) and `@effect/ai-anthropic@4.2.2`.
-
-## Reading the map
-
-Each task lists, after "Modules to check", its module specifiers, one backticked specifier per module. A specifier `<package>/<Path>` is the source file `node_modules/<package>/src/<Path>.ts` (or `node_modules/<package>/src/<Path>/index.ts` for a subpath such as `effect/http`), and the package's `exports` map in its `package.json` admits it (`./*`, or the subpath itself). A bare package name is its `src/index.ts`. "Where" holds the directories that carry the documentation and the neighbouring modules. The `primitive-map` Check of `@microeinhundert/repository-checks` (`packages/repository-checks/src/features/agents/lib/primitive-map-constructor.ts`) checks every specifier and every `node_modules/` path of this file against the installed packages, and that every command in its fenced blocks is a single read-only `grep`, `find` or `sed -n`.
+A specifier `<package>/<Path>` is `node_modules/<package>/src/<Path>.ts`, or `<Path>/index.ts` for a subpath such as `effect/http`. "Where" names the guides or the neighbouring modules. The `primitive-map` Check reads this file: keep the form of its tasks, and each command in a fenced block a single `grep`, `find` or `sed -n`.
 
 - **Arrays, records, maps, sets, iterables, sorting, grouping, deduplication**
   - Modules to check: `effect/Array`, `effect/Record`, `effect/Iterable`, `effect/Chunk`, `effect/HashMap`, `effect/HashSet`, `effect/MutableHashMap`, `effect/MutableHashSet`, `effect/MutableList`, `effect/Trie`, `effect/Graph`
@@ -20,11 +16,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 - **Optional values, absence, type guards and refinements, fallible pure results**
   - Modules to check: `effect/Option`, `effect/UndefinedOr`, `effect/Predicate`, `effect/Result`, `effect/Filter`, `effect/Function`
   - Where: `node_modules/effect/ai-docs/src/10_predicate`
-  - Gotcha: `filterMap` and every helper that takes a `Filter` (`Array.filterMap`, `Array.partition`, `Record.filterMap`, `Stream.filterMap`, `Effect.filterMap`, ...) want a function returning a `Result` (`Result.succeed(value)` keeps, `Result.failVoid` drops), not an `Option` as in Effect 3.
-    - An `Option` there is TS2345, and where a cast, an `any` or a file outside the type check lets one through, it reads as no success and raises no error: the helpers that keep a value on `Result.isSuccess` (`Array`, `Chunk`, `Iterable`, `Record`, `HashMap`, `Trie` and `Option.filterMap`, `Effect.filterMap`, `Stream.filterMap`) drop every element (`Array.filterMap(['a'], Option.some)` returns `[]`), while those that drop on `Result.isFailure` (`Channel.filterMap`, `Effect.filterMapOrElse`, `Effect.filterMapOrFail`) pass `undefined` on as the value; `house/no-option-in-filter-map` reports a filter the syntax shows returning an `Option`.
-    - For a lookup that already returns an `Option`, write `Array.filterMap(items, Filter.fromPredicateOption(lookup))`, or `Array.getSomes(Array.map(items, lookup))`, or return `Result.fromOption(lookup(item), Function.constVoid)` from the callback.
-    - Only the `filterMap` of `effect/cli` (`Argument`, `Flag`, `Param`) takes an `Option`.
-    - The playbook's "v3 to v4 pitfalls" (`SKILL.md`) has more on the conversion.
+  - A helper that takes a `Filter` wants a `Result`, not an `Option` ([Traps](../SKILL.md#traps)); only the `filterMap` of `effect/cli` takes an `Option`.
 - **Branching on a value or a tag**
   - Modules to check: `effect/Match`, `effect/Predicate`
   - Where: `node_modules/effect/src/Match.ts`
@@ -94,7 +86,6 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 - **Command line: commands, flags, arguments, prompts**
   - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`, `effect/cli/CommandSpec` (a command's flags and arguments as data)
   - Where: `node_modules/effect/ai-docs/src/70_cli`
-  - A rule across several flags or arguments is `Command.validate`, which runs before the handler, not a check inside it.
 - **Persistence, rate limiting, circuit breaking, key-value stores**
   - Modules to check: `effect/persistence`, `effect/persistence/KeyValueStore`, `effect/persistence/RateLimiter`, `effect/persistence/CircuitBreaker`, `effect/persistence/PersistedCache`, `effect/persistence/PersistedQueue`
   - Where: `node_modules/effect/src/persistence`
@@ -104,9 +95,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 - **Files, paths, child processes, terminals, standard streams, sockets, workers**
   - Modules to check: `effect/FileSystem`, `effect/Path`, `effect/Glob`, `effect/Stdio`, `effect/Terminal`, `effect/process`, `effect/process/ChildProcess`, `effect/process/ChildProcessSpawner`, `effect/socket`, `effect/workers`, `effect/net`
   - Where: `node_modules/effect/ai-docs/src/60_child-process`
-  - Walk a folder with `filesBelow(folder, isWalked)` of `@microeinhundert/effect-kit`, and list one with the type of each entry with its `folderEntries(folder)` (`packages/effect-kit/src/shared/lib/folder-walk.ts`), never with `readDirectory` plus `stat` per entry: `stat` follows a symbolic link, so it fails on a dangling link, leaves the folder through a link and loops on a link to an ancestor, while an entry's type is the link's own. The platform's `readDirectoryEntries` may type an entry `'Unknown'`, which `folderEntries` resolves with one `lstat`; `house/no-untyped-folder-walk` reports both raw forms. `readLink` is for reading where a link points.
-  - `FileSystem.make` derives six methods from the core ones: `glob` reads `readDirectoryEntries` (with `stat` and `readLink`), `exists` reads `access`, `readFileString` reads `readFile`, `stream` and `sink` read `open`, and `writeFileString` reads `writeFile`. A spread `FileSystem` (`{ ...fileSystem, readDirectoryEntries }`) keeps the derived methods on the original implementation, so they never see an overridden core method; `FileSystem.make({ ...fileSystem, readDirectoryEntries })` builds all six again over it, and so discards the original's own override of a derived method (a scripted `readFileString` failure). Rebuild only the derived methods that read the core method you override, and keep the rest a spread: `{ ...fileSystem, glob: FileSystem.make({ ...fileSystem, readDirectoryEntries }).glob, readDirectoryEntries }` (`listingUnknown` in `packages/test-kit/src/shared/lib/listing-unknown.ts`); an override of a derived method itself stays a spread or is applied after `make`.
-    - In a test, `overridingFileSystem(fileSystem, { readFile })` of `@microeinhundert/test-kit` does the rebuilding for any core method (`packages/test-kit/src/shared/lib/overriding-file-system.ts`); `house/no-stale-file-system-stand-in` reports a spread that leaves a derived method behind, a derived method given to `FileSystem.make`, and a `FileSystem.make` over a spread that replaces only methods no derived one reads (`remove`, `rename`), which builds again what the spread holds.
+  - This repository's own primitives come first: processes and folder walks in `@microeinhundert/effect-kit` ([Node.js programs](node-programs.md)), a stand-in file system in `@microeinhundert/test-kit` ([Tests](testing.md#stand-ins)).
 - **Node.js implementations of those services**
   - Modules to check: `@effect/platform-node`, `@effect/platform-node/NodeServices`, `@effect/platform-node/NodeRuntime`, `@effect/platform-node/NodeFileSystem`, `@effect/platform-node/NodePath`, `@effect/platform-node/NodeChildProcessSpawner`, `@effect/platform-node/NodeHttpClient`, `@effect/platform-node/NodeHttpServer`, `@effect/platform-node/NodeStdio`, `@effect/platform-node/NodeTerminal`, `@effect/platform-node-shared`
   - Where: `node_modules/@effect/platform-node/AGENTS.md`, `node_modules/@effect/platform-node/src`
@@ -143,7 +132,7 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 
 ## Search procedure
 
-Search before concluding that no primitive exists, in this order: Effect core (`effect/<Module>`), then the first-party subpaths of `effect` (`effect/http`, `effect/rpc`, `effect/sql`, `effect/testing`, ...), then Effect UI (`@effect/ui`, `@effect/ui-kit`), then the Node.js platform (`@effect/platform-node`). Read the internal implementation (`node_modules/effect/src/internal/`) only to settle what a primitive does when its comment is silent. All commands run from the repository root and only read.
+Search before concluding that no primitive exists: Effect core first, then its subpaths, then Effect UI and the Node.js platform. Read `node_modules/effect/src/internal/` only to settle what a comment leaves open. The commands run from the repository root.
 
 1. Find the task above and open its modules. List what a module exports:
 
@@ -159,7 +148,7 @@ Search before concluding that no primitive exists, in this order: Effect core (`
    find node_modules/effect/src/http node_modules/@effect/ui-kit/src -maxdepth 1 -name '*.ts'
    ```
 
-   The grep also prints the `sideEffects` entries and the `null` keys such as `./internal/*`, which are not subpaths; skip them. Where `node` is allowed, `node --input-type=module -e 'import manifest from "effect/package.json" with { type: "json" }; console.log(Object.keys(manifest.exports));'` prints the keys alone. The `effect-auditor` has no shell and reads the same with Grep, Glob and Read.
+   The grep also prints `sideEffects` entries and `null` keys such as `./internal/*`, which are no subpaths. An agent without a shell reads the same with Grep, Glob and Read.
 
 3. Search the guides and the agent notes by keyword; the guides are annotated example files, one folder per topic:
 
@@ -170,7 +159,7 @@ Search before concluding that no primitive exists, in this order: Effect core (`
    grep -rn -i "<keyword>" node_modules/@effect/vitest/AGENTS.md node_modules/@effect/platform-node/AGENTS.md
    ```
 
-4. Search the JSDoc of the source by keyword, and list the files that mention it, with a synonym or two (the module may name the task differently than the code does):
+4. Search the JSDoc of the source by keyword, with a synonym or two, since the module may name the task differently:
 
    ```sh
    grep -rn -i "<keyword>" node_modules/effect/src --include=*.ts -l

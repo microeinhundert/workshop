@@ -26,13 +26,12 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
  * without a failure. The cache must be on before the modules load, so the program is imported dynamically, and without
  * a top-level `await`: one in any module of the bundle turns off `vp pack`'s chunk optimizations, which then splits
  * every module a rule chunk shares with the hook path into a chunk of its own that every hook call loads
- * (projects/harness-kit/packages/harness-kit/docs/bin.md#a-hook-call-loads-only-what-answering-it-needs). A program
+ * (projects/harness-kit/packages/harness-kit/docs/agents/hook-path.md#keeping-it-small). A program
  * that fails to load rejects the import, which `reportUnloadable` reports, with the build to run, ending with 2 like
  * every other failure of the kit, where Node's own end for an unhandled rejection is 1.
  *
  * Before the program, it registers its resolution of the bundle's chunks (`bundleResolution`) and its loading of a
- * chunk a rebuild replaced while it ran, from the retired chunks beside the bundle (`retiredChunkLoading`,
- * projects/harness-kit/packages/harness-kit/docs/bin.md#a-rebuild-leaves-a-running-hook-its-chunks).
+ * chunk a rebuild replaced while it ran, from the retired chunks beside the bundle (`retiredChunkLoading`).
  */
 const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
 

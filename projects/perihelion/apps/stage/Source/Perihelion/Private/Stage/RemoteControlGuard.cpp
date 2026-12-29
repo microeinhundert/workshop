@@ -575,6 +575,11 @@ namespace Perihelion::RemoteControlGuard
 
 		/**
 		 * Why a value may not stand for an optional field: it is neither empty nor the field's value under its name.
+		 *
+		 * The engine opens an optional only for an object (`FStructDeserializer::Deserialize`,
+		 * `StructDeserializer.cpp`), and reads its one value whatever that is named. It hands a bare value to the
+		 * backend's `ReadProperty`, which knows no optional, and then drops it with no more than a `Verbose` line. A
+		 * request preprocessor is given the request as `const`, so it cannot rewrite one either, only refuse it.
 		 */
 		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
 		{

@@ -12,9 +12,9 @@ harness-kit is the configurable kit of agent-harness guardrails on Effect that a
 
 ## Docs move with the public surface
 
-A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates two places: the slice's file in `projects/harness-kit/packages/harness-kit/docs/`, for contributors, and the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides).
+A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides). Why the code is as it is stands in its comments; the kit has no document per slice.
 
-The repository's `harness.config.ts` reminds the agent at a stop when the public surface changed and `projects/harness-kit/packages/harness-kit/docs/` did not. It reads the surface from the modules themselves: a module of the public surface starts with the line `// @public-surface: <why>`, so a new one gets that line, and nothing else lists it.
+A module of the public surface starts with the line `// @public-surface: <why>`, which the repository's `harness.config.ts` finds the surface by, so a new one gets that line, and nothing else lists it.
 
 ## The repository runs on the kit
 

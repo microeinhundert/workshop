@@ -1,9 +1,9 @@
 import { unindent } from '@microeinhundert/effect-kit';
 
 /*
- * What clang-tidy 23.1.7 printed, on standard output where a constant does not say otherwise, verbatim from "Recorded
- * output of clang-tidy" of projects/harness-kit/docs/research/linter-commands.md; each constant names the recording it
- * is.
+ * What clang-tidy 23.1.7 printed, on standard output where a constant does not say otherwise, verbatim. Each constant
+ * names its recording, whose sources and command are under that heading in
+ * projects/harness-kit/docs/research/linter-commands.md#recorded-output-of-clang-tidy.
  */
 
 /**

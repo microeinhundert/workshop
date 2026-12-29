@@ -31,146 +31,7 @@ export PERIHELION_VERSION_KEYS=<the public key in use>,<the spare public key>
 npm run package
 ```
 
-### Publish a Version of the Stage
-
-A Launcher finds the Versions of the Stage in a signed Version list, and downloads the newest that fits it. One that has a Stage already gets the newer one within hours, without asking ([How a newer Stage arrives](#how-a-newer-stage-arrives)).
-
-1. **Create two keys**, once: the one in use and a spare one. The command writes the private key into a new file that only you can read, never over one that is there, and prints the public key, which is also the name of the key:
-
-   ```sh
-   node src/app/cli.ts create-key --private-key ~/perihelion-version.key
-   ```
-
-   For the spare key, run it a second time on another machine, or into a file on a drive you then unplug. The file of the spare private key stays off the machine you sign on until you need it. `PERIHELION_VERSION_KEYS` holds both public keys, apart by a comma.
-
-   Keep both private keys out of the repository, and a copy of each in a safe place. A Launcher trusts only the keys it was built with, and one of them has to sign the list: a lost or stolen key is changed for the spare one ([Change to the spare key](#change-to-the-spare-key)), but once both are lost, everyone needs a new Launcher.
-
-2. **Pack the Stage.** This starts from `Perihelion.app`, the Stage as an app that opens without Unreal Engine. The repository has no command that makes one yet: those of the [Stage's workspace](../stage/README.md) all run it from the project, with the engine. Where you make one with Unreal's own packaging, never pass `-CrashReporter`: it would put the engine's crash window into the app, which sends its reports to Epic ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)).
-
-   Check the app's signature, and pack it from the folder it lies in, under a name with its version:
-
-   ```sh
-   codesign --verify --deep --strict Perihelion.app
-   tar --no-xattrs --no-mac-metadata -czf stage-1.4.0.tar.gz Perihelion.app
-   ```
-
-   The first command prints nothing where the signature holds. Where it does not, `codesign --force --deep --sign - Perihelion.app` signs the app without an Apple Developer account. Leave out neither of the two long flags of `tar`: a Mac keeps attributes beside some files, and packed with the app they break its signature. Step 4 refuses such an archive.
-
-3. **Attach the archive to a GitHub Release** of this repository, and publish the release: the files of a draft are not public. GitHub takes files of less than 2 GiB.
-
-4. **Add it to the signed Version list**, with the address of the attached file, as the GitHub Release's page links it. `--list` is the file of the list as it is published now, which the command changes; add `--new-list` for the first Version there is, when there is no such file yet:
-
-   ```sh
-   node src/app/cli.ts sign-stage-version \
-     --private-key ~/perihelion-version.key \
-     --archive stage-1.4.0.tar.gz \
-     --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/stage-1.4.0.tar.gz" \
-     --executable Perihelion.app/Contents/MacOS/Perihelion \
-     --stage-version 1.4.0 \
-     --api-version <the version of its API> \
-     --platform darwin-arm64 \
-     --list stage-versions.json
-   ```
-
-   `--api-version` is the version of the Remote Control API that Stage speaks, which `npm run unreal:remote -- get-api` prints in the [Stage's workspace](../stage/README.md) while it runs. `--executable` is the path of the app's program inside the archive.
-
-   The command reads the archive on your disk and asks nothing of the address. It unpacks the archive once and refuses one that the Launcher cannot unpack, or whose app has a broken signature, so it runs on a Mac. Every other Version stays in the list: a Launcher downloads only a Stage that speaks its own version of the API, so an older Launcher still needs the older Stage.
-
-   Sign the very file you attached. A Launcher throws away an archive with other bytes, and the same Stage packed again has others.
-
-5. **Commit the Version list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub: a Launcher that reads the list earlier cannot install the Stage. The value of `PERIHELION_STAGE_VERSIONS` is the list's address there, `https://raw.githubusercontent.com/<owner>/<repository>/main/<path of the list>`.
-
-Both files can also lie in one folder of any server: leave `--archive-address` out, and upload the archive first and the list after it. The server should answer range requests, so that a broken download goes on where it stopped.
-
-**Never go back to an older list**, such as by reverting the commit. The list has a number that grows by one each time it is signed, and a Launcher refuses every list with a lower number than the highest it has accepted, so that nobody can send it an old one. Change the newest list instead.
-
-To take a Version back, such as one that turns out broken, remove it from the list and publish the list again. Nothing else removes one, and a Launcher that has installed it keeps it:
-
-```sh
-node src/app/cli.ts remove-stage-version \
-  --private-key ~/perihelion-version.key \
-  --stage-version 1.4.0 \
-  --platform darwin-arm64 \
-  --list stage-versions.json
-```
-
-### Publish a Version of the Launcher
-
-The Launcher has a signed Version list of its own, `launcher-versions.json`, which the same two keys sign. [Create the keys](#publish-a-version-of-the-stage) first if there are none yet. A Launcher finds newer ones there, downloads them and changes over to them by itself ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)).
-
-1. **Raise the version** in this folder's `package.json`, and run `npm install --package-lock-only --ignore-scripts` at the repository's root. The app takes its version from there, and shows it at the top right. A list takes each version once.
-
-2. **Package it**, on a Mac, with the three variables of [Usage](#usage) set:
-
-   ```sh
-   npm run package
-   ```
-
-   It ends with what it made:
-
-   ```text
-   app             …/packaged/Perihelion-darwin-arm64/Perihelion.app
-   archive         …/packaged/perihelion-launcher-1.4.0.tar.gz
-   version         1.4.0
-   minimum system  13.0
-   size            121893232 bytes
-   SHA-256         d3bed443831d661fd690cfc33de1e3e063eae5ef1341517881c6d8deb1908272
-   code hash       237ee6ad150ccbc2f2cff287a8031ce751d356e5
-   ```
-
-   `minimum system` is the oldest macOS it runs on. The code hash is what the Mac knows this build by: the same build has the same one on every Mac, and any other build another.
-
-3. **Open the app once** and see that it installs a Stage. What is signed can be taken back, but not from those who have it.
-
-4. **Attach the archive to a GitHub Release** of this repository, and publish the release.
-
-5. **Add it to the signed Version list**, with the address of the attached file, as the GitHub Release's page links it. Add `--new-list` for the first Version there is, when there is no such file yet:
-
-   ```sh
-   node src/app/cli.ts sign-launcher-version \
-     --private-key ~/perihelion-version.key \
-     --archive packaged/perihelion-launcher-1.4.0.tar.gz \
-     --archive-address "https://github.com/<owner>/<repository>/releases/download/<tag>/perihelion-launcher-1.4.0.tar.gz" \
-     --launcher-version 1.4.0 \
-     --minimum-system 13.0 \
-     --platform darwin-arm64 \
-     --list launcher-versions.json
-   ```
-
-   The command unpacks the archive once. It refuses an app whose signature is broken, and one whose identifier, version or minimum system is another than what is being signed, and says which. It reads the size, the SHA-256 and the code hash off the archive itself.
-
-6. **Commit the Version list** and merge it into `main`, once the archive can be downloaded without signing in to GitHub. The value of `PERIHELION_LAUNCHER_VERSIONS` is the list's address there.
-
-Never go back to an older list here either. To take a Version back, remove it and publish the list again. A Launcher that has only downloaded it deletes it ([How a newer Launcher arrives](#how-a-newer-launcher-arrives)); one that already runs it keeps it until a newer one arrives:
-
-```sh
-node src/app/cli.ts remove-launcher-version \
-  --private-key ~/perihelion-version.key \
-  --launcher-version 1.4.0 \
-  --platform darwin-arm64 \
-  --list launcher-versions.json
-```
-
-The Stage's commands refuse the Launcher's list, and the Launcher's commands the Stage's.
-
-### Change to the spare key
-
-Do this where the key in use is lost, or where somebody else may have it. Every Launcher trusts the spare key already, so all of them go on getting newer Versions. Do each step for both lists.
-
-1. **Sign the list with the spare key** from now on. Name the public key of the old one, once, with the next Version you add or remove, since the list still has its signature:
-
-   ```sh
-   node src/app/cli.ts sign-stage-version \
-     --private-key <the file of the spare private key> \
-     --current-key <the public key of the old key> \
-     …
-   ```
-
-   Publish the list.
-
-2. **Create a new spare key**, as in step 1 above, and build the next Launcher with the two public keys that are good now: `PERIHELION_VERSION_KEYS=<the spare that is now in use>,<the new spare>`.
-
-A Launcher that was built with the old key goes on trusting it. So a stolen key can still sign for every Launcher that has not been replaced by that build.
+[Publishing](docs/publishing.md) takes both lists from the keys to the published Version, changes a lost key for the spare one, and says where the address in Sentry is.
 
 ## Reference
 
@@ -187,117 +48,35 @@ Set the first three or none of them: a build with only some of them fails, as on
 
 ### How a newer Stage arrives
 
-An installed Stage is ready without the network. The Launcher then asks for the Version list, as it opens and every 4 hours while it stays open, or after 15 minutes where the source could not be reached. It downloads a newer Stage that fits it, checks it and unpacks it beside the installed one, which stays as it is even while it plays. The next start opens the newer one. Until then it stays ready, also where Start is pressed while an older Stage runs.
+The Launcher asks for the Version list as it opens and every 4 hours while it stays open. It installs a newer Stage beside the one in use, which stays as it is even while it plays, and the next start opens the newer one.
 
-**A Stage counts as working once its Show can be played.** The Stages before it are then removed from the disk, but for one that still runs.
+- **A Stage counts as working once its Show can be played.** The Stages before it are then removed from the disk.
+- **One that ends by itself with a fault before that is set aside**, and the same start opens the newest Stage that has worked. It is never opened or downloaded again, only a newer one.
+- **An update that fails shows nothing**, and the installed Stage stays in use. `launcher.log` says `stage_update_failed` with the reason, `stage_refused` with the version of a Stage that was set aside, and `stage_ended` with the exit code or the signal of one that ended.
 
-**One that ends by itself with a fault before that is set aside.** The same start then opens the newest Stage that has worked, or the newest other one where none has. A Stage that was closed while it loaded, or that the Launcher left behind as it quit, gets a second try, and is set aside where that happens twice in a row. A Stage that was set aside is never opened or downloaded again, only a newer one. The only Stage on the Mac is opened all the same, since there is no other.
-
-**Where the disk has too little room, the update waits.** It looks again every 10 seconds and goes on by itself. Nothing is deleted for it.
-
-A notice at the top right says how far that is on every screen: "Stage 1.4.0", "New Stage 42%", "New Stage unpacking", "New Stage ready", "New Stage needs 1.9 GB more" or "New Stage set aside". The pointer, the keyboard or a tap on it shows the rest, such as which Stage is in use instead. "Set aside" stands there until the next start. Before there is a Stage it says "Launcher 1.4.0".
-
-Behind the notice are also the versions of the Launcher and of the installed Stage, on every screen, and "Copy" puts both on the clipboard, for whoever asks which ones they are.
-
-A build without the addresses of the Version lists ([Settings](#settings)) never asks the network for a Stage or a Launcher, and its notice says that it updates neither the installed Stage nor itself.
-
-An update that fails shows nothing, and the installed Stage stays in use. `launcher.log` then says `stage_update_failed` with the reason, and the Launcher tries again later. A download that broke off goes on where it stopped. An archive that was damaged twice is not downloaded again until the list names another one in its place.
-
-`launcher.log` also says `stage_refused` with the version where a Stage was set aside, and `stage_ended` with the exit code or the signal of a Stage that ended.
+A notice at the top right says how far an update is. Behind it are the versions of the Launcher and of the installed Stage, which "Copy" puts on the clipboard.
 
 ### How a newer Launcher arrives
 
-The Launcher looks for a newer build of itself as often as for a newer Stage, and also while a Stage installs or plays. It takes only one that the Mac's version of macOS can run. It unpacks the new build in its own folder, and keeps it only where the app's signature is whole and its code hash, identifier, version and minimum system are the ones the Version list names. A build that is ready is checked again at the next opening. A failure shows nothing here either; `launcher.log` says `launcher_update_failed` with the reason.
+The Launcher looks for a newer build of itself as often. The new build takes its place at the next start, before a window opens, or at once with "Restart to update". `launcher.log` says `launcher_update_failed` with the reason where that fails.
 
-The notice tells of it too: "New Launcher 43%", "New Launcher unpacking", "New Launcher ready", "New Launcher needs 180.0 MB more" or "New Launcher set aside". Where the Stage has news at the same time, the notice shows the more pressing of the two, and both stand behind it. A download that goes on is more pressing than a Launcher that can move.
+- **A build that was taken back** from the list is deleted, as long as it has not taken over.
+- **A new build counts as working once its page has answered.** Only then is the old app deleted. One that ends before that, or says nothing for 60 seconds, is set aside, and the old app is put back and opened. What it logged is in `launcher.previous.log`, until the Launcher is opened again.
+- **After a change that was cut short**, for example by a power failure, the next start puts things right. Where nothing lies in the Launcher's place then, open the old app in `launcher/aside/` ([Where it keeps its files](#where-it-keeps-its-files)): that puts it back.
 
-**The new build takes the Launcher's place at the next start**, before a window opens. The Launcher that starts checks it once more, starts a small script that goes on by itself, and quits. The script waits for that, moves the old app aside, moves the new one in its place under the same name, and opens it.
+A new build writes no file in a form the build before it cannot read, so that going back keeps the Stage, the answer about reports and everything else.
 
-**One that was taken back never does, as far as the Launcher can know.** Where a new build is ready, the Launcher that starts asks for the Version list first, for 3 seconds at most, and deletes a build the list no longer names. Each look while it is open does the same. Without a network the list it saw last counts, so the build takes over and no start is held up. `launcher.log` says `kept_version_taken_back` with the version.
+**"Launcher can't update"** means that the app cannot be replaced where it is. Behind the notice stands what to do: move it to the Applications folder of the home folder's disk, or open it once from the account that put it there.
 
-**"Restart to update"** stands behind "New Launcher ready" and does the same at once. It quits the Launcher as its menu does, which closes a running Stage first, and the notice says so while one is open. Where the new build cannot take over, the Launcher stays open and says so where the button is: in the notice, or on the page beside its buttons.
-
-**A new build counts as working once its page has answered**, which is when the page asks the Launcher for what it is to show. Only then is the old app deleted. Until then the new build looks for no update of its own.
-
-**One that ends before that, or says nothing for 60 seconds, is set aside.** The script ends what is left of it, puts the old app back and opens it. That one says once that the new build was set aside, and deletes it. It is never downloaded or opened again, only a newer one. What the build that failed logged is in `launcher.previous.log`, until the Launcher is opened again.
-
-**One that macOS doesn't let into the Launcher's place is set aside too.** The old app stays or goes back, opens, and says once that the new build couldn't be put in place. The next newer one is tried.
-
-**A change that was cut short is put right at the next start**, for example after a power failure. Where nothing lies in the Launcher's place then, the old app is in `launcher/aside/`, and a search of the Mac finds it: opening it there puts it back.
-
-Your Stage, your answer about reports and everything else in the folder stay as they are, after an update and after going back. A new build writes no file in a form the build before it cannot read.
-
-**"Launcher can't update"** means that the app cannot be replaced where it is. The Launcher finds that out before it downloads anything, and looks again as often as for a newer build. Behind the notice stands what to do:
-
-| Why                                                                                              | What to do                                                |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| macOS runs it from a temporary place, as it does with a downloaded app that nobody has moved yet | Move it to the Applications folder, and open it there     |
-| It is on a disk that can't be written to, such as a disk image                                   | Move it to the Applications folder, and open it there     |
-| The account may not change the app or the folder it is in                                        | Open it once from the account that put it there           |
-| It is on another disk than the home folder                                                       | Move it to the disk of the home folder, and open it there |
-
-One started with `npm run dev` lies in no app and does not update itself.
-
-**"Move to Applications"** is built and not offered yet: it waits for a trial with a copy that a browser downloaded, on another account ([the steps](../../docs/research/launcher-self-update.md#the-move-tried-by-hand)). `OFFERS_MOVE` in `src/app/lib/applications-folders.ts` is the one place that decides it. Once it is `true`:
-
-- **The button takes the place of the second line** of the table, wherever the Launcher lies in neither Applications folder and one of them takes it: that of the Mac first, and `~/Applications` for an account that may not change that one.
-- **The Launcher copies itself there**, checks that the copy is whole and the same build, quits as its menu does, which closes a running Stage, and opens there. macOS does not ask again whether to open it, since the copy is what the person has already allowed.
-- **The copy it was opened from stays**, since macOS does not say where that one lies. The moved Launcher says so when it opens: "Launcher moved" in the notice, and behind it that the one opened before can be deleted. That stands there until the next start, and gives way only where a newer Launcher is ready and a newer Stage is there or on its way.
-- **Another Perihelion that lies there is never touched**, whether it is older, newer or open. The Launcher says so, with what to do, and stays open.
-- **Where the move fails**, the Launcher stays open too, and says what to do by hand. `launcher.log` says `launcher_update_failed` with the reason.
-
-Two failures of the Stage need a newer Launcher: a Stage that speaks another version of the API, and a list with no Stage for this one. Their pages say how far the newer Launcher is, in the words of the notice, and offer "Restart to update" once it is ready, behind their own button, which stays where it is.
-
-### The address in Sentry
-
-`PERIHELION_SENTRY_DSN` is the DSN of the project [`perihelion`](https://microeinhundert.sentry.io/issues/?project=perihelion) in the organisation `microeinhundert` at Sentry, whose data lies in Germany. It is one address for the Launcher, the Stage it starts and the client of Remote Control within the Launcher ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)).
-
-- **Where it is.** In the project's settings, under [Client Keys (DSN)](https://microeinhundert.sentry.io/settings/projects/perihelion/keys/), for members of the organisation. It has the form `https://<public key>@<host>/<project number>`.
-- **How to build with it.** Set it in the environment of the build: `PERIHELION_SENTRY_DSN='<the DSN>' npm run package`. Leave it out of a build that is to report nothing.
-- **Who may see it.** Every packaged Launcher holds it, so it is no password: it lets a program send reports and read none. It is not in this repository all the same, since the repository is public and whoever has the address can fill the quota both programs share.
-- **When it is misused.** Create a new key on the same page, build the Launcher with it and disable the old one. Launchers built with the old key then report nothing.
-- **What the project has to keep on.** "Prevent Storing of IP Addresses", "Data Scrubber" and "Use Default Scrubbers", under Security & Privacy. They come after what both programs take out themselves.
-- **In a test**, never this address: a stand-in on `127.0.0.1` takes its place.
+**"Move to Applications"** is built and not offered yet: it waits for a trial with a copy that a browser downloaded, on another account ([the steps](../../docs/research/launcher-self-update.md#the-move-tried-by-hand)). `OFFERS_MOVE` in `src/app/lib/applications-folders.ts` is the one place that decides it.
 
 ### Reports
 
-The Launcher and the Stage can report what goes wrong to Sentry. Nothing is collected or sent before the person says yes, and a build without the address has nothing to ask. A no holds at once: what was collected is thrown away, and what is being sent is broken off.
+The Launcher and the Stage report what goes wrong to Sentry once the person has said yes, and a build without the address has nothing to ask. [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) tells the person what is sent, what is taken out and what is never sent, and [ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md) says why.
 
-The answer is kept in `reports.json` ([Where it keeps its files](#where-it-keeps-its-files)), as `{ "areSent": true, "consentId": "<id>" }` or `{ "areSent": false }`. No file, or one that cannot be read, counts as not asked.
-
-Each yes that follows a no, or no answer, has a random id of its own, which the Stage keeps its reports under. So what a Stage left before a no is never sent after a later yes. A yes that was kept without an id is given one as the Launcher starts, and the log says `reports_consent_unkept` where that one cannot be kept. The id is in no report.
-
-The question is a page of its own, which opens once the download has begun, or at the start where the Stage is already there. It holds nothing up: the download goes on, and the header says how far it is and starts the Stage once it is ready. Who starts it without an answer is asked again when the Stage has closed. The warning of flashing light, a failure and a Stage in use come before the question. On every other screen a line at the top right, "Reports are on" or "Reports are off", opens the same page as settings, and an answer or "Close" leads back.
-
-An answer that cannot be saved is said beside the buttons, and the page stays. Where a no can be neither saved nor the yes before it forgotten, nothing is sent until the Launcher quits. The settings then say so and offer "Turn them off" whenever they are opened, until that is saved.
-
-The words are in `reports-words.ts` and `sentry-words.ts` of `src/pages/launcher-page/`, and the guide [What reports hold](../docs/content/docs/%28guides%29/reports.mdx) says at length what the page says in short: it is not linked from the page, since the Launcher opens no other.
-
-What is sent after a yes:
-
-- **Errors**: a crash of the Launcher, of an answer to its page or of its work in the background, an error of its page, up to 50 a run, the end of a process of Electron's, and a Stage that has not got ready within three minutes of its start, in the trace of that start. What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is no error and only in the log.
-- **Logs**: every line of `launcher.log` from then on.
-- **Traces**: how long it took to open, to install the Stage, to get a newer one or a newer Launcher, to start the Stage until it answers, and each command to it, "Restart to update" and "Move to Applications" too. All of them are sent, since they are few. A look that finds nothing newer or does not reach the source makes none, and neither does what the Launcher asks a running Stage all the time.
-- **The Stage's own reports**: the Launcher starts it with `SENTRY_DSN`, `SENTRY_CONSENT`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_TRACE` and `SENTRY_BAGGAGE`, the last two of which put them into the trace of its start. Without a yes it gets none of them, and never one of the Launcher's own environment.
-
-Both programs report to one project in Sentry. The tag `app` says which one an error or a trace is from, `launcher` or `stage`, and so does the attribute `app` of a line of the log: filter by it. The release is `perihelion-launcher@<version>` or `perihelion-stage@<version>`, and the environment `production` for a packaged Launcher and `development` otherwise.
-
-The Launcher's own reports describe nothing of the Mac. The Stage's do: its chip, memory, graphics processor and version of macOS ([the Stage's reports](../stage/README.md#reports)).
-
-Each text goes through one filter before it leaves, which takes out:
-
-| What                                                                                           | What stands in its place  |
-| ---------------------------------------------------------------------------------------------- | ------------------------- |
-| The name of the person: the account's, their whole name and each word of it                    | `[user]`                  |
-| The name of the machine, on its network and as its owner reads it                              | `[machine]`               |
-| The path of the home folder, and of anybody else's                                             | `~`                       |
-| The name of a disk, and the temporary folder                                                   | `[volume]`, `[temporary]` |
-| IP addresses                                                                                   | `[address]`               |
-| Of the address of a page, what follows its `?` or `#`, and a name and password before its host | nothing                   |
-
-A name is found with its accents and without them, and as an address encodes it, by the rule the Stage has too. The Launcher asks the Mac for the whole name and the machine's own as it starts, and goes without one that does not come within a second; `launcher.log` then says `reports_name_unknown`. A number or a sign in the whole name is left, since it stands in too many other texts. A name the Mac does not know may stay, such as a nickname or another person's, and Sentry sees the address a report comes from, as every server does ([ADR 0044](../../docs/adr/0044-faults-are-reported-to-sentry-once-a-person-agrees.md)). `launcher.log` itself stays as it is, on this machine.
-
-What is never sent is a picture of the screen, a dump of memory, or what is in the person's files.
+- **What is no error.** What can be expected, such as no network, a full disk, a port in use or a Stage that was closed, is only in the log.
+- **Finding them.** Both programs report to one project: filter by the tag `app`, `launcher` or `stage`. The environment is `production` for a packaged Launcher and `development` otherwise.
+- **`reports_name_unknown`** in `launcher.log` means that the Mac did not tell the person's or the machine's name within a second, so reports may hold it.
 
 ### What the packaged app refuses
 
@@ -313,30 +92,6 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 - `launcher/` holds the same for newer builds of the Launcher itself. During a change to one, `launcher/aside/` holds the old app and `launcher/hand-over/` how far the change is. Leave both alone: they are gone once the new build works.
 - `reports.json` holds whether the person agreed to [reports](#reports), and the id of the yes.
 - `launcher.log` is the log of the last run, and the first place to look when something goes wrong. Each start begins it anew and keeps the one before as `launcher.previous.log`. Nothing older is kept.
-
-### Quitting
-
-The Launcher closes the Stage as it quits and waits for that, 18 seconds at most, and then up to two more for its last reports. Where something hangs longer, it quits all the same and its log says `launcher_quit_unfinished`.
-
-### The design system
-
-The Launcher's interface stands in the repository's [Storybook](../../../../apps/storybook/README.md), under Perihelion and Launcher. `npm run storybook` in this folder opens it alone, where the stories can also be run as tests.
-
-- **Foundations** shows the tokens: colour with its contrast, type, spacing, sizes, strokes and movement, and how the screens follow the gestalt principles. The pages read `src/shared/ui/tokens.css` itself, the names and the comments in it too.
-- **Parts** shows every part of `src/shared/ui/` in each of its states, with its shortest and longest text, and says when to use it.
-- **Screens** shows every screen, made of the app's own views. "All screens" has them side by side.
-
-Higher contrast and reduced motion can be switched on in the toolbar. Forced colours, which no page can switch on, are shown in the tests alone.
-
-#### Add a part
-
-Add one where the same thing is needed on a second screen, or where a thing has states of its own. Don't add one for a look that a part has already, for a single place on a single screen, or for a space: that is a token.
-
-1. Write the part and its stylesheet in `src/shared/ui/`. Every colour, size, stroke and duration is a token. One that is missing is added to `tokens.css`, under a comment that names it and, after a colon, says what it is for.
-2. Write `<part>.stories.tsx` beside it, titled `Parts/<Part>`: its rules in the comment over `meta`, with a last line `@summary` that says what it is for and when to take it or another, a story for each state and for the shortest and longest text, and tests for the keyboard and the smallest window. Find the part by its role, its name or its text, never by its element or class.
-3. Give the tag `picture` to the one story that says most about it, run the stories, and look at the picture before you commit it.
-
-A new space also needs an example on the page about spacing, and a new colour its use on the page about colour, or their tests fail. A new screen goes into `tests/helpers/held-screens.ts`, `tests/helpers/held-launcher-screens.ts` for one that hangs on a newer Launcher, or `tests/helpers/measured-screens.ts` first, which the test of the layout measures, and then gets its story in `src/pages/launcher-page/`.
 
 ## Limits
 
@@ -358,6 +113,8 @@ A new space also needs an example on the page about spacing, and a new colour it
 - **It runs on Apple silicon alone.** Linux comes later.
 
 ## Development
+
+The Launcher's parts and screens stand in the repository's [Storybook](../../../../apps/storybook/README.md); `npm run storybook` in this folder opens them alone. [Its design system](../../docs/agents/launcher-design-system.md) says how to add one.
 
 ### Try a packaged Launcher
 
@@ -387,12 +144,10 @@ A trial that crashed also leaves macOS's own count of its crashes, `Perihelion_<
 
 ### Tests
 
-`npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Each Launcher the tests open is built once in a run, when the first of them asks for it (`tests/helpers/served-builds.ts`), and all of them share that build, whose files nobody can change. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
+- `npm run test:coverage` also opens the built Launcher in Electron, with a stand-in for the Stage. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
+- `npm test` opens the built page and every story in headless Chromium (`npx playwright install --only-shell chromium`, once), and compares the pictures in `tests/pictures/` and what a screen reader is given in `tests/accessibility/`.
+- `npm test -- run --project stories` runs the stories alone, and with `--update` it keeps the pictures and the texts they have now. The files to run come before `--update`, which takes a word after it for its own value and then keeps nothing, without a word:
 
-`npm test` also opens the built page in headless Chromium, under the policy the Launcher sends with it (`src/app/lib/content-policy.ts`), works it from the download to a page error, and fails on whatever the policy refuses. It runs every story there too (`npx playwright install --only-shell chromium`, once), looks into [its accessibility](../../../../apps/storybook/README.md#what-is-tested-of-accessibility), with what a screen reader is given kept in `tests/accessibility/`, and compares the pictures of those that have one with `tests/pictures/`. A part or a screen without a story fails, as does a value in a part's stylesheet that should be a token. `npm test -- run --project stories` runs them alone, and with `--update` it keeps the pictures and the texts they have now. The files to run come before `--update`, which takes a word after it for its own value and then keeps nothing, without a word:
-
-```sh
-npm test -- run --project stories src/shared/ui/notice.stories.tsx --update
-```
-
-A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).
+  ```sh
+  npm test -- run --project stories src/shared/ui/notice.stories.tsx --update
+  ```

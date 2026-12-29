@@ -4,7 +4,7 @@ Read this when you write or test the code of a house rule: matching nodes, the o
 
 ## Options
 
-A rule with options declares them in `meta.schema` and `defaultOptions` and reads them through `ruleOptions` of `src/shared/lib/rule-options.ts`, never by hand from `context.options[0]`: `const readOptions = ruleOptions(Schema.Struct({ allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))) }))` once at module level (`src/app/lint/no-unsafe-effect-apis.ts`), then `readOptions(context.options[0]).allow` in `create`. Each key carries its own default (`Schema.withDecodingDefaultKey`, never `Schema.optionalKey` and a `?? x` after decoding). A rule configured without options, or with an option holding a key the schema does not describe, gets the defaults of every key (the object decodes as a whole, so the well-formed keys of such an option fall back too; the JSON schema in `meta.schema` rules that out first). A schema with a key that has no default fails at module load.
+A rule with options declares them in `meta.schema` and `defaultOptions` and reads them through `ruleOptions` of `src/shared/lib/rule-options.ts`, never by hand from `context.options[0]`: `const readOptions = ruleOptions(Schema.Struct({ allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))) }))` once at module level (`src/app/lint/no-unsafe-effect-apis.ts`), then `readOptions(context.options[0]).allow` in `create`. Each key carries its own default (`Schema.withDecodingDefaultKey`, never `Schema.optionalKey` and a `?? x` after decoding).
 
 ## Node types
 
@@ -16,12 +16,12 @@ A rule with options declares them in `meta.schema` and `defaultOptions` and read
 
 ## The lint limits that rule code meets
 
-Rule code keeps the limits every package keeps, with no override of its own: it is the package's largest body of code, one configuration serves every package, and the shapes below are cheap once known (relaxing a limit for `src/app/lint/**` was weighed in #1989 and left). Rule code meets them on nearly every function. Write these shapes at once:
+Rule code keeps the limits every package keeps, with no override of its own (weighed in #1989). It meets them on nearly every function, so write these shapes at once:
 
-- `eslint/max-params` (3): a parameter object destructured in the signature, `({ computed, key }: Keyed, name: string)` (`isKeyNamed` in `src/app/lint/no-discarded-failure-cause.ts`); pass `context` and the node as one object when a helper needs more than three values.
-- `eslint/max-nested-callbacks` (3): a named helper at module level that the callback calls (`guardCalls` and `joinKind` in `src/app/lint/prefer-predicate-combinators.ts`).
-- `house/no-long-boolean-expression` (three or more `&&`, `||` and `!` operands, also through a local `const`): `Boolean.some([a, b, c])` or `Boolean.every` where each operand is a `boolean` (`isKeyedUse` in `src/shared/lib/effect/keyed-reads.ts`), `Predicate.or`/`Predicate.and` for predicates, or an early-return `if` per check.
-- `house/prefer-effect-match` (an `if` that returns when a value equals a literal, a ternary chain over literals): `Match.value(node).pipe(Match.discriminator('type')(…), …)` for the node union (`kindOf` in `src/app/lint/prefer-predicate-combinators.ts`). A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last.
+- `eslint/max-params` (3): a parameter object destructured in the signature, `({ computed, key }: Keyed, name: string)`; pass `context` and the node as one object when a helper needs more than three values.
+- `eslint/max-nested-callbacks` (3): a named helper at module level that the callback calls.
+- `house/no-long-boolean-expression` (three or more `&&`, `||` and `!` operands, also through a local `const`): `Boolean.some([a, b, c])` or `Boolean.every` where each operand is a `boolean`, `Predicate.or`/`Predicate.and` for predicates, or an early-return `if` per check.
+- `house/prefer-effect-match` (an `if` that returns when a value equals a literal, a ternary chain over literals): `Match.value(node).pipe(Match.discriminator('type')(…), …)` for the node union. A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last.
 - `house/require-multiline-objects` (an object literal or object type written on one line, also an inline parameter type such as `(node: { a: A; b: B })`): name the type as an `interface` at module level and write object literals one key per line; with `max-lines-per-function` close by, the named `interface` also keeps the function short.
 - `house/no-inline-extract` (an `Extract<Event, { readonly _tag: 'Started' }>` in a parameter or result annotation: the formatter breaks the object type over several lines, which `max-lines-per-function` counts): name the member as a module-level alias, `type Started = Extract<Event, { readonly _tag: 'Started' }>`, and annotate with it.
 
@@ -29,7 +29,7 @@ Rule code keeps the limits every package keeps, with no override of its own: it 
 
 ### Splitting a suite
 
-A suite that outgrows the 250 lines of `eslint/max-lines` is split into files named `<rule>.<part>.test.ts` (`no-exit-failure-assertion.spellings.test.ts`). Every suite of the rule keeps the rule's own name, `ruleTester.run('house/<rule>', …)`: `ruleTester` fails a suite of a house rule that adds anything to it, and `tests/app/house-plugin.test.ts` names the file of a suite named after no rule. A comment above the call, or the names of the cases, says which part it tests.
+A suite that outgrows the 250 lines of `eslint/max-lines` is split into files named `<rule>.<part>.test.ts` (`no-exit-failure-assertion.spellings.test.ts`). Every suite of the rule keeps the rule's own name, `ruleTester.run('house/<rule>', …)`. A comment above the call, or the names of the cases, says which part it tests.
 
 ### The imports of a case
 
@@ -41,7 +41,7 @@ The `RuleTester` refuses an error that gives both `message` and `messageId`. Ass
 
 ### A rule of the `effecttsgo` plugin
 
-The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to a hidden, git-ignored `tests/.lint-probe-*` folder, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line (`tests/app/preset.strict-effect-provide.test.ts`). A run takes a few seconds: one positive case and one control per rule. For a table of probes, `wrapperLintAll` lints one module per row in one run (about 1.5 s whatever the number of rows) and returns the lines of each (`tests/helpers/wrapper-lint.test.ts`). Runs at once are safe: each lints in a folder of its own.
+The Oxlint probe (`tests/helpers/oxlint-probe.ts`) and the plain `oxlint` binary cannot load the `effecttsgo` plugin ("Unknown plugin"); only the effect-tsgo wrapper does. A test that needs what such a rule reports lints a module through `wrapperLint` (`tests/helpers/wrapper-lint.ts`: it writes the module to a hidden, git-ignored `tests/.lint-probe-*` folder, runs `effect-tsgo --tsrs-lint vp lint` on it and removes it) and asserts on the printed `effecttsgo(<rule>)` line (`tests/app/preset.strict-effect-provide.test.ts`). A run takes a few seconds, so write one positive case and one control per rule, and lint a table of probes in one run with `wrapperLintAll`.
 
 ### Stylesheet comments
 
