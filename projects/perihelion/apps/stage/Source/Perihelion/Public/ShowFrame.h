@@ -103,6 +103,11 @@ namespace Perihelion
 	inline constexpr int32 JetCount = 6;
 
 	/**
+	 * All of the jets, a bit each.
+	 */
+	inline constexpr uint8 AllJets = (1u << JetCount) - 1u;
+
+	/**
 	 * The pyro flame units along the stage lip, which fire together.
 	 */
 	inline constexpr int32 FlameUnitCount = 10;
@@ -477,7 +482,7 @@ namespace Perihelion
 		double DurationSeconds = 0.0;
 
 		/**
-		 * The seconds since it fired, 0 to the duration while it runs.
+		 * The seconds since it fired, 0 to the duration while it runs and negative before it fires.
 		 */
 		double Elapsed = 0.0;
 	};

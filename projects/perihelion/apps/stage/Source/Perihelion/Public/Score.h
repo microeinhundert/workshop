@@ -39,6 +39,11 @@ namespace Perihelion::Score
 	inline constexpr double LoopSeconds = 90.0;
 
 	/**
+	 * The fireballs' brightness, 0 to 1, the seconds after their burst; 0 before it.
+	 */
+	PERIHELION_API double FlameLevelAt(double Elapsed);
+
+	/**
 	 * The show's state at a time of the score.
 	 */
 	PERIHELION_API FShowState StateAt(double Seconds);

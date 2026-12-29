@@ -166,7 +166,7 @@ namespace Perihelion::Mirrors
 			if (Held.StartSeconds.IsSet())
 			{
 				const double SinceStart = ShowSeconds - Effect.StartSeconds;
-				Effect.Elapsed = FMath::Max(SinceStart, 0.0);
+				Effect.Elapsed = SinceStart;
 				Effect.bIsRunning = SinceStart >= 0.0 && SinceStart < Effect.DurationSeconds;
 			}
 
@@ -360,8 +360,10 @@ namespace Perihelion::Mirrors
 
 		LayOver(Held.Effects.Flames, State.Effects.Flames, State.Clock.Seconds);
 		LayOver(Held.Effects.Sparks, State.Effects.Sparks, State.Clock.Seconds);
+		State.Effects.FlameLevel = Held.Effects.Flames.StartSeconds.IsSet() ? Score::FlameLevelAt(State.Effects.Flames.Elapsed) : State.Effects.FlameLevel;
 		Lay(Held.Effects.FlameLevel, State.Effects.FlameLevel);
 		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
+		State.Effects.JetMask = Held.Effects.Jets.StartSeconds.IsSet() ? AllJets : State.Effects.JetMask;
 		Lay(Held.Effects.JetMask, State.Effects.JetMask);
 		LayOver(Held.Effects.SmokeColumns, State.Effects.SmokeColumns, State.Clock.Seconds);
 		LayOver(Held.Effects.SmokeBed, State.Effects.SmokeBed, State.Clock.Seconds);
